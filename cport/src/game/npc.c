@@ -1282,24 +1282,24 @@ typedef struct {
  * that variation's hidden OAM piece count and palette index into the NPC.
  * Returns the last table id read: sprite_id on a match, 0xFF if the table ends first. */
 static u32 apply_sprite_variation(OverworldNPCObject *npc, u32 sprite_id) {
-    u32 table = A_OverworldNPCSpriteVariations;
+    const u8 *table = OverworldNPCSpriteVariations;
     u32 offset = oOverworldNPCSpriteVariations_SpriteId;
-    u32 entry_id = LD8(table + offset);
+    u32 entry_id = table[offset];
 
     /* Walk the table until the id matches or the 0xFF terminator is reached. */
     while (entry_id != sprite_id && entry_id != 0xFF) {
         offset += oOverworldNPCSpriteVariations_Size;
-        entry_id = LD8(table + offset);
+        entry_id = table[offset];
     }
 
     if (entry_id == sprite_id) {
         /* Found: take the hidden OAM piece count (stored in the top byte) and the palette. */
         offset += oOverworldNPCSpriteVariations_HiddenOAMPieces;
-        u32 hidden_pieces = LD8(table + offset);
+        u32 hidden_pieces = table[offset];
         npc->HiddenOAMPieces = hidden_pieces << 24;
 
         offset += oOverworldNPCSpriteVariations_PaletteIndex - oOverworldNPCSpriteVariations_HiddenOAMPieces;
-        npc->PaletteIndex = LD8(table + offset);
+        npc->PaletteIndex = table[offset];
     }
     return entry_id;
 }
@@ -1717,7 +1717,7 @@ static u32 setup_mystery_data_npc(OverworldNPCObject *npc, u32 script) {
     /* Pick the orb's palette from the variant (table byte_809F0E4 =
      * { 0xFF, 0, 0, 2, 2, 1, 3, 0xFF }) and fold in the flag bit the lookup
      * scales; reload the flags word since the calls above may have touched it. */
-    npc->PaletteIndex = LD8(A_byte_809F0E4 + md.variant);
+    npc->PaletteIndex = byte_809F0E4[md.variant];
     npc->UnkFlags_60 = npc->UnkFlags_60 | OW_NPC_UNK_FLAGS_60_0x40 * md.flag_scale;
 
     /* All mystery data share one text script; the id picks the message. */
@@ -3131,7 +3131,7 @@ static u32 check_npc_collision(Toolkit *toolkit) {
         return evt.r3;
 
     /* Resolve the player's overworld object: toolkit → gameState → player. */
-    OWPlayerObject *player_obj = G(OWPlayerObject, G(GameState, toolkit->GameStatePtr)->OverworldPlayerObjectPtr);
+    OWPlayerObject *player_obj = G(OWPlayerObject, toolkit->GameStatePtr->OverworldPlayerObjectPtr);
 
     s32  remaining = byte_2000210.Unk_00;
     u32  list_ptr  = A_byte_2000210 + 0x10;

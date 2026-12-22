@@ -419,7 +419,7 @@ Next sub_811CC3A(void) {
  * Returns the handler pointer. */
 u32 object_set_state_handler(BattleObject *object) {
     u32 state_index = object->Param1;
-    u32 handler_ptr = LD32(A_off_811C9C0 + (state_index << 2));
+    u32 handler_ptr = off_811C9C0[state_index];
     ST32((uintptr_t)object + oBattleObject_DirectionAngle, handler_ptr);
     return handler_ptr;
 }
@@ -1261,7 +1261,7 @@ static void render_lattice_or_spinner(void) {
     call_ZeroFillByWord_battle_gfx_renderLatticeOrSpinner_811E0BA(A_byte_2027200, 0xA << 5);
 
     u32 tile_count = LD8(A_eStruct2001010 + (A_dword_2001020 - 0x2001010));
-    u32 dst = A_byte_2027200;
+    u8 *dst = byte_2027200;
 
     if (tile_count != 0) {
         /* Sprite / lattice path */
@@ -1285,19 +1285,19 @@ static void render_lattice_or_spinner(void) {
                 color |= base_pal;
 
             /* One 8x8 tile column: 8 pixels at stride 4 in the 0x20 row. */
-            ST8(dst + 0x00, color);
-            ST8(dst + 0x04, color);
-            ST8(dst + 0x08, color);
-            ST8(dst + 0x0C, color);
-            ST8(dst + 0x10, color);
-            ST8(dst + 0x14, color);
-            ST8(dst + 0x18, color);
-            ST8(dst + 0x1C, color);
+            *dst = color;
+            dst[4] = color;
+            dst[8] = color;
+            dst[12] = color;
+            dst[16] = color;
+            dst[20] = color;
+            dst[24] = color;
+            dst[28] = color;
 
             dst += 1;
             col += 2;
             if ((col & 7) == 0)
-                dst += 0x1C;
+                dst += 28;
         }
     } else {
         /* Flash "0" path */
@@ -1308,19 +1308,19 @@ static void render_lattice_or_spinner(void) {
             const u32 color = 0xEE;
             u32 row = 0;
             while (row < 0x50) {
-                ST8(dst + 0x00, color);
-                ST8(dst + 0x04, color);
-                ST8(dst + 0x08, color);
-                ST8(dst + 0x0C, color);
-                ST8(dst + 0x10, color);
-                ST8(dst + 0x14, color);
-                ST8(dst + 0x18, color);
-                ST8(dst + 0x1C, color);
+                *dst = color;
+                dst[4] = color;
+                dst[8] = color;
+                dst[12] = color;
+                dst[16] = color;
+                dst[20] = color;
+                dst[24] = color;
+                dst[28] = color;
 
                 dst += 1;
                 row += 2;
                 if ((row & 7) == 0)
-                    dst += 0x1C;
+                    dst += 28;
             }
         }
     }
@@ -3654,7 +3654,7 @@ static PetMenuFlagTest test_pet_menu_flag(u32 mask) {
     PetMenuFlagTest t;
     t.base = A_ePETMenuData;
     /* The flags byte is at ePETMenuData + 5, which is the label eFlags200DF25. */
-    t.flagByte = LD8(A_eFlags200DF25);
+    t.flagByte = eFlags200DF25;
     t.result = t.flagByte & mask;
     return t;
 }
@@ -3673,9 +3673,9 @@ Next TestPETMenuDataFlag(void) {
  * ePETMenuData + 0x5 is eFlags200DF25; the byte is OR-ed with the flag mask in r0.
  * Clobbers r1 and r2 (scratch only). */
 void set_pet_menu_data_flags(u32 flag_mask) {
-    u32 flags_addr = A_ePETMenuData + (A_eFlags200DF25 - 0x200DF20);
-    u8 current_flags = LD8(flags_addr);
-    ST8(flags_addr, current_flags | flag_mask);
+    u8 *flags_addr = &ePETMenuData[5];
+    u8 current_flags = *flags_addr;
+    *flags_addr = current_flags | flag_mask;
 }
 
 /* SetPETMenuDataFlag(r0 = flag mask) -> no results */
@@ -5240,10 +5240,10 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_811F214 call_spr
  * Each 8-byte record is a word (r0) followed by a word (r1); each is queued
  * with notUsed = 0 and list position = 1. */
 static void queue_fixed_oam_entries(void) {
-    u32 entry = A_dword_811F234;
+    const Rec_dword_811F234 *entry = dword_811F234;
     for (u32 i = 0; i < 3; i++) {
-        call_sprite_queueOamEntryThunk_802FE28_sub_811F214(LD32(entry), LD32(entry + 4), 0, 1);
-        entry += 8;
+        call_sprite_queueOamEntryThunk_802FE28_sub_811F214(entry->unk_00, entry->unk_04, 0, 1);
+        entry += 1;
     }
 }
 
@@ -5540,14 +5540,14 @@ static inline call_ZeroFillByWord_result_pet_prepareMenuOnReturn_811F6C0 call_Ze
  * The original saves and restores r4 and r5 with push/pop, so they are not written here. */
 void prepare_menu_on_return(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
+    SubMenu *submenu = toolkit->SubmenuPtr;
     call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((uintptr_t)submenu, 0x80);
 
-    u32 menu_data = A_ePETMenuData;
-    u8 menu_state = LD8(menu_data + 4);
+    u8 *menu_data = ePETMenuData;
+    u8 menu_state = menu_data[4];
     submenu->idx_00 = menu_state << 2;
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, LD16((uintptr_t)game_state + oGameState_MapGroup));
 }
 
@@ -5575,13 +5575,13 @@ static inline call_ZeroFillByWord_result_sub_811F6E0 call_ZeroFillByWord_sub_811
  * The original saves r4/r5 on entry and restores them before returning, so they are
  * left unchanged; the adapter therefore does not write R4 or R5. */
 void init_pet_menu(Toolkit *toolkit) {
-    SubMenu *submenu = G(SubMenu, toolkit->SubmenuPtr);
+    SubMenu *submenu = toolkit->SubmenuPtr;
     call_ZeroFillByWord_sub_811F6E0((uintptr_t)submenu, 0x80);
 
     submenu->idx_00 = 0x10;
     ST8((uintptr_t)submenu + 0xD, 1);
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, LD16((uintptr_t)game_state + oGameState_MapGroup));
 }
 
@@ -5609,17 +5609,17 @@ u32 pet_menuExitToMap(u32 toolkit_addr) {
     call_next_exitToMap_811F728();
 
     /* Map transition: fade parameter 8 in the game state. */
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     gameState->EnterMapFadeParam1 = 8;
 
     /* Pet menu state: exit flag 0x14, two cleared bytes, and 3 at the last offset. */
-    u32 petMenu = A_ePETMenuData;
-    ST8(petMenu, 0x14);
-    ST8(petMenu + (A_byte_200DF21 - 0x200DF20), 0);
-    ST8(petMenu + (A_byte_200DF28 - 0x200DF20), 0);
-    ST8(petMenu + (A_byte_200DF29 - 0x200DF20), 3);
+    u8 *petMenu = ePETMenuData;
+    *petMenu = 0x14;
+    petMenu[1] = 0;
+    petMenu[8] = 0;
+    petMenu[9] = 3;
 
-    return petMenu;
+    return (u32)(uintptr_t)petMenu;
 }
 
 Next pet_menuExitToMap_811F708(void) {
@@ -5666,11 +5666,11 @@ void exit_to_map(u32 toolkit_addr) {
     ST8(mainJumpIndex, 4);
 
     /* The game-state handler then enters the map (subsystem 0). */
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     gameState->SubsystemIndex = 0;
 
     /* Set the render info mode to 0x40. */
-    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
     renderInfo->LCDControl = 0x40;
 
     /* Apply overlay palette 6, clear NPC busy flags, and reset the chatbox. */
@@ -5844,7 +5844,7 @@ Next SubMenuControl(void) {
 /* Joypad state: the Pressed field of the joypad block that the toolkit points to.
  * Returns the 16-bit pressed-button bitmask. */
 static u32 read_pressed_buttons(void) {
-    Joypad *joypad = G(Joypad, eToolkit.JoypadPtr);
+    Joypad *joypad = eToolkit.JoypadPtr;
     return joypad->Pressed;
 }
 
@@ -6435,8 +6435,8 @@ Next submenu_ConfirmExitAndFade_811FB64(void) {
  * block. The S2001c04 struct has no bn6f field name for offset 6, so the
  * offset is passed in rather than written as a bare number in the access. */
 static void clear_s2001c04_field_byte(u32 field_offset) {
-    u32 s2001c04 = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    ST8(s2001c04 + field_offset, 0);
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
+    ST8((u32)(uintptr_t)s2001c04 + field_offset, 0);
 }
 
 /* clearS2001c04Byte6_811FB78() -> nothing (zeroes byte 6 of the S2001c04 block) */
@@ -6470,8 +6470,8 @@ static KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32
     out.r7 = inR7;
 
     u32 tableOffset = tableIndex << 2;
-    u32 keyList = LD32(A_off_811FBBC + tableOffset);
-    u32 slotListTable = LD32(A_off_811FBD4 + tableOffset);
+    u32 keyList = off_811FBBC[tableOffset / sizeof(*off_811FBBC)];
+    u32 slotListTable = off_811FBD4[tableOffset / sizeof(*off_811FBD4)];
 
     u32 offset = 0;
     u32 entry = LD32(keyList);
@@ -7134,11 +7134,11 @@ static void draw_chip_list_names(u32 firstEntry, u32 chipList, u32 tileDest, u32
 
             if (chipId == 0) {
                 endTextDrawn = true;
-                script = LD32(A_off_8120220);
+                script = off_8120220;
                 textId = END_OF_LIST_TEXT_ID;
             } else {
                 /* chip names are split into two scripts of 256 entries each */
-                script = LD32(A_off_8120218 + (chipId >> 8) * 4);
+                script = off_8120218[(chipId >> 8)];
                 textId = chipId & 0xFF;
             }
 
@@ -7203,10 +7203,10 @@ static u32 chatbox_string_address(u32 string_id) {
     u32 index;
 
     if (string_id == 0) {
-        table = LD32(A_off_8120278);                                    /* eTextScript201BA20 */
+        table = off_8120278;                                    /* eTextScript201BA20 */
         index = 0x31;
     } else {
-        table = LD32(A_off_8120270 + ((string_id >> 8) << 2));          /* TextScriptChipNames0/1 */
+        table = off_8120270[(string_id >> 8)];          /* TextScriptChipNames0/1 */
         index = string_id & 0xFF;
     }
     return table + LD16(table + index * 2);
@@ -7253,8 +7253,8 @@ static inline call_text_encodeStringToTileIndexPairs_81202B4_result_t3_renderInd
 /* Typed core: returns the encoder's r0. */
 static u32 render_indexed_text(u32 column, u32 row, u32 string_index) {
     /* Halfword offsets from A_TextScript873EA50 locate each string. */
-    u32 table_base = A_TextScript873EA50;
-    u32 string_ptr = table_base + LD16(table_base + (string_index << 1));
+    const u16 *table_base = TextScript873EA50;
+    u32 string_ptr = (u32)(uintptr_t)table_base + (u32)table_base[string_index];
 
     /* Row goes into bits 12 and up, with flag bit 0x200 set. */
     u32 tile_flags = (row << 12) | 0x200;
@@ -9720,7 +9720,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
 
     /* Pass 1: read every listed stat of the current PET navi into buf. */
     for (;;) {
-        u32 stat = LD32(A_byte_81210C8 + off);
+        u32 stat = byte_81210C8[off / sizeof(*byte_81210C8)];
         if (stat == STAT_TABLE_END)
             break;
         u32 navi_id = G(S2001c04, G(Toolkit, toolkit)->S2001c04_Ptr)->CurPETNaviId;
@@ -9745,7 +9745,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
         if (t.z) {
             /* Navi 0 and event 163 not set: write back the byte stats only. */
             for (off = 0;; off += 4) {
-                r1 = LD32(A_byte_81210C8 + off);
+                r1 = byte_81210C8[off / sizeof(*byte_81210C8)];
                 r2 = STAT_TABLE_END;
                 if (r1 == STAT_CUR_HP)
                     continue;
@@ -9767,7 +9767,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
     /* Pass 2: write the saved stats back. */
     for (off = 0;; off += 4) {
         r0 = call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0().r0;
-        r1 = LD32(A_byte_81210C8 + off);
+        r1 = byte_81210C8[off / sizeof(*byte_81210C8)];
         r2 = STAT_TABLE_END;
         if (r1 == STAT_CUR_HP) {
             r2 = LD32(buf + off);
@@ -9796,7 +9796,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
     if (!t.z) {
         /* Event 163 set: reset HP stats from the stage table, reload navi effects. */
         navi = call_GetCurPETNavi_reloadCurNaviBaseStats_8120df0().r0;
-        u32 stage_table = LD32(A_off_8120F44 + navi * 4);
+        u32 stage_table = off_8120F44[navi];
         call_get_progressStageFlagIndex_result gp = call_get_progressStageFlagIndex(stage_table, navi, off);
         navi = gp.r4;
         u32 stage_hp = LD32(gp.r2 + gp.r0 * 4);
@@ -9818,7 +9818,7 @@ static ReloadNaviResult reload_cur_navi_base_stats(u32 toolkit, u32 buf, u32 r5,
     if (navi == 0)
         return make_result(navi, r1, r2, 0, 0);
 
-    u32 stage_table = LD32(A_off_8120F44 + navi * 4);
+    u32 stage_table = off_8120F44[navi];
     call_get_progressStageFlagIndex_result gp = call_get_progressStageFlagIndex(stage_table, navi, off);
     navi = gp.r4;
     u32 stage_hp = LD32(gp.r2 + gp.r0 * 4);

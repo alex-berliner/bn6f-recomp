@@ -67,7 +67,7 @@ static u32 battle_applyDimmerShader(u32 r3_on_entry, u32 object_addr) {
     /* Low 5 bits of the battle state index into the shader table; the shader
      * argument is that value times 33 (value + value << 5). */
     state_index = call_battle_getStateUnk40_800A704() & 0x1F;
-    table_value = LD8(A_byte_80172C8 + state_index);
+    table_value = byte_80172C8[state_index];
     shader_arg = table_value + (table_value << 5);
 
     return call_sprite_setColorShader(shader_arg, object_addr).r3;
@@ -1099,7 +1099,7 @@ static JumpLandResult jump_land_step(u32 r4, u32 object, u32 r7, u32 r8, bool ov
     /* height follows a 32-entry wave, advancing every 4 timer ticks */
     u32 collision = G(BattleObject, object)->CollisionDataPtr;
     u32 waveIndex = (LDS16(collision + COLLISION_AIR_TIMER) >> 2) & 0x1F;
-    u32 height = LDS8(A_byte_8017868 + waveIndex);
+    u32 height = byte_8017868[waveIndex];
     ST32(object + oBattleObject_Z, height << 16);
 
     if (call_object_getFlag_battleObject_jumpLandStep_8017768(object) & FLAG_FLOATING)
@@ -3570,11 +3570,12 @@ Next object_setCollisionHitEffect(void) {
 
 /* ── battle_setCollisionHitEffectFromElement ── */
 /* Set the object's hit effect from its element (the low nibble of the element byte). */
-void set_hit_effect_from_element(u32 object) {
-    u8 element = LD8(object + oBattleObject_Element) & 0xF;
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+void set_hit_effect_from_element(u32 object_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    u8 element = object->Element & 0xF;
+    CollisionData *collision = G(CollisionData, object->CollisionDataPtr);
 
-    ST8(collision + oCollisionData_HitEffect, element);
+    collision->HitEffect = element;
 }
 
 /* battle_setCollisionHitEffectFromElement(r5 = battle object) */
@@ -4986,7 +4987,7 @@ void apply_status_effect_family1(u32 object_addr) {
         return;
 
     /* The first pointer of the table is the list of family 1 effects. */
-    family_table = LD32(A_battleStatusEffectTable_80209EC);
+    family_table = battleStatusEffectTable_80209EC[0];
     entry = family_table + (status & 0xF) * STATUS_ENTRY_SIZE;
 
     timer_value = LD16(entry + STATUS_ENTRY_TIMER_VALUE);
@@ -5669,16 +5670,16 @@ typedef struct {
 static InstalledBarrier install_barrier(u32 barrier_type, BattleObject *battle_object) {
     InstalledBarrier result;
     CollisionData *collision = G(CollisionData, battle_object->CollisionDataPtr);
-    u32 params;
+    const Rec_battleBarrierParamTable *params;
 
     collision->Barrier = barrier_type;
-    collision->BarrierIndex = LD8(A_battleBarrierIndexTable + barrier_type);
+    collision->BarrierIndex = battleBarrierIndexTable[barrier_type];
 
-    params = A_battleBarrierParamTable + barrier_type * BARRIER_PARAMS_SIZE;
-    collision->BarrierHP = LD16(params + BARRIER_PARAMS_HP);
-    collision->BarrierRelatedValue = LD16(params + BARRIER_PARAMS_RELATED_VALUE);
+    params = &battleBarrierParamTable[barrier_type];
+    collision->BarrierHP = params->unk_00;
+    collision->BarrierRelatedValue = params->unk_02;
 
-    result.counter = LD16(params + BARRIER_PARAMS_COUNTER);
+    result.counter = params->unk_04;
     collision->BarrierCounterU16 = result.counter;
 
     result.collision_data = (uintptr_t)collision;
@@ -9762,9 +9763,9 @@ static void run_current_action(u32 table_base, u32 obj) {
 
 static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4,
                                  u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 coll = G(BattleObject, obj)->CollisionDataPtr;
+    CollisionData *coll = G(CollisionData, G(BattleObject, obj)->CollisionDataPtr);
     u32 ai = G(BattleObject, obj)->AIDataPtr;
-    u32 damage = LD16(coll + 0x80);
+    u32 damage = coll->FinalDamage;
     bool set_flag2;
     u32 flags1, flags2;
 
@@ -9782,9 +9783,9 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
 
         call_object_subtractHP_result_sub_801B750 sub = call_object_subtractHP_sub_801B750(damage, obj);
         r4 = sub.r4;
-        set_flag2 = (sub.r1 == 0) || object_damage_check(G(BattleObject, obj), G(CollisionData, coll));
+        set_flag2 = (sub.r1 == 0) || object_damage_check(G(BattleObject, obj), G(CollisionData, (u32)(uintptr_t)coll));
     } else {
-        set_flag2 = object_damage_check(G(BattleObject, obj), G(CollisionData, coll));
+        set_flag2 = object_damage_check(G(BattleObject, obj), G(CollisionData, (u32)(uintptr_t)coll));
     }
 
     if (set_flag2)
@@ -9811,20 +9812,20 @@ static void update_battle_object(u32 table_base, u32 obj, u32 r2, u32 r3, u32 r4
     /* Animation selection. */
     if ((flags2 & 0xC00) != 0) {
         G(BattleObject, obj)->PreventAnim = 0;
-        call_battle_runAnimHandler_sub_801B750(r2, r3, r4, obj, coll, ai, r8, r9, r11, r12);
+        call_battle_runAnimHandler_sub_801B750(r2, r3, r4, obj, (u32)(uintptr_t)coll, ai, r8, r9, r11, r12);
         return;
     }
     if ((flags1 & A_LCDControl) != 0) {
-        call_battle_runAnimHandler_sub_801B750(r2, r3, r4, obj, coll, ai, r8, r9, r11, r12);
+        call_battle_runAnimHandler_sub_801B750(r2, r3, r4, obj, (u32)(uintptr_t)coll, ai, r8, r9, r11, r12);
         return;
     }
     if ((flags2 & 0x3000) != 0) {
         G(BattleObject, obj)->PreventAnim = 0;
-        call_object_stepAnim_sub_801B750(r2, r3, r4, obj, coll, ai, r8, r9, r11, r12);
+        call_object_stepAnim_sub_801B750(r2, r3, r4, obj, (u32)(uintptr_t)coll, ai, r8, r9, r11, r12);
         return;
     }
     if ((flags1 & 0x30000000) != 0) {
-        call_object_stepAnim_sub_801B750(r2, r3, r4, obj, coll, ai, r8, r9, r11, r12);
+        call_object_stepAnim_sub_801B750(r2, r3, r4, obj, (u32)(uintptr_t)coll, ai, r8, r9, r11, r12);
         return;
     }
 

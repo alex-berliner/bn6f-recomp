@@ -210,7 +210,7 @@ struct facing_offsets_result {
 static struct facing_offsets_result scan_facing_offsets(u32 target, u32 objPtr, u32 base, u32 dir) {
     struct facing_offsets_result out;
     u32 candidate = base;
-    u32 table = A_byte_8026735;
+    const s8 *table = byte_8026735;
 
     for (;;) {
         call_sub_8026450_result_battle_checkFacingOffsets res = call_sub_8026450_battle_checkFacingOffsets(candidate, dir, target, objPtr, base, dir);
@@ -223,7 +223,7 @@ static struct facing_offsets_result scan_facing_offsets(u32 target, u32 objPtr, 
         }
 
         u32 front = call_object_getFrontDirection_battle_checkFacingOffsets(objPtr).r0;
-        s32 off = LDS8(table);
+        s32 off = *table;
         if (off == 0x7f) {
             /* table terminator reached */
             out.r0 = 0;
@@ -394,7 +394,7 @@ static PanelProbe probe_panel_chain(BattleObject *object, u32 probeX, u32 row) {
                     ? A_byte_802673A : A_byte_802673C;
     u32 x = object->PanelX;
     u32 y = row;
-    u32 entry = A_byte_8026730;
+    const s8 *entry = byte_8026730;
 
     for (;;) {
         call_sub_8026450_result hit =
@@ -402,7 +402,7 @@ static PanelProbe probe_panel_chain(BattleObject *object, u32 probeX, u32 row) {
         if (hit.r0 != 0)
             return (PanelProbe){ hit.r0, hit.r1 };
 
-        s32 yOffset = LDS8(entry);
+        s32 yOffset = *entry;
         if (yOffset == 0x7F)
             return (PanelProbe){ 0, 0x7F };
 
@@ -1119,21 +1119,21 @@ static void init_custom_screen(BattleState *actor) {
     call_CopyByEightWords_battle_initCustomScreen_8026840(tilemap, A_unk_2035000, 0x258);
 
     /* Continue the tile sequence across rectangles and palette changes. */
-    u32 rect = A_byte_8027B2C;
+    const Rec_byte_8027B2C *rect = byte_8027B2C;
     u32 tile = 0x9B;
     u32 height;
     do {
-        tile = (tile & 0xFFF) | (LD8(rect + 4) << 12);
-        u32 x = LD8(rect);
-        u32 y = LD8(rect + 1);
-        u32 width = LD8(rect + 2);
-        height = LD8(rect + 3);
-        u32 layer = LD8(rect + 5);
+        tile = (tile & 0xFFF) | ((u32)rect->unk_04 << 12);
+        u32 x = rect->unk_00;
+        u32 y = rect->unk_01;
+        u32 width = rect->unk_02;
+        height = rect->unk_03;
+        u32 layer = rect->unk_05;
 
         tile = call_tilemap_stampTileIndexRect_8027CCC(
             x, y, tile, width, height, layer).r2;
-        rect += 6;
-    } while (LD8(rect) != 0xFF);
+        rect += 1;
+    } while (rect->unk_00 != 0xFF);
 
     /* Initialize the Custom Screen for the player's current Navi. */
     call_ZeroFillByWord_battle_initCustomScreen_8026840(screen, 0x70);
@@ -1169,7 +1169,7 @@ static void init_custom_screen(BattleState *actor) {
 
     u32 mode = call_GetBattleMode_battle_initCustomScreen_8026840();
     if (phase == 0) {
-        ST8(screen + 0x0C, LD8(A_byte_80269BC + mode));
+        ST8(screen + 0x0C, byte_80269BC[mode]);
     } else if (mode == 5) {
         call_battle_getActorEmotion_802A564_result_battle_initCustomScreen_8026840 emotion =
             call_battle_getActorEmotion_802A564_battle_initCustomScreen_8026840(screen);
@@ -1196,7 +1196,7 @@ static void init_custom_screen(BattleState *actor) {
     }
 
     call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_initCustomScreen_8026840(
-        redraw.r2, redraw.r3, height, screen, rect);
+        redraw.r2, redraw.r3, height, screen, (u32)(uintptr_t)rect);
     call_sub_8015940();
     call_battle_ClearPendingEventFlag_802A0EC_battle_initCustomScreen_8026840();
 }
@@ -1345,7 +1345,7 @@ static u32 object_stateByte(void) {
 
 /* Read the handler address for a state byte from the jump table. */
 static u32 state_handlerAddress(u32 stateByte) {
-    return LD32(A_off_8026A3C + stateByte);
+    return off_8026A3C[stateByte / sizeof(*off_8026A3C)];
 }
 
 /* register form: the handler is reached through the object's jump table by a
@@ -2468,11 +2468,11 @@ static void tick_player_chip_cursor(u32 switch_arg, u32 cursor, u32 *roll_mask) 
 
         call_chatbox_8040818_battle_custMenuTickPlayerChipCursor_8026F1A();
     } else if (call_chatbox_GetState_8045F4C().r0 != 1) {
-        ST8(A_byte_20366C0, 0xFF);
+        byte_20366C0 = 0xFF;
 
         s32 setting = call_GetBattleSettingsUnk01();
-        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-        u32 player = LD8(battle + 0xD);
+        BattleState *battle = G(BattleState, eToolkit.BattleStatePtr);
+        u32 player = battle->PlayerSide;
         u32 stat = call_GetBattleNaviStatsHword(player, 0x3E);
         u32 threshold = chip_cursor_divide_by_five(stat + 4);
 
@@ -2487,9 +2487,9 @@ static void tick_player_chip_cursor(u32 switch_arg, u32 cursor, u32 *roll_mask) 
                     table_offset = 0;
             }
 
-            u32 table = LD32(A_off_8027014 + table_offset);
-            u32 index = LD32(A_dword_20349A8);
-            ST32(A_dword_20349A8, index + 1);
+            u32 table = off_8027014[table_offset / sizeof(*off_8027014)];
+            u32 index = dword_20349A8;
+            dword_20349A8 = index + 1;
 
             u32 chance = LD8(table + index);
             u32 roll = call_GetRNGSecondary().r0;
@@ -3021,7 +3021,7 @@ static void tutorial_runScriptStep(u32 scriptPtr, u32 tutorial, Toolkit *toolkit
 
         /* Pick the archive for this tutorial and run the script it names. */
         u8 archiveIndex = LD8(tutorial + TUTORIAL_ARCHIVE_INDEX_OFF);
-        u32 archive = LD32(A_TextScriptFirstBattleTutorials + (archiveIndex << 2));
+        u32 archive = TextScriptFirstBattleTutorials[archiveIndex];
         u8 scriptIndex = LD8(scriptPtr + 1);
 
         call_chatbox_runScript_result res = call_chatbox_runScript_battle_tutorialRunScriptStep(archive, scriptIndex);
@@ -3151,7 +3151,7 @@ static u32 run_batch_and_wait(u32 script_pos, u32 owner, Toolkit *toolkit) {
     u32 r3 = leftover_r3;
     bool step_done = frames_left == 0;
     if (!step_done && (s32)frames_left <= 0x44) {
-        Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
+        Joypad *joypad = toolkit->JoypadPtr;
         r3 = (uintptr_t)joypad;  /* the original keeps the joypad pointer in r3 from here on */
         step_done = (joypad->Pressed & 1) != 0   /* A held    */
                  || (joypad->LowSensitivityHeld & 2) != 0;  /* B pressed */
@@ -3652,7 +3652,7 @@ static void battle_object_step(u32 self_addr) {
      * battleObject_enterState4_8027618, t4_waitThenFadeScreen, objectWaitFramesThenSetStateC,
      * customScreen_rotateSelectedChipsAndExit_8027672, battle_runFirstTutorialChatboxStep. */
     u32 stateOffset = self->StateHandled;
-    u32 handler = LD32(A_off_8027604 + stateOffset);
+    u32 handler = off_8027604[stateOffset / sizeof(*off_8027604)];
 
     call_state_handler(stateOffset, handler);
     call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep(self_addr);
@@ -4886,26 +4886,26 @@ static struct InitBgTilemapResult init_bg_tilemap(u32 r4, u32 r5, u32 r6) {
 
     /* Process each 6-byte tile-attribute entry until the terminator (0xFF). */
     u32 attr = 0x9B;            /* initial low-12-bit attribute carried between iterations */
-    u32 entry = A_byte_8027B2C; /* current entry pointer */
+    const Rec_byte_8027B2C *entry = byte_8027B2C; /* current entry pointer */
 
     for (;;) {
         /* Build the 16-bit attribute: low 12 bits from previous call's r2, high 4 from byte[4] */
         u32 lo = attr & 0xFFF;
-        u32 hi = LD8(entry + 4) << 12;
+        u32 hi = (u32)entry->unk_04 << 12;
         attr = hi | lo;
 
         /* Each entry: [b0=b1][b2=b1][attr_hi][b3][attr_lo_high][b5] — 6 bytes */
-        u32 b0 = LD8(entry);
-        u32 b1 = LD8(entry + 1);
-        u32 b2 = LD8(entry + 2);
-        u32 b3 = LD8(entry + 3);
-        u32 b5 = LD8(entry + 5);
+        u32 b0 = entry->unk_00;
+        u32 b1 = entry->unk_01;
+        u32 b2 = entry->unk_02;
+        u32 b3 = entry->unk_03;
+        u32 b5 = entry->unk_05;
 
         u32 call_result = call_sub_8027CCC(b0, b1, attr, b2, b3, b5);
         attr = call_result;  /* tilemap_stampTileIndexRect_8027CCC returns a modified r2 used on the next iteration */
 
-        entry += 6;
-        if (LD8(entry) == 0xFF)
+        entry += 1;
+        if (entry->unk_00 == 0xFF)
             break;
     }
 
@@ -5328,14 +5328,14 @@ typedef struct {
 
 static NameTextTableSelection select_name_text_table(u32 chip_id) {
     NameTextTableSelection sel;
-    u32 table_slot = A_off_8027D2C;      /* slot holding the pointer to TextScriptChipNames0 */
+    const u32 *table_slot = off_8027D2C;      /* slot holding the pointer to TextScriptChipNames0 */
 
     sel.index = chip_id & 0x1FF;
     if (sel.index > 0xFF) {
-        table_slot += 4;                 /* slot holding the pointer to TextScriptChipNames1 */
+        table_slot += 1;                 /* slot holding the pointer to TextScriptChipNames1 */
         sel.index &= 0xFF;
     }
-    sel.text_table = LD32(table_slot);
+    sel.text_table = *table_slot;
     return sel;
 }
 
@@ -5359,16 +5359,16 @@ typedef struct {
 
 static ChipScriptLookup chip_script_lookup(u32 chip_id) {
     ChipScriptLookup result;
-    u32 table_entry = A_off_8027D50;
+    const u32 *table_entry = off_8027D50;
     u32 index = chip_id & 0x1FF;
 
     if (index > 0xFF) {
         /* Second half of the chip list: use the next table slot, index within it. */
-        table_entry += 4;
+        table_entry += 1;
         index &= 0xFF;
     }
 
-    result.script = LD32(table_entry);
+    result.script = *table_entry;
     result.index = index;
     return result;
 }
@@ -8516,7 +8516,7 @@ static void handle_custom_menu_input(u32 effectArg, u32 effectData,
             if (check.r0 != 0)
                 return;
 
-            u32 action = LD32(A_off_8028C9C + 4 * LD8(entry));
+            u32 action = off_8028C9C[LD8(entry)];
             if (call_custom_menu_action(action, entry, check.r5, &menu) != 0)
                 return;
 
@@ -9757,7 +9757,7 @@ static void mark_high_chip_used(u32 chip_id) {
     u32 bit = chip_id - HIGH_CHIP_ID_BASE + 1;
     u32 mask = bit < 32 ? 1u << bit : 0;
 
-    ST16(A_word_20349AC, LD16(A_word_20349AC) | mask);
+    word_20349AC = word_20349AC | mask;
 }
 
 /* Confirm the custom menu selection: gather the picked chips, check them for a
@@ -10497,11 +10497,11 @@ static void refill_folder_from_discard_pile(u32 owner) {
     do {
         /* put this discarded card in the first empty folder slot, if there is one */
         for (s32 slot = 0; slot < FOLDER_SLOTS; slot++) {
-            u32 slot_addr = A_eBattleFolder + slot * 2;
+            u16 *slot_addr = &eBattleFolder[slot];
 
-            if (LDS16(slot_addr) == EMPTY_FOLDER_SLOT) {
+            if ((s16)*slot_addr == EMPTY_FOLDER_SLOT) {
                 u32 card_addr = owner + DISCARD_PILE_OFFSET + (remaining - 1) * 2;
-                ST16(slot_addr, LD16(card_addr));
+                *slot_addr = LD16(card_addr);
                 break;
             }
         }
@@ -10867,7 +10867,7 @@ static void rebuild_and_shuffle_chip_list(u32 deck, Toolkit *toolkit) {
     if (battle_state->Unk_44 != 0)
         excluded_slot = battle_state->Unk_45;
 
-    u32 folder_cursor = A_eBattleFolder;
+    u16 *folder_cursor = eBattleFolder;
     u32 list_cursor = A_word_2036660;
     u32 count = 0;
 
@@ -10882,11 +10882,11 @@ static void rebuild_and_shuffle_chip_list(u32 deck, Toolkit *toolkit) {
             /* Entries with a non-zero first byte do not advance the folder cursor. */
             if (LD8(entry) == 0) {
                 if (LD8(entry + 7) != 2 && (LD8(entry + 4) & 1) == 0) {
-                    ST16(list_cursor, LD16(folder_cursor));
+                    ST16(list_cursor, *folder_cursor);
                     list_cursor += 2;
                     count++;
                 }
-                folder_cursor += 2;
+                folder_cursor += 1;
             }
             index++;
             remaining--;
@@ -10898,13 +10898,13 @@ static void rebuild_and_shuffle_chip_list(u32 deck, Toolkit *toolkit) {
     s32 left = LD8(deck + DECK_FOLDER_SIZE) - LD8(deck + DECK_ACTIVE_COUNT);
     if (left > 0) {
         do {
-            if (excluded_slot != 0 && A_eBattleFolder + excluded_slot * 2 == folder_cursor) {
+            if (excluded_slot != 0 && A_eBattleFolder + excluded_slot * 2 == (u32)(uintptr_t)folder_cursor) {
                 /* Reaching the excluded slot skips two folder entries. */
-                folder_cursor += 4;
+                folder_cursor += 2;
                 left -= 2;
             } else {
-                ST16(list_cursor, LD16(folder_cursor));
-                folder_cursor += 2;
+                ST16(list_cursor, *folder_cursor);
+                folder_cursor += 1;
                 list_cursor += 2;
                 count++;
                 left--;
@@ -10917,7 +10917,7 @@ static void rebuild_and_shuffle_chip_list(u32 deck, Toolkit *toolkit) {
 
     /* The table gives how many leading chips form their own group: shuffle the
      * returned chips among themselves, then shuffle everything after that group. */
-    u32 front_size = LD8(A_byte_80298C8 + returned_count);
+    u32 front_size = byte_80298C8[returned_count];
     if (front_size != 0)
         call_ShuffleHwordList_SecondaryRNG_sub_8029788(A_word_2036660, returned_count, returned_count);
 
@@ -10966,7 +10966,7 @@ static s32 refill_battle_folder(Toolkit *toolkit, u32 hand) {
         reserved_index = LD8((uintptr_t)battle_state + BATTLE_STATE_RESERVED_INDEX);
 
     u32 next_chip = A_word_2036660;
-    u32 folder_slot = A_eBattleFolder;
+    u16 *folder_slot = eBattleFolder;
 
     u32 active_count = LD8(hand + HAND_ACTIVE_COUNT);
     for (u32 i = 0; i < active_count; i++) {
@@ -10974,10 +10974,10 @@ static s32 refill_battle_folder(Toolkit *toolkit, u32 hand) {
         if (LD8(chip + CHIP_IN_USE) != 0)
             continue;
         if (LD8(chip + CHIP_KIND) != 2 && !(LD8(chip + CHIP_FLAGS) & 1)) {
-            ST16(folder_slot, LD16(next_chip));
+            *folder_slot = LD16(next_chip);
             next_chip += 2;
         }
-        folder_slot += 2;
+        folder_slot += 1;
     }
 
     s32 remaining = LD8(hand + HAND_TOTAL_COUNT) - LD8(hand + HAND_ACTIVE_COUNT);
@@ -10985,13 +10985,13 @@ static s32 refill_battle_folder(Toolkit *toolkit, u32 hand) {
         return remaining;
 
     do {
-        if (reserved_index != 0 && A_eBattleFolder + reserved_index * 2 == folder_slot) {
+        if (reserved_index != 0 && A_eBattleFolder + reserved_index * 2 == (u32)(uintptr_t)folder_slot) {
             /* step over the reserved pair */
-            folder_slot += 4;
+            folder_slot += 2;
             remaining -= 2;
         } else {
-            ST16(folder_slot, LD16(next_chip));
-            folder_slot += 2;
+            *folder_slot = LD16(next_chip);
+            folder_slot += 1;
             next_chip += 2;
             remaining -= 1;
         }

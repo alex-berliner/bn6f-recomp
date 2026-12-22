@@ -150,20 +150,20 @@ static void queue_text_chars(void) {
 
     call_ZeroFillByEightWords_t4_queueTextChars(A_word_2023FA0, 0x10);
 
-    u32 dest = A_word_2023FA0;
-    ST16(dest, 0x26);
-    ST16(dest + 2, 1);
-    dest += 4;
+    Rec_word_2023FA0 *dest = word_2023FA0;
+    dest->unk_00 = 0x26;
+    dest->unk_02 = 1;
+    dest += 1;
 
     S2001c04 *text_source = eToolkit.S2001c04_Ptr;
     u32 char_count = LD8((uintptr_t)text_source + 5);
-    u32 chars = A_unk_20018EC;
+    u8 *chars = unk_20018EC;
 
     u32 i = 0;
     do {
-        ST16(dest, LD8(chars + i));
-        ST16(dest + 2, 1);
-        dest += 4;
+        dest->unk_00 = chars[i];
+        dest->unk_02 = 1;
+        dest += 1;
         i++;
     } while (i < char_count);
 
@@ -240,9 +240,9 @@ static inline call_renderTextGfx_8045F8C_result_scene_renderFolderNameGfx_813020
 /* Render the name of the currently selected folder name entry
  * (low nibble of word_2023FA0) from TextScriptFolderNames into VRAM. */
 static void render_folder_name_gfx(void) {
-    u32 name_index  = LD8(A_word_2023FA0) & 0xF;
-    u32 work_buffer = LD32(A_off_8130240);      /* byte_2017A00 */
-    u32 vram_dest   = LD32(A_dword_8130248);    /* 0x06010C00 */
+    u32 name_index  = word_2023FA0[0].unk_00_u8 & 0xF;
+    u32 work_buffer = off_8130240;      /* byte_2017A00 */
+    u32 vram_dest   = dword_8130248;    /* 0x06010C00 */
 
     call_renderTextGfx_8045F8C_scene_renderFolderNameGfx_8130208(A_TextScriptFolderNames, name_index, work_buffer, vram_dest,
                                8, 1, A_dword_86B7AE0, 0);
@@ -280,8 +280,8 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
 
 /* Queue the static strip of eight 8x16 sprites, left to right. */
 void queue_static_sprite_strip(void) {
-    u32 attr01 = LD32(A_dword_8130280);  /* OAM attr0/attr1 of the leftmost sprite */
-    u32 attr2 = LD32(A_dword_813028C);   /* OAM attr2 (tile, priority, palette) of the leftmost sprite */
+    u32 attr01 = dword_8130280;  /* OAM attr0/attr1 of the leftmost sprite */
+    u32 attr2 = dword_813028C;   /* OAM attr2 (tile, priority, palette) of the leftmost sprite */
 
     for (s32 i = 0; i < STRIP_SPRITE_COUNT; i++) {
         call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, STRIP_QUEUE_ARG2, STRIP_QUEUE_ARG3);
@@ -557,7 +557,7 @@ static void folder_menu_frame(u32 menu, u32 r4_arg, u32 r6_arg) {
     bool grid_consumed = false;
     if (LD8(work + WORK_CURSOR) != 0) {
         u32 cursor = LD8(work + WORK_CURSOR);
-        u32 cell_value = LD8(A_dword_8130400 + (cursor - 1));
+        u32 cell_value = dword_8130400[(cursor - 1)];
         call_submenu_moveGridCursor_result grid =
             call_submenu_moveGridCursor(read_held_buttons(), 1, 0, cell_value, work);
         r4_arg = grid.r4;
@@ -820,7 +820,7 @@ static inline call_battle_fillChipPackEntries_81204C4_result_battle_drawFolderSc
  * dword_8130618 maps state 1..3 to an offset inside the folder struct. */
 static u32 folder_selected_field(u32 folder) {
     u32 table_index = LD8(folder + 0xC) - 1;   /* panel state byte, always nonzero here */
-    u32 field_offset = LD8(A_dword_8130618 + table_index);
+    u32 field_offset = dword_8130618[table_index];
     return LD16(folder + field_offset);
 }
 
@@ -912,7 +912,7 @@ static choice_oam_regs queue_choice_oam(u32 r4, u32 r5, u32 r6, u32 r7) {
         return entry;
 
     u32 table_index = choice_count - 1;
-    u32 slot_offset = LD8(A_dword_8130688 + table_index);
+    u32 slot_offset = dword_8130688[table_index];
     u32 slot_value = LD16(object + slot_offset);
     call_object_computeAndQueueOamEntry_811FA98(0xBA003D, 0x20002, 0x1E, slot_value, 5, 0xC24C, 0x46);
     return entry;
@@ -2146,7 +2146,7 @@ static inline call_PlaySoundEffect_result_chatbox_threeChoiceMenuUpdate call_Pla
 
 /* Script id for a choice index, from the table at A_dword_81312D4. */
 static u32 choice_script(u32 choice) {
-    return LD8(A_dword_81312D4 + choice);
+    return dword_81312D4[choice];
 }
 
 static void chatbox_threeChoiceMenuUpdate_impl(u32 entryBase, u32 chatbox, u32 callerR6) {
@@ -2302,7 +2302,7 @@ enum {
  * entry's parameter word from a ROM table. */
 static void init_cutscene_emotion_entries(void) {
     for (u32 slot = 0; slot < CUTSCENE_EMOTION_ENTRY_COUNT; slot++) {
-        u32 entry_params = LD32(A_byte_81313B0 + slot * 4);
+        u32 entry_params = byte_81313B0[slot];
         call_battle_initEmotionTableEntry_8046670(CUTSCENE_EMOTION_ENTRY_TYPE, slot, entry_params);
     }
 }
@@ -2576,7 +2576,7 @@ static void apply_stat_mods_to_cur_navi(void) {
     call_initNaviStats203CCE0_8013846();
 
     /* Modifier at +0x1C (16-bit): 0xFFFF means none pending. */
-    u32 mod_1c = LD16(A_unk_2037700 + 0x1C);
+    u32 mod_1c = unk_2037700.unk_1C;
     if (mod_1c != 0xFFFF) {
         call_GetCurPETNavi_pet_applyStatModsToCurNavi();
         call_SetNaviStats203CCE0Byte(0x2E, mod_1c);
@@ -2584,17 +2584,17 @@ static void apply_stat_mods_to_cur_navi(void) {
 
     /* Modifier at +0x5C (32-bit): 0xFFFF means none pending.
      * The +0x60 value is read after the first write, as in the original. */
-    u32 mod_5c = LD32(A_unk_2037700 + 0x5C);
+    u32 mod_5c = unk_2037700.unk_5C;
     if (mod_5c != 0xFFFF) {
         call_GetCurPETNavi_pet_applyStatModsToCurNavi();
         call_SetNaviStats203CCE0Byte(0x56, mod_5c);
-        call_SetNaviStats203CCE0Byte(0x57, LD32(A_unk_2037700 + 0x60));
+        call_SetNaviStats203CCE0Byte(0x57, unk_2037700.unk_60);
     }
 
     /* The current form's byte at +0x0C picks one of three routine tables. */
     u32 navi_state = call_sub_81312EC_pet_applyStatModsToCurNavi();
     u32 table_index = LD8(navi_state + 0x0C) << 2;
-    u32 routine_table = LD32(A_off_8131600 + table_index);
+    u32 routine_table = off_8131600[table_index / sizeof(*off_8131600)];
 
     for (u32 slot = 0; slot < 0x1C; slot += 4) {
         call_stat_routine(LD32(routine_table + slot));
@@ -2826,7 +2826,7 @@ static void receive_transfer_halfword(u32 packet, u32 state) {
     received += 2;
     ST32(state + oTransfer_Received, received);
 
-    if ((s32)received < (s32)LD32(state + oTransfer_Size))
+    if ((s32)received < (s32)LD32(state + (u32)(uintptr_t)oTransfer_Size))
         return;
 
     u32 sum = 0;
@@ -2873,8 +2873,8 @@ static void init_message_state(u32 chatbox) {
     call_ZeroFillByWord_chatbox_initMessageState(A_unk_2037700, 0x80);
 
     /* Reset the two state bytes in the buffer block. */
-    ST8(A_byte_203770C, 0);
-    ST8(A_byte_2037770, 1);
+    byte_203770C = 0;
+    byte_2037770 = 1;
 
     /* Set bit 3 in the chatbox's flag byte at offset 0x1B. */
     u8 flags = LD8(chatbox + 0x1B);
@@ -2926,7 +2926,7 @@ static void run_sub_state_handler(u32 handler, u32 state_ptr, CallerRegs caller)
 static void tick_sub_state(CallerRegs caller) {
     u32 state_ptr = call_sub_81312EC_e_linkDispatchSubStateTick_8131C04();
     u32 sub_state = LD8(state_ptr + 0xC);
-    u32 handler = LD32(A_off_8131C20 + (sub_state << 2));
+    u32 handler = off_8131C20[sub_state];
     run_sub_state_handler(handler, state_ptr, caller);
 }
 
@@ -2961,18 +2961,18 @@ static inline call_sub_8131E70_result call_sub_8131E70(void) {
  * e_linkFillThreeRandomRows_8131E70. Its r0-r3 and flags are what this function leaves behind. */
 static void build_shuffled_pointer_list(void) {
     for (u32 slot = 0; slot < SHUFFLE_SLOTS; slot++)
-        ST32(A_dword_202522C + slot * 4, LD32(A_off_8131C6C + slot * 4));
+        dword_202522C[slot] = off_8131C6C[slot];
 
     for (u32 swap = 0; swap < SHUFFLE_SWAPS; swap++) {
         u32 slot = call_GetRNGSecondary().r0 & (SHUFFLE_SLOTS - 1);
         u32 next_slot = (slot + 1) % SHUFFLE_SLOTS;
 
-        u32 entry_addr = A_dword_202522C + slot * 4;
-        u32 next_addr = A_dword_202522C + next_slot * 4;
+        u32 *entry_addr = &dword_202522C[slot];
+        u32 *next_addr = &dword_202522C[next_slot];
 
-        u32 entry = LD32(entry_addr);
-        ST32(entry_addr, LD32(next_addr));
-        ST32(next_addr, entry);
+        u32 entry = *entry_addr;
+        *entry_addr = *next_addr;
+        *next_addr = entry;
     }
 
     call_sub_8131E70();
@@ -3068,8 +3068,8 @@ Next e_linkFillThreeRandomRows_8131E70(void) {
  * otherwise returns the ID unchanged. */
 static u16 remap_one_id(u16 id) {
     for (u32 i = 0; i < 8; i += 2) {
-        if (id == LD16(A_byte_8131BF4 + i))
-            return LD16(A_byte_8131BFC + i);
+        if (id == byte_8131BF4[i / sizeof(*byte_8131BF4)])
+            return byte_8131BFC[i / sizeof(*byte_8131BFC)];
     }
     return id;
 }
@@ -3077,7 +3077,7 @@ static u16 remap_one_id(u16 id) {
 /* Copies the 30-entry ID list at unk_202527C to unk_20251A0, remapping each ID. */
 static void t3_remap_ids_via_lookup_table(void) {
     for (u32 i = 0; i < 0x3C; i += 2) {
-        u16 id = LD16(A_unk_202527C + i);
+        u16 id = unk_202527C[i / sizeof(*unk_202527C)];
         ST16(A_unk_20251A0 + i, remap_one_id(id));
     }
 }
@@ -3177,11 +3177,11 @@ typedef struct {
  * table address (the original leaves that address in r1). */
 static TableLookup lookup_table_byte(u32 object) {
     TableLookup result;
-    u32 table = A_byte_81322D4;
+    const u8 *table = byte_81322D4;
     u32 index = LD8(object + 0x12);
 
-    result.table = table;
-    result.value = LD8(table + index);
+    result.table = (u32)(uintptr_t)table;
+    result.value = table[index];
     return result;
 }
 
@@ -7951,7 +7951,7 @@ static void play_buzzer(u32 sound_id, u32 held_buttons, u32 view_bit, u32 dir_ma
  *   mode_base:   pointer to the mode table (r5)
  *   toolkit:     pointer to the toolkit (r10) */
 static s32 check_folder_edit(u32 mode_offset, u32 mode_base, Toolkit *toolkit) {
-    Joypad *joypad_ptr = G(Joypad, toolkit->JoypadPtr);
+    Joypad *joypad_ptr = toolkit->JoypadPtr;
     u32 held = joypad_ptr->LowSensitivityHeld;
     u32 view = LD8(mode_base + mode_offset) >> 2; /* bit 2: 0=folder, 1=pack */
 
@@ -11313,7 +11313,7 @@ static void chip_move_error_show(u32 flag, u32 message, u32 mode, u32 index,
             script = 8;
         } else {
             /* Script id comes from a table indexed by the slot */
-            script = LD8(A_byte_813523C + index);
+            script = byte_813523C[index];
             chatbox = toolkit->ChatboxPtr;
             chatbox->TextParam1 = message;
         }
@@ -11502,7 +11502,7 @@ static inline call_battle_alignRowCheck_81348DC_result_battleObject_handleMoveAl
 static void handle_move_alignment(u32 moveTable, u32 spawnTable,
                                   u32 alignArg1, u32 alignArg2, u32 alignArg3,
                                   u32 object, u32 statToClear) {
-    u32 moveStat = LD8(A_dword_8135310 + LD8(object + 0x0C));
+    u32 moveStat = dword_8135310[LD8(object + 0x0C)];
     u32 navi = call_GetCurPETNavi_battleObject_handleMoveAlignment_81352A0().r0;
     u32 moveIndex = call_GetCurPETNaviStatsByte_battleObject_handleMoveAlignment_81352A0(navi, moveStat).r0;
 
@@ -14112,7 +14112,7 @@ static inline call_navicust_drawLabelText_8135F34_result call_navicust_drawLabel
 static u32 navicust_board_handle_input_sub_8135FDC(u32 r2, u32 board) {
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
-    u32 limits = A_byte_81360AC + LD8(board + 0xF) * 2;   /* {max column, max row} for this board */
+    const Rec_byte_81360AC *limits = &byte_81360AC[LD8(board + 0xF)];   /* {max column, max row} for this board */
 
     if (pressed & 8) {
         board = call_navicust_boardCursorUp_sub_8135FDC(r2, board).r5;
@@ -14138,7 +14138,7 @@ static u32 navicust_board_handle_input_sub_8135FDC(u32 r2, u32 board) {
     u32 held = joypad->LowSensitivityHeld;
 
     if (held & 0xC0) {                       /* up / down: move row */
-        s32 max = LD8(limits + 1);
+        s32 max = limits->unk_01;
         r2 = max;
         s32 step = (held & 0x40) ? -1 : 1;
         s32 row = LD16(board + 0x2C) + step;
@@ -14148,7 +14148,7 @@ static u32 navicust_board_handle_input_sub_8135FDC(u32 r2, u32 board) {
     }
 
     if (held & 0x30) {                       /* left / right: move column */
-        s32 max = LD8(limits);
+        s32 max = limits->unk_00;
         r2 = max;
         s32 step = (held & 0x20) ? -1 : 1;
         s32 col = LD16(board + 0x28) + step;
@@ -14479,7 +14479,7 @@ static s32 scroll_menu_cursor(u32 cursor, u32 pos_off, s32 dir, s32 lo, s32 hi) 
 static void handle_placement_cursor_input(u32 r2_in, u32 cursor, Toolkit *toolkit) {
     Joypad *joypad = toolkit->JoypadPtr;
     u32 held = joypad->Pressed;
-    u32 table;
+    const Rec_byte_8136210 *table;
     bool has_key;
 
     /* A confirms the placement, B cancels it. */
@@ -14493,7 +14493,7 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, Toolkit *toolki
     }
 
     /* Each cursor kind has a pair of list limits in byte_8136210. */
-    table = A_byte_8136210 + (LD8(cursor + 0xF) << 1);
+    table = &byte_8136210[LD8(cursor + 0xF)];
     has_key = !call_battleObject_hasKeyItem(cursor).z;
 
     /* With the key item, L/R (0x200/0x100) steps through the four cursor slots. */
@@ -14514,7 +14514,7 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, Toolkit *toolki
         u32 pressed = toolkit->JoypadPtr->LowSensitivityHeld;
 
         if (pressed & 0xC0) {
-            call_sub_813633C_result limits = call_sub_813633C(LD8(table + 1), cursor);
+            call_sub_813633C_result limits = call_sub_813633C(table->unk_01, cursor);
             s32 dir;
             s32 pos;
 
@@ -14528,7 +14528,7 @@ static void handle_placement_cursor_input(u32 r2_in, u32 cursor, Toolkit *toolki
         }
 
         if (pressed & 0x30) {
-            call_sub_8136318_result limits = call_sub_8136318(LD8(table), cursor);
+            call_sub_8136318_result limits = call_sub_8136318(table->unk_00, cursor);
             s32 dir;
             s32 pos;
 
@@ -14763,8 +14763,8 @@ Next navicust_hasBoardJackInKeyItem(void) {
 void update_slot_cap(u32 obj) {
     u32 index = LD16(obj + 0x2C);
     s32 limit = LD16(obj + 0x1E);
-    u32 row = A_byte_81362E0 + (LD8(obj + 0x0F) << 3);
-    s32 cap = LD8(row + index);
+    const u8 *row = &byte_81362E0[(LD8(obj + 0x0F) << 3)];
+    s32 cap = row[index];
 
     if (cap >= 4)
         cap = 3;
@@ -14783,7 +14783,7 @@ Next sub_81362B8(void) {
 /* ── navicust_setObjPoseFromTable_81362F8 ── */
 /* Read one byte of the pose table at byte_8136310. The table index is a byte offset. */
 static u32 pose_table_byte(u32 table_offset) {
-    return LD8(A_byte_8136310 + table_offset);
+    return byte_8136310[table_offset];
 }
 
 /* Look up a 2-byte pose entry in byte_8136310, indexed by the object's
@@ -14999,14 +14999,14 @@ static u32 clamp_placement_cursor(u32 cursor) {
 
     /* Two-byte shape entry chosen by the byte at cursor + 0x0F:
      * byte 0 = cells on the first axis, byte 1 = cells on the second axis. */
-    u32 shape = A_byte_8136404 + (LD8(cursor + 0x0F) << 1);
+    const Rec_byte_8136404 *shape = &byte_8136404[LD8(cursor + 0x0F)];
 
     /* Second axis (field 0x2C) */
-    u32 pos2C = clamp_cursor_coord(LD16(cursor + 0x2C), m2, m3, LD8(shape + 1));
+    u32 pos2C = clamp_cursor_coord(LD16(cursor + 0x2C), m2, m3, shape->unk_01);
     ST16(cursor + 0x2C, pos2C);
 
     /* First axis (field 0x28) */
-    u32 pos28 = clamp_cursor_coord(LD16(cursor + 0x28), m0, m1, LD8(shape));
+    u32 pos28 = clamp_cursor_coord(LD16(cursor + 0x28), m0, m1, shape->unk_00);
     ST16(cursor + 0x28, pos28);
 
     return 3u - m2;
@@ -16059,9 +16059,9 @@ void setup_beast_out_object(u32 obj, u32 toolkit_addr) {
     sprite->Unk_0b = 0x3F;
 
     /* Render info: value picked from the table by the object's index byte */
-    RenderInfo *render = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render = toolkit->RenderInfoPtr;
     u32 tableIndex = LD8(obj + 0xF) << 2;
-    u32 renderValue = LD32(A_byte_81368C8 + tableIndex);
+    u32 renderValue = byte_81368C8[tableIndex / sizeof(*byte_81368C8)];
     render->BG2ScrollX = renderValue;
     render->BG3ScrollY = 0;
 
@@ -16203,7 +16203,7 @@ static u32 battle_beastOutAdvanceCell(u32 obj) {
     obj = call_battle_spawnEStructRecordsFromTable_80465A0_battle_beastOutStepSlotEvery20Frames_813691C(A_byte_8136834).r5;
 
     /* Load the threshold for this row and compare it with the cell column. */
-    u32 threshold = LD8(A_byte_81369B5 + LD8(obj + BEASTOUT_ROW));
+    u32 threshold = byte_81369B5[LD8(obj + BEASTOUT_ROW)];
     if (LD8(obj + BEASTOUT_CELL_X) >= threshold)
         obj = call_copy_loadBackgroundChunk(1, obj).r5;
 
@@ -16407,7 +16407,7 @@ static void clear_beast_out_overlay(Toolkit *toolkit) {
 
 /* Clear the two 16-bit render offsets in the render info block. */
 static void clear_render_offsets(Toolkit *toolkit) {
-    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
     renderInfo->BG2ScrollX = 0;
     renderInfo->BG3ScrollY = 0;
 }
@@ -16681,7 +16681,7 @@ Next battle_beastOutReapplyCrossLevels(void) {
 /* camera_subScrollOffset helper: subtract an offset from the 16-bit value at
  * render-info +0x18 (the original's ldrh/sub/strh sequence). */
 static void camera_subtract_scroll_offset(Toolkit *toolkit, u16 offset) {
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     u16 scroll = render_info->BG2ScrollX;
     render_info->BG2ScrollX = scroll - offset;
 }
@@ -19333,7 +19333,7 @@ Next battle_copyMaskedJoypadState_8137670(void) {
  * the original writes). Returns the joypad state pointer, which the original
  * leaves in r2. */
 static u32 force_keys_on(u16 keyMask, Toolkit *toolkit) {
-    Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
+    Joypad *joypad = toolkit->JoypadPtr;
 
     joypad->Held = joypad->Held | keyMask;
     joypad->LowSensitivityHeld = joypad->LowSensitivityHeld | keyMask;
@@ -19423,15 +19423,15 @@ typedef struct {
 } ChipPackUpdate;
 
 static ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index) {
-    u32 counter_addr = A_byte_20065B4;
-    u32 count = LD16(counter_addr);
+    u16 *counter_addr = &byte_20065B4;
+    u32 count = *counter_addr;
 
     ST16(base + index + 4, count);
-    ST16(counter_addr, count - 1);
+    *counter_addr = count - 1;
 
     ChipPackUpdate result;
     result.doubled_index = index << 1;
-    result.counter_addr = counter_addr;
+    result.counter_addr = (u32)(uintptr_t)counter_addr;
     return result;
 }
 
@@ -19564,15 +19564,16 @@ static inline void call_pet_copyNaviStatsToCurrent_8120BE4(void) {
 
 /* Give the player a folder: pick a folder slot, load the folder's chips into it,
  * and refresh the current navi stats when needed. */
-static void give_folder(u32 folder_id, u32 toolkit) {
-    u32 folder_data = LD32(A_FolderTable + (folder_id & 0xF) * 4);
+static void give_folder(u32 folder_id, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    u32 folder_data = FolderTable[(folder_id & 0xF)];
     u32 slot = call_isFolderSlotInUse_81377EC(folder_id).r0;
     bool replacing_slot = false;
 
     /* No free slot: overwrite the one at the replace cursor. */
     if (slot == NO_FREE_FOLDER_SLOT) {
         replacing_slot = true;
-        slot = LD8(LD32(toolkit + oToolkit_S2001c04_Ptr) + FOLDER_REPLACE_CURSOR);
+        slot = LD8((u32)(uintptr_t)toolkit->S2001c04_Ptr + FOLDER_REPLACE_CURSOR);
     }
 
     call_takeChipsWhenGivingFolderIfFolderSlotInUseMaybe_813781C(folder_id);
@@ -19585,10 +19586,10 @@ static void give_folder(u32 folder_id, u32 toolkit) {
 
     /* Advance the replace cursor, stopping at its last value. */
     if (replacing_slot) {
-        u32 s2001c04 = LD32(toolkit + oToolkit_S2001c04_Ptr);
-        s32 next_cursor = LD8(s2001c04 + FOLDER_REPLACE_CURSOR) + 1;
+        S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+        s32 next_cursor = LD8((u32)(uintptr_t)s2001c04 + FOLDER_REPLACE_CURSOR) + 1;
         if (next_cursor <= LAST_REPLACE_CURSOR)
-            ST8(s2001c04 + FOLDER_REPLACE_CURSOR, next_cursor);
+            ST8((u32)(uintptr_t)s2001c04 + FOLDER_REPLACE_CURSOR, next_cursor);
     }
 
     /* Copy the navi stats unless EVENT_163 is set and a non-zero PET navi is active. */
@@ -19667,8 +19668,8 @@ static ChipCycleResult cycle_chip_record(u32 r4, u32 r6, u32 r7, Toolkit *toolki
     out.result = 1;
 
     /* Shift the state bytes: the newer byte takes the older one's slot. */
-    u32 previous = LD8(A_byte_20018ED);
-    ST8(A_byte_20018ED, state);
+    u32 previous = byte_20018ED;
+    byte_20018ED = state;
     byte_20018EE = previous;
 
     /* Copy chip record 1 over record 2 in the toolkit's chip table. */

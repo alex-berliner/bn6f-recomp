@@ -384,7 +384,7 @@ def test_table_constant_offsets_and_literal_with_index(monkeypatch):
 
 
 def test_byte_offset_index_becomes_an_element_index(monkeypatch):
-    _data(monkeypatch, tbl32=("u32", True, "array", 4), tbl16=("u16", True, "array", 8))
+    _data(monkeypatch, tbl32=("u32", True, "jump table", 4), tbl16=("u16", True, "array", 8))
     out = body("""static u32 f(u32 state, u32 n) {
     u32 a = LD32(A_tbl32 + state);
     u32 b = LD16(A_tbl16 + (state + n));
@@ -394,6 +394,23 @@ def test_byte_offset_index_becomes_an_element_index(monkeypatch):
     assert "tbl32[state / sizeof(*tbl32)]" in out
     assert "tbl16[(state + n) / sizeof(*tbl16)]" not in out     # two index terms: left
     assert "tbl32[state / sizeof(*tbl32) + 1]" in out
+
+
+def test_a_byte_offset_into_a_data_table_must_be_scaled(monkeypatch):
+    """`ldr` at an unaligned address rotates the word: `t[off / 4]` is another value (off_81190F4, a byte table)."""
+    _data(monkeypatch, tbl32=("u32", True, "array", 4))
+    out = body("""static u32 f(u32 kind, u32 raw) {
+    u32 off = kind << 2, sum = 0;
+    u32 walk = 0;
+    u32 mine = LD8(raw);
+    while (walk < 16) {
+        sum += LD32(A_tbl32 + walk);
+        walk += 4;
+    }
+    return sum + LD32(A_tbl32 + off) + LD32(A_tbl32 + mine) + LD32(A_tbl32 + raw);
+}""")
+    assert "tbl32[off / sizeof(*tbl32)]" in out and "tbl32[walk / sizeof(*tbl32)]" in out
+    assert "LD32(A_tbl32 + mine)" in out and "LD32(A_tbl32 + raw)" in out
 
 
 def test_scale_forms_sizeof_and_named_constants(monkeypatch):

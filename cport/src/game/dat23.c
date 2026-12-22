@@ -151,11 +151,11 @@ static u32 start_bbs_encounter(u32 object, u32 target) {
 
     /* Look up the four battle parameters for this map group's enemy */
     u32 enemyIndex = call_battle_getEnemyIndexFromMapGroup_8142080();
-    u32 entry = A_bbsEncounterParamsTable_8089F10 + enemyIndex * ENCOUNTER_PARAMS_ENTRY_SIZE;
-    u32 param0 = LD32(entry);
-    u32 param1 = LD32(entry + 4);
-    u32 param2 = LD32(entry + 8);
-    u32 param3 = LD32(entry + 0xC);
+    const Rec_bbsEncounterParamsTable_8089F10 *entry = &bbsEncounterParamsTable_8089F10[enemyIndex];
+    u32 param0 = entry->unk_00;
+    u32 param1 = entry->unk_04;
+    u32 param2 = entry->unk_08;
+    u32 param3 = entry->unk_0C;
     call_req_setFourParams(param0, param1, param2, param3);
 
     /* r2 still holds the third parameter when the sound is played */

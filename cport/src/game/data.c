@@ -65,7 +65,7 @@ static inline call_camera_raiseYWithLimit_result call_camera_raiseYWithLimit(u32
 /* Count frames in the S2001c04 timer (offset 0x38); every CAMERA_RAISE_INTERVAL
  * frames raise the camera Y (within its limit) and restart the count. */
 static void tick_camera_raise_timer(Toolkit *toolkit) {
-    S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
+    S2001c04 *state = toolkit->S2001c04_Ptr;
     s32 timer = LD32((uintptr_t)state + 0x38) + 1;
 
     if (timer >= CAMERA_RAISE_INTERVAL) {
@@ -116,7 +116,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * out, restart it with a random delay and play entry `soundIndex` of the sound
  * effect table. */
 static void tick_advance_sound(u32 soundIndex, Toolkit *toolkit) {
-    S2001c04 *state = G(S2001c04, toolkit->S2001c04_Ptr);
+    S2001c04 *state = toolkit->S2001c04_Ptr;
 
     if (call_check_playerCanAdvanceForward_8034C36().z)
         return;
@@ -131,7 +131,7 @@ static void tick_advance_sound(u32 soundIndex, Toolkit *toolkit) {
     ST32((u32)(uintptr_t)state + SOUND_TIMER_OFFSET, (rng.r0 & SOUND_TIMER_SPREAD) + SOUND_TIMER_MIN);
 
     /* r2 is passed on to PlaySoundEffect as GetRNG left it */
-    call_PlaySoundEffect(LD16(A_byte_8072BC0 + soundIndex * 2), rng.r2);
+    call_PlaySoundEffect(byte_8072BC0[soundIndex], rng.r2);
 }
 
 /* ow_tickAdvanceSoundEffect_8072B70(r0 = sound table index, r10 = toolkit) */
@@ -149,7 +149,7 @@ Next ow_tickAdvanceSoundEffect_8072B70(void) {
 /* Reset two fields of the S2001c04 work struct:
  * offset 0x3C = 0x10 and offset 0x38 = 0. */
 static void reset_s2001c04_fields(Toolkit *toolkit) {
-    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     ST32((uintptr_t)s2001c04 + 0x3C, 0x10);
     ST32((uintptr_t)s2001c04 + 0x38, 0);
 }

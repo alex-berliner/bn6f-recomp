@@ -145,18 +145,18 @@ struct ChipEntryResult {
 
 static struct ChipEntryResult apply_chip_use_entry(u32 chip_use, u32 toolkit) {
     u8 navi_idx = LD8(chip_use + 4);
-    u32 entry = A_off_8098CFC + 0x1Cu * navi_idx;
+    const Rec_off_8098CFC *entry = &off_8098CFC[navi_idx];
 
     /* Store resolved entry pointer and two overlay bytes into chip-use record */
-    ST32(chip_use + 0x34, entry);
-    ST8(chip_use + 6, LD8(entry + 0x10));
-    ST8(chip_use + 7, LD8(entry + 0x11));
+    ST32(chip_use + 0x34, (u32)(uintptr_t)entry);
+    ST8(chip_use + 6, entry->unk_10);
+    ST8(chip_use + 7, entry->unk_11);
 
     /* Battle object inner struct (read through toolkit) */
     u32 inner = LD32(toolkit + 0x3C);
 
     /* Propagate optional overlay byte; 0xFF means "do nothing" */
-    u8 overlay = LD8(entry + 0x12);
+    u8 overlay = entry->unk_12;
     if (overlay != 0xFF) {
         ST8(inner + 0x16, overlay);
         ST8(inner + 0x17, 0xFF);
@@ -165,13 +165,13 @@ static struct ChipEntryResult apply_chip_use_entry(u32 chip_use, u32 toolkit) {
     /* Fire event-flag set/clear pairs; r1 default is 0xFF */
     u32 r1_result = 0xFF;
 
-    u16 set_flag = LD16(entry + 0x14);
+    u16 set_flag = entry->unk_14;
     if (set_flag != 0) {
         call_SetEventFlag_result_sub_8098E24 s = call_SetEventFlag_sub_8098E24(set_flag);
         r1_result = s.r1;
     }
 
-    u16 clear_flag = LD16(entry + 0x16);
+    u16 clear_flag = entry->unk_16;
     if (clear_flag != 0) {
         call_ClearEventFlag_result c = call_ClearEventFlag_sub_8098E24(clear_flag);
         r1_result = c.r1;
@@ -613,8 +613,8 @@ static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14
  * field at +0x1C to the camera-write helper alongside mode 1.
  * r10 (toolkit pointer) is read as an argument; the callee sets r2. */
 static void followOverworldPlayerCamera(Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *playerObj = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *playerObj = gameState->OverworldPlayerObjectPtr;
     call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, (uintptr_t)playerObj + 0x1C);
 }
 
@@ -1006,8 +1006,8 @@ static u32 perform_bugfrag_trade(u32 toolkit, u32 r11, u32 r12) {
     /* Reset the trader state, then roll and hand out the reward chip */
     call_submenu_clearTraderState();
     call_chipTraderRollReward_result reward = call_chipTraderRollReward();
-    ST16(A_eS200AC80 + TRADE_CHIP_ID, reward.r0);
-    ST16(A_eS200AC80 + TRADE_CHIP_CODE, reward.r1);
+    eS200AC80.unk_04 = reward.r0;
+    eS200AC80.unk_06 = reward.r1;
     call_GiveChips_ow_bugfragTraderExchange(reward.r0, reward.r1, 1);
 
     call_TakeBugfrags_result paid = call_TakeBugfrags(TRADE_BUGFRAG_COST);
@@ -1604,24 +1604,24 @@ static u32 init_from_pending_request(u32 effect_arg, u32 state, Toolkit *toolkit
 
     Chatbox *chatbox = toolkit->ChatboxPtr;
 
-    u32 value_a = LD16(A_eS200AC80 + S200AC80_VALUE_A);
+    u32 value_a = eS200AC80.unk_04;
     chatbox->TextParam1 = value_a;
     ST32(state + STATE_VALUE_A, value_a);
 
-    u32 value_b = LD16(A_eS200AC80 + S200AC80_VALUE_B);
+    u32 value_b = eS200AC80.unk_06;
     chatbox->TextParam2 = value_b;
     ST32(state + STATE_VALUE_B, value_b);
 
     /* mode 3 starts at step 3, every other mode at step 9 */
     u32 first_step = 9;
-    if (LD16(A_eS200AC80 + S200AC80_MODE) == 3)
+    if (eS200AC80.unk_30_u16 == 3)
         first_step = 3;
     ST8(state + STATE_STEP, first_step);
 
     /* the request has been consumed */
-    ST16(A_eS200AC80 + S200AC80_MODE, 0);
-    ST16(A_eS200AC80 + S200AC80_VALUE_A, 0);
-    ST16(A_eS200AC80 + S200AC80_VALUE_B, 0);
+    eS200AC80.unk_30_u16 = 0;
+    eS200AC80.unk_04 = 0;
+    eS200AC80.unk_06 = 0;
     ST16(state + STATE_TIMER, 0);
     ST8(state + STATE_SUBSTEP, 0);
 
@@ -2308,11 +2308,11 @@ Next battle_lotteryStep_809AB20(void) {
 /* Scan the (key, value) byte pairs at byte_809AC68 for the first key equal to id.
  * The list ends at a 0xFF key. Returns the paired value, or 0x1A if not found. */
 u32 lookup_id_pair(u32 id) {
-    u32 entry = A_byte_809AC68;
+    const u8 *entry = byte_809AC68;
     for (;;) {
-        u32 key = LD8(entry);
-        u32 value_addr = entry + 1;  /* the value byte follows its key */
-        u32 value = LD8(value_addr);
+        u32 key = *entry;
+        const u8 *value_addr = entry + 1;  /* the value byte follows its key */
+        u32 value = *value_addr;
         entry += 2;                  /* each (key, value) pair is two bytes */
         if (key == 0xFF)
             return 0x1A;
@@ -2936,15 +2936,15 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
 /* Fill in a request based on the coordinate trigger the player is standing on.
  * Returns the player's integer height (the original leaves it in r1). */
 static s32 setup_coord_trigger_request(Toolkit *toolkit, u32 request) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 trigger_id = call_checkCoordinateTrigger_8031a7a((uintptr_t)player + PLAYER_COORDS).r0;
 
-    ST8(request + REQUEST_BYTE_4, LD8(A_dword_809B050 + (trigger_id - FIRST_TRIGGER_ID)));
+    ST8(request + REQUEST_BYTE_4, dword_809B050[(trigger_id - FIRST_TRIGGER_ID)]);
     ST8(request + REQUEST_BYTE_5, 0x1A);
 
     /* the variant and its parameter depend on how high the player is */
-    player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    player = game_state->OverworldPlayerObjectPtr;
     s32 height = (s32)player->Z >> 16;
     bool is_high = height >= HIGH_GROUND_Z;
 
@@ -3357,32 +3357,32 @@ static inline call_ClearEventFlag_result_sub_809B800 call_ClearEventFlag_sub_809
 /* Set up an object from its table entry: record the entry, spawn the matching
  * overworld map object, and reset the related event flags. */
 static void init_object_from_entry(u32 self) {
-    u32 entry = A_byte_809B174 + LD8(self + 8) * ENTRY_SIZE;
-    ST32(self + 0x34, entry);
+    const Rec_byte_809B174 *entry = &byte_809B174[LD8(self + 8)];
+    ST32(self + 0x34, (u32)(uintptr_t)entry);
 
     /* Work area inside the object, starting with the spawn parameters. */
     u32 work = self + 0x70;
 
     /* Spawn position in 16.16 fixed point. */
-    u32 x = LDS16(entry + ENTRY_SPAWN_X) << 16;
+    u32 x = (u32)entry->unk_10 << 16;
     ST32(work, x);
-    u32 y = LDS16(entry + ENTRY_SPAWN_Y) << 16;
+    u32 y = (u32)entry->unk_12 << 16;
     ST32(work + 4, y);
-    u32 z = LDS16(entry + ENTRY_SPAWN_Z) << 16;
+    u32 z = (u32)entry->unk_14 << 16;
     ST32(work + 8, z);
-    u32 param = LD16(entry + ENTRY_SPAWN_PARAM) >> 1;
+    u32 param = entry->unk_16 >> 1;
     ST32(work + 0xC, param);
 
     u32 spawned = call_SpawnOverworldMapObject_sub_809B800(SPAWNED_OBJECT_TYPE, x, y, z, param).r5;
     ST32(work + 0x10, spawned);
-    ST32(work + 0x14, LD16(entry + ENTRY_WORK_VALUE));
+    ST32(work + 0x14, entry->unk_1E);
     ST32(work + 0x1C, 0);
     ST32(self + 0x14, 0);
 
     call_SetEventFlagFromImmediate_sub_809B800(0, 0x38);   /* EVENT_38 */
     call_SetEventFlagFromImmediate_sub_809B800(0, 0x39);   /* EVENT_39 */
 
-    u32 flag = LD16(entry + ENTRY_FLAG_TO_CLEAR);
+    u32 flag = entry->unk_20;
     if (flag != 0)
         call_ClearEventFlag_sub_809B800(flag);
 }
@@ -3776,7 +3776,7 @@ typedef struct {
  * The count is capped at 16; values compared as signed, so negative
  * counts pass through unchanged. */
 static BeastSpDmg load_beast_sp_dmg(Toolkit *toolkit) {
-    CutsceneState *cutscene_state = G(CutsceneState, toolkit->CutsceneStatePtr);
+    CutsceneState *cutscene_state = toolkit->CutsceneStatePtr;
     u32 block = (uintptr_t)cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET;
     BeastSpDmg result;
 
@@ -3904,11 +3904,11 @@ static u32 find_warp_index(u32 toolkit) {
     u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR_ow_warpTableSpawnAndTeleport);
     u32 prev_map = LD16(game_state + GAME_STATE_PREV_MAP);
     u32 cur_map = LD16(game_state + GAME_STATE_MAP_PAIR);
-    u32 route = A_byte_809BE6C;
+    const Rec_byte_809BE6C *route = byte_809BE6C;
     u32 index = 0;
 
-    while (LD16(route + ROUTE_CUR_MAP) != cur_map || LD16(route + ROUTE_PREV_MAP) != prev_map) {
-        route += ROUTE_SIZE;
+    while (route->unk_02 != cur_map || route->unk_00 != prev_map) {
+        route += 1;
         index++;
     }
     return index;
@@ -3917,28 +3917,28 @@ static u32 find_warp_index(u32 toolkit) {
 /* Spawn the warp's map object, set up the warp work data and point the camera at it. */
 static void spawn_warp_object(u32 warper, u32 index) {
     u32 warp = warper + WARPER_DATA;
-    u32 entry = A_byte_809BA30 + index * WARP_ENTRY_SIZE;
-    ST32(warp + WARP_ENTRY_PTR, entry);
+    const Rec_byte_809BA30 *entry = &byte_809BA30[index];
+    ST32(warp + WARP_ENTRY_PTR, (u32)(uintptr_t)entry);
 
     /* 16.16 fixed-point position */
-    u32 x = LDS16(entry + ENTRY_X) << 16;
+    u32 x = (u32)entry->unk_00 << 16;
     ST32(warp + WARP_X, x);
-    u32 y = LDS16(entry + ENTRY_Y) << 16;
+    u32 y = (u32)entry->unk_02 << 16;
     ST32(warp + WARP_Y, y);
-    u32 z = LDS16(entry + ENTRY_Z) << 16;
+    u32 z = (u32)entry->unk_04 << 16;
     ST32(warp + WARP_Z, z);
-    u32 half_param = LD16(entry + ENTRY_PARAM_6) >> 1;
+    u32 half_param = entry->unk_06 >> 1;
     ST32(warp + WARP_HALF_PARAM, half_param);
 
     u32 map_object = call_SpawnOverworldMapObject_ow_warpTableSpawnAndTeleport(0xC, x, y, z, half_param).r5;
     ST32(warp + WARP_MAP_OBJECT, map_object);
-    ST32(warp + WARP_PARAM_E, LD16(entry + ENTRY_PARAM_E));
+    ST32(warp + WARP_PARAM_E, entry->unk_0E);
     ST32(warper + WARPER_TIMER, 0);
 
     call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x38);    /* EVENT_38 */
     call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x39);    /* EVENT_39 */
 
-    u32 flag_to_clear = LD16(entry + ENTRY_CLEAR_FLAG);
+    u32 flag_to_clear = entry->unk_10;
     if (flag_to_clear != 0)
         call_ClearEventFlag_ow_warpTableSpawnAndTeleport(flag_to_clear);
 
@@ -4326,31 +4326,31 @@ static u32 camera_restart_with_script_head(u32 camera) {
     u32 script_data = LD32(camera + 4);
     ST32(camera + 0x70, script_data);
 
-    u32 buf = A_byte_20065E0;
-    ST8(buf, 0);
+    u8 *buf = byte_20065E0;
+    *buf = 0;
 
     /* Pack each 16-bit coordinate field (upper half) into two bytes, shifted left by 4 */
     u32 val = (LD32(script_data + 0) >> 16) << 4;
-    ST8(buf + (A_byte_20065E1 - A_byte_20065E0), val);
-    ST8(buf + (A_byte_20065E1 - A_byte_20065E0) + 1, val >> 8);
+    buf[1] = val;
+    buf[2] = val >> 8;
 
     val = (LD32(script_data + 4) >> 16) << 4;
-    ST8(buf + (A_byte_20065E3 - A_byte_20065E0), val);
-    ST8(buf + (A_byte_20065E3 - A_byte_20065E0) + 1, val >> 8);
+    buf[3] = val;
+    buf[4] = val >> 8;
 
     val = (LD32(script_data + 8) >> 16) << 4;
-    ST8(buf + (A_byte_20065E5 - A_byte_20065E0), val);
-    ST8(buf + (A_byte_20065E5 - A_byte_20065E0) + 1, val >> 8);
+    buf[5] = val;
+    buf[6] = val >> 8;
 
     /* Trigger byte: 8 at the last slot */
-    ST8(buf + (A_byte_20065E7 - A_byte_20065E0), 8);
+    buf[7] = 8;
 
     /* Mark the camera struct: restart flag and script-pointer slot */
     ST8(camera + 0x13, 1);
-    ST32(camera + 0x3C, buf);
+    ST32(camera + 0x3C, (u32)(uintptr_t)buf);
 
     /* Load the script into the camera system */
-    return call_SetCutsceneCameraScript(buf).r2;
+    return call_SetCutsceneCameraScript((u32)(uintptr_t)buf).r2;
 }
 
 /* camera_restartWithScriptHead(r5 = camera ptr) -> nz r2 r3 */
@@ -4773,7 +4773,7 @@ static u32 second_contact(Toolkit *toolkit, u32 r2) {
     u32 mapNumber = gameState->MapNumber;
 
     /* Two-level table: by map group (offset from 0x90), then by map number. */
-    u32 mapTable = LD32(A_off_809C0F0 + ((mapGroup - COORD_MAP_GROUP_BASE) << 2));
+    u32 mapTable = off_809C0F0[(mapGroup - COORD_MAP_GROUP_BASE)];
     u32 entries = LD32(mapTable + (mapNumber << 2));
     if (entries == 0) {
         clear_interaction_flags();
@@ -4843,11 +4843,11 @@ static struct TileLookupResult tile_lookup(u32 toolkit_addr, u32 prev_stride) {
     res.stride = prev_stride;
 
     u32 player_index = LD8(A_eOWPlayerObject + 0x83);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 group_index  = (game_state->MapGroup - 0x90) << 2;
     u32 map_index    = game_state->MapNumber << 2;
 
-    u32 table_row = LD32(A_off_809C0F0 + group_index);
+    u32 table_row = off_809C0F0[group_index / sizeof(*off_809C0F0)];
     u32 tile_ptr  = LD32(table_row + map_index);
 
     if (tile_ptr != 0) {

@@ -153,7 +153,7 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
  * The callee's register and flag results are what the caller sees. */
 void spawn_acdc_town_map_objects(Toolkit *toolkit, u32 r5)
 {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(ACDC_TOWN_SPAWN_LISTS + map_number * 4);
 
@@ -318,9 +318,9 @@ static inline call_SpawnObjectsFromList_result_CentralTown_SpawnMapObjectsForMap
  * (town, Lan's house, Lan's room, bathroom, AsterLand), using the per-map
  * spawn list table. */
 static void spawn_central_town_map_objects(Toolkit *toolkit, u32 r5) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_804E738 + map_number * 4);
+    u32 spawn_list = off_804E738[map_number];
 
     call_SpawnObjectsFromList_CentralTown_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -478,9 +478,9 @@ static inline call_SpawnObjectsFromList_result_CyberAcademy_SpawnMapObjectsForMa
  * off_8052808, and the chosen list goes to SpawnObjectsFromList.
  * Its registers and flags are left as SpawnObjectsFromList leaves them. */
 void spawn_cyber_academy_map_objects(Toolkit *toolkit, u32 r5) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_8052808 + map_number * 4);
+    u32 spawn_list = off_8052808[map_number];
 
     call_SpawnObjectsFromList_CyberAcademy_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -642,9 +642,9 @@ static inline call_SpawnObjectsFromList_result_SeasideTown_SpawnMapObjectsForMap
  * flags are the ones SpawnObjectsFromList leaves behind. */
 void spawn_seaside_town_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_80596E0 + map_number * 4);
+    u32 spawn_list = off_80596E0[map_number];
 
     call_SpawnObjectsFromList_SeasideTown_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -808,7 +808,7 @@ static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap c
  * SpawnObjectsFromList leaves r0-r12 and the flags as this function's
  * results; nothing is done after it, so they pass through untouched. */
 void green_town_spawn_map_objects(Toolkit *toolkit, u32 r5) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(GREEN_TOWN_SPAWN_LIST_TABLE + map_number * 4);
     call_SpawnObjectsFromList_GreenTown_SpawnMapObjectsForMap(spawn_list, r5);
@@ -961,9 +961,9 @@ static inline call_SpawnObjectsFromList_result_SkyTown_SpawnMapObjectsForMap cal
  * pt_8060464 holds one spawn-data list pointer per map number.
  * object_ctx is the caller's r5, handed straight on to the spawner. */
 void spawn_sky_town_map_objects(Toolkit *toolkit, u32 object_ctx) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_8060464 + map_number * 4);
+    u32 spawn_list = pt_8060464[map_number];
 
     call_SpawnObjectsFromList_SkyTown_SpawnMapObjectsForMap(spawn_list, object_ctx);
 }
@@ -1125,7 +1125,7 @@ static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap ca
  * for the game state's map number and hand it to SpawnObjectsFromList.
  * Registers the callee leaves behind (r1-r3, r5, r8-r12) are left as it set them. */
 void expo_site_spawn_map_objects(Toolkit *toolkit, u32 r5) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u8 map_number = game_state->MapNumber;
     u32 spawn_list = LD32(EXPO_SITE_SPAWN_LIST_TABLE + map_number * 4);
 
@@ -1331,21 +1331,21 @@ static inline call_LoadBGAnimData_result_RobotControlComp_LoadBGAnim call_LoadBG
  * load its background animation. */
 void load_robot_control_comp_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     /* Per-map table of scroll callbacks and LCD control flags */
-    u32 scroll_data = A_off_80664D4 + game_state->MapNumber * 16;
+    const Rec_off_80664D4 *scroll_data = &off_80664D4[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_RobotControlComp_LoadBGAnim(LD32(scroll_data + oBGScrollCallbacksData_Callback0),
-                              LD32(scroll_data + oBGScrollCallbacksData_Callback1),
-                              LD32(scroll_data + oBGScrollCallbacksData_HBlankCallback));
+    call_SetBGScrollCallbacks_RobotControlComp_LoadBGAnim(scroll_data->Callback0,
+                              scroll_data->Callback1,
+                              scroll_data->HBlankCallback);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(lcd_control | LD32(scroll_data + oBGScrollCallbacksData_LCDControlFlags));
+    call_SetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(lcd_control | scroll_data->LCDControlFlags);
 
     /* Per-map table of BG animation data pointers */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_RobotControlComp_LoadBGAnim(LD32(A_off_80664F8 + map * 4));
+    call_LoadBGAnimData_RobotControlComp_LoadBGAnim(off_80664F8[map]);
 }
 
 /* RobotControlComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left as LoadBGAnimData sets them */
@@ -1423,9 +1423,9 @@ static inline call_SpawnObjectsFromList_result_RobotControlComp_SpawnMapObjectsF
 /* Spawn the map objects listed for the current map number. */
 static void spawn_map_objects_for_map(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_8066558 + map_number * 4);  /* per-map MapObjectSpawnData list */
+    u32 spawn_list = off_8066558[map_number];  /* per-map MapObjectSpawnData list */
 
     /* The results (registers and flags) are SpawnObjectsFromList's own. */
     call_SpawnObjectsFromList_RobotControlComp_SpawnMapObjectsForMap(spawn_list, r5);
@@ -1629,20 +1629,20 @@ static inline call_LoadBGAnimData_result call_LoadBGAnimData(u32 r0) {
  * bits, then load the map's BG animation data. */
 void aquarium_comp_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 scroll_entry = A_off_8067CC0 + map_number * AQUARIUM_SCROLL_ENTRY_SIZE;
+    const Rec_off_8067CC0 *scroll_entry = &off_8067CC0[map_number];
 
-    call_SetBGScrollCallbacks(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0),
-                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK1),
-                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK2));
+    call_SetBGScrollCallbacks(scroll_entry->unk_00,
+                              scroll_entry->unk_04,
+                              scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl();
-    call_SetRenderInfoLCDControl(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS));
+    call_SetRenderInfoLCDControl(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is re-read here, as the original does. */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData(LD32(A_off_8067CF4 + map_number * 4));
+    call_LoadBGAnimData(off_8067CF4[map_number]);
 }
 
 /* AquariumComp_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left by LoadBGAnimData */
@@ -1740,9 +1740,9 @@ static inline call_SpawnObjectsFromList_result_AquariumComp_SpawnMapObjectsForMa
  * from the table of spawn lists. */
 void spawn_aquarium_comp_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_8067D60 + map_number * 4);
+    u32 spawn_list = pt_8067D60[map_number];
 
     call_SpawnObjectsFromList_AquariumComp_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -1939,20 +1939,20 @@ static inline call_LoadBGAnimData_result_JudgeTreeComp_LoadBGAnim call_LoadBGAni
  * control value, then load its BG animation data. */
 void judge_tree_comp_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
     /* Per-map entry: { scroll cb 0, scroll cb 1, scroll cb 2, LCD control bits } */
-    u32 entry = A_off_8069178 + map_number * BG_SCROLL_ENTRY_SIZE;
-    call_SetBGScrollCallbacks_JudgeTreeComp_LoadBGAnim(LD32(entry), LD32(entry + 4), LD32(entry + 8));
+    const Rec_off_8069178 *entry = &off_8069178[map_number];
+    call_SetBGScrollCallbacks_JudgeTreeComp_LoadBGAnim(entry->unk_00, entry->unk_04, entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(lcd_control | LD32(entry + 0xC));
+    call_SetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(lcd_control | entry->unk_0C);
 
     /* Per-map BG animation data pointer table (off_80691AC).
      * Map number is re-read, as the original does. */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_JudgeTreeComp_LoadBGAnim(LD32(A_off_80691AC + map_number * 4));
+    call_LoadBGAnimData_JudgeTreeComp_LoadBGAnim(off_80691AC[map_number]);
     /* r0-r3 and flags are left as LoadBGAnimData leaves them. */
 }
 
@@ -2052,9 +2052,9 @@ static inline call_SpawnObjectsFromList_result_JudgeTreeComp_SpawnMapObjectsForM
  * to the spawner unchanged. */
 void spawn_judge_tree_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_8069218 + map_number * 4);
+    u32 spawn_list = off_8069218[map_number];
 
     call_SpawnObjectsFromList_JudgeTreeComp_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -2263,22 +2263,22 @@ static inline call_LoadBGAnimData_result_MrWeatherComp_LoadBGAnim call_LoadBGAni
 
 void mr_weather_comp_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 setup = A_off_806A158 + map_number * BG_SETUP_ENTRY_SIZE;
+    const Rec_off_806A158 *setup = &off_806A158[map_number];
 
     /* Install this map's background scroll callbacks */
-    call_SetBGScrollCallbacks_MrWeatherComp_LoadBGAnim(LD32(setup + BG_SETUP_SCROLL_ARG0),
-                              LD32(setup + BG_SETUP_SCROLL_ARG1),
-                              LD32(setup + BG_SETUP_SCROLL_ARG2));
+    call_SetBGScrollCallbacks_MrWeatherComp_LoadBGAnim(setup->unk_00,
+                              setup->unk_04,
+                              setup->unk_08);
 
     /* Enable this map's extra display-control bits */
     u32 lcd_control = call_GetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(lcd_control | LD32(setup + BG_SETUP_LCDCONTROL_BITS));
+    call_SetRenderInfoLCDControl_MrWeatherComp_LoadBGAnim(lcd_control | setup->unk_0C);
 
     /* Start this map's background animation */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_MrWeatherComp_LoadBGAnim(LD32(A_off_806A18C + map_number * 4));
+    call_LoadBGAnimData_MrWeatherComp_LoadBGAnim(off_806A18C[map_number]);
 }
 
 /* MrWeatherComp_LoadBGAnim(r10 = toolkit) -> r1..r3 as left by LoadBGAnimData */
@@ -2374,9 +2374,9 @@ static inline call_SpawnObjectsFromList_result_MrWeatherComp_SpawnMapObjectsForM
  * leaves them. */
 void spawn_weather_comp_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_806A1F8 + map_number * 4);
+    u32 spawn_list = off_806A1F8[map_number];
 
     call_SpawnObjectsFromList_MrWeatherComp_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -2586,19 +2586,19 @@ static inline call_LoadBGAnimData_result_PavilionComp_LoadBGAnim call_LoadBGAnim
 /* Set up the animated, scrolling background for the current Pavilion comp map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
 static void load_pavilion_comp_bg_anim(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_entry = A_off_806ABCC + game_state->MapNumber * SCROLL_ENTRY_SIZE_PavilionComp_LoadBGAnim;
+    GameState *game_state = toolkit->GameStatePtr;
+    const Rec_off_806ABCC *scroll_entry = &off_806ABCC[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0_PavilionComp_LoadBGAnim),
-                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK1_PavilionComp_LoadBGAnim),
-                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK2_PavilionComp_LoadBGAnim));
+    call_SetBGScrollCallbacks_PavilionComp_LoadBGAnim(scroll_entry->unk_00,
+                              scroll_entry->unk_04,
+                              scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_PavilionComp_LoadBGAnim();
-    call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS_PavilionComp_LoadBGAnim));
+    call_SetRenderInfoLCDControl_PavilionComp_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again for the BG animation table */
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_PavilionComp_LoadBGAnim(LD32(A_off_806AC20 + map_number * 4));
+    call_LoadBGAnimData_PavilionComp_LoadBGAnim(off_806AC20[map_number]);
 }
 
 /* PavilionComp_LoadBGAnim(r10 = toolkit); r1-r3 are left as LoadBGAnimData leaves them */
@@ -2732,9 +2732,9 @@ static inline call_SpawnObjectsFromList_result_PavilionComp_SpawnMapObjectsForMa
  * one of the object spawn lists in the table. */
 void spawn_pavilion_comp_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_806AD18 + map_number * 4);
+    u32 spawn_list = off_806AD18[map_number];
 
     /* r5 is only handed through to the spawner; its other results stay in the registers */
     call_SpawnObjectsFromList_PavilionComp_SpawnMapObjectsForMap(spawn_list, r5);
@@ -2948,20 +2948,20 @@ static inline call_LoadBGAnimData_result_HomePages_LoadBGAnim call_LoadBGAnimDat
  * register, and start its BG animation data. */
 void homepages_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
-    u32 entry = A_JumpTable806C394 + mapNumber * HOMEPAGE_BG_ENTRY_SIZE;
+    const Rec_JumpTable806C394 *entry = &JumpTable806C394[mapNumber];
 
-    call_SetBGScrollCallbacks_HomePages_LoadBGAnim(LD32(entry + HOMEPAGE_BG_SCROLL_CB0),
-                              LD32(entry + HOMEPAGE_BG_SCROLL_CB1),
-                              LD32(entry + HOMEPAGE_BG_SCROLL_CB2));
+    call_SetBGScrollCallbacks_HomePages_LoadBGAnim(entry->unk_00,
+                              entry->unk_04,
+                              entry->unk_08);
 
     u32 lcdControl = call_GetRenderInfoLCDControl_HomePages_LoadBGAnim();
-    call_SetRenderInfoLCDControl_HomePages_LoadBGAnim(lcdControl | LD32(entry + HOMEPAGE_BG_LCD_CONTROL));
+    call_SetRenderInfoLCDControl_HomePages_LoadBGAnim(lcdControl | entry->unk_0C);
 
     /* Map number is reread, as the original does. */
     mapNumber = gameState->MapNumber;
-    call_LoadBGAnimData_HomePages_LoadBGAnim(LD32(A_off_806C408 + mapNumber * 4));
+    call_LoadBGAnimData_HomePages_LoadBGAnim(off_806C408[mapNumber]);
 }
 
 /* HomePages_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
@@ -3015,9 +3015,9 @@ static void run_home_page_map_handler(u32 arg0, u32 arg1, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8E);    /* EVENT_8E */
     call_ClearEventFlagFromImmediate_HomePages_UnkFunction_806c4b0(0, 0x8F);  /* EVENT_8F */
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 tableOffset = (u32)gameState->MapNumber * 4;
-    u32 handler = LD32(A_off_806C4DC + tableOffset);
+    u32 handler = off_806C4DC[tableOffset / sizeof(*off_806C4DC)];
 
     call_home_page_handler(handler, arg0, arg1, (u32)(uintptr_t)gameState, tableOffset);
 }
@@ -3136,7 +3136,7 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C532 call_SetEventFla
  * untouched when skipping and otherwise comes from that same call. */
 static u32 update_event_flags_8e_8f(u32 mapGroup, u32 mapNumber, Toolkit *toolkit) {
     if (mapGroup == 3 && mapNumber == 2) {
-        GameState *gameState = G(GameState, toolkit->GameStatePtr);
+        GameState *gameState = toolkit->GameStatePtr;
         if (gameState->SavedRealWorldZ == 0)
             return (uintptr_t)gameState;
     }
@@ -3256,9 +3256,9 @@ static inline call_SpawnObjectsFromList_result_HomePages_SpawnMapObjectsForMap c
  * All output registers and flags are whatever SpawnObjectsFromList leaves. */
 void spawn_home_page_map_objects(u32 toolkit_addr, u32 object_context) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_806C5B4 + map_number * 4);
+    u32 spawn_list = pt_806C5B4[map_number];
 
     call_SpawnObjectsFromList_HomePages_SpawnMapObjectsForMap(spawn_list, object_context);
 }
@@ -3459,7 +3459,7 @@ enum {
 /* Set up the background scrolling and animation for the current Comps1 map. */
 void load_comps1_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
     u32 scroll_entry = A_off_806DA90 + map_number * SCROLL_ENTRY_SIZE;
 
@@ -3472,7 +3472,7 @@ void load_comps1_bg_anim(u32 toolkit_addr) {
 
     /* The map number is read again, then used to pick the map's animation list. */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_Comps1_LoadBGAnim(LD32(A_off_806DB94 + map_number * 4));
+    call_LoadBGAnimData_Comps1_LoadBGAnim(off_806DB94[map_number]);
 }
 
 /* Comps1_LoadBGAnim(r10 = toolkit); r0-r3, flags and lr are left as LoadBGAnimData sets them. */
@@ -3527,9 +3527,9 @@ static void comps1_run_map_handler(u32 arg0, u32 arg1, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate(0, 0x8E);    /* EVENT_8E */
     call_ClearEventFlagFromImmediate(0, 0x8F);  /* EVENT_8F */
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 table_offset = (u32)game_state->MapNumber << 2;
-    u32 handler = LD32(A_off_806DC38 + table_offset);
+    u32 handler = off_806DC38[table_offset / sizeof(*off_806DC38)];
 
     call_map_handler_Comps1_UnkFunction_806dc0c(arg0, arg1, (u32)(uintptr_t)game_state, table_offset, handler);
 }
@@ -3690,7 +3690,7 @@ static inline call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap call
  * whatever SpawnObjectsFromList leaves behind. */
 void comps1_spawn_map_objects_for_map(u32 toolkit_addr, u32 object) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u8  mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(COMPS1_SPAWN_LIST_TABLE + (u32)mapNumber * 4);
 
@@ -3893,20 +3893,19 @@ static inline call_LoadBGAnimData_result_Comps2_LoadBGAnim call_LoadBGAnimData_C
  * scroll callbacks, enable its extra LCD control bits and load its BG animation. */
 void load_comps2_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_entry = A_off_806FD8C
-                     + game_state->MapNumber * SCROLL_ENTRY_SIZE_Comps2_LoadBGAnim;
+    GameState *game_state = toolkit->GameStatePtr;
+    const Rec_off_806FD8C *scroll_entry = &off_806FD8C[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_Comps2_LoadBGAnim(LD32(scroll_entry),
-                              LD32(scroll_entry + 4),
-                              LD32(scroll_entry + 8));
+    call_SetBGScrollCallbacks_Comps2_LoadBGAnim(scroll_entry->unk_00,
+                              scroll_entry->unk_04,
+                              scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Comps2_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Comps2_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCDCNT));
+    call_SetRenderInfoLCDControl_Comps2_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_Comps2_LoadBGAnim(LD32(A_off_806FE90 + map * 4));
+    call_LoadBGAnimData_Comps2_LoadBGAnim(off_806FE90[map]);
 }
 
 /* Comps2_LoadBGAnim(r10 = toolkit); r0-r3 and the flags are left as LoadBGAnimData returns them. */
@@ -3958,9 +3957,9 @@ static void update_map_story_flags(u32 arg0, u32 arg1, Toolkit *toolkit) {
     call_SetEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8E);
     call_ClearEventFlagFromImmediate_Comps2_UnkFunction_806ff08(0, 0x8F);
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 table_offset = (u32)game_state->MapNumber << 2;
-    u32 handler = LD32(A_jt_806FF34 + table_offset);
+    u32 handler = jt_806FF34[table_offset / sizeof(*jt_806FF34)];
     call_map_handler_Comps2_UnkFunction_806ff08(handler, arg0, arg1, (u32)(uintptr_t)game_state, table_offset);
 }
 
@@ -4120,9 +4119,9 @@ static inline call_SpawnObjectsFromList_result_Comps2_SpawnMapObjectsForMap call
  * The table is indexed by map number only, not by map group. */
 void spawn_map_objects_for_map_Comps2_SpawnMapObjectsForMap(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_806FFF4 + map_number * 4);
+    u32 spawn_list = pt_806FFF4[map_number];
 
     /* The callee's registers and flags are this function's results. */
     call_SpawnObjectsFromList_Comps2_SpawnMapObjectsForMap(spawn_list, r5);
@@ -4337,20 +4336,20 @@ static inline call_LoadBGAnimData_result_CentralArea_LoadBGAnim call_LoadBGAnimD
  * The final LoadBGAnimData call leaves r0-r3 and the flags as the original returns them. */
 void central_area_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
 
-    u32 scrollEntry = A_off_8071C68 + mapNumber * CENTRAL_BG_SCROLL_ENTRY_SIZE;
-    call_SetBGScrollCallbacks_CentralArea_LoadBGAnim(LD32(scrollEntry + BG_SCROLL_ENTRY_CALLBACK_A),
-                              LD32(scrollEntry + BG_SCROLL_ENTRY_CALLBACK_B),
-                              LD32(scrollEntry + BG_SCROLL_ENTRY_PARAM));
+    const Rec_off_8071C68 *scrollEntry = &off_8071C68[mapNumber];
+    call_SetBGScrollCallbacks_CentralArea_LoadBGAnim(scrollEntry->unk_00,
+                              scrollEntry->unk_04,
+                              scrollEntry->unk_08);
 
     u32 lcdControl = call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_CentralArea_LoadBGAnim(lcdControl | LD32(scrollEntry + BG_SCROLL_ENTRY_LCD_BITS));
+    call_SetRenderInfoLCDControl_CentralArea_LoadBGAnim(lcdControl | scrollEntry->unk_0C);
 
     /* The map number is re-read, as the original does. */
     mapNumber = gameState->MapNumber;
-    u32 bgAnimData = LD32(A_off_8071C9C + mapNumber * 4);
+    u32 bgAnimData = off_8071C9C[mapNumber];
     call_LoadBGAnimData_CentralArea_LoadBGAnim(bgAnimData);
 }
 
@@ -4369,10 +4368,10 @@ static void run_map_routine(u32 routine) { /* register form: calls through a gue
 /* Run the Central Area hook for the current map, chosen by map number from a
  * three-entry table. All three entries are empty routines in this version. */
 static void run_central_area_map_hook(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
-    run_map_routine(LD32(A_off_8071CDC + map_number * 4));
+    run_map_routine(off_8071CDC[map_number]);
 }
 
 /* CentralArea_UnkFunction_8071cc4(r10 = toolkit) */
@@ -4429,9 +4428,9 @@ static inline call_SpawnObjectsFromList_result_CentralArea_SpawnMapObjectsForMap
  * off_8071D08 holds one MapObjectSpawnData list pointer per map number. */
 void spawn_central_area_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_off_8071D08 + map_number * 4);
+    u32 spawn_list = off_8071D08[map_number];
 
     call_SpawnObjectsFromList_CentralArea_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -4629,7 +4628,7 @@ enum {
  * enable its LCD control bits and load its BG tile animation. */
 void load_seaside_area_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 setup = A_off_8075568 + game_state->MapNumber * BG_SETUP_SIZE;
 
     call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(LD32(setup + BG_SETUP_SCROLL_ARG0_SeasideArea_LoadBGAnim),
@@ -4641,7 +4640,7 @@ void load_seaside_area_bg_anim(u32 toolkit_addr) {
 
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_SeasideArea_LoadBGAnim(LD32(A_off_807559C + map * 4));
+    call_LoadBGAnimData_SeasideArea_LoadBGAnim(off_807559C[map]);
 }
 
 /* SeasideArea_LoadBGAnim(r10 = toolkit); r0-r3 and flags are left as LoadBGAnimData returns them */
@@ -4660,9 +4659,9 @@ static void call_seaside_map_handler(u32 handler_address) {
 /* Run the Seaside Area handler for the current map number.
  * All three handlers (nullsub_74..76) do nothing; outputs are left by the callee. */
 static void run_seaside_map_handler(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 handler = LD32(A_off_80755DC + map_number * 4);
+    u32 handler = off_80755DC[map_number];
     call_seaside_map_handler(handler);
 }
 
@@ -4724,7 +4723,7 @@ static inline call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap
  * outputs are those SpawnObjectsFromList leaves behind. */
 void seaside_area_spawn_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(SEASIDE_AREA_MAP_SPAWN_LISTS + (u32)mapNumber * 4);
     call_SpawnObjectsFromList_SeasideArea_SpawnMapObjectsForMap(spawnList, r5);
@@ -4827,11 +4826,11 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea
  * game_state is re-read from each callee that hands r5 back, as the original does. */
 static void green_area_enter_map_group(u32 game_state, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    Warp2011bb0 *warp = G(Warp2011bb0, toolkit->Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
     u32 map_number = G(GameState, game_state)->MapNumber;
 
     /* per-map warp data table */
-    warp->WarpDataPtr = LD32(A_off_8077618 + map_number * 4);
+    warp->WarpDataPtr = off_8077618[map_number];
 
     game_state = call_GreenArea_LoadBGAnim().r5;
 
@@ -4856,7 +4855,7 @@ static void green_area_enter_map_group(u32 game_state, u32 toolkit_addr) {
     /* map sprites: state buffer, then this map's sprite load list */
     game_state = call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev).r5;
     map_number = G(GameState, game_state)->MapNumber;
-    game_state = call_uncompSprite_8002906_GreenArea_EnterMapGroup(LD32(A_off_8077D64 + map_number * 4)).r5;
+    game_state = call_uncompSprite_8002906_GreenArea_EnterMapGroup(off_8077D64[map_number]).r5;
 
     game_state = call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup().r5;
     call_GreenArea_SpawnMapObjectsForMap(game_state);
@@ -4943,20 +4942,19 @@ static inline call_LoadBGAnimData_result_GreenArea_LoadBGAnim call_LoadBGAnimDat
  * turn on its extra LCD control bits and start its background tile animation. */
 void green_area_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_setup = A_off_8077E18 +
-        game_state->MapNumber * GREEN_AREA_SCROLL_ENTRY_SIZE;
+    GameState *game_state = toolkit->GameStatePtr;
+    const Rec_off_8077E18 *scroll_setup = &off_8077E18[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_GreenArea_LoadBGAnim(LD32(scroll_setup),
-                              LD32(scroll_setup + 4),
-                              LD32(scroll_setup + 8));
+    call_SetBGScrollCallbacks_GreenArea_LoadBGAnim(scroll_setup->unk_00,
+                              scroll_setup->unk_04,
+                              scroll_setup->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_GreenArea_LoadBGAnim(lcd_control | LD32(scroll_setup + 0xC));
+    call_SetRenderInfoLCDControl_GreenArea_LoadBGAnim(lcd_control | scroll_setup->unk_0C);
 
     /* The map number is read again to pick the map's animation list. */
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_GreenArea_LoadBGAnim(LD32(A_off_8077E3C + map_number * 4));
+    call_LoadBGAnimData_GreenArea_LoadBGAnim(off_8077E3C[map_number]);
 }
 
 /* GreenArea_LoadBGAnim(r10 = toolkit). r0-r3 and the flags are left as LoadBGAnimData sets them. */
@@ -5036,9 +5034,9 @@ static inline call_SpawnObjectsFromList_result_GreenArea_SpawnMapObjectsForMap c
  * that pt_8077E9C holds for this map number. r5 is handed on to the spawner. */
 void spawn_green_area_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_8077E9C + map_number * 4);
+    u32 spawn_list = pt_8077E9C[map_number];
 
     call_SpawnObjectsFromList_GreenArea_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -5237,7 +5235,7 @@ enum {
 /* Set up the background of the current Underground map: install its scroll
  * callbacks, enable its LCD control bits and load its BG tile animation. */
 static void load_underground_bg_anim(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 bg_entry = A_off_8079420
                  + (u32)game_state->MapNumber * UNDERGROUND_BG_ENTRY_SIZE;
 
@@ -5247,7 +5245,7 @@ static void load_underground_bg_anim(Toolkit *toolkit) {
     call_SetRenderInfoLCDControl_Underground_LoadBGAnim(lcd_control | LD32(bg_entry + UNDERGROUND_BG_LCD_BITS));
 
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_Underground_LoadBGAnim(LD32(A_off_8079444 + map_number * 4));
+    call_LoadBGAnimData_Underground_LoadBGAnim(off_8079444[map_number]);
 }
 
 Next Underground_LoadBGAnim(void) {
@@ -5325,9 +5323,9 @@ static inline call_SpawnObjectsFromList_result_Underground_SpawnMapObjectsForMap
  * `r5_context` is not used here; it is handed on to the spawner as it arrived. */
 void spawn_underground_map_objects(u32 toolkit_addr, u32 r5_context) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_80794A4 + map_number * 4);
+    u32 spawn_list = pt_80794A4[map_number];
 
     call_SpawnObjectsFromList_Underground_SpawnMapObjectsForMap(spawn_list, r5_context);
 }
@@ -5526,19 +5524,19 @@ static inline call_LoadBGAnimData_result_SkyACDCArea_LoadBGAnim call_LoadBGAnimD
  * then load its BG animation data. */
 void skyacdc_area_load_bg_anim(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
 
     /* Scroll callbacks and extra LCD control bits for this map */
-    u32 entry = A_off_807AA34 + map_number * SKYACDC_SCROLL_ENTRY_SIZE;
-    call_SetBGScrollCallbacks_SkyACDCArea_LoadBGAnim(LD32(entry), LD32(entry + 4), LD32(entry + 8));
+    const Rec_off_807AA34 *entry = &off_807AA34[map_number];
+    call_SetBGScrollCallbacks_SkyACDCArea_LoadBGAnim(entry->unk_00, entry->unk_04, entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(lcd_control | LD32(entry + 0xC));
+    call_SetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(lcd_control | entry->unk_0C);
 
     /* BG animation data for this map; registers and flags are left as it leaves them */
     map_number = game_state->MapNumber;
-    call_LoadBGAnimData_SkyACDCArea_LoadBGAnim(LD32(A_off_807AA68 + map_number * 4));
+    call_LoadBGAnimData_SkyACDCArea_LoadBGAnim(off_807AA68[map_number]);
 }
 
 /* SkyACDCArea_LoadBGAnim(r10 = toolkit) -> r0-r3 and flags as left by LoadBGAnimData */
@@ -5637,7 +5635,7 @@ static inline call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap
  * Picks this map's spawn list from the table and hands it to SpawnObjectsFromList. */
 void sky_acdc_spawn_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(SKY_ACDC_SPAWN_LISTS + mapNumber * 4);
     call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(spawnList, r5);
@@ -5840,20 +5838,19 @@ static inline call_LoadBGAnimData_result_Undernet_LoadBGAnim call_LoadBGAnimData
 /* Set up the animated background of the current Undernet map: install its BG
  * scroll callbacks, enable its extra LCD control bits and load its BG animations. */
 static void load_undernet_bg_anim(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_entry = A_off_807CF5C
-                     + game_state->MapNumber * SCROLL_ENTRY_SIZE_Undernet_LoadBGAnim;
+    GameState *game_state = toolkit->GameStatePtr;
+    const Rec_off_807CF5C *scroll_entry = &off_807CF5C[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_Undernet_LoadBGAnim(LD32(scroll_entry),
-                              LD32(scroll_entry + 4),
-                              LD32(scroll_entry + 8));
+    call_SetBGScrollCallbacks_Undernet_LoadBGAnim(scroll_entry->unk_00,
+                              scroll_entry->unk_04,
+                              scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Undernet_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(lcd_control | LD32(scroll_entry + 0xC));
+    call_SetRenderInfoLCDControl_Undernet_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
 
     /* One BG animation list pointer per map. */
     u32 map = game_state->MapNumber;
-    call_LoadBGAnimData_Undernet_LoadBGAnim(LD32(A_off_807CFA0 + map * 4));
+    call_LoadBGAnimData_Undernet_LoadBGAnim(off_807CFA0[map]);
 }
 
 Next Undernet_LoadBGAnim(void) {
@@ -5950,7 +5947,7 @@ static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap ca
  * by the wrapper's call. */
 void undernet_spawn_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
     u32 spawnList = LD32(UNDERNET_SPAWN_LIST_TABLE + mapNumber * 4);
 
@@ -6145,17 +6142,17 @@ static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_L
 /* Set up the animated background of the current Graveyard / Immortal Area map:
  * install its BG scroll callbacks, enable its LCD control bits and load its BG animation. */
 static void load_graveyard_bg_anim(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    u32 scroll_entry = A_off_807EE0C + game_state->MapNumber * SCROLL_ENTRY_SIZE_GraveyardImmortalArea_LoadBGAnim;
+    GameState *game_state = toolkit->GameStatePtr;
+    const Rec_off_807EE0C *scroll_entry = &off_807EE0C[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(LD32(scroll_entry), LD32(scroll_entry + 4), LD32(scroll_entry + 8));
+    call_SetBGScrollCallbacks_GraveyardImmortalArea_LoadBGAnim(scroll_entry->unk_00, scroll_entry->unk_04, scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(lcd_control | LD32(scroll_entry + 0xC));
+    call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again to pick this map's animation data. */
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(LD32(A_off_807EE40 + map_number * 4));
+    call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(off_807EE40[map_number]);
 }
 
 /* GraveyardImmortalArea_LoadBGAnim(r10 = toolkit)
@@ -6226,9 +6223,9 @@ static inline call_SpawnObjectsFromList_result_GraveyardImmortalArea_SpawnMapObj
  * pt_807EEAC holds one MapObjectSpawnData list per map number. */
 void spawn_graveyard_map_objects(u32 toolkit_addr, u32 r5) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(A_pt_807EEAC + map_number * 4);
+    u32 spawn_list = pt_807EEAC[map_number];
 
     call_SpawnObjectsFromList_GraveyardImmortalArea_SpawnMapObjectsForMap(spawn_list, r5);
 }

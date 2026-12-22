@@ -542,7 +542,7 @@ typedef struct {
  * set the hit element. */
 static void fire_charged_spawn(BattleObject *battleObj, AIAttackVars *attackVars) {
     u32 dirIndex = call_GetPositiveSignedRNG_ai_attackChargedRepeatSpawner().r0 & 3;
-    u32 spawnParam = LD8(A_dword_80EBFF0 + dirIndex) << 16;
+    u32 spawnParam = (u32)dword_80EBFF0[dirIndex] << 16;
 
     u32 column = call_object_getFrontDirection_ai_attackChargedRepeatSpawner((u32)(uintptr_t)battleObj).r0
                + (u32)battleObj->PanelX;
@@ -574,7 +574,7 @@ static ChargedSpawnerSavedRegs ai_chargedRepeatSpawner(BattleObject *battleObj, 
 
     if (attackVars->AttackElement == 0) {
         u8 difficultyTier = attackVars->AiDifficultyTier;
-        attackVars->ChargeCycles = LD8(A_dword_80EBFEC + difficultyTier);
+        attackVars->ChargeCycles = dword_80EBFEC[difficultyTier];
 
         /* Bump the counter at +0x10 of the temp attack object. */
         u32 tempAttack = G(AIData, battleObj->AIDataPtr)->TempAttackObjectPtr;
@@ -1815,7 +1815,7 @@ static void attack_step_sub_80EC39C(BattleObject *obj, u32 entryR6, AIAttackVars
         vars->HitElement = 1;
 
         u32 tier = vars->AiDifficultyTier;
-        u32 handler = LD32(A_off_80EC3F0 + tier * 4);
+        u32 handler = off_80EC3F0[tier];
         r6AtExit = LD32((uintptr_t)vars + oAIAttackVars_Damage) + LD8((uintptr_t)vars + oAIAttackVars_AttackBoost);
 
         call_attack_handler_sub_80EC39C(handler,
@@ -2817,7 +2817,7 @@ static u32 place_beast_strike_effects(u32 spawnFlags, u32 battleObj, AIAttackVar
 
     /* Alliance byte from the table goes into the top byte of the spawn flags. */
     navi = call_GetBattleNaviStatsByte_AllianceFromBattleObject_ai_placeBeastStrikeEffects(0x2C, battleObj);
-    flags = spawnFlags | (LD8(A_byte_80EC784 + (navi.r0 - 0xB)) << 24);
+    flags = spawnFlags | ((u32)byte_80EC784[(navi.r0 - 0xB)] << 24);
     aux6 = navi.r6;
     aux7 = extraArg;
 
@@ -3154,13 +3154,13 @@ static inline call_object_exitAttackState_result_sub_80EC844 call_object_exitAtt
 static void finish_ai_attack(u32 battleObject, AIAttackVars *aiVars) {
     /* Table of u16 amounts indexed by difficulty tier (tier * 2 bytes per entry). */
     u32 tier = aiVars->AiDifficultyTier;
-    u32 entryAddr = A_byte_80EC870 + tier * 2;
-    u16 amount = LD16(entryAddr);
+    const u16 *entryAddr = &byte_80EC870[tier];
+    u16 amount = *entryAddr;
 
     /* The callee also takes the table entry address in r4. Its returned r5, r6 and r7
      * are the values the rest of the routine works with. */
     call_battleObject_applyHPAndHandleSpecial_800E2FC_result hit =
-        call_battleObject_applyHPAndHandleSpecial_800E2FC(amount, 1, entryAddr, battleObject);
+        call_battleObject_applyHPAndHandleSpecial_800E2FC(amount, 1, (u32)(uintptr_t)entryAddr, battleObject);
     u32 target = hit.r5;
     u32 attackPos = hit.r6;
     u32 attackVars = hit.r7;
@@ -3444,11 +3444,11 @@ typedef struct {
 static AttackVariantResult read_attack_variant(BattleObject *battleObject) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     u32 aiIndex = aiData->AIIndex;
-    u32 table = A_off_80EC944;
+    const u8 *table = off_80EC944;
 
     AttackVariantResult result;
-    result.variant = LD8(table + aiIndex);
-    result.table = table;
+    result.variant = table[aiIndex];
+    result.table = (u32)(uintptr_t)table;
     return result;
 }
 
@@ -3574,7 +3574,7 @@ static PatternAttackResult_ai_spawnPatternObjects spawn_pattern_objects(BattleOb
 
     if (attack->StepTimer == AI_ATTACK_STEP_TIMER_PERIODIC_TRIGGER) {
         u32 tier = attack->AiDifficultyTier;
-        u32 pattern = LD8(A_dword_80ECA08 + tier);
+        u32 pattern = dword_80ECA08[tier];
         u32 offsets = PanelOffsetListsPointerTable[pattern];
         u32 direction = call_object_getFrontDirection_ai_spawnPatternObjects((uintptr_t)object).r0;
         u32 originX = object->PanelX + direction;
@@ -3687,7 +3687,7 @@ static void call_hit_handler_sub_80ECA34(u32 hit_element, u32 handler, u32 calle
 static void dispatch_hit_element(u32 ai_vars_addr, u32 caller_lr) {
     AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
     u32 hit_element = ai_vars->HitElement;
-    u32 handler = LD32(A_off_80ECA48 + hit_element);
+    u32 handler = off_80ECA48[hit_element / sizeof(*off_80ECA48)];
     call_hit_handler_sub_80ECA34(hit_element, handler, caller_lr);
 }
 
@@ -4248,7 +4248,7 @@ static void call_hit_element_handler_bubbleShotAttack_80ECBB0(u32 element, u32 h
 static void dispatch_hit_element_handler(u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 element = attackVars->HitElement;
-    u32 handler = LD32(A_off_80ECBC4 + element);
+    u32 handler = off_80ECBC4[element / sizeof(*off_80ECBC4)];
     call_hit_element_handler_bubbleShotAttack_80ECBB0(element, handler);
 }
 
@@ -7251,13 +7251,13 @@ static t1_attack_setup_result setup_t1_attack(BattleObject *battleObject, AIAtta
 
     /* The original loads the table address from a literal pool entry, which is a fixed ROM
      * address, so the constant is used directly. Tier is read again after the calls. */
-    u32 chargeTable = A_byte_80ED5BC;
+    const u8 *chargeTable = byte_80ED5BC;
     u8 tierNow = attackVars->AiDifficultyTier;
-    attackVars->ChargeCycles = LD8(chargeTable + tierNow);
+    attackVars->ChargeCycles = chargeTable[tierNow];
 
     attackVars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
 
-    t1_attack_setup_result result = { 5, chargeTable };
+    t1_attack_setup_result result = { 5, (u32)(uintptr_t)chargeTable };
     return result;
 }
 
@@ -9012,24 +9012,26 @@ static BarrageStepResult barrage_result(u32 r0, u32 r1, bool zero, bool carry) {
 
 /* Spawn one barrage object and play its two sound effects.
  * Returns r1 as the last sound call left it. */
-static u32 barrage_spawn(u32 battleObj, u32 attackVars) {
-    ST16(attackVars + oAIAttackVars_StepTimer, AI_BARRAGE_REST_DELAY);
+static u32 barrage_spawn(u32 battleObj_addr, u32 attackVars_addr) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+    attackVars->StepTimer = AI_BARRAGE_REST_DELAY;
 
     /* Spawn column: facing offset plus panel column. The table is indexed by panel row
      * and remaining charge cycles. */
-    u32 frontOffset = call_object_getFrontDirection_ai_barrageSpawnStep(battleObj).r0;
-    u32 spawnX = frontOffset + LD8(battleObj + oBattleObject_PanelX);
-    u32 panelRow = LD8(battleObj + oBattleObject_PanelY) - 1;
-    u32 chargeCycles = LD16(attackVars + oAIAttackVars_ChargeCycles);
+    u32 frontOffset = call_object_getFrontDirection_ai_barrageSpawnStep(battleObj_addr).r0;
+    u32 spawnX = frontOffset + (u32)battleObj->PanelX;
+    u32 panelRow = (u32)battleObj->PanelY - 1;
+    u32 chargeCycles = attackVars->ChargeCycles;
     u32 tableIndex = (panelRow << 1) + (chargeCycles - 1);
     u32 spawnParam = LD32(A_byte_80EDAB4 + tableIndex);
-    u32 boost2 = LD32(attackVars + oAIAttackVars_AttackBoost2);
-    u32 damage = LD32(attackVars + oAIAttackVars_Damage)
-               + LD16(attackVars + oAIAttackVars_AttackBoost);
-    u32 initFlag = LD8(attackVars + oAIAttackVars_InitFlag);
+    u32 boost2 = LD32(attackVars_addr + oAIAttackVars_AttackBoost2);
+    u32 damage = LD32(attackVars_addr + oAIAttackVars_Damage)
+               + (u32)attackVars->AttackBoost;
+    u32 initFlag = attackVars->InitFlag;
 
     call_battle_spawnObject66Linked_result spawned = call_battle_spawnObject66Linked(
-        spawnX, spawnParam, initFlag, 0x100000 /* 0x10 << 16 */, boost2, battleObj, damage, 0);
+        spawnX, spawnParam, initFlag, 0x100000 /* 0x10 << 16 */, boost2, battleObj_addr, damage, 0);
 
     /* Each sound call receives the r2 the previous call left behind. */
     call_PlaySoundEffect_result_ai_barrageSpawnStep sfxA = call_PlaySoundEffect_ai_barrageSpawnStep(AI_BARRAGE_SFX_SPAWN_A, spawned.r2);
@@ -9038,52 +9040,53 @@ static u32 barrage_spawn(u32 battleObj, u32 attackVars) {
 }
 
 /* The step logic. Returns r0/r1 and the flags; preserved registers are filled in by the caller. */
-static BarrageStepResult barrage_step(u32 r1In, u32 battleObj, u32 attackVars) {
+static BarrageStepResult barrage_step(u32 r1In, u32 battleObj_addr, u32 attackVars_addr) {
+    BattleObject *battleObj = G(BattleObject, battleObj_addr);
+    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 r1Out = r1In;   /* unchanged unless the arm or spawn path sets it */
-    u32 phase = LD8(attackVars + oAIAttackVars_AttackElement);
+    u32 phase = attackVars->AttackElement;
 
     if (phase != AI_BARRAGE_PHASE_WINDUP && phase != AI_BARRAGE_PHASE_REST) {
         /* Idle: arm the attack. The first spawn follows after a short countdown. */
-        ST16(attackVars + oAIAttackVars_StepTimer, AI_BARRAGE_ARM_DELAY);
-        u32 tempAttack = LD32(LD32(battleObj + oBattleObject_AIDataPtr)
-                              + oAIData_TempAttackObjectPtr);
+        attackVars->StepTimer = AI_BARRAGE_ARM_DELAY;
+        u32 tempAttack = G(AIData, battleObj->AIDataPtr)->TempAttackObjectPtr;
         ST8(tempAttack + 0x10, 1);
         ST8(tempAttack + 0x11, 0xFF);
-        ST8(attackVars + oAIAttackVars_AttackElement, AI_BARRAGE_PHASE_WINDUP);
+        attackVars->AttackElement = AI_BARRAGE_PHASE_WINDUP;
         phase = AI_BARRAGE_PHASE_WINDUP;
         r1Out = 0xFF;
     }
 
     if (phase == AI_BARRAGE_PHASE_WINDUP) {
-        u32 timer = LD16(attackVars + oAIAttackVars_StepTimer);
+        u32 timer = attackVars->StepTimer;
         u32 timerLeft = timer - 1;
-        ST16(attackVars + oAIAttackVars_StepTimer, timerLeft);
+        attackVars->StepTimer = timerLeft;
         if ((s32)timerLeft >= 0)
             return barrage_result(timerLeft, r1Out, timerLeft == 0, timer != 0);
 
         /* Countdown finished: spawn, then rest. */
-        r1Out = barrage_spawn(battleObj, attackVars);
-        ST8(attackVars + oAIAttackVars_AttackElement, AI_BARRAGE_PHASE_REST);
-        ST16(attackVars + oAIAttackVars_StepTimer, AI_BARRAGE_REST_DELAY);
+        r1Out = barrage_spawn(battleObj_addr, attackVars_addr);
+        attackVars->AttackElement = AI_BARRAGE_PHASE_REST;
+        attackVars->StepTimer = AI_BARRAGE_REST_DELAY;
 
-        u32 chargeCycles = LD16(attackVars + oAIAttackVars_ChargeCycles);
+        u32 chargeCycles = attackVars->ChargeCycles;
         u32 cyclesLeft = chargeCycles - 1;
-        ST16(attackVars + oAIAttackVars_ChargeCycles, cyclesLeft);
+        attackVars->ChargeCycles = cyclesLeft;
         if ((s32)cyclesLeft > 0)
             return barrage_result(cyclesLeft, r1Out, cyclesLeft == 0, chargeCycles != 0);
 
         /* No charge cycles left: flag the hit element. */
-        ST16(attackVars + oAIAttackVars_HitElement, AI_BARRAGE_HIT_ELEMENT);
+        ST16(attackVars_addr + oAIAttackVars_HitElement, AI_BARRAGE_HIT_ELEMENT);
         return barrage_result(AI_BARRAGE_HIT_ELEMENT, r1Out, 0, chargeCycles != 0);
     }
 
     /* Resting: count down, then return to idle. */
-    u32 restTimer = LD16(attackVars + oAIAttackVars_StepTimer);
+    u32 restTimer = attackVars->StepTimer;
     u32 restLeft = restTimer - 1;
-    ST16(attackVars + oAIAttackVars_StepTimer, restLeft);
+    attackVars->StepTimer = restLeft;
     if ((s32)restLeft > 0)
         return barrage_result(restLeft, r1Out, restLeft == 0, restTimer != 0);
-    ST8(attackVars + oAIAttackVars_AttackElement, 0);
+    attackVars->AttackElement = 0;
     return barrage_result(0, r1Out, 1, restTimer != 0);
 }
 
@@ -18350,7 +18353,7 @@ static void call_attack_step_handler_ai_attackStepDispatch(u32 step, u32 handler
 static void run_attack_step(u32 attackVars_addr) {
     AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
     u32 step = attackVars->HitElement;
-    u32 handler = LD32(A_off_80EF4C8 + step);
+    u32 handler = off_80EF4C8[step / sizeof(*off_80EF4C8)];
 
     call_attack_step_handler_ai_attackStepDispatch(step, handler);
 }
@@ -18656,7 +18659,7 @@ static SnakeArmResult snake_arm_attack_part(u32 obj, u32 entry_vars, u32 entry_r
 
         /* Hit effect on the panel in front of the object. */
         u32 charge = LD8(vars + oAIAttackVars_ChargeCycles);
-        u32 effect_r4 = LD8(A_byte_80EF606 + (2u - charge))
+        u32 effect_r4 = byte_80EF606[(2u - charge)]
                         | (G(BattleObject, obj)->Alliance << 8);
         u32 front = call_object_getFrontDirection_battleObject_runSnakeArmAttackPart_80EF550(obj).r0;
         u32 panel_x = G(BattleObject, obj)->PanelX;
@@ -18671,8 +18674,8 @@ static SnakeArmResult snake_arm_attack_part(u32 obj, u32 entry_vars, u32 entry_r
         /* Damaging collision region in front of the object. */
         u32 damage = LD32(vars + oAIAttackVars_Damage);
         u32 region_index = 2u - LD8(vars + oAIAttackVars_ChargeCycles);
-        u32 region_r7 = LD8(A_byte_80EF604 + region_index);
-        u32 region_r4 = LD32(A_byte_80EF5FC + (region_index << 2));
+        u32 region_r7 = byte_80EF604[region_index];
+        u32 region_r4 = byte_80EF5FC[region_index];
         u32 front2 = call_object_getFrontDirection_battleObject_runSnakeArmAttackPart_80EF550(obj).r0;
         u32 region_x = front2 + G(BattleObject, obj)->PanelX;
         u32 region_y = G(BattleObject, obj)->PanelY;
@@ -23706,7 +23709,7 @@ static bool find_charge_slot(BattleObject *obj, u32 *slot, u32 *limit) {
             return false;
         if ((s32)team < (s32)LD32(A_byte_8021300))
             return false;
-        charge_limit = LD8(A_powerChargeLimitTable_802136D + team);
+        charge_limit = powerChargeLimitTable_802136D[team];
     } else {
         u32 gate_b = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_aiHandleChipsAndFlinchZ_80F0608(NAVI_STAT_FLINCH_GATE, (u32)(uintptr_t)obj).r0;
         if (gate_b != ALLIANCE_TEAM_CHECK && gate_b != 0x11)
@@ -29680,8 +29683,8 @@ static u32 ai_lunge_forward(BattleObject *obj, AIAttackVars *ai_vars) {
     u32 target_y = obj->PanelY;
 
     /* Validate the candidate against the stored panel parameters. */
-    u32 param_lo = LD32(A_dword_80F168C);
-    u32 param_hi = LD32(A_dword_80F1690);
+    u32 param_lo = dword_80F168C;
+    u32 param_hi = dword_80F1690;
     call_object_checkPanelParameters_result_ai_lungeForwardThreePanels check =
         call_object_checkPanelParameters_ai_lungeForwardThreePanels(target_x, target_y, param_lo, param_hi);
 
@@ -31580,11 +31583,11 @@ static SpawnRowsResult spawn_row_collisions(u32 object, u32 entry_r4, u32 entry_
     for (row = 1; row <= ROW_COUNT; row++) {
         u32 panel_y = G(BattleObject, object)->PanelY;
         u32 alliance = G(BattleObject, object)->Alliance;
-        u32 entry = A_byte_80F20E0 + (alliance << 3);
+        const Rec_byte_80F20E0 *entry = &byte_80F20E0[alliance];
 
         /* The check returns r5 as the callee left it; the original keeps using that r5. */
         call_object_checkPanelParameters_result_battle_spawnRowCollisionsByAlliance check =
-            call_object_checkPanelParameters_battle_spawnRowCollisionsByAlliance(row, panel_y, LD32(entry), LD32(entry + 4));
+            call_object_checkPanelParameters_battle_spawnRowCollisionsByAlliance(row, panel_y, entry->unk_00, entry->unk_04);
         object = check.r5;
 
         if (check.r0 == 0) {
@@ -32063,7 +32066,7 @@ static void call_hit_element_handler_battle_callHitElementHandler(u32 element, u
 static void run_hit_element_handler(u32 attack_vars_addr) {
     AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     u32 element = attack_vars->HitElement;
-    u32 handler = LD32(A_off_80F2288 + element);
+    u32 handler = off_80F2288[element / sizeof(*off_80F2288)];
 
     call_hit_element_handler_battle_callHitElementHandler(element, handler);
 }
@@ -32501,8 +32504,8 @@ static void call_routine_at(u32 routine, u32 table_offset) {
 static void update_table_driven_ai(u32 object, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 offset = ai_table_offset(G(BattleObject, object));
 
-    call_routine_at(LD32(A_off_80F2410 + offset), offset);
-    call_routine_at(LD32(A_off_80F2474 + offset), offset);
+    call_routine_at(off_80F2410[offset / sizeof(*off_80F2410)], offset);
+    call_routine_at(off_80F2474[offset / sizeof(*off_80F2474)], offset);
 
     if (call_GetBattleMode() == 10)
         call_sub_800E9FA(object);
@@ -32512,7 +32515,7 @@ static void update_table_driven_ai(u32 object, u32 r8, u32 r9, u32 r11, u32 r12)
         call_ai_eventuallyRunsAIAttack_801AF44(attack_data, offset, object,
                                                r8, r9, r11, r12);
 
-    call_routine_at(LD32(A_off_80F25A0 + offset), offset);
+    call_routine_at(off_80F25A0[offset / sizeof(*off_80F25A0)], offset);
 
     /* Count the chip lockout timer down to zero. */
     u32 ai_data = LD32(attack.r5 + oBattleObject_AIDataPtr);
@@ -33206,7 +33209,7 @@ u32 get_hp_sprite_variant(u32 variant, BattleObject *object) {
     if (half_max_hp > hp)
         variant += HP_SPRITE_LOW_HP_OFFSET;
 
-    return LD8(A_byte_80F2D80 + variant);
+    return byte_80F2D80[variant];
 }
 
 /* battle_getHpSpriteVariant(r0 = variant index, r5 = battle object) -> r0 */
@@ -33228,7 +33231,7 @@ u32 lookup_value_by_hp(u32 index, BattleObject *object) {
     if (half_max_hp > hp)
         index += LOW_HP_ROW_OFFSET;
 
-    return LD8(A_byte_80F2DA4 + index);
+    return byte_80F2DA4[index];
 }
 
 /* sub_80F2D88(r0 = table index, r5 = battle object) -> r0 */
@@ -33539,7 +33542,7 @@ static u32 fail_panel_attack(AIAttackVars *vars) {
 /* Start a panel-targeted attack for this object. Returns 4 if a panel was reserved,
  * else 8 (the original's final r0 on each path). */
 static u32 start_panel_attack_sub_80F2EF4(BattleObject *obj, AIAttackVars *vars) {
-    u32 entry;
+    const Rec_byte_80F2F44 *entry;
     u32 table_r2;
     u32 table_r3;
     u32 target;
@@ -33551,9 +33554,9 @@ static u32 start_panel_attack_sub_80F2EF4(BattleObject *obj, AIAttackVars *vars)
         return fail_panel_attack(vars);
 
     /* Per-alliance table entry: 8 bytes, two words. */
-    entry = A_byte_80F2F44 + (obj->Alliance << 3);
-    table_r2 = LD32(entry);
-    table_r3 = LD32(entry + 4);
+    entry = &byte_80F2F44[obj->Alliance];
+    table_r2 = entry->unk_00;
+    table_r3 = entry->unk_04;
 
     target = vars->TargetObjectPtr;
     callback = vars->PanelChooseCallback;
@@ -33939,7 +33942,7 @@ static AttackResult start_panel_move(u32 object_addr, u32 attack_vars_addr, u32 
 }
 
 static AttackResult run_panel_choose_attack(BattleObject *object, u32 r6, AIAttackVars *attack_vars) {
-    u32 alliance_entry;
+    const Rec_byte_80F3030 *alliance_entry;
     u32 callback;
     PanelChoice_sub_80F2FE4 choice;
 
@@ -33947,10 +33950,10 @@ static AttackResult run_panel_choose_attack(BattleObject *object, u32 r6, AIAtta
         return abort_attack_sub_80F2FE4((uintptr_t)object, r6, attack_vars);
 
     /* Table entry for this alliance: 8 bytes per alliance. */
-    alliance_entry = A_byte_80F3030 + (u32)object->Alliance * 8;
+    alliance_entry = &byte_80F3030[object->Alliance];
     callback = attack_vars->PanelChooseCallback;
     choice = call_panel_chooser_sub_80F2FE4(callback, A_byte_80F3030,
-                                LD32(alliance_entry), LD32(alliance_entry + 4));
+                                alliance_entry->unk_00, alliance_entry->unk_04);
     if (choice.x == 0)
         return abort_attack_sub_80F2FE4((uintptr_t)object, r6, attack_vars);
     return start_panel_move((uintptr_t)object, (uintptr_t)attack_vars, choice.x, choice.y);
@@ -36975,7 +36978,7 @@ static void run_ai_script(u32 battleObject_addr) {
 
     /* the script id is a byte offset into the routine table */
     u32 scriptId = attackState->ScriptId;
-    u32 routine = LD32(A_off_80F3A20 + scriptId);
+    u32 routine = off_80F3A20[scriptId / sizeof(*off_80F3A20)];
 
     call_ai_routine(routine, scriptId, (uintptr_t)aiData, (uintptr_t)attackState, attackVars);
 }
@@ -37529,7 +37532,7 @@ static void call_state_handler(u32 state, u32 handler) { /* register form: calls
 static void run_attack_step_sub_80F3D24(AIAttackVars *attack_vars) {
     u32 state = attack_vars->HitElement;
 
-    call_state_handler(state, LD32(A_off_80F3D38 + state));
+    call_state_handler(state, off_80F3D38[state / sizeof(*off_80F3D38)]);
 }
 
 /* aiAttack_dispatchMoveStateTick_80F3D24(r7 = AI attack vars), r7 is kept across the handler */
@@ -38364,10 +38367,10 @@ static StepResult try_step_toward_target_row(BattleObject *obj, AIAttackVars *at
     u32 nextRow = panelY + rowStep;
 
     /* Check the destination panel using the two table words for this alliance. */
-    u32 tableEntry = A_byte_80F3F8C + (obj->Alliance << 3);
+    const Rec_byte_80F3F8C *tableEntry = &byte_80F3F8C[obj->Alliance];
     call_object_checkPanelParameters_result_ai_tryStepTowardTargetRow panelCheck =
         call_object_checkPanelParameters_ai_tryStepTowardTargetRow(panelX, nextRow,
-                                         LD32(tableEntry), LD32(tableEntry + 4));
+                                         tableEntry->unk_00, tableEntry->unk_04);
     if (panelCheck.r0 == 0)
         return leave_attack_state((uintptr_t)obj, arg6, (uintptr_t)attackVars);
 
@@ -39054,17 +39057,17 @@ static void start_dash_movement(BattleObject *object, AIAttackVars *attack) {
 /* Tries to start the dash for battle object `object` with attack variables at `attack`.
  * Returns the HitElement value it stored. */
 static u32 begin_dash(BattleObject *object, AIAttackVars *attack) {
-    u32 table;
+    const Rec_byte_80F419C *table;
     u32 panel_x;
     u32 panel_y = 0;
     u32 hit_element = HIT_ELEMENT_DASH_BLOCKED;
 
     if (!call_object_canMove_ai_attackBeginDash((uintptr_t)object).z) {
         /* Alliance selects an 8-byte entry holding two dash parameter words */
-        table = A_byte_80F419C + (object->Alliance << 3);
+        table = &byte_80F419C[object->Alliance];
         panel_x = choose_dash_panel(attack->PanelChooseCallback,
                                     attack->TargetObjectPtr,
-                                    LD32(table), LD32(table + 4), &panel_y);
+                                    table->unk_00, table->unk_04, &panel_y);
         if (panel_x != 0) {
             object->FuturePanelX = panel_x;
             object->FuturePanelY = panel_y;
@@ -39704,9 +39707,9 @@ static StartMoveResult reserve_adjacent_panel_and_start_move(BattleObject *obj, 
         u32 destY = panelY + rowStep;
 
         /* Each alliance has its own pair of panel requirements. */
-        u32 panelParams = A_byte_80F4360 + (obj->Alliance << 3);
-        u32 requiredFlags = LD32(panelParams);
-        u32 forbiddenFlags = LD32(panelParams + 4);
+        const Rec_byte_80F4360 *panelParams = &byte_80F4360[obj->Alliance];
+        u32 requiredFlags = panelParams->unk_00;
+        u32 forbiddenFlags = panelParams->unk_04;
 
         if (call_object_checkPanelParameters_aiAttack_reserveAdjacentPanelAndStartMove_80F42F6(panelX, destY, requiredFlags, forbiddenFlags).r0 != 0) {
             obj->FuturePanelX = panelX;
@@ -40996,7 +40999,7 @@ static void run_ai_script_sub_80F48C8(BattleObject *object) {
     AIData *ai_data = G(AIData, object->AIDataPtr);
     AIState *ai_state = G(AIState, (uintptr_t)ai_data + AI_STATE_OFFSET);
     u32 script_id = ai_state->ScriptId;
-    u32 script = LD32(A_off_80F48E4 + script_id);
+    u32 script = off_80F48E4[script_id / sizeof(*off_80F48E4)];
 
     call_ai_script_sub_80F48C8(script_id, script, (uintptr_t)ai_state, (uintptr_t)ai_data + AI_VARS_OFFSET);
 }
@@ -41124,7 +41127,7 @@ static TurnResult ai_turn_step(BattleObject *battleObj, AIState *aiState, u32 r7
 
     /* Otherwise pick a random step increment from the table and start an attack. */
     call_GetPositiveSignedRNG_result_sub_80F48E8 rng = call_GetPositiveSignedRNG_sub_80F48E8();
-    u8 stepDelta = LD8(A_byte_80F494C + (rng.r0 & 0xF));
+    u8 stepDelta = byte_80F494C[(rng.r0 & 0xF)];
     aiState->StepCounter = aiState->StepCounter + stepDelta;
     call_battle_startAiAttackA_result attack = call_battle_startAiAttackA((uintptr_t)battleObj, rng.r7);
     return from_callee(attack.r0);
@@ -43411,11 +43414,11 @@ static PanelStepResult_ai_panelStep panel_step(BattleObject *object, AIAttackVar
 
     /* Pick a panel from the alliance's table entry, using the attack's chooser callback */
     u32 alliance = object->Alliance;
-    u32 entry = A_byte_80F5090 + (alliance << 3);
+    const Rec_byte_80F5090 *entry = &byte_80F5090[alliance];
     u32 target = attack->TargetObjectPtr;
     u32 callback = attack->PanelChooseCallback;
     PanelChoice_ai_panelStep choice = call_panel_chooser_ai_panelStep(callback, target,
-                                            LD32(entry), LD32(entry + 4));
+                                            entry->unk_00, entry->unk_04);
     if (choice.x == 0)
         return exit_attack_state_ai_panelStep((uintptr_t)object, attack, exit_arg);
 
@@ -44295,9 +44298,9 @@ static AttackStepOut start_attack_sub_80F52A8(BattleObject *obj, u32 exit_contex
         return finish_attack((uintptr_t)obj, exit_context, ai_vars);
 
     /* Per-alliance table entry (8 bytes each), handed to the panel-choose callback. */
-    u32 entry = A_byte_80F530C + (obj->Alliance << 3);
+    const Rec_byte_80F530C *entry = &byte_80F530C[obj->Alliance];
     PanelChoice_sub_80F52A8 chosen = call_panel_chooser_sub_80F52A8(ai_vars->PanelChooseCallback,
-                                            A_byte_80F530C, LD32(entry), LD32(entry + 4));
+                                            A_byte_80F530C, entry->unk_00, entry->unk_04);
     if (chosen.x == 0)
         return finish_attack((uintptr_t)obj, exit_context, ai_vars);
 
@@ -45045,9 +45048,9 @@ typedef struct {
 static CheckStatePanelResult check_state_panel(u32 object, u32 r2, u32 r3) {
     /* Table of 2-byte entries indexed by the object's state (byte at +0x16). */
     u32 state_index = LD8(object + 0x16);
-    u32 entry = A_byte_80F55D0 + state_index * 2;
-    u32 panel_param0 = LD8(entry);
-    u32 panel_param1 = LD8(entry + 1);
+    const Rec_byte_80F55D0 *entry = &byte_80F55D0[state_index];
+    u32 panel_param0 = entry->unk_00;
+    u32 panel_param1 = entry->unk_01;
 
     call_object_checkPanelParameters_result_object_checkStatePanel check =
         call_object_checkPanelParameters_object_checkStatePanel(panel_param0, panel_param1, r2, r3);
@@ -45267,12 +45270,12 @@ static PatternAttackRegs attack_two_pattern_panels(u32 savedR4, BattleObject *ba
     s32 rng = call_GetPositiveSignedRNG_ai_attackTwoPatternPanels().r0;
     u32 targetObject = aiVars->TargetObjectPtr;
     u32 tier = LD8(targetObject + 0x13);
-    u32 row = A_byte_80F56D4 + pattern_row_offset(rng, tier);
+    const u8 *row = &byte_80F56D4[pattern_row_offset(rng, tier)];
     PatternAttackRegs out = {0, 0, 0, 0, 0};
 
     for (u32 cell = 0; cell < 4; cell += 2) {
-        u32 panelA = LD8(row + cell);
-        u32 panelB = LD8(row + cell + 1);
+        u32 panelA = row[cell];
+        u32 panelB = row[cell + 1];
 
         /* Enemy-side battle objects see the pattern mirrored (column 7 - x). */
         if (battleObject->Alliance != 0)
@@ -45582,7 +45585,7 @@ static void dispatch_ai_script_sub_80F5928(BattleObject *battle_obj) {
     /* Script id is a byte in the AI state; the handler table is indexed by it
      * as a byte offset, matching the original ldr r1, [r1, r0]. */
     u32 script_id = ai_state->ScriptId;
-    u32 handler   = LD32(A_off_80F5944 + script_id);
+    u32 handler   = off_80F5944[script_id / sizeof(*off_80F5944)];
 
     call_ai_handler_sub_80F5928(handler, script_id, (uintptr_t)battle_obj, (uintptr_t)ai_state, ai_sub);
 }
@@ -45707,7 +45710,7 @@ static AttackPatternResult decide_attack_pattern(u32 battle, u32 state, u32 vars
 
     /* The per-difficulty table gives how many turns to wait before attacking. */
     u32 tier = call_battle_getAiDifficultyTier_800FE36_ai_decideAttackPattern(battle).r0;
-    u32 turnLimit = LD8(A_dword_80F59E4 + tier);
+    u32 turnLimit = dword_80F59E4[tier];
     u32 turnCount = G(AIState, state)->TurnCounter;
 
     if (turnCount < turnLimit) {
@@ -46306,9 +46309,9 @@ static dash_result attack_dash_to_target(BattleObject *obj, u32 r6, AIAttackVars
 
     /* Look up the dash table entry for this object's alliance (8 bytes each). */
     u32 alliance = obj->Alliance;
-    u32 entry = A_byte_80F5BF0 + (alliance << 3);
-    u32 entryWord0 = LD32(entry);
-    u32 entryWord1 = LD32(entry + 4);
+    const Rec_byte_80F5BF0 *entry = &byte_80F5BF0[alliance];
+    u32 entryWord0 = entry->unk_00;
+    u32 entryWord1 = entry->unk_04;
 
     u32 targetObj = ai->TargetObjectPtr;
     u32 chooseCallback = ai->PanelChooseCallback;
@@ -46686,12 +46689,12 @@ static AiStepResult_ai_moveOntoTargetPanelStep ai_moveOntoTargetPanelStep_body(B
     if (!canMove.z) {
         /* Read this alliance's 8-byte entry: two words used as the callback's r2/r3. */
         u32 alliance = battleObject->Alliance;
-        u32 entry = A_byte_80F5CE0 + (alliance << 3);
+        const Rec_byte_80F5CE0 *entry = &byte_80F5CE0[alliance];
         u32 targetObject = attackVars->TargetObjectPtr;
         u32 chooseCallback = attackVars->PanelChooseCallback;
 
         panelX = call_panelChooseCallback(chooseCallback, targetObject,
-                                          LD32(entry), LD32(entry + 4), &panelY);
+                                          entry->unk_00, entry->unk_04, &panelY);
         if (panelX != 0) {
             /* Remember the chosen panel, reserve it and start moving. */
             battleObject->FuturePanelX = panelX;
@@ -47349,12 +47352,12 @@ static AttackStepResult_sub_80F5E18 attack_step_sub_80F5E18(BattleObject *battle
         return end_attack_step_sub_80F5E18((uintptr_t)battleObject, exitArg, attackVars);
 
     /* Table of 8-byte entries indexed by alliance. */
-    u32 tableEntry = A_byte_80F5E60 + (battleObject->Alliance << 3);
+    const Rec_byte_80F5E60 *tableEntry = &byte_80F5E60[battleObject->Alliance];
     PanelChoice_sub_80F5E18 panel = invoke_panel_choose_callback(
         attackVars->PanelChooseCallback,
         A_byte_80F5E60,
-        LD32(tableEntry),
-        LD32(tableEntry + 4));
+        tableEntry->unk_00,
+        tableEntry->unk_04);
 
     if (panel.r0 == 0)
         return end_attack_step_sub_80F5E18((uintptr_t)battleObject, exitArg, attackVars);
@@ -49375,7 +49378,7 @@ static void call_turn_handler(u32 handler, u32 scriptId, u32 aiData) {
 static void dispatch_ai_turn(BattleObject *object) {
     u32 aiData = object->AIDataPtr;
     u32 scriptId = LD8(aiData + AI_DATA_STATE + oAIState_ScriptId);
-    u32 handler = LD32(A_off_80F64A8 + scriptId);
+    u32 handler = off_80F64A8[scriptId / sizeof(*off_80F64A8)];
 
     call_turn_handler(handler, scriptId, aiData);
 }
@@ -53297,9 +53300,9 @@ typedef struct {
  * direction, three units per step, in the opposite sense. */
 static FacingOffset facing_offset_compute(u32 index, BattleObject *object) {
     FacingOffset out;
-    u32 pair = A_byte_80F70D0 + (index << 1);
-    u32 first = LD8(pair);
-    u32 second = LD8(pair + 1);
+    const Rec_byte_80F70D0 *pair = &byte_80F70D0[index];
+    u32 first = pair->unk_00;
+    u32 second = pair->unk_01;
     u32 direction;
 
     if (object->Alliance != 0)
@@ -53805,14 +53808,14 @@ static u32 pack_panel_ai_pickRandomMatchingPanels(u32 x, u32 y) { return (y << 4
 
 /* object_checkPanelParameters using the table entry for the object's alliance. */
 static bool panel_is_targetable(BattleObject *object, u32 x, u32 y) {
-    u32 entry = A_byte_80F7398 + (u32)object->Alliance * 8;
-    return call_object_checkPanelParameters_ai_pickRandomMatchingPanels(x, y, LD32(entry), LD32(entry + 4)).r0 != 0;
+    const Rec_byte_80F7398 *entry = &byte_80F7398[object->Alliance];
+    return call_object_checkPanelParameters_ai_pickRandomMatchingPanels(x, y, entry->unk_00, entry->unk_04).r0 != 0;
 }
 
 /* Writes the panels that pass the filter to out and returns how many there are. */
 static s32 collect_filtered_panels(BattleObject *object, u32 out) {
-    u32 entry = A_byte_80F73AC + object->Alliance * 8;
-    return call_object_getPanelsExceptCurrentFiltered_ai_pickRandomMatchingPanels(LD32(entry), LD32(entry + 4), (uintptr_t)object, out).r0;
+    const Rec_byte_80F73AC *entry = &byte_80F73AC[object->Alliance];
+    return call_object_getPanelsExceptCurrentFiltered_ai_pickRandomMatchingPanels(entry->unk_00, entry->unk_04, (uintptr_t)object, out).r0;
 }
 
 static PanelPickResult_ai_pickRandomMatchingPanels pick_random_matching_panels(s32 max_effects, u32 object, AIAttackVars *ai_vars, u32 list) {
@@ -54357,7 +54360,7 @@ static void run_ai_script_state(u32 battle_obj_addr) {
     BattleObject *battle_obj = G(BattleObject, battle_obj_addr);
     u32 ai_data = battle_obj->AIDataPtr;
     u32 script_id = LD8(ai_data + 0x80 + oAIState_ScriptId);
-    u32 handler = LD32(A_off_80F768C + script_id);
+    u32 handler = off_80F768C[script_id / sizeof(*off_80F768C)];
     call_ai_script_handler_sub_80F7670(script_id, handler, ai_data);
 }
 
@@ -54824,8 +54827,8 @@ static AlliancePanel check_alliance_panel_pair(BattleObject *object) {
         panel.y = LD8(entry + 1);
 
         /* the two parameter words: required and forbidden panel flags */
-        u32 required = LD32(A_dword_80F781C);
-        u32 forbidden = LD32(A_dword_80F7820);
+        u32 required = dword_80F781C;
+        u32 forbidden = dword_80F7820;
 
         if (call_object_checkPanelParameters_battle_checkAlliancePanelPair(panel.x, panel.y, required, forbidden).r0 != 0)
             break;
@@ -55406,9 +55409,9 @@ static void choose_attack_panel_ai_attackStepChoosePanel(u32 object, u32 ai, u32
     if (!call_object_canMove_ai_attackStepChoosePanel(object).z) {
         /* Each alliance has its own pair of panel selection masks. */
         u32 alliance = G(BattleObject, object)->Alliance;
-        u32 masks = A_byte_80F7A5C + alliance * 8;
-        u32 requiredFlags = LD32(masks);
-        u32 excludedFlags = LD32(masks + 4);
+        const Rec_byte_80F7A5C *masks = &byte_80F7A5C[alliance];
+        u32 requiredFlags = masks->unk_00;
+        u32 excludedFlags = masks->unk_04;
         u32 target = G(AIAttackVars, attackVars)->TargetObjectPtr;
         u32 callback = G(AIAttackVars, attackVars)->PanelChooseCallback;
         u32 panelY;
@@ -56019,7 +56022,7 @@ static void call_attack_element_handler_ai_dispatchAttackElement(u32 handler, u3
 static void dispatch_attack_element_ai_dispatchAttackElement(AIAttackVars *attackVars) {
     /* HitElement is a byte offset into the attack handler table. */
     u8 elementOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_80F7C70 + elementOffset);
+    u32 handler = off_80F7C70[elementOffset / sizeof(*off_80F7C70)];
 
     call_attack_element_handler_ai_dispatchAttackElement(handler, elementOffset);
 }
@@ -56104,9 +56107,9 @@ static void ai_choose_attack_panel(BattleObject *r5, AIAttackVars *r7) {
     /* Pick the selector function and its two extra arguments from the
      * per-alliance table (8 bytes per entry: arg2 at +0, arg3 at +4). */
     u32 alliance  = r5->Alliance;
-    u32 sel_entry = A_byte_80F7CE0 + (alliance << 3);
-    u32 sel_arg2  = LD32(sel_entry);
-    u32 sel_arg3  = LD32(sel_entry + 4);
+    const Rec_byte_80F7CE0 *sel_entry = &byte_80F7CE0[alliance];
+    u32 sel_arg2  = sel_entry->unk_00;
+    u32 sel_arg3  = sel_entry->unk_04;
 
     /* Invoke the selector: returns panel X (0 = decline) and panel Y. */
     u32 callback_addr = r7->PanelChooseCallback;
@@ -56425,7 +56428,7 @@ static attack_step_out start_attack_sub_80F7DBA(BattleObject *obj, AIAttackVars 
 
     /* Step timer comes from a per-difficulty table, indexed by the difficulty tier. */
     u32 tier = ai->AiDifficultyTier;
-    u32 timer = LD8(A_dword_80F7E2C + tier);
+    u32 timer = dword_80F7E2C[tier];
     ai->StepTimer = timer;
 
     /* Pack tier, timer and target panel X into one argument word. */
@@ -56489,7 +56492,7 @@ static u32 charge_element_attack_step(AIAttackVars *attackVars, u32 previousResu
         /* Start charging for the duration set by the AI difficulty tier. */
         attackVars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
         u8 tier = attackVars->AiDifficultyTier;
-        attackVars->StepTimer = LD8(A_dword_80F7E64 + tier);
+        attackVars->StepTimer = dword_80F7E64[tier];
 
         u32 linkedObject = LD32(LD32((uintptr_t)attackVars + oAIAttackVars_ScratchVar));
         if (linkedObject == 0)
@@ -56741,8 +56744,8 @@ static u32 try_claim_target_panel(BattleObject *object, AIAttackVars *attack) {
     if (!movement.z) {
         u32 targetX = attack->TargetPanelX;
         u32 targetY = attack->TargetPanelY;
-        u32 required = LD32(A_dword_80F7F74);
-        u32 forbidden = LD32(A_dword_80F7F78);
+        u32 required = dword_80F7F74;
+        u32 forbidden = dword_80F7F78;
 
         result = targetY;
         if (call_object_checkPanelParameters_ai_attackTryClaimTargetPanel(targetX, targetY, required, forbidden).r0) {
@@ -56914,7 +56917,7 @@ static struct attack_tick_result ai_attack_tick(u32 battle_obj_addr, u32 vars_ad
         u32 panel_y = battle_obj->PanelY;
         u32 init    = vars->InitFlag;
         u32 tier    = vars->AiDifficultyTier;
-        u32 lookup  = LD8(A_dword_80F8010 + tier);
+        u32 lookup  = dword_80F8010[tier];
         u32 boost2  = vars->AttackBoost2;
         u32 damage  = LD32(vars_addr + oAIAttackVars_Damage);
 
@@ -56928,7 +56931,7 @@ static struct attack_tick_result ai_attack_tick(u32 battle_obj_addr, u32 vars_ad
 
         /* Step timer = 4 * lookup[tier] * boost2 + lookup[tier], stored as u16. */
         u32 tier2   = vars->AiDifficultyTier;
-        u32 lookup2 = LD8(A_dword_80F8010 + tier2);
+        u32 lookup2 = dword_80F8010[tier2];
         u32 boost2b = vars->AttackBoost2;
         u32 timer   = 4u * lookup2 * boost2b + lookup2;
 
@@ -57667,7 +57670,7 @@ static void run_enemy_ai_action(BattleObject *battle_object,
     u32 ai_ctx = (uintptr_t)ai_data + 0xA0;
 
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_80F8444 + script_id);
+    u32 handler = off_80F8444[script_id / sizeof(*off_80F8444)];
 
     call_ai_action_handler(script_id, handler, entry_r2, entry_r3, entry_r4,
                            (uintptr_t)battle_object, (uintptr_t)ai_state, ai_ctx);
@@ -57857,7 +57860,7 @@ static u32 ai_enemy_action(u32 battle, AIState *ai_state, AIAttackVars *vars) {
     /* Time to decide: reset the turn counter and look up this tier's attack limit. */
     ai_state->TurnCounter = 0;
     u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_aiEnemyAiActionHandler_80F8448(battle).r0;
-    u32 max_attacks = LD8(A_dword_80F853C + tier);
+    u32 max_attacks = dword_80F853C[tier];
     u32 attack_counter = ai_state->AttackCounter;
 
     if (attack_counter >= max_attacks) {
@@ -58176,10 +58179,10 @@ static u32 distance_to_opposing_battler(BattleObject *self) {
 
     /* This object's own side, re-read after the lookup as the original does. */
     u32 alliance = self->Alliance;
-    u32 params = A_byte_80F864C + (alliance << 3);
+    const Rec_byte_80F864C *params = &byte_80F864C[alliance];
 
     u32 found = call_object_getClosestPanelMatchingRowFiltered_sub_80F8610(
-        alliance, foe_y, LD32(params), LD32(params + 4)).r0;
+        alliance, foe_y, params->unk_00, params->unk_04).r0;
 
     if (found == 0)
         return 0;               /* no panel found: result is the callee's 0 */
@@ -58363,9 +58366,9 @@ static u32 ai_attack_step_sub_80F872C(BattleObject *object, AIAttackVars *ai_var
 
     /* --- Move possible: pick a panel via the alliance callback --- */
     u32 alliance = object->Alliance;
-    u32 entry_addr = A_byte_80F8784 + (alliance << 3);
-    u32 tbl_val0 = LD32(entry_addr);
-    u32 tbl_val1 = LD32(entry_addr + 4);
+    const Rec_byte_80F8784 *entry_addr = &byte_80F8784[alliance];
+    u32 tbl_val0 = entry_addr->unk_00;
+    u32 tbl_val1 = entry_addr->unk_04;
     u32 callback_addr = ai_vars->PanelChooseCallback;
 
     PanelChooseResult panel = invoke_panel_callback_sub_80F872C(callback_addr,
@@ -58645,13 +58648,13 @@ static u32 invoke_panel_choose_callback_aiAttack_pickAndReservePanel_80F882C(u32
  * found no panel (X == 0), in which case nothing is reserved. */
 static bool choose_and_reserve_panel_aiAttack_pickAndReservePanel_80F882C(BattleObject *object, AIAttackVars *attack_vars) {
     /* Alliance selects an 8-byte entry of two words that the callback receives. */
-    u32 table_entry = A_byte_80F8880 + (object->Alliance << 3);
+    const Rec_byte_80F8880 *table_entry = &byte_80F8880[object->Alliance];
     u32 panel_y;
     u32 panel_x = invoke_panel_choose_callback_aiAttack_pickAndReservePanel_80F882C(
         attack_vars->PanelChooseCallback,
         attack_vars->TargetObjectPtr,
-        LD32(table_entry),
-        LD32(table_entry + 4),
+        table_entry->unk_00,
+        table_entry->unk_04,
         &panel_y);
 
     if (panel_x == 0)
@@ -59161,9 +59164,9 @@ static void ai_attack_panel_move(BattleObject *object, u32 r6, AIAttackVars *ai_
     if (!call_object_canMove_sub_80F89C0((uintptr_t)object).z) {
         /* Index into the panel-data table by alliance (8 bytes per entry) */
         u32 alliance = object->Alliance;
-        u32 table_entry = (alliance << 3) + A_byte_80F8A0C;
-        u32 param1 = LD32(table_entry);
-        u32 param2 = LD32(table_entry + 4);
+        const Rec_byte_80F8A0C *table_entry = &byte_80F8A0C[alliance];
+        u32 param1 = table_entry->unk_00;
+        u32 param2 = table_entry->unk_04;
         u32 callback = ai_vars->PanelChooseCallback;
 
         u32 panel_y;
@@ -59753,9 +59756,9 @@ static u32 choose_target_panel_ai_attackMoveToPanel(u32 chooser, u32 target, u32
 static void attack_move_to_panel(BattleObject *object, u32 r6, AIAttackVars *attackVars) {
     if (!call_object_canMove_ai_attackMoveToPanel((uintptr_t)object).z) {
         /* Each alliance has a pair of panel flag masks: {required, forbidden}. */
-        u32 panelMasks = A_byte_80F8BC8 + (u32)object->Alliance * 8;
-        u32 requiredPanelFlags = LD32(panelMasks);
-        u32 forbiddenPanelFlags = LD32(panelMasks + 4);
+        const Rec_byte_80F8BC8 *panelMasks = &byte_80F8BC8[object->Alliance];
+        u32 requiredPanelFlags = panelMasks->unk_00;
+        u32 forbiddenPanelFlags = panelMasks->unk_04;
         u32 target = attackVars->TargetObjectPtr;
         u32 chooser = attackVars->PanelChooseCallback;
         u32 panelY;
@@ -60759,7 +60762,7 @@ static void run_object_ai_script(BattleObject *object) {
 
     /* the script id is a byte offset into the handler table */
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_80F8FFC + script_id);
+    u32 handler = off_80F8FFC[script_id / sizeof(*off_80F8FFC)];
 
     call_ai_script_handler(script_id, handler, (uintptr_t)ai_state, ai_vars);
 }
@@ -61576,10 +61579,10 @@ static void choose_panel_attack_step(BattleObject *battle, AIAttackVars *attack)
 
     /* Ask the AI callback for a destination panel, reserve it, and start the move. */
     u32 alliance = battle->Alliance;
-    u32 entry = A_byte_80F9348 + (alliance << 3);
+    const Rec_byte_80F9348 *entry = &byte_80F9348[alliance];
     u32 panel_y;
     u32 panel_x = call_panel_chooser_sub_80F92F0(attack->PanelChooseCallback,
-                                     A_byte_80F9348, LD32(entry), LD32(entry + 4), &panel_y);
+                                     A_byte_80F9348, entry->unk_00, entry->unk_04, &panel_y);
     battle->FuturePanelX = panel_x;
     battle->FuturePanelY = panel_y;
     call_object_reservePanel_sub_80F92F0(panel_x, panel_y, (uintptr_t)battle);
@@ -61818,12 +61821,12 @@ static void pick_panel_near_target_and_reserve(BattleObject *battleObj, u32 exit
     if (!call_object_canMove_aiAttack_pickPanelNearTargetAndReserve_80F93E8((uintptr_t)battleObj).z) {
         /* Ask the attack's chooser for a panel, using this alliance's table entry. */
         u32 alliance = battleObj->Alliance;
-        u32 tableEntry = A_byte_80F944C + (alliance << 3);
+        const Rec_byte_80F944C *tableEntry = &byte_80F944C[alliance];
         u32 chooser = attackVars->PanelChooseCallback;
         u32 targetObj = attackVars->TargetObjectPtr;
         u32 panelY;
         u32 panelX = call_panel_chooser_aiAttack_pickPanelNearTargetAndReserve_80F93E8(chooser, targetObj,
-                                        LD32(tableEntry), LD32(tableEntry + 4),
+                                        tableEntry->unk_00, tableEntry->unk_04,
                                         &panelY);
 
         if (panelX != 0) {
@@ -63844,9 +63847,9 @@ static inline call_object_highlightPanelRegion_result_battle_highlightPatternPan
 }
 
 static void highlight_pattern_panels(u32 pattern, BattleObject *object) {
-    u32 origin = A_byte_80F9C0C + pattern * 2;
-    u32 x = LD8(origin);
-    u32 y = LD8(origin + 1);
+    const Rec_byte_80F9C0C *origin = &byte_80F9C0C[pattern];
+    u32 x = origin->unk_00;
+    u32 y = origin->unk_01;
     u32 alliance = object->Alliance;
 
     /* Mirror the pattern origin for the opposing alliance. */
@@ -63936,7 +63939,7 @@ static void run_ai_script_sub_80F9D74(BattleObject *object) {
 
     /* ScriptId is a byte offset into the handler table */
     u32 scriptId = aiState->ScriptId;
-    u32 handler = LD32(A_off_80F9D90 + scriptId);
+    u32 handler = off_80F9D90[scriptId / sizeof(*off_80F9D90)];
 
     call_ai_script_sub_80F9D74(scriptId, handler, (uintptr_t)aiState, aiVars);
 }
@@ -64786,9 +64789,9 @@ static void lunge_attack_step(BattleObject *object, u32 ai, AIAttackVars *attack
     if (!call_object_canMove_ai_lungeAttackStep((uintptr_t)object).z) {
         /* Choose a destination using the alliance-specific panel masks. */
         u32 alliance = object->Alliance;
-        u32 masks = A_byte_80FA134 + alliance * 8;
-        u32 mask1 = LD32(masks);
-        u32 mask2 = LD32(masks + 4);
+        const Rec_byte_80FA134 *masks = &byte_80FA134[alliance];
+        u32 mask1 = masks->unk_00;
+        u32 mask2 = masks->unk_04;
         u32 target = attack->TargetObjectPtr;
         u32 callback = attack->PanelChooseCallback;
         u32 panelY;
@@ -65584,9 +65587,9 @@ static void update_attack_move(BattleObject *object, u32 ai, AIAttackVars *attac
 
     if (!call_object_canMove_sub_80FA44C((uintptr_t)object).z) {
         /* Choose a destination using the alliance-specific panel masks. */
-        u32 masks = A_byte_80FA4AC + 8 * object->Alliance;
-        u32 mask1 = LD32(masks);
-        u32 mask2 = LD32(masks + 4);
+        const Rec_byte_80FA4AC *masks = &byte_80FA4AC[object->Alliance];
+        u32 mask1 = masks->unk_00;
+        u32 mask2 = masks->unk_04;
         u32 callback = attack->PanelChooseCallback;
         u32 panel_y;
         u32 panel_x = choose_move_panel(callback, A_byte_80FA4AC,
@@ -66181,9 +66184,9 @@ static void attack_lunge_step(BattleObject *object, u32 ai, AIAttackVars *attack
     if (!call_object_canMove_ai_attackLungeStep((uintptr_t)object).z) {
         /* Choose a destination using the alliance-specific panel masks. */
         u32 alliance = object->Alliance;
-        u32 masks = A_byte_80FA770 + alliance * 8;
-        u32 requiredFlags = LD32(masks);
-        u32 forbiddenFlags = LD32(masks + 4);
+        const Rec_byte_80FA770 *masks = &byte_80FA770[alliance];
+        u32 requiredFlags = masks->unk_00;
+        u32 forbiddenFlags = masks->unk_04;
         u32 target = attack->TargetObjectPtr;
         u32 callback = attack->PanelChooseCallback;
         LungePanel panel = choose_lunge_panel(callback, target,
@@ -66845,9 +66848,9 @@ static PickedPanel_ai_pickRandomAdjacentPanel pick_random_adjacent_panel_ai_pick
 
     for (u32 i = 0; i < NEIGHBOR_COUNT_ai_pickRandomAdjacentPanel; i++) {
         /* table of signed (dx, dy) pairs */
-        u32 offset = A_byte_80FAA9C + i * 2;
-        s32 dx = LDS8(offset);
-        s32 dy = LDS8(offset + 1);
+        const Rec_byte_80FAA9C *offset = &byte_80FAA9C[i];
+        s32 dx = offset->unk_00;
+        s32 dy = offset->unk_01;
         u32 x = dx + LD8(object + OBJECT_PANEL_X);
         y = dy + LD8(object + OBJECT_PANEL_Y);
 
@@ -66905,9 +66908,9 @@ typedef struct {
 } indexed_panel_result;
 
 static indexed_panel_result check_indexed_panel_state(u32 panel_obj, u32 param2, u32 param3) {
-    u32 entry = A_byte_80FAAD0 + (LD8(panel_obj + 0x16) << 1);
-    u32 first = LD8(entry);
-    u32 second = LD8(entry + 1);
+    const Rec_byte_80FAAD0 *entry = &byte_80FAAD0[LD8(panel_obj + 0x16)];
+    u32 first = entry->unk_00;
+    u32 second = entry->unk_01;
     indexed_panel_result out;
 
     out.r1 = second;
@@ -67151,16 +67154,16 @@ static PatternAttackResult spawn_random_pattern_attacks(u32 battle) {
     /* The RNG routine leaves r7 holding the attack-vars pointer the original works from. */
     u32 attack_vars = rng.r7;
     /* The low two bits of the RNG pick one of four rows of six bytes. */
-    u32 row = A_byte_80FABD4 + (rng.r0 & 3) * 6;
+    const Rec_byte_80FABD4 *row = &byte_80FABD4[(rng.r0 & 3)];
     u32 column;
     u32 alliance;
     u32 carried_r4;
 
     /* First spawn: first column pair of the row. 0x34 points at a sub-block of the attack vars. */
-    column = mirror_column_if_needed(LD8(row + 2), G(BattleObject, battle)->Alliance);
+    column = mirror_column_if_needed(row->unk_02, G(BattleObject, battle)->Alliance);
     spawn = call_battle_spawnType3FromSourceObject(
         column,
-        LD8(row + 3),
+        row->unk_03,
         0x10,
         0x34 + attack_vars,
         G(AIAttackVars, attack_vars)->AiDifficultyTier |
@@ -67172,10 +67175,10 @@ static PatternAttackResult spawn_random_pattern_attacks(u32 battle) {
     carried_r4 = spawn.r4;
 
     /* Second spawn: second column pair, with the boost byte ORed into the r4 the first spawn left. */
-    column = mirror_column_if_needed(LD8(row + 4), G(BattleObject, battle)->Alliance);
+    column = mirror_column_if_needed(row->unk_04, G(BattleObject, battle)->Alliance);
     spawn = call_battle_spawnType3FromSourceObject(
         column,
-        LD8(row + 5),
+        row->unk_05,
         0x10,
         0x34 + attack_vars,
         carried_r4 | (G(AIAttackVars, attack_vars)->AttackBoost2 << 8),
@@ -67200,8 +67203,8 @@ static PatternAttackResult spawn_random_pattern_attacks(u32 battle) {
     /* Results: the row's first two bytes (the first mirrored for non-zero Alliance),
      * and r2 is 7 for non-zero Alliance, else 0. */
     alliance = G(BattleObject, battle)->Alliance;
-    result.r0 = mirror_column_if_needed(LD8(row + 0), alliance);
-    result.r1 = LD8(row + 1);
+    result.r0 = mirror_column_if_needed(row->unk_00, alliance);
+    result.r1 = row->unk_01;
     result.r2 = (alliance != 0) ? 7 : 0;
     result.battle = battle;
     return result;
@@ -67398,7 +67401,7 @@ static void run_enemy_ai(BattleObject *battle_object) {
 
     /* The script id is used directly as a byte offset into the routine table. */
     u32 script_offset = ai_state->ScriptId;
-    u32 routine = LD32(A_off_80FADEC + script_offset);
+    u32 routine = off_80FADEC[script_offset / sizeof(*off_80FADEC)];
 
     call_ai_routine_sub_80FADD0(script_offset, routine, (uintptr_t)ai_state, ai_work);
 }
@@ -68110,35 +68113,36 @@ typedef struct {
     u32 r5;
 } AiAttackInitResult;
 
-static AiAttackInitResult ai_attack_init(u32 object, u32 ai_vars) {
+static AiAttackInitResult ai_attack_init(u32 object_addr, u32 ai_vars_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *ai_vars = G(AIAttackVars, ai_vars_addr);
     AiAttackInitResult out;
 
     /* Difficulty tier, then the init flag */
-    u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_aiAttackInit(object).r0;
-    ST8(ai_vars + oAIAttackVars_AiDifficultyTier, tier);
-    ST8(ai_vars + oAIAttackVars_InitFlag, AI_ATTACK_INIT_GENERIC_SETUP);
+    u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_aiAttackInit(object_addr).r0;
+    ai_vars->AiDifficultyTier = tier;
+    ai_vars->InitFlag = AI_ATTACK_INIT_GENERIC_SETUP;
 
     /* aiAttack_loadDamageFromVersionedTable_80FB062 with r0 = 2. Its r3 result is still in r3 when the original returns. */
-    out.r3 = call_sub_80FB062_battle_aiAttackInit(2, object).r3;
+    out.r3 = call_sub_80FB062_battle_aiAttackInit(2, object_addr).r3;
 
     /* Attack duration, a halfword */
-    u32 attack_duration_battle_aiAttackInit = call_battle_aiAttackDurationFromTierOrFlag(object);
-    ST16(ai_vars + oAIAttackVars_AttackDuration, attack_duration_battle_aiAttackInit);
+    u32 attack_duration_battle_aiAttackInit = call_battle_aiAttackDurationFromTierOrFlag(object_addr);
+    ai_vars->AttackDuration = attack_duration_battle_aiAttackInit;
 
     /* Three bytes: boost, timer/cycles, sub-step index */
-    call_sub_80FAF44_result boost = call_sub_80FAF44(object);
-    ST8(ai_vars + oAIAttackVars_AttackBoost2, boost.r0);
-    ST8(ai_vars + oAIAttackVars_TimerOrCycles, boost.r1);
-    ST8(ai_vars + oAIAttackVars_SubStepIndex, boost.r2);
+    call_sub_80FAF44_result boost = call_sub_80FAF44(object_addr);
+    ai_vars->AttackBoost2 = boost.r0;
+    ai_vars->TimerOrCycles = boost.r1;
+    ai_vars->SubStepIndex = boost.r2;
 
     /* Callback used to choose a panel on the opponent's side */
-    ST32(ai_vars + oAIAttackVars_PanelChooseCallback,
-         A_battle_getClosestMatchingPanelFromOpponentSide + 1);
+    ai_vars->PanelChooseCallback = A_battle_getClosestMatchingPanelFromOpponentSide + 1;
 
     /* Target is found on the opposite alliance */
-    u32 opposite_alliance = LD8(object + oBattleObject_Alliance) ^ 1u;
+    u32 opposite_alliance = object->Alliance ^ 1u;
     call_battle_findPlayer_result_battle_aiAttackInit target = call_battle_findPlayer_battle_aiAttackInit(opposite_alliance);
-    ST32(ai_vars + oAIAttackVars_TargetObjectPtr, target.r0);
+    ai_vars->TargetObjectPtr = target.r0;
 
     /* Attack 0xC on the target; r5 is the value findPlayer left in r5 */
     call_object_setAttack0_result_battle_aiAttackInit attack = call_object_setAttack0_battle_aiAttackInit(0xC, target.r5);
@@ -68296,11 +68300,11 @@ static void update_attack_step_sub_80FB134(BattleObject *obj, AIAttackVars *ai) 
     /* Object can move: pick a target panel, reserve it, and lock the object's sliding. */
     {
         u32 alliance = obj->Alliance;
-        u32 entry = A_byte_80FB18C + (alliance << 3);
+        const Rec_byte_80FB18C *entry = &byte_80FB18C[alliance];
         PanelPos_sub_80FB134 panel = call_panel_chooser_sub_80FB134(ai->PanelChooseCallback,
                                             A_byte_80FB18C,
-                                            LD32(entry),
-                                            LD32(entry + 4));
+                                            entry->unk_00,
+                                            entry->unk_04);
 
         obj->FuturePanelX = panel.x;
         obj->FuturePanelY = panel.y;
@@ -68548,12 +68552,12 @@ static void attack_step_sub_80FB230(BattleObject *obj, AIAttackVars *vars) {
     }
 
     /* Ask the panel callback for a target panel, using the alliance's table entry. */
-    u32 entry = A_byte_80FB294 + (obj->Alliance << 3);
+    const Rec_byte_80FB294 *entry = &byte_80FB294[obj->Alliance];
     PanelChoice_sub_80FB230 panel = call_panel_callback_sub_80FB230(
         vars->PanelChooseCallback,
         vars->TargetObjectPtr,
-        LD32(entry),
-        LD32(entry + 4));
+        entry->unk_00,
+        entry->unk_04);
     if (panel.x == 0) {
         attack_fallback(vars);
         return;
@@ -69114,7 +69118,7 @@ static void attack_cannot_start(AIAttackVars *attack_vars) {
 static void ai_attack_step_sub_80FB424(BattleObject *object, AIAttackVars *attack_vars) {
     u32 timer;
     u32 alliance;
-    u32 entry;
+    const Rec_byte_80FB484 *entry;
     u32 arg2;
     u32 arg3;
     u32 panel_x;
@@ -69139,9 +69143,9 @@ static void ai_attack_step_sub_80FB424(BattleObject *object, AIAttackVars *attac
 
     /* The panel table holds one 8-byte entry per alliance. */
     alliance = object->Alliance;
-    entry = A_byte_80FB484 + (alliance << 3);
-    arg2 = LD32(entry);
-    arg3 = LD32(entry + 4);
+    entry = &byte_80FB484[alliance];
+    arg2 = entry->unk_00;
+    arg3 = entry->unk_04;
 
     panel_x = choose_panel_via_callback_sub_80FB424(
         attack_vars->TargetObjectPtr,
@@ -69604,9 +69608,9 @@ static void panel_move_step_sub_80FB5E0(u32 object, u32 state) {
 
     ST8(state + 1, 4);
     if (!call_object_canMove_sub_80FB5E0(object).z) {
-        u32 entry = A_byte_80FB640 + (LD8(object + 0x16) << 3);
-        u32 arg2 = LD32(entry);
-        u32 arg3 = LD32(entry + 4);
+        const Rec_byte_80FB640 *entry = &byte_80FB640[LD8(object + 0x16)];
+        u32 arg2 = entry->unk_00;
+        u32 arg3 = entry->unk_04;
         u32 r1_result;
         u32 r0_result = call_code_address_pair(LD32(state + 0x28), LD32(state + 0x2C),
                                                arg2, arg3, &r1_result);
@@ -69995,12 +69999,12 @@ static inline call_object_checkPanelParameters_result_sub_80FB76A call_object_ch
 static u32 find_closest_checked_panel(u32 object, u32 owner, u32 param2, u32 param3, u32 *out_r1) {
     u32 filter = LD8(object + 0x13);
     u32 row = LD8(owner + 0x16);
-    u32 entry = A_byte_80FB7A4 + (row << 3);   /* 8-byte table entry per row */
+    const Rec_byte_80FB7A4 *entry = &byte_80FB7A4[row];   /* 8-byte table entry per row */
     call_object_getClosestPanelMatchingRowFiltered_result_sub_80FB76A found;
     call_object_checkPanelParameters_result_sub_80FB76A check;
 
     found = call_object_getClosestPanelMatchingRowFiltered_sub_80FB76A(row, filter,
-                                                           LD32(entry), LD32(entry + 4));
+                                                           entry->unk_00, entry->unk_04);
     *out_r1 = found.r1;
     if (found.r0 == 0)
         return 0;
@@ -70415,10 +70419,10 @@ static inline call_battle_getAiDifficultyTier_800FE36_result_battle_aiSetScriptB
  * which the original leaves in r1. */
 static u32 set_ai_script_by_difficulty(u32 battle_object, AIState *ai_state) {
     u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_aiSetScriptByDifficulty(battle_object).r0;
-    u32 script_ids = A_dword_80FBA20;   /* one script id byte per tier */
+    const u8 *script_ids = dword_80FBA20;   /* one script id byte per tier */
 
-    ai_state->ScriptId = LD8(script_ids + tier);
-    return script_ids;
+    ai_state->ScriptId = script_ids[tier];
+    return (u32)(uintptr_t)script_ids;
 }
 
 /* battle_aiSetScriptByDifficulty(r5 = battle object, r6 = AI state) -> r1 */
@@ -71963,12 +71967,12 @@ static u32 call_panel_choose_callback_sub_80FC094(u32 callback, u32 table, u32 e
 static bool choose_panel_sub_80FC094(BattleObject *object, AIAttackVars *attack_vars, u32 *panel_x, u32 *panel_y) {
     /* Per-alliance entry: 8 bytes at table + alliance * 8. */
     u32 alliance = object->Alliance;
-    u32 entry = A_byte_80FC0DC + alliance * 8;
+    const Rec_byte_80FC0DC *entry = &byte_80FC0DC[alliance];
     u32 callback = attack_vars->PanelChooseCallback;
     u32 y = 0;
 
     *panel_x = call_panel_choose_callback_sub_80FC094(callback, A_byte_80FC0DC,
-                                          LD32(entry), LD32(entry + 4), &y);
+                                          entry->unk_00, entry->unk_04, &y);
     *panel_y = y;
     return *panel_x != 0;
 }
@@ -72772,16 +72776,16 @@ static u32 call_panel_chooser_sub_80FC338(u32 callback, u32 target, u32 table_r2
 /* Try to start a panel attack: if the object can move and the chooser returns a panel,
  * reserve it and set up the attack step. Otherwise clear HasMoved and leave the attack state. */
 static void start_panel_attack_sub_80FC338(BattleObject *object, u32 r6_state, AIAttackVars *ai) {
-    u32 entry;
+    const Rec_byte_80FC388 *entry;
     u32 panel_x;
     u32 panel_y;
 
     if (!call_object_canMove_sub_80FC338((uintptr_t)object).z) {
         /* Alliance selects an 8-byte table entry holding the two words the chooser gets */
-        entry = A_byte_80FC388 + (u32)object->Alliance * 8;
+        entry = &byte_80FC388[object->Alliance];
         panel_x = call_panel_chooser_sub_80FC338(ai->PanelChooseCallback,
                                      ai->TargetObjectPtr,
-                                     LD32(entry), LD32(entry + 4), &panel_y);
+                                     entry->unk_00, entry->unk_04, &panel_y);
         if (panel_x != 0) {
             object->FuturePanelX = panel_x;
             object->FuturePanelY = panel_y;
@@ -75335,9 +75339,9 @@ static u32 collect_offset_panels(u32 object, u32 first, u32 required, u32 forbid
     u32 i = first;
 
     do {
-        u32 offset = A_byte_80FCD64 + i * 2;
-        u32 x = LDS8(offset) + LD8(object + OBJ_PANEL_X);
-        u32 y = LDS8(offset + 1) + LD8(object + OBJ_PANEL_Y);
+        const Rec_byte_80FCD64 *offset = &byte_80FCD64[i];
+        u32 x = (u32)offset->unk_00 + LD8(object + OBJ_PANEL_X);
+        u32 y = (u32)offset->unk_01 + LD8(object + OBJ_PANEL_Y);
 
         *last_y = y;
         if (call_object_checkPanelParameters_judgemanChoosePanel_80FCCBC(x, y, required, forbidden).r0 != 0) {
@@ -75673,10 +75677,10 @@ typedef struct {
  * the panel one step in front of it is valid too; otherwise panel is 0. */
 static FrontPanelLine find_front_panel_line(u32 object, u32 arg2, u32 arg3) {
     u32 row = LD8(object + OBJECT_PANEL_ROW_FIELD);
-    u32 tableEntry = A_byte_80FCE30 + (row << PANEL_TABLE_ROW_SHIFT);
+    const Rec_byte_80FCE30 *tableEntry = &byte_80FCE30[row];
 
     call_object_getClosestPanelMatchingRowFiltered_result_battle_findFrontPanelLineForObject closest =
-        call_object_getClosestPanelMatchingRowFiltered_battle_findFrontPanelLineForObject(row, 2, LD32(tableEntry), LD32(tableEntry + 4));
+        call_object_getClosestPanelMatchingRowFiltered_battle_findFrontPanelLineForObject(row, 2, tableEntry->unk_00, tableEntry->unk_04);
     FrontPanelLine none = { 0, closest.r1 };
 
     u32 panel = closest.r0;
@@ -75785,10 +75789,10 @@ static AttackPanelResult find_attack_target_panel(BattleObject *battle_object, A
 
     /* Three panels per alliance, stored in a table of 3-byte rows. */
     u32 alliance = battle_object->Alliance;
-    u32 row = A_byte_80FCF30 + alliance * 3;
+    const u8 *row = &byte_80FCF30[alliance * 3];
 
     for (u32 index = 0; index < 3; index++) {
-        u32 panel = LD8(row + index);
+        u32 panel = row[index];
         out.r2 = panel;
         out.r3 = A_byte_80FCF30;
         out.cmp_a = target_panel;
@@ -76007,7 +76011,7 @@ static void run_battle_object_ai(BattleObject *battle_obj) {
     u32 script_id = ai_state->ScriptId;
 
     /* The handler table is at off_80FD154 and is indexed by script id as a byte offset. */
-    u32 handler = LD32(A_off_80FD154 + script_id);
+    u32 handler = off_80FD154[script_id / sizeof(*off_80FD154)];
 
     call_ai_handler_sub_80FD138(handler, script_id, (uintptr_t)ai_state, ai_script_data, (uintptr_t)battle_obj);
 }
@@ -76795,9 +76799,9 @@ static u32 do_attack_move(BattleObject *object, AIAttackVars *ai_vars) {
 
     /* Fetch the alliance's 8-byte descriptor: two u32 arguments for the indirect call. */
     u32 alliance = object->Alliance;
-    u32 desc = A_byte_80FD538 + (alliance << 3);
-    u32 a2 = LD32(desc);
-    u32 a3 = LD32(desc + 4);
+    const Rec_byte_80FD538 *desc = &byte_80FD538[alliance];
+    u32 a2 = desc->unk_00;
+    u32 a3 = desc->unk_04;
 
     /* Call the alliance's target-search routine at [ai_vars + oAIAttackVars_PanelChooseCallback]. */
     u32 a0 = ai_vars->TargetObjectPtr;
@@ -76996,7 +77000,7 @@ static void dispatch_ai_attack(u32 vars_addr, u32 r3, u32 r5, u32 r6, u32 r10,
     AIAttackVars *vars = G(AIAttackVars, vars_addr);
     u32 cmd = vars->HitElement;
     /* The table is indexed by the raw byte value, not by entry number. */
-    u32 handler = LD32(A_off_80FD5C0 + cmd);
+    u32 handler = off_80FD5C0[cmd / sizeof(*off_80FD5C0)];
     call_attack_handler_sub_80FD5AE(handler, cmd, r3, r5, r6, vars_addr, r10, ret_lr);
 }
 
@@ -77082,13 +77086,13 @@ static void choose_and_reserve_panel(BattleObject *object, u32 exitContext, AIAt
     }
 
     /* Alliance selects a 8-byte entry in a small table of values for the callback. */
-    u32 table = A_byte_80FD628 + (object->Alliance << 3);
+    const Rec_byte_80FD628 *table = &byte_80FD628[object->Alliance];
 
     PanelChoice choice = call_panel_choose_callback_sub_80FD5D8(
         attackVars->TargetObjectPtr,
         attackVars->PanelChooseCallback,
-        LD32(table),
-        LD32(table + 4));
+        table->unk_00,
+        table->unk_04);
 
     /* The callback returned no panel: give up. */
     if (choice.x == 0) {
@@ -77318,7 +77322,7 @@ static sub_80FD6A6_result ai_attack_step(u32 r1, u32 r3, u32 r5_addr, u32 r7_add
     /* --- Timer expired: fire the attack forward --- */
     /* Build attack ID: lower byte = direction index, upper byte = table value */
     u32 dir_idx = r7->AiDifficultyTier;
-    u32 attack_id = dir_idx | (LD8(A_byte_80FD6F0 + dir_idx) << 8);
+    u32 attack_id = dir_idx | ((u32)byte_80FD6F0[dir_idx] << 8);
 
     /* Get the panel offset directly in front of this object */
     call_object_getFrontDirection_result_sub_80FD6A6 front =
@@ -77498,9 +77502,9 @@ static void ai_attack_select_panel(BattleObject *obj, u32 r6, AIAttackVars *ai_v
 
     /* Alliance byte selects an 8-byte table entry (two u32 args) */
     u32 alliance = obj->Alliance;
-    u32 tbl_base = A_byte_80FD798 + (alliance << 3);
-    u32 arg2 = LD32(tbl_base);
-    u32 arg3 = LD32(tbl_base + 4);
+    const Rec_byte_80FD798 *tbl_base = &byte_80FD798[alliance];
+    u32 arg2 = tbl_base->unk_00;
+    u32 arg3 = tbl_base->unk_04;
     u32 arg0 = ai_vars->TargetObjectPtr;
     u32 target_fn = ai_vars->PanelChooseCallback;
 
@@ -77791,7 +77795,7 @@ static AiAttackStepRegs ai_attack_step_sub_80FD852(BattleObject *battle_object, 
 
         /* Pack difficulty tier, table byte and boost into one argument. */
         u32 tier = attack_vars->AiDifficultyTier;
-        u32 table_byte = LD8(A_dword_80FD8AC + tier);
+        u32 table_byte = dword_80FD8AC[tier];
         u32 boost2 = attack_vars->AttackBoost2;
         u32 packed = tier | (table_byte << 8) | (boost2 << 16);
 
@@ -77808,7 +77812,7 @@ static AiAttackStepRegs ai_attack_step_sub_80FD852(BattleObject *battle_object, 
 
         /* Re-read the tier: the calls above may have changed memory. */
         u32 tier_now = attack_vars->AiDifficultyTier;
-        attack_vars->StepTimer = LD8(A_dword_80FD8AC + tier_now);
+        attack_vars->StepTimer = dword_80FD8AC[tier_now];
 
         /* The original leaves the table address in r1 and the sound call's
          * results in r3, r5 and r10. */
@@ -79033,7 +79037,7 @@ static void run_ai_script_sub_80FDDE4(BattleObject *battle_object) {
     AIData *ai_data = G(AIData, battle_object->AIDataPtr);
     AIState *ai_state = G(AIState, (uintptr_t)ai_data + 0x80);
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_80FDE00 + script_id);
+    u32 handler = off_80FDE00[script_id / sizeof(*off_80FDE00)];
     invoke_ai_script_handler(handler, script_id, (uintptr_t)ai_state, (uintptr_t)ai_data + 0xA0);
 }
 
@@ -79838,9 +79842,9 @@ static void glide_to_chosen_panel(u32 obj, AIAttackVars *ai) {
 
     /* Pick the two-word table entry for this object's alliance */
     u32 alliance = G(BattleObject, obj)->Alliance;
-    u32 tableEntry = A_byte_80FE190 + (alliance << 3);
-    u32 tableWord0 = LD32(tableEntry);
-    u32 tableWord1 = LD32(tableEntry + 4);
+    const Rec_byte_80FE190 *tableEntry = &byte_80FE190[alliance];
+    u32 tableWord0 = tableEntry->unk_00;
+    u32 tableWord1 = tableEntry->unk_04;
 
     u32 targetObj = ai->TargetObjectPtr;
     u32 scratch = LD32((uintptr_t)ai + oAIAttackVars_ScratchVar);
@@ -79865,7 +79869,7 @@ static void glide_to_chosen_panel(u32 obj, AIAttackVars *ai) {
     panelX = G(BattleObject, obj)->FuturePanelX;
     panelY = G(BattleObject, obj)->FuturePanelY;
     u32 difficultyTier = ai->AiDifficultyTier;
-    u32 difficultyWord = LD32(A_byte_80FE1A4 + (difficultyTier << 2));
+    u32 difficultyWord = byte_80FE1A4[difficultyTier];
     call_battleObject_panelToPixelOffset_80FE5C0_result offset =
         call_battleObject_panelToPixelOffset_80FE5C0(panelX, panelY, difficultyWord, obj);
     G(BattleObject, obj)->XVelocity = offset.r0;
@@ -81224,10 +81228,10 @@ static DiveManWaveResult spawn_dive_man_waves(BattleObject *object, AIAttackVars
 
     for (u32 row = 1; row <= 3; ++row) {
         u32 alliance = object->Alliance;
-        u32 searchFilter = A_byte_80FE780 + alliance * 8;
+        const Rec_byte_80FE780 *searchFilter = &byte_80FE780[alliance];
         call_object_getClosestPanelMatchingRowFiltered_result_ai_diveManWaveAttackSpawn panel =
             call_object_getClosestPanelMatchingRowFiltered_ai_diveManWaveAttackSpawn(
-                alliance, row, LD32(searchFilter), LD32(searchFilter + 4));
+                alliance, row, searchFilter->unk_00, searchFilter->unk_04);
 
         result.lastRow = panel.r1;
         if (panel.r0 == 0)
@@ -81235,10 +81239,10 @@ static DiveManWaveResult spawn_dive_man_waves(BattleObject *object, AIAttackVars
 
         /* Check the panel, then restore the saved row for the wave. */
         alliance = object->Alliance;
-        u32 spawnFilter = A_byte_80FE794 + alliance * 8;
+        const Rec_byte_80FE794 *spawnFilter = &byte_80FE794[alliance];
         call_object_checkPanelParameters_result_ai_diveManWaveAttackSpawn check =
             call_object_checkPanelParameters_ai_diveManWaveAttackSpawn(
-                panel.r0, panel.r1, LD32(spawnFilter), LD32(spawnFilter + 4));
+                panel.r0, panel.r1, spawnFilter->unk_00, spawnFilter->unk_04);
 
         result.lastRow = row;
         if (check.r0 == 0)
@@ -81363,7 +81367,7 @@ static void run_ai_script_sub_80FE8C4(BattleObject *battle_obj) {
     AIState *ai_state = G(AIState, (uintptr_t)ai_data + 0x80);
     u32 ai_script = (uintptr_t)ai_data + 0xA0;
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_80FE8E0 + script_id);
+    u32 handler = off_80FE8E0[script_id / sizeof(*off_80FE8E0)];
 
     call_ai_script_handler_sub_80FE8C4(script_id, handler, (uintptr_t)battle_obj, (uintptr_t)ai_state, ai_script);
 }
@@ -82974,12 +82978,12 @@ static u32 sub_80FEE44_step(BattleObject *obj, AIAttackVars *ai, u32 r1_out) {
 
     /* Ask the AI which panel to move to; parameters come from a small
      * per-alliance table. */
-    u32 table = A_byte_80FEEA8 + (obj->Alliance << 3);
+    const Rec_byte_80FEEA8 *table = &byte_80FEEA8[obj->Alliance];
     struct panel_choice pick = call_panel_choose_sub_80FEE44(
         ai->PanelChooseCallback,
         ai->TargetObjectPtr,
-        LD32(table),
-        LD32(table + 4));
+        table->unk_00,
+        table->unk_04);
 
     if (pick.x == 0) {                     /* tst r0,r0 / beq: no panel chosen */
         stationary_attack(ai);
@@ -83568,13 +83572,13 @@ static u32 ai_attack_step_sub_80FF068(BattleObject *object, AIAttackVars *vars, 
     /* Ask the callback which panel to walk to; the per-alliance table
      * at byte_80FF0CC supplies two words of context for it. */
     u32 alliance    = object->Alliance;
-    u32 table_entry = A_byte_80FF0CC + (alliance << 3);
+    const Rec_byte_80FF0CC *table_entry = &byte_80FF0CC[alliance];
     u32 target      = vars->TargetObjectPtr;
     u32 callback    = vars->PanelChooseCallback;
 
     u32 chosen_y;
     u32 chosen_x = call_panel_choose_sub_80FF068(callback, target,
-                                     LD32(table_entry), LD32(table_entry + 4),
+                                     table_entry->unk_00, table_entry->unk_04,
                                      &chosen_y);
     if (chosen_x == 0) {                /* no panel chosen: cancel */
         cancel_attack(vars);
@@ -85610,7 +85614,7 @@ static void run_ai_script_sub_80FF8E4(BattleObject *battle_obj) {
     AIData *ai_data = G(AIData, battle_obj->AIDataPtr);
     AIState *ai_state = G(AIState, (uintptr_t)ai_data + 0x80);
     u32 script_id = ai_state->ScriptId;
-    u32 script_addr = LD32(A_off_80FF900 + script_id);
+    u32 script_addr = off_80FF900[script_id / sizeof(*off_80FF900)];
 
     call_ai_script_sub_80FF8E4(script_id, script_addr, 0, 0, 0, (uintptr_t)battle_obj, (uintptr_t)ai_state, (uintptr_t)ai_data + 0xA0);
 }
@@ -86411,9 +86415,9 @@ static void ai_attack_step_reserve_panel(u32 r4, BattleObject *r5, u32 r6, AIAtt
 
     /* Look up the panel-search range for this alliance (two u32 per entry). */
     u32 alliance = r5->Alliance;
-    u32 entry = A_byte_80FFC08 + (alliance << 3);
-    u32 tbl0 = LD32(entry);
-    u32 tbl1 = LD32(entry + 4);
+    const Rec_byte_80FFC08 *entry = &byte_80FFC08[alliance];
+    u32 tbl0 = entry->unk_00;
+    u32 tbl1 = entry->unk_04;
 
     /* Invoke the panel-choose callback with target object and range info. */
     u32 target = r7->TargetObjectPtr;
@@ -86746,9 +86750,9 @@ static void ai_panel_target_attack_step(BattleObject *object, u32 phase, AIAttac
 
     /* The panel-choose routine descriptors are looked up per alliance
      * (one 8-byte entry each: a pair of words passed in r2/r3). */
-    u32 entry = A_byte_80FFD10 + (object->Alliance << 3);
-    u32 entry_lo = LD32(entry);
-    u32 entry_hi = LD32(entry + 4);
+    const Rec_byte_80FFD10 *entry = &byte_80FFD10[object->Alliance];
+    u32 entry_lo = entry->unk_00;
+    u32 entry_hi = entry->unk_04;
 
     u32 pick_x, pick_y;
     call_panel_choose_callback(vars->PanelChooseCallback,
@@ -87997,7 +88001,7 @@ static void ai_dispatch_script(BattleObject *object) {
 
     /* The script id is a byte offset into the table of script handlers. */
     u32 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_8100304 + script_id);
+    u32 handler = off_8100304[script_id / sizeof(*off_8100304)];
 
     call_ai_script(handler, script_id, (uintptr_t)ai_state, ai_vars);
 }
@@ -89263,12 +89267,12 @@ static void step_attack(BattleObject *obj, AIAttackVars *ai) {
 
         /* Pick the target panel for this object's alliance. */
         u32 alliance = obj->Alliance;
-        u32 entry = A_byte_81007D4 + (alliance << 3);
+        const Rec_byte_81007D4 *entry = &byte_81007D4[alliance];
         u32 panel_y;
         u32 panel_x = call_panel_chooser_sub_810077C(ai->PanelChooseCallback,
                                          A_byte_81007D4,
-                                         LD32(entry),
-                                         LD32(entry + 4),
+                                         entry->unk_00,
+                                         entry->unk_04,
                                          &panel_y);
         obj->FuturePanelX = panel_x;
         obj->FuturePanelY = panel_y;
@@ -89597,7 +89601,7 @@ static void call_element_handler_ai_callAttackElementHandler(u32 element, u32 ha
  *   8: ai_attackBoostedTargetPanel  12: aiAttack_waitDurationThenExit_8100A08 */
 static void run_attack_element_handler(AIAttackVars *attackVars) {
     u32 element = attackVars->HitElement;
-    u32 handler = LD32(A_off_8100958 + element);
+    u32 handler = off_8100958[element / sizeof(*off_8100958)];
 
     call_element_handler_ai_callAttackElementHandler(element, handler, (uintptr_t)attackVars);
 }
@@ -89950,12 +89954,12 @@ static void ai_attack_step_move_to_target(BattleObject *obj, u32 exitR6, AIAttac
     }
 
     /* Two constants from the data table: 0x10 and 0xF880080. */
-    u32 table = A_dword_8100AC4;
+    const u32 *table = dword_8100AC4;
     panel_choice_ai_attackStepMoveToTarget choice = choose_panel_via_callback_ai_attackStepMoveToTarget(
         vars->TargetObjectPtr,
         vars->PanelChooseCallback,
-        LD32(table),
-        LD32(table + (A_dword_8100AC8 - A_dword_8100AC4)));
+        *table,
+        table[1]);
     if (choice.panelX == 0) {
         exit_attack_state_ai_attackStepMoveToTarget((uintptr_t)obj, exitR6, vars);
         return;
@@ -90375,9 +90379,9 @@ static void attack_move_to_panel_step(BattleObject *obj, u32 r6, AIAttackVars *v
     }
 
     /* one pair of panel filter words per alliance */
-    u32 filter = A_byte_8100CA8 + (u32)obj->Alliance * 8;
-    u32 required_flags = LD32(filter);
-    u32 forbidden_flags = LD32(filter + 4);
+    const Rec_byte_8100CA8 *filter = &byte_8100CA8[obj->Alliance];
+    u32 required_flags = filter->unk_00;
+    u32 forbidden_flags = filter->unk_04;
     ChosenPanel panel = call_panel_choose_callback_ai_attackMoveToPanelStep(
         vars->PanelChooseCallback,
         A_byte_8100CA8, required_flags, forbidden_flags);
@@ -91625,7 +91629,7 @@ static AttackFirstFrontPanelResult attack_first_front_panel(BattleObject *object
     u32 alliance;
     u32 filter;
     u32 frontDirection;
-    u32 entry;
+    const Rec_byte_810111C *entry;
 
     /* Panel filter: 6 for alliance != 0, otherwise 1. */
     alliance = object->Alliance;
@@ -91633,12 +91637,12 @@ static AttackFirstFrontPanelResult attack_first_front_panel(BattleObject *object
     frontDirection = call_object_getFrontDirection_ai_attackFirstFrontPanel((uintptr_t)object).r0;
 
     /* Each alliance has an 8-byte (r2, r3) filter pair in the table. */
-    entry = A_byte_810111C + (alliance << 3);
+    entry = &byte_810111C[alliance];
     found = call_object_getFirstPanelInDirectionFiltered_ai_attackFirstFrontPanel(
         filter,
         object->PanelY,
-        LD32(entry),
-        LD32(entry + 4),
+        entry->unk_00,
+        entry->unk_04,
         frontDirection);
 
     out.r0 = found.r0;
@@ -92653,10 +92657,10 @@ static PanelLookup_sub_8101584 find_panel_code(BattleObject *obj) {
     u32 slot;
 
     for (slot = 0; slot <= 4; slot++) {
-        u32 entry = A_byte_81015D4 + slot * 3;
-        u32 x = LD8(entry);
-        u32 y = LD8(entry + 1);
-        u32 entry_code = LD8(entry + 2);
+        const Rec_byte_81015D4 *entry = &byte_81015D4[slot];
+        u32 x = entry->unk_00;
+        u32 y = entry->unk_01;
+        u32 entry_code = entry->unk_02;
         if (owner_alliance != 0)
             x = 7 - x;  /* mirror columns for this side */
         if (x == panel_x && y == panel_y) {
@@ -93372,7 +93376,7 @@ static void ai_dispatch_state(BattleObject *battle_object) {
     AIState *ai_state = G(AIState, (uintptr_t)ai_data + 0x80);
     u32 ai_ext = (uintptr_t)ai_data + 0xA0;
     u8 script_id = ai_state->ScriptId;
-    u32 handler = LD32(A_off_8101A84 + script_id);
+    u32 handler = off_8101A84[script_id / sizeof(*off_8101A84)];
     run_ai_handler(handler, script_id, (uintptr_t)ai_state, ai_ext);
 }
 
@@ -93415,7 +93419,7 @@ static void dispatch_ai_state(u32 battleObject_addr) {
     u32 hp = battleObject->HP;
     u32 halfMaxHp = battleObject->MaxHP >> 1;
     u32 slot = ai_state_slot(param1, hp, halfMaxHp);
-    u32 handler = LD32(A_off_8101AC4 + slot);
+    u32 handler = off_8101AC4[slot / sizeof(*off_8101AC4)];
     call_ai_handler_battle_objectDispatchAiState(handler, halfMaxHp, slot);
 }
 
@@ -94552,7 +94556,7 @@ static void call_attack_step_sub_8102290(u32 table_offset, u32 handler) { /* reg
 static void run_claim_panel_attack(AIAttackVars *attack_vars) {
     /* The first byte of the attack variables is a byte offset into the step table. */
     u32 step_offset = attack_vars->HitElement;
-    u32 handler = LD32(A_off_81022A4 + step_offset);
+    u32 handler = off_81022A4[step_offset / sizeof(*off_81022A4)];
 
     call_attack_step_sub_8102290(step_offset, handler);
 }
@@ -94929,7 +94933,7 @@ static void run_attack_substep(u32 substepOffset, u32 handler) { /* register for
 
 static void dispatch_hit_element_substep(AIAttackVars *attackVars) {
     u8 substepOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_81023B4 + substepOffset);
+    u32 handler = off_81023B4[substepOffset / sizeof(*off_81023B4)];
 
     run_attack_substep(substepOffset, handler);
 }
@@ -95198,7 +95202,7 @@ static void call_hit_element_step_aiAttack_dispatchHitElementStep_81024AA(u32 st
  * handler table: initial step, wait then hit, spawn pair then advance, and sub_8102544. */
 static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_81024AA(AIAttackVars *attackVars) {
     u32 stepOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_81024BC + stepOffset);
+    u32 handler = off_81024BC[stepOffset / sizeof(*off_81024BC)];
 
     call_hit_element_step_aiAttack_dispatchHitElementStep_81024AA(stepOffset, handler);
 }
@@ -95372,7 +95376,7 @@ static u32 difficulty_tier_offset(AIAttackVars *attackVars) {
 
 /* Handler code address for a given table offset. */
 static u32 difficulty_handler_address(u32 tierOffset) {
-    return LD32(A_off_8102578 + tierOffset);
+    return off_8102578[tierOffset / sizeof(*off_8102578)];
 }
 
 /* Calls the handler at `handler` with r0 = tierOffset, as `mov lr, pc; bx r1` does.
@@ -95410,7 +95414,7 @@ static void call_hit_element_handler_aiAttack_dispatchHitElementHandler_8102588(
 /* Reads the attack's hit element and runs the matching handler. */
 static void dispatch_hit_element_aiAttack_dispatchHitElementHandler_8102588(AIAttackVars *attackVars) {
     u32 hitElement = attackVars->HitElement;
-    u32 handler = LD32(A_off_810259C + hitElement);
+    u32 handler = off_810259C[hitElement / sizeof(*off_810259C)];
     call_hit_element_handler_aiAttack_dispatchHitElementHandler_8102588(handler, hitElement);
 }
 
@@ -95763,7 +95767,7 @@ static void call_attack_handler_ai_dispatchAttackByElement(u32 element, u32 hand
 
 static void dispatch_attack_by_element_ai_dispatchAttackByElement(AIAttackVars *attack_vars) {
     u32 element = attack_vars->HitElement;
-    u32 handler_address = LD32(A_off_8102674 + element);
+    u32 handler_address = off_8102674[element / sizeof(*off_8102674)];
     call_attack_handler_ai_dispatchAttackByElement(element, handler_address);
 }
 
@@ -96020,7 +96024,7 @@ static void call_attack_state_handler_aiAttack_runStateHandlerByIndex_8102896(u3
 static void run_attack_state_handler_aiAttack_runStateHandlerByIndex_8102896(AIAttackVars *attackVars) {
     /* This attack uses HitElement as a byte offset into its handler table. */
     u32 stateOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_81028A8 + stateOffset);
+    u32 handler = off_81028A8[stateOffset / sizeof(*off_81028A8)];
     call_attack_state_handler_aiAttack_runStateHandlerByIndex_8102896(handler, stateOffset);
 }
 
@@ -97037,12 +97041,12 @@ static inline void call_object_reservePanel_battle_reserveSurroundingPanels(u32 
 /* Reserve the eight panels surrounding the object's current panel. */
 static void reserve_surrounding_panels(u32 object) {
     for (u32 i = 0; i < 8; ++i) {
-        u32 offset = A_byte_8102CE8 + 2 * i;
+        const Rec_byte_8102CE8 *offset = &byte_8102CE8[i];
         u32 x = LD8(object + 0x12);
         u32 y = LD8(object + 0x13);
 
-        x += LDS8(offset);
-        y += LDS8(offset + 1);
+        x += offset->unk_00;
+        y += offset->unk_01;
         call_object_reservePanel_battle_reserveSurroundingPanels(x, y, object);
     }
 }
@@ -97065,11 +97069,11 @@ static inline void call_object_removePanelReserve_object_releaseReservedPanelsAr
 /* Release the object's reservations on all eight neighboring panels. */
 static void release_reserved_panels_around(u32 object) {
     for (u32 i = 0; i < 8; i++) {
-        u32 offset = A_byte_8102CE8 + i * 2;
+        const Rec_byte_8102CE8 *offset = &byte_8102CE8[i];
         u32 panelX = LD8(object + 0x12);
         u32 panelY = LD8(object + 0x13);
-        s32 dx = LDS8(offset);
-        s32 dy = LDS8(offset + 1);
+        s32 dx = offset->unk_00;
+        s32 dy = offset->unk_01;
 
         call_object_removePanelReserve_object_releaseReservedPanelsAround(panelX + dx, panelY + dy, object);
     }
@@ -97450,9 +97454,9 @@ typedef struct {
 /* Check the middle row's back panel using the object's alliance-specific flags. */
 static PanelFlagCheckResult check_object_panel_flags(u32 object) {
     u32 alliance = LD8(object + 0x16);
-    u32 flags = A_byte_8102F0C + alliance * 8;
-    u32 required = LD32(flags);
-    u32 forbidden = LD32(flags + 4);
+    const Rec_byte_8102F0C *flags = &byte_8102F0C[alliance];
+    u32 required = flags->unk_00;
+    u32 forbidden = flags->unk_04;
     u32 x = 1 + alliance * 5;
     u32 y = 2;
 
@@ -97537,9 +97541,9 @@ static void get_first_front_panel_filtered(u32 row_object, BattleObject *object)
     u32 direction = call_object_getFrontDirection_object_getFirstFrontPanelInDirectionFiltered((uintptr_t)object).r0;
 
     /* Each alliance has its own pair of panel filter masks. */
-    u32 filters = A_byte_8102F84 + 8 * object->Alliance;
-    u32 required_flags = LD32(filters);
-    u32 excluded_flags = LD32(filters + 4);
+    const Rec_byte_8102F84 *filters = &byte_8102F84[object->Alliance];
+    u32 required_flags = filters->unk_00;
+    u32 excluded_flags = filters->unk_04;
 
     call_object_getFirstPanelInDirectionFiltered_object_getFirstFrontPanelInDirectionFiltered(
         start_column, row, required_flags, excluded_flags, direction);
@@ -97593,9 +97597,9 @@ typedef struct {
 static FrontPanelResult check_front_panel_flags(u32 object) {
     u32 startX = 6u - 5u * LD8(object + 0x16);
     u32 direction = 0u - call_object_getFrontDirection_battle_checkFrontPanelFlags(object).r0;
-    u32 filter = A_byte_8102FDC + 8u * LD8(object + 0x16);
-    u32 requiredFlags = LD32(filter);
-    u32 forbiddenFlags = LD32(filter + 4);
+    const Rec_byte_8102FDC *filter = &byte_8102FDC[LD8(object + 0x16)];
+    u32 requiredFlags = filter->unk_00;
+    u32 forbiddenFlags = filter->unk_04;
 
     call_object_getFirstPanelInDirectionFiltered_result_battle_checkFrontPanelFlags panel =
         call_object_getFirstPanelInDirectionFiltered_battle_checkFrontPanelFlags(
@@ -97811,9 +97815,9 @@ static void start_panel_lunge(BattleObject *object, u32 state_arg, AIAttackVars 
 
     /* Table entry is selected by the object's alliance (8 bytes per entry). */
     u32 alliance = object->Alliance;
-    u32 entry = A_byte_8103100 + (alliance << 3);
-    u32 table_w0 = LD32(entry);
-    u32 table_w1 = LD32(entry + 4);
+    const Rec_byte_8103100 *entry = &byte_8103100[alliance];
+    u32 table_w0 = entry->unk_00;
+    u32 table_w1 = entry->unk_04;
 
     u32 callback = attack_vars->PanelChooseCallback;
     PanelPos_ai_startPanelLunge panel = call_panel_chooser_ai_startPanelLunge(callback, A_byte_8103100, table_w0, table_w1);
@@ -98596,9 +98600,9 @@ static void pick_move_panel(BattleObject *obj, u32 exitParam, AIAttackVars *atta
 
     /* Two-word table entry selected by alliance (8 bytes per alliance). */
     u32 alliance = obj->Alliance;
-    u32 entry = A_byte_8103370 + (alliance << 3);
-    u32 tableWord0 = LD32(entry);
-    u32 tableWord1 = LD32(entry + 4);
+    const Rec_byte_8103370 *entry = &byte_8103370[alliance];
+    u32 tableWord0 = entry->unk_00;
+    u32 tableWord1 = entry->unk_04;
 
     u32 target = attackVars->TargetObjectPtr;
     u32 callback = attackVars->PanelChooseCallback;
@@ -100455,9 +100459,9 @@ static inline call_object_spawnCollisionRegion_result_ai_spawnSweepHitbox call_o
 static u32 spawn_sweep_hitbox(u32 sweepIndex, BattleObject *object, AIAttackVars *attackVars) {
     u32 step = sweepIndex - 1;
     u32 alliance = object->Alliance;
-    u32 table = A_dword_8103A04 + (alliance << 1);
-    u32 regionA = LD8(table);
-    u32 regionB = LD8(table + 1);
+    const Rec_dword_8103A04 *table = &dword_8103A04[alliance];
+    u32 regionA = table->unk_00;
+    u32 regionB = table->unk_01;
     u32 initFlag = attackVars->InitFlag;
     u32 pattern = byte_8103990[step];
     u32 damage = LD32((uintptr_t)attackVars + oAIAttackVars_Damage);
@@ -100513,9 +100517,9 @@ static void spawn_alliance_panel_effect(u32 panel_number, BattleObject *battle_o
     u32 panel_index = panel_number - 1;
 
     u32 alliance = battle_object->Alliance;
-    u32 pair_addr = A_dword_8103A04 + alliance * 2;
-    u32 pair_x = LD8(pair_addr);
-    u32 pair_y = LD8(pair_addr + 1);
+    const Rec_dword_8103A04 *pair_addr = &dword_8103A04[alliance];
+    u32 pair_x = pair_addr->unk_00;
+    u32 pair_y = pair_addr->unk_01;
 
     call_object_getCoordinatesForPanels_result_battle_spawnAlliancePanelEffect coords =
         call_object_getCoordinatesForPanels_battle_spawnAlliancePanelEffect(pair_x, pair_y);
@@ -110132,7 +110136,7 @@ static void run_object_ai_script_sub_81054B8(BattleObject *battleObject) {
 
     /* the script id is used directly as a byte offset into the handler table */
     u32 scriptId = aiState->ScriptId;
-    u32 handler = LD32(A_off_81054D4 + scriptId);
+    u32 handler = off_81054D4[scriptId / sizeof(*off_81054D4)];
 
     run_ai_script_handler_sub_81054B8(handler, scriptId, (uintptr_t)aiState, aiWork);
 }
@@ -111327,10 +111331,10 @@ static u32 guest_panel_chooser(u32 chooser, u32 table_r1, u32 table_r2, u32 tabl
 
 /* Ask the attack's chooser for a panel. Returns panel X, or 0 if none was chosen. */
 static u32 choose_panel_sub_81059C0(BattleObject *object, AIAttackVars *attack_vars, u32 *panel_y) {
-    u32 entry = A_byte_8105A1C + object->Alliance * 8;
+    const Rec_byte_8105A1C *entry = &byte_8105A1C[object->Alliance];
     u32 chooser = attack_vars->PanelChooseCallback;
     return guest_panel_chooser(chooser, A_byte_8105A1C,
-                               LD32(entry), LD32(entry + 4), panel_y);
+                               entry->unk_00, entry->unk_04, panel_y);
 }
 
 static void attack_step_sub_81059C0(BattleObject *object, u32 r6_in, AIAttackVars *attack_vars) {
@@ -112238,7 +112242,7 @@ static void cancel_jump(BattleObject *object, u32 exit_arg, u32 attack) {
 /* exit_arg is r6, passed through to object_exitAttackState_801171C. */
 static void attack_jump_to_target_panel(BattleObject *object, u32 exit_arg, AIAttackVars *attack) {
     u32 alliance;
-    u32 table;
+    const Rec_byte_8105D4C *table;
     u32 panel_x;
     u32 panel_y;
 
@@ -112256,12 +112260,12 @@ static void attack_jump_to_target_panel(BattleObject *object, u32 exit_arg, AIAt
 
     /* Two words per alliance: the chooser's extra arguments. */
     alliance = object->Alliance;
-    table = A_byte_8105D4C + (alliance << 3);
+    table = &byte_8105D4C[alliance];
 
     panel_x = call_panel_chooser_ai_attackJumpToTargetPanel(attack->TargetObjectPtr,
                                  attack->PanelChooseCallback,
-                                 LD32(table),
-                                 LD32(table + 4),
+                                 table->unk_00,
+                                 table->unk_04,
                                  &panel_y);
     if (panel_x == 0) {
         cancel_jump(object, exit_arg, (uintptr_t)attack);
@@ -112734,7 +112738,7 @@ static void exit_attack_state_ai_attackChooseTargetPanelStep(BattleObject *battl
 }
 
 static void ai_attack_choose_target_panel_step(BattleObject *battle_obj, u32 r6_arg, AIAttackVars *attack_vars) {
-    u32 table_entry;
+    const Rec_byte_8105F10 *table_entry;
     u32 panel_y;
     u32 panel_x;
     u32 callback;
@@ -112753,10 +112757,10 @@ static void ai_attack_choose_target_panel_step(BattleObject *battle_obj, u32 r6_
     }
 
     /* Panel table entry is selected by the object's alliance (8 bytes per entry). */
-    table_entry = A_byte_8105F10 + (u32)battle_obj->Alliance * 8;
+    table_entry = &byte_8105F10[battle_obj->Alliance];
     callback = attack_vars->PanelChooseCallback;
     panel_x = call_panel_choose_callback_ai_attackChooseTargetPanelStep(callback, A_byte_8105F10,
-                                         LD32(table_entry), LD32(table_entry + 4),
+                                         table_entry->unk_00, table_entry->unk_04,
                                          &panel_y);
 
     if (panel_x == 0) {
@@ -114683,9 +114687,9 @@ typedef struct {
  * object_checkPanelParameters, and return the pair with r0 zeroed when the check fails. */
 static PanelLookupResult lookup_panel_parameters(BattleObject *object, u32 r2, u32 r3) {
     u32 alliance = object->Alliance;
-    u32 entry = A_byte_81064C0 + (alliance << 1);
-    u32 first = LD8(entry);
-    u32 second = LD8(entry + 1);
+    const Rec_byte_81064C0 *entry = &byte_81064C0[alliance];
+    u32 first = entry->unk_00;
+    u32 second = entry->unk_01;
 
     call_object_checkPanelParameters_result_sub_810649E check =
         call_object_checkPanelParameters_sub_810649E(first, second, r2, r3);
@@ -114714,11 +114718,11 @@ typedef struct {
 /* Look up the centre panel of the object's own side:
  * one (x, y) byte pair per alliance, (2,2) for alliance 0 and (5,2) for alliance 1. */
 static HomePanel_81064C4 get_alliance_center_panel(BattleObject *object) {
-    u32 entry = A_byte_81064D8 + (u32)object->Alliance * 2;
+    const Rec_byte_81064D8 *entry = &byte_81064D8[object->Alliance];
     HomePanel_81064C4 panel;
 
-    panel.x = LD8(entry);
-    panel.y = LD8(entry + 1);
+    panel.x = entry->unk_00;
+    panel.y = entry->unk_01;
     return panel;
 }
 
@@ -114741,11 +114745,11 @@ typedef struct {
  * (x, y) byte pair per alliance, (3, 2) and (4, 2), i.e. the middle row on either side
  * of the field's centre line. */
 static PanelPos_sub_81064DC get_alliance_center_panel_sub_81064DC(BattleObject *obj) {
-    u32 entry = A_dword_81064F0 + (u32)obj->Alliance * 2;
+    const Rec_dword_81064F0 *entry = &dword_81064F0[obj->Alliance];
     PanelPos_sub_81064DC pos;
 
-    pos.x = LD8(entry);
-    pos.y = LD8(entry + 1);
+    pos.x = entry->unk_00;
+    pos.y = entry->unk_01;
     return pos;
 }
 
@@ -115115,9 +115119,9 @@ static inline call_object_highlightPanelRegion_result_object_highlightPanelByAll
 /* Highlight a fixed panel region whose centre panel depends on the object's alliance.
  * The table at A_dword_810668C holds one (panel X, panel Y) byte pair per alliance. */
 static void highlight_panel_by_alliance(BattleObject *obj) {
-    u32 centre = A_dword_810668C + (u32)obj->Alliance * 2;
-    u32 panel_x = LD8(centre);
-    u32 panel_y = LD8(centre + 1);
+    const Rec_dword_810668C *centre = &dword_810668C[obj->Alliance];
+    u32 panel_x = centre->unk_00;
+    u32 panel_y = centre->unk_01;
     u32 alliance_and_flip = obj->AllianceAndDirectionFlip;
 
     call_object_highlightPanelRegion_object_highlightPanelByAlliance(panel_x, panel_y, HIGHLIGHT_REGION_BY_ALLIANCE,
@@ -122383,7 +122387,7 @@ static void run_ai_script_sub_8107C4C(BattleObject *battleObject) {
 
     /* The script ID is a byte offset into the handler table. */
     u32 scriptId = state->ScriptId;
-    u32 handler = LD32(A_off_8107C68 + scriptId);
+    u32 handler = off_8107C68[scriptId / sizeof(*off_8107C68)];
 
     call_ai_script_sub_8107C4C(handler, scriptId, (uintptr_t)state, attackState);
 }
@@ -122407,11 +122411,11 @@ static inline call_battle_getAiDifficultyTier_800FE36_result_battle_setAiScriptI
  * Returns the script ID table address left in r1. */
 static u32 set_ai_script_by_difficulty_tier(u32 battleObject, AIState *aiState) {
     u32 tier = call_battle_getAiDifficultyTier_800FE36_battle_setAiScriptIdByDifficultyTier(battleObject).r0;
-    u32 scriptTable = A_dword_8107C90;
-    u8 scriptId = LD8(scriptTable + tier);
+    const u8 *scriptTable = dword_8107C90;
+    u8 scriptId = scriptTable[tier];
 
     aiState->ScriptId = scriptId;
-    return scriptTable;
+    return (u32)(uintptr_t)scriptTable;
 }
 
 Next battle_setAiScriptIdByDifficultyTier(void) {
@@ -123411,7 +123415,7 @@ static void call_attack_phase_sub_810821C(u32 handler, u32 phase) { /* register 
 /* HitElement holds the byte offset of the current attack phase. */
 static void update_ai_attack_sub_810821C(AIAttackVars *attackVars) {
     u8 phase = attackVars->HitElement;
-    u32 handler = LD32(A_off_8108230 + phase);
+    u32 handler = off_8108230[phase / sizeof(*off_8108230)];
     call_attack_phase_sub_810821C(handler, phase);
 }
 
@@ -123482,9 +123486,9 @@ static u32 choose_panel_callback(u32 callback, u32 target, u32 requiredFlags,
 static void attack_choose_target_panel(u32 object, u32 ai, u32 attack) {
     if (!call_object_canMove_ai_attackChooseTargetPanel(object).z) {
         /* Each alliance has its own pair of panel selection masks. */
-        u32 masks = A_byte_8108288 + 8 * (u32)G(BattleObject, object)->Alliance;
-        u32 requiredFlags = LD32(masks);
-        u32 forbiddenFlags = LD32(masks + 4);
+        const Rec_byte_8108288 *masks = &byte_8108288[(u32)G(BattleObject, object)->Alliance];
+        u32 requiredFlags = masks->unk_00;
+        u32 forbiddenFlags = masks->unk_04;
         u32 target = G(AIAttackVars, attack)->TargetObjectPtr;
         u32 callback = G(AIAttackVars, attack)->PanelChooseCallback;
         u32 panelY;
@@ -123633,7 +123637,7 @@ static void call_attack_state(u32 handler, u32 stateOffset) { /* register form: 
 /* The attack state is a byte offset into the handler table. */
 static void update_volley_attack(AIAttackVars *attackVars) {
     u32 stateOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_8108310 + stateOffset);
+    u32 handler = off_8108310[stateOffset / sizeof(*off_8108310)];
     call_attack_state(handler, stateOffset);
 }
 
@@ -123810,7 +123814,7 @@ static u32 dispatch_windup_strike_by_element(u32 object, u32 attackData,
                                              AIAttackVars *attackVars) {
     /* HitElement holds a byte offset into the attack step table. */
     u32 element = attackVars->HitElement;
-    u32 step = LD32(A_off_81083D8 + element);
+    u32 step = off_81083D8[element / sizeof(*off_81083D8)];
 
     call_windup_strike_step(step, element, object, attackData, (uintptr_t)attackVars);
     return (uintptr_t)attackVars;
@@ -123877,9 +123881,9 @@ static void update_attack_panel_warning(BattleObject *object, AIAttackVars *atta
     /* Blink the panel warning every four frames. */
     if ((cycles & 4) == 0) {
         u32 alliance = object->Alliance;
-        u32 origin = A_dword_8108450 + 2 * alliance;
-        u32 x = LD8(origin);
-        u32 y = LD8(origin + 1);
+        const Rec_dword_8108450 *origin = &dword_8108450[alliance];
+        u32 x = origin->unk_00;
+        u32 y = origin->unk_01;
         u32 direction = object->AllianceAndDirectionFlip;
         call_object_highlightPanelRegion_sub_8108408(x, y, 0x27, direction);
     }
@@ -123993,7 +123997,7 @@ static void call_attack_step_ai_tickAttackStepByHitElement_81084C0(u32 handler, 
 static void tick_attack_step_by_hit_element(AIAttackVars *attackVars) {
     /* HitElement holds a byte offset into the attack step table. */
     u32 stepOffset = attackVars->HitElement;
-    u32 handler = LD32(A_off_81084D4 + stepOffset);
+    u32 handler = off_81084D4[stepOffset / sizeof(*off_81084D4)];
     call_attack_step_ai_tickAttackStepByHitElement_81084C0(handler, stepOffset);
 }
 
@@ -124064,8 +124068,8 @@ static void choose_move_panel_and_reserve(u32 object, u32 ai, u32 attack) {
     u32 targetY = 0;
 
     if (!call_object_canMove_aiAttack_chooseMovePanelAndReserve_81084FC(object).z) {
-        u32 requiredFlags = LD32(A_dword_8108550);
-        u32 excludedFlags = LD32(A_dword_8108554);
+        u32 requiredFlags = dword_8108550;
+        u32 excludedFlags = dword_8108554;
         u32 target = G(AIAttackVars, attack)->TargetObjectPtr;
         u32 callback = G(AIAttackVars, attack)->PanelChooseCallback;
 
@@ -124596,7 +124600,7 @@ static void call_hit_element_step_aiAttack_dispatchHitElementStep_810874A(u32 ha
 static void dispatch_hit_element_step_aiAttack_dispatchHitElementStep_810874A(AIAttackVars *attackVars) {
     /* HitElement is a byte offset into the attack step table. */
     u32 hitElement = attackVars->HitElement;
-    u32 handler = LD32(A_off_810875C + hitElement);
+    u32 handler = off_810875C[hitElement / sizeof(*off_810875C)];
     call_hit_element_step_aiAttack_dispatchHitElementStep_810874A(handler, hitElement);
 }
 
@@ -124666,8 +124670,8 @@ static void try_jump_to_target_panel(u32 object, u32 ai, u32 attackVars) {
     u32 targetY;
 
     if (!call_object_canMove_ai_tryJumpToTargetPanel(object).z) {
-        u32 panelFlags = LD32(A_dword_81087E8);
-        u32 excludedFlags = LD32(A_dword_81087EC);
+        u32 panelFlags = dword_81087E8;
+        u32 excludedFlags = dword_81087EC;
         u32 target = G(AIAttackVars, attackVars)->TargetObjectPtr;
         u32 callback = G(AIAttackVars, attackVars)->PanelChooseCallback;
 
@@ -124984,8 +124988,8 @@ static void approach_target(BattleObject *object, AIAttackVars *attack) {
     /* The object's own future panel needs no movement check. */
     if (x != object->FuturePanelX ||
         y != object->FuturePanelY) {
-        u32 required = LD32(A_dword_8108934);
-        u32 forbidden = LD32(A_dword_8108938);
+        u32 required = dword_8108934;
+        u32 forbidden = dword_8108938;
         if (!call_object_checkPanelParameters_ai_attackStepApproachTarget(x, y, required, forbidden).r0) {
             ST16(attack + oAIAttackVars_HitElement, AI_ATTACK_STEP_MOTION);
             return;
@@ -125423,9 +125427,9 @@ typedef struct {
 
 static void set_nearby_panel_reservations(u32 object, bool reserve) {
     for (u32 i = 0; i < 9; ++i) {
-        u32 offset = A_byte_8108CA8 + 2 * i;
-        s32 dx = LDS8(offset);
-        s32 dy = LDS8(offset + 1);
+        const Rec_byte_8108CA8 *offset = &byte_8108CA8[i];
+        s32 dx = offset->unk_00;
+        s32 dy = offset->unk_01;
         u32 x = LD8(object + 0x12) + dx;
         u32 y = LD8(object + 0x13) + dy;
 
@@ -125780,7 +125784,7 @@ static inline call_object_spawnCollisionRegion_result_ai_attackSpawnHitRegion ca
 
 /* Spawn the selected hit region one panel in front of the attacker. */
 static void spawn_attack_hit_region(u32 regionIndex, BattleObject *attacker, AIAttackVars *attackVars) {
-    u32 region = LD32(A_byte_8108E58 + regionIndex * 4);
+    u32 region = byte_8108E58[regionIndex];
     u32 direction = call_object_getFrontDirection_ai_attackSpawnHitRegion((uintptr_t)attacker).r0;
     u32 panelX = attacker->PanelX + direction;
     u32 panelY = attacker->PanelY;
@@ -125842,7 +125846,7 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_spawnEffectAtFrontPan
 
 /* Spawn the selected effect one panel ahead, facing the same way as the object. */
 static void spawn_effect_at_front_panel(u32 effectIndex, BattleObject *object) {
-    u32 effect = LD8(A_dword_8108E94 + effectIndex);
+    u32 effect = dword_8108E94[effectIndex];
     effect += call_object_getFlip_battle_spawnEffectAtFrontPanel((uintptr_t)object).r0 << 8;
 
     u32 direction = call_object_getFrontDirection_battle_spawnEffectAtFrontPanel((uintptr_t)object).r0;
@@ -125991,7 +125995,7 @@ static inline call_object_spawnLinkedType3_result_battle_spawnRandomLinkedFrontO
 /* Spawn a linked object one panel ahead at a randomly chosen height. */
 static void spawn_random_linked_front_object(BattleObject *object, AIAttackVars *attackVars) {
     u32 index = call_GetPositiveSignedRNG_battle_spawnRandomLinkedFrontObject_8108EE6().r0 & 3;
-    u32 height = LD8(A_dword_8108F24 + index) << 16;
+    u32 height = (u32)dword_8108F24[index] << 16;
 
     u32 direction = call_object_getFrontDirection_battle_spawnRandomLinkedFrontObject_8108EE6((uintptr_t)object).r0;
     u32 panelX = object->PanelX + direction;
@@ -126274,10 +126278,10 @@ static u32 virus_update(u32 obj, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* Run the AI with this virus family's action table. */
     u32 index4 = (u32)G(AIData, G(BattleObject, obj)->AIDataPtr)->AIIndex << 2;
     call_battle_801B1C4_result ai = call_battle_801B1C4(
-        LD32(A_off_8109050 + index4), index4, obj, r8, r9, r11, r12);
+        off_8109050[index4 / sizeof(*off_8109050)], index4, obj, r8, r9, r11, r12);
 
     /* Per-family collision hook (mostly nullsub_13). */
-    u32 hook = LD32(A_off_81091D0 + ai.r4);
+    u32 hook = off_81091D0[ai.r4 / sizeof(*off_81091D0)];
     AiHookRegs h = run_virus_ai_hook(hook, ai.r4, ai.r5);
 
     obj = call_object_presentCollisionData(h.r1, h.r5, h.r8).r5;
@@ -127028,7 +127032,7 @@ static u32 attack_hit_selector(AIAttackVars *attack_vars) {
 
 /* Handler address for a selector. The table has one 4-byte entry per raw selector value, with no x4 scaling of the index. */
 static u32 attack_handler_for(u32 selector) {
-    return LD32(A_off_8109818 + selector);
+    return off_8109818[selector / sizeof(*off_8109818)];
 }
 
 /*
@@ -127451,7 +127455,7 @@ static u32 call_attack_state_handler(u32 handler, u32 state) {
 
 static u32 genericAI_movementRelated(AIAttackVars *ai_vars_addr) {
     u32 state   = ai_vars_addr->HitElement;
-    u32 handler = LD32(A_off_8109964 + state);
+    u32 handler = off_8109964[state / sizeof(*off_8109964)];
     return call_attack_state_handler(handler, state);
 }
 
@@ -128262,13 +128266,13 @@ static void start_panel_attack(BattleObject *obj, u32 exit_arg, u32 attack_vars)
     }
 
     /* Per-alliance table entry: 8 bytes per alliance. */
-    u32 entry = A_byte_8109D60 + ((u32)obj->Alliance << 3);
+    const Rec_byte_8109D60 *entry = &byte_8109D60[(u32)obj->Alliance];
     u32 panel_y;
     u32 panel_x = call_panel_chooser(
         G(AIAttackVars, attack_vars)->PanelChooseCallback,
         G(AIAttackVars, attack_vars)->TargetObjectPtr,
-        LD32(entry),
-        LD32(entry + 4),
+        entry->unk_00,
+        entry->unk_04,
         &panel_y);
 
     if (panel_x == 0) {
@@ -129201,7 +129205,7 @@ static void ai_dispatch_by_state(BattleObject *battleObject) {
     AIData *aiData = G(AIData, battleObject->AIDataPtr);
     AIState *aiState = G(AIState, (uintptr_t)aiData + 0x80);
     u32 scriptId = aiState->ScriptId;   /* already a byte offset into the table */
-    u32 handler = LD32(A_off_8109FF0 + scriptId);
+    u32 handler = off_8109FF0[scriptId / sizeof(*off_8109FF0)];
 
     call_script_handler_battle_aiDispatchByState_8109FD6(handler, (uintptr_t)aiData, (uintptr_t)aiState, scriptId);
 }
@@ -129462,8 +129466,8 @@ static void battle_aiSelectAndUseChip(u32 ai_data_addr, u32 battle_object, u32 a
     } else {
         /* No chip this turn: set the default attack from the AI data tables. */
         u32 version = ai_data->Version_16;
-        attack_vars->AttackBoost2 = LD8(A_byte_8109F40 + version);
-        ST32(attack_vars_addr + oAIAttackVars_Damage, LD32(A_byte_8109F28 + version * 4));
+        attack_vars->AttackBoost2 = byte_8109F40[version];
+        ST32(attack_vars_addr + oAIAttackVars_Damage, byte_8109F28[version]);
         ST32(attack_vars_addr + oAIAttackVars_ScratchVar, AI_SCRATCH_BASE + obj);
         call_object_setAttack0_battle_aiSelectAndUseChip_810A126(AI_FALLBACK_ATTACK, obj);
         ai_state->ScriptId = 0;
@@ -130550,15 +130554,15 @@ static u32 set_versioned_attack(AIData *aiData, u32 object, AIState *aiState, AI
     u32 version = aiData->Version_16;
 
     /* Per-version tuning values (byte tables). */
-    attackVars->AttackDuration = LD8(A_byte_810A5BC + version);
-    attackVars->AttackBoost2 = LD8(A_byte_810A5B6 + version);
-    attackVars->Damage = LD8(A_byte_810A5B0 + version);
+    attackVars->AttackDuration = byte_810A5BC[version];
+    attackVars->AttackBoost2 = byte_810A5B6[version];
+    attackVars->Damage = byte_810A5B0[version];
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
 
     /* Per-version 32-bit entries, indexed by version * 4. */
     u32 offset = version << 2;
-    ST32((uintptr_t)attackVars + oAIAttackVars_ScratchVar, LD32(A_byte_810A580 + offset));
-    ST32((uintptr_t)attackVars + oAIAttackVars_AiAttackParam, LD32(A_byte_810A598 + offset));
+    ST32((uintptr_t)attackVars + oAIAttackVars_ScratchVar, byte_810A580[offset / sizeof(*byte_810A580)]);
+    ST32((uintptr_t)attackVars + oAIAttackVars_AiAttackParam, byte_810A598[offset / sizeof(*byte_810A598)]);
 
     /* Launch the attack (attack id 11) on the object. */
     u32 callResult = call_object_setAttack0_ai_setVersionedAttack(11, object).r1;
@@ -131328,8 +131332,8 @@ static ChargeAttackResult_ai_startChargeAttack begin_charge_attack(AIData *ai_da
 
     /* Attack timing and damage come from the per-version tables. */
     attack_vars->AttackDuration = 0x30;
-    attack_vars->Damage = LD8(A_byte_810AA20 + version);
-    attack_vars->ExtraDamage = LD8(A_byte_810AA28 + version);
+    attack_vars->Damage = byte_810AA20[version];
+    attack_vars->ExtraDamage = byte_810AA28[version];
 
     obj->SpriteData.PaletteIndex = 0;
 
@@ -131338,7 +131342,7 @@ static ChargeAttackResult_ai_startChargeAttack begin_charge_attack(AIData *ai_da
 
     /* Read after reservePanel, since that call may change the object. */
     anim_index = LD16((uintptr_t)obj + 0x7C);
-    obj->CurAnim = LD32(A_byte_810AB38 + (anim_index << 2));
+    obj->CurAnim = byte_810AB38[anim_index];
 
     attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_TIMEOUT;
     ST32((uintptr_t)obj + oBattleObject_ExtraVars, 1);
@@ -131429,7 +131433,7 @@ static void start_sweep_attack(u32 aiData, u32 battleObj, u32 aiState, u32 attac
     G(AIAttackVars, attackVars)->TargetObjectPtr = closest.r0;
 
     /* Base duration comes from a per-version table; add 60 more if flag 0x8000 is set. */
-    G(AIAttackVars, attackVars)->AttackDuration = LD8(A_byte_810AA6C + G(AIData, aiData)->Version_16);
+    G(AIAttackVars, attackVars)->AttackDuration = byte_810AA6C[G(AIData, aiData)->Version_16];
     if (call_object_getFlag_sub_810AB40(battleObj) & 0x8000)
         G(AIAttackVars, attackVars)->AttackDuration = G(AIAttackVars, attackVars)->AttackDuration + 0x3C;
 
@@ -132520,7 +132524,7 @@ static struct AttackSubStep lookup_attack_substep(u32 attackVars_addr)
     struct AttackSubStep step;
 
     step.index   = attackVars->SubStepIndex;
-    step.handler = LD32(A_off_810AF44 + step.index);   /* byte offset into .word table */
+    step.handler = off_810AF44[step.index / sizeof(*off_810AF44)];   /* byte offset into .word table */
     return step;
 }
 
@@ -132979,7 +132983,7 @@ static void dispatch_handler(u32 handler_addr, u32 element) {
 static void run_attack_action(u32 attack_vars_addr) {
     AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     u32 element = attack_vars->HitElement;
-    u32 handler_addr = LD32(A_off_810B07C + element);
+    u32 handler_addr = off_810B07C[element / sizeof(*off_810B07C)];
     dispatch_handler(handler_addr, element);
 }
 
@@ -134120,7 +134124,7 @@ static u32 call_script_handler_ai_dispatchStateScriptStep_810B350(u32 handler, u
  * ai_waitThenResetScript. */
 static void run_ai_script_ai_dispatchStateScriptStep_810B350(AIState *aiState) {
     u32 scriptId = aiState->ScriptId;
-    u32 handler = LD32(A_off_810B364 + scriptId);
+    u32 handler = off_810B364[scriptId / sizeof(*off_810B364)];
     call_script_handler_ai_dispatchStateScriptStep_810B350(handler, scriptId, (uintptr_t)aiState);
 }
 
@@ -134205,7 +134209,7 @@ static ai_try_start_result try_start_attack_sub_810B36C(AIData *ai_data, BattleO
 
     /* Run the handler selected by the AI version (table of code addresses). */
     u32 version = ai_data->Version_16;
-    u32 handler_addr = LD32(A_off_810B3B4 + version * 4);
+    u32 handler_addr = off_810B3B4[version];
     ai_handler_result h = call_ai_handler_sub_810B36C(handler_addr, version * 4,
                                           (uintptr_t)ai_data, chip.r5, ai_state);
     out.r0 = h.r0;
@@ -134684,8 +134688,8 @@ static SwordyTurnResult choose_swordy_attack(u32 object) {
 
     /* Count turns only when the actor scan finds no match. */
     if (scan.r0 == 0) {
-        u32 turns = LD8(aiState + oAIState_TurnCounter);
-        ST8(aiState + oAIState_TurnCounter, turns + 1);
+        u32 turns = G(AIState, aiState)->TurnCounter;
+        G(AIState, aiState)->TurnCounter = turns + 1;
 
         if (turns >= 3) {
             call_GetPositiveSignedRNG_result_sub_810B49C random =
@@ -134734,26 +134738,26 @@ static SwordyTurnResult choose_swordy_attack(u32 object) {
 
     /* Wait before trying again if no panel is available. */
     if (panelX == 0) {
-        ST16(attackVars + oAIAttackVars_StepTimer, 0x50);
+        G(AIAttackVars, attackVars)->StepTimer = 0x50;
         call_object_setAttack0_result_sub_810B49C wait = call_object_setAttack0_sub_810B49C(9, object);
         return (SwordyTurnResult){
             wait.r0, wait.z ? 0u : (wait.n ? 0x80000000u : 1u)
         };
     }
 
-    ST8(attackVars + oAIAttackVars_TargetPanelX, panelX);
-    ST8(attackVars + oAIAttackVars_TargetPanelY, panelY);
+    G(AIAttackVars, attackVars)->TargetPanelX = panelX;
+    G(AIAttackVars, attackVars)->TargetPanelY = panelY;
 
     /* Recheck the object's flags when choosing subsequent panels. */
     u32 choosePanel = (call_object_getFlag_sub_810B49C(object) & 0xA000)
         ? A_ai_pickPanelByTeamFlag + 1
         : A_aiSwordy_pickRandomFreePanel_810B65E + 1;
-    ST32(attackVars + oAIAttackVars_PanelChooseCallback, choosePanel);
+    G(AIAttackVars, attackVars)->PanelChooseCallback = choosePanel;
 
-    ST16(attackVars + oAIAttackVars_AttackDuration, 0x3C);
-    ST8(attackVars + oAIAttackVars_AiDifficultyTier, 2);
-    ST8(attackVars + oAIAttackVars_AttackBoost2, 0x14);
-    ST8(attackVars + oAIAttackVars_TimerOrCycles, 0x15);
+    G(AIAttackVars, attackVars)->AttackDuration = 0x3C;
+    G(AIAttackVars, attackVars)->AiDifficultyTier = 2;
+    G(AIAttackVars, attackVars)->AttackBoost2 = 0x14;
+    G(AIAttackVars, attackVars)->TimerOrCycles = 0x15;
     ST32(attackVars + oAIAttackVars_ScratchVar, 3);
     ST32(attackVars + oAIAttackVars_AiAttackParam, 3);
 
@@ -135016,7 +135020,7 @@ static void ai_swordy_begin_attack_impl(u32 target_panel_x, u32 target_panel_y,
     /* Word table byte_810B5F4 (the literal pool at off_810B5F0 points here),
      * indexed by the AI data version with a 4-byte stride. */
     u32 version = ai_data->Version_16;
-    u32 scratch = LD32(A_byte_810B5F4 + (version << 2));
+    u32 scratch = byte_810B5F4[version];
     ST32((uintptr_t)attack_vars + oAIAttackVars_ScratchVar, scratch);
 
     /* Panel parameters come from byte_810B6E0 (the literal pool at off_810B774). */
@@ -135380,25 +135384,25 @@ static inline call_GetPositiveSignedRNG_result_sub_810B6F0 call_GetPositiveSigne
 static u32 configure_ai_attack(u32 mode, AIData *ai_data, BattleObject *battle_obj,
                                AIAttackVars *ai_attack_vars, u32 r3_in) {
     u32 tier;
-    u32 damage_table;
+    const u8 *damage_table;
     u32 r3_out = r3_in;
 
     if (mode == 1) {
         tier = 0;
-        damage_table = A_byte_810B740;
+        damage_table = byte_810B740;
     } else if (mode == 2) {
         tier = 1;
-        damage_table = A_byte_810B746;
+        damage_table = byte_810B746;
     } else {
         /* Random difficulty: flip bit 0 of the RNG result */
         call_GetPositiveSignedRNG_result_sub_810B6F0 rng = call_GetPositiveSignedRNG_sub_810B6F0();
         r3_out = rng.r3;
         if (rng.r0 & 1) {
             tier = 1;
-            damage_table = A_byte_810B746;
+            damage_table = byte_810B746;
         } else {
             tier = 0;
-            damage_table = A_byte_810B740;
+            damage_table = byte_810B740;
         }
     }
 
@@ -135406,9 +135410,9 @@ static u32 configure_ai_attack(u32 mode, AIData *ai_data, BattleObject *battle_o
     ai_attack_vars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
 
     u32 version = ai_data->Version_16;
-    ai_attack_vars->Damage = LD8(damage_table + version);
-    ai_attack_vars->StepTimer = LD8(A_byte_810B74C + version);
-    ai_attack_vars->AttackDuration = LD8(A_byte_810B752 + version);
+    ai_attack_vars->Damage = damage_table[version];
+    ai_attack_vars->StepTimer = byte_810B74C[version];
+    ai_attack_vars->AttackDuration = byte_810B752[version];
     ST16((uintptr_t)ai_attack_vars + oAIAttackVars_SubStepIndex, 0);
 
     /* Signal that AI attack data is ready in the battle object's extra vars */
@@ -135832,12 +135836,14 @@ Next ai_pickAttackAnim(void) {
 #define ATTACK_BOOST_KEEP_ANIM 0xFF /* table entry: leave the animation as it is */
 
 /* Pick the battle object's animation from the attack's boost level. */
-void set_anim_from_attack_boost_battle_setAnimFromAttackBoost(u32 object, u32 attack_vars) {
-    u8 boost = LD8(attack_vars + oAIAttackVars_AttackBoost2);
-    u8 anim = LD8(A_dword_810BA3C + boost);
+void set_anim_from_attack_boost_battle_setAnimFromAttackBoost(u32 object_addr, u32 attack_vars_addr) {
+    BattleObject *object = G(BattleObject, object_addr);
+    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
+    u8 boost = attack_vars->AttackBoost2;
+    u8 anim = dword_810BA3C[boost];
 
     if (anim != ATTACK_BOOST_KEEP_ANIM)
-        ST8(object + oBattleObject_CurAnim, anim);
+        object->CurAnim = anim;
 }
 
 /* battle_setAnimFromAttackBoost(r5 = battle object, r7 = AI attack vars) */
@@ -136347,7 +136353,7 @@ static void try_use_chip_action(BattleObject *obj, AIState *ai, u32 r4, u32 r7) 
     /* Run the handler for the current script id (reloaded, since it may have changed). */
     {
         u32 script_id = ai->ScriptId;
-        run_ai_script_handler(LD32(A_off_810BC94 + script_id), script_id);
+        run_ai_script_handler(off_810BC94[script_id / sizeof(*off_810BC94)], script_id);
     }
 }
 
@@ -136369,7 +136375,7 @@ static u32 wait_then_script4(AIData *ai_data, AIState *ai_state) {
     u32 timer = ai_state->Timer + 1;
     ai_state->Timer = timer;
 
-    u32 threshold = LD8(A_byte_810BBD8 + ai_data->Version_16);
+    u32 threshold = byte_810BBD8[ai_data->Version_16];
 
     if ((s32)timer >= (s32)threshold) {
         ai_state->Timer = 0;
@@ -136447,9 +136453,9 @@ static u32 ai_startAttack_body(u32 obj, u32 state, AIAttackVars *attackVars) {
         u32 aiData = canMove.r4;
         u32 version = G(AIData, aiData)->Version_16;
 
-        attackVars->AttackDuration = LD8(A_byte_810BBF0 + version);
-        attackVars->Damage = LD8(A_byte_810BBC8 + version);
-        attackVars->ExtraDamage = LD8(A_byte_810BBD0 + version);
+        attackVars->AttackDuration = byte_810BBF0[version];
+        attackVars->Damage = byte_810BBC8[version];
+        attackVars->ExtraDamage = byte_810BBD0[version];
 
         /* Each callee can change the attack-vars pointer (r7), so use the
          * value each call returns. */
@@ -136677,7 +136683,7 @@ static PanelLookup panel_attack_lookup(BattleObject *obj) {
     /* Row index = (PanelY - 1), scaled by 4 to select a pointer from the
      * row-pointer table at off_810BE5C. */
     u32 row_index = (panel_y - 1) << 2;   /* LSL sets C = bit 29 of panel_y-1 */
-    u32 row_ptr   = LD32(A_off_810BE5C + row_index);
+    u32 row_ptr   = off_810BE5C[row_index / sizeof(*off_810BE5C)];
     u32 value     = LD8(row_ptr + rng_col);
 
     ST8((uintptr_t)obj + BATTLE_OBJECT_CACHE_ATK, value);
@@ -137344,7 +137350,7 @@ static void run_beast_out_script(u32 scriptOffset, u32 handler) {
  *   0 -> ai_quaker_startAttackWithRandomTimer_810C1F4, 4 -> ai_initBeastOutAttack. */
 static void dispatch_beast_out_script(AIState *aiState) {
     u32 scriptOffset = aiState->ScriptId;
-    u32 handler = LD32(A_off_810C1EC + scriptOffset);
+    u32 handler = off_810C1EC[scriptOffset / sizeof(*off_810C1EC)];
 
     run_beast_out_script(scriptOffset, handler);
 }
@@ -137443,14 +137449,14 @@ static void setup_beast_out_attack(AIData *aiData, u32 attacker, AIAttackVars *a
 
     /* Load the default Beast Out attack parameters for this AI version. */
     u8 version = aiData->Version_16;
-    attackVars->AiDifficultyTier = LD8(A_byte_810C1D2 + version);
-    attackVars->AttackBoost2 = LD8(A_byte_810C1BA + version);
-    attackVars->TimerOrCycles = LD8(A_byte_810C1C6 + version);
-    attackVars->SubStepIndex = LD8(A_byte_810C1CC + version);
-    attackVars->AttackDuration = LD8(A_byte_810C1C0 + version);
-    attackVars->Damage = LD8(A_byte_810C1B4 + version);
+    attackVars->AiDifficultyTier = byte_810C1D2[version];
+    attackVars->AttackBoost2 = byte_810C1BA[version];
+    attackVars->TimerOrCycles = byte_810C1C6[version];
+    attackVars->SubStepIndex = byte_810C1CC[version];
+    attackVars->AttackDuration = byte_810C1C0[version];
+    attackVars->Damage = byte_810C1B4[version];
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
-    ST32((uintptr_t)attackVars + oAIAttackVars_ScratchVar, LD32(A_byte_810C19C + version * 4));
+    ST32((uintptr_t)attackVars + oAIAttackVars_ScratchVar, byte_810C19C[version]);
 
     /* Aim near the closest enemy's row when a target is available. */
     u32 enemyAlliance = G(BattleObject, attacker)->Alliance ^ 1;

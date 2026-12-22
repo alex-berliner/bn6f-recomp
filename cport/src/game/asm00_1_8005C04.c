@@ -71,106 +71,107 @@ typedef struct {
     u32 player_z;
 } EnterMapOnWarpResult;
 
-static EnterMapOnWarpResult trigger_enter_map_on_warp(u32 toolkit) {
+static EnterMapOnWarpResult trigger_enter_map_on_warp(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     EnterMapOnWarpResult result;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     /* the warp sequence owns this pointer until it is done */
-    ST32(game_state + oGameState_Ptr_20, 0);
+    game_state->Ptr_20 = 0;
 
     /* remove the objects belonging to the map we are leaving (type 0x25) */
     free_all_objects_of_specified_types(0x25);
 
     /* copy the selected warp table entry (index-1) over the warp work struct */
-    u32 warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
-    u32 warp_entry = LD32(warp + oWarp2011bb0_WarpDataPtr)
-        + (LD8(warp + oWarp2011bb0_WarpIndex) - 1) * oWarpData_Size;
-    copy_words(warp_entry, warp, oWarpData_Size);
+    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
+    u32 warp_entry = warp->WarpDataPtr
+        + ((u32)warp->WarpIndex - 1) * oWarpData_Size;
+    copy_words(warp_entry, (u32)(uintptr_t)warp, oWarpData_Size);
 
     /* resolve the incoming map and turn the LCD back on for the new area */
-    game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    map_lookup_map_id(LD8(game_state + oGameState_MapGroup),
-                      LD8(game_state + oGameState_MapNumber));
+    game_state = toolkit->GameStatePtr;
+    map_lookup_map_id(game_state->MapGroup,
+                      game_state->MapNumber);
     set_render_info_lcd_control(0x40);
 
-    warp = LD32(toolkit + oToolkit_Warp2011bb0_Ptr);
-    game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    warp = toolkit->Warp2011bb0_Ptr;
+    game_state = toolkit->GameStatePtr;
 
     /* while the warp animation runs the player state was saved already,
      * so only remember where the overworld player stood on plain warps */
     if (!test_event_flag(WARP_TRANSITION_EVENT_FLAG)) {
-        u32 warp_group = LD8(warp + oWarp2011bb0_MapGroup);
-        u32 current_group = LD8(game_state + oGameState_MapGroup);
+        u32 warp_group = warp->MapGroup;
+        u32 current_group = game_state->MapGroup;
         if ((warp_group ^ current_group) & 0x80) {
             /* real world <-> internet crossing: the state we are leaving
              * behind is stored in the save block of the world we are in
              * (warping to the internet saves the real-world position) */
-            u32 saved = game_state
+            u32 saved = (u32)(uintptr_t)game_state
                 + ((warp_group & 0x80)
                        ? oGameState_SavedRealWorldCoords_FacingDirection_MapId
                        : oGameState_SavedInternetCoords_FacingDirection_MapId);
-            u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-            ST32(saved + oSavedOWPlayerInfo_X, LD32(player + oOWPlayerObject_X));
-            ST32(saved + oSavedOWPlayerInfo_Y, LD32(player + oOWPlayerObject_Y));
-            ST32(saved + oSavedOWPlayerInfo_Z, LD32(player + oOWPlayerObject_Z));
+            OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+            ST32(saved + oSavedOWPlayerInfo_X, player->X);
+            ST32(saved + oSavedOWPlayerInfo_Y, player->Y);
+            ST32(saved + oSavedOWPlayerInfo_Z, player->Z);
             ST32(saved + oSavedOWPlayerInfo_FacingDirection,
-                 LD8(player + oOWPlayerObject_FacingDirection));
+                 player->FacingDirection);
             ST32(saved + oSavedOWPlayerInfo_MapId,
-                 (LD8(game_state + oGameState_MapNumber) << 8)
-                     | LD8(game_state + oGameState_MapGroup));
+                 ((u32)game_state->MapNumber << 8)
+                     | game_state->MapGroup);
         }
     }
 
     clear_event_flag(WARP_TRANSITION_EVENT_FLAG);
 
     /* where the player reappears depends on the kind of crossing */
-    u32 transition_type = LD8(warp + oWarp2011bb0_MapGroupTransitionType);
+    u32 transition_type = warp->MapGroupTransitionType;
     u32 x, y, z, facing_direction, target_map_id;
     if (transition_type == MAP_GROUP_TRANSITION_TYPE_INTERNET_TO_REAL_WORLD) {
-        x = LD32(game_state + oGameState_SavedRealWorldX);
-        y = LD32(game_state + oGameState_SavedRealWorldY);
-        z = LD32(game_state + oGameState_SavedRealWorldZ);
-        facing_direction = LD32(game_state + oGameState_SavedRealWorldFacingDirection);
-        target_map_id = LD32(game_state + oGameState_SavedRealWorldMapId);
+        x = game_state->SavedRealWorldX;
+        y = game_state->SavedRealWorldY;
+        z = game_state->SavedRealWorldZ;
+        facing_direction = game_state->SavedRealWorldFacingDirection;
+        target_map_id = game_state->SavedRealWorldMapId;
     } else if (transition_type == MAP_GROUP_TRANSITION_TYPE_REAL_WORLD_TO_INTERNET) {
-        x = LD32(game_state + oGameState_SavedInternetX);
-        y = LD32(game_state + oGameState_SavedInternetY);
-        z = LD32(game_state + oGameState_SavedInternetZ);
-        facing_direction = LD32(game_state + oGameState_SavedInternetFacingDirection);
-        target_map_id = LD32(game_state + oGameState_SavedInternetMapId);
+        x = game_state->SavedInternetX;
+        y = game_state->SavedInternetY;
+        z = game_state->SavedInternetZ;
+        facing_direction = game_state->SavedInternetFacingDirection;
+        target_map_id = game_state->SavedInternetMapId;
     } else {
         /* same-world warp: the (just copied) warp entry carries the destination */
-        ST8(warp + oWarp2011bb0_WarpState, 2);
-        x = LD32(warp + oWarp2011bb0_X);
-        y = LD32(warp + oWarp2011bb0_Y);
-        z = LD32(warp + oWarp2011bb0_Z);
-        facing_direction = LD8(warp + oWarp2011bb0_FacingDirection);
-        target_map_id = LD16(warp + oWarp2011bb0_MapId);
+        warp->WarpState = 2;
+        x = warp->X;
+        y = warp->Y;
+        z = warp->Z;
+        facing_direction = warp->FacingDirection;
+        target_map_id = warp->MapId;
     }
 
-    ST32(game_state + oGameState_PlayerX, x);
-    ST32(game_state + oGameState_PlayerY, y);
-    ST32(game_state + oGameState_PlayerZ, z);
-    ST32(game_state + oGameState_FacingDirectionAfterWarp, facing_direction);
+    game_state->PlayerX = x;
+    game_state->PlayerY = y;
+    game_state->PlayerZ = z;
+    game_state->FacingDirectionAfterWarp = facing_direction;
 
     u32 target_group = target_map_id & 0xFF;
     u32 target_number = (target_map_id >> 8) & 0xFF;
 
     /* entering a map restarts its subsystem and records where we came from;
      * skipping the subsystem reset leaves a white screen after the warp */
-    ST8(game_state + oGameState_SubsystemIndex, 0);
-    ST8(game_state + oGameState_LastMapNumber, LD8(game_state + oGameState_MapNumber));
-    u32 previous_group = LD8(game_state + oGameState_MapGroup);
-    result.old_last_map_group = LD8(game_state + oGameState_LastMapGroup);
-    ST8(game_state + oGameState_LastMapGroup, previous_group);
-    ST8(game_state + oGameState_MapGroup, target_group);
-    ST8(game_state + oGameState_MapNumber, target_number);
+    game_state->SubsystemIndex = 0;
+    game_state->LastMapNumber = game_state->MapNumber;
+    u32 previous_group = game_state->MapGroup;
+    result.old_last_map_group = game_state->LastMapGroup;
+    game_state->LastMapGroup = previous_group;
+    game_state->MapGroup = target_group;
+    game_state->MapNumber = target_number;
 
     /* reset the warp animation state */
-    u32 warp_state = LD32(toolkit + oToolkit_S2001c04_Ptr);
-    ST16(warp_state + oS2001c04_EncounterStepAccumulator, 0);
-    ST16(warp_state + oS2001c04_EncounterRollValue, 0);
+    S2001c04 *warp_state = toolkit->S2001c04_Ptr;
+    warp_state->EncounterStepAccumulator = 0;
+    warp_state->EncounterRollValue = 0;
 
     result.old_map_group = previous_group;
     result.player_z = z;
@@ -329,7 +330,7 @@ static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_
 void launch_shop(u32 request_arg, Toolkit *toolkit) {
     call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, map_group);
 
@@ -1028,7 +1029,7 @@ Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
 /* Returns the WarpState byte of the current warp object.
  * Reads Toolkit->Warp2011bb0_Ptr, then its WarpState byte. */
 static u32 read_warp_state(void) {
-    Warp2011bb0 *warp = G(Warp2011bb0, eToolkit.Warp2011bb0_Ptr);
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     return warp->WarpState;
 }
 
@@ -1257,7 +1258,7 @@ u32 reset_to_opening_state(u32 toolkit_addr) {
     ST8(jumptable_index_ptr, 4);
 
     /* Game state back to kind 0, phase 8. */
-    GameState *game_state_ptr = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state_ptr = toolkit->GameStatePtr;
     game_state_ptr->SubsystemIndex = 0;
     game_state_ptr->EnterMapFadeParam1 = 8;
     return 8;
@@ -1790,14 +1791,14 @@ static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepCo
 static u32 step_color_cycle(u32 object, Toolkit *toolkit) {
     /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
     u32 step = LD8(object + 0xD);
-    u32 intensity = LD16(A_byte_80065BC + step * 2);
+    u32 intensity = byte_80065BC[step];
     call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x14, LD32(object + 0x10));
 
     step = LD8(object + 0xD);
-    intensity = LD16(A_byte_80065BC + step * 2);
+    intensity = byte_80065BC[step];
     call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x15, LD32(object + 0x14));
 
-    ST32(A_eRenderDirtyFlags, RENDER_DIRTY_PALETTE);
+    eRenderDirtyFlags = RENDER_DIRTY_PALETTE;
 
     /* Advance the cycle, holding at the last step */
     u32 next_step = LD8(object + 0xD) + 1;
@@ -1805,7 +1806,7 @@ static u32 step_color_cycle(u32 object, Toolkit *toolkit) {
         ST8(object + 0xD, next_step);
 
     /* Flag the three render layer controls */
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     ST16((uintptr_t)render_info + 6, LD16((uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
     ST16((uintptr_t)render_info + 8, LD16((uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
     render_info->DisplayControlBits = render_info->DisplayControlBits | RENDER_LAYER_FLAG;
@@ -2080,12 +2081,13 @@ static u32 project_marker(u32 position, u32 *screen_y, u32 *on_screen) { /* regi
 }
 
 /* Advance the overworld marker projectile by one frame and set up its effect. */
-static MarkerProjResult update_marker_proj(u32 toolkit) {
+static MarkerProjResult update_marker_proj(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     MarkerProjResult result;
 
-    u32 effect = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-    ST8(effect + 8, 0x3F);
-    ST8(effect + 0xA, 0x17);
+    S200F3A0 *effect = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+    effect->Unk_08 = 0x3F;
+    effect->Unk_0a = 0x17;
 
     /* while still travelling and on screen, update the effect from the projected position */
     u32 screen_y, on_screen;
@@ -2095,17 +2097,17 @@ static MarkerProjResult update_marker_proj(u32 toolkit) {
         if (travel_now < MARKER_TRAVEL_END) {
             call_sub_8006A6C(screen_x, screen_y, travel_now);
             u32 value = call_sub_8006B3A(screen_x, screen_y, travel_now);
-            effect = LD32(toolkit + oToolkit_Unk200f3a0_Ptr);
-            ST16(effect, value);
-            ST16(effect + 4, 1);
+            effect = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+            effect->Unk_00 = value;
+            effect->Unk_04 = 1;
         }
     }
 
-    u32 shape = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(shape, 0x48);
-    ST8(shape + 1, 0x37);
-    ST8(shape + 3, 0x10);
-    ST8(shape + 2, LD32(MARKER_SIZE) >> 16);
+    S2009740 *shape = G(S2009740, toolkit->Unk2009740_Ptr);
+    shape->Unk_00 = 0x48;
+    shape->Unk_01 = 0x37;
+    shape->Unk_03 = 0x10;
+    shape->Unk_02 = LD32(MARKER_SIZE) >> 16;
 
     /* accelerate the travel; the velocity stops being saved once it passes its maximum */
     u32 travel = LD32(MARKER_TRAVEL);
@@ -2627,12 +2629,12 @@ static u32 make_encryption_key(u32 xor_const) {
  *   - derive Zenny and BugFrag obfuscation keys, then run their inits
  *   - run the mod-cards anti-cheat initialization */
 static void encryption_init_all(u32 toolkit) {
-    u32 ptrs_addr = A_eUnusedExtraToolkitPtrsOffset;
+    Rec_eUnusedExtraToolkitPtrsOffset *ptrs_addr = &eUnusedExtraToolkitPtrsOffset;
 
     /* Clear the extra-block pointer table and seed the RNG slot. */
-    zero_fill_by_word(ptrs_addr, 0x80);
-    ST32(ptrs_addr, 0);
-    ST32(ptrs_addr + 4, get_rng());
+    zero_fill_by_word((u32)(uintptr_t)ptrs_addr, 0x80);
+    ptrs_addr->unk_00 = 0;
+    ptrs_addr->unk_04 = get_rng();
 
     /* Fill 0x200-byte item-name table (XOR 0x6F) and 0x200-byte pet table (XOR 0x81). */
     fill_encryption_bytes(toolkit, oToolkit_Unk2004a8c_Ptr,
@@ -2769,7 +2771,7 @@ Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
  * `index`, XORed with 0x6F. The toolkit is always A_eToolkit. */
 static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
     u32 toolkit_buffer = eToolkit.Unk2004a8c_Ptr;
-    u8 table_byte = LD8(A_byte_20004E0 + index);
+    u8 table_byte = byte_20004E0[index];
     ST8(toolkit_buffer + index, table_byte ^ 0x6F);
 }
 
@@ -2794,7 +2796,7 @@ typedef struct {
 
 static NavicustByteCheck navicust_check_byte(u32 index) {
     NavicustByteCheck check;
-    u32 navicust_byte = LD8(A_byte_20004E0 + index) ^ 0x6F;
+    u32 navicust_byte = byte_20004E0[index] ^ 0x6F;
     u32 toolkit_table = eToolkit.Unk2004a8c_Ptr;
     u32 toolkit_byte = LD8(toolkit_table + index);
 
@@ -2825,7 +2827,7 @@ Next encryption_navicustMaybe_8006e50(void) {
  * stored in the toolkit at oToolkit_Unk2004c20_Ptr. */
 void encryption_apply_pack_byte(u32 index) {
     u32 buffer = eToolkit.Unk2004c20_Ptr;
-    u8 table_byte = LD8(A_byte_20008A0 + index);
+    u8 table_byte = byte_20008A0[index];
     ST8(buffer + index, table_byte ^ PACK_XOR_KEY);
 }
 
@@ -2852,7 +2854,7 @@ typedef struct {
 static PackByteCheck check_pack_byte(u32 index) {
     PackByteCheck result;
     u32 pack_ptr = eToolkit.Unk2004c20_Ptr;
-    u32 expected = LD8(A_byte_20008A0 + index) ^ 0x81;
+    u32 expected = byte_20008A0[index] ^ 0x81;
     u32 stored = LD8(pack_ptr + index);
 
     if (expected == stored) {
@@ -3068,7 +3070,7 @@ Next chip_isChipCodeAcceptable_8006F1E(void) {
  * the result through the toolkit's output pointer. The original saves and
  * restores the caller's registers, so none change here. */
 static void update_zenny_checksum(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_zenny = game_state->ProtectedZenny;
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
@@ -3077,7 +3079,7 @@ static void update_zenny_checksum(void) {
         game_state->ZennyChecksumMirror = ~protected_zenny;
 
     /* Encrypt the Zenny value with the global key and publish it. */
-    u32 key = LD32(A_dword_2000060);
+    u32 key = dword_2000060;
     u32 out_ptr = eToolkit.Unk2005028_Ptr;
     ST32(out_ptr, protected_zenny ^ key);
 }
@@ -3095,7 +3097,7 @@ Next encryption_zenny_8006f54(void) {
  * protected value, XORed with the key at dword_2000060, against the expected value
  * held by the toolkit. Returns 0 if they match, 1 if not. */
 static u32 check_zenny_encryption(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_zenny = game_state->ProtectedZenny;
     u32 checksum_mirror = game_state->ZennyChecksumMirror;
 
@@ -3104,7 +3106,7 @@ static u32 check_zenny_encryption(void) {
         game_state->AntiTamperFlags = flags | 1;
     }
 
-    u32 key = LD32(A_dword_2000060);
+    u32 key = dword_2000060;
     u32 decrypted_zenny = protected_zenny ^ key;
     u32 expected_zenny = LD32(eToolkit.Unk2005028_Ptr);
 
@@ -3129,7 +3131,7 @@ Next encryption_zenny_8006f78(void) {
  * Then writes (protected bugfrags XOR the key at dword_20018B8) to the pointer
  * stored at the toolkit's output pointer field. */
 void encryption_bugfrags(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_bugfrags = game_state->ProtectedBugfrags;
     u32 anti_tamper_flags = game_state->AntiTamperFlags;
 
@@ -3137,7 +3139,7 @@ void encryption_bugfrags(void) {
     if ((anti_tamper_flags & 2) == 0)
         game_state->ProtectedBugfragsObfuscated = ~protected_bugfrags;
 
-    u32 key = LD32(A_dword_20018B8);
+    u32 key = dword_20018B8;
     u32 output_ptr = eToolkit.Unk2005030_Ptr;
     ST32(output_ptr, protected_bugfrags ^ key);
 }
@@ -3162,7 +3164,7 @@ typedef struct {
 /* Verifies the protected bugfrags against their obfuscated copy and the XOR key.
  * If the two stored copies disagree, the anti-tamper flag (bit 1) is set. */
 static BugfragCheck verify_protected_bugfrags(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 protected_frags = game_state->ProtectedBugfrags;
     u32 obfuscated = game_state->ProtectedBugfragsObfuscated;
 
@@ -3173,7 +3175,7 @@ static BugfragCheck verify_protected_bugfrags(void) {
     }
 
     /* Decode with the global key and compare against the toolkit's expected value. */
-    u32 key = LD32(A_dword_20018B8);
+    u32 key = dword_20018B8;
     u32 decoded = protected_frags ^ key;
     u32 expected = LD32(eToolkit.Unk2005030_Ptr);
 
@@ -3640,7 +3642,7 @@ static Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *bas
         return result;
 
     u32 table = base_r10->Unk2004e24_Ptr;
-    u8 expected = LD8(A_byte_2001600 + index) ^ 0xFE;
+    u8 expected = byte_2001600[index] ^ 0xFE;
     u8 actual = LD8(table + index);
 
     if (expected == actual)
@@ -3965,7 +3967,7 @@ static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle
 
         /* Table index is 4 bytes per handler entry */
         u32 table_index = kind >> 2;
-        u32 handler = LD32(A_off_80073A0 + table_index);
+        u32 handler = off_80073A0[table_index / sizeof(*off_80073A0)];
         call_spawn_handler(handler, entry, table_index);
 
         entry += 4;
@@ -4842,7 +4844,7 @@ static InitTablesResult init_toolkit_display_tables(Toolkit *toolkit) {
     u16 value;
 
     /* Initialize BG control / render-info registers */
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     u32 table = A_word_800765C;
     while ((offset = LD16(table)) != 0xFF) {
         value = LD16(table + 2);
@@ -5229,7 +5231,7 @@ static void call_phase_handler_battle_finishBattle_8007850(u32 handler, u32 inde
 static void run_selected_phase(u32 battle_state_addr) {
     BattleState *battle_state = G(BattleState, battle_state_addr);
     u32 index = battle_state->Index_01;
-    u32 handler = LD32(A_off_8007940 + index);
+    u32 handler = off_8007940[index / sizeof(*off_8007940)];
     call_phase_handler_battle_finishBattle_8007850(handler, index);
 }
 
@@ -5283,7 +5285,7 @@ static void low_hp_alert_tick(u32 battle_state_addr) {
     if (timer < 0xB4)
         return;
 
-    ST32(A_eBattleResult, 0xEE);
+    eBattleResult = 0xEE;
     finish_battle_sequence(battle_state_addr);
 }
 
@@ -5307,7 +5309,7 @@ static void battle_terminate_path(u32 battle_state, u32 unk) {
 static void battle_finish(u32 battle_state) {
     u32 unk = call_eStruct203F7D8_getUnk01();
     if (unk == 4) {
-        ST32(A_eBattleResult, 0xFF);
+        eBattleResult = 0xFF;
         finish_battle_sequence(battle_state);
         return;
     }
@@ -5420,7 +5422,7 @@ static void call_phase_handler(u32 handler_address) { /* register form: calls th
 static void dispatch_battle_phase(u32 battle_state_addr) {
     BattleState *battle_state = G(BattleState, battle_state_addr);
     u8 phase = battle_state->StatePhase;
-    u32 handler_address = LD32(A_off_800798C + phase);
+    u32 handler_address = off_800798C[phase / sizeof(*off_800798C)];
     call_phase_handler(handler_address);
 }
 
@@ -6022,7 +6024,7 @@ static BattleRegs battle_run_frame_battle_update_8007A44(BattleRegs regs) {
     call_fifo_resetWriteCounter_800A01C_battle_update_8007A44();
 
     u32 mode = call_GetBattleMode();
-    regs = call_battle_mode_handler(regs, LD32(A_off_8007B50 + (mode << 2)));
+    regs = call_battle_mode_handler(regs, off_8007B50[mode]);
 
     call_RunBattleObjectLogic_result_battle_update_8007A44 objects =
         call_RunBattleObjectLogic_battle_update_8007A44(regs.r2, regs.r3, regs.r8, regs.r9, regs.r11, regs.r12);
@@ -6212,7 +6214,7 @@ static void battle_run_frame(BattleState *battle_state, u32 logic_r2, u32 logic_
 
     /* The handler table is indexed by the state phase byte. */
     u32 phase = battle_state->StatePhase;
-    u32 handler_address = LD32(A_off_8007BC8 + phase);
+    u32 handler_address = off_8007BC8[phase / sizeof(*off_8007BC8)];
     call_state_handler(phase, handler_address);
 
     /* Object logic returns the r6 value that the panel step needs. */
@@ -6671,9 +6673,9 @@ static void battle_state_tick(u32 music_r0, u32 music_r2, u32 battle_state_addr,
 
     u32 result = call_battle_getStateByteNibbles_800A832().r0;
     if (result == BATTLE_RESULT_WIN) {
-        u32 count = LD16(A_dword_2000B30);
+        u32 count = dword_2000B30.unk_00_u16;
         if (count < BATTLE_COUNTER_MAX)
-            ST16(A_dword_2000B30, count + 1);
+            dword_2000B30.unk_00_u16 = count + 1;
     }
 
     if (result == BATTLE_RESULT_ESCAPE) {

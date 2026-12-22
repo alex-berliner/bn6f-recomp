@@ -564,9 +564,9 @@ static void advance_object_step(u32 base, u32 stepOffset, u32 timerOffset) {
      * Each table entry is 8 bytes: a pointer-sized word and a timer value. */
     u32 step = LD8(stepSlot) + 1;
     ST8(stepSlot, step);
-    u32 entry = A_off_803A910 + (step << 3);
+    const Rec_off_803A910 *entry = &off_803A910[step];
 
-    if (LD32(entry) == 0) {
+    if (entry->unk_00 == 0) {
         /* End of the sequence: clear both the step and the timer. */
         ST8(stepSlot, 0);
         ST8(timerSlot, 0);
@@ -574,7 +574,7 @@ static void advance_object_step(u32 base, u32 stepOffset, u32 timerOffset) {
     }
 
     /* Load the next countdown from the entry. */
-    ST8(timerSlot, LD32(entry + 4));
+    ST8(timerSlot, entry->unk_04);
 }
 
 /* objectStepTable_803A886(r0 = stepOffset, r1 = timerOffset, r5 = object base) */
@@ -1845,13 +1845,13 @@ static void run_script_entry(Toolkit *toolkit, u32 index, u32 arg1, u32 arg2, u3
     state->Unk_14 = caller_r8;
 
     /* Table entry: flags = byte0 | (byte3 << 16); byte1 and byte2 are passed as-is. */
-    u32 entry = A_byte_803B574 + index * SCRIPT_ENTRY_SIZE;
-    u32 flags = LD8(entry) | (LD8(entry + 3) << 16);
-    u32 byte1 = LD8(entry + 1);
-    u32 byte2 = LD8(entry + 2);
-    u32 word_04 = LD32(entry + 0x4);
-    u32 word_08 = LD32(entry + 0x8);
-    u32 word_0C = LD32(entry + 0xC);
+    const Rec_byte_803B574 *entry = &byte_803B574[index];
+    u32 flags = entry->unk_00 | ((u32)entry->unk_03 << 16);
+    u32 byte1 = entry->unk_01;
+    u32 byte2 = entry->unk_02;
+    u32 word_04 = entry->unk_04;
+    u32 word_08 = entry->unk_08;
+    u32 word_0C = entry->unk_0C;
 
     if ((s32)index < SCRIPT_FAST_LIMIT) {
         call_sub_8045FC6(A_TextScript87E36F8, flags, word_04, word_0C,
@@ -2156,9 +2156,9 @@ Next chatbox_copyScriptExpandEndMarkers(void) {
 
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj) {
     /* Table of 2-byte {base_offset, sub_index} pairs in RAM. */
-    u32 entry = A_dword_803BB28 + (table_index << 1);
+    const Rec_dword_803BB28 *entry = &dword_803BB28[table_index];
     /* Address of the pair's second byte (the sub index). */
-    u32 entry_sub_addr = entry + 1;
+    u32 entry_sub_addr = (u32)(uintptr_t)entry + 1;
 
     /* Advance the phase counter (byte oBattleObject_PanelY is the animation
      * phase in this object) and take its low 6 bits for the window check. */
@@ -2170,7 +2170,7 @@ u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj) {
         return 0x3F;  /* outside the transition window */
 
     /* Resolve the record: obj + base + (obj[sub_idx] << 1). */
-    u32 base    = LD8(entry);
+    u32 base    = entry->unk_00;
     u32 sub_idx = LD8(entry_sub_addr);
     u32 rec     = (u32)(uintptr_t)obj + base + (LD8((u32)(uintptr_t)obj + sub_idx) << 1);
     /* Address of the record's second byte. */
@@ -2235,7 +2235,7 @@ static u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *
     } else if (state == 0x4C) {
         /* Enter-folder-name state: the script depends on the folder index */
         call_sub_8123360_result folder = call_sub_8123360();
-        u32 scriptPtr = LD32(A_TextScriptNetworkEnterFolderNamePtrs + (folder.r0 << 2));
+        u32 scriptPtr = TextScriptNetworkEnterFolderNamePtrs[folder.r0];
         call_chatbox_runScript_803FD9C(scriptPtr, scriptIdx, folder.r4, r5);
     } else {
         /* Default state */
@@ -2334,10 +2334,10 @@ static BC7C_Result draw_overlay_tiles(u32 style, u32 state) {
         frame += 5;
 
     /* Look up the 4-byte tile descriptor for this frame in the overlay palette table. */
-    u32 desc = A_byte_803BD18 + frame * 4u;
+    const Rec_byte_803BD18 *desc = &byte_803BD18[frame];
 
     /* Build tile attribute: 0x9000 | byte[1] | (byte[0] << 16). */
-    u32 attr = LD8(desc + 1) | (LD8(desc) << 16);
+    u32 attr = desc->unk_01 | ((u32)desc->unk_00 << 16);
     u32 tile_left = 0x9000u | attr;
 
     /* Column x-offset from the per-row table, indexed by counter at +0x0A. */
@@ -2348,7 +2348,7 @@ static BC7C_Result draw_overlay_tiles(u32 style, u32 state) {
     call_sub_802FE28_sub_803BC7C(tile_left, col, 0, 0);
 
     /* Draw the right half-tile: byte[2] adds at bits 16-23, column + 2. */
-    u32 tile_right = tile_left + (LD8(desc + 2) << 16);
+    u32 tile_right = tile_left + ((u32)desc->unk_02 << 16);
     call_sub_802FE28_sub_803BC7C(tile_right, col + 2u, 0, 0);
 
     /* Advance the row counter; wrap to 0 at 0x18. */
@@ -2422,11 +2422,11 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sub_803BE30 call_Queu
 /* Runs the animation script of every sprite in the selected list, then queues
  * the GFX transfer for the whole block. */
 static void queue_sprite_frames_and_gfx(u32 table_index) {
-    u32 entry = A_off_803BE8C + table_index * GFX_TABLE_ENTRY_SIZE;
-    u32 sprite = LD32(entry);
-    u32 gfx_dest = LD32(entry + 4);
-    u32 aux = LD32(entry + 8);
-    u32 gfx_size = LD32(entry + 0xC);
+    const Rec_off_803BE8C *entry = &off_803BE8C[table_index];
+    u32 sprite = entry->unk_00;
+    u32 gfx_dest = entry->unk_04;
+    u32 aux = entry->unk_08;
+    u32 gfx_size = entry->unk_0C;
     u32 frame_vram = gfx_dest;
 
     while (LD8(sprite + 2) != SPRITE_LIST_END_TYPE) {
@@ -2460,12 +2460,12 @@ Next battle_runSpriteAnimsAndQueueGfx_803BE30(void) {
  * codes are expanded into 8-byte output slots until an 0xE6 end marker. A
  * zero output pointer ends the table. */
 void build_text_records(void) {
-    u32 record = A_off_803BF18;
+    const Rec_off_803BF18 *record = off_803BF18;
 
-    while (LD32(record) != 0) {
-        u32 out = LD32(record);
+    while (record->unk_00 != 0) {
+        u32 out = record->unk_00;
         /* Script start = base + halfword offset from the offset table. */
-        u32 scriptIndex = LD32(record + 4);
+        u32 scriptIndex = record->unk_04;
         u32 cursor = A_TextScript87E36F8 + TextScript87E36F8[scriptIndex];
 
         for (;;) {
@@ -2493,7 +2493,7 @@ void build_text_records(void) {
             out += 8;
         }
 
-        record += 8;
+        record += 1;
     }
 }
 
@@ -2914,7 +2914,7 @@ static bool refresh_custom_chip_cursor(u32 x, u32 y) {
 
     /* Store the frame limit (current value minus one) in the byte after the frame counter. */
     u32 frame_limit = call_sub_8146BB8() - 1;
-    ST8(A_byte_200BC61, frame_limit);
+    byte_200BC61 = frame_limit;
 
     /* Queue the cursor sprite: x in the high half, y in the low half, plus the OAM flags. */
     u32 position_word = CURSOR_OAM_FLAGS | (x << 16) | y;
@@ -2926,7 +2926,7 @@ static bool refresh_custom_chip_cursor(u32 x, u32 y) {
     u32 frame_index = (frame_counter >> 4) & 3;
 
     /* Wrap back to the first frame when the index passes the stored limit. */
-    if (frame_index > LD8(A_byte_200BC61)) {
+    if (frame_index > (u32)byte_200BC61) {
         frame_index = 0;
         byte_200BC60 = 0;
     }
@@ -3314,7 +3314,7 @@ static inline call_GetCurPETNavi_result_pet_syncNaviActiveNaviMaxHP_803CE44 call
  * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
  * the active navi's max HP and current HP. */
 void sync_active_navi_max_hp(Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u8 mapGroup = gameState->MapGroup;
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START)
         return;
@@ -3647,7 +3647,7 @@ static void protect_zenny(u32 arg0, u32 arg1, u32 arg2, u32 arg3,
         return;
 
     /* R0 still holds arg0 (encryption_78 preserves it) */
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     game_state->ProtectedZenny = arg0;
     call_encryption_54(arg0, (uintptr_t)game_state, arg2, arg3,
                        arg4, arg5, arg6, arg7, (u32)(uintptr_t)toolkit);
@@ -4570,13 +4570,13 @@ static void camera_init(u32 ptr, u32 layout_ix, u32 r2, u32 r3) {
     ST8 (A_eLinkState + oCamera_unk_52, r3);
 
     {
-        u32 cfg = A_off_803DC78 + (layout_ix << 4);
+        const Rec_off_803DC78 *cfg = &off_803DC78[layout_ix];
         u32 v;
 
-        v = LD32(cfg + 0);  eLinkState.Unk_34 = v;
-        v = LD32(cfg + 4);  ST32(A_eLinkState + oCamera_unk_88, v);
-        v = LD32(cfg + 8);  ST32(A_eLinkState + oCamera_unk_8C, v);
-        v = LD8 (cfg + 0xC);
+        v = cfg->unk_00;  eLinkState.Unk_34 = v;
+        v = cfg->unk_04;  ST32(A_eLinkState + oCamera_unk_88, v);
+        v = cfg->unk_08;  ST32(A_eLinkState + oCamera_unk_8C, v);
+        v = cfg->unk_0C;
         eLinkState.Unk_00 = v;
         ST8(A_eLinkState + oCamera_unk_51, v);
     }
@@ -5187,7 +5187,7 @@ static void call_link_state_handler(u32 handler) {
 static u32 update_link_state_ho_803E114(u32 caller_r9) {
     /* The first byte of eLinkState is a byte offset into the handler table. */
     u32 state_offset = eLinkState.Unk_00;
-    u32 handler = LD32(A_jt_803E138 + state_offset);
+    u32 handler = jt_803E138[state_offset / sizeof(*jt_803E138)];
 
     call_link_state_handler(handler);
     return caller_r9;
@@ -5248,7 +5248,7 @@ static void call_handler(u32 handler, u32 table, u32 offset, u32 add_a, u32 add_
  * The table holds six entries: types 0 and 5 use sub_803E198, types 1-4 use sub_803E1AC. */
 static void run_type_handler(u32 object, bool overflow) {
     u32 offset = LD8(object + 2) * 4;
-    u32 handler = LD32(A_off_803E180 + offset);
+    u32 handler = off_803E180[offset / sizeof(*off_803E180)];
     FlagOperands flags = carry_clear_operands(overflow);
 
     call_handler(handler, A_off_803E180, offset, flags.a, flags.b);
@@ -5387,7 +5387,7 @@ static u32 dispatch_link_state(u32 return_lr, u32 entry_r4, u32 entry_r5,
                                u32 entry_r6, u32 entry_r7) {
     eLinkState.Unk_05 = 1;
     u32 index = LD8(A_eLinkState + LINK_STATE_INDEX_OFF);
-    u32 handler = LD32(A_off_803E21C + index);
+    u32 handler = off_803E21C[index / sizeof(*off_803E21C)];
     return call_link_state_handler_sub_803E200(handler, return_lr,
                                    entry_r4, entry_r5, entry_r6, entry_r7);
 }
@@ -5420,7 +5420,7 @@ static void call_handler_sub_803E234(u32 handler, u32 table, u32 table_offset) {
 /* Run the handler selected by the record's index byte. */
 static void dispatch_by_index(u32 record) {
     u32 table_offset = LD8(record + HANDLER_INDEX_OFFSET) * 4;
-    u32 handler = LD32(A_off_803E248 + table_offset);
+    u32 handler = off_803E248[table_offset / sizeof(*off_803E248)];
 
     call_handler_sub_803E234(handler, A_off_803E248, table_offset);
 }
@@ -5464,7 +5464,7 @@ static void call_state_handler_sub_803E564(u32 handler, u32 table, u32 tableOffs
 /* Run the handler for the object's current state (byte at +2). */
 static void run_object_state(u32 object) {
     u32 tableOffset = LD8(object + 2) * 4;
-    u32 handler = LD32(A_off_803E578 + tableOffset);
+    u32 handler = off_803E578[tableOffset / sizeof(*off_803E578)];
 
     call_state_handler_sub_803E564(handler, A_off_803E578, tableOffset);
 }
@@ -5545,7 +5545,7 @@ typedef struct {
 static SlotHalfwordResult slot_halfword_for_mode(void) {
     call_link_getModeSelector_803DD30_result_link_getSlotHalfwordByMode sel = call_link_getModeSelector_803DD30_link_getSlotHalfwordByMode();
     u32 mode_index = sel.r0;
-    u8 table_entry = LD8(A_dword_803E7D4 + mode_index);
+    u8 table_entry = dword_803E7D4[mode_index];
 
     SlotHalfwordResult res;
     if (table_entry == SLOT_NOT_FOUND) {
@@ -5801,9 +5801,9 @@ static inline call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A
 /* Clears the 8-byte start-screen animation control block, then sets its byte 3 to 0xB4.
  * Returns 0xB4, the value the original leaves in r0 for the flag update. */
 static u32 init_start_screen_animation_control(void) {
-    u32 control = A_eStartScreenAnimationControl200B1A0;
-    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_1(control, 8);
-    ST8(control + 3, 0xB4);
+    u8 *control = &eStartScreenAnimationControl200B1A0;
+    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_1((u32)(uintptr_t)control, 8);
+    control[3] = 0xB4;
     return 0xB4;
 }
 
@@ -5829,10 +5829,10 @@ static inline call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A
 /* Clear the 8-byte state block of the start-screen animation controller,
  * then set its byte at offset 3 to 1 (the "active" flag). */
 static void init_start_screen_animation_control_init_eStartScreenAnimationControl200B1A0_2(void) {
-    u32 state = A_eStartScreenAnimationControl200B1A0;
+    u8 *state = &eStartScreenAnimationControl200B1A0;
 
-    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_2(state, 8);
-    ST8(state + 0x3, 1);
+    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_2((u32)(uintptr_t)state, 8);
+    state[3] = 1;
 }
 
 /* init_eStartScreenAnimationControl200B1A0_2 (0803E914): no inputs used, no outputs. */
@@ -5951,11 +5951,11 @@ Next startScreen_AnimatePressStart_803E938(void) {
 /* Counts down the press-start blink timer (byte at +3 of the animation control block).
  * When it reaches zero, sets the animation state byte to 1. Returns the new timer value. */
 static u32 decrement_press_start_timer(void) {
-    u32 control = A_eStartScreenAnimationControl200B1A0;
-    u32 remaining = LD8(control + 3) - 1;
-    ST8(control + 3, remaining);
+    u8 *control = &eStartScreenAnimationControl200B1A0;
+    u32 remaining = (u32)control[3] - 1;
+    control[3] = remaining;
     if (remaining == 0)
-        ST8(control, 1);
+        *control = 1;
     return remaining;
 }
 
@@ -6344,8 +6344,8 @@ static void call_mode_handler(u32 handler_addr) {
 }
 
 void mode_dispatch(void) {
-    u32 mode = LD8(A_eStruct200BC30);
-    u32 handler_addr = LD32(A_off_803EA8C + mode);
+    u32 mode = eStruct200BC30.unk_00;
+    u32 handler_addr = off_803EA8C[mode / sizeof(*off_803EA8C)];
     call_mode_handler(handler_addr);
 }
 
@@ -6746,7 +6746,7 @@ static u32 call_state_handler_e_dispatchStateHandler(u32 handler, u32 offset, u3
  * is (back) at 0 afterwards. */
 static DispatchResult dispatch_state_handler(u32 arg) {
     u32 offset = LD8(A_eStruct200BC30 + STATE_OFFSET);
-    u32 handler = LD32(A_off_803ED40 + offset);
+    u32 handler = off_803ED40[offset / sizeof(*off_803ED40)];
     u32 status = call_state_handler_e_dispatchStateHandler(handler, offset, arg);
     DispatchResult result;
 
@@ -6894,8 +6894,8 @@ static LinkSyncResult link_sync_inputs(u32 callerR5) {
     ST8(packet + 0xF, call_sub_8144D24());
 
     u32 sequenceRef = call_eStruct200BC30_getRef();
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    ST8(packet, LD16(joypad + oJoypad_Held) >> 8);
+    Joypad *joypad = eToolkit.JoypadPtr;
+    ST8(packet, joypad->Held >> 8);
 
     u32 sequence = LD8(sequenceRef + 7) + 1;
     ST8(sequenceRef + 7, sequence);
@@ -7721,10 +7721,10 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
 u32 info_text_timestamp_mismatch(Toolkit *toolkit) {
     u32 block = (uintptr_t)toolkit->S2001c04_Ptr + INFO_TEXT_TIMESTAMP_OFFSET;
-    u32 expected = A_EXE6_InfoText_timestamp;
+    const u8 *expected = EXE6_InfoText_timestamp;
 
     for (s32 i = INFO_TEXT_TIMESTAMP_LAST_INDEX; i >= 0; i--) {
-        if (LD8(block + i) != LD8(expected + i))
+        if (LD8(block + i) != expected[i])
             return 1;
     }
     return 0;
@@ -8264,7 +8264,7 @@ typedef struct {
  * of the final comparison (for flag setup) are returned. */
 static Sub803FC14Out apply_vram_offset(Toolkit *toolkit_ptr, u32 r1_in) {
     Sub803FC14Out out;
-    RenderInfo *render_info_ptr = G(RenderInfo, toolkit_ptr->RenderInfoPtr);
+    RenderInfo *render_info_ptr = toolkit_ptr->RenderInfoPtr;
     u32 decomp = A_eDecompBuffer2013A00;
     u32 end = 0x140;
     u32 offset = render_info_ptr->BGScrollXOffset - 4;
@@ -8298,8 +8298,8 @@ static Sub803FC14Out apply_vram_offset(Toolkit *toolkit_ptr, u32 r1_in) {
         /* Outer step: load the next halfword, subtract this row's delta
          * from byte_803FC50, then prepare to write it into the next 8
          * cells. The ble on `cmp cell+1, 0x14` decides whether to loop. */
-        offset = LD16(decomp + pos) - LD8(A_byte_803FC50 + cell);
-        r1_val = LD8(A_byte_803FC50 + cell);
+        offset = LD16(decomp + pos) - (u32)byte_803FC50[cell];
+        r1_val = byte_803FC50[cell];
         inner = 8;
         cell++;
         out.r0 = offset;

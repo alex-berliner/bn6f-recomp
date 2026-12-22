@@ -35,7 +35,7 @@ static u32 call_handler(u32 target, u32 index) {
 static HandlerReturn dispatch_handler(u32 saved_r4, u32 object, u32 saved_r6,
                                       u32 saved_r7, u32 saved_lr) {
     u32 index = LD8(object + 3);
-    u32 target = LD32(A_off_812DD1C + index);
+    u32 target = off_812DD1C[index / sizeof(*off_812DD1C)];
     HandlerReturn out;
 
     out.r0 = call_handler(target, index);
@@ -98,7 +98,7 @@ static u32 call_state_handler(u32 handler, u32 state_index) { /* register form: 
 /* Runs the state handler for the object at `object`. Returns r0 as the handler left it. */
 static u32 dispatch_object_state(u32 object) {
     u32 state_index = LD8(object + OBJECT_STATE_OFFSET);
-    u32 handler = LD32(A_off_812E598 + state_index);
+    u32 handler = off_812E598[state_index / sizeof(*off_812E598)];
     return call_state_handler(handler, state_index);
 }
 

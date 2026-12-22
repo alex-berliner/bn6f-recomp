@@ -14,7 +14,7 @@
 #define LCD_STATUS_BUSY_BIT 0x0001
 
 static void wait_until_lcd_status_not_busy(void) {
-    while ((LD16(A_GeneralLCDStatus_STAT_LYC_) & LCD_STATUS_BUSY_BIT) != 0) {
+    while ((REG_DISPSTAT & LCD_STATUS_BUSY_BIT) != 0) {
         /* busy-wait */
     }
 }
@@ -45,7 +45,7 @@ typedef struct {
 static JoypadStateOutputs update_joypad_state(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     JoypadStateOutputs out;
-    Joypad *joypad = G(Joypad, toolkit->JoypadPtr);
+    Joypad *joypad = toolkit->JoypadPtr;
 
     /* Low-sensitivity timer counts 0..4 and wraps back to 0. */
     u32 timer = (u32)joypad->LowSensitivityTimer + 1;

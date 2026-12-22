@@ -490,16 +490,16 @@ static void pick_spawn_position(u32 obj, u32 *x, u32 *y, u32 *z) {
     u32 select = LD8(obj + OBJ_TABLE_SELECT);
 
     /* Each table entry is {base address, entry size}; the low 6 bits pick the entry. */
-    u32 table = A_off_80A4B88 + ((select >> 6) & 3) * 8;
-    u32 coords_size = LD32(table + 4);
-    u32 coords = LD32(table) + (select & 0x3F) * coords_size;
+    const Rec_off_80A4B88 *table = &off_80A4B88[((select >> 6) & 3)];
+    u32 coords_size = table->unk_04;
+    u32 coords = table->unk_00 + (select & 0x3F) * coords_size;
 
     /* Remainder of a random number divided by 8 picks a row of signed base offsets. */
     s32 slot = (s32)call_GetPositiveSignedRNG_sub_80A4ACC().r0 % 8;
-    u32 offsets = A_byte_80A4BA4 + (slot * 6);
-    s32 base_x = LDS16(offsets);
-    s32 base_y = LDS16(offsets + 2);
-    s32 base_z = LDS16(offsets + 4);
+    const Rec_byte_80A4BA4 *offsets = &byte_80A4BA4[slot];
+    s32 base_x = offsets->unk_00;
+    s32 base_y = offsets->unk_02;
+    s32 base_z = offsets->unk_04;
 
     /* Second random number supplies the three jitter nibbles. */
     u32 jitter = call_GetPositiveSignedRNG_sub_80A4ACC().r0;
@@ -2047,7 +2047,7 @@ static inline call_reqBBS_81409D0_result_pickBBSMsgForMapGroup_80A5764 call_reqB
 /* The BBS word table depends on the current map group: group 0x85 reads from
  * byte_80A579C, every other group reads from byte_80A578C. */
 static u32 bbs_table_for_current_map_group(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
     if (map_group == MAP_GROUP_OVERWORLD)
@@ -2634,11 +2634,11 @@ static u32 pick_direction_value(u32 obj, Toolkit *toolkit) {
     }
 
     if (use_alternate) {
-        u32 value = LD32(A_byte_80A5A14 + offset);
+        u32 value = byte_80A5A14[offset / sizeof(*byte_80A5A14)];
         ST32(obj + 0x34, value);
         return value;
     }
-    return LD32(A_byte_80A5A0C + offset);
+    return byte_80A5A0C[offset / sizeof(*byte_80A5A0C)];
 }
 
 /* battleObject_selectDirectionTableValue_80A59B8(r5 = object, r10 = toolkit) -> r0.
@@ -2719,7 +2719,7 @@ Next battleObject_restoreSavedPosAndFacePlayer_80A5A1C(void) {
  * into the battle flags byte at 0x02000EC0. */
 void copy_actor_index_to_battle_flags(BattleObject *actor) {
     u8 currentAction = actor->CurAction;
-    ST8(A_byte_2000EC0, currentAction);
+    byte_2000EC0 = currentAction;
 }
 
 /* battle_copyActorIndexToBattleFlags_80A5A5C: 080A5A5C-080A5AD4 THUMB
@@ -4748,7 +4748,7 @@ static u16 read_charge_param(u32 entry, enum charge_param which) {
  * reset to 0 and the lookup is repeated. */
 void set_charge_params_from_table(BattleObject *obj) {
     for (;;) {
-        u32 kindTable = LD32(A_off_80A7010 + (obj->Param2 << 2));
+        u32 kindTable = off_80A7010[obj->Param2];
         u32 list = LD32(kindTable + (obj->Param1 << 2));
         u32 entry = list + (obj->Param3 << 2);
 
@@ -4868,20 +4868,21 @@ Next battleObject_pickBeastSpFace_80A708C(void) {
 /* Picks the map slot for the current map (MapNumber on map group 0x81, else 3),
  * stores it on the object, and returns the table entry for that slot plus the
  * object's Param1 byte scaled by 4. */
-u32 lookup_map_table_value(u32 obj) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+u32 lookup_map_table_value(u32 obj_addr) {
+    BattleObject *obj = G(BattleObject, obj_addr);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u8 map_group = game_state->MapGroup;
 
     u8 map_index;
     if (map_group == MAP_GROUP_BEAST_OUT)
-        map_index = LD8(game_state + oGameState_MapNumber);
+        map_index = game_state->MapNumber;
     else
         map_index = 3;
 
-    ST8(obj + oBattleObject_Param2, map_index);
+    obj->Param2 = map_index;
 
-    u32 table_entry = LD32(A_off_80A70EC + (u32)map_index * 4);
-    u32 row_offset = LD8(obj + oBattleObject_Param1) * 4;
+    u32 table_entry = off_80A70EC[map_index];
+    u32 row_offset = (u32)obj->Param1 * 4;
     return table_entry + row_offset;
 }
 
@@ -4995,7 +4996,7 @@ static u32 copy_pwr_atk_fields_to_temp_buffer(BattleObject *obj) {
     u32 slot = obj->Param1;
     u32 last_loaded;
 
-    ST8(A_byte_2000ED6, obj->Param2);
+    byte_2000ED6 = obj->Param2;
     ST8(byte_table_17 + slot, obj->Param3);
     ST8(byte_table_26 + slot, LD32((u32)(uintptr_t)obj + oBattleObject_X));
     ST32(word_table_2c + (slot << 2), LD32((u32)(uintptr_t)obj + oBattleObject_DirectionAngle));
@@ -5732,7 +5733,7 @@ Next battleObject_loadMapGroupExtents_80A7514(void) {
  * animation table entry (pointer table word) plus the object's offset at
  * oOverworldNPCObject_NextX (+0x30), scaled by 8. */
 u32 map_dir_anim_table_entry(OverworldNPCObject *overworld_object) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u8 map_group = game_state->MapGroup;
 
     u32 anim_set;
@@ -5741,7 +5742,7 @@ u32 map_dir_anim_table_entry(OverworldNPCObject *overworld_object) {
     else
         anim_set = 3;
 
-    u32 table_entry = LD32(A_off_80A754C + anim_set * 4);
+    u32 table_entry = off_80A754C[anim_set];
     u32 object_offset = overworld_object->NextX;
     return (object_offset << 3) + table_entry;
 }
@@ -5758,7 +5759,7 @@ Next ow_getMapDirAnimTableEntry(void) {
  * (group 0x81 uses a per-state index byte, other groups use index 3).
  * The entry is then offset by the object's word at +0x30, scaled by 4. */
 u32 map_group_table_entry(u32 object, Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 table_index;
     u32 table;
@@ -5769,7 +5770,7 @@ u32 map_group_table_entry(u32 object, Toolkit *toolkit) {
     else
         table_index = 3;
 
-    table = LD32(A_off_80A7580 + table_index * 4);
+    table = off_80A7580[table_index];
     object_offset = LD32(object + 0x30);
     return (object_offset << 2) + table;
 }
@@ -5810,8 +5811,8 @@ static u32 lookup_map_table_entry(BattleObject *entity) {
     else
         slot = 3;
 
-    u32 table = A_off_80A75CC;
-    u32 base = LD32(table + slot * 4);
+    const u32 *table = off_80A75CC;
+    u32 base = table[slot];
     u32 row_offset = entity->Param1 * 8;   /* the object's row byte */
 
     return base + row_offset;
@@ -6741,10 +6742,10 @@ static u32 start_facing_step(u32 sprite, u32 object, u32 step) {
      * byte_80A7A38[dir*2], shifted into the high half and scaled by the
      * descriptor's step length, then offset by the sprite's position */
     u32 dir = LD8(object + 2);
-    u32 entry = A_byte_80A7A38 + dir * 2;
+    const Rec_byte_80A7A38 *entry = &byte_80A7A38[dir];
     u32 scale = LD8(step + 3);
-    u32 step_dx = LDS8(entry) << 16;
-    u32 step_dy = LDS8(entry + 1) << 16;
+    u32 step_dx = (u32)entry->unk_00 << 16;
+    u32 step_dy = (u32)entry->unk_01 << 16;
     ST32(object + 0x1C, step_dx * scale + LD32(sprite + 0xC));
     ST32(object + 0x20, step_dy * scale + LD32(sprite + 0x10));
 
@@ -7095,8 +7096,8 @@ static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, Tool
     u32 enemy = gate.r5;
     u32 attack = gate.r7;
     u32 trigger = gate.r6;
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* Per-axis offsets in 16.16 fixed point, taken as whole pixels. */
     u32 dx = (s32)(LD32(enemy + 0x0C) - player->X) >> 16;
@@ -7309,17 +7310,17 @@ static void check_beast_sp_trigger(Toolkit *toolkit)
      *      origin = (dword_80A7C44, dword_80A7C48)    – both 0x80000
      *      half   = (dword_80A7C4C, dword_80A7C50)    – both 0x100000
      *    rel = (player_pos + origin) − trigger_pos;   need 0 ≤ rel ≤ half   */
-    s32 rel_x = (s32)(player->X + LD32(A_dword_80A7C44))
+    s32 rel_x = (s32)(player->X + dword_80A7C44)
               - (s32)LD32(trigger + 0xC);
-    s32 rel_y = (s32)(player->Y + LD32(A_dword_80A7C48))
+    s32 rel_y = (s32)(player->Y + dword_80A7C48)
               - (s32)LD32(trigger + 0x10);
     if (rel_x < 0)
         return;
     if (rel_y < 0)
         return;
-    if (rel_x > (s32)LD32(A_dword_80A7C4C))
+    if (rel_x > (s32)dword_80A7C4C)
         return;
-    if (rel_y > (s32)LD32(A_dword_80A7C50))
+    if (rel_y > (s32)dword_80A7C50)
         return;
 
     /* 5. Resolve map-group id from trigger byte id, set the event flag.
@@ -7905,7 +7906,7 @@ static void call_beast_sp_phase(u32 handler, u32 phaseOffset, u32 battler, u32 s
 static void update_beast_sp_battler(u32 battler, u32 state) {
     /* The action phase is a byte offset into the handler table. */
     u32 phaseOffset = LD8(state + 6);
-    u32 handler = LD32(A_off_80A7E2C + phaseOffset);
+    u32 handler = off_80A7E2C[phaseOffset / sizeof(*off_80A7E2C)];
 
     call_beast_sp_phase(handler, phaseOffset, battler, state);
     call_sprite_update_battleObject_beastSP_battlerUpdate_80A7E14(battler);
@@ -8185,7 +8186,7 @@ static void call_beast_out_handler_battleObject_aiBeastOutStage_80A7EDA(u32 hand
 static void update_beast_out_stage(u32 object) {
     /* The stage is a byte offset into the animation handler table. */
     u32 stage = LD8(object + 9);
-    u32 handler = LD32(A_off_80A7EEC + stage);
+    u32 handler = off_80A7EEC[stage / sizeof(*off_80A7EEC)];
     call_beast_out_handler_battleObject_aiBeastOutStage_80A7EDA(handler, stage);
 }
 
@@ -8644,7 +8645,7 @@ Next battleObject_updateSpriteAndMaybeReloadAnim_80A827C(void) {
  * off_80A82CC; the result is that base plus 8 times the byte at
  * oBattleObject_Param1 of the battle object. */
 u32 map_area_data_entry(BattleObject *battle_object) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
 
     u32 area_index;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
@@ -8652,7 +8653,7 @@ u32 map_area_data_entry(BattleObject *battle_object) {
     else
         area_index = game_state->MapNumber;
 
-    u32 table_base = LD32(A_off_80A82CC + area_index * 4);
+    u32 table_base = off_80A82CC[area_index];
     u32 record_index = battle_object->Param1;
     return table_base + record_index * 8;
 }
@@ -8690,8 +8691,9 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_checkSetPriori
  *
  * Map group 0x85 always uses table row 3; other groups use the map number as the row.
  */
-u32 check_set_priority_by_event_flag(Toolkit *toolkit, u32 battle_object) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+u32 check_set_priority_by_event_flag(Toolkit *toolkit, u32 battle_object_addr) {
+    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     u32 row_index;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
@@ -8700,16 +8702,16 @@ u32 check_set_priority_by_event_flag(Toolkit *toolkit, u32 battle_object) {
         row_index = game_state->MapNumber;
 
     /* Each row is a table of u16 event flags. */
-    u32 flag_row = LD32(A_off_80A8314 + row_index * 4);
+    u32 flag_row = off_80A8314[row_index];
 
     /* The object's byte at +4 selects the flag within the row (halfword index). */
-    u32 flag_slot = LD8(battle_object + 4) * 2;
+    u32 flag_slot = (u32)battle_object->Param1 * 2;
     u32 event_flag = LD16(flag_row + flag_slot);
 
     u32 priority_raised = 0;
     if (!call_TestEventFlag_battleObject_checkSetPriorityByEventFlag_80A82DC(event_flag).z) {
         priority_raised = 1;
-        call_sprite_setPriority_8002E14_battleObject_checkSetPriorityByEventFlag_80A82DC(3, battle_object);
+        call_sprite_setPriority_8002E14_battleObject_checkSetPriorityByEventFlag_80A82DC(3, battle_object_addr);
     }
     return priority_raised;
 }
@@ -8773,7 +8775,7 @@ u32 swap_map_event_flags(u32 objPtr, Toolkit *toolkit) {
     if (call_TestEventFlagFromImmediate_ow_swapMapEventFlags(EVENT_9D6 >> 8, EVENT_9D6 & 0xFF).z)
         return objPtr;
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 tableIndex;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         tableIndex = 3;
@@ -8783,8 +8785,8 @@ u32 swap_map_event_flags(u32 objPtr, Toolkit *toolkit) {
     /* The object byte selects a halfword slot in both flag tables. */
     u32 slotOffset = LD8(objPtr + 4) * 2;
 
-    u32 currentFlag = LD16(LD32(A_off_80A8374 + tableIndex * 4) + slotOffset);
-    u32 targetFlag  = LD16(LD32(A_off_80A8384 + tableIndex * 4) + slotOffset);
+    u32 currentFlag = LD16(off_80A8374[tableIndex] + slotOffset);
+    u32 targetFlag  = LD16(off_80A8384[tableIndex] + slotOffset);
 
     /* Toggle: current flag set -> clear the target, clear -> set it. */
     if (call_TestEventFlag(currentFlag).z)
@@ -10106,7 +10108,7 @@ static inline call_sprite_update_result_overworldObject_spawnFromScenarioEffectI
  * one, then update the sprite. */
 static void spawn_scenario_effect_object(u32 obj) {
     u32 state;
-    u32 entry;
+    const Rec_byte_80A87B0 *entry;
     u32 sound_id;
     u32 layer_result;
     u32 priority_r2;
@@ -10118,9 +10120,9 @@ static void spawn_scenario_effect_object(u32 obj) {
 
     ST8(obj, 3);
 
-    entry = A_byte_80A87B0 + state * SCENARIO_EFFECT_ENTRY_SIZE;
-    call_sprite_load_overworldObject_spawnFromScenarioEffectIndex_80A8748(SCENARIO_EFFECT_SPRITE_FLAG, LD8(entry), LD8(entry + 1), obj);
-    call_sprite_setAnimation_overworldObject_spawnFromScenarioEffectIndex_80A8748(LD8(entry + 2), obj);
+    entry = &byte_80A87B0[state];
+    call_sprite_load_overworldObject_spawnFromScenarioEffectIndex_80A8748(SCENARIO_EFFECT_SPRITE_FLAG, entry->unk_00, entry->unk_01, obj);
+    call_sprite_setAnimation_overworldObject_spawnFromScenarioEffectIndex_80A8748(entry->unk_02, obj);
     call_sprite_loadAnimationData_overworldObject_spawnFromScenarioEffectIndex_80A8748(obj);
     call_sprite_noShadow_overworldObject_spawnFromScenarioEffectIndex_80A8748(obj);
 
@@ -10131,7 +10133,7 @@ static void spawn_scenario_effect_object(u32 obj) {
     priority_r2 = call_sprite_setPriority_8002E14_overworldObject_spawnFromScenarioEffectIndex_80A8748(layer_result, obj).r2;
 
     /* Add the entry's priority shift to the object's +0x14 word. */
-    ST32(obj + 0x14, LD32(obj + 0x14) + (LD8(entry + 3) << 16));
+    ST32(obj + 0x14, LD32(obj + 0x14) + ((u32)entry->unk_03 << 16));
 
     /* Play the state's sound effect, if it has one. */
     sound_id = byte_80A87C8[state];
@@ -11220,17 +11222,18 @@ static inline call_sprite_update_result_sub_80A8C08 call_sprite_update_sub_80A8C
 #define CROW_HOVER_HEIGHT 0x140000  /* height kept above the player */
 
 /* Fly the cybercrow directly away from the overworld player. */
-static void cybercrow_flee_from_player(u32 toolkit, u32 crow) {
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+static void cybercrow_flee_from_player(u32 toolkit_addr, u32 crow) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
 
     /* heading from the player to the crow */
-    u32 dy = LD32(crow + CROW_Y_sub_80A8C08) - LD32(player + PLAYER_OBJECT_Y);
-    u32 dx = LD32(crow + CROW_X_sub_80A8C08) - LD32(player + PLAYER_OBJECT_X);
+    u32 dy = LD32(crow + CROW_Y_sub_80A8C08) - player->Y;
+    u32 dx = LD32(crow + CROW_X_sub_80A8C08) - player->X;
     u32 angle = call_calcAngle_800117C_sub_80A8C08(dy, dx).r0 & 0xFF;
 
-    s32 cosine = LDS16(A_math_cosTable + angle * 2);
-    s32 sine = LDS16(A_math_sinTable + angle * 2);
+    s32 cosine = math_cosTable[angle];
+    s32 sine = (s16)math_sinTable[angle];
     u32 stepX = (cosine * 0x80) << 5;
     u32 stepY = (sine * 0x80) << 5;
 
@@ -11273,7 +11276,7 @@ u32 dir_to_anim_index(BattleObject *object) {
     u32 angle = LD16((uintptr_t)object + oBattleObject_Params) >> 8;
     u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
 
-    return LD8(A_dword_80A8C94 + quadrant);
+    return dword_80A8C94[quadrant];
 }
 
 /* sprite_dirToAnimIndex(r7 = object) -> r0 = animation index */
@@ -11454,8 +11457,8 @@ typedef struct {
 /* Turn the object's heading toward the angle defined by its offset from the
  * overworld player, moving by at most maxStep per call. */
 static AngleStep step_angle_toward_target(s32 maxStep, u32 mover, u32 state, Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    GameState *gameState = toolkit->GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     u32 playerY = LD32((uintptr_t)player + OW_OBJECT_Y);
     u32 playerX = LD32((uintptr_t)player + OW_OBJECT_X);
     u32 dy = LD32(mover + OW_MOVER_Y) - playerY;
@@ -11521,8 +11524,8 @@ enum {
  * switch to the next action when it runs out. If the player is out of range,
  * set a new random timer instead. */
 static void cybercrow_countdown_near_player(Toolkit *toolkit, u32 crow, u32 state) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 player_y = LD32((uintptr_t)player + CROW_PLAYER_Y);
     u32 player_x = LD32((uintptr_t)player + CROW_PLAYER_X);
     u32 dy = LD32(crow + CROW_OBJ_Y) - player_y;
@@ -12660,7 +12663,7 @@ Next owMapObject_weatherTornado_isPauseDue_80A9150(void) {
  * Each table entry points to an array of 0x10-byte records; the byte at
  * [object+4] selects which one. */
 u32 weather_tornado_get_params(u32 object, Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     u32 map_index;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
@@ -12669,8 +12672,8 @@ u32 weather_tornado_get_params(u32 object, Toolkit *toolkit) {
         map_index = game_state->MapNumber;
 
     /* The word at off_80A9190 holds the table address, which is off_80A9194. */
-    u32 table = A_off_80A9194;
-    u32 record = LD32(table + map_index * 4);
+    const u32 *table = off_80A9194;
+    u32 record = table[map_index];
 
     u32 slot = LD8(object + 4) * 0x10;
     return record + slot;
@@ -13703,11 +13706,11 @@ Next owMapObject_freeThunk(void) {
  *   result = table_base + 8 * row_index
  */
 u32 map_table_address(BattleObject *objPtr) {
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex = (gameState->MapGroup == MAP_GROUP_OVERWORLD)
                        ? 3
                        : gameState->MapNumber;
-    u32 tableBase = LD32(A_off_80A9598 + tableIndex * 4);
+    u32 tableBase = off_80A9598[tableIndex];
     u32 rowIndex = objPtr->Param1;
     return tableBase + rowIndex * 8;
 }
@@ -14790,7 +14793,7 @@ static s32 npc_is_player_near(u32 npc_ptr)
 {
     /* Ownership check: player[0x24] must equal npc[0x14] + table entry at +8 */
     s32 player_owner = eOWPlayerObject.Z;
-    s32 npc_owner_adj = LD32(npc_ptr + 0x14) + LD32(A_dword_80A9D00 + 8);
+    s32 npc_owner_adj = LD32(npc_ptr + 0x14) + dword_80A9D00.unk_08;
     if (player_owner != npc_owner_adj)
         return 0;
 
@@ -14799,8 +14802,8 @@ static s32 npc_is_player_near(u32 npc_ptr)
     s32 player_y = eOWPlayerObject.Y;
 
     /* NPC coords adjusted by the subpixel grid offsets stored in the data table */
-    s32 npc_x = LD32(npc_ptr + 0xC) + LD32(A_dword_80A9D00);
-    s32 npc_y = LD32(npc_ptr + 0x10) + LD32(A_dword_80A9D00 + 4);
+    s32 npc_x = LD32(npc_ptr + 0xC) + dword_80A9D00.unk_00;
+    s32 npc_y = LD32(npc_ptr + 0x10) + dword_80A9D00.unk_04;
 
     /* Absolute difference in each axis */
     s32 dx = player_x - npc_x;
@@ -14810,7 +14813,7 @@ static s32 npc_is_player_near(u32 npc_ptr)
     if (dy < 0) dy = -dy;
 
     /* Both must be within the threshold (table entry at +0xC = 0x100000) */
-    s32 limit = LD32(A_dword_80A9D00 + 0xC);
+    s32 limit = dword_80A9D00.unk_0C;
     if (dx > limit || dy > limit)
         return 0;
 
@@ -16745,17 +16748,17 @@ static inline call_sprite_setPriority_8002E14_result_sub_80AA3C2 call_sprite_set
 /* Load and set up the sprite of an overworld object from entry `entry_index` of
  * byte_80AA430. Returns the entry's byte 4, or 0xFF if the entry names no sprite. */
 static u32 setup_object_sprite(u32 entry_index, u32 object) {
-    u32 entry = A_byte_80AA430 + entry_index * SPRITE_ENTRY_SIZE;
-    u32 sprite = entry + LD8(object + OBJECT_SPRITE_VARIANT);   /* { category, index } */
-    u32 category = LD8(sprite);
+    const u8 *entry = &byte_80AA430[entry_index * SPRITE_ENTRY_SIZE];
+    const u8 *sprite = entry + LD8(object + OBJECT_SPRITE_VARIANT);   /* { category, index } */
+    u32 category = *sprite;
 
     if (category == NO_SPRITE_CATEGORY)
         return category;
 
-    call_sprite_load_sub_80AA3C2(0x80, category, LD8(sprite + 1), object);
+    call_sprite_load_sub_80AA3C2(0x80, category, sprite[1], object);
 
     u32 animation = LD8(object + OBJECT_ANIMATION);
-    if (LD8(sprite) != FULL_ANIM_CATEGORY)
+    if (*sprite != FULL_ANIM_CATEGORY)
         animation >>= 1;
 
     call_sprite_setAnimation_sub_80AA3C2(animation, object);
@@ -16766,7 +16769,7 @@ static u32 setup_object_sprite(u32 entry_index, u32 object) {
     u32 priority = call_applyLayerEffectToOWObject_8035694_sub_80AA3C2(object + OBJECT_LAYER_POSITION).r0;
     call_sprite_setPriority_8002E14_sub_80AA3C2(priority, object);
 
-    return LD8(entry + SPRITE_ENTRY_RESULT);
+    return entry[4];
 }
 
 /* overworldObject_loadSprite_80AA3C2(r0 = sprite entry index, r5 = overworld object) -> r1 */
@@ -17125,7 +17128,7 @@ static PickResult pick_battle_settings_entry(u32 filter, Toolkit *toolkit,
     PickResult res = { 0, r4, r5, r6, r7 };
 
     u32 slot = settings_slot_for_events();
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
 
@@ -17158,7 +17161,7 @@ static PickResult pick_battle_settings_entry(u32 filter, Toolkit *toolkit,
 
     /* Every candidate has weight 1, so the frame counter modulo the count
      * selects the same index the original's remainder loop would. */
-    u32 frame = LD16(A_iCurrFrame);
+    u32 frame = iCurrFrame;
     res.entry = candidates[frame % count];
     return res;
 }
@@ -18231,12 +18234,12 @@ static u32 bios_div_quotient(u32 numerator, u32 denominator) {
 
 static ChipBonus pick_random_chip_bonus(u32 bonusKind, s32 matchesToSkip) {
     u32 chipId = 1;
-    u32 record = A_dword_203300C;   /* chip flag record for chipId */
+    Rec_dword_203300C *record = dword_203300C;   /* chip flag record for chipId */
     u32 chipPtr = 0;                /* the value the original leaves in r0 */
 
     /* Scan for the (matchesToSkip+1)-th chip of the requested kind. */
-    for (; chipId < CHIP_ID_LIMIT; chipId++, record += CHIP_ROW_STRIDE) {
-        chipPtr = LD32(record);
+    for (; chipId < CHIP_ID_LIMIT; chipId++, record += 1) {
+        chipPtr = record->unk_00;
         if (chipPtr == 0)
             continue;
         chipPtr = call_getChip8021DA8(chipId).r0;
@@ -18313,11 +18316,11 @@ static void tally_owned_chips_by_attr(u32 tally) {
     ST32(tally + 4, 0);
     ST32(tally + 8, 0);
 
-    u32 slot = A_dword_203300C;
+    Rec_dword_203300C *slot = dword_203300C;
     for (u32 chip = OWNED_CHIP_SLOT_FIRST; chip < OWNED_CHIP_SLOT_END;
-         chip++, slot += OWNED_CHIP_SLOT_STRIDE) {
+         chip++, slot += 1) {
         /* Skip slots that are not owned. */
-        if (LD32(slot) == 0)
+        if (slot->unk_00 == 0)
             continue;
 
         u32 chip_data = call_getChip8021DA8_get_tallyOwnedChipsByAttr(chip).r0;

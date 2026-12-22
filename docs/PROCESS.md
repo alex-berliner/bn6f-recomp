@@ -852,8 +852,10 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     `LDn(A_t + i * sizeof(u16))` and `LDn(A_t + c)` (c a multiple of W) become `t[i]` / `t[c / W]`, `LDn(A_s)` becomes
     `s`, `STn(A_s, v);` becomes `s = v;`. An index that is already a byte offset (a state or step kept as the table
     offset: `LD32(A_t + state)`, 239 of the first 250 attempts the tool could not rewrite) becomes
-    `t[state / sizeof(*t)]`: LDn aligns the address down, so it is the same element, and the game only offsets by whole
-    elements (the farm test is the check). Left, with a reason in `stats`: an index scaled by something else than the
+    `t[state / sizeof(*t)]`, only for a table of code addresses or an offset the function itself scales
+    (`off = kind << 2`, `off += 4`): anywhere else it can be a byte table read with `ldr`, where an unaligned read
+    rotates the word and `t[i / 4]` is another value (`off_81190F4`; `beastsp_r6a` failed on it on 2026-12-21, the farm
+    test did not: a misaligned random input counts as out of domain). Left, with a reason in `stats`: an index scaled by something else than the
     width, a width that is not the label's, an offset that is not a multiple of the width, more than one index term, a
     wait loop. `python3 tools/struct_pass.py stats` prints the parts with a data label converted. Tests:
     `python3 -m pytest tools/test_struct_pass.py tools/test_data_types.py -q` (3 older struct_pass tests fail before and

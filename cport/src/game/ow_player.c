@@ -348,13 +348,14 @@ static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u
 
 /* Picks the overworld sprite and animation for the player. Returns the sprite id;
  * *anim_out receives the animation index. */
-static u32 choose_player_sprite(u32 toolkit, u32 *anim_out) {
+static u32 choose_player_sprite(u32 toolkit_addr, u32 *anim_out) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 pet_navi = call_GetCurPETNavi().r0;
-    u32 sprite = LD8(A_PETNaviToNPCSpriteTable + pet_navi);
+    u32 sprite = PETNaviToNPCSpriteTable[pet_navi];
     u32 anim = 0x18;
     bool use_internet_table = true;
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 map_group = game_state->MapGroup;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Outside the internet, the copybot event decides the sprite. */
@@ -368,11 +369,11 @@ static u32 choose_player_sprite(u32 toolkit, u32 *anim_out) {
 
     if (use_internet_table) {
         /* Internet sprite table, indexed by the 1-based entry in eStruct2000aa0. */
-        u32 index = LD8(A_eStruct2000aa0 + oS2000aa0_Sprite_04);
+        u32 index = eStruct2000aa0.Sprite_04;
         if (index != 0) {
-            u32 entry = A_byte_809D338 + (index - 1) * 2;
-            anim = LD8(entry);
-            sprite = LD8(entry + 1);
+            const Rec_byte_809D338 *entry = &byte_809D338[(index - 1)];
+            anim = entry->unk_00;
+            sprite = entry->unk_01;
         }
     }
 
@@ -686,7 +687,7 @@ static void tick_ow_player(u32 player) {
 
         /* sub-state is a byte offset into the handler table */
         u32 substate = G(OWPlayerObject, player)->ActionSubState;
-        u32 handler = LD32(A_off_809D554 + substate);
+        u32 handler = off_809D554[substate / sizeof(*off_809D554)];
         player = run_substate_handler(substate, previousDirection, player, handler);
     }
 
@@ -750,7 +751,7 @@ static inline call_TestEventFlagFromImmediate_result_ow_setPlayerAnimByDirection
  * timer replaces the table with the OW routine pointer. Each facing has a
  * 12-byte entry: animation data pointer, a second word, and an animation byte. */
 static void set_player_anim_by_direction(OWPlayerObject *playerObj, Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 naviOffset = 0;
     u32 animTable;
@@ -1075,7 +1076,7 @@ static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player, Toolkit
 
     out.r3_out = r3;
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     out.r6_out = (uintptr_t)game_state;
 
     /* The extra group byte only applies to internet map groups. */
@@ -1199,16 +1200,17 @@ static u32 call_set_jumptable(u32 index, u32 game_state) {
 
 /* Process one player overworld action: dispatch the type-specific handler,
  * consume any pending animation it requested, then attempt a scene transition. */
-static u32 ow_player_process_action(u32 player_obj, u32 toolkit) {
+static u32 ow_player_process_action(u32 player_obj_addr, u32 toolkit_addr) {
+    OWPlayerObject *player_obj = G(OWPlayerObject, player_obj_addr);
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Run the action handler (dispatch via jump table) */
-    ow_player_dispatch_action(player_obj);
+    ow_player_dispatch_action(player_obj_addr);
 
     /* Consume pending animation written by the handler, if any */
-    u32 anim_struct = A_eStruct200ace0;
-    u32 pending = LD8(anim_struct + oAnimState_PendingAnimation);
+    u32 pending = LD8(A_eStruct200ace0 + oAnimState_PendingAnimation);
     if (pending != PENDING_ANIM_NONE) {
-        ST8(player_obj + oOWPlayerObject_AnimationSelect, pending);
-        ST8(anim_struct + oAnimState_PendingAnimation, PENDING_ANIM_NONE);
+        player_obj->AnimationSelect = pending;
+        ST8(A_eStruct200ace0 + oAnimState_PendingAnimation, PENDING_ANIM_NONE);
     }
 
     /* Check whether a scene transition should begin */
@@ -1217,12 +1219,12 @@ static u32 ow_player_process_action(u32 player_obj, u32 toolkit) {
         return 0;
 
     /* Begin scene transition: set flag, clear state, queue jumptable */
-    ST8(anim_struct + oAnimState_TransitionFlag, 2);
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_OWPlayerBusyOrCutscene, 0);
-    ST8(player_obj + oOWPlayerObject_Unk_07, 0);
+    ST8(A_eStruct200ace0 + oAnimState_TransitionFlag, 2);
+    GameState *game_state = toolkit->GameStatePtr;
+    game_state->OWPlayerBusyOrCutscene = 0;
+    player_obj->Unk_07 = 0;
 
-    return call_set_jumptable(0x10, game_state);
+    return call_set_jumptable(0x10, (u32)(uintptr_t)game_state);
 }
 
 /* ow_player_processAction_809D75E(r5 = player object, r10 = toolkit) -> r0, nz, c, v */
@@ -1382,7 +1384,7 @@ static void update_player_collision_and_pos(u32 player) {
         G(OWPlayerObject, player)->AnimationSelect = shared->owPlayerFixedAnimationSelect_02;
     } else {
         u32 table_offset = G(OWPlayerObject, player)->Unk_0b;
-        run_player_substate(LD32(A_off_809D8B0 + table_offset), table_offset, old_y, old_z);
+        run_player_substate(off_809D8B0[table_offset / sizeof(*off_809D8B0)], table_offset, old_y, old_z);
     }
 
     /* Unless facing is frozen, refresh the word at Unk_08 from a table indexed by
@@ -1391,7 +1393,7 @@ static void update_player_collision_and_pos(u32 player) {
         call_owMapObject_checkPlayerFacingFreeze_809DF36();
     if (freeze.r0 == 0) {
         u32 index = LD8(freeze.r7 + 1);
-        ST32(player + oOWPlayerObject_Unk_08, LD32(A_byte_809D89C + index * 4));
+        ST32(player + oOWPlayerObject_Unk_08, byte_809D89C[index]);
     }
 
     if (G(OWPlayerObject, player)->wallCollision_0c != 0) {
@@ -1479,7 +1481,7 @@ static u32 dispatch_advance_substate(u32 object_addr) {
     OWPlayerObject *object = G(OWPlayerObject, object_addr);
     /* The table is indexed by the raw byte value, not scaled by 4. */
     u32 sub_state = object->ActionSubState;
-    u32 handler = LD32(A_off_809D91C + sub_state);
+    u32 handler = off_809D91C[sub_state / sizeof(*off_809D91C)];
     object = G(OWPlayerObject, call_substate_handler(handler, sub_state, (uintptr_t)object));
 
     call_owPlayer_isJumptableIndex09At0x10_0809DF28_result check =
@@ -1518,7 +1520,7 @@ static void ow_player_set_facing_and_state(OWPlayerObject *player) {
     ST16(remapped_state_addr, state);
 
     /* The table pointer is stored at off_809D9DC. */
-    u32 table = LD32(A_off_809D9DC);
+    u32 table = off_809D9DC;
     u32 entry = table + state * OW_FACING_TABLE_ENTRY_SIZE;
 
     /* Table entry: word at +4 and word at +8 are copied to the object's fields. */
@@ -1931,14 +1933,14 @@ static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10
 
     if (slip || arrows_held) {
         u32 facing = player_r5->FacingDirection;
-        u32 ptr = LD32(A_off_809DCEC + facing * 4);
+        u32 ptr = off_809DCEC[facing];
         call_809DBC4(ptr, (uintptr_t)player_r5 + oOWPlayerObject_Unk_50);
     }
 
-    GameState *gamestate_ptr = G(GameState, toolkit_r10->GameStatePtr);
+    GameState *gamestate_ptr = toolkit_r10->GameStatePtr;
     if (gamestate_ptr->CoordInteractionTriggered != 0) {
         u32 facing = player_r5->FacingDirection;
-        u32 ptr = LD32(A_off_809DC0C + facing * 4);
+        u32 ptr = off_809DC0C[facing];
         call_809DBC4(ptr, (uintptr_t)player_r5 + oOWPlayerObject_Unk_48);
     }
 
@@ -2157,7 +2159,7 @@ Next endSlipRunState_809DE30(void) {
  * other groups use the first table. Each table entry is 12 bytes: facing*12 selects the entry,
  * and its second and third words are the two run vectors. */
 static void init_slip_run_dirs(OWPlayerObject *player) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 table_offset = 0;
     if (game_state->MapGroup >= MAP_GROUP_REAL_WORLD_START) {
         u32 table_selector = A_eStruct2000aa0 + 3; /* byte 3: which slip-run table to use */
@@ -2434,7 +2436,7 @@ static inline u32 call_owPlayer_isMoving_809DFA0(u32 r5) {
 static void accumulate_landing_facing(OWPlayerObject *player) {
     u8 facingBits = LD8((uintptr_t)player + OW_LANDING_FACING_BITS);
     u8 facing = player->FacingDirection;
-    facingBits = facingBits | LD8(A_byte_809DFFC + facing);
+    facingBits = facingBits | byte_809DFFC[facing];
     ST8((uintptr_t)player + OW_LANDING_FACING_BITS, facingBits);
 
     if (facingBits != LANDING_FACING_COMPLETE)
@@ -3049,8 +3051,8 @@ Next owPlayer_enableWallCollision_809e248(void) {
 u32 owPlayer_clearWallCollision(u32 callerToolkit) {
     (void)callerToolkit;
 
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
-    OWPlayerObject *playerObject = G(OWPlayerObject, gameState->OverworldPlayerObjectPtr);
+    GameState *gameState = eToolkit.GameStatePtr;
+    OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
     playerObject->wallCollision_0c = FALSE;
     return (uintptr_t)playerObject;
 }
@@ -3523,8 +3525,8 @@ static void clamp_player_position(Toolkit *toolbox_ptr) {
     if (LD8(A_eStruct2000aa0 + 0xB) == 0)
         return;
 
-    GameState *state = G(GameState, toolbox_ptr->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, state->OverworldPlayerObjectPtr);
+    GameState *state = toolbox_ptr->GameStatePtr;
+    OWPlayerObject *player = state->OverworldPlayerObjectPtr;
     /* The assembly loads oGameState_MapGroup and compares it to 0x80, but the
      * result is never used — only the side effect of loading the player ptr
      * matters, so we don't need to repeat that here. */
@@ -3849,9 +3851,10 @@ static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4
 /* Sets up the overworld player's sprite: loads sprite 0x80 with layout 0x18,
  * plays the animation index stored at +0x14 of the player object, loads the
  * animation data, turns off the shadow, and updates the sprite. */
-static void setup_overworld_player_sprite(u32 toolkit) {
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+static void setup_overworld_player_sprite(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 player = (u32)(uintptr_t)game_state->OverworldPlayerObjectPtr;
 
     player = call_sprite_load_sub_809E4F8(0x80, 0x18, 0, player).r5;
     call_sprite_setAnimation_sub_809E4F8(LD8(player + 0x14), player);

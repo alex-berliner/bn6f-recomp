@@ -159,7 +159,7 @@ bool pet_navi_active(Toolkit *toolkit) {
             return false;
     }
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     if (gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START)
         return true;
 
@@ -734,7 +734,7 @@ static u32 handle_chip_use_cursor(u32 menu, Toolkit *toolkit) {
     /* Grid cursor, moved with the held D-pad state. */
     u32 held = toolkit->JoypadPtr->LowSensitivityHeld;
     u32 cursorRow = LD8(menu + 0xC);
-    u32 gridStep = LD8(A_dword_8123640 + cursorRow);
+    u32 gridStep = dword_8123640[cursorRow];
     call_submenu_moveGridCursor_result grid =
         call_submenu_moveGridCursor(held, 1, 0, gridStep, menu);
     if (grid.r0 != 0)
@@ -1254,7 +1254,8 @@ static inline call_SetScreenFade_result call_SetScreenFade_sub_81237E0(u32 r0, u
  * (first entry into the battle), the video memory, the 0x3001960 byte
  * buffer and the navi HP snapshot are also wiped. */
 static void init_battle_object(u32 flag, u32 battle_state_ptr,
-                               u32 obj, u32 toolkit) {
+                               u32 obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     bool clear_mem = flag != 0;
 
     /* Zero every timer / sub-state halfword in the object. */
@@ -1299,14 +1300,14 @@ static void init_battle_object(u32 flag, u32 battle_state_ptr,
     call_toolkit_applyOverlayPalette_80015FC(0x10);
 
     /* Configure the render-info block: BG mode and zero the scanline fields. */
-    u32 render = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render + 0x00, 0x1F40);
-    ST16(render + 0x10, 0);
-    ST16(render + 0x12, 0);
-    ST16(render + 0x14, 0);
-    ST16(render + 0x16, 0);
-    ST16(render + 0x18, 0);
-    ST16(render + 0x1A, 0);
+    RenderInfo *render = toolkit->RenderInfoPtr;
+    render->LCDControl = 0x1F40;
+    render->BGScrollXOffset = 0;
+    render->BGScrollY = 0;
+    render->BG1ScrollXAlt = 0;
+    render->BGScrollY2 = 0;
+    render->BG2ScrollX = 0;
+    render->BG3ScrollY = 0;
 
     /* Enter the active battle state and begin the 8-frame fade. */
     ST8(obj + 0x01, 4);
@@ -2747,7 +2748,7 @@ static void submenu_subchip_handle(u32 state, u32 r2_in, u32 r4_in,
     if (LD8(state + 0xC) != 0 && !call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_A).z) {
         u16 cursor = LD16(state + 0x14);
         /* unk_201C400[cursor*2 + 1]: non-zero means the slot has a sub-chip */
-        if (LD8(A_unk_201C400 + cursor * 2 + 1) == 0) {
+        if (unk_201C400[cursor * 2 + 1] == 0) {
             /* Empty slot – play "can't jack in" sound */
             call_PlaySoundEffect_result_submenu_subchip_81240D0 snd =
                 call_PlaySoundEffect_submenu_subchip_81240D0(SOUND_CANT_JACK_IN, r2_in);
@@ -3499,15 +3500,15 @@ static u32 check_key_item(u32 item_id) {
  * with (item_id, CheckKeyItem result) byte-pairs for items 0x80 through 0x85.
  */
 void fill_key_item_table(void) {
-    u32 base = A_unk_201C400;
-    zero_fill_by_byte(base, 0x10);
+    u8 *base = unk_201C400;
+    zero_fill_by_byte((u32)(uintptr_t)base, 0x10);
 
     u32 offset = 0;
     for (u32 item = 0x80; item <= 0x85; item++) {
         u32 owned = check_key_item(item);
-        ST8(base + offset, item);
+        base[offset] = item;
         offset++;
-        ST8(base + offset, owned);
+        base[offset] = owned;
         offset++;
     }
 }
@@ -3853,7 +3854,7 @@ static void call_dialog_handler(u32 handler_address, u32 table_entry, u32 table_
 }
 
 static void run_map_group_dialog(Toolkit *toolkit, u32 context, u32 actor) {
-    u8 map_group = G(GameState, toolkit->GameStatePtr)->MapGroup;
+    u8 map_group = toolkit->GameStatePtr->MapGroup;
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
         ST8(actor + 2, DIALOG_STATE_DEFAULT);
@@ -3863,9 +3864,9 @@ static void run_map_group_dialog(Toolkit *toolkit, u32 context, u32 actor) {
 
     /* The actor's script id indexes a byte table; the byte selects a jump-table entry. */
     u16 script_id = LD16(actor + 0x14);
-    u8 table_entry = LD8(A_unk_201C400 + (u32)script_id * 2);
+    u8 table_entry = unk_201C400[script_id * 2];
     u32 table_offset = (table_entry - FIRST_DIALOG_MAP_GROUP) << 2;
-    u32 handler_address = LD32(A_off_812460C + table_offset);
+    u32 handler_address = off_812460C[table_offset / sizeof(*off_812460C)];
 
     call_dialog_handler(handler_address, table_entry, table_offset);
 }
@@ -3924,7 +3925,7 @@ static void chatbox_show_next_page(u32 chatbox, u32 page_mode, u32 caller_r4, To
     ST8(chatbox + 2, CHATBOX_STATE_WAIT_NEXT_PAGE);
     ST8(chatbox + 3, 0);
 
-    Chatbox *chatbox_data = G(Chatbox, toolkit->ChatboxPtr);
+    Chatbox *chatbox_data = toolkit->ChatboxPtr;
     u8 mode = LD8(chatbox + 0x10);
 
     /* Fixed mode stores a constant; otherwise remember the page target. */
@@ -3970,8 +3971,8 @@ void chatbox_run_text_script(u32 script_idx, u32 chatbox, u32 object);
 /* Starts the beast-out dialog for `obj`, storing `arg` as its dialog argument.
  * Returns the object, as the chatbox script call leaves it. */
 static u32 run_beast_out_dialog(u32 arg, u32 obj) {
-    S2001c04 *s2001c04 = G(S2001c04, eToolkit.S2001c04_Ptr);
-    Chatbox *chatbox = G(Chatbox, eToolkit.ChatboxPtr);
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
     u32 script;
 
     ST8(obj + BEAST_OUT_OBJ_DIALOG_ARG, arg);
@@ -4280,7 +4281,7 @@ static u32 test_event_flag_from_immediate(u16 flag) {
 
 /* Redraw the three background strips for the scene described by *state. */
 static void update_background_strips(Toolkit *toolkit_r10) {
-    S2001c04 *state = G(S2001c04, toolkit_r10->S2001c04_Ptr);
+    S2001c04 *state = toolkit_r10->S2001c04_Ptr;
 
     /* Strip at i=8: real tiles when state+0x24 is set, cleared otherwise. */
     if (state->EncounterGate != 0)
@@ -8673,7 +8674,7 @@ static void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
 
     do {
         u32 style = normal_style;
-        u32 name_table = A_TextScriptChipNamesPtrs;
+        const u32 *name_table = TextScriptChipNamesPtrs;
         u32 name_id = LD16(entry);
 
         if (name_id == 0 && blank_empty_rows != 0) {
@@ -8695,12 +8696,12 @@ static void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
                 }
             }
             if (use_placeholder) {
-                name_table = A_off_81263C4;
+                name_table = off_81263C4;
                 name_id = PLACEHOLDER_NAME_ID;
             }
 
             /* The high byte picks a text archive, the low byte a string in it */
-            u32 archive = LD32(name_table + (name_id >> 8) * 4);
+            u32 archive = name_table[(name_id >> 8)];
             u32 name = archive + LD16(archive + (name_id & 0xFF) * 2);
 
             /* The decoder returns the advanced tile pointers */

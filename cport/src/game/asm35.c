@@ -228,7 +228,7 @@ static inline call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelec
 static void load_selected_entry(void) {
     u32 state = call_submenu_getStatePtr_submenu_loadSelectedEntry();
     u32 slot = LD16(state + 0x20) + LD16(state + 0x24);
-    u16 window_id = LD16(A_word_2023FA0 + slot * 4);
+    u16 window_id = word_2023FA0[slot].unk_00;
     call_battle_setWindowStateIfInUse_811BC00_submenu_loadSelectedEntry(window_id, 0, 9, slot);
 }
 
@@ -421,8 +421,8 @@ static inline u32 call_submenu_getStatePtr_submenu_getSelectedTile(void) {
 static u32 selected_tile_value(void) {
     u32 state = call_submenu_getStatePtr_submenu_getSelectedTile();
     u32 index = LD16(state + 0x24) + LD16(state + 0x20);
-    u32 entry = A_word_2023FA0 + index * 4;
-    return LD16(entry) | SUBMENU_TILE_FLAG;
+    Rec_word_2023FA0 *entry = &word_2023FA0[index];
+    return entry->unk_00 | SUBMENU_TILE_FLAG;
 }
 
 /* submenu_getSelectedTile(-) -> r0 */
@@ -461,7 +461,7 @@ static struct TextRenderResult render_text_by_window(u32 position, u32 textId, u
     /* Window index: (position - 0x90) / 4, as an unsigned shift. */
     u32 windowIndex = (position - 0x90) >> 2;
     /* Pointer to the text data for this id. */
-    u32 textData = LD32(A_off_812EE18 + tableOffset);
+    u32 textData = off_812EE18[tableOffset / sizeof(*off_812EE18)];
 
     call_t3_renderIndexedText_result rendered = call_t3_renderIndexedText(textData, 0xA, windowIndex);
 
@@ -502,8 +502,8 @@ static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1,
  * but pop {r4-r7,pc} restores r7 afterwards, so that value is discarded and
  * the computation is omitted. */
 static void draw_table_pair(u32 index) {
-    u32 first_word = LD32(A_byte_812EEBC + index * 4);
-    u32 second_word = LD32(A_byte_812EEBC + (index + 2) * 4);
+    u32 first_word = byte_812EEBC[index];
+    u32 second_word = byte_812EEBC[(index + 2)];
     call_call_sub_3005EBA(first_word, second_word, 2, 0, 8, 2);
 }
 

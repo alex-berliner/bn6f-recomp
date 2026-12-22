@@ -92,12 +92,13 @@ static inline void call_sprite_initialize(u32 resource_base, ObjectSprite *sprit
 /* Load a sprite into an object's sprite data.
  * category is a byte offset into SpritePointersList and index selects the sprite
  * within that category. flags2 is stored in the sprite's SpriteFlags2 and returned. */
-static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object) {
-    u32 objectFlags = LD8(object + oObjectHeader_Flags);
-    ST8(object + oObjectHeader_Flags, objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG);
+static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object_addr) {
+    ObjectHeader *object = G(ObjectHeader, object_addr);
+    u32 objectFlags = object->Flags;
+    object->Flags = objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG;
 
     /* The high nibble of this header byte is the offset of the sprite data in the object */
-    u32 sprite = object + (LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0);
+    ObjectSprite *sprite = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
 
     /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
     u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index);
@@ -109,8 +110,8 @@ static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object) {
             spriteData = A_spriteWhiteDot;
     }
 
-    call_sprite_initialize(spriteData, G(ObjectSprite, sprite));
-    ST8(sprite + oObjectSprite_SpriteFlags2, flags2);
+    call_sprite_initialize(spriteData, G(ObjectSprite, (u32)(uintptr_t)sprite));
+    sprite->SpriteFlags2 = flags2;
     return flags2;
 }
 
@@ -992,8 +993,8 @@ static MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object) {
     /* The scaling table pointer lives in the toolkit. The scaling parameter is the byte
      * at offset 2 of that table. The table's struct has no named fields here, so the
      * offset stays a number and the address is named for what it points to. */
-    u32 scalingTable = eToolkit.Unk2009740_Ptr;
-    u32 scalingParamByte = scalingTable + 2;
+    S2009740 *scalingTable = G(S2009740, eToolkit.Unk2009740_Ptr);
+    u32 scalingParamByte = (u32)(uintptr_t)scalingTable + 2;
     result.scalingParam = LD8(scalingParamByte);
 
     return result;

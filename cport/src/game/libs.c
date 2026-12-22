@@ -128,7 +128,7 @@ void init_sio_and_clear_link_state(void) {
 
     /* Stash IME in RAM, disable interrupts, re-enable SIO IRQ (bit 7 of IE), restore IME */
     ime_val = LD16(ime);
-    ST16(A_word_2006DFC, ime_val);
+    word_2006DFC = ime_val;
     ST16(ime, 0);
     ST16(ie, LD16(ie) | 0x0080);
     ST16(ime, ime_val);
@@ -143,14 +143,14 @@ void init_sio_and_clear_link_state(void) {
     cpu_set_copy_16(A_unk_200F44C, 0x1000002);
 
     /* Clear per-link software state */
-    ST8(A_byte_200F450, 0);
-    ST8(A_byte_2006DFE, 0);
-    ST8(A_byte_2006E00, 0);
-    ST8(A_byte_200F440, 0);
-    ST8(A_byte_200F448, 0);
-    ST8(A_byte_2006E00 + 1, 0);   /* byte_2006E01 */
-    ST16(A_word_2006E02, 0);
-    ST16(A_word_2006E04, 0);
+    byte_200F450 = 0;
+    byte_2006DFE = 0;
+    byte_2006E00.unk_00 = 0;
+    byte_200F440 = 0;
+    byte_200F448 = 0;
+    byte_2006E00.unk_01 = 0;   /* byte_2006E01 */
+    word_2006E02 = 0;
+    word_2006E04 = 0;
 }
 
 /* link_initAndClear_8144158() -> () ; no register inputs/outputs beyond preserved callee regs */
@@ -193,12 +193,12 @@ Next link_initAndReset_8144240(void) {
  * read 8 and the byte at +2 is zero. Otherwise it is cleared. */
 static void update_timer_enable(void) {
     u32 sio_mode = LD32(A_SIOControlRegister) & 0xC;
-    u32 timer_enable = A_eTimerEnable200F460;
+    Rec_eTimerEnable200F460 *timer_enable = &eTimerEnable200F460;
 
-    if (sio_mode == 8 && LD8(timer_enable + 0x2) == 0)
-        ST8(timer_enable, 8);
+    if (sio_mode == 8 && timer_enable->unk_02 == 0)
+        timer_enable->unk_00 = 8;
     else
-        ST8(timer_enable, 0);
+        timer_enable->unk_00 = 0;
 }
 
 /* ereader_updateTimerEnable_8144380(lr) -> none (returns via lr) */
@@ -213,7 +213,7 @@ Next ereader_updateTimerEnable_8144380(void) {
  * word_2006DFC and restored at the end, so the interrupt-enable state the
  * caller sees is unchanged. */
 static void arm_timer3_irq(void) {
-    if (LD8(A_eTimerEnable200F460) == 0)
+    if (eTimerEnable200F460.unk_00 == 0)
         return;
 
     /* Timer 3: reload 0xFF7C, control 0x41 (IRQ on overflow, 64-cycle prescaler, not started). */
@@ -221,11 +221,11 @@ static void arm_timer3_irq(void) {
     REG_TM3CNT_H = 0x41;
 
     /* Mask interrupts while IE is updated, then restore the saved IME. */
-    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
+    u16 saved_ime = REG_IME;
     word_2006DFC = saved_ime;
-    ST16(A_InterruptMasterEnableRegister, 0);
+    REG_IME = 0;
     REG_IE = REG_IE | 0x40;
-    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    REG_IME = saved_ime;
 }
 
 /* sub_81443AC(): no arguments. r4 is saved and restored by the original's
@@ -253,8 +253,8 @@ static void drain_timer_buffer(u32 src) {
     u32 base = A_eTimerEnable200F460;
 
     /* Save IME and disable interrupts while the buffer is touched. */
-    word_2006DFC = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);
+    word_2006DFC = REG_IME;
+    REG_IME = 0;
 
     u32 counter = LD8(base + TIMER_COUNTER_OFF);
 
@@ -285,7 +285,7 @@ static void drain_timer_buffer(u32 src) {
     }
 
     /* Restore IME and publish the counter. */
-    ST16(A_InterruptMasterEnableRegister, word_2006DFC);
+    REG_IME = word_2006DFC;
     byte_200F440 = LD8(base + TIMER_COUNTER_OFF);
 }
 
@@ -309,7 +309,7 @@ Next sub_81443FC(void) {
 /* Idle state: zero every row of the output buffer (the entries are halfwords). */
 static void zero_timer_rows(u32 rows) {
     for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
-        u32 entries = LD8(A_eTimerEnable200F460 + TIMERBLK_ENTRIES_PER_ROW);
+        u32 entries = eTimerEnable200F460.unk_03;
         u32 dst = rows + row * TIMERBLK_ROW_BYTES;
         for (u32 j = 0; j < entries; j++)
             ST16(dst + j * 2, 0);
@@ -320,8 +320,8 @@ static void zero_timer_rows(u32 rows) {
  * selected by byte_200FDF4. */
 static void copy_timer_rows(u32 rows) {
     for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
-        u32 entries = LD8(A_eTimerEnable200F460 + TIMERBLK_ENTRIES_PER_ROW);
-        u32 phase = LD8(A_byte_200FDF4) << 1;
+        u32 entries = eTimerEnable200F460.unk_03;
+        u32 phase = (u32)byte_200FDF4 << 1;
         u32 src_row = A_eTimerEnable200F460 + TIMERBLK_SOURCE_TABLE + phase + row * 60;
         u32 dst = rows + row * TIMERBLK_ROW_BYTES;
         for (u32 j = 0; j < entries; j++) {
@@ -334,29 +334,29 @@ static void copy_timer_rows(u32 rows) {
 /* Rebuild the timer rows into the buffer, with the interrupt master enable
  * switched off for the duration and restored afterwards. */
 static void refresh_timer_rows(u32 rows) {
-    u32 timer = A_eTimerEnable200F460;
+    Rec_eTimerEnable200F460 *timer = &eTimerEnable200F460;
 
-    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
+    u16 saved_ime = REG_IME;
     word_2006DFC = saved_ime;
-    ST16(A_InterruptMasterEnableRegister, 0);
+    REG_IME = 0;
 
-    if (LD8(timer + TIMERBLK_PENDING_COUNTER) == 0) {
+    if (timer->unk_995 == 0) {
         zero_timer_rows(rows);
-        ST8(timer + TIMERBLK_ROW_DONE_FLAG, 1);
+        timer->unk_0C = 1;
     } else {
         copy_timer_rows(rows);
 
-        ST8(timer + TIMERBLK_PENDING_COUNTER, LD8(timer + TIMERBLK_PENDING_COUNTER) - 1);
+        timer->unk_995 = (u32)timer->unk_995 - 1;
 
-        u32 cycle = (LD8(timer + TIMERBLK_CYCLE_COUNTER) + 1) & 0xFF;
-        ST8(timer + TIMERBLK_CYCLE_COUNTER, cycle);
+        u32 cycle = ((u32)timer->unk_994 + 1) & 0xFF;
+        timer->unk_994 = cycle;
         if (cycle > TIMERBLK_CYCLE_LIMIT)
-            ST8(timer + TIMERBLK_CYCLE_COUNTER, 0);
+            timer->unk_994 = 0;
 
-        ST8(timer + TIMERBLK_ROW_DONE_FLAG, 0);
+        timer->unk_0C = 0;
     }
 
-    ST16(A_InterruptMasterEnableRegister, word_2006DFC);
+    REG_IME = word_2006DFC;
 }
 
 /* sub_81444E4(r0 = row buffer) */
@@ -550,7 +550,7 @@ static LinkStateResult link_state_update(u32 entry_r4) {
     u32 sio_control = LD32(A_SIOControlRegister);
     byte_200F462 = (sio_control >> 4) & 3;
 
-    u8 link_state = LD8(A_byte_200F461);
+    u8 link_state = byte_200F461;
     if (link_state == 2) {
         /* The original keeps eTimerEnable200F460 in r4 across the probe (the
          * probe pushes and pops r4), so the state writes go to that block. */
@@ -575,12 +575,12 @@ static LinkStateResult link_state_update(u32 entry_r4) {
     }
 
     /* Advance the frame counter. On every 8th frame, refresh the cached byte. */
-    u8 frame = LD8(A_byte_200F46D) + 1;
-    ST8(A_byte_200F46D, frame);
+    u8 frame = (u32)byte_200F46D + 1;
+    byte_200F46D = frame;
     byte_200F450 = 0;
 
     if (frame == 8) {
-        byte_200F448 = LD8(A_eTimerEnable200F460 + 0x995);
+        byte_200F448 = eTimerEnable200F460.unk_995;
         /* In this branch the last flag-setting instruction is an ADD of the
          * constant base address and 0x995. The sum is positive with no carry,
          * so N=Z=C=V=0. CMP(0, 0x80000001) gives the same flags. */
@@ -690,7 +690,7 @@ Next sub_8144AFC(void) {
 /* If the game's Timer3 flag is set, stop Timer3 and put its reload value back.
  * The timer is left stopped. Returns whether the flag was set. */
 static bool stop_and_reload_timer3(void) {
-    if (!LD8(A_eTimerEnable200F460))
+    if (!eTimerEnable200F460.unk_00)
         return false;
 
     u16 control = REG_TM3CNT_H;
@@ -712,16 +712,16 @@ Next libStopAndReloadTimer3If_eTimerEnable200F460(void) {
  * enable flag and the state byte. Otherwise, if the enable flag is set,
  * turn on the timer 3 enable bit (0x80) in Timer3Control. */
 void timer3_enable_update(void) {
-    u32 enable_state = A_eTimerEnable200F460;
-    u32 phase_addr = enable_state + 0x29;
+    Rec_eTimerEnable200F460 *enable_state = &eTimerEnable200F460;
+    u32 phase_addr = (u32)(uintptr_t)enable_state + 0x29;
 
     if (LD8(phase_addr) == 8) {
-        ST8(enable_state + 0x28, 0);
+        enable_state->unk_28 = 0;
         ST8(phase_addr, 0);
         return;
     }
 
-    if (LD8(enable_state) != 0) {
+    if (enable_state->unk_00 != 0) {
         u32 timer3_control = A_Timer3Control;
         ST16(timer3_control, LD16(timer3_control) | 0x80);
     }
@@ -737,7 +737,7 @@ Next sio_timer3EnableUpdate(void) {
 /* Returns the timer-enable byte: the byte at offset 1 of eTimerEnable200F460
  * (byte_200F461). Non-zero means timers are enabled. */
 u32 timer_is_enabled(void) {
-    return LD8(A_eTimerEnable200F460 + 1);
+    return eTimerEnable200F460.unk_01;
 }
 
 /* timer_IsEnabled_8144CE0(void) -> r0 */
@@ -1139,8 +1139,8 @@ static void cpu_set_fill16(u16 value, u32 dest, u32 halfword_count) {
  * fields, releases every slot, then clears the link-state block's four
  * status halfwords at +0x12..+0x18. */
 static void clear_rfu_api_variables(void) {
-    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);
+    u16 saved_ime = REG_IME;
+    REG_IME = 0;
 
     /* Link-state block: clear 40 bytes, but bit 3 of byte 0 survives the reset. */
     u32 link_state = dword_2010CC4;
@@ -1162,7 +1162,7 @@ static void clear_rfu_api_variables(void) {
     for (u32 i = 0; i < 4; i++)
         ST16(dword_2010CC4 + 0x12 + 2 * i, 0);
 
-    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    REG_IME = saved_ime;
 }
 
 /* rfu_STC_clearAPIVariables() -> r2, r3
@@ -1445,8 +1445,8 @@ static u32 check_comm_fail_counters(u32 r12_in) {
         return r12_in;
 
     /* Mask interrupts while the counters are updated. */
-    u32 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);
+    u32 saved_ime = REG_IME;
+    REG_IME = 0;
 
     u32 link = dword_2010CC4;
     u32 link_flags = LD8(link + RFU_LINK_FLAGS);
@@ -1468,7 +1468,7 @@ static u32 check_comm_fail_counters(u32 r12_in) {
 
     /* Clear the link flags and restore the interrupt enable register. */
     ST8(link + RFU_LINK_FLAGS, 0);
-    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    REG_IME = saved_ime;
     return saved_ime;
 }
 
@@ -1509,7 +1509,7 @@ void stwi_init(u32 owner, u32 link_slot, u32 mode) {
         ST32(link_slot, A_IntrSIO32);
         work = owner + 0xE8;
     }
-    ST32(A_pSTWIWork, work);
+    pSTWIWork = work;
 
     /* Set the back-pointers and clear the work struct's state fields. */
     ST32(work + 0x28, owner);
@@ -1536,11 +1536,11 @@ void stwi_init(u32 owner, u32 link_slot, u32 mode) {
 
     /* Enable the SIO bit in IE with the master switch off, then restore it. */
     {
-        u16 ime_saved = LD16(A_InterruptMasterEnableRegister);
+        u16 ime_saved = REG_IME;
         u16 ie = REG_IE;
-        ST16(A_InterruptMasterEnableRegister, 0);
+        REG_IME = 0;
         REG_IE = ie | 0x80;
-        ST16(A_InterruptMasterEnableRegister, ime_saved);
+        REG_IME = ime_saved;
     }
 }
 
@@ -1582,17 +1582,17 @@ static u32 stwi_init_timer(u32 handler_slot, u8 timer_index) {
     ST32(handler_slot, A_STWI_intr_timer + 1);
 
     /* Record which timer this work struct uses. */
-    work = LD32(A_pSTWIWork);
+    work = pSTWIWork;
     ST8(work + STWI_WORK_TIMER_INDEX, timer_index);
 
     /* Mask IME while enabling the timer's IRQ in IE, then restore IME. */
-    old_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);
+    old_ime = REG_IME;
+    REG_IME = 0;
 
     ie = REG_IE;
     REG_IE = ie | timer_irq_bit(timer_index);
 
-    ST16(A_InterruptMasterEnableRegister, old_ime);
+    REG_IME = old_ime;
 
     return old_ime;
 }
@@ -1701,21 +1701,21 @@ Next STWI_set_Callback_ID(void) {
  * before the link cable handshake, which is what this routine does. */
 static void sio32_id_init(void) {
     /* Disable IRQs at the master enable while we reconfigure IE. */
-    ST16(A_InterruptMasterEnableRegister, 0);
+    REG_IME = 0;
 
     /* Clear the multiplayer-SIO IRQ bit (bit 8 << multiplayer_id, with the id read from
      * the save data at pSTWIWork + 0xA) and the generic SIO IRQ bit 0x80 in IE.
      * The original's `lsl r1, r0` by a register gives 0 for a shift of 32 or more; C's
      * << does not (x86 takes the count mod 32), so such an id clears no timer bit here. */
     {
-        u32 save_ptr = LD32(A_pSTWIWork);
+        u32 save_ptr = pSTWIWork;
         u32 shift = LD8(save_ptr + 0xA);
         u32 mask = (shift < 32 ? 8u << shift : 0u) | 0x80u;
         REG_IE = REG_IE & ~mask;
     }
 
     /* Re-enable IRQs at the master enable. */
-    ST16(A_InterruptMasterEnableRegister, 1);
+    REG_IME = 1;
 
     /* Put the SIO mode select register into "general-purpose data" mode. */
     REG_RCNT = 0;
@@ -1732,9 +1732,9 @@ static void sio32_id_init(void) {
     /* Zero the 12-byte link ID buffer at byte_2010CD0. The original clears it with
      * SWI_CpuSet using a stack-zero source (count = 3 u32 words); the resulting
      * memory state is identical to writing the zeros directly. */
-    ST32(A_byte_2010CD0 + 0, 0);
-    ST32(A_byte_2010CD0 + 4, 0);
-    ST32(A_byte_2010CD0 + 8, 0);
+    byte_2010CD0[0] = 0;
+    byte_2010CD0[1] = 0;
+    byte_2010CD0[2] = 0;
 
     /* Acknowledge the SIO interrupt. */
     REG_IF = 0x80;
@@ -1792,9 +1792,9 @@ static Sio32Result sio32_id_run(u32 base) {
         /* First entry: bring the SIO link up and advance the stage byte. */
         ST8(base, 1);
         REG_SIOCNT = REG_SIOCNT | SIO32_ID_START;
-        ST16(A_InterruptMasterEnableRegister, state);       /* mask IME (0) */
+        REG_IME = state;       /* mask IME (0) */
         REG_IE = REG_IE | SIO32_ID_ENABLE;
-        ST16(A_InterruptMasterEnableRegister, 1);           /* unmask IME (1) */
+        REG_IME = 1;           /* unmask IME (1) */
         ST8(base + SIO32_ID_STATE_OFF, 1);                  /* advance stage */
         ST8(A_SIOControlRegister,
             LD8(A_SIOControlRegister) | SIO32_ID_ENABLE); /* low-byte pulse */
@@ -1809,9 +1809,9 @@ static Sio32Result sio32_id_run(u32 base) {
             /* Mode 1: pulse the SIO start bit under an IME bracket. */
             result = 0;
             if (LD16(base + SIO32_ID_SEND_OFF) == 0) {
-                ST16(A_InterruptMasterEnableRegister, 0);
+                REG_IME = 0;
                 REG_SIOCNT = REG_SIOCNT | SIO32_ID_ENABLE;
-                ST16(A_InterruptMasterEnableRegister, state);
+                REG_IME = state;
             }
         } else {
             /* Full session finalisation: tear SIO down, restart it in 32-bit
@@ -1819,16 +1819,16 @@ static Sio32Result sio32_id_run(u32 base) {
             result = 0;
             if (LD16(base + SIO32_ID_MODE_OFF) != SIO32_ID_MODE_FULL &&
                 LD16(base + SIO32_ID_SEND_OFF) == 0) {
-                ST16(A_InterruptMasterEnableRegister, 0);
+                REG_IME = 0;
                 REG_IE = REG_IE & SIO32_ID_CLR;
-                ST16(A_InterruptMasterEnableRegister, state);
+                REG_IME = state;
                 REG_SIOCNT = 0;
                 REG_SIOCNT = SIO32_ID_PARENT32;
                 REG_IF = SIO32_ID_ENABLE;
                 REG_SIOCNT = REG_SIOCNT | SIO32_ID_MULT32;
-                ST16(A_InterruptMasterEnableRegister, 0);
+                REG_IME = 0;
                 REG_IE = REG_IE | SIO32_ID_ENABLE;
-                ST16(A_InterruptMasterEnableRegister, state);
+                REG_IME = state;
             }
         }
     } else {
@@ -1912,7 +1912,7 @@ static SioIdFlags sio32_id_handshake(void) {
     if (phase > 3)
         status = 0x8001;
     else
-        status = LD16(A_LibInfoText_aNintendosio32i + phase * 2);
+        status = LibInfoText_aNintendosio32i[phase];
     ST16(SIO32_STATUS, status);
     ST16(SIO32_ECHO, ~peer_id & 0xFFFF);
 
@@ -2481,14 +2481,14 @@ static u32 check_script_pointer(u32 source, u32 word) {
 /* Copy the 36-word table at battleObjectScriptOpcodeTable_81C0418 to dest, running each word through the
  * script pointer check on the way. */
 static void copy_script_pointer_table(u32 dest) {
-    u32 source = A_battleObjectScriptOpcodeTable_81C0418;
+    const u32 *source = battleObjectScriptOpcodeTable_81C0418;
 
     for (s32 i = 0; i < SCRIPT_TABLE_WORDS; i++) {
-        u32 word = LD32(source);
+        u32 word = *source;
 
-        ST32(dest, check_script_pointer(source, word));
+        ST32(dest, check_script_pointer((u32)(uintptr_t)source, word));
         dest += 4;
-        source += 4;
+        source += 1;
     }
 }
 
@@ -3793,10 +3793,10 @@ static void start_player(u32 player, u32 song_header, u32 r9, u32 r11, u32 r12) 
 /* Start song number `song_num` on the music player that the song table assigns to it.
  * r9, r11 and r12 are only handed through to the player start routine. */
 static void start_song_by_number(u16 song_num, u32 r9, u32 r11, u32 r12) {
-    u32 song = A_sound_MusicTable + song_num * SONG_ENTRY_SIZE;
-    u32 player_index = LD16(song + oSound_MusicTable_Tup_Unk_04);
+    const Rec_sound_MusicTable *song = &sound_MusicTable[song_num];
+    u32 player_index = song->MusicTable_Tup_Unk_04;
     u32 player = LD32(A_gMPlayTable + player_index * PLAYER_ENTRY_SIZE);
-    u32 song_header = LD32(song + oSound_MusicTable_Tup_Ptr_00);
+    u32 song_header = song->MusicTable_Tup_Ptr_00;
 
     start_player(player, song_header, r9, r11, r12);
 }
@@ -3843,13 +3843,13 @@ typedef struct {
 static MusicStopRegs stop_track_if_matched(u32 index, u32 r7, u32 r8,
                                            u32 r9, u32 r11, u32 r12) {
     /* Each music table entry is 8 bytes; the index is a halfword. */
-    u32 entry = A_sound_MusicTable + ((index & 0xFFFF) << 3);
+    const Rec_sound_MusicTable *entry = &sound_MusicTable[(index & 0xFFFF)];
     /* The entry's halfword at +4 selects a gMPlayTable slot of 12 bytes. */
-    u32 track_index = LD16(entry + 4);
+    u32 track_index = entry->MusicTable_Tup_Unk_04;
     u32 slot = A_gMPlayTable + track_index * 12;
     u32 track = LD32(slot);
     u32 track_id = LD32(track);
-    u32 expected_id = LD32(entry);
+    u32 expected_id = entry->MusicTable_Tup_Ptr_00;
     MusicStopRegs regs;
 
     if (track_id != expected_id) {
@@ -3924,12 +3924,12 @@ static inline call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusi
  * caller; the callee's results are carried between iterations. */
 static void sound_tickAllMusicPlayers_body(u32 r2, u32 r7, u32 r8, u32 r9,
                                            u32 r11, u32 r12) {
-    u32 player = A_gMPlayTable;
+    const u32 *player = gMPlayTable;
     u32 remaining = MUSIC_PLAYER_COUNT;
 
     while (remaining != 0) {
         call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusicPlayers_814EA58 st =
-            call_sound_musicPlayerSetStopFlag_814F1E8_sound_tickAllMusicPlayers_814EA58(LD32(player), r2, r7, r8, r9, r11, r12);
+            call_sound_musicPlayerSetStopFlag_814F1E8_sound_tickAllMusicPlayers_814EA58(*player, r2, r7, r8, r9, r11, r12);
 
         /* Carry the callee's register results into the next iteration. */
         r2  = st.r2;
@@ -3939,7 +3939,7 @@ static void sound_tickAllMusicPlayers_body(u32 r2, u32 r7, u32 r8, u32 r9,
         r11 = st.r11;
         r12 = st.r12;
 
-        player += MUSIC_PLAYER_STRIDE;
+        player += 3;
         remaining--;
     }
 }
@@ -4144,16 +4144,16 @@ static void init_cgb_sound(u32 sound_buf) {
     ST32(state_ptr, tag + 1);
 
     /* Install patched sound-driver handlers in the game's function-pointer table */
-    u32 fp = A_iSoundDriverFunctionTable;
-    ST32(fp + 0x20, (A_t3_condScriptVmStep | 1));
-    ST32(fp + 0x44, (A_battle_aiData_processStreamByte_814E7CC | 1));
-    ST32(fp + 0x4C, (A_battle_aiData_readNextByteIntoVersion_814E7E0 | 1));
-    ST32(fp + 0x70, (A_m4a_plyXcmdDispatch_814FD54 | 1));
-    ST32(fp + 0x74, (A_snd_dispatchChannelNote_814E758 | 1));
-    ST32(fp + 0x78, (A_SampleFreqSet_814EDC0 | 1));
-    ST32(fp + 0x7C, (A_sound_stopAllChannelsInBank_814E4DC | 1));
-    ST32(fp + 0x80, (A_sound_main_tickFadesAndStopBank_814F228 | 1));
-    ST32(fp + 0x84, (A_m4a_plyNote_applyPitchAndVolume_814F2F0 | 1));
+    Rec_iSoundDriverFunctionTable *fp = &iSoundDriverFunctionTable;
+    fp->unk_20 = (A_t3_condScriptVmStep | 1);
+    fp->unk_44 = (A_battle_aiData_processStreamByte_814E7CC | 1);
+    fp->unk_4C = (A_battle_aiData_readNextByteIntoVersion_814E7E0 | 1);
+    fp->unk_70 = (A_m4a_plyXcmdDispatch_814FD54 | 1);
+    fp->unk_74 = (A_snd_dispatchChannelNote_814E758 | 1);
+    fp->unk_78 = (A_SampleFreqSet_814EDC0 | 1);
+    fp->unk_7C = (A_sound_stopAllChannelsInBank_814E4DC | 1);
+    fp->unk_80 = (A_sound_main_tickFadesAndStopBank_814F228 | 1);
+    fp->unk_84 = (A_m4a_plyNote_applyPitchAndVolume_814F2F0 | 1);
 
     /* Wire state struct to patched handlers and the sound buffer */
     ST32(state_ptr + 0x1C, sound_buf);
@@ -5936,8 +5936,8 @@ static u32 dispatch_ply_xcmd(u32 object, u32 return_lr) {
     ST32(object + 0x40, script_ptr + 1);
 
     /* Look up the handler for this command. */
-    u32 table_entry = A_mplayCommandHandlerTable_81C06C0 + (command << 2);
-    u32 handler = LD32(table_entry);
+    const u32 *table_entry = &mplayCommandHandlerTable_81C06C0[command];
+    u32 handler = *table_entry;
 
     /* Run the handler with the object as its argument. */
     call_rfu_callFuncByPtr_814DA68(object, handler);

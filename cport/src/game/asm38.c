@@ -31,8 +31,8 @@ static inline void call_dma0_processPendingRequest(void) {
  * the original ADDS leaves behind. */
 static u32 advance_frame_counter(void) {
     call_dma0_processPendingRequest();
-    u32 previous = LD32(A_gameFrameCounter);
-    ST32(A_gameFrameCounter, previous + 1);
+    u32 previous = gameFrameCounter;
+    gameFrameCounter = previous + 1;
     return previous;
 }
 
@@ -147,23 +147,23 @@ static InterruptSetupResult setup_interrupt_callbacks(void) {
     call_sub_3005E18();
 
     /* Disable interrupts while the callback table is rewritten. */
-    ST16(A_InterruptMasterEnableRegister, 0);
+    REG_IME = 0;
 
     u32 src = IWRAM_ROM(A_off_3005CA0);
-    u32 dst = A_iInterruptCallbackTable;
+    u32 *dst = iInterruptCallbackTable;
     u32 last = 0;
     for (u32 i = 0; i < INTERRUPT_CALLBACK_COUNT; i++) {
         last = LD32(src);
-        ST32(dst, last);
+        *dst = last;
         src += 4;
-        dst += 4;
+        dst += 1;
     }
 
     /* Enable the interrupt sources, then turn interrupts back on. */
     REG_IE = INTERRUPT_ENABLE_MASK;
-    ST16(A_InterruptMasterEnableRegister, 1);
+    REG_IME = 1;
 
-    InterruptSetupResult result = { dst, last };
+    InterruptSetupResult result = { (u32)(uintptr_t)dst, last };
     return result;
 }
 
@@ -186,14 +186,14 @@ Next sub_3005DA0(void) {
 /* _SetInterruptCallback: 03005DD4-03005DEC. Stores a callback in the interrupt
  * callback table with the master interrupt enable temporarily turned off. */
 static void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
-    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
+    u16 saved_ime = REG_IME;
 
     /* Disable interrupts while the table entry is written. */
-    ST16(A_InterruptMasterEnableRegister, 0);
+    REG_IME = 0;
     ST32(A_iInterruptCallbackTable + interrupt_idx, callback);
 
     /* Restore the previous interrupt enable state. */
-    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    REG_IME = saved_ime;
 }
 
 /* _SetInterruptCallback(r0 = interrupt_idx, r1 = callback) -> r2 = table base,
@@ -210,10 +210,10 @@ Next _SetInterruptCallback(void) {
 /* Clears dword_3001D60 with interrupts masked. Saves IME, disables it, writes the
  * flag, then restores the saved IME value. */
 static void clear_flag_with_irqs_masked(void) {
-    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);          /* disable all interrupts */
-    ST32(A_dword_3001D60, FALSE);
-    ST16(A_InterruptMasterEnableRegister, saved_ime);  /* restore previous IME state */
+    u16 saved_ime = REG_IME;
+    REG_IME = 0;          /* disable all interrupts */
+    dword_3001D60 = FALSE;
+    REG_IME = saved_ime;  /* restore previous IME state */
 }
 
 /* sub_3005E18: clears dword_3001D60 with interrupts masked.
@@ -245,15 +245,15 @@ static inline call__SetInterruptCallback_result call__SetInterruptCallback(u32 r
  * flag, installs the SIO and link-state interrupt callbacks, then restores
  * the master enable. */
 static void install_comm_interrupt_handlers(void) {
-    u16 saved_ime = LD16(A_InterruptMasterEnableRegister);
-    ST16(A_InterruptMasterEnableRegister, 0);
-    ST32(A_dword_3001D60, TRUE);
+    u16 saved_ime = REG_IME;
+    REG_IME = 0;
+    dword_3001D60 = TRUE;
 
     /* Interrupt 0x18: SIO handler. Interrupt 0x1C: link-state update. */
     call__SetInterruptCallback(0x18, A_libSIO814469C + 1);
     call__SetInterruptCallback(0x1C, A_sio_linkStateUpdate + 1);
 
-    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    REG_IME = saved_ime;
 }
 
 Next init_installCommIntrHandlers(void) {
@@ -706,20 +706,20 @@ typedef struct {
  * when the table is empty. */
 static TableLookup find_table_entry(u32 key, u32 r3_in) {
     u32 remaining = dword_20093A8;
-    u32 entry = A_dword_200A890;
+    Rec_dword_200A890 *entry = dword_200A890;
     u32 last_key = r3_in;
     TableLookup res;
 
     while (remaining != 0) {
-        last_key = LD32(entry);
+        last_key = entry->unk_00;
         if (key == last_key) {
-            res.r0 = LD32(entry + 4);
+            res.r0 = entry->unk_04;
             res.r3 = 0;
             res.flags = 0;
             return res;
         }
         remaining--;
-        entry += 8;
+        entry += 1;
     }
 
     res.r0 = 1;
@@ -1693,7 +1693,7 @@ static PrintNumberResult chatbox_print_number(u32 descriptor, u32 r2, u32 r4,
     u32 flags = LD8(descriptor + 1);
     u32 value;
     if (flags & 0x80) {
-        u32 entry = LD32(A_off_8043C8C + ((flags & 0x7F) << 2));
+        u32 entry = off_8043C8C[(flags & 0x7F)];
         value = LD16(entry);
     } else {
         S200A220 *battle_table = eToolkit.Unk200a220_Ptr;
@@ -1793,12 +1793,12 @@ static u32 copy_table_block(u32 request) {
     S200A220 *block = G(S200A220, A_byte_200A220);
 
     /* Bump the call counter (block+0x30 == dword_200A250). */
-    ST32(A_dword_200A250, LD32(A_dword_200A250) + 1);
+    dword_200A250 = dword_200A250 + 1;
 
     /* Table entry: 8 bytes per index, {source pointer, byte count}. */
-    u32 table_entry = A_byte_8043B54 + (LD8(request + 2) << 3);
-    u32 source = LD32(table_entry);
-    u32 length = LD32(table_entry + 4);
+    const Rec_byte_8043B54 *table_entry = &byte_8043B54[LD8(request + 2)];
+    u32 source = table_entry->unk_00;
+    u32 length = table_entry->unk_04;
 
     /* Destination slot: 64-byte slots, selected by the counter at block+0x34. */
     u32 slot = A_byte_200DD20 + (block->Unk_34 << 6);
@@ -1928,10 +1928,10 @@ static u32 shift_right(u32 value, u32 amount) {
  * (column within a 32-bit word in the low 5 bits), and advance the text cursor. */
 static void blit_glyph(u32 character, u32 chatbox_addr, u32 position) {
     Chatbox *chatbox = G(Chatbox, chatbox_addr);
-    u32 dest = A_unk_200BEA0 + (position >> 5) * 4;
+    u32 *dest = &unk_200BEA0[(position >> 5)];
     u32 shift = position & 31;
     u32 glyph = A_byte_86ACD60 + GLYPH_BYTES * character;
-    u32 width = LD8(A_byte_8043CA4 + character);
+    u32 width = byte_8043CA4[character];
     u32 right_trim, color, row;
 
     chatbox->TileBufferOffset = chatbox->TileBufferOffset + width;
@@ -1948,16 +1948,16 @@ static void blit_glyph(u32 character, u32 chatbox_addr, u32 position) {
         right = shift_right(shift_left(right, right_trim), right_trim);
 
         /* spread the shifted row over three words, merging with the previous glyph in the first */
-        u32 first = shift_left(left, shift) | LD32(dest);
+        u32 first = shift_left(left, shift) | *dest;
         u32 second = shift_right(left, 32 - shift) | shift_left(right, shift);
         u32 third = shift_right(right, 32 - shift);
 
-        ST32(dest, first);
-        ST32(dest + 4, second);
-        ST32(dest + 8, third);
+        *dest = first;
+        dest[1] = second;
+        dest[2] = third;
 
         glyph += GLYPH_ROW_BYTES;
-        dest += TEXT_ROW_STRIDE;
+        dest += 24;
     }
 }
 
@@ -1991,11 +1991,11 @@ static u32 lsr_u32(u32 value, u32 amount) {
 /* Packs one subtitle line's glyph rows into the bitmap at pixel offset x_pixel,
  * OR-ing the first word into what is already there. */
 static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
-    u32 dst = A_unk_200BEA0 + ((x_pixel >> 5) << 2);   /* word-aligned destination */
+    u32 *dst = &unk_200BEA0[(x_pixel >> 5)];   /* word-aligned destination */
     u32 bit_offset = x_pixel & 31;                     /* bit position inside that word */
     u32 out_shift = 32 - bit_offset;                   /* bits carried into the next word */
     u32 src = A_byte_86ACD60 + SUBTITLE_SRC_STRIDE * line_index;
-    u32 width_shift = 0x40 - (LD8(A_byte_8043CA4 + line_index) << 2);
+    u32 width_shift = 0x40 - ((u32)byte_8043CA4[line_index] << 2);
 
     for (u32 row = 0; row < SUBTITLE_ROWS; row++) {
         u32 src0 = LD32(src);
@@ -2004,16 +2004,16 @@ static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
         /* Keep only the glyph's bits: shift the top off, then back. */
         u32 src1_masked = lsr_u32(lsl_u32(src1, width_shift), width_shift);
 
-        u32 new0 = lsl_u32(src0, bit_offset) | LD32(dst);
+        u32 new0 = lsl_u32(src0, bit_offset) | *dst;
         u32 new1 = lsr_u32(src0, out_shift) | lsl_u32(src1_masked, bit_offset);
         u32 new2 = lsr_u32(src1_masked, out_shift);
 
-        ST32(dst, new0);
-        ST32(dst + 4, new1);
-        ST32(dst + 8, new2);
+        *dst = new0;
+        dst[1] = new1;
+        dst[2] = new2;
 
         src += 8;
-        dst += SUBTITLE_DST_STRIDE;
+        dst += 24;
     }
 }
 
@@ -2732,9 +2732,9 @@ static CompareOperands update_fixed_block_panels(u32 object, u32 entry_r4, u32 e
     CompareOperands last;
     u32 data = object;
     u32 region = G(CollisionData, data)->Region;
-    u32 table = A_byte_8019C34 + ((region & 0x7F) << 3);   /* 8-byte entries */
-    u32 word0 = LD32(table);
-    u32 word1 = LD32(table + 4);
+    const Rec_byte_8019C34 *table = &byte_8019C34[(region & 0x7F)];   /* 8-byte entries */
+    u32 word0 = table->unk_00;
+    u32 word1 = table->unk_04;
     u32 r4 = entry_r4;
     u32 column;
     u32 row;
@@ -2797,10 +2797,10 @@ Next object_updateCollisionPanels_300777C(void) {
  * Returns the collision index bit that was ORed in (the original leaves it in r2). */
 static u32 set_panel_collision_bit(u32 panelIndex, u32 column, CollisionData *collisionData) {
     u32 cellIndex = panelIndex + (column << 3);
-    u32 cellAddr = A_unk_2034F60 + (cellIndex << 2);
-    u32 cellBits = LD32(cellAddr);
+    u32 *cellAddr = &unk_2034F60[cellIndex];
+    u32 cellBits = *cellAddr;
     u32 bit = collisionData->CollisionIndexBit;
-    ST32(cellAddr, cellBits | bit);
+    *cellAddr = cellBits | bit;
     return bit;
 }
 
@@ -2825,17 +2825,17 @@ typedef struct {
  * The flags come from (oldWord & bitMask), i.e. whether the bit was set before. */
 static CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, CollisionData *collisionData) {
     CollisionBitClear result;
-    u32 wordAddr = A_unk_2034F60 + ((column + (row << 3)) << 2);
-    u32 oldWord = LD32(wordAddr);
+    u32 *wordAddr = &unk_2034F60[(column + (row << 3))];
+    u32 oldWord = *wordAddr;
     u32 bitMask = collisionData->CollisionIndexBit;
     u32 newWord = oldWord & ~bitMask;
 
-    ST32(wordAddr, newWord);
+    *wordAddr = newWord;
 
     result.oldWord = oldWord;
     result.newWord = newWord;
     result.bitMask = bitMask;
-    result.wordAddr = wordAddr;
+    result.wordAddr = (u32)(uintptr_t)wordAddr;
     return result;
 }
 
@@ -2996,7 +2996,7 @@ static CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 inde
     /* Look up the 32-bit mask for this slot (index scaled by 8, then by 4 for the word table). */
     u32 offset = slot_in << 3;
     u32 index = index_in + offset;
-    u32 mask = LD32((index << 2) + A_unk_2034F60);
+    u32 mask = unk_2034F60[index];
 
     u32 collisionData = eToolkit.CollisionDataPtr;
     u32 flagsOr = 0;

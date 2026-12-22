@@ -340,10 +340,10 @@ static void update_chatbox(u32 joypad_addr) {
     }
 
     u32 tableOffset = chatbox->JumpTableOffset_11 * 4;
-    u32 interpreter = LD32(A_jt_803FF30 + tableOffset);
+    u32 interpreter = jt_803FF30[tableOffset / sizeof(*jt_803FF30)];
     chatbox = G(Chatbox, call_dialog_interpreter(interpreter, tableOffset, (uintptr_t)chatbox, (uintptr_t)joypad));
 
-    if (LD16((uintptr_t)chatbox + LD32(A_off_803FF3C)) != 0)
+    if (LD16((uintptr_t)chatbox + off_803FF3C) != 0)
         call_chatbox_8040CD0((uintptr_t)chatbox);
 }
 
@@ -511,8 +511,7 @@ static void interpret_and_draw_dialog(u32 chatbox) {
             leave_countdown_in_r2(frames_left);
             keep_going = 0;
         } else if (is_command) {
-            u32 handler = LD32(A_TextScriptBytecodeJumptable
-                               + (byte - TS_COMMANDS_START) * 4);
+            u32 handler = TextScriptBytecodeJumptable[(byte - TS_COMMANDS_START)];
             TextCommandResult result = run_text_command(handler, cursor, chatbox);
 
             cursor = result.cursor;
@@ -629,11 +628,11 @@ static void emit_chatbox_grid(Chatbox *chatbox) {
     u32 font_shift   = chatbox->CursorY;
     u32 y_table      = A_byte_8040314;
     u32 char_table   = A_byte_8040324;
-    u32 row_off_tbl  = A_dword_8040340;
+    const u8 *row_off_tbl = dword_8040340;
 
     for (u32 row = 0; row < 3; row++) {
         u32 y_attr = LD32(y_table + row * 4);
-        u32 r_off  = LD8(row_off_tbl + row) + font_shift;
+        u32 r_off  = (u32)row_off_tbl[row] + font_shift;
 
         for (u32 col = 0; col < 6; col++) {
             u32 x      = COL_STRIDE * col + text_coord;
@@ -845,7 +844,7 @@ static void chatbox_runScript_impl(Toolkit *toolkit, u32 archive, u32 script_idx
     ST8((uintptr_t)chatbox + 0x1F5, 3);
 
     /* Clear the text-event flag word, mark it dirty, then reset buffers. */
-    ST32(A_eFlags2009F38, 0);
+    eFlags2009F38 = 0;
     set_eflags_2009f38(0x80, A_eFlags2009F38, 0x1E);
     reset_and_clear_buffers((uintptr_t)chatbox, 8);
     set_flags_3e(FLAGS_3E_HIDE_CHATBOX_chatbox_runScript);
@@ -981,7 +980,7 @@ static u32 chatbox_request_bbs(Toolkit *toolkit, u32 script_array, u32 script_in
     ST8((uintptr_t)chatbox + 0x1F5, 3);
 
     /* Reset flags and buffers; the chatbox starts hidden */
-    ST32(A_eFlags2009F38, 0);
+    eFlags2009F38 = 0;
     call_chatbox_set_eFlags2009F38_chatbox_reqBBS_80404C0(0x80);
     call_chatbox_resetAndClearBuffers_8045F60_chatbox_reqBBS_80404C0((uintptr_t)chatbox);
     call_chatbox_setflags_3e_chatbox_reqBBS_80404C0(FLAGS_3E_HIDE_CHATBOX, (uintptr_t)chatbox);
@@ -1023,7 +1022,7 @@ static CompTextLookup select_comp_text_by_map_chatbox_selectCompTextByMap_804073
 {
     CompTextLookup out;
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup  = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
     u32 textSlot  = gameState->ChatboxMessageSlot;
@@ -1077,7 +1076,7 @@ typedef struct {
 /* Finds the comp text for the current map. Internet maps use the second table
  * and are indexed relative to INTERNET_MAP_GROUP_START. */
 static CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
     u32 game_progress = game_state->GameProgress;
@@ -1090,7 +1089,7 @@ static CompTextLookup_chatbox_selectCompTextByMap_8040794 lookup_comp_text(void)
     }
 
     /* World table -> group table -> entry for this map number */
-    u32 world_table = LD32(A_mapPtrs80407C0 + world_index);
+    u32 world_table = mapPtrs80407C0[world_index / sizeof(*mapPtrs80407C0)];
     u32 group_table = LD32(world_table + map_group * 4);
     u32 slot_addr = group_table + map_number * 4;
 
@@ -1130,7 +1129,7 @@ static CompTextSelection select_comp_text_by_map_chatbox_selectCompTextByMap_804
 {
     CompTextSelection result;
 
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 group     = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
 
@@ -1141,7 +1140,7 @@ static CompTextSelection select_comp_text_by_map_chatbox_selectCompTextByMap_804
         group -= INTERNET_MAP_GROUP_START;
     }
 
-    u32 worldTable = LD32(A_mapPtrs80407FC + worldIndex * 4);
+    u32 worldTable = mapPtrs80407FC[worldIndex];
     u32 groupTable = LD32(worldTable + group * 4);
     u32 mapEntry   = LD32(groupTable + mapNumber * 4);
 
@@ -1261,7 +1260,7 @@ static CmpOperands chatbox_804082C_body(Chatbox *chatbox) {
         return (CmpOperands){ .a = maskResult, .b = 0 };    /* cmp r0, #0 with r0 == 0 */
 
     u32 subState = chatbox->SubState;
-    u32 frameTable = LD32(A_off_8040898 + (subState << 2));
+    u32 frameTable = off_8040898[subState];
     u32 mugIdx = chatbox->MugshotAnimTableIdx;
     u32 frame = LD8(frameTable + mugIdx);
 
@@ -1379,7 +1378,7 @@ static void call_sub_802FE28(u32 a1, u32 a2, u32 not_used, u32 a4) {
  * advances the frame index (wrapping to 1 at end), and queues the OAM DMA. */
 static void chatbox_ed_select_load_frame(Chatbox *chatbox) {
     u32 src_idx = chatbox->SelectCursorFrame;
-    u32 src = (LD8(A_dword_80409B2 + src_idx) << 7) + A_chatboxEdSelectTileGFX_86A48C0;
+    u32 src = ((u32)dword_80409B2.unk_00[src_idx] << 7) + A_chatboxEdSelectTileGFX_86A48C0;
     queue_eight_word_aligned_gfx_transfer(src, 0x6017F80u, 0x80u);
 
     u32 row_index = chatbox->Unk_94;
@@ -1393,11 +1392,11 @@ static void chatbox_ed_select_load_frame(Chatbox *chatbox) {
     u32 next_frame = frame + 1u;
     u32 frame_to_store = next_frame;
     u32 tile_id;
-    if (LD8(A_dword_80409B2 + next_frame) == 0xFFu) {
+    if (dword_80409B2.unk_00[next_frame] == 0xFFu) {
         frame_to_store = 1u;
-        tile_id = LD16(A_dword_80409B2);
+        tile_id = dword_80409B2.unk_00_u16;
     } else {
-        tile_id = LD8(A_dword_80409B2 + next_frame);
+        tile_id = dword_80409B2.unk_00[next_frame];
     }
     chatbox->SelectCursorFrame = frame_to_store;
 
@@ -1789,7 +1788,7 @@ static ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_
         started_flags = 1;
 
     /* Place value table: 10^0 .. 10^8, one word each. */
-    divisor = LD32(A_byte_8040D98 + ((digit_index - 1) << 2));
+    divisor = byte_8040D98[(digit_index - 1)];
 
     /* Repeated subtraction. The loop runs at least once; the last subtraction
      * (the one that went negative) is then undone. */
@@ -3113,7 +3112,7 @@ static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, Toolkit *toolkit) 
     chatbox_result out;
     u32 range_min = LD8(entry + 2);
     u32 range_max = LD8(entry + 3);
-    u32 map_number = G(GameState, toolkit->GameStatePtr)->MapNumber;
+    u32 map_number = toolkit->GameStatePtr->MapNumber;
 
     bool in_range = map_number >= range_min && (s32)map_number <= (s32)range_max;
     u32 script_offset = in_range ? 4 : 5;
@@ -4118,13 +4117,13 @@ static ClearMsgboxResult clear_msgbox(u32 script_ptr, Chatbox *chatbox) {
     reset_and_clear_buffers_chatbox_F2_clearmsgbox(char_idx, (uintptr_t)chatbox + oChatbox_Unk_94);
 
     /* Zero the two halfword scratch fields named by the offset table. */
-    u32 field_table = A_off_8041C48;
-    ST16((uintptr_t)chatbox + LD32(field_table), 0);
-    u32 last_offset = LD32(field_table + 4);
+    const Rec_off_8041C48 *field_table = &off_8041C48;
+    ST16((uintptr_t)chatbox + field_table->unk_00, 0);
+    u32 last_offset = field_table->unk_04;
     ST16((uintptr_t)chatbox + last_offset, 0);
 
     out.result = 1;
-    out.table_ptr = field_table;
+    out.table_ptr = (u32)(uintptr_t)field_table;
     out.field_offset = last_offset;
     out.script_ptr = script_ptr;
     return out;
@@ -4519,8 +4518,8 @@ static PlayerFixedAnimResult cmd_player_fixed_anim(u32 script, u32 chatbox, Tool
 
     call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(FLAGS_3E_UNK_0001, chatbox);
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     result.saved_state = player->AnimationSelect;
     ST8(chatbox + CHATBOX_SAVED_PLAYER_STATE, result.saved_state);
@@ -4759,7 +4758,7 @@ static ChatboxOpenResult chatbox_open_text_script(u32 cmd, Chatbox *chatbox, u32
     }
 
     /* Text source: table entry picked by the low nibble, plus a 16-bit offset. */
-    text_base = LD32(A_off_8042064 + (code & 0xF) * 4);
+    text_base = off_8042064[(code & 0xF)];
     text_src = text_base + LD16(text_base + (arg << 1));
 
     /* Copy into the next free slot, then advance the counter. */
@@ -4990,9 +4989,9 @@ static u32 chatbox_advance(u32 script_ptr, Chatbox *chatbox) {
     chatbox->TextScriptDepth = depth;
 
     /* Each table entry is 8 bytes: [src u32, word_count u32]. */
-    u32 table = A_byte_8043B54 + (LD8(script_ptr + 2) << 3);
-    u32 src   = LD32(table);
-    u32 count = LD32(table + 4);
+    const Rec_byte_8043B54 *table = &byte_8043B54[LD8(script_ptr + 2)];
+    u32 src   = table->unk_00;
+    u32 count = table->unk_04;
 
     /* Ring-buffer destination: chatboxTextSlots + slot_index * 64. */
     u32 slot_field = (u32)(uintptr_t)chatbox + 0x64;
@@ -5239,7 +5238,7 @@ static u32 chatbox_play_bgm_cue(u32 chatbox, Toolkit *toolkit) {
     call_sound_dispatchCueHandler_800068A_result cue =
         call_sound_dispatchCueHandler_800068A(cueId, cueArg);
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     gameState->BGMusicIndicator = 0x63;
 
     return cue.r4 + 4;
@@ -7212,12 +7211,12 @@ Next chatbox_FE_numberinput(void) {
  * Returns 1 if all bytes match, 0 on the first difference.
  * Note: like the original, one byte is compared even when the count is <= 0. */
 static u32 chatbox_entry_matches(u32 index, s32 count, u32 record) {
-    u32 entry = A_byte_8045CCC + (index << 3);
+    const u8 *entry = &byte_8045CCC[(index << 3)];
     u32 buf = record + 0x4C;
     u32 i = 0;
 
     do {
-        if (LD8(entry + i) != LD8(buf + i))
+        if (entry[i] != LD8(buf + i))
             return 0;
         i++;
     } while (--count > 0);
@@ -7305,8 +7304,8 @@ typedef struct {
  * advances by 4. */
 static ChatboxStep_chatbox_8043008 chatbox_step_chatbox_8043008(u32 record) {
     u32 slot_index = LD8(record + 2);
-    u32 slot_addr = A_off_8043C64 + (slot_index << 2);
-    u32 target_addr = LD32(slot_addr);
+    const u32 *slot_addr = &off_8043C64[slot_index];
+    u32 target_addr = *slot_addr;
     u32 value = LD8(record + 3);
 
     ST8(target_addr, value);
@@ -7585,7 +7584,7 @@ static ChoiceFrame choice_frame(u32 scriptPos, Chatbox *chatbox, u32 auxIn, Tool
         slot = (uintptr_t)chatbox + LINE_SLOTS_OFS + LINE_SLOT_SIZE * i;
         valueIdx = LD8(slot) + CHOICE_VALUE_OFS;
         lineArg = LD8((uintptr_t)chatbox + valueIdx) + 1;
-        gfxAddr = (LD32(slot + 4) << 2) + LD32(A_byte_803FCE4 + 8);
+        gfxAddr = (LD32(slot + 4) << 2) + byte_803FCE4[2];
         render_subtitle_line(lineArg, i, r4, (uintptr_t)chatbox, gfxAddr, aux);
     }
     r2 = LINE_SLOT_COUNT;
@@ -7827,7 +7826,7 @@ static ChoiceResult chatbox_choice_update(u32 r4, Chatbox *r5, u32 r6, Toolkit *
     {
         u32 entry = (u32)(uintptr_t)r5 + CHOICE_LINE_LIST_OFFSET;
         s32 remaining = (u32)r5->ChoiceSlotCount - 2;
-        u32 table = LD32(A_byte_803FCE4 + 8);
+        u32 table = byte_803FCE4[2];
         do {
             u32 value = LD8((u32)(uintptr_t)r5 + LD8(entry) + CHOICE_VALUES_OFFSET) + 1;
             u32 gfxPtr = (LD32(entry + 4) << 2) + table;

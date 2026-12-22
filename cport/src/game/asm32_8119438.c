@@ -138,7 +138,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     }
 
     /* Determine VRAM destination from the visual-set pointer table. */
-    u32 tile_entry = LD32(A_off_8119128 + (u32)vis_set * 4);
+    u32 tile_entry = off_8119128[vis_set];
     u32 vram_dest = (LD32(tile_entry) << 5) + TILE_VRAM_BASE;
 
     /* Zero-fill the entire tileset area, then DMA the 6 rows of chip art. */
@@ -153,7 +153,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     }
 
     /* Copy the chip's custom palette into work-RAM then DMA it to VRAM. */
-    u32 pal_entry = LD32(A_off_8119170 + (u32)vis_set * 4);
+    u32 pal_entry = off_8119170[vis_set];
     u32 pal_dst = A_byte_3001550 + (LD8(pal_entry) << 5);
     copy_palette_data(LD32(chip_data + oChipData_CustomPalPtr), pal_dst, PAL_SET_BYTES);
 
@@ -162,7 +162,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     queue_tile_dma(attr_pal_src, vram_dest + TILESET_BYTE_SIZE, ATTR_PAL_BYTES);
 
     /* Copy and DMA the secondary palette set (from off_8119304). */
-    u32 pal2_entry = LD32(A_off_8119304 + (u32)vis_set * 4);
+    u32 pal2_entry = off_8119304[vis_set];
     u32 pal2_dst = A_byte_3001550 + (LD8(pal2_entry) << 5);
     copy_palette_data(A_chipPanelGfxRows_86E587C, pal2_dst, PAL_SET_BYTES);
 
@@ -172,7 +172,7 @@ static void render_chip_gfx_and_text(u32 panel) {
     queue_tile_dma(attr_pfx_src, vram_dest + 0x840, CUSTOM_PAL_BYTES);
 
     /* Copy and DMA the third palette set (from off_8119330). */
-    u32 pal3_entry = LD32(A_off_8119330 + (u32)vis_set * 4);
+    u32 pal3_entry = off_8119330[vis_set];
     u32 pal3_dst = A_byte_3001550 + (LD8(pal3_entry) << 5);
     copy_palette_data(A_dword_86E43DC, pal3_dst, PAL_SET_BYTES);
 
@@ -210,8 +210,8 @@ static void render_chip_gfx_and_text(u32 panel) {
     if (chip_id <= 0xFF)
         text_script = A_TextScriptChipDescriptions0;
 
-    u32 desc_data = LD32(A_dword_811919C + (u32)vis_set * 4);
-    u32 text_entry = LD32(A_off_8119128 + (u32)vis_set * 4);
+    u32 desc_data = dword_811919C[vis_set];
+    u32 text_entry = off_8119128[vis_set];
     u32 text_bg = (LD32(text_entry + 8) << 5) + TILE_VRAM_BASE;
 
     render_chip_description(text_script, chip_id & 0xFF, desc_data,
@@ -671,7 +671,7 @@ static u32 update_chip_palette(u32 sprite) {
         if (LD8(chip + 9) & 0x20)
             palette = 3;
         else
-            palette = LD8(A_byte_81197F8 + LD8(chip + 7));
+            palette = byte_81197F8[LD8(chip + 7)];
     }
 
     call_sprite_setPalette_submenu_updateChipPalette_81197B4(palette, sprite);
@@ -868,7 +868,7 @@ static u32 get_active_submenu(void) {
 static u32 check_submenu_diff(u32 r5, u32 r6_in, bool incoming_z, u32 *out_r6) {
     /* Perform the memory reads the original executes (values go to clobbered r0/r1) */
     u32 idx = LD8(r5 + 5);
-    (void)LD8(A_byte_811935C + idx);
+    (void)byte_811935C[idx];
 
     if (incoming_z) {
         /* Early return: r6 passes through, flags pass through (Z=1 ⇒ N=0 ⇒ result 0) */
@@ -3055,12 +3055,12 @@ static u32 state_table_block(void) {
 static MenuTableEntry read_state_table_entry(void) {
     u32 block = state_table_block();
     u32 index = LD16(block + 0x40) + LD16(block + 0x3C);
-    u32 entry = A_dword_201FC20 + (index << 2);
+    Rec_dword_201FC20 *entry = &dword_201FC20[index];
 
     MenuTableEntry result;
-    result.first_half = LD16(entry);
-    result.second_byte = LD8(entry + 2);
-    result.third_byte = LD8(entry + 3);
+    result.first_half = entry->unk_00_u16;
+    result.second_byte = entry->unk_02;
+    result.third_byte = entry->unk_03;
     return result;
 }
 
@@ -4252,7 +4252,7 @@ typedef struct {
 } blurb_entry_result;
 
 static blurb_entry_result show_chapter_blurb_entry(u32 chapter_index) {
-    u32 blurb_id = LD8(A_dword_811A714 + chapter_index);
+    u32 blurb_id = dword_811A714[chapter_index];
     call_sub_811A718_result_submenu_showChapterBlurbEntry shown = call_sub_811A718_submenu_showChapterBlurbEntry(blurb_id, chapter_index);
     blurb_entry_result result = { shown.r10, shown.r11 };
     return result;
@@ -4810,7 +4810,7 @@ static void call_handler_sub_811A858(u32 target, u32 index) { /* register form: 
 /* object = r5, the object whose byte at +8 selects the handler. */
 static void dispatch_object_handler(u32 object) {
     u32 index = LD8(object + 8);
-    u32 target = LD32(A_off_811A86C + index);
+    u32 target = off_811A86C[index / sizeof(*off_811A86C)];
     call_handler_sub_811A858(target, index);
 }
 
@@ -5043,7 +5043,7 @@ static inline call_sprite_setUnk0x2c_result_battle_applyObjOamAttrByIndex call_s
  * the object selected by structIndex, then return that object's flag byte. */
 static u32 apply_obj_oam_attr(u32 attrIndex, u32 structIndex) {
     u32 object = call_getStructFrom2008450_battle_applyObjOamAttrByIndex(structIndex).r1;
-    u32 attr = LD32(A_byte_811A938 + (attrIndex << 2));
+    u32 attr = byte_811A938[attrIndex];
     call_sprite_setUnk0x2c_battle_applyObjOamAttrByIndex(attr, object);
     return LD8(object);
 }
@@ -5218,7 +5218,7 @@ static void call_state_handler_sub_811A978(u32 handler_addr, u32 state, u32 enti
  * The state byte is used directly as a byte offset into the table. */
 static void run_entity_state_handler(u32 entity) {
     u32 state = LD8(entity + oEntity_StateOffset);
-    u32 handler = LD32(A_off_811A98C + state);
+    u32 handler = off_811A98C[state / sizeof(*off_811A98C)];
     call_state_handler_sub_811A978(handler, state, entity);
 }
 
@@ -5356,8 +5356,8 @@ static void entity_initSpriteAtSpawnPoint(u32 entity, u32 ctx_r6, u32 ctx_r7, u3
 
     /* Spawn position: a table of (u16 x, u16 y) pairs, indexed by the spawn slot at +5. */
     slot_offset = LD8(entity + 5) << 2;
-    x = LD16(A_byte_811A9F8 + slot_offset);
-    y = LD16(A_byte_811A9F8 + slot_offset + 2);
+    x = byte_811A9F8[slot_offset / sizeof(*byte_811A9F8)];
+    y = byte_811A9F8[slot_offset / sizeof(*byte_811A9F8) + 1];
     coords = call_sprite_setCoordinates_entity_initSpriteAtSpawnPoint_811A998(x, y, entity);
 
     ST8(entity + 8, 4);
@@ -5552,8 +5552,8 @@ enum {
  * Returns the tile step, which the original leaves in r0. */
 static u32 queue_sprite_strip(u32 object) {
     u32 row = LD8(object + OBJECT_ROW_INDEX);
-    u32 attr2 = LD32(A_byte_811AB00 + row * 4);
-    u32 attr01 = LD32(A_byte_811AAEC + row * 4);
+    u32 attr2 = byte_811AB00[row];
+    u32 attr01 = byte_811AAEC[row];
 
     for (s32 i = 0; i < ROW_SPRITE_COUNT; i++) {
         call_sprite_queueOamEntryThunk_802FE28_sub_811AAB8(attr01, attr2, 0, ROW_SPRITE_LIST_POSITION);
@@ -5612,7 +5612,7 @@ static void call_sprite_resource_handler(u32 handler, u32 index) { /* register f
  * The handler's own results in r0/r1 are left in place for the caller. */
 static void dispatch_sprite_resource(u32 object) {
     u32 index = LD8(object + 8);
-    u32 handler = LD32(A_off_811AB70 + index);
+    u32 handler = off_811AB70[index / sizeof(*off_811AB70)];
     call_sprite_resource_handler(handler, index);
 }
 
@@ -5776,7 +5776,7 @@ static void step_sprite_resource8(u32 object) {
     if (state != SPRITE_STATE_DONE) {
         /* The index is a byte offset into the table, not a word index. */
         u8 handler_offset = LD8(object + 9);
-        call_sprite_handler_object_stepSpriteResource8(LD32(A_off_811ABF0 + handler_offset));
+        call_sprite_handler_object_stepSpriteResource8(off_811ABF0[handler_offset / sizeof(*off_811ABF0)]);
     }
 
     call_sprite_update_object_stepSpriteResource8(object);
@@ -5873,8 +5873,8 @@ static u32 render_folder_name(u32 menu) {
     folder = LD8(menu + MENU_FOLDER_INDEX_OFS);
     offset = folder << 2;
     return render_script_to_buffer(script,
-                                   LD32(A_off_811AC6C + offset),
-                                   LD32(A_byte_811AC7C + offset));
+                                   off_811AC6C[offset / sizeof(*off_811AC6C)],
+                                   byte_811AC7C[offset / sizeof(*byte_811AC7C)]);
 }
 
 /* Thin adapter. The original pops r4-r7 on return, so restore them here. */
@@ -5927,7 +5927,7 @@ static void queue_horizontal_strip(u32 object) {
     u32 attr01 = STRIP_ATTR0_WIDE | (x << 16) | y;
 
     u32 variant = LD8(object + 3);
-    u32 attr2 = LD32(A_byte_811ACF0 + variant * 4);
+    u32 attr2 = byte_811ACF0[variant];
 
     for (s32 i = 0; i < STRIP_SPRITE_COUNT; i++) {
         call_sprite_queueOamEntryThunk_802FE28_sprite_queueHorizontalStrip(attr01, attr2, 0, 3);
@@ -6959,7 +6959,7 @@ static void call_table_handler(u32 target, u32 index) {
  * The handler returns straight to our caller, so nothing is done afterwards. */
 static void dispatch_object_handler_sub_811B4AC(u32 object) {
     u32 index = LD8(object + 8);
-    u32 target = LD32(A_jt_811B4C0 + index);
+    u32 target = jt_811B4C0[index / sizeof(*jt_811B4C0)];
     call_table_handler(target, index);
 }
 
@@ -7092,7 +7092,7 @@ static void init_variant_row_sprite(u32 obj, u32 r7_in, u32 r8_in,
 
     /* Slot list entry chosen by the row index at +4 (word table, 4 bytes each). */
     row_index = LD8(obj + 4);
-    slot_list_entry = LD32(A_off_811B530 + (row_index << 2));
+    slot_list_entry = off_811B530[row_index];
     call_slotList_storeHalfwordAndClearField_800306C_object_initVariantRowSprite(slot_list_entry, obj);
 
     /* Palette bank for this row. */
@@ -7108,7 +7108,7 @@ static void init_variant_row_sprite(u32 obj, u32 r7_in, u32 r8_in,
     /* X offset for this row (halfword table, 2 bytes each), stored at +0x14. */
     row_index = LD8(obj + 4);
     halfword_offset = row_index << 1;
-    x_offset = LD16(A_byte_811B55C + halfword_offset);
+    x_offset = byte_811B55C[halfword_offset / sizeof(*byte_811B55C)];
     ST16(obj + 0x14, x_offset);
 
     coords = call_sprite_setCoordinates_object_initVariantRowSprite(0xB0, x_offset, obj);
@@ -7158,7 +7158,7 @@ static void call_state_handler_sprite_updateStateDispatch(u32 handler) { /* regi
  * sprite_update, which its wrapper leaves in the output registers. */
 static void sprite_run_state(u32 sprite) {
     u32 state_index = LD8(sprite + SPRITE_STATE_INDEX_OFFSET);
-    u32 handler = LD32(A_jt_811B58C + state_index);
+    u32 handler = jt_811B58C[state_index / sizeof(*jt_811B58C)];
 
     call_state_handler_sprite_updateStateDispatch(handler);
     call_sprite_updateFlashShader(sprite);
@@ -7279,7 +7279,7 @@ typedef struct {
  * and stores the object's signed halfword at +0x14 into the record at +0xE. */
 static CopyResult copy_field_to_record(u32 obj) {
     u32 slot = LD8(obj + 0xA);                      /* per-object slot byte */
-    u32 handler = LD32(A_jt_811B5DC + slot);        /* handler address from the jump table */
+    u32 handler = jt_811B5DC[slot / sizeof(*jt_811B5DC)];        /* handler address from the jump table */
 
     call_slot_handler(handler, slot, obj);
 
@@ -7335,7 +7335,7 @@ Next sprite_applyStateSpriteTransformThunk(void) {
  */
 static u32 update_object_state(u32 obj) {
     const u32 battle_state = A_unk_2037780;
-    const u16 counter = LD16(A_word_20377A4);       /* battle counter, +0x24 */
+    const u16 counter = word_20377A4;       /* battle counter, +0x24 */
     const s32 active = (counter != 0) ? 1 : 0;
     const s32 side = LD8(obj + 4);
 
@@ -7346,7 +7346,7 @@ static u32 update_object_state(u32 obj) {
     }
 
     /* Reject unless counter + side - 2 is below the limit (+0x1E). */
-    if (counter + side - 2 >= (s32)LD16(A_word_203779E)) {
+    if (counter + side - 2 >= (s32)word_203779E) {
         ST8(obj, 1);
         return battle_state;
     }
@@ -7393,19 +7393,19 @@ static inline call_renderTextGfx_8045F8C_result_battle_loadQueuedTextGlyph call_
 /* Queue the glyph at glyphObj if its slot is inside the queue. */
 static void load_queued_text_glyph(u32 glyphObj) {
     u32 pageIndex = LD8(glyphObj + 4);
-    u32 sum = LD16(A_word_20377A4) + pageIndex;
+    u32 sum = (u32)word_20377A4 + pageIndex;
     if (sum < 2)
         return;                          /* nothing queued at this slot */
     u32 index = sum - 2;
-    if (index >= LD16(A_word_203779E))
+    if (index >= (u32)word_203779E)
         return;                          /* past the end of the queue */
 
-    u32 entry = A_word_2023FA0 + (index << 2);
-    u32 glyphId = LD16(entry);
+    Rec_word_2023FA0 *entry = &word_2023FA0[index];
+    u32 glyphId = entry->unk_00;
     u32 glyphKind = 4;
     u32 glyphArg = glyphId;
     if (glyphId != GLYPH_ID_SPECIAL) {
-        glyphArg = LD16(entry + 2);
+        glyphArg = entry->unk_02;
         glyphKind = (glyphArg != 0) ? 0 : 2;
     }
     ST8(glyphObj + 0xE, glyphKind);
@@ -7415,9 +7415,9 @@ static void load_queued_text_glyph(u32 glyphObj) {
 
     /* Reload after the stores above, which may alias these bytes. */
     pageIndex = LD8(glyphObj + 4);
-    u32 cell = (LD16(entry) - GLYPH_ID_BASE) >> 2;
-    u32 scriptWord = LD32(A_off_811B784 + pageIndex * 4);
-    u32 paletteWord = LD32(A_byte_811B7B0 + pageIndex * 4);
+    u32 cell = ((u32)entry->unk_00 - GLYPH_ID_BASE) >> 2;
+    u32 scriptWord = off_811B784[pageIndex];
+    u32 paletteWord = byte_811B7B0[pageIndex];
 
     call_renderTextGfx_8045F8C_battle_loadQueuedTextGlyph(A_TextScript873EA50, cell, scriptWord, paletteWord,
                                8, 1, A_dword_86B7AE0, 0);
@@ -7462,22 +7462,22 @@ static text_entry_regs text_render_list_entry(u32 r4, u32 list_entry, u32 r6, u3
     text_entry_regs kept = { r4, list_entry, r6, r7 };
 
     /* Row index = list scroll offset + row byte - 2; skip if it is negative or past the end. */
-    u32 row = LD16(A_word_20377A4) + LD8(list_entry + 4);
+    u32 row = (u32)word_20377A4 + LD8(list_entry + 4);
     if (row < 2)
         return kept;
     u32 index = row - 2;
-    if (index >= LD16(A_word_203779E))
+    if (index >= (u32)word_203779E)
         return kept;
 
     /* Store the slot's halfword into the toolkit's text state. */
-    u16 slot_value = LD16(A_word_2023FA0 + index * 4 + 2);
+    u16 slot_value = word_2023FA0[index].unk_02;
     eToolkit.Unk200a220_Ptr->Unk_08 = slot_value;
 
     /* Pick the script and graphics table entry for this row's kind, then render it. */
     u32 kind_offset = LD8(list_entry + 4) << 2;
     call_renderTextGfx_8045F8C_text_renderListEntry(A_eTextScript201BA20, 0x46,
-                               LD32(A_off_811B878 + kind_offset),
-                               LD32(A_byte_811B8A4 + kind_offset),
+                               off_811B878[kind_offset / sizeof(*off_811B878)],
+                               byte_811B8A4[kind_offset / sizeof(*byte_811B8A4)],
                                1, 1, A_dword_86B7AE0, 0);
     return kept;
 }
@@ -7567,16 +7567,16 @@ static SpriteSetupResult sprite_setup_result(u32 r0, u32 r1, bool n, bool z, boo
  * Does nothing if the entry position falls outside the list. */
 static SpriteSetupResult setup_object_sprite_from_entry(u32 sprite) {
     u32 slot = LD8(sprite + 4);
-    s32 position = (LD16(A_word_20377A4) + slot) - 2;
+    s32 position = ((u32)word_20377A4 + slot) - 2;
     if (position < 0)
         return sprite_setup_result(position, slot, true, false, false, false);
 
-    u32 entry_count = LD16(A_word_203779E);
+    u32 entry_count = word_203779E;
     if (position >= (s32)entry_count)
         return sprite_setup_result(position, entry_count,
                                    false, position == entry_count, true, false);
 
-    u32 entry_id = LD16(A_word_2023FA0 + (u32)position * 4);
+    u32 entry_id = word_2023FA0[position].unk_00;
     u32 object_index = entry_id - FIRST_OBJECT_ENTRY_ID;
 
     /* the first battle object gets a different value in the sprite's 0x2c field */
@@ -7630,12 +7630,12 @@ static void update_flash_shader(u32 sprite) {
 
     call_sprite_zeroColorShader(sprite);
 
-    flash_counter = LD16(A_word_20377A0) + 2;
+    flash_counter = (u32)word_20377A0 + 2;
     if (flash_counter == LD8(sprite + 4)) {
         frame_ptr = eToolkit.CurFramePtr;
         frame_flags = LD16(frame_ptr);
         table_index = ((frame_flags & 0xF) >> 1) << 1;
-        color = LD16(A_byte_811B904 + table_index);
+        color = byte_811B904[table_index / sizeof(*byte_811B904)];
         call_sprite_setColorShader(color, sprite);
     } else {
         call_sprite_setColorShader(0xA108, sprite);
@@ -7852,7 +7852,7 @@ Next sub_811B984(void) {
  * indexed by the byte at object+8. */
 static u32 state_handler_address(u32 object) {
     u32 state = LD8(object + 8);
-    return LD32(A_off_811B9C8 + state);
+    return off_811B9C8[state / sizeof(*off_811B9C8)];
 }
 
 /* register form: the handler is entered through a code address with lr set to return here.
@@ -7986,10 +7986,10 @@ static u32 init_gui_sprite(u32 entry_r4, u32 obj,
     if (LD8(obj + 4) != 0) {
         slot_index = LD8(obj + 3);
         call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(
-            LD32(A_off_811BA4C + (slot_index << 2)), obj);
+            off_811BA4C[slot_index], obj);
         palette_bank = slot_index + 0xB;
     } else {
-        call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(LD32(A_off_811BA4C), obj);
+        call_slotList_storeHalfwordAndClearField_800306C_object_initGuiSprite(off_811BA4C[0], obj);
         palette_bank = 0xB;
     }
     palette = call_sprite_setSubEntryPaletteBank_800304A_object_initGuiSprite(palette_bank, obj);
@@ -8066,7 +8066,7 @@ static void call_state_handler_object_updateStateAndSprite(u32 handlerAddr, u32 
 static void update_object_sprite_object_updateStateAndSprite(u32 obj, u32 sub_arg) {
     /* Look up and run the handler for the object's current state. */
     u32 state = LD8(obj + BATTLE_OBJECT_STATE_OFFSET);
-    u32 handler = LD32(A_off_811BA80 + state);
+    u32 handler = off_811BA80[state / sizeof(*off_811BA80)];
     call_state_handler_object_updateStateAndSprite(handler, state, obj);
 
     /* The handler may change the state, so read it again. */
@@ -8245,7 +8245,7 @@ static inline call_battleObject_getByIndex_813B780_result_sub_811BAF4 call_battl
  * the battle object index. */
 static u32 counter_with_target_bonus(u32 owner, u32 entity) {
     u32 cellIndex = LD16(entity + 0x3C) + LD16(entity + 0x3E);
-    u32 tableEntry = LD16(A_word_2023FA0 + (cellIndex << 2));
+    u32 tableEntry = word_2023FA0[cellIndex].unk_00;
     u32 targetIndex = tableEntry - 0x90;
 
     u32 target = call_battleObject_getByIndex_813B780_sub_811BAF4(targetIndex).r0;
@@ -8396,7 +8396,7 @@ static inline call_sprite_setUnk0x2c_result_sub_811BB64 call_sprite_setUnk0x2c_s
 static u32 clear_flagged_bits(u32 object) {
     /* Index a halfword table from the object's two counters. */
     u32 table_index = LD16(object + 0x3E) + LD16(object + 0x3C);
-    u32 lookup = LD16(A_word_2023FA0 + table_index * 4) - 0x90;
+    u32 lookup = (u32)word_2023FA0[table_index].unk_00 - 0x90;
 
     call_battleObject_runAIDispatchTable_813B7A0_result table =
         call_battleObject_runAIDispatchTable_813B7A0(lookup, 0);
@@ -9333,9 +9333,9 @@ static u32 init_pet_navi_sprite(u32 slot_index, u32 sprite_record, u32 r3_in) {
 
     /* Coordinates come from a packed (x, y) s16 table indexed by kind. Re-read kind. */
     u8 kind3 = LD8(sprite_record + 0xC);
-    u32 xy_base = A_byte_811BF0C + (kind3 << 2);
-    s16 x = LDS16(xy_base);
-    s16 y = LDS16(xy_base + 2);
+    const Rec_byte_811BF0C *xy_base = &byte_811BF0C[kind3];
+    s16 x = xy_base->unk_00;
+    s16 y = xy_base->unk_02;
     /* ldrsh sign-extends, so cast through s32 to u32. */
     return call_sprite_setCoordinates(x, y, sprite_record).r3;
 }
@@ -10131,9 +10131,9 @@ static inline call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable c
 
 /* Position the sprite relative to (176, 64) using the selected offset pair. */
 static void set_sprite_coordinates_from_table(u32 index, u32 sprite) {
-    u32 entry = A_byte_811C460 + index * 4;
-    s32 x = LDS16(entry) + 0xB0;
-    s32 y = LDS16(entry + 2) + 0x40;
+    const Rec_byte_811C460 *entry = &byte_811C460[index];
+    s32 x = (u32)entry->unk_00 + 0xB0;
+    s32 y = (u32)entry->unk_02 + 0x40;
 
     call_sprite_setCoordinates_sprite_setCoordinatesFromTable(x, y, sprite);
 }

@@ -800,7 +800,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_jump_if_coord_interacti
  * Otherwise the word is the jump target, and the script position moves to it.
  * Returns the new script position. Always leaves r0 = 1 and flags set from it. */
 static u32 jump_if_coord_interaction_value_not_equal(u32 scriptPos, Toolkit *toolkit) {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 interactionValue = gameState->CoordInteractionValue;
 
     /* Read the comparison byte; the script pointer moves past it. */
@@ -1172,7 +1172,7 @@ typedef struct {
 
 static EnterMapFadeResult set_enter_map_fade(u32 cursor, Toolkit *toolkit) {
     EnterMapFadeResult result;
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     /* First parameter: script byte 1 */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(1, cursor);
@@ -2159,7 +2159,7 @@ static u32 secondary_map_script_cursor(void) {
  * byte indexes MapScriptCommandJumptable (4-byte entries). */
 static u32 map_script_handler_address_RunSecondaryContinuousMapScript(u32 commandAddr) {
     u32 commandId = LD8(commandAddr);
-    return LD32(A_MapScriptCommandJumptable + commandId * 4);
+    return MapScriptCommandJumptable[commandId];
 }
 
 /* register form: the dispatch loop calls jumptable handlers at runtime-computed
@@ -2404,7 +2404,7 @@ static void zero_fill_by_word(u32 dest, u32 num_bytes) {
  * Returns the default Unk_34 table -- the value the original leaves in r0. */
 static u32 start_cutscene(u32 toolkit_addr, u32 script, u32 param) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    CutsceneState *state = G(CutsceneState, toolkit->CutsceneStatePtr);
+    CutsceneState *state = toolkit->CutsceneStatePtr;
 
     /* Wipe the whole cutscene state, then lay in the new script. */
     zero_fill_by_word((uintptr_t)state, sizeof(CutsceneState));
@@ -2579,7 +2579,7 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
  * else FALSE. */
 u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    CutsceneState *cutsceneState = G(CutsceneState, toolkit->CutsceneStatePtr);
+    CutsceneState *cutsceneState = toolkit->CutsceneStatePtr;
     u32 originalScriptPos = cutsceneState->originalCutsceneScriptPos_40;
 
     if (originalScriptPos == A_CutsceneScriptAskJackOut_80988E4)
@@ -2755,7 +2755,7 @@ static u32 run_cutscene_camera_command(void) {
     u32 script_ptr = eCutsceneCameraInfo.CutsceneCameraScriptPtr;
     u32 command = LD8(script_ptr);
     /* Command bytes are already byte offsets (0x00, 0x04, ...) into the 4-byte jump table. */
-    u32 handler = LD32(A_CutsceneCameraCommandJumptable + command);
+    u32 handler = CutsceneCameraCommandJumptable[command / sizeof(*CutsceneCameraCommandJumptable)];
     return call_camera_command_handler(handler, script_ptr, command, A_eCutsceneCameraInfo);
 }
 
@@ -3044,8 +3044,8 @@ static AutoScrollResult run_auto_scroll_to_player(u32 counter, u32 cmd_state, To
     static const u32 player_offset[3] = { oOWPlayerObject_X, oOWPlayerObject_Y, oOWPlayerObject_Z };
 
     AutoScrollResult out;
-    Camera *camera = G(Camera, toolkit->CameraPtr);
-    OWPlayerObject *player = G(OWPlayerObject, G(GameState, toolkit->GameStatePtr)->OverworldPlayerObjectPtr);
+    Camera *camera = toolkit->CameraPtr;
+    OWPlayerObject *player = G(OWPlayerObject, toolkit->GameStatePtr->OverworldPlayerObjectPtr);
     u32 cam_coord[3], player_coord[3];
     int axis;
 
@@ -3188,8 +3188,8 @@ static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 
     push_command_registers(r0, script, initialized, r3);
     ST8((uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    OWPlayerObject *player = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* The script holds signed X, Y, Z offsets at bytes 1, 3 and 5;
      * positions are 16.16 fixed point. */
@@ -5111,7 +5111,7 @@ static CoordSpecialStep coord_special_step(CutsceneState *cutscene, u32 script) 
     byte_read = call_ReadMapScriptByte_CutsceneCmd_ow_player_coord_special(1, script);
     script = byte_read.r7;
     index = byte_read.r4;
-    handler = LD32(A_off_8037C34 + index);
+    handler = off_8037C34[index / sizeof(*off_8037C34)];
     script = call_coord_handler(handler, x << 12, y << 12, z << 12);
 
     /* Count down; keep waiting while the timer is still positive */
@@ -5241,8 +5241,8 @@ static MovePlayerResult move_player_in_facing_direction(CutsceneState *cutscene,
     /* Parameter 3 is the per-frame speed; push the player along the facing
      * direction's step vector (the original keeps the table address in r4). */
     u32 speed = read_script_parameter_halfword((u32)(uintptr_t)cutscene, 3, scriptPos) << 8;
-    s32 stepX = (s8)LD8(A_byte_8037CB4 + facing * 2);
-    s32 stepY = (s8)LD8(A_byte_8037CB4 + facing * 2 + 1);
+    s32 stepX = (s8)byte_8037CB4[facing * 2];
+    s32 stepY = (s8)byte_8037CB4[facing * 2 + 1];
     ow_player_add_special_coord_offset(speed * stepX, speed * stepY);
     result.r4 = A_byte_8037CB4;
 
@@ -6527,13 +6527,14 @@ static void set_screen_fade_CutsceneCmd_start_fixed_battle(u32 fadeTarget, u32 f
 }
 
 /* Body of the command; returns the advanced script position (r7). */
-static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, u32 toolkit) {
+static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct StartFixedBattleResult res;
 
     /* Outside the Internet map block, reset the Beast Out counter and the
      * navi's stats/mood before the battle takes over. */
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    GameState *gameState = toolkit->GameStatePtr;
+    u32 mapGroup = gameState->MapGroup;
     if (mapGroup < INTERNET_MAP_GROUP_START) {
         set_beast_out_counter_to_3();
         zero_all_navi_stats_mood();

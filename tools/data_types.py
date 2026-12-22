@@ -531,6 +531,13 @@ def wide_stride(accesses: list[Access], elem: int) -> int | None:
     return ks.pop() if len(ks) == 1 and None not in ks and min(ks) > elem else None
 
 
+BYTE_OFFSET = "an index that is not scaled by the width: it can be any byte offset, and an unaligned read rotates the value"
+
+
+def byte_offsets(accesses: list[Access]) -> bool:
+    return any(k is None or k % (a.width // 8) for a in accesses for _, k in a.iterms)
+
+
 def data_pointer(v: int) -> bool:
     return v >> 24 in RAM_REGIONS or not v & 1 and ROM_BASE <= v < ROM_BASE + len(rom())
 
@@ -593,6 +600,8 @@ def judge(label: str, accesses: list[Access]) -> Shape:
         elif feeds and not (n and all(data_pointer(w) for w in words)):
             sh.shape, sh.why = "refused", ("a read of it feeds a call, so it must hold only Thumb code addresses in the ROM: "
                                            + (f"{n - run} of {n} words do not" if n else "its length is unknown (no next symbol within 16 KiB)"))
+        elif sh.count == 1 and byte_offsets(accesses):       # one word read at a byte offset: a table of bytes
+            sh.shape, sh.why = "refused", BYTE_OFFSET
         else:
             sh.checked = "reads do not feed a call: plain u32 table" if not feeds else \
                 f"all {n} words are addresses of data (RAM, or even ROM addresses), passed to a handler: a u32 table"
@@ -636,7 +645,8 @@ class Record:
         return self.named or f"Rec_{self.label}"
 
 
-def infer_record(label: str, accesses: list[Access], addr: int, rom_label: bool, size_of_symbol: int | None) -> Record | str:
+def infer_record(label: str, accesses: list[Access], addr: int, rom_label: bool, size_of_symbol: int | None,
+                 max_pad: int = MAX_PAD) -> Record | str:
     """The struct the ACCESSES of LABEL show, or the reason there is none. Stride: the constant the index is scaled by (every
     scaled index must agree; none means one record). Fields: every (offset, width, signedness) any access uses; an access
     with a bare variable index and 8 bits reads a byte array. Gaps are padding, and a union holds the fields that read
@@ -666,6 +676,12 @@ def infer_record(label: str, accesses: list[Access], addr: int, rom_label: bool,
         f = fields.setdefault(key, {"signed": True, "hint": ""})
         f["signed"] &= a.op == "LDS"
         f["hint"] = f["hint"] or a.hint
+    if stride is not None:            # `A_t + 12` with a stride of 12 and no index: the second record's first field
+        for a in accesses:
+            if not a.iterms and a.full >= stride:
+                f = fields.pop((a.full, a.width), None)
+                if f and (a.full % stride, a.width) not in fields:
+                    fields[(a.full % stride, a.width)] = f
     if stride is not None and arrays:
         return "a byte-indexed array and a stride in one label"
     if len(arrays) > 1:
@@ -701,7 +717,7 @@ def infer_record(label: str, accesses: list[Access], addr: int, rom_label: bool,
     if size <= 0:
         return "no field"
     far = max(((b.offset - a.end, a) for a, b in zip(sorted(members, key=lambda m: m.offset), sorted(members, key=lambda m: m.offset)[1:])), default=(0, None), key=lambda x: x[0])
-    if far[0] > MAX_PAD:
+    if far[0] > max_pad:
         return f"a field {far[0]:#x} bytes after the previous one: the read is of another object, not a field of this record"
     if addr >> 24 in ROM_REGIONS and addr - ROM_BASE + size > len(rom()):
         return "the record ends past the end of the ROM"
@@ -810,6 +826,12 @@ def finalize(sh: Shape) -> Shape:
         return sh
     sh.was_record = True
     r = infer_record(sh.label, sh.accesses, sh.address, sh.rom, gap(sh.address))
+    fixed = [a for a in sh.accesses if not a.iterms]
+    if isinstance(r, str) and "index" in r and 2 * len(fixed) >= len(sh.accesses) and any(a.full for a in fixed):
+        # one record with a table inside it: the fields at fixed offsets get names, the indexed accesses stay LD/ST
+        r = infer_record(sh.label, fixed, sh.address, sh.rom, gap(sh.address), 0x1000)     # the table fills the gap
+        if not isinstance(r, str):
+            r.checked += f"; {len(sh.accesses) - len(fixed)} accesses with an index into it are not described"
     if isinstance(r, str):
         sh.shape, sh.why = "refused", f"record: {r}"
         return sh

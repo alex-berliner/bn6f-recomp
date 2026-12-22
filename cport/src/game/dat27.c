@@ -475,13 +475,13 @@ typedef struct {
 static RecordSetup attach_object_record(u32 object) {
     RecordSetup setup;
     u32 index = LD8(object + OBJECT_RECORD_INDEX);
-    u32 record;
+    const u8 *record;
 
     setup.record_offset = index * RECORD_SIZE;
-    record = A_overworldObjectRecordTable_80984C8 + setup.record_offset;
-    ST32(object + OBJECT_RECORD_PTR, record);
+    record = &overworldObjectRecordTable_80984C8[setup.record_offset];
+    ST32(object + OBJECT_RECORD_PTR, (u32)(uintptr_t)record);
 
-    setup.copied_byte = LD8(record + RECORD_COPIED_BYTE);
+    setup.copied_byte = record[16];
     ST8(object + OBJECT_RECORD_BYTE, setup.copied_byte);
     return setup;
 }

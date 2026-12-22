@@ -1007,7 +1007,7 @@ typedef struct {
  * print parameter 0xA. string_arg is passed to the callee as r4.
  * saved_r4 is the caller's r4 on entry, which the original restores. */
 static ExpandStringResult expand_table_string(u32 string_arg, u32 table_index, u32 saved_r4) {
-    u32 string_ptr = LD32(A_off_812D94C + (table_index << 2));
+    u32 string_ptr = off_812D94C[table_index];
     call_chatbox_expandStringById_result res =
         call_chatbox_expandStringById(string_ptr, 0xA, string_arg);
 
@@ -1069,15 +1069,15 @@ enum {
  * horizontally by the slide value at state + 0x30. */
 static void draw_tile_strip(u32 strip, u32 state) {
     u32 offset = strip * 4;
-    u32 tile_ids = LD32(A_off_812D9D4 + offset);
-    u32 home_x = LD32(A_byte_812D9E0 + offset);
+    u32 tile_ids = off_812D9D4[offset / sizeof(*off_812D9D4)];
+    u32 home_x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
     u32 draw_x = home_x;
     u32 y;
 
     if (offset != 0)
         draw_x = home_x + (STRIP_SLIDE_BASE - LD16(state + 0x30));
 
-    y = LD32(A_byte_812D9E0 + offset + 8);
+    y = byte_812D9E0[offset / sizeof(*byte_812D9E0) + 2];
 
     /* fill the home rectangle with tile 0 */
     call_call_sub_3005EBA(home_x, y, STRIP_TILE_BLOCK, 0,

@@ -239,7 +239,7 @@ static BlitTileResult blit_tile_entry(u32 entry_index) {
 
     /* Width of this entry, from the table chosen by the mode byte */
     u32 table_sel = LD8((u32)(uintptr_t)ctx + CTX_TABLE_SEL) << 2;
-    u32 advance_table = LD32(A_off_8046284 + table_sel);
+    u32 advance_table = off_8046284[table_sel / sizeof(*off_8046284)];
     u32 advance = LD8(advance_table + entry_index);
 
     /* Advance the running totals */
@@ -466,9 +466,9 @@ static struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
 {
     S200A220 *state = G(S200A220, A_byte_200A220);     /* reveal state block */
 
-    u32 packed = LD32(A_dword_200A23C);     /* packed bit position */
-    u32 rows   = LD32(A_dword_200A240);     /* base of the bitmap row words */
-    u32 mask   = LD32(A_dword_200A258);     /* pixel mask for this column */
+    u32 packed = dword_200A23C;     /* packed bit position */
+    u32 rows   = dword_200A240;     /* base of the bitmap row words */
+    u32 mask   = dword_200A258;     /* pixel mask for this column */
     u32 stride = state->Unk_00;                /* row stride in bytes */
 
     u32 bit     = packed & 0x1F;
@@ -482,11 +482,11 @@ static struct bitmap_reveal_result bitmap_reveal_step(u32 incoming_value)
         row += stride;
     }
 
-    u32 step_counter = LD8(A_byte_200A221) + 1;     /* step counter, bumped per call */
-    ST8(A_byte_200A221, step_counter);
+    u32 step_counter = (u32)byte_200A221 + 1;     /* step counter, bumped per call */
+    byte_200A221 = step_counter;
 
     u32 new_packed = ((stride * 14) << 3) * step_counter;
-    ST32(A_dword_200A23C, new_packed);
+    dword_200A23C = new_packed;
 
     struct bitmap_reveal_result result;
     result.incoming_plus_one = incoming_value + 1;
@@ -826,11 +826,11 @@ typedef struct {
  * palette and tiles as its flags ask, and queue its sprite for drawing. */
 static EStructLastValues update_estruct_sprites(void) {
     EStructLastValues last;
-    u32 entry = A_eStructArr2008450;
+    Rec_eStructArr2008450 *entry = eStructArr2008450;
 
-    for (s32 i = 0; i < ESTRUCT_COUNT; i++, entry += ESTRUCT_SIZE) {
-        u32 flags = LD8(entry);
-        u32 sprite = entry + ESTRUCT_SPRITE;
+    for (s32 i = 0; i < ESTRUCT_COUNT; i++, entry += 1) {
+        u32 flags = entry->unk_00;
+        u32 sprite = (u32)(uintptr_t)entry + ESTRUCT_SPRITE;
 
         /* an inactive slot leaves its flag byte and the tested mask behind */
         last.r0 = flags;
@@ -987,11 +987,11 @@ static sprite_scale_clear_result clear_sprite_scale(u32 index, u32 r4, u32 r5, u
     sprite_scale_clear_result out;
 
     /* Address of this entry's struct: base + 0x58 * index */
-    u32 entry = A_eStructArr2008450 + 0x58 * index;
+    Rec_eStructArr2008450 *entry = &eStructArr2008450[index];
 
-    ST8(entry, 0);
+    entry->unk_00 = 0;
 
-    call_sprite_makeUnscalable_result call = call_sprite_makeUnscalable(entry);
+    call_sprite_makeUnscalable_result call = call_sprite_makeUnscalable((u32)(uintptr_t)entry);
 
     out.r2 = call.r2;
     out.r3 = call.r3;
@@ -1030,10 +1030,10 @@ static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 sc
  * r2/r3 are left as the last per-entry call leaves them. */
 static void clear_all_entity_sprite_scales(void) {
     for (s32 slot = 0; slot < SPRITE_SLOT_COUNT; slot++) {
-        u32 entry = A_eStructArr2008450 + slot * SPRITE_SLOT_SIZE;
+        Rec_eStructArr2008450 *entry = &eStructArr2008450[slot];
 
-        if (LD8(entry) != 0)
-            call_sprite_clearScaleCounterAndMakeUnscalable_804668A(entry);
+        if (entry->unk_00 != 0)
+            call_sprite_clearScaleCounterAndMakeUnscalable_804668A((u32)(uintptr_t)entry);
     }
 }
 
@@ -1253,16 +1253,16 @@ static void call_ai_handler(u32 handler, u32 slot, u32 index) {
 /* Run the AI handler of every active slot in the 5-entry AI table. */
 void run_ai_dispatch(void) {
     SavedRegs_battle_callAIDispatch_8046818 saved;
-    u32 slot = A_byte_2011860;
+    u8 *slot = byte_2011860;
     u32 index;
 
     enter_dispatch(&saved);
     for (index = 0; index < AI_SLOT_COUNT; index++) {
-        if (LD8(slot) & AI_SLOT_ACTIVE) {
-            u32 handler = off_804679C[LD8(slot + 1)];
-            call_ai_handler(handler, slot, index);
+        if (*slot & AI_SLOT_ACTIVE) {
+            u32 handler = off_804679C[slot[1]];
+            call_ai_handler(handler, (u32)(uintptr_t)slot, index);
         }
-        slot += AI_SLOT_SIZE;
+        slot += 88;
     }
     leave_dispatch(&saved);
 }
@@ -1350,12 +1350,12 @@ static void update_object_sprite_gfx(u32 obj, u32 flags) {
 }
 
 static SavedRegs battleObject_updateSpriteGfxForAll(SavedRegs caller) {
-    u32 obj = A_byte_2011860;
+    u8 *obj = byte_2011860;
 
-    for (u32 i = 0; i < BOBJ_COUNT; i++, obj += BOBJ_STRIDE) {
-        u32 flags = LD8(obj);
+    for (u32 i = 0; i < BOBJ_COUNT; i++, obj += 88) {
+        u32 flags = *obj;
         if (flags & BOBJ_FLAG_ACTIVE)
-            update_object_sprite_gfx(obj, flags);
+            update_object_sprite_gfx((u32)(uintptr_t)obj, flags);
     }
 
     return caller;
@@ -1496,10 +1496,10 @@ static inline call_sprite_makeUnscalable_result_sub_80468EC call_sprite_makeUnsc
  * the body, r5 ends the call with its entry-time value even though the
  * pointer is formed in it, so it is passed in and returned unchanged. */
 u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5) {
-    u32 entry = A_byte_2011860 + index * 0x58;
+    u8 *entry = &byte_2011860[index * 0x58];
 
-    ST8(entry, 0);                        /* mov r0,#0; strb r0,[r5] */
-    call_sprite_makeUnscalable_sub_80468EC(entry);    /* bl sprite_makeUnscalable (r5 = entry) */
+    *entry = 0;                        /* mov r0,#0; strb r0,[r5] */
+    call_sprite_makeUnscalable_sub_80468EC((u32)(uintptr_t)entry);    /* bl sprite_makeUnscalable (r5 = entry) */
     return saved_r5;                      /* pop {r4-r7} restores r5 */
 }
 
@@ -3053,7 +3053,7 @@ static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, Toolkit *t
     u32 attr01 = (x << 16) | attr0;
     u32 animFrame = LD16(toolkit->CurFramePtr) & 0x1F;
     /* byte_8047268: one halfword of OAM attr2 per animation frame */
-    u32 attr2 = LD16(A_byte_8047268 + animFrame * 2) + (arrow << 1);
+    u32 attr2 = (u32)byte_8047268[animFrame] + (arrow << 1);
 
     call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 1);
 }
@@ -3349,18 +3349,18 @@ static bool clear_queue_if_matched(u32 owner) {
         return false;
 
     u32 count = LD32(rules + RULES_COUNT);
-    u32 entry = A_byte_2019A00;
+    Rec_byte_2019A00 *entry = byte_2019A00;
     u32 index = 0;
 
     do {
-        if (LD8(entry) != 0) {
+        if (entry->unk_00 != 0) {
             u32 records = LD32(LD32(owner + RULES_PTR_OFFSET) + RULES_TABLE_OFFSET)
                           + A_byte_8047DA0;
 
             /* both searches clear Z when they find a match */
             bool matched =
-                !call_findRecordWithHalfwordAtOffset2_804743C(LD16(entry + 2), count, records).z
-                || !call_battleFindEntryByFieldByte_8047456(LD8(entry + 4), count, records).z;
+                !call_findRecordWithHalfwordAtOffset2_804743C(entry->unk_02, count, records).z
+                || !call_battleFindEntryByFieldByte_8047456(entry->unk_04_u8, count, records).z;
 
             if (matched) {
                 call_ZeroFillByWord_battle_clearMatchedQueue(A_byte_2019A00, QUEUE_CLEAR_BYTES);
@@ -3368,7 +3368,7 @@ static bool clear_queue_if_matched(u32 owner) {
                 return true;
             }
         }
-        entry += QUEUE_ENTRY_SIZE;
+        entry += 1;
         index++;
     } while ((s32)index < (s32)count);
 
@@ -3704,7 +3704,7 @@ static inline call_chatbox_runScript_result_ow_runEventStepFromStateTable call_c
  */
 
 u32 run_event_step(u32 object) {
-    u32 entry;
+    Rec_byte_2019A00 *entry;
     u8 state;
 
     /* Nothing to do unless the object's active flag (byte +5) is set. */
@@ -3712,20 +3712,20 @@ u32 run_event_step(u32 object) {
         return object;
 
     /* Find this object's state-table entry. */
-    entry = A_byte_2019A00 + (LD16(object + 0x14) + LD16(object + 0x18)) * 8;
-    state = LD8(entry);
+    entry = &byte_2019A00[(LD16(object + 0x14) + LD16(object + 0x18))];
+    state = entry->unk_00;
 
     if (state == 2) {
         call_sub_80478B8_ow_runEventStepFromStateTable();
         call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8046B74);
-        call_setFieldsInThreeTableEntries_811980C(LD16(entry + 2), LD8(entry + 4), 0, 0);
+        call_setFieldsInThreeTableEntries_811980C(entry->unk_02, entry->unk_04_u8, 0, 0);
         call_sprite_setPositionForIdRange3_8119854(0x78, 0x50, 0);
         call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202BA04, 0x7F);
     } else if (state == 1) {
-        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202BA04, LD16(entry + 2));
+        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202BA04, entry->unk_02);
         call_sub_80478B8_ow_runEventStepFromStateTable();
     } else {
-        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202DA04, LD16(entry + 2) >> 2);
+        call_chatbox_runScript_ow_runEventStepFromStateTable(A_eTextScript202DA04, entry->unk_02 >> 2);
         call_sub_80478B8_ow_runEventStepFromStateTable();
         call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_8046B84);
     }
@@ -4215,15 +4215,15 @@ static void run_chip_script_silently(u32 menu, u32 script) {
 /* Show the info text for the chip under the cursor in the battle menu. */
 static void show_chip_info_battleMenu_showChipInfo(u32 menu) {
     u32 index = LD16(menu + oChipMenu_ScrollPos) + LD16(menu + oChipMenu_CursorPos);
-    u32 entry = A_byte_2019A00 + index * CHIP_ENTRY_SIZE;
-    ST32(menu + oChipMenu_EntryPtr, entry);
+    Rec_byte_2019A00 *entry = &byte_2019A00[index];
+    ST32(menu + oChipMenu_EntryPtr, (u32)(uintptr_t)entry);
 
-    u32 chip_id = LD16(entry + oChipEntry_Id);
-    if (LD8(entry + oChipEntry_Type) == 3)
+    u32 chip_id = entry->unk_02;
+    if (entry->unk_00 == 3)
         chip_id += 0x90;
 
-    u32 text_value = call_sub_8047CDC(LD16(entry + oChipEntry_TextParam2), menu);
-    call_chatbox_setTextParams_8045EFC(chip_id, LD8(entry + oChipEntry_TextParam1),
+    u32 text_value = call_sub_8047CDC(entry->unk_06, menu);
+    call_chatbox_setTextParams_8045EFC(chip_id, entry->unk_04_u8,
                                        text_value, text_value);
 
     if (LD32(LD32(menu + oChipMenu_ModePtr)) != 2) {
@@ -4234,7 +4234,7 @@ static void show_chip_info_battleMenu_showChipInfo(u32 menu) {
         }
 
         /* the script depends on the entry type */
-        u32 type = LD8(entry + oChipEntry_Type);
+        u32 type = entry->unk_00;
         u32 script = (type == 2) ? 5 : (type == 1) ? 4 : 0xB;
 
         ST8(menu + oChipMenu_State, 0x18);
@@ -4243,7 +4243,7 @@ static void show_chip_info_battleMenu_showChipInfo(u32 menu) {
         return;
     }
 
-    u32 code = LD8(entry + oChipEntry_Code);
+    u32 code = entry->unk_01;
     ST8(menu + oChipMenu_State, 0x18);
     ST8(menu + oChipMenu_Step, 0);
 
@@ -4729,15 +4729,15 @@ static void shop_reset_stock_table(Toolkit *toolkit) {
     call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
 
     /* Reload the table pointer after the clear, as the original does. */
-    u32 src = A_byte_8047DA0;
+    const Rec_byte_8047DA0 *src = byte_8047DA0;
     u32 dest = toolkit->ShopDataPtr;
 
     for (s32 remaining = SHOP_STOCK_TABLE_SIZE;
          remaining >= SHOP_STOCK_ENTRY_SIZE;
          remaining -= SHOP_STOCK_ENTRY_SIZE) {
-        if (LD8(src + 1) != 0)
-            call_CopyBytes_shop_resetStockTable_8048C68(src, dest, SHOP_STOCK_ENTRY_SIZE);
-        src += SHOP_STOCK_ENTRY_SIZE;
+        if (src->unk_01 != 0)
+            call_CopyBytes_shop_resetStockTable_8048C68((u32)(uintptr_t)src, dest, SHOP_STOCK_ENTRY_SIZE);
+        src += 1;
         dest += SHOP_STOCK_ENTRY_SIZE;
     }
 }
@@ -4817,11 +4817,11 @@ static StockAddResult addItemStockEntries(u32 tableIndex, u32 sourceList,
     u32 slotCount, stockBase, source, slot;
 
     /* Locate the stock table entry for this index. */
-    u32 tableEntry = A_dword_8046B98 + tableIndex * STOCK_TABLE_ENTRY_SIZE;
+    const Rec_dword_8046B98 *tableEntry = &dword_8046B98[tableIndex];
     r1 = STOCK_TABLE_ENTRY_SIZE;          /* original: mov r1, #0x10; mul r0, r1 */
     r0 = tableIndex * STOCK_TABLE_ENTRY_SIZE;
-    slotCount = LD32(tableEntry + STOCK_TABLE_COUNT_OFF);
-    stockBase = LD32(tableEntry + STOCK_TABLE_OFFSET_OFF)
+    slotCount = tableEntry->unk_0C;
+    stockBase = tableEntry->unk_08
               + toolkit->ShopDataPtr;
 
     source = sourceList;
@@ -4939,10 +4939,10 @@ Next shop_addItemStockEntry(void) {
 /* Count one more purchase of an item in a shop (saturating at 255).
  * Only the first non-empty entry with a matching id is updated. */
 void increment_purchase_count(u32 shopIndex, u32 itemId) {
-    u32 shop = A_dword_8046B98 + shopIndex * SHOP_RECORD_SIZE;
-    s32 itemCount = LD32(shop + oShopRecord_ItemCount);
+    const Rec_dword_8046B98 *shop = &dword_8046B98[shopIndex];
+    s32 itemCount = shop->unk_0C;
     u32 shopData = eToolkit.ShopDataPtr;
-    u32 item = LD32(shop + oShopRecord_ItemsOffset) + shopData;
+    u32 item = shop->unk_08 + shopData;
     s32 i = 0;
 
     /* The first entry is checked even if the count is not positive. */
@@ -4999,9 +4999,9 @@ static bool entry_matches_and_consume(u32 entry, u32 want_tag, u32 want_key, u32
  * a match was found, else 0. The original checks the first entry before it
  * tests the count, so one entry is always examined. */
 u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, Toolkit *toolkit) {
-    u32 record = A_dword_8046B98 + record_index * 0x10;
-    s32 entry_count = LD32(record + 0xC);
-    u32 entry = toolkit->ShopDataPtr + LD32(record + 8);
+    const Rec_dword_8046B98 *record = &dword_8046B98[record_index];
+    s32 entry_count = record->unk_0C;
+    u32 entry = toolkit->ShopDataPtr + record->unk_08;
     s32 i = 0;
     do {
         if (entry_matches_and_consume(entry, want_tag, want_key, want_sub))
@@ -5254,9 +5254,9 @@ static InitSaveStateResult init_save_state_block(u32 entry_value, Toolkit *toolk
     ST8(index_ptr, 0x30);
 
     /* Fill the three save-state header fields. */
-    ST16(A_word_200A2B2, entry_value);
-    ST16(A_word_200A2B4, 8);
-    ST16(A_word_200A2B6, 0xA);
+    word_200A2B2 = entry_value;
+    word_200A2B4 = 8;
+    word_200A2B6 = 0xA;
 
     InitSaveStateResult result = { 0xA, index_ptr };
     return result;
@@ -6471,7 +6471,7 @@ u32 copy_init_data(u32 toolkit_addr, u32 saved_r5) {
     /* Decompress and copy the init-ref table into VRAM, palette and buffers. */
     call_decompAndCopyData(A_initRefs_8049A54);
 
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     shrink_render_info((uintptr_t)render_info);
 
     call_sub_803B91C(3);
@@ -6759,8 +6759,8 @@ static struct cb_8049E04_tail call_phase_handler_cb_8049E04(u32 handler, u32 pha
 /* Typed body: pick the handler for the current phase and run it. */
 static struct cb_8049E04_tail cb_8049E04_body(u32 r2in, u32 r4in, u32 r5in,
                                               u32 r6in, u32 r7in, u32 r10in) {
-    u32 phase = LD8(A_eS200A290);
-    u32 handler = LD32(A_off_8049E18 + phase);
+    u32 phase = eS200A290;
+    u32 handler = off_8049E18[phase / sizeof(*off_8049E18)];
     return call_phase_handler_cb_8049E04(handler, phase, r2in, r4in, r5in, r6in, r7in, r10in);
 }
 
@@ -7161,20 +7161,20 @@ static void copy_folder_name_to_wide(u32 folder_index, void *dst) {
 }
 
 static void build_folder_name_buffers_typed(void) {
-    u32 memBlock = A_unk_2001850;
+    u8 *memBlock = unk_2001850;
 
     /* Clear both buffers. */
-    zero_fill_by_word_sub_804A17A((void *)memBlock, 0x60);
+    zero_fill_by_word_sub_804A17A((void *)(u32)(uintptr_t)memBlock, 0x60);
 
     /* Buffer 0: fill 0x20 halfwords with 0xE5E5, then copy folder name, then 0xE6. */
-    halfword_fill((void *)memBlock, 0x20, 0xE5E5);
-    copy_folder_name_to_wide(0, (void *)memBlock);
-    ST8(memBlock + 0x10, 0xE6);
+    halfword_fill((void *)(u32)(uintptr_t)memBlock, 0x20, 0xE5E5);
+    copy_folder_name_to_wide(0, (void *)(u32)(uintptr_t)memBlock);
+    memBlock[16] = 0xE6;
 
     /* Buffer 1: same layout, 0x20 bytes further on. */
-    halfword_fill((void *)(memBlock + 0x20), 0x20, 0xE5E5);
-    copy_folder_name_to_wide(1, (void *)(memBlock + 0x20));
-    ST8(memBlock + 0x20 + 0x10, 0xE6);
+    halfword_fill((void *)((u32)(uintptr_t)memBlock + 0x20), 0x20, 0xE5E5);
+    copy_folder_name_to_wide(1, (void *)((u32)(uintptr_t)memBlock + 0x20));
+    memBlock[48] = 0xE6;
 }
 
 Next textScript_buildFolderNameBuffers_804A17A(void) {
@@ -8087,7 +8087,7 @@ enum {
 /* Load the graphics and tilemaps for this screen. r5 is only carried through
  * (the original saves it and restores it), so it is returned unchanged. */
 static u32 load_screen_graphics(u32 r5) {
-    u32 ref = A_eDecompInitRefsBuffer;
+    u32 *ref = eDecompInitRefsBuffer;
 
     /* Build a decompression list from 4 records of {table key, entry index, two words}.
      * The first word of each list entry is looked up in the keyed table. */
@@ -8096,12 +8096,12 @@ static u32 load_screen_graphics(u32 r5) {
         u32 key = LD32(record);
         u32 index = LD32(record + 4);
 
-        ST32(ref, call_getKeyedTableEntry_811FB84(key, index).r0);
-        ST32(ref + 4, LD32(record + 8));
-        ST32(ref + 8, LD32(record + 12));
-        ref += INIT_REF_SIZE;
+        *ref = call_getKeyedTableEntry_811FB84(key, index).r0;
+        ref[1] = LD32(record + 8);
+        ref[2] = LD32(record + 12);
+        ref += 3;
     }
-    ST32(ref, 0); /* list terminator */
+    *ref = 0; /* list terminator */
 
     call_decompAndCopyData_sub_804A61C(A_eDecompInitRefsBuffer);
     call_decompAndCopyData_sub_804A61C(A_initRefs_804A6E4);
@@ -9035,7 +9035,7 @@ static void stage_one_copy(u32 menu, u32 entry) {
     }
 
     /* find the first empty staging slot */
-    u32 capacity = LD32(A_eS200AC80 + (A_dword_200ACB0 - 0x200AC80));
+    u32 capacity = eS200AC80.unk_30;
     u32 end = ENTRY_SIZE_submenu_stageEntry * capacity;
     u32 slot = 0;
     while (LD16(A_word_202A020 + slot) != 0) {
@@ -9078,7 +9078,7 @@ static void stage_one_copy(u32 menu, u32 entry) {
     }
 
     /* staging list reached capacity: advance the submenu */
-    s32 limit = LD32(A_eS200AC80 + (A_dword_200ACB0 - 0x200AC80));
+    s32 limit = eS200AC80.unk_30;
     if (limit <= (s32)LD16(menu + MENU_STAGED_TOTAL)) {
         call_chipTrader_runTextScript_804AF10(limit == 3 ? 2 : 8);
         ST8(menu + MENU_STATE_submenu_stageEntry, 0xC);
@@ -9134,13 +9134,13 @@ typedef struct {
 
 /* Address of the tally entry holding `id`, or of the first empty entry. */
 static u32 find_tally_entry(u32 id) {
-    u32 entry = A_unk_20343E0;
+    Rec_unk_20343E0 *entry = unk_20343E0;
 
     for (;;) {
-        u32 entry_id = LD16(entry + TALLY_ID);
+        u32 entry_id = entry->unk_00;
         if (entry_id == 0 || entry_id == id)
-            return entry;
-        entry += TALLY_ENTRY_SIZE;
+            return (u32)(uintptr_t)entry;
+        entry += 1;
     }
 }
 
@@ -9416,7 +9416,7 @@ static u32 spin_menu_cursor(s32 position, u32 menu) {
     if (scrolled)
         ST16(menu + MENU_SCROLL, LD16(menu + MENU_SCROLL) - 1);
 
-    u32 target = LD32(A_eS200AC80 + oS200AC80_ExitCount) - 1;
+    u32 target = eS200AC80.unk_30 - 1;
     if (target == LD16(menu + MENU_COUNT))
         return 0;   /* flags of an equal compare: Z set, N clear */
 
@@ -9863,7 +9863,7 @@ typedef struct {
 static CollectChipsResult collect_flagged_chips(u32 chipList, u32 rarityCounts, u32 work) {
     CollectChipsResult result;
     u32 record = chipList;
-    u32 entry = A_dword_2035800;
+    Rec_dword_2035800 *entry = dword_2035800;
     u32 index = 0;
     u32 chip;
 
@@ -9876,20 +9876,20 @@ static CollectChipsResult collect_flagged_chips(u32 chipList, u32 rarityCounts, 
         if (!call_TestEventFlag_sub_804BDB4(chip + CHIP_FLAG_BASE).z) {
             u32 rarity;
 
-            ST16(entry, chip);
-            ST8(entry + 2, index);
+            entry->unk_00_u16 = chip;
+            entry->unk_02 = index;
 
             rarity = LD8(call_getChip8021DA8_sub_804BDB4(chip).r0 + CHIP_DATA_RARITY_sub_804BDB4);
             ST8(rarityCounts + rarity, LD8(rarityCounts + rarity) + 1);
-            ST8(entry + 3, rarity);
+            entry->unk_03 = rarity;
 
-            entry += FOUND_ENTRY_SIZE;
+            entry += 1;
         }
         index++;
         record += CHIP_RECORD_SIZE;
     }
 
-    result.found = (entry - A_dword_2035800) / FOUND_ENTRY_SIZE;
+    result.found = ((u32)(uintptr_t)entry - A_dword_2035800) / FOUND_ENTRY_SIZE;
     result.listLength = index;
     ST32(work + MENU_FOUND_COUNT, result.found);
     return result;
@@ -9950,25 +9950,25 @@ static u32 gather_unowned_chips(u32 chip_list, u32 group_counts, u32 trader) {
     u32 index = call_ZeroFillByWord_chipTraderGatherUnownedChips(A_dword_2035800, UNOWNED_CHIP_LIST_SIZE).r3;
 
     u32 source = chip_list;
-    u32 dest = A_dword_2035800;
+    Rec_dword_2035800 *dest = dword_2035800;
     u32 chip;
     while ((chip = LD16(source)) != 0) {
         if (call_TestEventFlag_chipTraderGatherUnownedChips(chip + CHIP_OWNED_FLAGS).z) {   /* flag clear: not owned */
-            ST16(dest, chip);
-            ST8(dest + 2, index);
+            dest->unk_00_u16 = chip;
+            dest->unk_02 = index;
 
             u32 chip_data = call_getChip8021DA8_chipTraderGatherUnownedChips(chip).r0;
             u32 group = LD8(chip_data + CHIP_DATA_GROUP);
             ST8(group_counts + group, LD8(group_counts + group) + 1);
 
-            ST8(dest + 3, group);
-            dest += UNOWNED_ENTRY_SIZE;
+            dest->unk_03 = group;
+            dest += 1;
         }
         index++;
         source += TRADER_ENTRY_SIZE;
     }
 
-    u32 count = (dest - A_dword_2035800) / UNOWNED_ENTRY_SIZE;
+    u32 count = ((u32)(uintptr_t)dest - A_dword_2035800) / UNOWNED_ENTRY_SIZE;
     ST32(trader + TRADER_UNOWNED_COUNT, count);
     return count;
 }
@@ -10039,17 +10039,17 @@ static PickedEntry pick_random_group_entry(u32 group_list, u32 group_enabled, u3
     /* Copy the group's entries into the pick buffer. */
     s32 remaining = LD32(obj + OBJ_ENTRY_COUNT);
     u32 matches = 0;
-    u32 src = A_dword_2035800;
-    u32 dst = A_dword_2034800;
+    Rec_dword_2035800 *src = dword_2035800;
+    Rec_dword_2034800 *dst = dword_2034800;
     bool more;
 
     do {
-        if (LD8(src + ENTRY_GROUP) == group) {
-            ST32(dst, LD32(src));
-            dst += ENTRY_SIZE_sub_804BE88;
+        if (src->unk_03 == group) {
+            dst->unk_00 = src->unk_00;
+            dst += 1;
             matches++;
         }
-        src += ENTRY_SIZE_sub_804BE88;
+        src += 1;
         more = remaining > 1;
         remaining--;
     } while (more);
@@ -10301,7 +10301,7 @@ typedef struct {
 /* Look up the chip trader reward lists for the current map.
  * Table entries are { (map group << 8) | map number, list pointer, list pointer }. */
 static ChipTraderRewardLists select_chip_trader_reward_lists(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
     u32 map_id = (map_group << 8) | map_number;
@@ -10444,23 +10444,24 @@ static bool chatbox_event_flag_set(u32 flag) {
 
 /* Sets up the chatbox object (chatbox = r5) using the toolkit (toolkit = r10).
  * Returns the value the chatbox step leaves in r2. */
-static u32 chatbox_setup(u32 chatbox, u32 toolkit) {
+static u32 chatbox_setup(u32 chatbox, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Queue the two graphics transfers. */
     call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_byte_869D76C, 0x600CC00, 0xC0);
     call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_battleToolkitPalette_869D74C, A_byte_3001B00, 0x20);
 
     /* Render info: set +0x08 to 0x1E09, clear +0x16 and +0x14. */
-    u32 render_info = LD32(toolkit + oToolkit_RenderInfoPtr);
-    ST16(render_info + 0x08, 0x1E09);
-    ST16(render_info + 0x16, 0);
-    ST16(render_info + 0x14, 0);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    ST16((u32)(uintptr_t)render_info + 0x08, 0x1E09);
+    render_info->BGScrollY2 = 0;
+    render_info->BG1ScrollXAlt = 0;
 
     /* Four setup bytes in the auxiliary buffer. */
-    u32 aux = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(aux + 0, 0x44);
-    ST8(aux + 1, 0x3B);
-    ST8(aux + 2, 0x00);
-    ST8(aux + 3, 0x10);
+    S2009740 *aux = G(S2009740, toolkit->Unk2009740_Ptr);
+    aux->Unk_00 = 0x44;
+    aux->Unk_01 = 0x3B;
+    aux->Unk_02 = 0x00;
+    aux->Unk_03 = 0x10;
 
     /* Chatbox object fields. */
     ST8(chatbox + 0x14, 0x0A);
@@ -10631,7 +10632,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
 #define TIMER_HIGH         0x24    /* timer above this triggers the tick helper */
 
 static u32 tick_background_animation(u32 object, Toolkit *toolkit) {
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     u32 current = object;
     u32 timer;
     u32 frame;
@@ -10641,7 +10642,7 @@ static u32 tick_background_animation(u32 object, Toolkit *toolkit) {
     /* Set bit 10 of the render flags. */
     render_info->LCDControl = render_info->LCDControl | RENDER_FLAG_ANIM;
 
-    timer = LD16(A_unk_2013960 + 0x14);   /* word_2013974: animation timer */
+    timer = unk_2013960.unk_14;   /* word_2013974: animation timer */
 
     /* Nothing to animate: switch render mode and clear the idle flag. */
     if (timer == 0) {
@@ -10672,7 +10673,7 @@ static u32 tick_background_animation(u32 object, Toolkit *toolkit) {
     }
 
     /* Copy the tile block for the current frame into the background layer. */
-    tile_ids = LD32(A_off_804C1B4 + (frame << 2));
+    tile_ids = off_804C1B4[frame];
     call_CopyBackgroundTiles(0, 0, 2, tile_ids, 0x20, 0x20);
 
     return object;
@@ -10695,11 +10696,11 @@ Next battle_runScreenFlashEffect_804C144(void) {
  * The offsets kept in the object (+0x15, +0x16) are 8-bit and wrap on store,
  * but the full unwrapped sum is added to the BG scroll registers. */
 static u32 apply_scroll_offset(u32 obj, Toolkit *toolkit) {
-    u32 step_index = LD8(A_byte_2013965);
-    u32 step_x = LD8(A_dword_804C208 + step_index);
-    u32 step_y = LD8(A_byte_804C20C + step_index);
+    u32 step_index = byte_2013965;
+    u32 step_x = dword_804C208[step_index];
+    u32 step_y = byte_804C20C[step_index];
 
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
 
     /* X: accumulate the object's offset, then scroll BG x by the new total. */
     u32 bg_x = render_info->BG1ScrollXAlt;
@@ -10744,17 +10745,17 @@ static void tick_action_timer(u32 timer_addr, u32 toolkit_addr) {
 
     ST8(timer_addr, 2);
 
-    u32 substate = toolkit->Unk2009740_Ptr;
-    u8 phase = LD8(substate + 2);
+    S2009740 *substate = G(S2009740, toolkit->Unk2009740_Ptr);
+    u8 phase = substate->Unk_02;
     if (phase >= 0x10) {
-        ST8(substate, 4);
+        substate->Unk_00 = 4;
         return;
     }
 
-    ST8(substate + 2, phase + 1);
-    u8 wait = LD8(substate + 3);
+    substate->Unk_02 = phase + 1;
+    u8 wait = substate->Unk_03;
     if (wait != 0)
-        ST8(substate + 3, wait - 1);
+        substate->Unk_03 = wait - 1;
 }
 
 /* Thin adapter: r5 is the timer owner, r10 the toolkit base. */
@@ -10825,31 +10826,31 @@ Next battle_flashTickFrames(void) {
  * which the original leaves in r2. */
 u32 copy_navi_sprite_state(u32 navi, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    u32 dst;
+    S2000AC0 *dst;
     RenderInfo *renderInfo;
-    u32 unk;
+    S2009740 *unk;
 
-    dst = A_unk_2000AC0;
+    dst = G(S2000AC0, A_unk_2000AC0);
 
     /* Byte fields of the navi record. */
-    ST8(dst + 0x0F, LD8(navi + 0x10));
-    ST8(dst + 0x11, LD8(navi + 0x11));
-    ST8(dst + 0x13, LD8(navi + 0x13));
-    ST8(dst + 0x15, LD8(navi + 0x15));
-    ST8(dst + 0x16, LD8(navi + 0x17));
-    ST8(dst + 0x17, LD8(navi + 0x18));
+    dst->Unk_0f = LD8(navi + 0x10);
+    dst->Unk_11 = LD8(navi + 0x11);
+    dst->Unk_13 = LD8(navi + 0x13);
+    dst->Unk_15 = LD8(navi + 0x15);
+    dst->Unk_16 = LD8(navi + 0x17);
+    dst->Unk_17 = LD8(navi + 0x18);
 
     /* Halfwords from the render info. */
-    renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
-    ST16(dst + 0x1A, renderInfo->BG1ScrollXAlt);
-    ST16(dst + 0x1C, renderInfo->BGScrollY2);
+    renderInfo = toolkit->RenderInfoPtr;
+    dst->Unk_1a = renderInfo->BG1ScrollXAlt;
+    dst->Unk_1c = renderInfo->BGScrollY2;
 
     /* Bytes from the unk2009740 block. */
-    unk = toolkit->Unk2009740_Ptr;
-    ST8(dst + 0x18, LD8(unk + 2));
-    ST8(dst + 0x19, LD8(unk + 3));
+    unk = G(S2009740, toolkit->Unk2009740_Ptr);
+    dst->Unk_18 = unk->Unk_02;
+    dst->Unk_19 = unk->Unk_03;
 
-    return unk;
+    return (u32)(uintptr_t)unk;
 }
 
 /* chatbox_copyNaviSpriteState_804C298(r5 = navi record, r10 = toolkit) -> r2 */
@@ -10863,20 +10864,20 @@ Next chatbox_copyNaviSpriteState_804C298(void) {
  * render info and the toolkit's Unk2009740 struct. The copies keep the
  * original order. */
 void restore_saved_settings(u32 object, Toolkit *toolkit) {
-    ST8(object + 0x10, LD8(A_byte_2000ACF));
-    ST8(object + 0x11, LD8(A_byte_2000AD1));
-    ST8(object + 0x13, LD8(A_byte_2000AD3));
-    ST8(object + 0x15, LD8(A_byte_2000AD5));
-    ST8(object + 0x17, LD8(A_byte_2000AD6));
-    ST8(object + 0x18, LD8(A_byte_2000AD7));
+    ST8(object + 0x10, byte_2000ACF);
+    ST8(object + 0x11, byte_2000AD1);
+    ST8(object + 0x13, byte_2000AD3);
+    ST8(object + 0x15, byte_2000AD5);
+    ST8(object + 0x17, byte_2000AD6);
+    ST8(object + 0x18, byte_2000AD7);
 
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
-    render_info->BG1ScrollXAlt = LD16(A_word_2000ADA);
-    render_info->BGScrollY2 = LD16(A_word_2000ADC);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    render_info->BG1ScrollXAlt = word_2000ADA;
+    render_info->BGScrollY2 = word_2000ADC;
 
     S2009740 *unk_struct = G(S2009740, toolkit->Unk2009740_Ptr);
-    unk_struct->Unk_02 = LD8(A_byte_2000AD8);
-    unk_struct->Unk_03 = LD8(A_byte_2000AD9);
+    unk_struct->Unk_02 = byte_2000AD8;
+    unk_struct->Unk_03 = byte_2000AD9;
 }
 
 /* battleToolkit_restoreSavedSettings_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
@@ -10997,7 +10998,7 @@ static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(
         call_QueueEightWordAlignedGFXTransfer(A_BlurEffectGFX, 0x600CB00, 0x4C0);
 
     /* Reset the render info fade counter to its initial value. */
-    RenderInfo *renderInfo = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
     renderInfo->DisplayControlBits = 0x1F82;
 
     /* Reset the blur state block: blend amount 0x3F, frame timer 0x17. */
@@ -11753,7 +11754,7 @@ static void start_transform_sequence(u32 object, Toolkit *toolkit) {
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
 
     /* Set the render-info word and the two Unk2009740 state bytes. */
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     render_info->DisplayControlBits = 0x1F09;
 
     S2009740 *unk_state = G(S2009740, toolkit->Unk2009740_Ptr);
@@ -11764,7 +11765,7 @@ static void start_transform_sequence(u32 object, Toolkit *toolkit) {
 
     /* Pick the state handler by the object's state byte and run it. */
     u32 table_offset = LD8(object + 0xC) << 2;
-    u32 handler = LD32(A_off_804CC40 + table_offset);
+    u32 handler = off_804CC40[table_offset / sizeof(*off_804CC40)];
     call_state_handler_beastSp_startTransformSequence(handler, table_offset);
 
     call_t4_loadScreenBackgroundTiles();
@@ -11792,11 +11793,12 @@ static inline call_TerminateGFXAnim_result call_TerminateGFXAnim(u32 r0) {
 
 /* Stop the GFX animation in slot 3, then set two state bytes in the object
  * that the toolkit pointer refers to. */
-static void end_gfx_anim_and_set_state(u32 toolkit) {
+static void end_gfx_anim_and_set_state(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_TerminateGFXAnim(3);
-    u32 state = LD32(toolkit + oToolkit_Unk2009740_Ptr);
-    ST8(state + 2, 0x0C);
-    ST8(state + 3, 0x10);
+    S2009740 *state = G(S2009740, toolkit->Unk2009740_Ptr);
+    state->Unk_02 = 0x0C;
+    state->Unk_03 = 0x10;
 }
 
 /* beastSp_stopGfxAnimAndSetState_804CC58(r10 = toolkit) -> r5 unchanged; no flags. */
@@ -11825,10 +11827,10 @@ Next toolkit_setUnk2009740StateBytes_804CC6E(void) {
 /* ── sub_804CC7E ── */
 /* Store 8 and 0x10 into bytes +2 and +3 of the toolkit's 2009740 object. */
 static void set_mode_bytes(Toolkit *toolkit_base, u32 *out) {
-    u32 obj = toolkit_base->Unk2009740_Ptr;
+    S2009740 *obj = G(S2009740, toolkit_base->Unk2009740_Ptr);
 
-    ST8(obj + 2, 8);
-    ST8(obj + 3, 0x10);
+    obj->Unk_02 = 8;
+    obj->Unk_03 = 0x10;
     (void)out;
 }
 
@@ -11900,11 +11902,11 @@ Next battle_dispatchBeastOutUpdateOrAnim_804CCBC(void) {
  * and write it, plus the fixed sub-counter 0x10, into the state struct. */
 void set_cycle_frame_index(Toolkit *toolkit) {
     u32 frame_counter = LD16(toolkit->CurFramePtr);
-    u32 state = toolkit->Unk2009740_Ptr;
+    S2009740 *state = G(S2009740, toolkit->Unk2009740_Ptr);
 
-    u8 index = LD8(A_byte_804CCE0 + (frame_counter & 0xF));
-    ST8(state + 2, index);
-    ST8(state + 3, 0x10);
+    u8 index = byte_804CCE0[(frame_counter & 0xF)];
+    state->Unk_02 = index;
+    state->Unk_03 = 0x10;
 }
 
 /* t4_setCycleFrameIndex(r10 = toolkit) -> no outputs */
@@ -12011,7 +12013,7 @@ Next battleObject_runCurAnimHandler_804CD20(void) {
  * value (presumably BG3's), and put the Unk2009740 block into state 8.
  * Returns the BG3 enable mask, which the original leaves in r2. */
 static u32 hide_bg3_and_set_state(Toolkit *toolkit) {
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     u32 display_control = render_info->LCDControl;
 
     render_info->LCDControl = display_control & ~DISPCNT_BG3_ENABLE;
@@ -12237,16 +12239,16 @@ static void step_unk2009740_counters(u32 object, Toolkit *toolkit) {
         return;
     ST8(object + 0x15, STEP_PERIOD);
 
-    u32 counters = toolkit->Unk2009740_Ptr;
+    S2009740 *counters = G(S2009740, toolkit->Unk2009740_Ptr);
 
-    u8 rising = LD8(counters + 3);
+    u8 rising = counters->Unk_03;
     if (rising >= RISING_COUNTER_MAX)
         return;
-    ST8(counters + 3, rising + 1);
+    counters->Unk_03 = rising + 1;
 
-    u8 falling = LD8(counters + 2);
+    u8 falling = counters->Unk_02;
     if (falling != 0)
-        ST8(counters + 2, falling - 1);
+        counters->Unk_02 = falling - 1;
 }
 
 /* battle_stepBgBlendCounters_804CE3C(r5 = object, r10 = toolkit) */

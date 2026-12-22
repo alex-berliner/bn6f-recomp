@@ -102,14 +102,14 @@ static void init_puzzle_field_bg_and_anims(void) {
 
     /* Each field has a 16-byte scroll record: three SetBGScrollCallbacks arguments,
      * then LCD control bits to OR in. */
-    u32 scroll_record = A_off_8080E34 + (field << 4);
-    u32 scroll_arg0 = LD32(scroll_record);
-    u32 scroll_arg1 = LD32(scroll_record + 4);
-    u32 scroll_arg2 = LD32(scroll_record + 8);
+    const Rec_off_8080E34 *scroll_record = &off_8080E34[field];
+    u32 scroll_arg0 = scroll_record->unk_00;
+    u32 scroll_arg1 = scroll_record->unk_04;
+    u32 scroll_arg2 = scroll_record->unk_08;
     call_SetBGScrollCallbacks(scroll_arg0, scroll_arg1, scroll_arg2);
 
     u32 lcd_control = call_GetRenderInfoLCDControl();
-    u32 lcd_extra_bits = LD32(scroll_record + 0xC);
+    u32 lcd_extra_bits = scroll_record->unk_0C;
     call_SetRenderInfoLCDControl(lcd_control | lcd_extra_bits);
 
     u32 bg_anim_data = off_8080F98[field];
@@ -172,11 +172,11 @@ u32 weather_comp_status(u32 toolkit_addr) {
     /* weather_byte == 0x10 → scan the (map_id, event_flag) rule list.
      * The list is halfword pairs terminated by 0x0000. */
     u16 map_group_hw = game_state->MapId;  /* halfword view of map group */
-    u32 cursor = A_word_8081368;
+    const Rec_word_8081368 *cursor = word_8081368;
 
-    while (LD16(cursor) != 0) {
-        if (LD16(cursor) == map_group_hw) {
-            u16 event_flag = LD16(cursor + 2);
+    while (cursor->unk_00 != 0) {
+        if (cursor->unk_00 == map_group_hw) {
+            u16 event_flag = cursor->unk_02;
             call_TestEventFlag_result res = call_TestEventFlag(event_flag);
             /* Z clear → flag is set → puzzle solved, return 0x10.
              * Z set   → flag not set → puzzle available, return 0x15. */
@@ -184,7 +184,7 @@ u32 weather_comp_status(u32 toolkit_addr) {
                 return 0x10;
             return 0x15;
         }
-        cursor += 4;
+        cursor += 1;
     }
 
     /* No matching rule found; weather_byte (0x10) passes through. */

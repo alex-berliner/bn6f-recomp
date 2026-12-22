@@ -761,7 +761,7 @@ static inline call_SpawnOverworldMapObject_result_sub_808CBA0 call_SpawnOverworl
  * Each one is spawned as SpawnOverworldMapObject(0x10, 0, 0, 0, index) for
  * index = 0 .. count-1. */
 static void spawn_overworld_map_objects(void) {
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    GameState *gameState = eToolkit.GameStatePtr;
 
     u32 count;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD) {

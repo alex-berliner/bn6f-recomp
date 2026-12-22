@@ -691,7 +691,7 @@ static void snake_arm_resolve(BattleObject *obj) {
 
     u32 entry = call_byte_203CF00_getEntryPtr_800BF5C_battleObject_stepSnakeArm_800BA8A(obj->Alliance).r0;
     if (LD16(LD32(entry + 0xC) + 0x24) == 0) {
-        ST32(A_eFreezeCounterByAlliance + ((u32)obj->Alliance << 2), 1);
+        eFreezeCounterByAlliance[(u32)obj->Alliance] = 1;
         snake_arm_change_action(obj, 8);
         return;
     }
@@ -1158,7 +1158,7 @@ static void call_phase_handler_sub_800BDB2(u32 target, u32 phase) {
 static void dispatch_object_phase(u32 object_addr) {
     BattleObject *object = G(BattleObject, object_addr);
     u32 phase  = object->CurPhase;
-    u32 target = LD32(A_off_800BDC4 + phase);
+    u32 target = off_800BDC4[phase / sizeof(*off_800BDC4)];
     call_phase_handler_sub_800BDB2(target, phase);
 }
 
@@ -1426,10 +1426,10 @@ static u32 update_battle_panels(u32 r6) {
 
     r6 = call_battle_updatePanels_800C746().r6;
 
-    u32 timer = LD32(A_byte_203CB04) - 1;
-    ST32(A_byte_203CB04, timer);
+    u32 timer = byte_203CB04 - 1;
+    byte_203CB04 = timer;
     if (timer == 0)
-        ST32(A_byte_203CB04, PANEL_ANIM_TIMER_PERIOD);
+        byte_203CB04 = PANEL_ANIM_TIMER_PERIOD;
 
     u32 panel = A_ePanelData1_1;
     for (u32 row = FIELD_FIRST_ROW; row <= FIELD_LAST_ROW; row++) {
@@ -1822,7 +1822,7 @@ static inline call_countMatchingRun_800C84A_result call_countMatchingRun_800C84A
 /* Split the panel columns into runs of matching panels, taking one run at a
  * time alternately from the left and right edges until the edges meet. */
 static void encode_panel_runs(void) {
-    u32 entry = A_battlePanelRuns;
+    Rec_battlePanelRuns *entry = battlePanelRuns;
     s32 left = FIRST_PANEL_COLUMN;
     s32 right = LAST_PANEL_COLUMN;
     s32 step = 1;   /* +1: scanning from the left, -1: from the right */
@@ -1834,18 +1834,18 @@ static void encode_panel_runs(void) {
             call_countMatchingRun_800C84A(start, step);
         u32 length = run.r0;
 
-        ST8(entry + PANEL_RUN_LENGTH, length);
-        ST8(entry + PANEL_RUN_VALUE, run.r1);
-        ST8(entry + PANEL_RUN_FAR_END, (length - 1) * step + start);
-        ST8(entry + PANEL_RUN_BACK_STEP, -step);
+        entry->unk_02 = length;
+        entry->unk_03 = run.r1;
+        entry->unk_00 = (length - 1) * step + start;
+        entry->unk_01 = -step;
 
         /* move this edge past the run, then switch sides */
         *edge = *edge + length * step;
         step = -step;
-        entry += PANEL_RUN_SIZE;
+        entry += 1;
     }
 
-    ST8(entry, PANEL_RUN_LIST_END);
+    entry->unk_00 = PANEL_RUN_LIST_END;
 }
 
 Next battle_encodePanelRuns(void) {
@@ -2028,10 +2028,10 @@ static u32 process_battle_panels(void) {
 
     /* ── Section 2: walk battlePanelRuns event table, collect consecutive
      *             matching panel-encounter pairs, then clear them ── */
-    u32 ev = A_battlePanelRuns;
-    while (LD8(ev) != 0xFF) {
-        u32 panel_id = LD8(ev);
-        s32 steps    = LD8(ev + 2);
+    Rec_battlePanelRuns *ev = battlePanelRuns;
+    while (ev->unk_00 != 0xFF) {
+        u32 panel_id = ev->unk_00;
+        s32 steps    = ev->unk_02;
         s32 pairs    = 0;
         u8  pair_buf[PAIR_BUF_SLOTS * 2];
 
@@ -2048,7 +2048,7 @@ static u32 process_battle_panels(void) {
                     pairs = 0;
                 }
             }
-            panel_id += (s8)LD8(ev + 1);
+            panel_id += (s8)ev->unk_01;
         }
 
         for (s32 j = 0; j < pairs; j++) {
@@ -2056,10 +2056,10 @@ static u32 process_battle_panels(void) {
             ST8(entry + 1, 0);
             call_clear_panel_pair(pair_buf[j * 2],
                                   pair_buf[j * 2 + 1],
-                                  LD8(ev + 3));
+                                  ev->unk_03);
         }
 
-        ev += 4;
+        ev += 1;
     }
 
     /* ── Section 3: tick the 6×3 panel grid; toggle alliance-visibility
@@ -2942,9 +2942,9 @@ Next object_setPanelAlliance(void) {
 
 /* Writes the long timer for one panel entry and returns that entry's address. */
 static u32 set_panel_alliance_timer_long(u32 panel) {
-    u32 entry = A_unk_2034010 + panel * PANEL_TIMER_ENTRY_SIZE;
-    ST16(entry + PANEL_TIMER_LONG_OFFSET, PANEL_TIMER_LONG_VALUE);
-    return entry;
+    Rec_unk_2034010 *entry = &unk_2034010[panel];
+    entry->unk_06 = PANEL_TIMER_LONG_VALUE;
+    return (u32)(uintptr_t)entry;
 }
 
 /* object_setPanelAllianceTimerLong(r0 = panel) -> r1 = entry address, r2 = 0x708; C and V from the add */
@@ -2965,9 +2965,9 @@ Next object_setPanelAllianceTimerLong(void) {
 /* Cut the given alliance's panel timer down to a single tick.
  * Returns the address of that alliance's record. */
 static u32 set_panel_alliance_timer_short(u32 alliance) {
-    u32 record = A_unk_2034010 + alliance * ALLIANCE_PANEL_RECORD_SIZE;
-    ST16(record + ALLIANCE_PANEL_TIMER_OFFSET, SHORT_PANEL_ALLIANCE_TIMER);
-    return record;
+    Rec_unk_2034010 *record = &unk_2034010[alliance];
+    record->unk_06 = SHORT_PANEL_ALLIANCE_TIMER;
+    return (u32)(uintptr_t)record;
 }
 
 /* object_setPanelAllianceTimerShort(r0 = alliance) -> r1 = record, r2 = timer value */
@@ -4196,9 +4196,9 @@ static FlipPanel get_panel_in_flip_direction(u32 alliance, u32 flip, u32 row) {
     }
 
     /* per-alliance pair of panel filter words: required flags, forbidden flags */
-    u32 filter = A_byte_800D52C + alliance * 8;
-    u32 requiredFlags = LD32(filter);
-    u32 forbiddenFlags = LD32(filter + 4);
+    const Rec_byte_800D52C *filter = &byte_800D52C[alliance];
+    u32 requiredFlags = filter->unk_00;
+    u32 forbiddenFlags = filter->unk_04;
 
     call_object_getFirstPanelInDirectionFiltered_result_object_getPanelInFlipDirection found =
         call_object_getFirstPanelInDirectionFiltered_object_getPanelInFlipDirection(edge.r0, row, requiredFlags,
@@ -5684,10 +5684,10 @@ static void get_panel_slide_delta(BattleObject *object, PanelSlide *slide) {
     if (type < FIRST_SLIDE_PANEL_TYPE || type > LAST_SLIDE_PANEL_TYPE)
         return;
 
-    u32 entry = A_byte_800E538 + (type - FIRST_SLIDE_PANEL_TYPE) * SLIDE_ENTRY_SIZE;
-    slide->deltaX = LDS8(entry + SLIDE_DELTA_X);
-    slide->deltaY = LDS8(entry + SLIDE_DELTA_Y);
-    slide->slides = LD8(entry + SLIDE_ACTIVE);
+    const Rec_byte_800E538 *entry = &byte_800E538[(type - FIRST_SLIDE_PANEL_TYPE)];
+    slide->deltaX = entry->unk_00;
+    slide->deltaY = entry->unk_01;
+    slide->slides = entry->unk_02;
 }
 
 /* battle_getPanelSlideDelta(r5 = battle object) -> r0 = X delta, r1 = Y delta, r2 = slides */
@@ -6962,13 +6962,13 @@ typedef struct {
 } AIDataResetRegs;
 
 static AIDataResetRegs reset_ai_data_slots(void) {
-    u32 slot_addr = A_eAIData;
+    Rec_eAIData *slot_addr = eAIData;
     u32 bit = 0x80000000;
     u32 i;
 
     for (i = 0; i < AI_DATA_SLOT_COUNT_ai_resetAIDataSlots_800ED00; i++) {
-        ST32(slot_addr + AI_DATA_FLAG_OFFSET, bit);
-        slot_addr += AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00;
+        slot_addr->unk_7C = bit;
+        slot_addr += 1;
         bit >>= 1;
     }
 
@@ -7016,21 +7016,21 @@ struct AIDataAlloc {
  * back to back starting at eAIData. On success the slot's bit is set and its
  * AIData/AIState/AIAttackVars fields are cleared. */
 static struct AIDataAlloc create_ai_data(u32 r5_in) {
-    u32 usedBitsAddr = A_eUsedAIDataBitfield;
-    u32 usedBits = LD32(usedBitsAddr);
+    u32 *usedBitsAddr = &eUsedAIDataBitfield;
+    u32 usedBits = *usedBitsAddr;
     u32 mask = 0x80000000;          /* slot 0 lives at bit 31 */
     u32 block = A_eAIData;
 
     for (u32 slot = 0; slot < AI_DATA_SLOT_COUNT; slot++) {
         if ((usedBits & mask) == 0) {
             usedBits |= mask;       /* mark the slot as used */
-            ST32(usedBitsAddr, usedBits);
+            *usedBitsAddr = usedBits;
 
             zero_fill_by_word_object_createAIData(block, 0x7C);         /* AIData */
             zero_fill_by_word_object_createAIData(block + 0x80, 0x20);  /* AIState */
             zero_fill_by_word_object_createAIData(block + 0xA0, 0x50);  /* AIAttackVars */
 
-            struct AIDataAlloc ok = { block, usedBits, usedBitsAddr, r5_in };
+            struct AIDataAlloc ok = { block, usedBits, (u32)(uintptr_t)usedBitsAddr, r5_in };
             return ok;
         }
         block += AI_DATA_SLOT_STRIDE;
@@ -7038,7 +7038,7 @@ static struct AIDataAlloc create_ai_data(u32 r5_in) {
     }
 
     /* No free slot: return NULL, bitfield left untouched. */
-    struct AIDataAlloc full = { 0, usedBits, usedBitsAddr, r5_in };
+    struct AIDataAlloc full = { 0, usedBits, (u32)(uintptr_t)usedBitsAddr, r5_in };
     return full;
 }
 

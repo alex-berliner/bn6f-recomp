@@ -663,7 +663,7 @@ static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) 
     call_owPlayer_zeroS2000AA0Param0x4_809e312();
 
     /* The overworld player object lives behind the toolkit's game state. */
-    player = G(OWPlayerObject, toolkit->GameStatePtr->OverworldPlayerObjectPtr);
+    player = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
 
     loaded = call_sprite_load(0x80, 0x18, 0x37, (uintptr_t)player);
     r5 = loaded.r5;
@@ -1306,7 +1306,7 @@ static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
  * function's outputs, produced by the callee itself). */
 void request_map_params(Toolkit *toolkit)
 {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
 
     u32 index;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
@@ -1718,7 +1718,7 @@ static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit_addr, u32 r8, u32 r9
     out.r11 = r11;
     out.r12 = r12;
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup  = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
 
@@ -1727,7 +1727,7 @@ static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit_addr, u32 r8, u32 r9
         return out;
 
     /* Cyber World state handle from the pointer table. */
-    u32 stateHandle = LD32(A_off_808FDB8);
+    u32 stateHandle = off_808FDB8[0];
 
     /* Re-apply the ally lockout; the callee repoints r5 to the state
      * struct it worked on, and that value is what the byte below reads. */
@@ -2050,7 +2050,7 @@ typedef struct {
 
 static MapEntryValues read_map_entry(u32 objPtr, Toolkit *toolkit)
 {
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 index;
 
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
@@ -2058,7 +2058,7 @@ static MapEntryValues read_map_entry(u32 objPtr, Toolkit *toolkit)
     else
         index = gameState->MapNumber;         /* otherwise the game state byte selects the table */
 
-    u32 entry = LD32(A_off_808FFF4 + index * 4);
+    u32 entry = off_808FFF4[index];
     entry += LD8(objPtr + 0xE) * 8;         /* entries are 8 bytes apart */
 
     MapEntryValues v;
@@ -2756,7 +2756,7 @@ static MapFlagResult check_current_map_event_flag(Toolkit *toolkit, u32 r4, u32 
     out.r4 = r4;
     out.r5 = r5;
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 group = game_state->MapGroup;
     u32 entry = (group == MAP_GROUP_OVERWORLD)
         ? SPECIAL_MAP_ENTRY

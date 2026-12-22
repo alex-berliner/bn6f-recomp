@@ -647,8 +647,12 @@ class FunctionRewriter:
             except Fail:
                 if re.search(r"\*|<<|>>|\bsizeof\b", b[a:z]):
                     raise
-                # a byte offset (a state or a step kept as the table offset): the element it names. LDn aligned the address
-                # down, so is the same element; the game only offsets by whole elements.
+                # a byte offset (a state or a step kept as the table offset): the element it names. Only for a table of
+                # code addresses, which the game offsets by whole elements: elsewhere the offset can be any byte (a byte
+                # table read with `ldr`, off_81190F4), an unaligned read rotates the word on the GBA, and the host test,
+                # whose LDn aligns the address down, does not see the difference (2026-12-21, beastsp_r6a, palette).
+                if d.shape != "jump table" and not self.whole_elements(a, z, elem):
+                    raise Fail("a byte offset that may not be a multiple of the element size")
                 text = self.rewrite(a, z).strip()
                 text = text if re.fullmatch(r"[\w.]+(?:->\w+|\[\w+\]|\.\w+)*", text) else f"({text})"
                 x = f"{text} / sizeof(*{d.name})"
@@ -688,9 +692,10 @@ class FunctionRewriter:
                 prefix += f"[{self.scaled(a, z, d.stride)}]"
                 idx = []
             else:
-                if literal >= d.stride:
-                    raise Fail("offset is past the first record")
-                prefix += "[0]"
+                k, literal = divmod(literal, d.stride)
+                if d.count is not None and k >= d.count:
+                    raise Fail("offset is past the table")
+                prefix += f"[{k}]"
         found = [lf for lf in m.leaves_at(st, literal, width)]
         if not found:
             raise Fail(f"{st.name} has no {width}-bit field at {literal:#x}")
@@ -886,6 +891,26 @@ class FunctionRewriter:
             return False
         finally:
             self.rep.converted, self.rep.left = saved
+
+    def whole_elements(self, a: int, z: int, elem: int) -> bool:
+        """The byte offset B[a:z] is a multiple of ELEM: a local or parameter-free name whose every value in the function is
+        scaled by a multiple of it (`u32 off = kind << 2;`)."""
+        import data_types
+        t = unwrap_casts(self.b[a:z].strip())
+        if not IDENT.fullmatch(t):
+            return False
+        consts = {**self.local, **enum_constants(self.src)}
+        args = (consts, self.m.defines, data_types.label_addresses(), self.m.offsets)
+        body, values = self.b[self.lo:self.hi], []
+        if re.search(rf"(?<![\w.>]){re.escape(t)}\s*(?:\+\+|--|[*/%&|^]=|<<=|>>=)|(?:\+\+|--|(?<!&)&)\s*{re.escape(t)}\b", body):
+            return False
+        for m in re.finditer(rf"(?<![\w.>]){re.escape(t)}\s*[-+]?=(?!=)", body):      # a value, or a step (`off += 4`)
+            at = self.lo + m.end()
+            v = self.b[at:expr_end(self.b, at, self.hi)]
+            k = data_types.const_value(v, *args)
+            k = k if k is not None else data_types.term_scale(v, *args)
+            values.append(k is not None and k % elem == 0)
+        return bool(values) and all(values)
 
     def factor(self, t: str) -> int | None:
         """The value of a scale factor: a number, `sizeof(u16)`, or a constant the part or the include files define."""

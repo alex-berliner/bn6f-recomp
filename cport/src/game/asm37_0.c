@@ -1014,19 +1014,19 @@ static void process_categorized_ids(u32 byte_array_ptr) {
         /* Classify the object by its type byte */
         u32 obj_ptr = lookup_object_by_flag(flag);
         u8 obj_type = LD8(obj_ptr + 1);
-        u32 target_addr;
+        u8 *target_addr;
 
         if (obj_type == 1) {
             u8 offset = LD8(obj_ptr + 4);
             ST8(byte_array_ptr + offset, LD8(byte_array_ptr + offset) + 1);
-            target_addr = A_unk_2006CC0;
+            target_addr = unk_2006CC0;
         } else if (obj_type == 2) {
-            target_addr = A_unk_2006CC0;
+            target_addr = unk_2006CC0;
         } else {
-            target_addr = A_unk_2006CF8;
+            target_addr = unk_2006CF8;
         }
 
-        ST8(target_addr + idx, id);
+        target_addr[idx] = id;
     }
 }
 
@@ -1264,7 +1264,7 @@ static inline call_beastAi_getAttackTypeAffinity_813C624_result call_beastAi_get
 /* True if the id is already in the list at byte_2006C50. */
 static bool is_in_seen_list(u32 id) {
     for (s32 i = 0; i < SEEN_LIST_LENGTH; i++) {
-        if (LD8(A_byte_2006C50 + i) == id)
+        if (byte_2006C50[i] == id)
             return true;
     }
     return false;
@@ -1350,7 +1350,7 @@ static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_en
     u32 counter_base = tool_ptr->Unk200431c_Ptr;
 
     for (u32 i = 0; i < byte_2006C50_count; i++) {
-        u32 slot = LD8(A_byte_2006C50 + i);
+        u32 slot = byte_2006C50[i];
         if (slot == 0)
             continue;                       /* empty slot */
 
@@ -1754,15 +1754,15 @@ void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
         if (colorIndex == 0)
             continue;
 
-        u32 dest = A_unk_30019E0 + colorIndex * 2;
-        ST16(dest, color);
+        u16 *dest = &unk_30019E0[colorIndex];
+        *dest = color;
 
         if (!singleColor) {
             /* Initialize both colors before applying the secondary shade. */
-            ST16(dest + 2, color);
+            dest[1] = color;
             if (LD8(object + 1) != 0) {
                 u16 secondary = LD16(secondaryColors + colorOffset);
-                ST16(dest + 2, secondary);
+                dest[1] = secondary;
             }
         }
     }
@@ -1824,7 +1824,7 @@ u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
     u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
     u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
     u32 owner_table = toolkit->Unk200414c_Ptr;
-    u32 dest = A_unk_30019E0;
+    u16 *dest = unk_30019E0;
 
     for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
         /* Resolve the cell's owner. 'cell' is the entry or battle object the
@@ -1861,19 +1861,19 @@ u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
         /* Only the gate table (r1) is used from this call. */
         u32 gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8();
         u32 gate = LD8(gate_table + index);
-        dest = A_unk_30019E0 + (gate << 1);
+        dest = &unk_30019E0[gate];
 
         if (gate != 0) {
-            ST16(dest, value);
+            *dest = value;
             if (!active) {
                 /* Inactive cells also fill the second half-word, possibly from the alt table. */
-                ST16(dest + 2, value);
+                dest[1] = value;
                 if (LD8(cell + 1) != 0)
-                    ST16(dest + 2, LD16(alt_table + offset));
+                    dest[1] = LD16(alt_table + offset);
             }
         }
     }
-    return dest;
+    return (u32)(uintptr_t)dest;
 }
 
 /* navicust_drawBoardTilemap(r0 = row selector, r10 = toolkit base) -> r2 = last buffer address.
@@ -1955,11 +1955,11 @@ static u32 check_secret_code(u32 code_slot, u32 progress, Toolkit *toolkit) {
         return progress;
 
     /* Each code slot has a row of 10 button steps. */
-    u32 row = A_beastSpSecretCodeTable_813B522 + (code_slot >> 2) * 10;
+    const u8 *row = &beastSpSecretCodeTable_813B522[(code_slot >> 2) * 10];
     if (progress == 10)
         return progress;
 
-    u8 expected = LD8(row + progress);   /* 0xFF = no entry at this step */
+    u8 expected = row[progress];   /* 0xFF = no entry at this step */
     if (expected == 0xFF)
         return 0;
 
@@ -6236,7 +6236,7 @@ static bool secret_code_matches(u32 entry, u32 input) {
  * entered returns status 2. No match returns status 0. */
 static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
     SecretCodeResult res;
-    u32 entry = A_byte_813CF9C;
+    const Rec_byte_813CF9C *entry = byte_813CF9C;
     u32 index = 0;
 
     /* Not found: status 0, everything else 0xFF. */
@@ -6246,8 +6246,8 @@ static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
     res.r3 = SECRET_NO_VALUE;
     res.r4 = SECRET_NO_VALUE;
 
-    while (LD8(entry) != SECRET_TABLE_END) {
-        if (secret_code_matches(entry, input)) {
+    while (entry->unk_00 != SECRET_TABLE_END) {
+        if (secret_code_matches((u32)(uintptr_t)entry, input)) {
             u32 flag = SECRET_FLAG_BASE + index;
 
             if (!call_TestEventFlag_ow_checkSecretCode(flag).z) {
@@ -6263,14 +6263,14 @@ static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
             /* First entry: set its flag and return its data. */
             call_SetEventFlag(flag);
             res.r0 = 1;
-            res.r1 = LD8(entry);
-            res.r2 = LD16(entry + 2);
-            res.r3 = LD8(entry + 1);
+            res.r1 = entry->unk_00;
+            res.r2 = entry->unk_02;
+            res.r3 = entry->unk_01;
             res.r4 = flag;
             return res;
         }
         index++;
-        entry += SECRET_ENTRY_SIZE;
+        entry += 1;
     }
     return res;
 }
@@ -7694,7 +7694,7 @@ static PickResult pick_bre5_tag_block(u32 flag, u32 r2_in) {
 
     /* Use the callee's r0 when its Z flag is set, otherwise 1. Store it as a byte. */
     u8 selector = mode.z ? mode.r0 : 1;
-    ST8(A_eStruct200F360, selector);
+    eStruct200F360 = selector;
 
     /* Slot A is current when the selector is nonzero, slot B otherwise. */
     u32 block = (selector != 0)

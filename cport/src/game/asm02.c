@@ -553,7 +553,7 @@ static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, Toolkit 
 
     do {
         u32 chipsBase = toolkit->S_Chip_2002178_Ptr;
-        u32 folderNum = LD8(A_unk_20018EC + folderIdx) >> 4;
+        u32 folderNum = unk_20018EC[folderIdx] >> 4;
         u32 offset;
 
         folderBase = folderNum * FOLDER_SLOT_BYTES + chipsBase;

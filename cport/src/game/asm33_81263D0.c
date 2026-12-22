@@ -3013,14 +3013,14 @@ static bool special_intro_applies(void) {
 static u32 closing_glyph(void) {
     u32 stat = get_navi_stat(0x17);
     if (stat != 0)
-        return LD8(A_byte_812756C + stat);
+        return byte_812756C[stat];
 
     u32 key = get_navi_stat(5);
     for (u32 i = 0; i < 0x3A; i++) {
-        if (LD8(A_byte_81274F8 + i) == key)
-            return LD8(A_byte_8127532 + i);
+        if (byte_81274F8[i] == key)
+            return byte_8127532[i];
     }
-    return LD8(A_byte_8127532 + 2);
+    return byte_8127532[2];
 }
 
 /* Draws the three PET stat lines and the closing line of the intro chatbox. */
@@ -3141,11 +3141,12 @@ static void render_chip_slot(u32 slot_index, u32 palette_offset,
  * r5 points at a struct whose bytes 0x14/0x15/0x16 are the per-slot
  * selected chip index; r10 carries a pointer to a struct whose +8
  * field is updated before each slot's render call. r4..r9 preserved. */
-static void render_chip_slots(u32 r5, u32 r10) {
-    u32 toolkit_obj = LD32(r10 + oToolkit_Unk200a220_Ptr);
-    render_chip_slot(8,  0x000, LD8(r5 + 0x14), toolkit_obj);
-    render_chip_slot(9,  0x400, LD8(r5 + 0x15), toolkit_obj);
-    render_chip_slot(0xA, 0x800, LD8(r5 + 0x16), toolkit_obj);
+static void render_chip_slots(u32 r5, u32 r10_addr) {
+    Toolkit *r10 = G(Toolkit, r10_addr);
+    S200A220 *toolkit_obj = r10->Unk200a220_Ptr;
+    render_chip_slot(8,  0x000, LD8(r5 + 0x14), (u32)(uintptr_t)toolkit_obj);
+    render_chip_slot(9,  0x400, LD8(r5 + 0x15), (u32)(uintptr_t)toolkit_obj);
+    render_chip_slot(0xA, 0x800, LD8(r5 + 0x16), (u32)(uintptr_t)toolkit_obj);
 }
 
 Next battle_renderChipSlots_81275C8(void) {
@@ -3289,17 +3290,17 @@ static void process_pet_navi_table(u32 toolkit) {
 
     /* Compact: shift non-zero bytes in the ID list toward the front */
     u32 end = A_byte_201D74C + COMPACTION_RANGE;
-    u32 pos = A_byte_201D74C;
+    u8 *pos = byte_201D74C;
     for (u32 k = 0; k < COMPACTION_RANGE; k++, pos++) {
-        if (LD8(pos) != 0)
+        if (*pos != 0)
             continue;
 
-        u32 write = pos;
-        for (u32 scan = pos + 1; scan < end; scan++) {
+        u8 *write = pos;
+        for (u32 scan = (u32)(uintptr_t)pos + 1; scan < end; scan++) {
             u8 val = LD8(scan);
             if (val == 0)
                 continue;
-            ST8(write, val);
+            *write = val;
             ST8(scan, 0);
             write++;
         }
@@ -3844,12 +3845,12 @@ static inline call_TestEventFlag_result_sub_81279A8 call_TestEventFlag_sub_81279
  * immediately. Otherwise return 1.  dword_2001140 holds the entry count; byte_2006530 is
  * the story-progress byte table; byte_812851C is the attribute table indexed by 4*byte. */
 static u32 check_story_event_flags(void) {
-    u32 count = LD32(A_dword_2001140);
+    u32 count = dword_2001140.unk_00;
     if (count == 0)
         return 1;
 
     for (u32 i = 0; i < count; i++) {
-        u8 tbl_byte = LD8(A_byte_2006530 + i);
+        u8 tbl_byte = byte_2006530[i];
         u32 flag = tbl_byte + EVENT_FLAG_BASE;
 
         /* TestEventFlag leaves Z set when the flag is NOT active */
@@ -3857,7 +3858,7 @@ static u32 check_story_event_flags(void) {
             continue;          /* flag is set – nothing to check */
 
         /* Flag is clear: look up the 4-byte-stride attribute entry */
-        u8 attr = LD8(A_byte_812851C + 4u * tbl_byte);
+        u8 attr = byte_812851C[4u * tbl_byte];
         if (attr & 0x80)
             return 0;
     }
@@ -4043,7 +4044,7 @@ static void init_battle_scene(u32 state, u32 toolkit_addr) {
     call_sub_8127CB8();
 
     /* 7. Save current scene ID into transition struct */
-    ST16(state + 0x1E, LD32(A_dword_2001140));
+    ST16(state + 0x1E, dword_2001140.unk_00);
 
     /* 8. Initialise fade/transition parameters */
     ST16(state + 0x28, 4);      /* step count */
@@ -4067,8 +4068,8 @@ static void init_battle_scene(u32 state, u32 toolkit_addr) {
     call_sub_81283A0();
 
     /* 11. Write fade-engine control bytes */
-    ST8(A_byte_2000FE0,     7);  /* fade type */
-    ST8(A_byte_2000FE0 + 1, 4);  /* fade direction */
+    byte_2000FE0.unk_00 = 7;  /* fade type */
+    byte_2000FE0.unk_01 = 4;  /* fade direction */
 
     /* 12. Rebuild display: palettes, background map, tile regions */
     call_sub_8128500();
@@ -4491,10 +4492,10 @@ static void submenu_frame(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8) {
         if (entry != byte_2000FE0.unk_00) {
             /* new entry: remember it and clear the toggle */
             byte_2000FE0.unk_00 = entry;
-            ST8(A_byte_2000FE1, 0);
+            byte_2000FE1 = 0;
         } else {
             /* same entry again: flip bit 2 of the toggle */
-            ST8(A_byte_2000FE1, LD8(A_byte_2000FE1) ^ 4);
+            byte_2000FE1 = byte_2000FE1 ^ 4;
         }
         r5 = call_battle_fieldLockApply(r5, r8).r5;
         r5 = call_npc_renderEntryRows_sub_8127BE4(r5).r5;
@@ -4765,7 +4766,7 @@ static u32 npc_run_flag_text(u32 preservedR4, u32 npc, Toolkit *toolkit) {
         u32 expected;
 
         npcAfter = sub.r5;
-        gameState = G(GameState, toolkit->GameStatePtr);
+        gameState = toolkit->GameStatePtr;
         flagByte = LD8(npcAfter + 0xD);
 
         if (flagByte & 1)
@@ -5328,8 +5329,8 @@ static u32 show_icon_sprites(u32 state) {
 
     for (u32 i = 0; i < count; i++) {
         /* packed on-screen position of icon i (two halfwords in ROM) */
-        u32 posAddr = A_byte_8128250 + i * 4;
-        u32 packedPos = (LD16(posAddr) << 16) | LD16(posAddr + 2);
+        const Rec_byte_8128250 *posAddr = &byte_8128250[i];
+        u32 packedPos = ((u32)posAddr->unk_00 << 16) | posAddr->unk_02;
 
         /* sprite record: base + (firstIndex + i) * 32 bytes */
         u32 record = A_dword_2027590 + (LD16(state + 0x24) + i) * 0x20;
@@ -5474,23 +5475,23 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObje
 /* Draw the slot's current animation frame, then count down its timer and move to
  * the next frame when it runs out. */
 static void tick_oam_anim_slot(u32 slot) {
-    u32 state = A_unk_2026870 + slot * ANIM_SLOT_SIZE;
-    u32 frame = LD8(state + ANIM_SLOT_FRAME);
+    Rec_unk_2026870 *state = &unk_2026870[slot];
+    u32 frame = state->unk_00;
     u32 position = (SLOT_POS_HIGH << 16) | (SLOT_POS_LOW_BASE + SLOT_POS_SPACING * slot);
 
     u32 queued_r0 = call_battleObject_queueOamFromTableRow_811FAF4_battleObject_tickOamSubFlagAnimSlot_81282C0(
         position, 0x10002, frame, A_byte_8127984, 0x4000).r0;
 
-    u32 ticks_left = LD8(state + ANIM_SLOT_TIMER) - 1;
-    ST8(state + ANIM_SLOT_TIMER, ticks_left);
+    u32 ticks_left = (u32)state->unk_01 - 1;
+    state->unk_01 = ticks_left;
     if (ticks_left != 0)
         return;
 
     /* The advance routine takes the queue call's r0 and returns the new frame and duration. */
     call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battleObject_tickOamSubFlagAnimSlot_81282C0 next =
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_battleObject_tickOamSubFlagAnimSlot_81282C0(queued_r0, A_byte_812798A);
-    ST8(state + ANIM_SLOT_FRAME, next.r0);
-    ST8(state + ANIM_SLOT_TIMER, next.r1);
+    state->unk_00 = next.r0;
+    state->unk_01 = next.r1;
 }
 
 /* battleObject_tickOamSubFlagAnimSlot_81282C0(r0 = slot); r4, r5 and r7 are kept for the caller */
@@ -5787,8 +5788,8 @@ static void build_battle_objects(u32 object_ptr) {
 
     for (u32 i = 0; i < count; i++) {
         u8 id = byte_2006530[i];
-        u32 tbl = A_byte_812851C + (u32)id * 4;
-        u8 flag_byte = LD8(tbl);
+        const u8 *tbl = &byte_812851C[id * 4];
+        u8 flag_byte = *tbl;
 
         /* Write entry only when bit 0x80 of the table flag matches team status */
         bool table_flag = (flag_byte & 0x80) != 0;
@@ -5799,9 +5800,9 @@ static void build_battle_objects(u32 object_ptr) {
 
         /* Assemble and store the 32-byte object entry */
         ST32(out + 0x00, (flag_byte << 16) | inv);
-        ST8(out + 0x04, LD8(tbl + 1));
-        ST32(out + 0x08, (LD8(tbl + 2) << 16) | inv);
-        ST32(out + 0x0C, (LD8(tbl + 3) << 16) | inv);
+        ST8(out + 0x04, tbl[1]);
+        ST32(out + 0x08, ((u32)tbl[2] << 16) | inv);
+        ST32(out + 0x0C, ((u32)tbl[3] << 16) | inv);
         ST8(out + 0x10, id * 2);
         ST8(out + 0x14, id * 2 + 1);
         ST32(out + 0x18, (id << 16) | id);
@@ -5959,7 +5960,7 @@ static inline call_battle_fieldLockDispatch_8120018_result call_battle_fieldLock
  * function's outputs, so nothing is returned here. */
 static void field_lock_apply(u32 object, u32 r8) {
     u32 lockByte0 = byte_2000FE0.unk_00;
-    u32 lockByte1 = LD8(A_byte_2000FE1);
+    u32 lockByte1 = byte_2000FE1;
     u32 objectValue = LD16(object + 0x1E);
 
     call_battle_fieldLockDispatch_8120018(A_dword_2027590, objectValue, lockByte0, lockByte1, r8);
@@ -7064,7 +7065,8 @@ static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
 
 /* Run the text script for the battle object's current cell on the chatbox.
  * Does nothing while the object is inactive or when its cell state is unchanged. */
-void run_cell_text_script(u32 battle_object, u32 toolkit) {
+void run_cell_text_script(u32 battle_object, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (LD16(battle_object + 0x1E) == 0)
         return;
     if (LD8(battle_object + 0xD) == LD8(battle_object + 0xE)
@@ -7075,11 +7077,11 @@ void run_cell_text_script(u32 battle_object, u32 toolkit) {
     /* Two-byte entries, indexed by the object's cell coordinates. */
     u32 cell_index = (LD16(battle_object + 0x24) + LD16(battle_object + 0x20)) * 2
                    + LD8(battle_object + 0xD);
-    u32 script_index = LD8(A_eTextScript201BF00 + cell_index * 2);
+    u32 script_index = eTextScript201BF00[cell_index * 2];
 
     if (script_index == TEXT_SCRIPT_CHECK_KEY_ITEM) {
         u32 key_item_result = call_CheckKeyItem(script_index).r0;
-        ST32(LD32(toolkit + oToolkit_ChatboxPtr) + 0x4C, key_item_result);
+        toolkit->ChatboxPtr->TextParam1 = key_item_result;
     }
 
     call_chatbox_runScript_803FD78(A_unk_201C1B0, script_index);
@@ -8244,8 +8246,9 @@ static void sub_8120CC8_call(u32 a0, u32 a1, u32 *out0, u32 *out1) {
  * then write the variant bytes from the dword_8129180 table into the state struct.
  * Returns the r0/r1 the original leaves: r0 = 0 (final `mov r0, #0`),
  * r1 = the second byte battleObject_advanceAnimTableBy0xFF_8120CC8 produced (still in r1 at return). */
-static void init_battle_scene_sub_8129248(u32 toolkit_r10, u32 state_r5, u32 *out_r0, u32 *out_r1) {
-    u32 render_info_ptr;
+static void init_battle_scene_sub_8129248(u32 toolkit_r10_addr, u32 state_r5, u32 *out_r0, u32 *out_r1) {
+    Toolkit *toolkit_r10 = G(Toolkit, toolkit_r10_addr);
+    RenderInfo *render_info_ptr;
     u32 lo, hi;
 
     zero_fill_vram();
@@ -8254,20 +8257,20 @@ static void init_battle_scene_sub_8129248(u32 toolkit_r10, u32 state_r5, u32 *ou
     sub_80015FC_call(0x10);
     sub_8046664_call_sub_8129248();
 
-    render_info_ptr = LD32(toolkit_r10 + oToolkit_RenderInfoPtr);
-    ST16(render_info_ptr, 0x1F40);
-    ST16(render_info_ptr + 0x10, 0);
-    ST16(render_info_ptr + 0x12, 0);
-    ST16(render_info_ptr + 0x14, 0);
-    ST16(render_info_ptr + 0x16, 0);
-    ST16(render_info_ptr + 0x18, 0);
-    ST16(render_info_ptr + 0x1A, 0);
+    render_info_ptr = toolkit_r10->RenderInfoPtr;
+    render_info_ptr->LCDControl = 0x1F40;
+    render_info_ptr->BGScrollXOffset = 0;
+    render_info_ptr->BGScrollY = 0;
+    render_info_ptr->BG1ScrollXAlt = 0;
+    render_info_ptr->BGScrollY2 = 0;
+    render_info_ptr->BG2ScrollX = 0;
+    render_info_ptr->BG3ScrollY = 0;
 
     scene_load_and_start_cutscene();
 
     ST8(state_r5 + 1, 4);
     ST8(state_r5 + 2, 0);
-    ST8(A_eStruct200BC30 + 0xC, 0x3C);
+    eStruct200BC30.unk_0C = 0x3C;
 
     sub_8120CC8_call(0, A_dword_8129180, &lo, &hi);
     ST8(state_r5 + 0x17, lo);
@@ -8898,7 +8901,7 @@ static void yesNo_updownOrButtons(Toolkit *toolkit, u32 menu, u32 r6, u32 r7) {
         /* Index 0 restores the saved copy of the selection. */
         ST8(menu + YESNO_CURSOR, LD8(menu + YESNO_CURSOR_COPY));
     }
-    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_yesNoPromptUpdate(LD8(A_dword_8129528 + index), ud.r4, menu);
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_menu_yesNoPromptUpdate(dword_8129528[index], ud.r4, menu);
 }
 
 /* One frame of the yes/no prompt. */
@@ -11823,7 +11826,7 @@ static DialogueResult show_state_dialogue(u32 npc, u32 script_context) {
 
     /* The script id is the state byte at npc+0x22, looked up in the table. */
     u32 state = LD16(npc + 0x22) & 0xFF;
-    u32 script_id = LD8(A_byte_8129E48 + state);
+    u32 script_id = byte_8129E48[state];
     call_chatbox_runScript_803FD9C_on_eTextScript201BA20_npc_showStateDialogue(script_id, script_context, npc);
 
     ST8(npc + 3, 0x1C);
@@ -12533,7 +12536,7 @@ static CommMenuExitFlags commMenu_runStateHandlerAndDraw(u32 menu, u32 r2, u32 r
 
     /* link_stepCommState, chatbox_dispatchEventByOffset or battle_initSceneFromFade */
     stateOffset = LD8(menu + COMM_MENU_STATE_OFFSET);
-    handler = LD32(A_off_812AE30 + stateOffset);
+    handler = off_812AE30[stateOffset / sizeof(*off_812AE30)];
     afterHandler = call_commMenuStateHandler(handler, stateOffset);
 
     afterStep = call_battle_stepWaitForStateRunUpdate_commMenu_runStateHandlerAndDraw_812ADFC(afterHandler.menu, afterHandler.r6);
@@ -13220,8 +13223,8 @@ typedef struct {
  * r1-r3 keep what they held. */
 static SlotInitRegs init_next_emotion_slot(u32 object, u32 r1, u32 r2, u32 r3) {
     u32 index = LD8(object + 0x1E);
-    u32 slot = A_unk_20251A0 + index * 4;
-    SlotInitRegs regs = { LD32(slot), r1, r2, r3 };
+    u32 *slot = &unk_20251A0[index];
+    SlotInitRegs regs = { *slot, r1, r2, r3 };
 
     if (regs.r0 != 0)
         return regs;
@@ -13229,7 +13232,7 @@ static SlotInitRegs init_next_emotion_slot(u32 object, u32 r1, u32 r2, u32 r3) {
     /* parameter word: index in bits 16-23, plus 1 in the top and bottom bytes */
     u32 params = (index << 16) | (1u << 24) | 1;
     u32 handle = call_battle_initEmotionTableEntry_8046670_sub_812B218(0x1C, index + 1, params).r0;
-    ST32(slot, handle | SLOT_IN_USE);
+    *slot = handle | SLOT_IN_USE;
 
     u32 next_index = LD8(object + 0x1E) + 1;
     ST8(object + 0x1E, next_index);
@@ -14049,7 +14052,7 @@ static u32 beast_link_gate_frame(u32 arg3, u32 arg4, u32 arg6, u32 arg8,
      * available here. This uses link.r5 for the menu call; verify r5 is
      * unchanged by the handler. */
     u32 stateIndex = LD8(link.r5 + 2);
-    u32 handler = LD32(A_JumpTable812B5F4 + stateIndex);
+    u32 handler = JumpTable812B5F4[stateIndex / sizeof(*JumpTable812B5F4)];
     call_jump_table_handler(handler, stateIndex);
 
     /* Run the menu state machine. When it reports the gate complete, run the
@@ -14578,7 +14581,7 @@ static void start_battle(u32 battle_settings_idx, u32 background, u32 settings) 
 
     /* Table row: (byte 0x12 * 2 + byte 0x13) * 4 bytes into the flag table. */
     u32 row = (LD8(settings + 0x12) * 2 + LD8(settings + 0x13)) * 4;
-    u32 flag_mask = LD32(A_off_812B7AC + row);
+    u32 flag_mask = off_812B7AC[row / sizeof(*off_812B7AC)];
     if (flag_mask != 0) {
         call_battleSettings_setFlags_unkSettings(flag_mask);
         call_battleSettings_setBackground(background);
@@ -14727,7 +14730,7 @@ static u32 battle_object_frame(u32 r2, u32 r3, u32 r4, u32 obj, u32 r6,
 
     /* Run the handler for the current state. */
     u32 state = LD8(obj + BATTLE_OBJ_STATE);
-    call_substate_handler_sub_812B80C(LD32(A_off_812B858 + state), state);
+    call_substate_handler_sub_812B80C(off_812B858[state / sizeof(*off_812B858)], state);
 
     /* Run the frame update unless the cursor is parked. */
     if (!is_parked_cursor(obj))
@@ -14835,7 +14838,7 @@ static u32 run_custom_screen_frame(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
 
     /* Run the handler for the current screen state. */
     u32 handler_offset = LD8(r5 + 2);
-    u32 handler = LD32(A_off_812B8C0 + handler_offset);
+    u32 handler = off_812B8C0[handler_offset / sizeof(*off_812B8C0)];
     run_state_handler(handler, handler_offset);
 
     /* Frame update runs on every screen except the special one (re-read after the handler). */
@@ -15314,7 +15317,7 @@ static void call_substate_handler(u32 handler_addr, u32 sub_state) {
  * so the byte value itself is the offset). */
 static void dispatch_substate_handler(u32 link_state) {
     u32 sub_state = LD8(link_state + 0xC);
-    u32 handler_addr = LD32(A_off_812BC28 + sub_state);
+    u32 handler_addr = off_812BC28[sub_state / sizeof(*off_812BC28)];
     call_substate_handler(handler_addr, sub_state);
 }
 
@@ -15753,7 +15756,7 @@ static void call_sub_state_handler(u32 handler, u32 subStateOffset) { /* registe
  *  12: rfu_menuHandleCancelBtn */
 static void dispatch_sub_state(u32 work) {
     u32 subStateOffset = LD8(work + SUB_STATE_OFFSET);
-    u32 handler = LD32(A_off_812BDD4 + subStateOffset);
+    u32 handler = off_812BDD4[subStateOffset / sizeof(*off_812BDD4)];
 
     call_sub_state_handler(handler, subStateOffset);
 }
@@ -16237,7 +16240,7 @@ static void call_end_state_handler(u32 handler) {
  * byte offset into the handler table (not scaled by 4), as the original does. */
 static void camera_dispatchEndStateStep(u32 camera_state) {
     u32 handler_index = LD8(camera_state + 3);
-    u32 handler = LD32(A_off_812C0E0 + handler_index);
+    u32 handler = off_812C0E0[handler_index / sizeof(*off_812C0E0)];
     call_end_state_handler(handler);
 }
 

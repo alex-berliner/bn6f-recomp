@@ -521,16 +521,16 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
     } else if ((s32)map_group >= 0xD0) {
         shake = 0x10;
     } else {
-        u32 table;
+        const u32 *table;
         u32 index;
         if ((s32)map_group >= 0x80) {
-            table = A_off_803378C;
+            table = off_803378C;
             index = map_group - 0x80;
         } else {
-            table = A_off_8033770;
+            table = off_8033770;
             index = map_group;
         }
-        shake = LD32(LD32(table + index * 4) + map_number);
+        shake = LD32(table[index] + map_number);
     }
     camera->Mode = shake;
 
@@ -859,7 +859,7 @@ Next GetCameraXYZ(void) {
 /* Store a new X/Y/Z camera position into the camera object that the
  * active toolkit points to. Returns the camera object pointer. */
 u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
-    Camera *camera = G(Camera, eToolkit.CameraPtr);
+    Camera *camera = eToolkit.CameraPtr;
 
     camera->X = camera_x;
     camera->Y = camera_y;
@@ -1122,21 +1122,21 @@ Next nullsub_60(void) {
  * height, the palette and tileset pointers, and the address of the buffer the
  * tilemap will be decompressed into. */
 void init_map_tiles_state(u32 map_group, u32 map_number) {
-    u32 descriptor_table;
+    const u32 *descriptor_table;
     u32 callback_table;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world maps: both tables are always present. */
-        descriptor_table = A_realWorldMapBgDescriptors_80329A8;
+        descriptor_table = realWorldMapBgDescriptors_80329A8;
         callback_table = A_realWorldMapCallbackTable;
     } else {
         /* Internet maps use their own table set, indexed from 0. */
-        descriptor_table = A_internetMapBgDescriptors_80329C4;
+        descriptor_table = internetMapBgDescriptors_80329C4;
         callback_table = A_internetMapCallbackTable;
         map_group -= INTERNET_MAP_GROUP_START;
     }
 
-    u32 descriptor = LD32(descriptor_table + map_group * 4)
+    u32 descriptor = descriptor_table[map_group]
                    + map_number * oMapBGDescriptor_Size;
     eMapTilesState200be70.MapBGDescriptorPtr = descriptor;
 
@@ -1736,23 +1736,23 @@ static void call_map_group_handler(u32 handler, u32 table_base) {
  * Groups from UNKNOWN_MAP_GROUP_START up use the unknown-group table, groups from
  * INTERNET_MAP_GROUP_START up use the internet table, and the rest use the real-world table. */
 static void run_map_group_function(u32 map_group) {
-    u32 table_base;
+    const u32 *table_base;
     u32 index;
     u32 handler;
 
     if ((s32)map_group >= (s32)UNKNOWN_MAP_GROUP_START) {
-        table_base = A_EnterMap_UnkMapGroupJumptable;
+        table_base = EnterMap_UnkMapGroupJumptable;
         index = map_group - UNKNOWN_MAP_GROUP_START;
     } else if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        table_base = A_EnterMap_InternetMapGroupJumptable;
+        table_base = EnterMap_InternetMapGroupJumptable;
         index = map_group - INTERNET_MAP_GROUP_START;
     } else {
-        table_base = A_EnterMap_RealWorldMapGroupJumptable;
+        table_base = EnterMap_RealWorldMapGroupJumptable;
         index = map_group;
     }
 
-    handler = LD32(table_base + (index << 2));
-    call_map_group_handler(handler, table_base);
+    handler = table_base[index];
+    call_map_group_handler(handler, (u32)(uintptr_t)table_base);
 }
 
 /* EnterMap_RunMapGroupAsmFunction_8030A00: r0 = map group.
@@ -2064,7 +2064,7 @@ static void coordEvent_initTableHeader(u32 dataPtr) {
     word_2011D14 = firstWord;
     dword_2011D10 = dataPtr + 4;
     byte_2011D18 = 0xFE;
-    ST8(A_byte_2011D19, 0xFE);
+    byte_2011D19 = 0xFE;
 }
 
 /* coordEvent_initTableHeader_8030B0C: r0 = pointer to table data; no outputs. */
@@ -3038,12 +3038,12 @@ static inline void call_sprite_worldToScreenPos_80310EC_sub_8031122(u32 r0, u32 
  * project the sprite with the caller's owner value. r0 and r5 pass through
  * to the callee as in the original. */
 static void reset_and_project_sprite(u32 owner, u32 aux) {
-    u32 state = A_dword_200F3E0;
+    u32 *state = dword_200F3E0;
 
-    ST32(state + 0x18, 0);   /* dword_200F3F8 = 0 */
-    ST32(state + 0x1C, 0);   /* dword_200F3FC = 0 */
+    state[6] = 0;   /* dword_200F3F8 = 0 */
+    state[7] = 0;   /* dword_200F3FC = 0 */
 
-    call_sprite_worldToScreenPos_80310EC_sub_8031122(state, aux, owner);
+    call_sprite_worldToScreenPos_80310EC_sub_8031122((u32)(uintptr_t)state, aux, owner);
 }
 
 /* sub_8031122(r0 = owner, r5 = aux) -> r0 (left by the callee) */
@@ -4465,7 +4465,7 @@ static u32 read_coord_units(u32 addr) {
 
 static RelPosResult calc_rel_pos_to_target(u32 source, u32 target) {
     RelPosResult res;
-    u32 block = A_dword_200F3E0;
+    u32 *block = dword_200F3E0;
     /* Target tile coordinates, doubled. */
     u32 target_x2 = LD32(target + 0xC) << 1;
     u32 target_y2 = LD32(target + 0x10) << 1;
@@ -4473,17 +4473,17 @@ static RelPosResult calc_rel_pos_to_target(u32 source, u32 target) {
 
     /* Position x and y (offsets 0x0 and 0x4 of the source). */
     value = read_coord_units(source + 0x0) - target_x2;
-    ST32(block + 0x0, value);
+    *block = value;
     value = read_coord_units(source + 0x4) - target_y2;
-    ST32(block + 0x4, value);
+    block[1] = value;
 
     /* Next position x and y (offsets 0xC and 0x10 of the source). */
     value = read_coord_units(source + 0xC) - target_x2;
-    ST32(block + 0xC, value);
+    block[3] = value;
     value = read_coord_units(source + 0x10) - target_y2;
-    ST32(block + 0x10, value);
+    block[4] = value;
 
-    res.r0 = block;
+    res.r0 = (u32)(uintptr_t)block;
     res.r6 = source;
     res.r7 = value;
     return res;

@@ -509,7 +509,7 @@ static ChipSelectTickResult chip_select_tick(u32 obj_addr, u32 toolkit_addr) {
     jumpOffset = obj->JumpOffset01;
 
     if (jumpOffset != 0x48 && jumpOffset != 0x44) {
-        y = G(RenderInfo, toolkit->RenderInfoPtr)->BG2ScrollX;
+        y = toolkit->RenderInfoPtr->BG2ScrollX;
         if (y > 0x67) {
             /* Off the bottom of the visible range: nothing to queue. */
             res.r0 = jumpOffset;  res.keep_r0 = 0;
@@ -562,8 +562,8 @@ static ChipSelectTickResult chip_select_tick(u32 obj_addr, u32 toolkit_addr) {
     obj->PulsePhase = phase + 1;
 
     idx = (phase - 1) << 1;
-    table0 = LD8(A_byte_8029CAC + idx);
-    table1 = LD8(A_byte_8029CAC + idx + 1);
+    table0 = byte_8029CAC[idx];
+    table1 = byte_8029CAC[idx + 1];
 
     call_sprite_setAffineTransform_802FE7A(table0, table1, table1, actor);
 
@@ -615,11 +615,11 @@ static ChipSlotRedrawResult redraw_chip_slot(u32 column, u32 row, u32 draw_tiles
     ChipSlotRedrawResult result;
     u32 tile_base = 0x89 + (row << 1);
     u32 map_cell = A_unk_2035000 + ((((column << 1) + 3) * 0x1E) + 0x16);
-    u32 entry_table = A_byte_8029D18;
+    const Rec_byte_8029D18 *entry_table = byte_8029D18;
 
     for (u32 i = 0; i < 4; i++) {
-        u16 map_offset = LD16(entry_table + 4 * i);
-        u16 tile_id = LD16(entry_table + 4 * i + 2);
+        u16 map_offset = entry_table[i].unk_00;
+        u16 tile_id = entry_table[i].unk_02;
         ST16(map_cell + map_offset, tile_id + tile_base);
     }
 
@@ -1372,7 +1372,7 @@ static inline call_GetBattleNaviStatsSignedByte_result call_GetBattleNaviStatsSi
 /* Navi stat (plus its table bonus) for one slot, clamped to 0..9.
  * toolkit is the battle toolkit pointer (r10 on entry). */
 u32 navi_stat_with_bonus_saturated(u32 stat_slot, Toolkit *toolkit) {
-    u32 bonus = LD32(A_byte_802A148 + (stat_slot << 2));
+    u32 bonus = byte_802A148[stat_slot];
     BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
     u8 navi_id = battle_state->PlayerSide;
 
@@ -1399,7 +1399,7 @@ Next battle_getNaviStatWithBonusSaturated(void) {
 void flag_field_change_if_pending(BattleState *battleState) {
     if (battleState->PendingFieldChange == 0)
         return;
-    ST8(A_byte_20349A5, 0xFF);
+    byte_20349A5 = 0xFF;
 }
 
 /* battle_setUnk20349A5Flag_802A210(r5 = battle state), returns to lr */
@@ -1555,7 +1555,7 @@ static u32 run_state_handler(u32 handler, u32 jump_offset) {
 static void custMenu_dispatchState(u32 state_addr) {
     S20364C0 *state = G(S20364C0, state_addr);
     u32 jump_offset = state->JumpOffset12;
-    u32 handler = LD32(A_off_802A2D8 + jump_offset);
+    u32 handler = off_802A2D8[jump_offset / sizeof(*off_802A2D8)];
 
     state = G(S20364C0, run_state_handler(handler, jump_offset));
 
@@ -1898,7 +1898,7 @@ static void tick_beast_out_counter(u32 unit, Toolkit *toolkit) {
      * the flag at +0x10 set. */
     if (mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 8 ||
         LD8(unit + 0x10) != 0) {
-        ST8(A_byte_20349B1, 0);
+        byte_20349B1 = 0;
         return;
     }
 
@@ -1912,12 +1912,12 @@ static void tick_beast_out_counter(u32 unit, Toolkit *toolkit) {
 
     if (emotion == 5 || emotion == 0x11) {
         /* Advance the counter, capped at 3. */
-        u32 next = LD8(A_byte_20349B1) + 1;
+        u32 next = (u32)byte_20349B1 + 1;
         if (next > 3)
             next = 3;
-        ST8(A_byte_20349B1, next);
+        byte_20349B1 = next;
     } else {
-        ST8(A_byte_20349B1, 0);
+        byte_20349B1 = 0;
     }
 }
 
@@ -2572,7 +2572,7 @@ static NextPhaseResult run_next_phase(u32 phase_state, Toolkit *toolkit) {
         call_eStruct2035280_SetRequestBits_801BECC(PHASE_HUD_FLAGS);
         call_dispatch_801DACC_result hide = call_dispatch_801DACC(PHASE_HIDE_FLAGS);
 
-        RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+        RenderInfo *render_info = toolkit->RenderInfoPtr;
         render_info->BG2ScrollX = 0;
 
         result.r1 = (uintptr_t)render_info;
@@ -2911,7 +2911,7 @@ static void pick_selected_item(u32 menu) {
         slot = MENU_SECOND_PICK;
 
     u32 index = selected_index(menu);
-    u32 item = LD16(A_unk_2031000 + (index << 1));
+    u32 item = unk_2031000[index];
     u32 cost = 0;
     bool allowed = false;
 
@@ -2948,7 +2948,7 @@ static void handle_grid(u32 toolkit, u32 menu, u32 entry_r2) {
 
     if (held_keys(toolkit) & PAD_R) {
         /* show the description of the item under the cursor */
-        u32 item = LD16(A_unk_2031000 + (selected_index(menu) << 1));
+        u32 item = unk_2031000[selected_index(menu)];
         if (item != EMPTY_ENTRY) {
             u32 sound_r2 = call_sub_802B5DC(item).r2;
             ST8(menu + MENU_STATE, 0x18);
@@ -3363,7 +3363,7 @@ static u32 update_panel_target_cursor(u32 menu, Toolkit *toolkit, u32 r2) {
                 r3 = call_chatbox_runScript_battle_panelTargetCursorUpdate(A_TextScript8736D74, 0x28).r3;
                 set_targeting_state(menu, 0x14);
             } else {
-                ST8(menu + TARGETING_PICKED_VALUE, LD16(A_unk_2031000 + index * 2));
+                ST8(menu + TARGETING_PICKED_VALUE, unk_2031000[index]);
                 set_targeting_state(menu, 0xC);
             }
         }
@@ -4014,7 +4014,7 @@ static Bg2ScrollResult scroll_bg2_left_write_tiles(u32 state, Toolkit *toolkit, 
 
     /* first call: set the starting scroll position and play the sound */
     if (LD8(state + 2) == 0) {
-        G(RenderInfo, toolkit->RenderInfoPtr)->BG2ScrollX = BG2_SCROLL_START;
+        toolkit->RenderInfoPtr->BG2ScrollX = BG2_SCROLL_START;
         call_PlaySoundEffect_ow_scrollBg2LeftWriteTiles(SOUND_SELECT_79, soundArg);
         ST32(state + 0x3C, BG2_FIRST_COLUMN);
         ST32(state + 0x38, BG2_SCROLL_START);
@@ -4178,12 +4178,12 @@ enum {
 
 /* Queue the object's four sprites at the fixed screen positions listed in dword_802B11C. */
 static void queue_four_fixed_oam(u32 object) {
-    u32 row = A_dword_802B11C;
+    const Rec_dword_802B11C *row = dword_802B11C;
     u32 state = 0;
 
     for (int i = 0; i < FOUR_OAM_COUNT; i++) {
-        u32 x = LD32(row);
-        u32 y = LD32(row + 4);
+        u32 x = row->unk_00;
+        u32 y = row->unk_04;
         u32 position = (x << 16) | y;
 
         state = call_battleObject_queueOamFromTableRow_811FAF4(
@@ -4191,9 +4191,9 @@ static void queue_four_fixed_oam(u32 object) {
                     0x10002,
                     LD8(object + FOUR_OAM_OBJ_STATE),
                     A_byte_802A848,
-                    LD32(row + 8)).r0;
+                    row->unk_08).r0;
 
-        row += FOUR_OAM_ROW_SIZE;
+        row += 1;
     }
 
     /* only the value returned for the last sprite is written back */
@@ -4246,12 +4246,12 @@ static u32 draw_list_row_marker(u32 list, u32 entryField, u32 callerR4) {
         return callerR4;
 
     u32 rowY = (entry - scrollTop) * LIST_ROW_HEIGHT;
-    u32 piece = A_dword_802B1A4;
+    const Rec_dword_802B1A4 *piece = dword_802B1A4;
     for (s32 i = 0; i < MARKER_PIECES; i++) {
-        u32 position = (LD32(piece + oMarkerPiece_X) << 16) | (LD32(piece + oMarkerPiece_Y) + rowY);
+        u32 position = (piece->unk_00 << 16) | (piece->unk_04 + rowY);
         call_battleObject_queueOamFromTableRow_811FAF4_sub_802B15C(position, 0x10002, 0, A_dword_802A862,
-                                                       LD32(piece + oMarkerPiece_Oam));
-        piece += MARKER_PIECE_SIZE;
+                                                       piece->unk_08);
+        piece += 1;
     }
     return callerR4;
 }
@@ -4466,10 +4466,10 @@ static u32 get_event_flag_list(u32 list) {
 
     for (slot = 0; slot < EVENT_FLAG_LIST_SLOTS; slot++) {
         /* the flag numbers are a word table in ROM */
-        u32 flag_entry = A_byte_802B2E0 + slot * 4;
+        const u32 *flag_entry = &byte_802B2E0[slot];
 
-        if (!call_TestEventFlag_getEventFlagList(LD32(flag_entry)).z)   /* Z clear when the flag is set */
-            ST16(list + slot * 2, LD32(flag_entry) - EVENT_FLAG_LIST_BASE + 1);
+        if (!call_TestEventFlag_getEventFlagList(*flag_entry).z)   /* Z clear when the flag is set */
+            ST16(list + slot * 2, *flag_entry - EVENT_FLAG_LIST_BASE + 1);
     }
 
     return slot;
@@ -6233,7 +6233,7 @@ static inline void call_battle_drawChipSelectRowTilemapBlock_802C810(u32 row) {
  * called. The original leaves r7 unchanged across that call, so the adapter writes this
  * value back to R7. */
 static u32 pick_object_anim_state(u32 object, Toolkit *toolkit) {
-    u32 status_bits = LD16(A_dword_2036824) | LD16(A_dword_203682C);
+    u32 status_bits = dword_2036824.unk_00_u16 | dword_203682C.unk_00_u16;
     u32 r7_value;
 
     if (status_bits & 1) {
@@ -6333,15 +6333,15 @@ static void queue_gfx_transfer_sub_802BF6C(u32 src, u32 dest, u32 size) {
  * Returns the final R7 (chip data pointer for type 0, otherwise the pool base). */
 static u32 setup_chip_soul_visual(u32 toolkit) {
     /* Fill the chip pool with sequential indices 0..41, then shuffle them */
-    u32 pool = A_unk_2035320;
+    u8 *pool = unk_2035320;
     for (u32 i = 0; i < CHIP_LIST_SIZE; i++)
-        ST8(pool + i, i);
-    shuffle_byte_list(pool, CHIP_LIST_SIZE, CHIP_LIST_SIZE);
+        pool[i] = i;
+    shuffle_byte_list((u32)(uintptr_t)pool, CHIP_LIST_SIZE, CHIP_LIST_SIZE);
 
     /* Decode the packed chip/soul ID to choose image sources */
     u32 packed_id = LD16(toolkit + 0x10);
     u32 image_src, extra_src;
-    u32 r7_val = pool;
+    u32 r7_val = (u32)(uintptr_t)pool;
 
     if (packed_id == 0xFFFF) {
         image_src = A_chipPreviewTilesBase_8733E74;
@@ -6754,16 +6754,16 @@ static inline call_ShuffleByteList_PrimaryRNG_result call_ShuffleByteList_Primar
  * of the object that this step owns. Returns the table address, which the
  * original leaves in r7. */
 static u32 reset_shuffled_order_table(u32 object) {
-    u32 table = A_unk_2035320;
+    u8 *table = unk_2035320;
 
     for (u32 i = 0; i < SHUFFLE_ORDER_COUNT; i++)
-        ST8(table + i, i);
+        table[i] = i;
 
-    call_ShuffleByteList_PrimaryRNG(table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
+    call_ShuffleByteList_PrimaryRNG((u32)(uintptr_t)table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
 
     ST8(object + 0xB, 0);
     ST8(object + 3, 4);
-    return table;
+    return (u32)(uintptr_t)table;
 }
 
 /* initShuffledOrderTable42_802C1F0: r5 = object pointer (preserved).
@@ -8646,11 +8646,11 @@ Next battle_applyRewardByType_802CAA6(void) {
  * Alliance 0 uses the base slot; any other alliance uses the slot 0xC bytes later. */
 void clear_alliance_target_slot_if_self(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
-    u32 target_slot = A_dword_203CFB0;
+    Rec_dword_203CFB0 *target_slot = dword_203CFB0;
     if (battle_object->Alliance != 0)
-        target_slot += 0xC;
-    if (LD32(target_slot + 8) == battle_object_addr)
-        ST32(target_slot + 8, 0);
+        target_slot += 1;
+    if (target_slot->unk_08 == battle_object_addr)
+        target_slot->unk_08 = 0;
 }
 
 /* battle_ClearAllianceTargetSlotIfSelf_802CDD0(r5 = battle object) */
@@ -8664,13 +8664,13 @@ Next battle_ClearAllianceTargetSlotIfSelf_802CDD0(void) {
  * of the table, other alliances use the table base. The slot is cleared only if it
  * still holds this object. */
 void detach_from_alliance_slot(BattleObject *battle_object) {
-    u32 slot = A_dword_203CFB0;
+    Rec_dword_203CFB0 *slot = dword_203CFB0;
     if (battle_object->Alliance == 0)
-        slot += 0xC;
-    if (LD32(slot + 4) != battle_object)
+        slot += 1;
+    if (slot->unk_04 != battle_object)
         return;
-    ST32(slot + 4, 0);
-    ST32(slot + 8, 0);
+    slot->unk_04 = 0;
+    slot->unk_08 = 0;
 }
 
 Next battleObject_DetachFromAllianceSlot_802CDE6(void) {
@@ -8682,13 +8682,13 @@ Next battleObject_DetachFromAllianceSlot_802CDE6(void) {
 /* Shift the two 32-bit counters at dword_203CFB0 and dword_203CFB0+0xC left by 16 bits,
  * keeping their low halves in the upper half-word. Returns nothing; r0/r1 are clobbered. */
 void wrap_counters_to_u16(void) {
-    u32 counter_a_addr = A_dword_203CFB0;
-    u32 counter_a = LD32(counter_a_addr);
-    ST32(counter_a_addr, counter_a << 16);
+    Rec_dword_203CFB0 *counter_a_addr = dword_203CFB0;
+    u32 counter_a = counter_a_addr->unk_00;
+    counter_a_addr->unk_00 = counter_a << 16;
 
-    u32 counter_b_addr = counter_a_addr + 0xC;
-    u32 counter_b = LD32(counter_b_addr);
-    ST32(counter_b_addr, counter_b << 16);
+    Rec_dword_203CFB0 *counter_b_addr = counter_a_addr + 1;
+    u32 counter_b = counter_b_addr->unk_00;
+    counter_b_addr->unk_00 = counter_b << 16;
 }
 
 /* wrapCountersAt203CFB0ToU16_802CDFE: no inputs beyond lr, no outputs. */
@@ -8713,20 +8713,20 @@ struct DamageAccumulation {
 static struct DamageAccumulation accumulate_final_damage_upper_bound(u32 damage, u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     struct DamageAccumulation result;
-    u32 record = A_dword_203CFB0;
+    Rec_dword_203CFB0 *record = dword_203CFB0;
 
     if (battle_object->Alliance != 0)
-        record += DAMAGE_RECORD_SIZE;
+        record += 1;
 
-    result.owner = LD32(record + 8);
+    result.owner = record->unk_08;
     if (battle_object_addr == result.owner) {
         /* The owner's own bonus is added straight to the damage. */
-        damage += LD16(record + 2);
+        damage += record->unk_02;
     } else {
         /* Otherwise the record keeps the highest damage seen so far. */
-        u32 bound = LD16(record);
+        u32 bound = record->unk_00_u16;
         if (damage > bound)
-            ST16(record, damage);
+            record->unk_00_u16 = damage;
     }
 
     result.damage = damage;
@@ -8745,12 +8745,12 @@ Next battleObject_accumulateFinalDamageUpperBound_802CE10(void) {
  * and has a non-zero follow-up field, else 0. Alliance 0 uses the second slot
  * (+0xC). */
 u32 battle_order_matches(BattleObject *object) {
-    u32 slot = A_dword_203CFB0;
+    Rec_dword_203CFB0 *slot = dword_203CFB0;
     if (object->Alliance == 0)
-        slot += 0xC;
-    if (LD32(slot + 4) != object)
+        slot += 1;
+    if (slot->unk_04 != object)
         return 0;
-    if (LD32(slot + 8) == 0)
+    if (slot->unk_08 == 0)
         return 0;
     return 1;
 }
@@ -10281,9 +10281,9 @@ Next copyBattleSettingsTo_200AF60(void) {
 #define BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET 0x8
 
 static u32 battle_settings_set_optional_flags(u32 flags) {
-    u32 settings = A_BattleSettings_200AF60;
-    u32 updated = LD32(settings + BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET) | flags;
-    ST32(settings + BATTLE_SETTINGS_OPTIONAL_FLAGS_OFFSET, updated);
+    Rec_BattleSettings_200AF60 *settings = &BattleSettings_200AF60;
+    u32 updated = settings->unk_08 | flags;
+    settings->unk_08 = updated;
     return updated;
 }
 
@@ -10345,7 +10345,7 @@ Next battlteSettings_clearFlags_UnkSettings(void) {
 /* battleSettings_getUnkOptSettings: returns the UnknownOptionalSettings word of BattleSettings (at +0x8).
  * Returns the value in r0; r1 is clobbered (not needed by callers). */
 u32 get_unknown_optional_settings(void) {
-    return LD32(A_BattleSettings_200AF60 + 8);   /* BattleSettings.UnknownOptionalSettings */
+    return BattleSettings_200AF60.unk_08;   /* BattleSettings.UnknownOptionalSettings */
 }
 
 /* battleSettings_getUnkOptSettings(lr) -> r0 */
@@ -10360,7 +10360,7 @@ Next battleSettings_getUnkOptSettings(void) {
 #define oBattleSettings_UnknownOptionalSettings 0x8
 
 void set_unknown_optional_settings(u32 value) {
-    ST32(A_BattleSettings_200AF60 + oBattleSettings_UnknownOptionalSettings, value);
+    BattleSettings_200AF60.unk_08 = value;
 }
 
 /* battleSettings_setUnkOptSettings(r0 = value) -> nothing */
@@ -10373,7 +10373,7 @@ Next battleSettings_setUnkOptSettings(void) {
 /* battleSettings_setBackground: store the background id (r0) into BattleSettings.background.
  * The original also loads the settings base into r1 (clobbered, so not reproduced). */
 static void set_battle_background(u8 background) {
-    ST8(A_BattleSettings_200AF60 + 4, background);   /* BattleSettings.background */
+    BattleSettings_200AF60.unk_04 = background;   /* BattleSettings.background */
 }
 
 /* battleSettings_setBackground(r0 = background) -> no outputs */
@@ -10517,7 +10517,7 @@ void tick_player_custom_state(BattleObject *object) {
     }
 
     u32 step = LD8(state + oCustomState_Step);
-    u32 handler = LD32(A_off_802D34C + step);
+    u32 handler = off_802D34C[step / sizeof(*off_802D34C)];
     call_custom_step(handler, step, state, work);
 }
 
@@ -10967,7 +10967,7 @@ static void dispatch_pick_state_step(BattleObject *battle_object) {
     u32 state_ptr = (uintptr_t)ai_data + 0xF0;   /* the original subtracts 0xF, then adds 0xFF */
     u32 ai_ptr = (uintptr_t)ai_data + 0xA0;
     u32 state = LD8(state_ptr);
-    u32 handler = LD32(A_off_802D4E4 + state);
+    u32 handler = off_802D4E4[state / sizeof(*off_802D4E4)];
     invoke_pick_handler(handler, state, state_ptr, ai_ptr);
 }
 

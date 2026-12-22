@@ -1029,7 +1029,7 @@ static u32 activate_beast_out(u32 battleObject) {
 
     /* Start the Beast Out camera script for the current map. */
     u32 mapIndex = call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10();
-    u32 cameraScript = LD32(A_off_8089A40 + mapIndex * 4);
+    u32 cameraScript = off_8089A40[mapIndex];
     ST32(battleObject + 0x3C, cameraScript);
     call_SetCutsceneCameraScript_battleObject_beastOutActivate_8089A10(cameraScript);
 

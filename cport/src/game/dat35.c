@@ -29,7 +29,7 @@ static void call_table_handler(u32 handler) {
 
 static void dispatch_second_table(u32 object) {
     u32 routine_index = LD8(object + 3);
-    u32 handler = LD32(A_off_812F2C0 + routine_index);
+    u32 handler = off_812F2C0[routine_index / sizeof(*off_812F2C0)];
     call_table_handler(handler);
 }
 
@@ -56,7 +56,7 @@ static void call_subtype_handler(u32 handler, u32 subtype) {
 /* Run the update handler for this object's sub-type. */
 static void dispatch_by_subtype(u32 object) {
     u32 subtype = LD8(object + OBJECT_SUBTYPE_OFFSET);
-    u32 handler = LD32(A_off_812FC40 + subtype);
+    u32 handler = off_812FC40[subtype / sizeof(*off_812FC40)];
 
     call_subtype_handler(handler, subtype);
 }

@@ -771,7 +771,7 @@ static JoypadResult update_navi_ai_joypad(u32 navi) {
         return (JoypadResult){ r1_stats, r2_get, r3_over, navi };
 
     /* Read the navi's current button state from the per-navi table */
-    u32 navi_buttons = LD16(A_dword_2036820 + NAVI_JOYPAD_STRIDE * navi + NAVI_JOYPAD_OFFSET);
+    u32 navi_buttons = dword_2036820[navi].unk_02;
 
     /* Main joypad: shift held→released, install new held, derive pressed/up */
     u32 prev_held = ai_data->JoypadHeld;
@@ -2751,7 +2751,7 @@ typedef struct {
 static NaviStatHword get_cur_pet_navi_stats_hword(u32 which_navi, u32 which_stat) {
     NaviStatHword result;
     u32 navi_index = call_GetNaviStatsIndexGivenCurPETNavi_GetCurPETNaviStatsHword(which_navi);
-    NaviStats *stats_base = G(NaviStats, eToolkit.NaviStatsPtr);
+    NaviStats *stats_base = eToolkit.NaviStatsPtr;
 
     result.entry_addr = (uintptr_t)stats_base + navi_index * sizeof(NaviStats);
     result.value = LD16(result.entry_addr + which_stat);
@@ -4181,7 +4181,7 @@ static void ai_navi_update(BattleObject *battle_obj) {
      *  - weight[i] != current_state            → mark = weight (transition) */
     u8 mark[16];
     for (int i = 0; i < 16; i++) {
-        u32 weight = LD8(A_byte_8013E44 + i);
+        u32 weight = byte_8013E44[i];
         if (weight != current_state) {
             mark[i] = weight;
         } else {
@@ -4202,7 +4202,7 @@ static void ai_navi_update(BattleObject *battle_obj) {
         ai_action_d();
     } else {
         /* state 0 or 3+: set player navi field 0E from lookup table */
-        u32 field_val = LD8(A_dword_8013E54 + new_state);
+        u32 field_val = dword_8013E54[new_state];
         u32 alliance = battle_obj->Alliance;
         set_player_navi_field0e(alliance, field_val);
     }
@@ -11220,7 +11220,7 @@ static void call_hit_element_handler(u32 element, u32 handler) { /* register for
 static void dispatch_hit_element_handler(u32 attack_vars_addr) {
     AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
     u32 element = attack_vars->HitElement;
-    u32 handler = LD32(A_off_8015628 + element);
+    u32 handler = off_8015628[element / sizeof(*off_8015628)];
 
     call_hit_element_handler(element, handler);
 }
@@ -12981,7 +12981,7 @@ static EmotionPriorityResult player_emotion_priority(u32 alliance, u32 entry_r4,
      * in r6 across the battle_findPlayer call, so that call's r6 is not used. */
     u32 state = call_GetBattleNaviStats2034A60Addr(alliance);
     u32 object = call_battle_findPlayer_battle_getPlayerEmotionPriority(alliance).r0;
-    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    AIData *ai_data = G(AIData, G(BattleObject, object)->AIDataPtr);
 
     out.field_2c = LD8(state + 0x2C);
     out.field_0e = LD8(state + 0x0E);
@@ -12993,11 +12993,11 @@ static EmotionPriorityResult player_emotion_priority(u32 alliance, u32 entry_r4,
 
     /* Default priority, lowered or raised by the AI data flags. */
     out.priority = 5;
-    if (LD16(ai_data + oAIData_PoisonDamagePerTick) != 0 && out.field_0e != 0) {
+    if (ai_data->PoisonDamagePerTick != 0 && out.field_0e != 0) {
         out.priority = 3;
-        if (LD16(ai_data + oAIData_Anger) == 0) {
+        if (ai_data->Anger == 0) {
             out.priority = 1;
-            if (LD16(ai_data + oAIData_CounterHitChainFlag) != 0) {
+            if (ai_data->CounterHitChainFlag != 0) {
                 out.priority = 2;
                 if (out.field_0e != 0xFF)
                     out.priority = 0;
@@ -13544,7 +13544,7 @@ static PickedPanel pick_random_panel_along_row(u32 startX, u32 y, u32 requiredFl
 
     u32 step = 0 - call_object_getAllianceDirection_battle_pickRandomPanelAlongRow(obj->Alliance).r0;
     u32 x = startX + step;
-    u32 ownerMask = LD32(A_byte_8015D78 + ((u32)obj->Alliance << 2));
+    u32 ownerMask = byte_8015D78[(u32)obj->Alliance];
 
     for (;;) {
         call_object_getPanelParameters_result panelInfo = call_object_getPanelParameters(x, y);
@@ -14258,7 +14258,7 @@ typedef struct {
  * `list` selects the list through the offset table at byte_801636C. */
 static PanelList collect_object_panels(u32 list, u32 out, Toolkit *toolkit) {
     BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
-    u32 objectList = (uintptr_t)battleState + LD32(A_byte_801636C + list * 4);
+    u32 objectList = (uintptr_t)battleState + byte_801636C[list];
     PanelList result;
     u32 slot;
 
@@ -14386,7 +14386,7 @@ static void call_phase_handler_battle_object_runPhaseHandler_8016396(u32 phase, 
 static void run_phase_handler(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     u32 phase = battle_object->CurPhase;
-    u32 handler = LD32(A_off_80163A8 + phase);
+    u32 handler = off_80163A8[phase / sizeof(*off_80163A8)];
     call_phase_handler_battle_object_runPhaseHandler_8016396(phase, handler);
 }
 
@@ -14793,7 +14793,7 @@ static void update_object_dispatch_phase(BattleObject *object, u32 r2, u32 r3, u
 
     /* CurPhase is a byte offset into the handler table, not an index. */
     u32 phase = object->CurPhase;
-    u32 handler = LD32(A_off_80165F0 + phase);
+    u32 handler = off_80165F0[phase / sizeof(*off_80165F0)];
     call_phase_handler(handler, phase, (uintptr_t)object);
 }
 
@@ -15106,7 +15106,7 @@ static void call_ai_handler(u32 ai_type, u32 handler) { /* register form: calls 
 void dispatch_ai_handler_by_type(u32 battle_object_addr) {
     BattleObject *battle_object = G(BattleObject, battle_object_addr);
     u32 ai_type = battle_object->AIType;
-    u32 handler = LD32(A_off_80166C8 + ai_type);
+    u32 handler = off_80166C8[ai_type / sizeof(*off_80166C8)];
     call_ai_handler(ai_type, handler);
 }
 
@@ -15599,7 +15599,7 @@ void pulse_object_color_shader(u32 obj_addr) {
         shift = 0;                     /* battle mode 1 uses the byte unshifted */
 
     u32 ramp_step = battle_get_state_unk40() & 0x1F;
-    u32 brightness = LD8(A_byte_80168A8 + ramp_step);  /* the ramp table in ROM */
+    u32 brightness = byte_80168A8[ramp_step];  /* the ramp table in ROM */
     sprite_set_color_shader(brightness << shift);
 }
 
@@ -16471,7 +16471,7 @@ static HoverBobResult hover_bob_update(u32 entryR4, u32 object, u32 r7, u32 r8) 
     CollisionData *collision = G(CollisionData, G(BattleObject, object)->CollisionDataPtr);
     u32 timer = LDS16((u32)(uintptr_t)collision + COLLISION_TIMER_OFFSET);
     u32 step = (timer >> 2) & 0x1F;
-    s32 bob = LDS8(A_byte_8016BDC + step);
+    s32 bob = byte_8016BDC[step];
     G(BattleObject, object)->Z16 = bob + (u32)G(AIData, aiData)->SavedZ16;
 
     u32 flags = call_object_getFlag_battle_hoverBobObjectUpdate(object);

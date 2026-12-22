@@ -592,7 +592,7 @@ typedef struct {
  * is one, hand it to the visit registration routine. */
 static NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
     NpcVisitResult res;
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
     u32 groupTable;
@@ -749,15 +749,16 @@ static u32 scan_gold_cyclic(u32 base, u32 remaining_count) {
 /* Look up mystery-data output for the given Navi ID.
  * toolkit_ptr is the caller's r10 (game toolkit struct).
  * Returns four 0xFF values with C=1 if the ID is absent. */
-static MysteryDataResult lookup_mystery_data(u32 navi_id, u32 toolkit_ptr) {
+static MysteryDataResult lookup_mystery_data(u32 navi_id, u32 toolkit_ptr_addr) {
+    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
     /* Check whether the current PET Navi has stat byte 0x33 == 1 ("special"). */
     u32 pet_id = get_cur_pet_navi();
     u32 special = (get_navi_stats_byte(pet_id, 0x33) == 1) ? 1 : 0;
 
     /* Resolve current map location to the appropriate mystery-data table. */
-    u32 game_state = LD32(toolkit_ptr + oToolkit_GameStatePtr);
-    u32 map_group  = LD8(game_state + oGameState_MapGroup);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
+    GameState *game_state = toolkit_ptr->GameStatePtr;
+    u32 map_group  = game_state->MapGroup;
+    u32 map_number = game_state->MapNumber;
 
     u32 table;
     if (map_group >= MAP_GROUP_REAL_WORLD_START) {
@@ -1039,8 +1040,8 @@ static GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4) {
         return out;
 
     u32 entry_index = record->Unk_03;
-    u32 entry = A_GoldMysteryDataEntries + entry_index * GOLD_MYSTERY_ENTRY_SIZE;
-    out.r4 = LD32(entry + GOLD_MYSTERY_ENTRY_DATA_OFFSET);
+    const Rec_GoldMysteryDataEntries *entry = &GoldMysteryDataEntries[entry_index];
+    out.r4 = entry->unk_04;
     out.r3 = record->Unk_02;
     return out;
 }

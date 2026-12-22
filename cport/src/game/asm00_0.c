@@ -302,7 +302,7 @@ static inline call_sound_8000808_result_sound_dispatchSoundRequest_8000642 call_
  * A_off_8000704. Each entry is a 32-bit handler pointer; the handler is
  * run by sound_8000808 with the battle_smashApplyState+1 callback. */
 static void sound_dispatch_request(u32 request_idx, u32 arg1, u32 arg2) {
-    u32 handler = LD32(A_off_8000704 + (request_idx << 2));
+    u32 handler = off_8000704[request_idx];
     call_sound_8000808_sound_dispatchSoundRequest_8000642(handler, arg1, arg2, A_battle_smashApplyState + 1);
 }
 
@@ -331,7 +331,7 @@ static inline void call_sound_8000808_sound_800065A(u32 r0, u32 r1, u32 r2, u32 
  * sound_8000808, along with the shared callback sub_814FA14 (Thumb bit set).
  * arg1 and arg2 are forwarded unchanged. */
 static void play_sound_table_entry(u32 index, u32 arg1, u32 arg2) {
-    u32 entry = LD32(A_off_8000704 + (index << 2));
+    u32 entry = off_8000704[index];
     call_sound_8000808_sound_800065A(entry, arg1, arg2, A_sub_814FA14 + 1);
 }
 
@@ -362,7 +362,7 @@ static inline call_sound_8000808_result_sound_8000672 call_sound_8000808_sound_8
  * because the subsequent pop/mov leave no flag-setting instruction. */
 
 static void sound_8000672_impl(u32 r0, u32 r1, u32 r2) {
-    u32 table_entry = LD32(A_off_8000704 + (r0 << 2));
+    u32 table_entry = off_8000704[r0];
     call_sound_8000808_sound_8000672(table_entry, r1, r2, A_object_setSmashFactor + 1);
     /* c and v are set by the wrapper's guest execution; pop {r3} and
      * mov r10,r3 in the original do not update flags. */
@@ -427,14 +427,14 @@ static inline call_sound_8000808_result call_sound_8000808(u32 r0, u32 r1, u32 r
 static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, Toolkit *toolkit) {
     /* Only remember in-range song ids: signed cmp vs 0x25 -> skip when r0 > 0x25. */
     if ((s32)song_id <= 0x25) {
-        GameState *game_state = G(GameState, toolkit->GameStatePtr);
+        GameState *game_state = toolkit->GameStatePtr;
         game_state->BGMusicIndicator = song_id;
     }
 
     /* Resolve this channel slot's data buffer from the ROM address table.
      * Each slot is a u32 entry selected by ch_index * 4. */
     u32 ch_offset = ch_index << 2;
-    u32 channel_buf = LD32(A_off_8000704 + ch_offset);
+    u32 channel_buf = off_8000704[ch_offset / sizeof(*off_8000704)];
 
     /* Five MML driver calls; r4-r7 inside the original are just scratch locals for
      * song_id/arg1/channel_buf, which we keep as C locals so they survive across calls. */
@@ -470,7 +470,7 @@ static inline call_sound_8000808_result_musicGameState_8000784 call_sound_800080
  * Returns the toolkit pointer, which the original leaves in r1. */
 static u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit) {
     call_sound_8000808_musicGameState_8000784(r0_in, (uintptr_t)toolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     game_state->BGMusicIndicator = 0xFF;
     return (uintptr_t)toolkit;
 }
@@ -531,8 +531,8 @@ typedef struct {
 
 static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
                                      u32 entry_word2, u32 entry_word3) {
-    u32 queue = A_dword_200A490;
-    u32 pending_count = LD32(queue);
+    u32 *queue = &dword_200A490;
+    u32 pending_count = *queue;
     FlagOperands flags;
 
     if ((s32)pending_count >= SOUND_QUEUE_CAPACITY) {
@@ -543,12 +543,12 @@ static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
     }
 
     /* Bump the count, then write the entry after the header. */
-    ST32(queue, pending_count + 1);
+    *queue = pending_count + 1;
     u32 entry_offset = (pending_count << 4) + SOUND_QUEUE_HEADER;
     flags.lhs = entry_offset;
-    flags.rhs = queue;
+    flags.rhs = (u32)(uintptr_t)queue;
 
-    u32 new_entry = entry_offset + queue;
+    u32 new_entry = entry_offset + (u32)(uintptr_t)queue;
     u32 words[SOUND_ENTRY_WORDS] = {entry_word0, entry_word1,
                                     entry_word2, entry_word3};
     for (u32 i = 0; i < SOUND_ENTRY_WORDS; i++)
@@ -1008,17 +1008,17 @@ static void call_copy_routine(u32 routine, u32 src, u32 dest, u32 size) {
 /* Run every queued graphics transfer, then clear the queue. */
 static void process_gfx_transfer_queue(void) {
     s32 remaining = eGfxTransferQueueCount;
-    u32 entry = A_fiveWordArr200B4B0;
+    Rec_fiveWordArr200B4B0 *entry = fiveWordArr200B4B0;
 
     while (--remaining >= 0) {
-        u32 src  = LD32(entry + GFX_XFER_SRC);
-        u32 dest = LD32(entry + GFX_XFER_DEST);
-        u32 size = LD32(entry + GFX_XFER_SIZE);
-        s32 mode = LD32(entry + GFX_XFER_MODE);
+        u32 src  = entry->unk_00;
+        u32 dest = entry->unk_04;
+        u32 size = entry->unk_08;
+        s32 mode = entry->unk_10;
 
         if (mode < 1) {
             /* DMA transfer by words */
-            u32 dma_arg = LD32(entry + GFX_XFER_DMA_ARG);
+            u32 dma_arg = entry->unk_0C;
             call_memory_80009CC_result dma = call_memory_80009CC(src, dest, size >> 2, 3, dma_arg);
             call_memory_80009FC(8, dma.r4);
         } else {
@@ -1026,7 +1026,7 @@ static void process_gfx_transfer_queue(void) {
             u32 routine = CopyJumpTable8000AA8[(mode - 1)];
             call_copy_routine(routine, src, dest, size);
         }
-        entry += GFX_XFER_ENTRY_SIZE;
+        entry += 1;
     }
 
     call_clearWord_e200AC1C();
@@ -1070,14 +1070,14 @@ static GfxQueueResult queue_gfx_transfer(u32 src, u32 dest, u32 size, u32 copy_t
     }
 
     /* Claim the next free entry, then bump the count. */
-    u32 entry = A_fiveWordArr200B4B0 + count * GFX_QUEUE_ENTRY_SIZE_QueueWordAlignedGFXTransfer;
+    Rec_fiveWordArr200B4B0 *entry = &fiveWordArr200B4B0[count];
     u32 fill_word = dword_8000AFC[copy_type];
     eGfxTransferQueueCount = count + 1;
-    ST32(entry + 0x0, src);
-    ST32(entry + 0x4, dest);
-    ST32(entry + 0x8, size);
-    ST32(entry + 0xC, fill_word);
-    ST32(entry + 0x10, copy_type);
+    entry->unk_00 = src;
+    entry->unk_04 = dest;
+    entry->unk_08 = size;
+    entry->unk_0C = fill_word;
+    entry->unk_10 = copy_type;
 
     result.r3 = fill_word;
 
@@ -2050,7 +2050,7 @@ Next updatePlayerGameState_800107A(void) {
 /* Store the real-world position, facing and map id into the game state.
  * The game state pointer is reached through the toolkit at r10. */
 void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     game_state->SavedRealWorldX = x;
     game_state->SavedRealWorldY = y;
     game_state->SavedRealWorldZ = z;
@@ -2119,7 +2119,7 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 static void write_cur_pet_navi_to_s2001c04(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u8 navi_id = call_GetCurPETNavi().r0;
-    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     s2001c04->CurPETNaviId = navi_id;
 }
 
@@ -3027,21 +3027,21 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_apply
  * internet table, with the start subtracted first. Parameters are full 32-bit register values
  * because the original compares and indexes with all of them. */
 static void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
-    u32 table;
+    const u32 *table;
     u32 index;
     u32 group_row;
     u32 map_id;
 
     if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        table = A_off_8033878;
+        table = off_8033878;
         index = map_group - INTERNET_MAP_GROUP_START;
     } else {
-        table = A_off_803385C;
+        table = off_803385C;
         index = map_group;
     }
 
     /* Each table entry is a pointer to that group's array of map IDs. */
-    group_row = LD32(table + (index << 2));
+    group_row = table[index];
     map_id = LD8(group_row + map_number);
 
     call_toolkit_applyOverlayPalette_80015FC(map_id);
@@ -3075,7 +3075,7 @@ static void call_copy_halfwords(u32 src, u32 dest, u32 count) {
  * Returns the render_info pointer so the adapter can reproduce the ADDS flag. */
 static u32 render_display_registers(Toolkit *tk) {
     /* RenderInfo holds the cached DISPCNT, BG0CTL, mosaic, etc. */
-    RenderInfo *ri = G(RenderInfo, tk->RenderInfoPtr);
+    RenderInfo *ri = tk->RenderInfoPtr;
 
     /* Mosaic size (halfword at RenderInfo+2) -> MOSAIC register */
     REG_MOSAIC = ri->MosaicSize;
@@ -3109,7 +3109,7 @@ Next render_flushDisplayRegisters_800172C(void) {
 /* SetRenderInfoLCDControl: stores the LCD control value into the render info
  * block that the toolkit points to. Returns that render info pointer. */
 static u32 set_render_info_lcd_control(u16 lcd_control) {
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = lcd_control;
     return (uintptr_t)render_info;
 }
@@ -3131,7 +3131,7 @@ Next SetRenderInfoLCDControl(void) {
 u16 get_render_info_lcd_control(u32 unused_toolkit) {
     (void)unused_toolkit;
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     return render_info->LCDControl;
 }
 
@@ -3151,7 +3151,7 @@ Next GetRenderInfoLCDControl(void) {
 void clear_render_info(u32 unused_toolkit) {
     (void)unused_toolkit;
 
-    RenderInfo *render_info = G(RenderInfo, eToolkit.RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     render_info->RenderEntryCountA = 0;
     render_info->RenderEntryCountB = 0;
@@ -3174,7 +3174,7 @@ Next renderInfo_8001788(void) {
  * Leaves the rest of the render info untouched. */
 void clear_render_mosaic_size(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    RenderInfo *render_info = G(RenderInfo, toolkit->RenderInfoPtr);
+    RenderInfo *render_info = toolkit->RenderInfoPtr;
     render_info->MosaicSize = 0;
 }
 
@@ -4082,7 +4082,7 @@ static GfxAnimSavedRegs load_gfx_anim(u32 script, GfxAnimSavedRegs entry) {
 
     /* The handler table is indexed by the stored command byte, unscaled. */
     u8 command_byte = state->Command;
-    u32 handler = LD32(A_off_8001C24 + command_byte);
+    u32 handler = off_8001C24[command_byte / sizeof(*off_8001C24)];
     call_gfx_anim_handler(handler, next, command_byte, param1, command, (uintptr_t)state);
 
     return entry;
@@ -4112,8 +4112,8 @@ static inline call_Terminate_ePalette20097a0_Transform_result call_Terminate_ePa
 /* Clear the animation state's active byte, then hand the original index to the
  * palette-terminate routine, which returns its results in r1/r2. */
 static call_Terminate_ePalette20097a0_Transform_result terminate_gfx_anim(u32 anim_index) {
-    u32 state = A_eGFXAnimStates + anim_index * sizeof(GFXAnimState);
-    ST8(state, 0);
+    u8 *state = &eGFXAnimStates[anim_index * sizeof(GFXAnimState)];
+    *state = 0;
     return call_Terminate_ePalette20097a0_Transform(anim_index);
 }
 
@@ -4129,8 +4129,8 @@ Next TerminateGFXAnim(void) {
 /* Read the state byte of GFX animation slot `anim_index`: eGFXAnimStates[anim_index].
  * IsGFXAnimActive returns this byte and sets the flags from it (TST r0, r0). */
 static u32 read_gfx_anim_state(u32 anim_index) {
-    u32 state_addr = A_eGFXAnimStates + anim_index * sizeof(GFXAnimState);
-    return LD8(state_addr);
+    u8 *state_addr = &eGFXAnimStates[anim_index * sizeof(GFXAnimState)];
+    return *state_addr;
 }
 
 /* IsGFXAnimActive: 08001B84-08001B94 THUMB, bn6f asm00_0.s:3985
@@ -4200,7 +4200,7 @@ static void step_gfx_anim(u32 state_addr, u32 index) {
     state->Timer = LD32(entry + 4);
 
     command = state->Command;
-    u32 handler = LD32(A_off_8001C24 + command);
+    u32 handler = off_8001C24[command / sizeof(*off_8001C24)];
     run_gfx_anim_handler(handler, entry, command, state_addr, index);
 }
 
@@ -4303,7 +4303,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_ad
 
     /* EWRAM scratch buffer selected by the state's Param3 slot index */
     u32 slot = state->Param3;
-    u32 scratch = LD32(A_off_8001AB8 + (slot << 2));
+    u32 scratch = off_8001AB8[slot];
 
     /* base address of this animation's tile graphics */
     u32 tile_base = state->Param0;
@@ -4319,7 +4319,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_ad
         u32 tile_off = (entry & 0x3FF) << 5;    /* low 10 bits: tile, 32 bytes each */
         u32 type_x4 = (entry >> 10) << 2;       /* top 6 bits: decoder type */
 
-        call_tile_handler(LD32(A_off_8001CEC + type_x4), byte_off, type_x4,
+        call_tile_handler(off_8001CEC[type_x4 / sizeof(*off_8001CEC)], byte_off, type_x4,
                           tile_off, tile_base + tile_off, scratch,
                           entry_list, state_addr);
 
@@ -4329,7 +4329,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_ad
 
     /* Queue the copy of the finished scratch sheet. The original re-reads the
      * slot index here, so a handler may have updated the state in the meantime. */
-    u32 copy_src = LD32(A_off_8001AB8 + (state->Param3 << 2));
+    u32 copy_src = off_8001AB8[state->Param3];
     u32 copy_dest = state->Param1;
     u32 copy_size = state->Param2 << 5;
 
@@ -4376,7 +4376,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_buildGFXAnimFrame_800
 /* Frame buffer slot for this state, from the table indexed by Param3. */
 static u32 frame_buffer_slot(GFXAnimState *state) {
     u32 slot_index = state->Param3;
-    return LD32(A_off_8001AB8 + (slot_index << 2));
+    return off_8001AB8[slot_index];
 }
 
 /* Calls one copy handler through the jump table. The handler sees the registers the
@@ -4407,7 +4407,7 @@ static void build_gfx_anim_frame(u32 anim_data, GFXAnimState *state) {
         u32 entry = LD16(list + list_offset);
         u32 table_offset = (entry >> 10) << 2;
         u32 src_offset = (entry & 0x3FF) << 6;
-        u32 handler = LD32(A_off_8001D54 + table_offset);
+        u32 handler = off_8001D54[table_offset / sizeof(*off_8001D54)];
 
         call_frame_handler(handler, list_offset, table_offset,
                            src_offset, src_base + src_offset, dest, list);
@@ -4756,14 +4756,14 @@ typedef struct {
 } InitEStructResult;
 
 static InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word) {
-    u32 s = A_eStruct200a6a0;
+    Rec_eStruct200a6a0 *s = &eStruct200a6a0;
 
-    call_ZeroFillByWord(s, ZERO_FILL_STATE_RECORD);           /* clear the whole struct first */
+    call_ZeroFillByWord((u32)(uintptr_t)s, ZERO_FILL_STATE_RECORD);           /* clear the whole struct first */
 
-    ST32(s + 0x4, first_word);              /* dword_200A6A4 */
-    ST32(s + 0x8, second_word);             /* dword_200A6A8 */
-    ST32(s + 0xC, third_word);              /* dword_200A6AC */
-    ST8(s, 1);                              /* mark the struct as initialized */
+    s->unk_04 = first_word;              /* dword_200A6A4 */
+    s->unk_08 = second_word;             /* dword_200A6A8 */
+    s->unk_0C = third_word;              /* dword_200A6AC */
+    s->unk_00 = 1;                              /* mark the struct as initialized */
 
     return (InitEStructResult){ second_word, third_word };
 }

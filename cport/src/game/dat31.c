@@ -237,7 +237,7 @@ static void init_sniper_attack(AIData *ai_data, u32 object, AIState *ai_state, A
     u8 version = ai_data->Version_16;
 
     /* One step timer per version: 120, 100, 80, 60, 60, 60 */
-    attack_vars->StepTimer = LD8(A_byte_810C770 + version);
+    attack_vars->StepTimer = byte_810C770[version];
 
     call_object_setAttack0_object_initSniperAttack(SNIPER_ATTACK_NUMBER, object);
 
@@ -390,7 +390,7 @@ static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
 static void run_ai_script_state(BattleObject *object) {
     u32 ai_data = object->AIDataPtr;
     u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
-    u32 handler = LD32(A_aiScriptStateHandlerTable_810D148 + script_id);
+    u32 handler = aiScriptStateHandlerTable_810D148[script_id / sizeof(*aiScriptStateHandlerTable_810D148)];
 
     call_state_handler(handler, script_id, ai_data);
 }

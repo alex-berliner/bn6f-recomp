@@ -31,7 +31,7 @@ static void call_state_handler(u32 handler, u32 state_offset) {
  * The state byte at +3 is a byte offset into the handler table (0, 4, 8, 12). */
 static void dispatch_state_handler(u32 object) {
     u32 state_offset = LD8(object + 3);
-    u32 handler = LD32(A_off_812C4FC + state_offset);
+    u32 handler = off_812C4FC[state_offset / sizeof(*off_812C4FC)];
 
     call_state_handler(handler, state_offset);
 }
@@ -59,7 +59,7 @@ static u32 call_handler_at(u32 handler_addr, u32 index, u32 struct_ptr) {
 /* Look up the handler for this struct and run it. */
 static u32 dispatch_active_handler(u32 struct_ptr) {
     u32 index = LD8(struct_ptr + ACTIVE_HANDLER_INDEX_OFFSET);
-    u32 handler_addr = LD32(A_off_812CD9C + index);
+    u32 handler_addr = off_812CD9C[index / sizeof(*off_812CD9C)];
     return call_handler_at(handler_addr, index, struct_ptr);
 }
 

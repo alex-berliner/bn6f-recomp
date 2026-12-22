@@ -503,14 +503,15 @@ static inline call_eStruct200A008_setUnk02_result_battle_runVictorySequence_8008
 /* First frame of the victory sequence: stop the battle, mark the loser side,
  * pick and play the winner jingle, arm the countdown and dispatch the
  * win-kind effect. */
-static void start_victory_sequence(u32 obj, u32 toolkit) {
+static void start_victory_sequence(u32 obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     call_dispatch_801DACC(VICTORY_FLAGS);
     call_flags_clearBits_eStruct2035280_801BED6(VICTORY_FLAGS);
     call_battle_playerHPRegenTick_8014040(call_battle_getStateByte0d_800A7E2_battle_runVictorySequence_80081A4());
 
     /* The player's opponent lost: loser side = player side value. */
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    ST8(battleState + oBattleState_LoserSide, LD8(battleState + oBattleState_PlayerSide));
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    battleState->LoserSide = battleState->PlayerSide;
     ST8(obj + 3, 4);
 
     /* Certain opponents: no jingle, just the long countdown. */
@@ -562,9 +563,10 @@ static void start_victory_sequence(u32 obj, u32 toolkit) {
 /* Per-frame victory handler: start the sequence on the first frame, then
  * count down; when the timer runs out (and no CrossNet sync is pending)
  * end the battle. */
-static void run_victory_sequence(u32 obj, u32 toolkit) {
+static void run_victory_sequence(u32 obj, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (LD8(obj + 3) == 0)
-        start_victory_sequence(obj, toolkit);
+        start_victory_sequence(obj, toolkit_addr);
 
     ST16(obj + 8, LD16(obj + 8) - 1);
 
@@ -574,7 +576,7 @@ static void run_victory_sequence(u32 obj, u32 toolkit) {
         return;
 
     ST8(obj + 4, 1);
-    ST8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_BattleEndSubState, 1);
+    toolkit->GameStatePtr->BattleEndSubState = 1;
     call_eStruct200A008_setUnk02_battle_runVictorySequence_80081A4(0);
 }
 
@@ -1542,14 +1544,15 @@ static inline call_eStruct200A008_setUnk02_result_sub_8008764 call_eStruct200A00
 /* Losing-side step of the end-of-battle sequence.
  * seq: sequence state (+3 = initialised, +4 = state, +8 = s16 countdown); toolkit: r10.
  * Returns the value the original leaves in r0; its final flags equal a compare of it with 0. */
-static u32 battle_end_loser_step(u32 seq, u32 toolkit) {
+static u32 battle_end_loser_step(u32 seq, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (LD8(seq + 3) == 0) {
         /* First frame: set up the HUD and record which side lost */
         call_dispatch_801DACC_result_sub_8008764 hud = call_dispatch_801DACC_sub_8008764(BATTLE_END_FLAGS);
         call_flags_clearBits_eStruct2035280_801BED6_sub_8008764(BATTLE_END_FLAGS);
 
-        u32 battle = LD32(toolkit + oToolkit_BattleStatePtr);
-        ST8(battle + oBattleState_LoserSide, LD8(battle + oBattleState_PlayerSide) ^ 1);
+        BattleState *battle = G(BattleState, toolkit->BattleStatePtr);
+        battle->LoserSide = battle->PlayerSide ^ 1;
 
         /* Register values carried along into the effect dispatcher */
         u32 r2 = 1;
@@ -1587,7 +1590,7 @@ static u32 battle_end_loser_step(u32 seq, u32 toolkit) {
 
     /* Advance to the next end-of-battle state */
     ST8(seq + 4, 2);
-    ST8(LD32(toolkit + oToolkit_GameStatePtr) + oGameState_BattleEndSubState, 2);
+    toolkit->GameStatePtr->BattleEndSubState = 2;
     call_eStruct200A008_setUnk02_sub_8008764(1);
     return 1;
 }
@@ -2196,7 +2199,7 @@ static void battle_battleEndDelayStep_impl(u32 battleObj, Toolkit *toolkit) {
     ST8(battleObj + 4, 1);
 
     /* Tell the game state the battle end sequence has started. */
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     gameState->BattleEndSubState = 1;
 
     /* Clear the toolkit unk02 flag. */
@@ -2280,13 +2283,14 @@ static inline call_eStruct200A008_setUnk02_result_battle_updateLoseSequence call
 
 /* One-time setup of the lose sequence: mark the losing side, start the jingle
  * if this battle has one, set the countdown and show the effect. */
-static void battle_startLoseSequence(u32 seq, u32 toolkit) {
+static void battle_startLoseSequence(u32 seq, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     const u32 hudFlags = 0x4C43;
     call_dispatch_801DACC_result_battle_updateLoseSequence regs = call_dispatch_801DACC_battle_updateLoseSequence(hudFlags);
     call_flags_clearBits_eStruct2035280_801BED6_battle_updateLoseSequence(hudFlags);
 
-    u32 battleState = LD32(toolkit + oToolkit_BattleStatePtr);
-    ST8(battleState + oBattleState_LoserSide, LD8(battleState + oBattleState_PlayerSide) ^ 1);
+    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    battleState->LoserSide = battleState->PlayerSide ^ 1;
 
     /* register values handed on to the effect dispatcher */
     u32 r2 = 1;
@@ -2312,9 +2316,10 @@ static void battle_startLoseSequence(u32 seq, u32 toolkit) {
 /* Per-frame update of the lose sequence. Once the countdown has expired (and the
  * cross-net check returns 0), move on to the battle end state.
  * Returns the last value tested, which the caller's flags reflect. */
-static u32 battle_runLoseSequence(u32 seq, u32 toolkit) {
+static u32 battle_runLoseSequence(u32 seq, u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     if (LD8(seq + LOSE_SEQ_STEP) == 0)
-        battle_startLoseSequence(seq, toolkit);
+        battle_startLoseSequence(seq, toolkit_addr);
 
     ST16(seq + LOSE_SEQ_TIMER, LD16(seq + LOSE_SEQ_TIMER) - 1);
 
@@ -2327,8 +2332,8 @@ static u32 battle_runLoseSequence(u32 seq, u32 toolkit) {
         return timeLeft;
 
     ST8(seq + LOSE_SEQ_STATE, 2);
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    ST8(gameState + oGameState_BattleEndSubState, 2);
+    GameState *gameState = toolkit->GameStatePtr;
+    gameState->BattleEndSubState = 2;
     call_eStruct200A008_setUnk02_battle_updateLoseSequence(1);
     return 1;
 }
@@ -2774,8 +2779,8 @@ static void step_defeat_sequence(u32 sequence) {
         call_battle_playerHPRegenTick_8014040_battle_stepDefeatSequence(call_battle_getStateByte0d_800A7E2_battle_stepDefeatSequence());
 
         /* Record the player's side as the loser. */
-        u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-        ST8(battle + oBattleState_LoserSide, LD8(battle + oBattleState_PlayerSide));
+        BattleState *battle = G(BattleState, eToolkit.BattleStatePtr);
+        battle->LoserSide = battle->PlayerSide;
         ST8(sequence + 3, 4);
 
         /* Select the defeat music and countdown duration. */
@@ -3246,7 +3251,7 @@ static void call_state_handler(u32 handler, u32 phase) {
  * The table is indexed by the raw phase byte, so each entry is 4 bytes at table + phase. */
 static void dispatch_state_phase(BattleState *battle_state) {
     u32 phase = battle_state->StatePhase;
-    u32 handler = LD32(A_off_80092B4 + phase);
+    u32 handler = off_80092B4[phase / sizeof(*off_80092B4)];
     call_state_handler(handler, phase);
 }
 
@@ -4219,7 +4224,7 @@ static void call_battle_state_handler(u32 handler, u32 stateIndex) { /* register
 static void run_battle_state(u32 battleState_addr) {
     BattleState *battleState = G(BattleState, battleState_addr);
     u32 stateIndex = battleState->Index_01;
-    u32 handler = LD32(A_off_8009630 + stateIndex);
+    u32 handler = off_8009630[stateIndex / sizeof(*off_8009630)];
 
     call_battle_state_handler(handler, stateIndex);
 }
@@ -6106,7 +6111,7 @@ static void call_phase_handler(u32 phase, u32 handler) { /* register form: calls
  * The phase is a byte offset into the handler table (0 or 4). */
 static void dispatch_battle_phase_battle_dispatchPhaseHandler(BattleState *battle_state) {
     u32 phase = battle_state->StatePhase;
-    u32 handler = LD32(A_off_8009E24 + phase);
+    u32 handler = off_8009E24[phase / sizeof(*off_8009E24)];
 
     call_phase_handler(phase, handler);
 }
@@ -6425,15 +6430,15 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * Returns the address of the last record processed, or the table start if none. */
 static u32 queue_all_oam_records(void) {
     u32 remaining = byte_3000EA8;
-    u32 record = A_dword_3002180;
-    u32 last_record = record;
+    u32 *record = dword_3002180;
+    u32 last_record = (u32)(uintptr_t)record;
 
     while (remaining != 0) {
         remaining--;
-        call_sprite_queueOamEntryThunk_802FE28(LD32(record), LD32(record + 4),
-                                               LD32(record + 8), LD32(record + 12));
-        last_record = record;
-        record += 0x10;
+        call_sprite_queueOamEntryThunk_802FE28(*record, record[1],
+                                               record[2], record[3]);
+        last_record = (u32)(uintptr_t)record;
+        record += 4;
     }
     return last_record;
 }
@@ -6460,8 +6465,8 @@ Next battle_queueAllOamEntries_8009FCC(void) {
  * Returns the old count with its top 4 bits cleared, so the caller can
  * set flags from count + 1. */
 static u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3) {
-    u32 count_addr = A_byte_3000EA8;
-    u32 count = LD32(count_addr) & 0x0FFFFFFF;
+    u32 *count_addr = &byte_3000EA8;
+    u32 count = *count_addr & 0x0FFFFFFF;
     u32 record = A_dword_3002180 + (count << 4);
     u32 words[4] = {word0, word1, word2, word3};
     u32 i;
@@ -6469,7 +6474,7 @@ static u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3) {
     for (i = 0; i < 4; i++)
         ST32(record + i * 4, words[i]);
 
-    ST32(count_addr, count + 1);
+    *count_addr = count + 1;
     return count;
 }
 
@@ -7728,7 +7733,7 @@ static void populate_battle_folder(Toolkit *toolkit) {
     if (effects & 0x200000) {
         src = A_unk_2039AA0;
     } else {
-        src = LD32(A_battleModeFolderPtrs + (call_GetBattleMode_battle_populateBattleFolder_800A3E4() << 2));
+        src = battleModeFolderPtrs[call_GetBattleMode_battle_populateBattleFolder_800A3E4()];
         if (src == 0)
             src = toolkit->S_Chip_2002178_Ptr;
     }
@@ -7769,13 +7774,13 @@ static void populate_battle_folder(Toolkit *toolkit) {
     for (offset = 0; offset < FOLDER_BYTES; offset += 2) {
         u16 card = LD16(base + offset);
         if (offset == chainSlot) {
-            ST16(A_eBattleFolder, card);
+            eBattleFolder[0] = card;
         } else if (offset == statusSlotA) {
             ST16(A_eBattleFolder + (A_word_203CDE8 - 0x203CDB0), card);
         } else if (offset == statusSlotB) {
             ST16(A_eBattleFolder + (A_byte_203CDEA - 0x203CDB0), card);
         } else {
-            ST16(A_eBattleFolder + fill, card);
+            eBattleFolder[fill / sizeof(*eBattleFolder)] = card;
             fill += 2;
         }
     }
@@ -9114,9 +9119,9 @@ typedef struct {
 static navi_table_result read_navi_table_entry(void) {
     u32 state_byte = call_battle_getStateByte0d_800A7E2_sub_800A8D4();
     u32 stat_index = call_GetBattleNaviStatsByte(state_byte, 0x29).r0;
-    u32 table = A_byte_800A8EC;
+    const u8 *table = byte_800A8EC;
 
-    return (navi_table_result){ LD8(table + stat_index), table };
+    return (navi_table_result){ table[stat_index], (u32)(uintptr_t)table };
 }
 
 /* sub_800A8D4: returns r0 = table entry, r1 = table base. */
@@ -9743,9 +9748,9 @@ Next clearWorkArea_2000FA0_800AB22(void) {
  * the row is selected by `index`, and the byte goes at `offset` within it.
  * Returns the row address (the original leaves it in r3). */
 static u32 set_indexed_table_byte(u32 index, u32 offset, u8 value) {
-    u32 row = A_byte_203EAE0 + index * 0x10;
-    ST8(row + offset, value);
-    return row;
+    u8 *row = &byte_203EAE0[index * 0x10];
+    row[offset] = value;
+    return (u32)(uintptr_t)row;
 }
 
 /* setIndexedTableByte(r0 = index, r1 = offset, r2 = value) -> r3 = row address */
@@ -10276,9 +10281,9 @@ typedef struct {
 
 static BattleEntryScan find_battle_entry(u32 panel_x, u32 panel_y, u32 table_index) {
     BattleEntryScan scan;
-    u32 record = A_dword_800AE8C + table_index * 2;
+    const u16 *record = &dword_800AE8C[table_index];
     /* Both record bytes in one halfword read (little-endian: offset, then count). */
-    u32 record_bits = LD16(record);
+    u32 record_bits = *record;
     u32 slot = (uintptr_t)eToolkit.BattleStatePtr + (record_bits & 0xFF);
     u32 remaining = record_bits >> 8;
 
@@ -10695,7 +10700,7 @@ static CanUseChipResult can_use_chip(u32 chip, Toolkit *toolkit) {
             BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
             u32 side = battle_state->PlayerSide;
             u32 stat = call_GetBattleNaviStatsByte_battle_canUseChip_800AFBA(side, 0xA + limit_type).r0;
-            u32 limit = LD8(A_dword_20367E0 + limit_type);
+            u32 limit = dword_20367E0.unk_00[limit_type];
             if ((s32)limit > (s32)stat) {
                 result.flag_value = 0;   /* original ends with cmp r0, r0: Z set */
                 return result;
@@ -10905,7 +10910,7 @@ static CallerRegs validate_hand_chip(u32 r0In, u32 r1In, u32 r2In,
          * address in the original (mov r0, r9), so the comparison below is
          * against the hand pointer, exactly as the game does it. */
         (void)get_battle_navi_stats_byte(naviId, 0xA + elemIdx);
-        u32 tableByte = LD8(A_dword_20367E0 + elemIdx);
+        u32 tableByte = dword_20367E0.unk_00[elemIdx];
         if ((s32)tableByte >= (s32)hand)
             ST16(entry, PLACEHOLDER_CHIP_ID);
     }
@@ -10935,14 +10940,14 @@ static inline void call_encryption_applyPack_8006e70(u32 index) {
 /* Apply each encryption pack in the zero-terminated halfword list at word_800B128.
  * Each entry is a pack index; the list ends at the first 0 entry. */
 static void encryption_applyPackList(void) {
-    u32 entry = A_word_800B128;
+    const u16 *entry = word_800B128;
 
     for (;;) {
-        u16 pack_index = LD16(entry);
+        u16 pack_index = *entry;
         if (pack_index == 0)
             break;
         call_encryption_applyPack_8006e70(pack_index);
-        entry += 2;
+        entry += 1;
     }
 }
 
@@ -11086,7 +11091,7 @@ static void init_battle_state(u32 toolkit_ptr_addr, u32 r6_input) {
     S203CBE0 *buf = G(S203CBE0, A_dword_203CBE0);
     u32 navi_stats = (uintptr_t)buf + NAVA_STATS_OFF;
 
-    buf->Unk_04 = LD32(A_ePrimaryRngSeed);
+    buf->Unk_04 = ePrimaryRngSeed;
     buf->Unk_08 = G(BattleState, toolkit_ptr->BattleStatePtr)->BattleSettings;
 
     bool use_backup = (get_battle_effects_sub_800B144() & 0x200000) != 0;
@@ -11227,7 +11232,7 @@ static void copy_battle_structs(void) {
     }
 
     /* Snapshot the RNG seed from the working copy */
-    ST32(A_ePrimaryRngSeed, LD32(A_byte_203F4A4));
+    ePrimaryRngSeed = byte_203F4A4;
 
     /* Copy four auxiliary 0x28-byte data arrays */
     call_CopyWords(A_sBattleNaviAuxData, A_byte_203EB00, 0x28);
@@ -11236,18 +11241,18 @@ static void copy_battle_structs(void) {
     call_CopyWords(A_byte_203F638, A_unk_20367B8,  0x28);
 
     /* Copy a single dword counter */
-    ST32(A_byte_203CA50, LD32(A_dword_203F568));
+    byte_203CA50 = dword_203F568;
 
     /* NAND the 40-byte battle-availability arrays: two sources into one destination */
     call_util_nandByteArray40_80AAB88(A_byte_203F56C, A_byte_203F66C, A_unk_2036750);
 
     /* Write each side's word into the three battle-result tables */
-    store_side_word(A_dword_203CDF0,     0, LD32(A_byte_203F594));
-    store_side_word(A_dword_203CDF0,     1, LD32(A_byte_203F694));
-    store_side_word(A_dword_203CFA0,     0, LD32(A_dword_203F560));
-    store_side_word(A_dword_203CFA0,     1, LD32(A_dword_203F660));
-    store_side_word(A_battleAllianceLists, 0, LD32(A_dword_203F564));
-    store_side_word(A_battleAllianceLists, 1, LD32(A_byte_203F664));
+    store_side_word(A_dword_203CDF0,     0, byte_203F594);
+    store_side_word(A_dword_203CDF0,     1, byte_203F694);
+    store_side_word(A_dword_203CFA0,     0, dword_203F560);
+    store_side_word(A_dword_203CFA0,     1, dword_203F660);
+    store_side_word(A_battleAllianceLists, 0, dword_203F564);
+    store_side_word(A_battleAllianceLists, 1, byte_203F664);
 }
 
 /* battle_copyStructsIncludingBattleStats_800b2d8() */
@@ -12133,9 +12138,9 @@ Next eStruct200A008_getUnk00(void) {
  * eOWPlayerObjectEnd + 2 (byte_200A00A). Returns the eOWPlayerObjectEnd
  * base address, which the original leaves in r1. */
 static u32 store_ow_player_object_end_unk02(u8 value) {
-    u32 base = A_eOWPlayerObjectEnd;
-    ST8(base + (A_byte_200A00A - 0x200A008), value);
-    return base;
+    Rec_eOWPlayerObjectEnd *base = &eOWPlayerObjectEnd;
+    base[1].unk_00 = value;
+    return (u32)(uintptr_t)base;
 }
 
 /* eStruct200A008_setUnk02(r0 = value, lr = return address) -> r1 */
@@ -12249,9 +12254,9 @@ Next eStruct200A008_getUnk06(void) {
 /* Store the low byte of value at eOWPlayerObjectEnd + 3 (byte_200A00B).
  * Returns the address of eOWPlayerObjectEnd, which the original leaves in r1. */
 static u32 set_player_object_end_byte(u8 value) {
-    u32 player_object_end = A_eOWPlayerObjectEnd;
-    ST8(player_object_end + (A_byte_200A00B - 0x200A008), value);
-    return player_object_end;
+    Rec_eOWPlayerObjectEnd *player_object_end = &eOWPlayerObjectEnd;
+    player_object_end[1].unk_01 = value;
+    return (u32)(uintptr_t)player_object_end;
 }
 
 /* eStruct200A008_setUnk03(r0 = value) -> r1 = &eOWPlayerObjectEnd */
@@ -12534,13 +12539,13 @@ static void call_navi_stat_handler(u32 handler, u32 table_base) { /* register fo
 
 /* Look up and call the handler for an in-range index; do nothing otherwise. */
 static void dispatch_navi_stat(s32 index) {
-    u32 table = A_off_800B7BC;
+    const u32 *table = off_800B7BC;
     u32 handler;
 
     if (index < NAVI_STAT_INDEX_MIN || index > NAVI_STAT_INDEX_MAX)
         return;
-    handler = LD32(table + (index - NAVI_STAT_INDEX_MIN) * NAVI_STAT_HANDLER_SIZE);
-    call_navi_stat_handler(handler, table);
+    handler = table[(index - NAVI_STAT_INDEX_MIN)];
+    call_navi_stat_handler(handler, (u32)(uintptr_t)table);
 }
 
 /* sub_800B79A(r0 = index) -> r1 is the clamped index on early exits; the handler's r1 otherwise */

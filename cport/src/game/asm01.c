@@ -367,13 +367,13 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     }
 
     /* Build our outgoing packet */
-    u32 out = A_eStruct2036780;
+    Rec_eStruct2036780 *out = &eStruct2036780;
     held = toolkit->JoypadPtr->Held;
-    ST16(out + 2, held);
-    ST8(out + 6, G(BattleState, toolkit->BattleStatePtr)->StateFlags);
+    out->unk_02 = held;
+    out->unk_06 = G(BattleState, toolkit->BattleStatePtr)->StateFlags;
     {
         call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4, left_r2);
-        ST16(out + 0xC, slot.r0);
+        out->unk_0C = slot.r0;
     }
 
     if (LD8(linkState + 2) & 1) {
@@ -383,15 +383,15 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
         ST8(linkState + 3, counter);
         if ((s32)counter >= 0) {
             /* Send the next queued word */
-            ST8(out + 4, counter);
-            ST32(out + 8, LD32(A_dword_203CBE0 + (counter << 2)));
+            out->unk_04 = counter;
+            out->unk_08 = LD32(A_dword_203CBE0 + (counter << 2));
             return;
         }
     }
 
     /* Nothing queued: clear the pending flag and send "no entry" */
     ST8(linkState + 2, LD8(linkState + 2) & ~1u);
-    ST8(out + 4, 0xFF);
+    out->unk_04 = 0xFF;
 }
 
 /* battle_exchangeLinkPackets_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
@@ -504,7 +504,7 @@ static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
                                                     ctx.r8, ctx.r9, ctx.r11, ctx.r12);
     call_dispatch_803C620_result result = call_dispatch_803C620(prep.r2, prep.r4, prep.r5, prep.r6,
                                                                 prep.r8, prep.r9, prep.r11, prep.r12);
-    ST8(A_eStruct2038160_BattleTerminate01, result.r0);
+    eStruct2038160_BattleTerminate01 = result.r0;
 }
 
 /* battleObject_checkTerminateFlagAndDispatch_8020140(battle context in r4-r6, r8-r12) */

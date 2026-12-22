@@ -107,8 +107,8 @@ void queue_gfx_transfer(const void *src, void *dest, u32 size) {
  * Internet maps load a richer sprite/font set; regular maps load a smaller one
  * and then trigger a follow-up transfer. */
 void load_map_gfx(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u8 map_group = game_state->MapGroup;
 
     if (map_group >= INTERNET_MAP_GROUP_START) {
         /* Internet map: load sprites (0x340 bytes) and a small extra block (0x20 bytes). */
@@ -1744,30 +1744,31 @@ static void call_begin_enter_map_on_warp_step4(u32 stepByte, u32 gameState, u32 
 
 /* Run the handler for the current jack-in step and return the caller's r4-r7,
  * which the original restores with pop {r4-r7,pc} after the handler returns. */
-static JackInSavedRegs run_jack_in_step(u32 toolkit, u32 callerR4, u32 callerR5,
+static JackInSavedRegs run_jack_in_step(u32 toolkit_addr, u32 callerR4, u32 callerR5,
                                         u32 callerR6, u32 callerR7)
 {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     JackInSavedRegs restored = { callerR4, callerR5, callerR6, callerR7 };
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup  = LD8(gameState + oGameState_MapGroup);
-    u32 stepByte  = LD8(A_byte_2011A40);
+    GameState *gameState = toolkit->GameStatePtr;
+    u32 mapGroup  = gameState->MapGroup;
+    u32 stepByte  = byte_2011A40;
 
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* internet map groups */
         if (stepByte == 4)
-            call_sub_80342E4(stepByte, gameState, mapGroup);
+            call_sub_80342E4(stepByte, (u32)(uintptr_t)gameState, mapGroup);
         else if (stepByte == 8)
-            call_begin_enter_map_on_warp_step4(stepByte, gameState, mapGroup);
+            call_begin_enter_map_on_warp_step4(stepByte, (u32)(uintptr_t)gameState, mapGroup);
         else
-            call_sub_80342DC(stepByte, gameState, mapGroup);
+            call_sub_80342DC(stepByte, (u32)(uintptr_t)gameState, mapGroup);
     } else {
         /* real-world map groups */
         if (stepByte == 4)
-            call_ho_8034218(stepByte, gameState, mapGroup);
+            call_ho_8034218(stepByte, (u32)(uintptr_t)gameState, mapGroup);
         else if (stepByte == 8)
-            call_setup_enter_map_after_warp(stepByte, gameState, mapGroup);
+            call_setup_enter_map_after_warp(stepByte, (u32)(uintptr_t)gameState, mapGroup);
         else
-            call_transmission_scene(stepByte, gameState, mapGroup);
+            call_transmission_scene(stepByte, (u32)(uintptr_t)gameState, mapGroup);
     }
 
     return restored;
@@ -3029,11 +3030,11 @@ typedef struct {
 /* Table at dword_8034D6C: 8-byte entries { map key, offset }, ended by key 0xFF.
  * Returns the offset for map_key, or 0 when the map is not listed. */
 static u32 find_jack_in_offset(u16 map_key) {
-    u32 entry = A_dword_8034D6C;
-    while (LD32(entry) != 0xFF) {
-        if (LD32(entry) == map_key)
-            return LD32(entry + 4);
-        entry += 8;
+    const Rec_dword_8034D6C *entry = dword_8034D6C;
+    while (entry->unk_00 != 0xFF) {
+        if (entry->unk_00 == map_key)
+            return entry->unk_04;
+        entry += 1;
     }
     return 0;
 }
@@ -3057,13 +3058,14 @@ static jack_in_result refuse_jack_in(u32 r2) {
     return (jack_in_result){ 1, r2_after_sound };
 }
 
-static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
+static jack_in_result try_jack_in_or_jack_out(u32 toolkit_addr, u32 r2_entry) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Nothing happens while a slip is running or a cutscene is playing. */
     if (call_IsNotSlipRunningAndNotInCutscene().z)
         return (jack_in_result){ 1, r2_entry };
 
     /* Bit 0x100 of the joypad halfword (offset 2) must be set. */
-    u32 buttons = LD16(LD32(toolkit + oToolkit_JoypadPtr) + 2);
+    u32 buttons = toolkit->JoypadPtr->Pressed;
     if ((buttons & 0x100) == 0)
         return (jack_in_result){ 1, buttons };
 
@@ -3073,9 +3075,9 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
     if (!immediate.z)
         return (jack_in_result){ 1, buttons };
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u16 map_key = LD16(game_state + oGameState_MapGroup);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = toolkit->GameStatePtr;
+    u16 map_key = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    u8 map_group = game_state->MapGroup;
 
     /* High map groups (0x80 and up) offer a jack-out instead.
      * The original passes r1 from the flag check unchanged. */
@@ -3086,11 +3088,11 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
 
     /* Find the map's offset, then check the player's Z position with it. */
     u32 map_offset = find_jack_in_offset(map_key);
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     coord_trigger_result trigger = check_player_coordinate(
-        LD32(player + 0x1C),
-        LD32(player + 0x20),
-        LD32(player + 0x24) + map_offset);
+        player->X,
+        player->Y,
+        player->Z + map_offset);
 
     /* The tile index is trigger.value - 0x40 and must be in 0..0x17. */
     if (trigger.value < 0x40 || trigger.value >= 0x58)
@@ -3104,7 +3106,7 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit, u32 r2_entry) {
         return refuse_jack_in(0x16D0);
 
     /* The tile table entry must be valid (not 0xFF). */
-    u32 tile_table = LD32(game_state + oGameState_Unk_64);
+    u32 tile_table = game_state->Unk_64;
     u8 tile_value = LD8(tile_table + index);
     if (tile_value == 0xFF)
         return refuse_jack_in(0x16D0);
@@ -3321,7 +3323,7 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
     if (!not_slipping_and_not_in_cutscene())
         return;
 
-    GameState *gameState = G(GameState, toolkit->GameStatePtr);
+    GameState *gameState = toolkit->GameStatePtr;
     u8 interaction = gameState->CoordInteractionValue;
     if (interaction == 0)
         return;
@@ -3329,7 +3331,7 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
     u8 mapGroup  = gameState->MapGroup;
     u8 mapNumber = gameState->MapNumber;
 
-    u32 tableBase;   /* array, per map group, of pointers to per-map text-index tables */
+    const u32 *tableBase;   /* array, per map group, of pointers to per-map text-index tables */
     u32 groupIndex;  /* index into tableBase */
     u32 slot;        /* index into the selected map's text-index table */
 
@@ -3338,7 +3340,7 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
         && interaction >= 0x60 && interaction <= 0x6F) {
         /* Graveyard 2's extra interactions are listed in the internet-area table,
          * in slots 0x10-0x1F right after the ordinary ones. */
-        tableBase  = A_off_8034728;
+        tableBase  = off_8034728;
         groupIndex = mapGroup - INTERNET_MAP_GROUP_START;
         slot       = interaction - 0x60 + 0x10;
     } else {
@@ -3349,15 +3351,15 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
             return;                        /* one-shot interaction, already triggered */
 
         if (mapGroup >= INTERNET_MAP_GROUP_START) {
-            tableBase  = A_off_8034728;
+            tableBase  = off_8034728;
             groupIndex = mapGroup - INTERNET_MAP_GROUP_START;
         } else {
-            tableBase  = A_off_803461C;
+            tableBase  = off_803461C;
             groupIndex = mapGroup;
         }
     }
 
-    u32 groupTables = LD32(tableBase + groupIndex * 4);
+    u32 groupTables = tableBase[groupIndex];
     u32 mapTexts    = LD32(groupTables + mapNumber * 4);
     u8 textIndex    = LD8(mapTexts + slot);
     if (textIndex == 0xFF)
@@ -3410,8 +3412,8 @@ static void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
     if (cutscene_script_non_null_sub_8034F68())
         return;
 
-    GameState *game_state = G(GameState, toolkit_r10->GameStatePtr);
-    OWPlayerObject *player_obj = G(OWPlayerObject, game_state->OverworldPlayerObjectPtr);
+    GameState *game_state = toolkit_r10->GameStatePtr;
+    OWPlayerObject *player_obj = game_state->OverworldPlayerObjectPtr;
     u32 coords = (u32)(uintptr_t)player_obj + 0x1C;
 
     u32 trigger_id;
@@ -3489,7 +3491,7 @@ static bool map_changed_since_last(u32 game_state_addr) {
  * The three jack-in flags are cleared on every path. */
 void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
 
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
      * Each call's Z flag is clear when the condition is false (the flag is set, or
@@ -3796,7 +3798,7 @@ static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImm
  * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
  * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
 void npc_trigger_cutscenes(Toolkit *toolkit) {
-    u8 map_group = G(GameState, toolkit->GameStatePtr)->MapGroup;
+    u8 map_group = toolkit->GameStatePtr->MapGroup;
     if (map_group < 0x80)
         return;
     if (call_IsNotSlipRunningAndNotInCutscene_npc_80350BC().z)
@@ -3810,7 +3812,7 @@ void npc_trigger_cutscenes(Toolkit *toolkit) {
     }
 
     /* EVENT_170A: if set and the object's field at +0x24 is zero, consume it and play cutscene 1 */
-    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     call_TestEventFlagFromImmediate_result_npc_80350BC ev170a = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0A);
     if (!ev170a.z) {
         if (s2001c04->EncounterGate == 0) {
@@ -3861,19 +3863,19 @@ static void npc_spawn_overworld_npc_objects(Toolkit *toolkit) {
     if (event_flag_1721_set())
         return;
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u32 map_group  = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
 
-    u32 npc_list_base;
+    const u32 *npc_list_base;
     if (map_group >= INTERNET_MAP_GROUP_START) {
-        npc_list_base = A_NPCList_maps80;
+        npc_list_base = NPCList_maps80;
         map_group -= INTERNET_MAP_GROUP_START;
     } else {
-        npc_list_base = A_NPCList_maps00;
+        npc_list_base = NPCList_maps00;
     }
 
-    u32 area_array = LD32(npc_list_base + (map_group << 2));
+    u32 area_array = npc_list_base[map_group];
     u32 map_num_x4 = map_number << 2;
     u32 script_ptr = LD32(area_array + map_num_x4);
 
@@ -4011,13 +4013,13 @@ static void set_event_flag_enableGhostNavi_80351C8(u16 flag) {
  * if the condition event flag is already set, set the target event flag.
  * Table is terminated by a 0x0000 condition entry. */
 static void enable_ghost_navi(void) {
-    u32 table = A_word_80351EC;
+    const Rec_word_80351EC *table = word_80351EC;
     u16 condition;
 
-    while ((condition = LD16(table)) != 0) {
+    while ((condition = table->unk_00) != 0) {
         if (test_event_flag(condition))
-            set_event_flag_enableGhostNavi_80351C8(LD16(table + 2));
-        table += 4; /* one (condition, target) pair = 4 bytes */
+            set_event_flag_enableGhostNavi_80351C8(table->unk_02);
+        table += 1; /* one (condition, target) pair = 4 bytes */
     }
 }
 
@@ -4040,15 +4042,15 @@ static void set_event_flag_sub_803522E(u32 flag) {
  * Returns the final r1 value left in the guest register: the 0xFFFF sentinel
  * that was loaded on the iteration which took the branch to return. */
 static u16 handle_drive_out_events(u32 event) {
-    u32 p = A_word_8035250;
+    const Rec_word_8035250 *p = word_8035250;
     u16 r1;
     for (;;) {
-        r1 = LD16(p);
+        r1 = p->unk_00;
         if (r1 == 0xFF) break;
         if (event == r1) {
-            set_event_flag_sub_803522E(LD16(p + 2));
+            set_event_flag_sub_803522E(p->unk_02);
         }
-        p += 4;
+        p += 1;
     }
     return r1;
 }
@@ -4131,7 +4133,8 @@ static void start_cutscene(u32 script, u32 param) {
 /* If the player stands on a ghost Navi coordinate trigger in a high map
  * group (>= 0x80), that ghost's encounter flag is set and its "already
  * beaten" flag is clear, start the ghost Navi cutscene for that map. */
-void ghost_navi_check(u32 toolkit) {
+void ghost_navi_check(u32 toolkit_addr) {
+    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     /* Only act while the player has normal overworld control. */
     if (!no_slip_or_cutscene_running())
         return;
@@ -4139,12 +4142,12 @@ void ghost_navi_check(u32 toolkit) {
     if (immediate_flag_set(EVENT_1700))
         return;
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    if (LD8(game_state + oGameState_MapGroup_ghostNaviCheck_8035274) < 0x80)
+    GameState *game_state = toolkit->GameStatePtr;
+    if ((u32)game_state->MapGroup < 0x80)
         return;
 
-    u32 player = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
-    s32 trigger = check_coordinate_trigger(player + 0x1C);
+    OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
+    s32 trigger = check_coordinate_trigger((u32)(uintptr_t)player + 0x1C);
     if (trigger < 0xD0 || trigger > 0xEF)
         return;                   /* not on a ghost Navi trigger */
 
@@ -4178,12 +4181,12 @@ Next ghostNaviCheck_8035274(void) {
  * then reset the current game's progress byte to 0.
  * The table is read at 2-byte stride: only the first byte of each pair is used. */
 static void init_game_progress_buffer(Toolkit *toolkit) {
-    u32 src = A_byte_8037694;
-    u32 dst = A_gameProgressBuffer_20010f0;
+    const Rec_byte_8037694 *src = byte_8037694;
+    u8 *dst = gameProgressBuffer_20010f0;
 
     for (s32 i = 0; i < 0x19; i++) {
-        ST8(dst, LD8(src));
-        src += 2;
+        *dst = src->unk_00;
+        src += 1;
         dst += 1;
     }
 
@@ -4202,10 +4205,10 @@ Next initGameProgressBuffer_803532c(void) {
 /* Copy one byte of game-progress data from the save buffer into the live GameState.
  * save_offset selects the byte within gameProgressBuffer. */
 static void copy_game_progress_byte(u32 save_offset) {
-    u32 src = A_gameProgressBuffer_20010f0 + save_offset;
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    u8 *src = &gameProgressBuffer_20010f0[save_offset];
+    GameState *gameState = eToolkit.GameStatePtr;
 
-    gameState->GameProgress = LD8(src);
+    gameState->GameProgress = *src;
 }
 
 /* Load one byte of game-progress data from the save buffer into the live game state.
@@ -4220,11 +4223,11 @@ Next loadGameProgressFromGameProgressBuffer_8035354(void) {
  * then reset the live progress value to 0xFF ("nothing to save").
  *   slot - byte offset selecting the entry in the progress buffer */
 static void store_game_progress(u32 slot) {
-    u32 bufferEntry = A_gameProgressBuffer_20010f0 + slot;
-    GameState *gameState = G(GameState, eToolkit.GameStatePtr);
+    u8 *bufferEntry = &gameProgressBuffer_20010f0[slot];
+    GameState *gameState = eToolkit.GameStatePtr;
 
     /* Archive the current progress byte ... */
-    ST8(bufferEntry, gameState->GameProgress);
+    *bufferEntry = gameState->GameProgress;
     /* ... and clear the live value so it is not archived twice. */
     gameState->GameProgress = 0xFF;
 }
@@ -4269,7 +4272,7 @@ static void set_event_flag_immediate(u32 flag) {
  * be the trigger). tool is the value the caller had in r10 (toolkit pointer). */
 void apply_autoinc_event_28(u32 tool_addr) {
     Toolkit *tool = G(Toolkit, tool_addr);
-    GameState *game_state = G(GameState, tool->GameStatePtr);
+    GameState *game_state = tool->GameStatePtr;
     u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
 
     clear_event_flag_immediate(0x28);
@@ -4553,21 +4556,21 @@ static void update_navi_stats_real_world(Toolkit *toolkit) {
         map_id = game_state->SavedRealWorldMapId;
 
     /* Scan the u16 table (entry size 2 bytes, sentinel 0xFFFF). */
-    u32 entry = A_word_803562C;
+    const Rec_word_803562C *entry = word_803562C;
     for (;;) {
-        u8 low_byte = LD8(entry);
+        u8 low_byte = entry->unk_00_u8;
         if (low_byte == 0xFF) {
             /* Sentinel reached – no match found. */
             call_SetNaviStatsByte(0, 0x22, 0);
             return;
         }
-        u32 table_value = LD16(entry);
+        u32 table_value = entry->unk_00;
         if (table_value == map_id) {
             /* Map ID present in table – set the real-world flag. */
             call_SetNaviStatsByte(0, 0x22, 1);
             return;
         }
-        entry += 2;
+        entry += 1;
     }
 }
 
@@ -4601,18 +4604,18 @@ static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
  * event flag is set, load the GFX anims from off_8035688. */
 static void load_gfx_anims_for_object(u32 object) {
     u32 info = LD32(object + 0x3C);
-    u32 entry = A_byte_8035670;
-    u16 key = LD16(entry);
+    const Rec_byte_8035670 *entry = byte_8035670;
+    u16 key = entry->unk_00;
 
     while (key != 0 && key != LD16(info + 4)) {
-        entry += 4;
-        key = LD16(entry);
+        entry += 1;
+        key = entry->unk_00;
     }
     if (key == 0)
         return;
 
     /* TestEventFlag: Z clear when the flag is set */
-    if (!call_TestEventFlag(LD16(entry + 2)).z)
+    if (!call_TestEventFlag(entry->unk_02).z)
         call_LoadGFXAnims(A_off_8035688);
 }
 
@@ -4657,18 +4660,18 @@ Next clearWorkBuffer_2000DC0_80356EC(void) {
  * Returns 0 if a slot was taken. Otherwise returns the head word of the last
  * slot checked, which is nonzero because the whole queue is full. */
 static u32 enqueue_request(u32 payload, u32 head_word) {
-    u32 slot = A_dword_2000DC0;
+    Rec_dword_2000DC0 *slot = dword_2000DC0;
     u32 word = 0;
 
     for (u32 i = 0; i < REQ_QUEUE_SLOTS; i++) {
-        word = LD32(slot);
+        word = slot->unk_00;
         if (word == 0) {
-            u32 payload_addr = slot + REQ_SLOT_PAYLOAD;
+            u32 payload_addr = (u32)(uintptr_t)slot + REQ_SLOT_PAYLOAD;
             ST32(payload_addr, payload);   /* payload is written before the head word, as in the original */
-            ST32(slot, head_word);
+            slot->unk_00 = head_word;
             return 0;
         }
-        slot += REQ_SLOT_SIZE;
+        slot += 1;
     }
     return word;
 }
@@ -4700,19 +4703,19 @@ typedef struct {
 
 static TickResult tick_countdown_table(void) {
     u32 last_value = 0;
-    u32 slot = A_dword_2000DC0;
+    Rec_dword_2000DC0 *slot = dword_2000DC0;
 
-    for (u32 i = 0; i < TIMER_SLOT_COUNT; i++, slot += TIMER_SLOT_SIZE) {
-        last_value = LD32(slot + TIMER_SLOT_ACTIVE);
+    for (u32 i = 0; i < TIMER_SLOT_COUNT; i++, slot += 1) {
+        last_value = slot->unk_04;
         if (last_value == 0)
             continue;                     /* idle slot: nothing to count down */
 
-        u32 countdown = LD32(slot + TIMER_SLOT_COUNTDOWN);
+        u32 countdown = slot->unk_00;
         last_value = countdown - 1;
         if ((s32)countdown < 1)           /* already expired: stop the whole scan, no store */
             return (TickResult){ last_value, countdown, 1 };
 
-        ST32(slot + TIMER_SLOT_COUNTDOWN, last_value);
+        slot->unk_00 = last_value;
     }
 
     /* Scan finished: the original's final cmp of the loop counter against 0x20 */
@@ -4735,19 +4738,19 @@ Next timer_tickCountdownTable_8035738(void) {
 /* Claims the first slot holding a request, clearing it. Returns the request value,
  * or 0 if no slot has one. Empty slots get their marker word cleared as they are scanned. */
 static u32 claim_pending_request(void) {
-    u32 slot = A_dword_2000DC0;
+    Rec_dword_2000DC0 *slot = dword_2000DC0;
     for (s32 i = 0; i < PENDING_SLOT_COUNT; i++) {
-        u32 request = LD32(slot + 4);
+        u32 request = slot->unk_04;
         if (request == 0) {
-            ST32(slot, 0);                      /* empty slot: clear its marker word */
-        } else if (LD32(slot) == 0) {
+            slot->unk_00 = 0;                      /* empty slot: clear its marker word */
+        } else if (slot->unk_00 == 0) {
             u32 claimed = request;              /* request present and not marked busy: take it */
-            ST32(slot + 4, 0);
-            ST32(slot, 0);
+            slot->unk_04 = 0;
+            slot->unk_00 = 0;
             return claimed;
         }
         /* request present but slot marked: leave it alone */
-        slot += PENDING_SLOT_SIZE;
+        slot += 1;
     }
     return 0;
 }
@@ -4765,7 +4768,7 @@ Next claimNextPendingRequest_8035756(void) {
 void jump_to_post_fade_scene(void) {
     ST8(eToolkit.MainJumptableIndexPtr, 4);
 
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->MapGroup = 0;
     game_state->MapNumber = 0;
     game_state->SubsystemIndex = 0;
@@ -4809,7 +4812,7 @@ static bool value_in_blocked_list(u8 value) {
 /* Returns 1 if the current coordinate interaction may proceed, else 0.
  * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
 u32 coord_interaction_allowed(Toolkit *toolkit) {
-    u8 value = G(GameState, toolkit->GameStatePtr)->CoordInteractionValue;
+    u8 value = toolkit->GameStatePtr->CoordInteractionValue;
 
     if (value == 0)
         return 0;

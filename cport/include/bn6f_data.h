@@ -128,10 +128,12 @@
 #define word_200A2B4 (*(u16 *)(uintptr_t)A_word_200A2B4)   /* 0x0200A2B4 scalar */
 #define word_200A2B6 (*(u16 *)(uintptr_t)A_word_200A2B6)   /* 0x0200A2B6 scalar */
 #define dword_200A490 (*(u32 *)(uintptr_t)A_dword_200A490)   /* 0x0200A490 scalar */
+#define eStruct200a6a0 (*(Rec_eStruct200a6a0 *)(uintptr_t)A_eStruct200a6a0)   /* 0x0200A6A0 record */
 #define gameFrameCounter (*(u32 *)(uintptr_t)A_gameFrameCounter)   /* 0x0200A870 scalar */
 #define dword_200A890 ((Rec_dword_200A890 *)(uintptr_t)A_dword_200A890)   /* 0x0200A890 record array, unsized, stride 8 */
 #define eNumOWObjectInteractionAreas (*(u32 *)(uintptr_t)A_eNumOWObjectInteractionAreas)   /* 0x0200AC18 scalar */
 #define eGfxTransferQueueCount (*(u32 *)(uintptr_t)A_eGfxTransferQueueCount)   /* 0x0200AC1C scalar */
+#define eS200AC80 (*(Rec_eS200AC80 *)(uintptr_t)A_eS200AC80)   /* 0x0200AC80 record */
 #define dword_200ACB0 (*(u32 *)(uintptr_t)A_dword_200ACB0)   /* 0x0200ACB0 scalar */
 #define dword_200ACCC (*(u32 *)(uintptr_t)A_dword_200ACCC)   /* 0x0200ACCC scalar */
 #define dword_200ACD0 (*(u32 *)(uintptr_t)A_dword_200ACD0)   /* 0x0200ACD0 scalar */
@@ -164,6 +166,7 @@
 #define dword_200F444 (*(u32 *)(uintptr_t)A_dword_200F444)   /* 0x0200F444 scalar */
 #define byte_200F448 (*(u8 *)(uintptr_t)A_byte_200F448)   /* 0x0200F448 scalar */
 #define byte_200F450 (*(u8 *)(uintptr_t)A_byte_200F450)   /* 0x0200F450 scalar */
+#define eTimerEnable200F460 (*(Rec_eTimerEnable200F460 *)(uintptr_t)A_eTimerEnable200F460)   /* 0x0200F460 record */
 #define byte_200F461 (*(u8 *)(uintptr_t)A_byte_200F461)   /* 0x0200F461 scalar */
 #define byte_200F462 (*(u8 *)(uintptr_t)A_byte_200F462)   /* 0x0200F462 scalar */
 #define byte_200F46D (*(u8 *)(uintptr_t)A_byte_200F46D)   /* 0x0200F46D scalar */
@@ -316,6 +319,7 @@
 #define byte_203CED0 (*(Rec_byte_203CED0 *)(uintptr_t)A_byte_203CED0)   /* 0x0203CED0 record */
 #define dword_203CED4 (*(u8 *)(uintptr_t)A_dword_203CED4)   /* 0x0203CED4 scalar */
 #define byte_203CED8 (*(u32 *)(uintptr_t)A_byte_203CED8)   /* 0x0203CED8 scalar */
+#define dword_203CFB0 ((Rec_dword_203CFB0 *)(uintptr_t)A_dword_203CFB0)   /* 0x0203CFB0 record array, unsized, stride 12 */
 #define byte_203EAE0 ((u8 *)(uintptr_t)A_byte_203EAE0)   /* 0x0203EAE0 array, 32 entries */
 #define byte_203EB00 ((u16 *)(uintptr_t)A_byte_203EB00)   /* 0x0203EB00 array, 20 entries */
 #define byte_203EB50 ((Rec_byte_203EB50 *)(uintptr_t)A_byte_203EB50)   /* 0x0203EB50 record array, unsized, stride 20 */

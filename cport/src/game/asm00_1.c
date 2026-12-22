@@ -102,7 +102,7 @@ void run_battle_object_logic(u32 toolkit_addr) {
 
         BattleObject *objectCore = G(BattleObject, (uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
         u8 flags = objectCore->Flags;
-        GameState *gameState = G(GameState, toolkit->GameStatePtr);
+        GameState *gameState = toolkit->GameStatePtr;
         bool paused = gameState->BattlePaused != 0;
 
         /* while paused, only PAUSE_UPDATE objects run; outside pause, all objects are candidates */
@@ -177,14 +177,14 @@ static SpawnResult spawn_battle_object(u32 obj_type, u32 ctx_stack) {
     SpawnResult res;
 
     u32 type = obj_type & 0xF;
-    u32 desc = (type << 4) + A_dword_80032D0;
+    const Rec_dword_80032D0 *desc = &dword_80032D0[type];
 
-    u32 active_addr = LD32(desc + DESC_ACTIVE_BITFIELD);
-    u32 linked_list = LD32(desc + DESC_LINKED_LIST);
-    u32 pool_end    = LD32(desc + DESC_LINKED_LIST_END);
-    u32 stride      = LD8(desc + DESC_OBJECT_SIZE);
-    u32 user_size   = LD8(desc + DESC_USER_SIZE);
-    u32 unk_0e      = LD8(desc + DESC_UNK_0E);
+    u32 active_addr = desc->unk_00;
+    u32 linked_list = desc->unk_04;
+    u32 pool_end    = desc->unk_08;
+    u32 stride      = desc->unk_0C;
+    u32 user_size   = desc->unk_0D;
+    u32 unk_0e      = desc->unk_0E;
 
     u32 mask   = 1u << 31;
     u32 bits   = LD32(active_addr);
@@ -963,7 +963,7 @@ static u32 unlink_battle_object(BattleObject *obj) {
 
     /* Find this object type's active bitfield word. */
     typeIndex = obj->Type & 0xF;
-    bitfieldPtr = LD32(A_ActiveObjectBitfieldPointers + (typeIndex << 2));
+    bitfieldPtr = ActiveObjectBitfieldPointers[typeIndex];
 
     /* Build this object's bit (MSB-first) and clear it. A register shift
      * of 32 or more yields zero on the GBA. */
@@ -1299,7 +1299,7 @@ typedef struct {
 static ScreenProjection project_object_to_screen(u32 object, Toolkit *toolkit)
 {
     ScreenProjection out;
-    Camera *camera = G(Camera, toolkit->CameraPtr);
+    Camera *camera = toolkit->CameraPtr;
 
     s32 x = LDS16(object + OBJ_POS_X) - ((s32)camera->nextX_3c >> 16);
     if (LD8(CAMERA_MIRROR_FLAG) != 0)   /* eCamera.unk_4C: mirror-x flag */
@@ -1364,7 +1364,7 @@ typedef struct {
 } ProjectionResult;
 
 static ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *toolkit_ptr) {
-    Camera *camera = G(Camera, toolkit_ptr->CameraPtr);
+    Camera *camera = toolkit_ptr->CameraPtr;
 
     /* World-to-camera offsets */
     u32 dx = LD32(obj_ptr) - camera->nextX_3c;
@@ -1433,9 +1433,9 @@ typedef struct {
 
 static SlotInfo register_object_in_slot(BattleObject *object) {
     u8 type = object->Type;
-    u32 pair_addr = A_object_PtrPairs_800374C + ((type & 0xF) << 3);
-    u32 slot_base = LD32(pair_addr);
-    u32 count_ptr = LD32(pair_addr + 4);
+    const Rec_object_PtrPairs_800374C *pair_addr = &object_PtrPairs_800374C[(type & 0xF)];
+    u32 slot_base = pair_addr->unk_00;
+    u32 count_ptr = pair_addr->unk_04;
     u8 count = LD8(count_ptr);
     u32 slot_offset = count << 2;
     ST32(slot_base + slot_offset, (u32)(uintptr_t)object);
@@ -1674,7 +1674,7 @@ static inline call_ZeroFillByWord_result_endScenarioEffectMaybe_8003940 call_Zer
 
 /* Jump-table entry for the scenario effect currently in the state block. */
 static u32 current_scenario_effect_entry(void) {
-    u32 effect_index = LD8(A_byte_2000781);
+    u32 effect_index = byte_2000781;
     return A_jt_80038E8 + effect_index * SCENARIO_EFFECT_ENTRY_SIZE;
 }
 
@@ -1738,12 +1738,12 @@ static inline call_ZeroFillByWord_result_scenario_initEffectState_8003962 call_Z
  * leaves r2, r3, c and v as the callee sets them. On the skip path those flags are untouched.
  * Byte +3 is set to 1 on both paths. */
 void init_effect_state(void) {
-    u32 state = A_eScenarioEffectState2000780;
+    u8 *state = eScenarioEffectState2000780;
 
-    if (LD8(state + (A_byte_2000782 - 0x2000780)) == 0)
-        call_ZeroFillByWord_scenario_initEffectState_8003962(state, 0x48);
+    if (state[2] == 0)
+        call_ZeroFillByWord_scenario_initEffectState_8003962((u32)(uintptr_t)state, 0x48);
 
-    ST8(state + (A_byte_2000783 - 0x2000780), 1);
+    state[3] = 1;
 }
 
 /* scenario_initEffectState_8003962(lr = return address) */
@@ -1815,12 +1815,12 @@ Next sub_800397A(void) {
 /* Scenario effect state byte: if it is non-zero, set its top bit (0x80).
  * Returns 0x80 when the bit was set, otherwise returns caller_value unchanged. */
 static u32 set_effect_bit_if_active(u32 caller_value) {
-    u32 state_addr = A_eScenarioEffectState2000780;
+    u8 *state_addr = eScenarioEffectState2000780;
 
-    if (LD8(state_addr) == 0)
+    if (*state_addr == 0)
         return caller_value;
 
-    ST8(state_addr, LD8(state_addr) | 0x80);
+    *state_addr = *state_addr | 0x80;
     return 0x80;
 }
 
@@ -1833,9 +1833,9 @@ Next pet_setEffectStateFlagIfActive_8003984(void) {
 /* ── scenario_ClearEffectActiveFlag_800399A ── */
 /* Clear the effect-active flag (bit 7) in the scenario effect state byte. */
 void clear_effect_active_flag(void) {
-    u32 state_addr = A_eScenarioEffectState2000780;
-    u8 state = LD8(state_addr);
-    ST8(state_addr, state & 0x7F);
+    u8 *state_addr = eScenarioEffectState2000780;
+    u8 state = *state_addr;
+    *state_addr = state & 0x7F;
 }
 
 /* scenario_ClearEffectActiveFlag_800399A(lr) -> none */
@@ -1877,13 +1877,13 @@ static void dispatch_scenario_effect(u32 r2, u32 r3, u32 r4, u32 r6,
                                      u32 r8, u32 r9, u32 r10, u32 r11, u32 r12) {
     (void)r2; (void)r3; (void)r4; (void)r6;
     (void)r8; (void)r9; (void)r10; (void)r11; (void)r12;
-    u32 status = LD8(A_eScenarioEffectState2000780);
+    u32 status = eScenarioEffectState2000780[0];
     if (status == 0 || (status & 0x80))
         return;
-    u32 sub  = LD8(A_eScenarioEffectState2000780 + 1);
-    u32 entry = A_jt_80038E8 + sub * 16;
-    u32 handler = LD32(entry);
-    call_effect_handler(handler, A_eScenarioEffectState2000780, entry);
+    u32 sub  = eScenarioEffectState2000780[1];
+    const Rec_jt_80038E8 *entry = &jt_80038E8[sub];
+    u32 handler = entry->unk_00;
+    call_effect_handler(handler, A_eScenarioEffectState2000780, (u32)(uintptr_t)entry);
 }
 
 /* scenario_runEffectStateJumptable_80039AA: scenario-effect dispatcher.
@@ -1898,7 +1898,7 @@ Next scenario_runEffectStateJumptable_80039AA(void) {
 /* ── Is_eScenarioEffectState2000780_Initialized ── */
 /* First byte of the scenario effect state: nonzero once the effect has been initialized. */
 static u32 scenario_effect_initialized_flag(void) {
-    return LD8(A_eScenarioEffectState2000780);
+    return eScenarioEffectState2000780[0];
 }
 
 /* Is_eScenarioEffectState2000780_Initialized() -> Z set if not initialized,
@@ -1925,7 +1925,7 @@ static u32 scenario_effect_state_id_is(u32 id) {
         return 0;
 
     /* byte 1 of eScenarioEffectState2000780 is the effect's ID */
-    return LD8(A_byte_2000781) == id;
+    return byte_2000781 == id;
 }
 
 /* e_scenarioEffectStateIdIs(r0 = effect ID) -> Z clear if that effect state is active
@@ -2057,14 +2057,14 @@ static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry)
  * clears the minigame state block. The block pointer is whatever r5 the handler left. */
 static void end_minigame_effect(void) {
     u32 slot = LD8(A_eStruct2001010 + (A_byte_2001011 - A_eStruct2001010));
-    u32 table_entry = A_off_80039F8 + slot * 0x10;
-    u32 end_handler = LD32(table_entry + 4);
-    u32 clear_base = A_eStruct2001010;
+    const Rec_off_80039F8 *table_entry = &off_80039F8[slot];
+    u32 end_handler = table_entry->unk_04;
+    Struct2001010 *clear_base = G(Struct2001010, A_eStruct2001010);
 
     if (end_handler != 0)
-        clear_base = call_custom_end_handler(end_handler, A_eStruct2001010, table_entry);
+        clear_base = G(Struct2001010, call_custom_end_handler(end_handler, A_eStruct2001010, (u32)(uintptr_t)table_entry));
 
-    call_ZeroFillByWord_endMinigameEffectMaybe_8003a90(clear_base, 0x48);
+    call_ZeroFillByWord_endMinigameEffectMaybe_8003a90((u32)(uintptr_t)clear_base, 0x48);
 }
 
 /* endMinigameEffectMaybe_8003a90: 08003A90-08003AB2 THUMB, bn6f asm00_1.s:1695
@@ -2236,11 +2236,11 @@ void dispatch_object_by_type(void) {
     if (state == 0 || (state & 0x80) != 0)
         return;
 
-    u8 object_type = LD8(A_byte_2001011);
-    u32 table_entry = A_off_80039F8 + object_type * 0x10;
-    u32 handler = LD32(table_entry);
+    u8 object_type = byte_2001011;
+    const Rec_off_80039F8 *table_entry = &off_80039F8[object_type];
+    u32 handler = table_entry->unk_00;
 
-    call_dispatch_entry(handler, table_entry, A_eStruct2001010);
+    call_dispatch_entry(handler, (u32)(uintptr_t)table_entry, A_eStruct2001010);
 }
 
 /* object_dispatchByType_8003AFA (0x08003AFA): dispatch the current object's handler */
@@ -2668,12 +2668,12 @@ static void call_queue_frame_pieces(u32 piece_list) {
  * according to its status bits, then finalize the frame. */
 static void sprite_update_pass(void) {
     u32 object_count = byte_2036778;
-    u32 slot_addr = A_object_PtrPairs;
+    u32 *slot_addr = object_PtrPairs;
 
     for (u32 i = 0; i < object_count; i++) {
-        u32 object = LD32(slot_addr);
+        u32 object = *slot_addr;
         u32 status_flags = LD8(object);
-        slot_addr += 4;
+        slot_addr += 1;
 
         if (status_flags & 2) {
             /* fully visible: project, load gfx, queue sprite pieces */
@@ -2807,10 +2807,10 @@ static u32 draw_visible_object(u32 obj, u32 flags) {
  * Returns the r3 value the original leaves behind (entry r3 if the list is empty). */
 u32 render_object_sprites(u32 r3) {
     s32 count = dword_203CA7C;
-    u32 entry = A_dword_203A010;
+    u32 *entry = dword_203A010;
 
-    for (s32 i = 0; i < count; i++, entry += 4) {
-        u32 obj = LD32(entry);
+    for (s32 i = 0; i < count; i++, entry += 1) {
+        u32 obj = *entry;
         u32 flags = LD8(obj);
 
         if (flags & OBJ_FLAG_VISIBLE) {
@@ -3055,7 +3055,7 @@ static void zero_fill_by_word_SpawnOverworldNPCObject(u32 address, u32 byte_coun
  * word (speed/timer bytes). Returns the claimed object's address, or 0 when
  * every slot is already in use. */
 static u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
-    u32 active = LD32(A_eActiveOverworldNPCObjectsBitfield);
+    u32 active = eActiveOverworldNPCObjectsBitfield;
     u32 slotBit = 0x80000000;             /* slot 0 owns the top bit */
     u32 npc = A_eOverworldNPCObject0_Flags;
     const u32 tableEnd = A_byte_2006530;  /* one past the last NPC object */
@@ -3067,7 +3067,7 @@ static u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
             return 0;
     }
 
-    ST32(A_eActiveOverworldNPCObjectsBitfield, active | slotBit);
+    eActiveOverworldNPCObjectsBitfield = active | slotBit;
 
     /* wipe everything from the movement byte to the end of the object,
      * then fill in the header and the placement fields */
@@ -3231,13 +3231,13 @@ static MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
     u32 slot;
 
     for (slot = 0; slot < NUM_OVERWORLD_MAP_OBJECTS; slot++) {
-        u32 bitfieldAddr = A_eActiveOverworldMapObjectsBitfield + (slot >> 5) * 4;
-        u32 activeBits = LD32(bitfieldAddr);
+        u32 *bitfieldAddr = &eActiveOverworldMapObjectsBitfield[(slot >> 5)];
+        u32 activeBits = *bitfieldAddr;
 
         if ((activeBits & slotMask) == 0) {
             u32 overflowOut = (slot == 0) ? overflowIn : 0;
 
-            ST32(bitfieldAddr, activeBits | slotMask);
+            *bitfieldAddr = activeBits | slotMask;
             G(OverworldMapObject, object)->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE | OBJECT_FLAG_ACTIVE;
             G(OverworldMapObject, object)->Index = index;
             G(OverworldMapObject, object)->X = x;
@@ -3671,18 +3671,18 @@ static void queue_frame_pieces_owMapObject_queueSprites_8004934(u32 mode, u32 pr
  * sprite group 5. Returns r2 as left by that last call. */
 u32 queue_overworld_map_object_sprites(void) {
     PreservedRegs saved = save_preserved_regs();
-    u32 object = A_eOverworldMapObjects;
+    Rec_eOverworldMapObjects *object = eOverworldMapObjects;
 
-    for (int i = 0; i < OW_MAP_OBJECT_COUNT; i++, object += OW_MAP_OBJECT_SIZE) {
-        u8 flags = LD8(object);
+    for (int i = 0; i < OW_MAP_OBJECT_COUNT; i++, object += 1) {
+        u8 flags = object->unk_00;
         if (flags & OW_FLAG_VISIBLE_owMapObject_queueSprites_8004934) {
-            project_and_cull_owMapObject_queueSprites_8004934(object + OW_MAP_OBJECT_POSITION, object);
+            project_and_cull_owMapObject_queueSprites_8004934((u32)(uintptr_t)object + OW_MAP_OBJECT_POSITION, (u32)(uintptr_t)object);
             ensure_gfx_resident_owMapObject_queueSprites_8004934(OW_SPRITE_GROUP);
-            queue_frame_pieces_owMapObject_queueSprites_8004934(2, 0x60, object + OW_MAP_OBJECT_SPRITE);
+            queue_frame_pieces_owMapObject_queueSprites_8004934(2, 0x60, (u32)(uintptr_t)object + OW_MAP_OBJECT_SPRITE);
         } else {
-            ST32(object + OW_MAP_OBJECT_SPRITE + 0x24, 0);
+            object->unk_64 = 0;
             if (flags & OW_FLAG_ACTIVE_owMapObject_queueSprites_8004934)
-                project_and_cull_owMapObject_queueSprites_8004934(object + OW_MAP_OBJECT_POSITION, object);
+                project_and_cull_owMapObject_queueSprites_8004934((u32)(uintptr_t)object + OW_MAP_OBJECT_POSITION, (u32)(uintptr_t)object);
         }
     }
 
@@ -8242,7 +8242,7 @@ static u32 check_map_warp_start(u32 entry_r5, Toolkit *toolkit) {
     u32 data_offset = (warp_index - 1) * oWarpData_Size;
     u32 warp_data = warp->WarpDataPtr + data_offset;
     u32 warp_type = LD8(warp_data + oWarpData_warpType_02);
-    u32 handler = LD32(A_JumpTable8005948 + warp_type);
+    u32 handler = JumpTable8005948[warp_type / sizeof(*JumpTable8005948)];
     start_warp_cutscene(handler, warp_data, data_offset, (u32)(uintptr_t)game_state);
     return entry_r5;
 }
@@ -9090,8 +9090,8 @@ typedef struct {
 
 static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_player_state,
                                       u32 r2, Toolkit *toolkit) {
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
-    S2001c04 *s2001c04 = G(S2001c04, toolkit->S2001c04_Ptr);
+    GameState *game_state = toolkit->GameStatePtr;
+    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     call_PlaySoundEffect_result sfx;
 
     ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);

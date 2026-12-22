@@ -1531,9 +1531,9 @@ static void spawn_panel_effects(u32 panelX, u32 panelY, u32 effect, u32 spec, u3
         result->specOrForbidden = offset;
     } else {
         /* 8-byte filter entry: required and forbidden panel flags */
-        u32 filter = A_byte_8019C34 + index * 8;
-        u32 required = LD32(filter);
-        u32 forbidden = LD32(filter + 4);
+        const Rec_byte_8019C34 *filter = &byte_8019C34[index];
+        u32 required = filter->unk_00;
+        u32 forbidden = filter->unk_04;
         u32 x, y;
 
         for (y = FIELD_ROWS; y != 0; y--) {
@@ -1945,18 +1945,18 @@ static void call_callback(u32 code_address, u32 eStruct, u32 cursor, u32 mask_bi
  * mask is zero. */
 static void run_flagged_callbacks(void) {
     u32 mask = eStruct2035280.UnkFlags_44;
-    u32 entry = A_off_801BF88;
+    const u32 *entry = off_801BF88;
 
     for (;;) {
         u32 bit = mask & 1u;
         mask >>= 1;
         if (bit) {
-            call_callback(LD32(entry), A_eStruct2035280, entry, mask);
-            entry += 4;
+            call_callback(*entry, A_eStruct2035280, (u32)(uintptr_t)entry, mask);
+            entry += 1;
         } else if (mask == 0) {
             return;
         } else {
-            entry += 4;
+            entry += 1;
         }
     }
 }
@@ -2090,15 +2090,15 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPrevie
 
 /* Each hand slot has its own preview graphics area in VRAM. */
 static void load_chip_preview_gfx_from_hand_table(u32 alliance) {
-    u32 entry = A_dword_20352E0;
+    Rec_dword_20352E0 *entry = dword_20352E0;
     u32 dest = 0x06016A00;
 
-    for (u32 remaining = 6; remaining != 0; --remaining, entry += 8, dest += 0x80) {
-        if (!LD8(entry) || LD8(entry + 3) != alliance)
+    for (u32 remaining = 6; remaining != 0; --remaining, entry += 1, dest += 0x80) {
+        if (!entry->unk_00_u8 || entry->unk_03 != alliance)
             continue;
 
         call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002 selected =
-            call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(LD32(entry + 4), entry, remaining);
+            call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(entry->unk_04, (u32)(uintptr_t)entry, remaining);
         if (!selected.r3)
             continue;
 
@@ -2245,18 +2245,18 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_drawChipCount
 
 /* Draw a stack of chip icons for each active object on the requested side. */
 static void draw_chip_counts_oam(u32 side) {
-    u32 entry = A_dword_20352E0;
+    Rec_dword_20352E0 *entry = dword_20352E0;
     u32 attr2 = 0xAB50;
 
-    for (u32 remaining = 6; remaining != 0; --remaining, entry += 8, attr2 += 4) {
-        if (!LD8(entry) || LD8(entry + 3) != side)
+    for (u32 remaining = 6; remaining != 0; --remaining, entry += 1, attr2 += 4) {
+        if (!entry->unk_00_u8 || entry->unk_03 != side)
             continue;
 
-        if (call_GetAIDataUnk0x48Flag(LD32(entry + 4)).r0 & 0x100000)
+        if (call_GetAIDataUnk0x48Flag(entry->unk_04).r0 & 0x100000)
             continue;
 
         u32 count = call_battle_getSelectedChipForUse_800ED90_battle_drawChipCountsOAM_801C082(
-            LD32(entry + 4), entry, remaining).r3;
+            entry->unk_04, (u32)(uintptr_t)entry, remaining).r3;
         if (count == 0)
             continue;
 
@@ -2264,18 +2264,18 @@ static void draw_chip_counts_oam(u32 side) {
         u32 direction = call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(
             battleState->PlayerSide).r0;
 
-        u32 object = LD32(entry + 4);
+        u32 object = entry->unk_04;
         u32 flip = call_object_getFlipDirection(
             LD8(object + 0x16), LD8(object + 0x17)).r0;
 
         call_projectObjectToScreen_800362C_result screen =
-            call_projectObjectToScreen_800362C(LD32(entry + 4) + 0x34);
+            call_projectObjectToScreen_800362C(entry->unk_04 + 0x34);
         if (!screen.r2)
             continue;
 
         /* Mirror the horizontal offset for the player's side. */
-        u32 x = (screen.r0 + (LDS8(entry + 1) - 1) * direction - 8) & 0x1FF;
-        u32 y = (screen.r1 + LDS8(entry + 2)) & 0xFF;
+        u32 x = (screen.r0 + ((u32)(s8)entry->unk_01 - 1) * direction - 8) & 0x1FF;
+        u32 y = (screen.r1 + (u32)(s8)entry->unk_02) & 0xFF;
         u32 xStep = 2 * direction * flip;
 
         /* Stack the icons diagonally, wrapping Y independently of X. */
@@ -2327,50 +2327,50 @@ static u32 call_hp_adjustment(u32 address, u32 displayedHP, u32 actualHP,
 
 /* Update the four battle HP meters and their display timers. */
 static void update_hp_meters(void) {
-    u32 meter = A_byte_203EB50;
+    Rec_byte_203EB50 *meter = byte_203EB50;
 
     for (u32 remaining = HP_METER_COUNT; remaining != 0;
-         --remaining, meter += HP_METER_SIZE) {
-        if (!(LD8(meter) & 1))
+         --remaining, meter += 1) {
+        if (!(meter->unk_00 & 1))
             continue;
 
-        u32 object = LD32(meter + 0x0C);
-        u32 displayedHP = LD16(meter + 2);
+        u32 object = meter->unk_0C;
+        u32 displayedHP = meter->unk_02;
         u32 actualHP = LD16(object + 0x24);
 
         if (actualHP == 0) {
             /* Disable the meter when its owner runs out of HP. */
             displayedHP = 0;
-            ST8(meter, 0);
+            meter->unk_00 = 0;
         } else if (displayedHP != actualHP) {
             /* Select the increasing or decreasing HP routine. */
             u32 offset = displayedHP < actualHP ? 0 : 4;
             u32 adjustment = off_801C33C[offset / sizeof(*off_801C33C)];
             displayedHP = call_hp_adjustment(adjustment, displayedHP,
-                                              actualHP, meter, remaining);
-            ST32(meter + 0x10, HP_METER_RESET);
+                                              actualHP, (u32)(uintptr_t)meter, remaining);
+            meter->unk_10 = HP_METER_RESET;
         } else {
             u32 state = LD32(object + 0x54);
 
             if (LD8(state + 8) != 0) {
                 /* Keep the meter effect active for two more frames. */
-                ST8(meter + 8, 1);
-                ST8(meter + 9, 2);
+                meter->unk_08 = 1;
+                meter->unk_09 = 2;
             } else {
-                u32 timer = LD8(meter + 9);
+                u32 timer = meter->unk_09;
                 if (timer == 0)
                     continue;
 
                 --timer;
-                ST8(meter + 9, timer);
+                meter->unk_09 = timer;
                 if (timer == 0) {
-                    ST8(meter + 8, 0);
-                    ST32(meter + 0x10, HP_METER_RESET);
+                    meter->unk_08 = 0;
+                    meter->unk_10 = HP_METER_RESET;
                 }
             }
         }
 
-        ST16(meter + 2, displayedHP);
+        meter->unk_02 = displayedHP;
     }
 }
 
@@ -3369,7 +3369,7 @@ static void playCounterHitSound(u32 battleObj, Toolkit *toolkit) {
         return;
 
     /* Look up the sound ID: u16 table at byte_801C6E8 indexed by (level-1)*2. */
-    u32 soundId = LD16(A_byte_801C6E8 + ((newLevel - 1) << 1));
+    u32 soundId = byte_801C6E8[(newLevel - 1)];
     call_PlaySoundEffect_battle_playCounterHitSound_801C5F4(soundId, level);
 }
 
@@ -4230,7 +4230,7 @@ static u32 nz_value_from_flags(bool z, bool n) {
 static TilePatchResult draw_tile_patch(u32 obj, u32 entry_r4, u32 entry_r6) {
     u8 state = LD8(obj);
     /* Table at dword_801CA7C indexed by the byte at obj+0xB. */
-    u8 tile_group = LD8(A_dword_801CA7C + LD8(obj + 0xB));
+    u8 tile_group = dword_801CA7C[LD8(obj + 0xB)];
     u32 j = 0x16 - tile_group;
     u32 j_size = 8 + tile_group;
     TilePatchResult res;
@@ -4834,20 +4834,20 @@ static void call_state_handler(u32 state, u32 target, u32 entry_r5) { /* registe
  * byte_2036840. The counter holds at 5 while the state is 4 and byte_2036848 is 2 or 4
  * (the original then skips the store). */
 static void step_state_and_run_handler(u32 entry_r5) {
-    u32 state = LD8(A_byte_2036840);
-    u32 next_count = LD8(A_byte_2036847) + 1;
+    u32 state = byte_2036840.unk_00;
+    u32 next_count = (u32)byte_2036847 + 1;
 
     bool hold = false;
     if (next_count == 5 && state == 4) {
-        u32 flag = LD8(A_byte_2036848);
+        u32 flag = byte_2036848;
         hold = (flag == 2 || flag == 4);
     }
     if (!hold)
-        ST8(A_byte_2036847, next_count);
+        byte_2036847 = next_count;
 
     /* The original indexes the table by the raw state byte (no *4), so the port does too.
      * The unaligned load matches the original's ldr. */
-    u32 handler = LD32(A_off_801CE5C + state);
+    u32 handler = off_801CE5C[state / sizeof(*off_801CE5C)];
     call_state_handler(state, handler, entry_r5);
 }
 
@@ -5235,9 +5235,9 @@ typedef struct {
 
 static CountdownStep countdown_tick_and_dispatch(void) {
     CountdownStep step;
-    u32 before = LD8(A_byte_2036857);
+    u32 before = byte_2036857;
     u32 remaining = before - 1;
-    ST8(A_byte_2036857, remaining);
+    byte_2036857 = remaining;
     step.before = before;
     if (remaining != 0) {
         step.r0 = remaining;
@@ -5323,10 +5323,10 @@ static GaugeDrawResult gauge_result(u32 r0, u32 r1, bool n, bool z, bool c, bool
 /* Queue the gauge's sprites from left to right: body tiles, up to two
  * partially visible bars, then the end cap. */
 static GaugeDrawResult draw_gauge(void) {
-    u32 attr01 = ATTR01_TALL + ATTR01_X(LD8(A_unk_2036850 + GAUGE_X_sub_801D1F6))
-               + LD8(A_unk_2036850 + GAUGE_Y_sub_801D1F6);
+    u32 attr01 = ATTR01_TALL + ATTR01_X(unk_2036850.unk_02)
+               + (u32)unk_2036850.unk_03;
     u32 attr2 = GAUGE_BODY_ATTR2;
-    u32 tilesLeft = LD8(A_unk_2036850 + GAUGE_BODY_TILES);
+    u32 tilesLeft = unk_2036850.unk_09;
     u32 units;
 
     do {
@@ -5336,7 +5336,7 @@ static GaugeDrawResult draw_gauge(void) {
         tilesLeft--;
     } while (tilesLeft != 0);
 
-    units = LD8(A_unk_2036850 + GAUGE_BAR1_UNITS);
+    units = unk_2036850.unk_0A;
     if (units == 0)
         return gauge_result(attr01, units, false, true, true, false); /* flags of cmp 0, 0 */
 
@@ -5345,14 +5345,14 @@ static GaugeDrawResult draw_gauge(void) {
     call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_BAR1_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
     attr01 += ATTR01_X(32);
 
-    units = LD8(A_unk_2036850 + GAUGE_BAR2_UNITS);
+    units = unk_2036850.unk_0B;
     if (units != 0) {
         attr01 -= ATTR01_X((4 - units) * 8);
         call_sprite_queueOamEntryThunk_802FE28_sub_801D1F6(attr01, GAUGE_BAR2_ATTR2, GAUGE_LAYER, GAUGE_LIST_POS);
         attr01 += ATTR01_X(32);
     }
 
-    units = LD8(A_unk_2036850 + GAUGE_HAS_CAP);
+    units = unk_2036850.unk_0C;
     if (units == 0)
         return gauge_result(attr01, units, false, true, true, false); /* flags of cmp 0, 0 */
 
@@ -6938,7 +6938,7 @@ static ArmRegisterResult register_custom_arm(BattleObject *battleObject, u32 ent
     ArmRegisterResult result;
     u32 invert;
     u32 index;
-    u32 slot;
+    Rec_dword_20352E0 *slot;
     call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84 arm;
 
     result.r4 = entryR4;
@@ -6946,9 +6946,9 @@ static ArmRegisterResult register_custom_arm(BattleObject *battleObject, u32 ent
 
     /* Already registered: report where the search stopped (r3 counts down from 6). */
     for (index = 0; index < ARM_SLOT_COUNT; index++) {
-        slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
-        if (LD8(slot + ARM_SLOT_ACTIVE) != 0 &&
-            LD32(slot + ARM_SLOT_OBJECT) == (u32)(uintptr_t)battleObject) {
+        slot = &dword_20352E0[index];
+        if (slot->unk_00_u8 != 0 &&
+            slot->unk_04 == (u32)(uintptr_t)battleObject) {
             result.r3 = ARM_SLOT_COUNT - index;
             return result;
         }
@@ -6956,17 +6956,17 @@ static ArmRegisterResult register_custom_arm(BattleObject *battleObject, u32 ent
 
     /* Not registered: claim the first free slot. */
     for (index = 0; index < ARM_SLOT_COUNT; index++) {
-        slot = A_dword_20352E0 + index * ARM_SLOT_SIZE;
-        if (LD8(slot + ARM_SLOT_ACTIVE) == 0) {
-            ST8(slot + ARM_SLOT_INVERT, invert);
+        slot = &dword_20352E0[index];
+        if (slot->unk_00_u8 == 0) {
+            slot->unk_03 = invert;
             arm = call_getBattleArmPositionMaybe_8018810_battleObject_registerCustomArm_801DB84(
                 battleObject->NameID, 3,
                 battleObject->Alliance,
                 battleObject->DirectionFlip);
-            ST8(slot + ARM_SLOT_POS, arm.r0);
-            ST8(slot + ARM_SLOT_OFFSET, 0u - arm.r1 - 8u);
-            ST32(slot + ARM_SLOT_OBJECT, (u32)(uintptr_t)battleObject);
-            ST8(slot + ARM_SLOT_ACTIVE, 1);
+            slot->unk_01 = arm.r0;
+            slot->unk_02 = 0u - arm.r1 - 8u;
+            slot->unk_04 = (u32)(uintptr_t)battleObject;
+            slot->unk_00_u8 = 1;
             result.r3 = arm.r3;
             return result;
         }
@@ -7016,19 +7016,19 @@ typedef struct {
 
 static ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in) {
     ArmRefreshResult res;
-    u32 entry = A_dword_20352E0;
+    Rec_dword_20352E0 *entry = dword_20352E0;
     u32 slot;
     u8 flag = 0;
     bool found = false;
 
     /* Find the slot that tracks this object. Only slots in use are compared. */
     for (slot = 0; slot < ARM_TRACK_SLOT_COUNT; slot++) {
-        flag = LD8(entry);
-        if (flag != 0 && LD32(entry + 4) == object) {
+        flag = entry->unk_00_u8;
+        if (flag != 0 && entry->unk_04 == object) {
             found = true;
             break;
         }
-        entry += ARM_TRACK_SLOT_SIZE;
+        entry += 1;
     }
 
     if (!found) {
@@ -7054,8 +7054,8 @@ static ArmRefreshResult refresh_tracked_arm_pos(BattleObject *object, u32 r1_in)
         /* Store the arm X byte and the negated, offset Y byte into the slot. */
         u32 negated = 0u - pos.r1;
         u32 arm_y = negated - 8;
-        ST8(entry + 1, pos.r0);
-        ST8(entry + 2, arm_y);
+        entry->unk_01 = pos.r0;
+        entry->unk_02 = arm_y;
 
         /* r2 and r3 are left as the callee set them. */
         res.r1 = arm_y;
@@ -7154,21 +7154,21 @@ typedef struct {
 } SlotReleaseResult;
 
 static SlotReleaseResult release_slot_by_value(u32 value) {
-    u32 slot = A_dword_20352E0;
+    Rec_dword_20352E0 *slot = dword_20352E0;
     u32 remaining = 6;
     u32 flag = 0;
 
     while (remaining != 0) {
-        flag = LD8(slot);
-        if (flag != 0 && LD32(slot + 4) == value) {
-            ST32(slot, 0);
-            ST32(slot + 4, 0);
+        flag = slot->unk_00_u8;
+        if (flag != 0 && slot->unk_04 == value) {
+            slot->unk_00 = 0;
+            slot->unk_04 = 0;
             {
                 SlotReleaseResult found = {.r0 = 0, .r2 = flag, .r3 = remaining};
                 return found;
             }
         }
-        slot += 8;
+        slot += 1;
         remaining--;
     }
 
@@ -7384,25 +7384,25 @@ typedef struct {
 /* Set the two value bytes of the active slot belonging to `owner`. */
 static SetSlotResult set_owned_slot_values(u32 value4, u32 value5, u32 owner) {
     SetSlotResult result;
-    u32 slot = A_byte_203EB50;
+    Rec_byte_203EB50 *slot = byte_203EB50;
     u32 slotsLeft;
 
     result.activeMask = OWNED_SLOT_ACTIVE;
     for (slotsLeft = OWNED_SLOT_COUNT; slotsLeft != 0; slotsLeft--) {
-        if ((LD8(slot + oOwnedSlot_Flags) & OWNED_SLOT_ACTIVE)
-                && LD32(slot + oOwnedSlot_Owner) == owner) {
-            ST8(slot + oOwnedSlot_Value4, value4);
-            ST8(slot + oOwnedSlot_Value5, value5);
+        if ((slot->unk_00 & OWNED_SLOT_ACTIVE)
+                && slot->unk_0C == owner) {
+            slot->unk_04 = value4;
+            slot->unk_05 = value5;
             result.notFound = 0;
-            result.slot = slot;
+            result.slot = (u32)(uintptr_t)slot;
             result.slotsLeft = slotsLeft;
             return result;
         }
-        slot += OWNED_SLOT_SIZE;
+        slot += 1;
     }
 
     result.notFound = 1;
-    result.slot = slot;
+    result.slot = (u32)(uintptr_t)slot;
     result.slotsLeft = 0;
     return result;
 }
@@ -7528,20 +7528,20 @@ Next sub_801DCFC(void) {
  * Either way, *slot_out gets the last slot address examined (base + 0x14 * index)
  * and *remaining_out gets the countdown (4 - index on a match, 0 otherwise). */
 static u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) {
-    u32 slot = A_byte_203EB50;
+    Rec_byte_203EB50 *slot = byte_203EB50;
     u32 remaining = 4;
 
     while (remaining != 0) {
-        if ((LD8(slot) & 1) && LD32(slot + STATUS_SLOT_ID) == target) {
-            ST8(slot, 0);
-            *slot_out = slot;
+        if ((slot->unk_00 & 1) && slot->unk_0C == target) {
+            slot->unk_00 = 0;
+            *slot_out = (u32)(uintptr_t)slot;
             *remaining_out = remaining;
             return 0;
         }
-        slot += 0x14;
+        slot += 1;
         remaining--;
     }
-    *slot_out = slot;
+    *slot_out = (u32)(uintptr_t)slot;
     *remaining_out = 0;
     return 1;
 }
@@ -9546,7 +9546,7 @@ static void set_hud_variant(u32 variant) {
     ST8(A_eStruct2035280 + HUD_VARIANT_BYTE_OFFSET, variant);
 
     /* Each variant indexes a 4-byte pointer in the table of GFX transfer lists. */
-    gfx_list = LD32(A_off_801E4A0 + (variant << 2));
+    gfx_list = off_801E4A0[variant];
     call_QueueGFXTransfersInList_battle_setHudVariant(gfx_list);
 
     ST8(A_eStruct2035280, HUD_STATE_IDLE_BYTE);
@@ -10369,7 +10369,7 @@ static KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 a
     ST8(state + (A_byte_2036841 - A_byte_2036840), kind);
 
     /* the kind is a byte offset into the table of effect records */
-    u32 record = LD32(A_pt_801EF84 + kind);
+    u32 record = pt_801EF84[kind / sizeof(*pt_801EF84)];
     ST16(state + (A_word_2036842 - A_byte_2036840), LD16(record));
     u32 handlerIndex = LD8(record + 2);
     ST8(state + (A_byte_2036848 - A_byte_2036840), handlerIndex);
@@ -10919,8 +10919,8 @@ static ChipLineSavedRegs refresh_chip_list_line(u32 entryIndex, u32 renderArg1,
     u32 lineState = A_unk_2036850;
 
     /* Copy the record's halfword and trailing byte into the line state. */
-    ST16(A_word_2036852, LD16(recordPtr));
-    ST8(A_byte_2036858, LD8(recordPtr + 2));
+    word_2036852 = LD16(recordPtr);
+    byte_2036858 = LD8(recordPtr + 2);
 
     /* Render the line. Keep the returned r5 as the line state base,
      * since the callee's output is what the original sees afterwards. */

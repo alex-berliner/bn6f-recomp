@@ -1187,18 +1187,18 @@ Next ow_pickNonRepeatingRandomChoice_8084180(void) {
 /* Return the table entry for this object. The table is byte_80841D8 when the
  * current map number is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
 u8 lookup_object_table_byte(u32 object) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 table;
+    const u8 *table;
 
     if (map_number == 0)
-        table = A_byte_80841D8;
+        table = byte_80841D8;
     else if (map_number == 1)
-        table = A_byte_80841DE;
+        table = byte_80841DE;
     else
-        table = A_byte_80841E7;
+        table = byte_80841E7;
 
-    return LD8(table + LD8(object + OBJECT_TABLE_INDEX));
+    return table[LD8(object + OBJECT_TABLE_INDEX)];
 }
 
 /* sub_80841B0(r5 = object) -> r0 = table byte */
@@ -1406,7 +1406,7 @@ Next battle_drainPetNaviHp_808429C(void) {
 void load_object_table_values(u32 object, u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
     u32 row = LD8(object + OBJECT_KIND);
-    u32 variant = G(GameState, toolkit->GameStatePtr)->MapNumber;
+    u32 variant = toolkit->GameStatePtr->MapNumber;
 
     if (variant != 0) {
         row += 6;
@@ -1414,9 +1414,9 @@ void load_object_table_values(u32 object, u32 toolkit_addr) {
             row += 9;
     }
 
-    ST16(object + OBJECT_VALUE1, LD8(A_byte_8140A74 + row));
+    ST16(object + OBJECT_VALUE1, byte_8140A74[row]);
 
-    u32 value2 = LD8(A_byte_8140A8C + row);
+    u32 value2 = byte_8140A8C[row];
     ST16(object + OBJECT_VALUE2, value2);
     ST8(object + OBJECT_VALUE2_BYTE, value2);
 }
@@ -1504,15 +1504,15 @@ typedef struct {
 static EntrySetupResult setup_from_table_entry(u32 object, u32 toolkit) {
     EntrySetupResult result;
     u32 index = LD8(object + 4);
-    u32 entry = A_battleObjSetupTable_8086584 + index * ENTRY_SIZE;
+    const Rec_battleObjSetupTable_8086584 *entry = &battleObjSetupTable_8086584[index];
 
-    ST32(object + 0x34, entry);
-    ST8(object + 5, LD8(entry + 0x13));
-    ST8(object + 6, LD8(entry + 0x10));
-    ST8(object + 7, LD8(entry + 0x11));
+    ST32(object + 0x34, (u32)(uintptr_t)entry);
+    ST8(object + 5, entry->unk_13);
+    ST8(object + 6, entry->unk_10);
+    ST8(object + 7, entry->unk_11);
 
     u32 target = LD32(toolkit + 0x3C);
-    u32 value = LD8(entry + 0x12);
+    u32 value = entry->unk_12;
     if (value != NO_VALUE) {
         ST8(target + 0x16, value);
         value = 0x10;
@@ -1552,11 +1552,11 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
  * Table coordinates are whole units; they are shifted up into 16.16 fixed point. */
 static void warp_player_to_indexed_position(void) {
     u32 index = unk_2011A90.unk_0C;
-    u32 entry = A_byte_8086BA0 + index * PLAYER_WARP_ENTRY_SIZE;
+    const Rec_byte_8086BA0 *entry = &byte_8086BA0[index];
 
-    u32 x = LD16(entry + 0) << 16;
-    u32 y = LD16(entry + 2) << 16;
-    u32 z = LD16(entry + 4) << 16;
+    u32 x = (u32)entry->unk_00 << 16;
+    u32 y = (u32)entry->unk_02 << 16;
+    u32 z = (u32)entry->unk_04 << 16;
 
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, z);
 }
@@ -1633,14 +1633,14 @@ static inline call_SetEventFlagFromImmediate_result_dead_8086C18 call_SetEventFl
  * flags (starting at one chosen by the map). The first range with any flag set has one
  * flag cleared and its counterpart set; the later ranges are then left alone. */
 static void update_map_event_flags(Toolkit *toolkit) {
-    u32 flagIndex = LD8(A_unk_2011A90 + 0xC);
+    u32 flagIndex = unk_2011A90.unk_0C;
     GameState *gameState;
     u32 firstRange;
 
-    call_SetEventFlag(LD16(A_mapEventFlagTable_8086CC8 + flagIndex * 2));
+    call_SetEventFlag(mapEventFlagTable_8086CC8[flagIndex]);
 
     /* Map group 0x85 always starts at range 3; otherwise the map number decides. */
-    gameState = G(GameState, toolkit->GameStatePtr);
+    gameState = toolkit->GameStatePtr;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         firstRange = 3;
     else

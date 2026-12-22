@@ -222,31 +222,30 @@ Next battle_sumBeastSpFlagGroups_81418F0(void) {
 /* Sets the warp trigger from the position (x, y, z) and table entry 'index', using the
  * map group and number from the game state. Returns the adjusted y (the original's r1). */
 static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, Toolkit *toolkit) {
-    u32 base = A_eStruct2001010;
-    u32 entry = A_byte_8141958 + (index << 3);
+    const Rec_byte_8141958 *entry = &byte_8141958[index];
     GameState *game_state;
 
     /* Offset the trigger position by the table entry. */
-    x += LD32(entry);
-    y += LD32(entry + 4);
+    x += entry->unk_00;
+    y += entry->unk_04;
 
     /* Store the trigger position and its index. */
-    ST32(base + 0x1C, x);
-    ST32(base + 0x20, y);
-    ST32(base + 0x24, z);
-    ST8(base + 0x1B, index);
+    eStruct2001010.Unk_1c = x;
+    eStruct2001010.Unk_20 = y;
+    eStruct2001010.Unk_24 = z;
+    eStruct2001010.Unk_1b = index;
 
     /* Record the current map group and number, and clear the third byte. */
-    game_state = G(GameState, toolkit->GameStatePtr);
-    ST8(base + 0x18, game_state->MapGroup);
-    ST8(base + 0x19, game_state->MapNumber);
-    ST8(base + 0x1A, 0);
+    game_state = toolkit->GameStatePtr;
+    eStruct2001010.Unk_18 = game_state->MapGroup;
+    eStruct2001010.Unk_19 = game_state->MapNumber;
+    eStruct2001010.Unk_1a = 0;
 
     /* Set the trigger's fixed parameters (0x0C, 0x08, 0xFF, 0xFF). */
-    ST8(base + 0x28, 0x0C);
-    ST8(base + 0x29, 0x08);
-    ST8(base + 0x2A, 0xFF);
-    ST8(base + 0x2B, 0xFF);
+    eStruct2001010.Unk_28 = 0x0C;
+    eStruct2001010.Unk_29 = 0x08;
+    eStruct2001010.Unk_2a = 0xFF;
+    eStruct2001010.Unk_2b = 0xFF;
 
     return y;
 }
@@ -592,11 +591,11 @@ static u32 can_beast_out(u32 battle_object, Toolkit *toolkit) {
     if (LD8(battle_object + 0x11) != 0)
         return 1;
 
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
 
     for (u32 offset = 0; ; offset += 2) {
-        u16 allowed_group = LD16(A_byte_8141B08 + offset);
+        u16 allowed_group = byte_8141B08[offset / sizeof(*byte_8141B08)];
         if (allowed_group == 0)
             return 1;
         if (allowed_group == map_group)
@@ -995,8 +994,8 @@ Next beast_getMapGroupIdBase(void) {
  * so only the store is visible. */
 static void scenario_set_effect_state_0E(u8 value) {
     const u32 effect_state_byte_offset = 0xE; /* byte 0x0E of the effect state block */
-    u32 effect_state_block = A_eScenarioEffectState2000780;
-    ST8(effect_state_block + effect_state_byte_offset, value);
+    u8 *effect_state_block = eScenarioEffectState2000780;
+    effect_state_block[effect_state_byte_offset] = value;
 }
 
 /* scenario_setEffectState0E(value) -> no results; the caller's other registers are preserved */
@@ -1079,12 +1078,12 @@ typedef struct {
 } EffectCounterTotals;
 
 static EffectCounterTotals sum_effect_state_counters(void) {
-    u32 base = A_eScenarioEffectState2000780;
+    u8 *base = eScenarioEffectState2000780;
     u32 sum = 0;
     u32 last_byte = 0;
 
     for (u32 offset = 0x10; offset <= 0x13; offset++) {
-        last_byte = LD8(base + offset);
+        last_byte = base[offset];
         sum += last_byte;
     }
 
@@ -1139,7 +1138,7 @@ Next battleObject_beastOutTickCountdown_81421B2(void) {
 /* ── e_setScenarioEffectStateB ── */
 /* Set byte 0xB of the scenario effect state struct at 0x2000780 (byte_200078B). */
 static void set_scenario_effect_state_b(u8 value) {
-    ST8(A_byte_200078B, value);
+    byte_200078B = value;
 }
 
 /* e_setScenarioEffectStateB(r0 = value); r4-r7 are left as the caller had them */
@@ -1284,10 +1283,10 @@ static void battleObject_perFrameUpdate(void) {
         call_battle_getBeastOutAvailability_81422BE();
 
     if (avail.z) {
-        u32 state = A_eScenarioEffectState2000780;
+        u8 *state = eScenarioEffectState2000780;
 
-        if (LD8(state + SCENARIO_EFFECT_RESET_FLAG_OFS) != 0) {
-            ST8(state + SCENARIO_EFFECT_RESET_FLAG_OFS, 0);
+        if (state[3] != 0) {
+            state[3] = 0;
             call_initWorkArea5_80468BA();
             call_battleObject_initAIChipQueueSlot_80468C6_battleObject_perFrameUpdate_8142248(3, 0, 0);
         }
@@ -1559,14 +1558,14 @@ static void run_loc_80353EA(void) { /* register form: calls loc_80353EA, which h
 static void spawn_targets(bool reset_state, u32 r2) {
     u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510();
     u32 entry = off_814230C[map_index];
-    u32 state = A_byte_2006670;
+    Rec_byte_2006670 *state = byte_2006670;
 
     /* The table ends with a zero halfword. */
-    for (u32 i = 0; LD16(entry) != 0; i++, state += TARGET_STATE_SIZE, entry += TARGET_ENTRY_SIZE) {
+    for (u32 i = 0; LD16(entry) != 0; i++, state += 1, entry += TARGET_ENTRY_SIZE) {
         if (reset_state) {
-            ST16(state + 4, LD16(entry));
-            ST8(state + 2, LD8(entry + 3));
-            ST8(state + 3, LD8(entry + 2));
+            state->unk_04 = LD16(entry);
+            state->unk_02 = LD8(entry + 3);
+            state->unk_03 = LD8(entry + 2);
         }
 
         u32 target_flag = call_soulWeapons_getFormDataOffset(i);
@@ -1775,7 +1774,7 @@ Next cutscene_dispatchEventFlags_8142618(void) {
 static u32 find_soul_weapons_map_index(u32 map_id) {
     u32 offset = 0;
     for (;;) {
-        u16 entry = LD16(A_SoulWeaponsMaps + offset);
+        u16 entry = SoulWeaponsMaps[offset / sizeof(*SoulWeaponsMaps)];
         if (entry == 0)                        /* table is zero-terminated */
             return NO_SOUL_WEAPONS_MAP;
         if (entry == map_id)
@@ -1787,7 +1786,7 @@ static u32 find_soul_weapons_map_index(u32 map_id) {
 /* Reads the current map id from the toolkit's game state, then looks it up. */
 u32 get_soul_weapons_map_index(u32 toolkit_addr) {
     Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    GameState *game_state = G(GameState, toolkit->GameStatePtr);
+    GameState *game_state = toolkit->GameStatePtr;
     u16 map_id = game_state->MapId;
     return find_soul_weapons_map_index(map_id);
 }
@@ -1938,8 +1937,8 @@ u32 get_soul_weapons_map_index(u32 toolkit);
 /* Soul weapon ID table: one u16 per map index, starting at A_byte_8142804 (halfword stride).
  * Returns the soul weapon ID for a map index. */
 static u32 soul_weapon_id_from_map_index(u32 map_index) {
-    u32 entry_addr = A_byte_8142804 + map_index * 2;
-    return (u16)LD16(entry_addr);
+    const u16 *entry_addr = &byte_8142804[map_index];
+    return (u16)*entry_addr;
 }
 
 /* Soul weapon ID for the current map: find the map's list position, then look up its ID. */
@@ -2238,9 +2237,9 @@ Next selectSoulWeaponCursorDir(void) {
  * The packed value holds x in bits 0-7 and y from bit 8 up.
  * Direction table entries are signed (dx, dy) byte pairs, indexed by dir. */
 u32 move_packed_coords_by_dir(u32 packed, u32 dir, u32 scale) {
-    u32 entry = A_byte_8142980 + (dir << 1);
-    s32 dx = LDS8(entry);
-    s32 dy = LDS8(entry + 1);
+    const Rec_byte_8142980 *entry = &byte_8142980[dir];
+    s32 dx = entry->unk_00;
+    s32 dy = entry->unk_01;
 
     /* Plain 32-bit arithmetic, no clamping: an x overflow carries into the y bits,
      * which is what the original does. */
@@ -2718,17 +2717,17 @@ static void play_effect_sound(void) {
 /* For every occupied slot that scenarioEffect_isEntryRegistered_81421E8 accepts: mark it triggered, spawn an
  * effect object at its on-screen position and play a sound. */
 static void trigger_slot_effects(void) {
-    u32 slot = A_byte_2006670;
+    Rec_byte_2006670 *slot = byte_2006670;
 
-    for (s32 i = 0; i < SLOT_COUNT; i++, slot += SLOT_SIZE) {
-        u32 id = LD16(slot + SLOT_ID);
+    for (s32 i = 0; i < SLOT_COUNT; i++, slot += 1) {
+        u32 id = slot->unk_04;
         if (id == 0)
             continue;
         if (call_sub_81421E8_sub_8142BB6(id).z)
             continue;
 
-        ST8(slot + SLOT_STATE, SLOT_STATE_TRIGGERED);
-        spawn_slot_effect(slot);
+        slot->unk_06 = SLOT_STATE_TRIGGERED;
+        spawn_slot_effect((u32)(uintptr_t)slot);
         play_effect_sound();
     }
 }
@@ -2750,9 +2749,9 @@ static u32 count_alive_actors_on_team(u32 team) {
     u32 alive = 0;
 
     for (u32 i = 0; i < ACTOR_ENTRY_COUNT; i++) {
-        u32 entry = A_byte_2006670 + i * ACTOR_ENTRY_SIZE;
+        Rec_byte_2006670 *entry = &byte_2006670[i];
 
-        if (LD16(entry + ACTOR_ENTRY_HP) != 0 && LD8(entry + ACTOR_ENTRY_TEAM) == team)
+        if (entry->unk_04 != 0 && entry->unk_06 == team)
             alive++;
     }
     return alive;
@@ -2877,7 +2876,7 @@ static u32 cell_byte_offset(u32 row_stride, u32 row, u32 col) {
  * selected template into the destination at the appropriate row offsets. */
 void stamp_map_tile_template(u32 dest, u32 tile_type) {
     u32 dest_row_width = eMapTilesState200be70.MapWidth;
-    u32 template = LD32(A_off_8142D44 + tile_type * 4);
+    u32 template = off_8142D44[tile_type];
 
     /* Copy the two u16 header fields. They sit in row 0, columns 3 and 4
      * of the template grid, which is byte offsets 6 and 8. */
@@ -3022,7 +3021,7 @@ Next map_resolveTileAddress_8142DA0(void) {
  * every other group uses its own area number from the game state.
  * The game state is found through the toolkit's GameStatePtr field. */
 u32 ow_getAreaMapTilesOffset_impl(void) {
-    GameState *game_state = G(GameState, eToolkit.GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group  = game_state->MapGroup;
 
     u32 area_id;
@@ -3147,11 +3146,11 @@ static u32 setup_cybercrow_lesson(void) {
     if (!call_TestEventFlag_sub_8142ECC(call_ow_crowLessonGetTextId_sub_8142ECC()).z)
         return 0;
 
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u8 group = LD8(gameState + oGameState_MapGroup);
-    u8 lastGroup = LD8(gameState + oGameState_LastMapGroup);
-    u8 map = LD8(gameState + oGameState_MapNumber);
-    u8 lastMap = LD8(gameState + oGameState_LastMapNumber);
+    GameState *gameState = eToolkit.GameStatePtr;
+    u8 group = gameState->MapGroup;
+    u8 lastGroup = gameState->LastMapGroup;
+    u8 map = gameState->MapNumber;
+    u8 lastMap = gameState->LastMapNumber;
 
     /* Reset the lesson on a map change or an explicit reset request. */
     if (!call_TestEventFlagFromImmediate_sub_8142ECC(9, 0x60).z ||
@@ -3165,7 +3164,7 @@ static u32 setup_cybercrow_lesson(void) {
 
     /* Restore an overworld object for each active lesson slot. */
     for (u32 slot = 0; slot < 8; ++slot) {
-        if (LD8(A_byte_2000D20 + slot * 0x14) != 0)
+        if (byte_2000D20[slot * 0x14] != 0)
             call_SpawnOverworldMapObject_sub_8142ECC(0x18, 0, 0, 0, slot);
     }
 
@@ -3430,11 +3429,11 @@ typedef struct {
  * saved_r4/r6/r7 are the caller's values, which the original restores on return. */
 static event_flag_ids_result event_flag_ids_for_area(u32 base, u32 saved_r4, u32 saved_r6, u32 saved_r7) {
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_ow_getEventFlagIds();
-    u32 entry = A_byte_81430D4 + (area << 2);   /* 4-byte entry per area */
+    const Rec_byte_81430D4 *entry = &byte_81430D4[area];   /* 4-byte entry per area */
 
     event_flag_ids_result res;
-    res.r0 = LD16(entry) + base;
-    res.r1 = LD16(entry + 2) + base;
+    res.r0 = (u32)entry->unk_00 + base;
+    res.r1 = (u32)entry->unk_02 + base;
     res.r4 = saved_r4;
     res.r6 = saved_r6;
     res.r7 = saved_r7;
@@ -3948,7 +3947,7 @@ void tick_crows(void) {
         if (LD8(crow) == 0)
             continue;
 
-        OWPlayerObject *player = G(OWPlayerObject, eToolkit.GameStatePtr->OverworldPlayerObjectPtr);
+        OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
         u32 dx = LD32(crow + 0xC) - player->Y;
         u32 dy = LD32(crow + 8) - player->X;
         u32 distance = call_calc_hypotFixed12_t3_tickCrows(dx, dy).r0;
@@ -3974,11 +3973,11 @@ Next t3_tickCrows(void) {
 /* Number of crow slots whose state byte equals 3. */
 static u32 count_crows_in_state3(void) {
     u32 count = 0;
-    u32 slot = A_byte_2000D20;
+    u8 *slot = byte_2000D20;
     for (u32 i = 0; i < CROW_SLOT_COUNT; i++) {
-        if (LD8(slot) == CROW_STATE_3)
+        if (*slot == CROW_STATE_3)
             count++;
-        slot += CROW_SLOT_SIZE;
+        slot += 20;
     }
     return count;
 }
@@ -4233,7 +4232,7 @@ Next e_setMinigameEffectSlot2Mode(void) {
 /* Crow lesson flag: the byte at 0x2001019 (eStruct2001010 + 9).
  * Returns the raw byte; the caller tests it for zero. */
 u8 crow_lesson_flag(void) {
-    return LD8(A_byte_2001019);
+    return byte_2001019;
 }
 
 /* ow_crowLessonFlagCheck(): sets Z if the crow lesson flag byte is zero, N from its bit 7.
@@ -4271,13 +4270,13 @@ Next e_addByteSaturatingAt5(void) {
  * The original compares as signed (bge), so the clamp applies when the
  * counter is below `amount` in signed terms. */
 void subtract_crow_lesson_counter(u32 amount) {
-    u32 counter = LD8(A_byte_2001019);
+    u32 counter = byte_2001019;
     u32 result = counter - amount;
 
     if ((s32)counter < (s32)amount)
         result = 0;
 
-    ST8(A_byte_2001019, result);
+    byte_2001019 = result;
 }
 
 /* ow_crowLessonSubtractCounter(r0 = amount) -> none */
@@ -4448,9 +4447,8 @@ static void update_crow_lesson_state(void) {
     if (!test.z)                       /* bne: test not available */
         return;
 
-    u32 state = A_eStruct2001010;
-    if (LD8(state + CROW_LESSON_FLAG_OFS) != 0) {
-        ST8(state + CROW_LESSON_FLAG_OFS, 0);   /* consume the pending flag */
+    if (LD8(A_eStruct2001010 + CROW_LESSON_FLAG_OFS) != 0) {
+        ST8(A_eStruct2001010 + CROW_LESSON_FLAG_OFS, 0);   /* consume the pending flag */
         call_initWorkArea5_80468BA_sub_8143482();
         call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(8, 0, 0);
         call_battleObject_initAIChipQueueSlot_80468C6_sub_8143482(9, 1, 0);
@@ -4601,11 +4599,11 @@ static void groundman_minigame_tick(u32 npcContext, u32 entryFlag) {
         return;
 
     /* Reset progress when entering a different map or restarting the minigame. */
-    u32 mapState = LD32(A_eToolkit + 0x3C);
-    u8 area = LD8(mapState + 4);
-    u8 previousArea = LD8(mapState + 0xC);
-    u8 map = LD8(mapState + 5);
-    u8 previousMap = LD8(mapState + 0xD);
+    GameState *mapState = eToolkit.GameStatePtr;
+    u8 area = mapState->MapGroup;
+    u8 previousArea = mapState->LastMapGroup;
+    u8 map = mapState->MapNumber;
+    u8 previousMap = mapState->LastMapNumber;
 
     if (!call_TestEventFlagFromImmediate_ow_groundmanMinigameTick(EVENT_D30 >> 8, EVENT_D30 & 0xFF).z ||
         area != previousArea || map != previousMap) {
@@ -4614,7 +4612,7 @@ static void groundman_minigame_tick(u32 npcContext, u32 entryFlag) {
 
     /* Spawn the remaining objects in this map's minigame layout. */
     u32 mapIndex = call_GetGroundmanMinigameMapIndex_ow_groundmanMinigameTick();
-    u32 entry = LD32(A_off_8143804 + mapIndex * 4);
+    u32 entry = off_8143804[mapIndex];
 
     for (u32 index = 0; LD8(entry) != 0xFF; ++index, entry += 4) {
         call_groundmanMinigame_getEntryFlagPair_8143B5E_result_ow_groundmanMinigameTick flags =
@@ -5476,11 +5474,11 @@ typedef struct {
 /* Look up the current map's pair of signed bytes in the per-map offset table. */
 static GroundmanGridOffsets get_groundman_grid_offsets(void) {
     u32 map_index = call_GetGroundmanMinigameMapIndex();
-    u32 entry = A_GroundmanMinigameMapBasedGridOffsets + map_index * 2;
+    const Rec_GroundmanMinigameMapBasedGridOffsets *entry = &GroundmanMinigameMapBasedGridOffsets[map_index];
     GroundmanGridOffsets offsets;
 
-    offsets.first = LDS8(entry);
-    offsets.second = LDS8(entry + 1);
+    offsets.first = entry->unk_00;
+    offsets.second = entry->unk_01;
     return offsets;
 }
 
@@ -5653,9 +5651,9 @@ typedef struct {
 /* Move packed tile coordinates by distance steps in a direction.
  * Adds the scaled offsets to the column and row without clamping, as the original does. */
 static PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance) {
-    u32 entry = A_byte_8143E94 + (direction << 1);
-    s32 dx = LDS8(entry);
-    s32 dy = LDS8(entry + 1);
+    const Rec_byte_8143E94 *entry = &byte_8143E94[direction];
+    s32 dx = entry->unk_00;
+    s32 dy = entry->unk_01;
 
     u32 column = packed & 0xFF;
     u32 row = packed >> 8;
@@ -5942,16 +5940,16 @@ Next sub_8143F72(void) {
  * The owner is assumed to be a battle object: the offset name is a guess,
  * since this part does not show the owner's struct type. */
 void decrement_countdown(BattleObject *owner) {
-    u32 countdownAddr = A_dword_200101C;
+    Rec_dword_200101C *countdownAddr = &dword_200101C;
     s32 remaining;
 
     if (owner->CurAction != 0)
         return;
 
     /* Signed test: zero and negative values are left untouched. */
-    remaining = LD32(countdownAddr);
+    remaining = countdownAddr->unk_00;
     if (remaining > 0)
-        ST32(countdownAddr, remaining - 1);
+        countdownAddr->unk_00 = remaining - 1;
 }
 
 /* e_decrementCountdown(r5 = owner structure) */
@@ -6251,11 +6249,10 @@ static inline void call_sub_8143F1C(void) {
 static void run_multi_enemy_ai_tick(void) {
     call_get_groundmanMinigameSkipCondition_result skip = call_get_groundmanMinigameSkipCondition();
     if (skip.z) {
-        u32 state = A_eStruct2001010;
 
         /* byte_2001013: pending init flag, consumed once. */
-        if (LD8(state + 0x3) != 0) {
-            ST8(state + 0x3, 0);
+        if (eStruct2001010.Unk_03 != 0) {
+            eStruct2001010.Unk_03 = 0;
             call_initWorkArea5_80468BA_battle_initMultiEnemyAIAndTick();
             call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(0xE, 0, 0);
             call_battleObject_initAIChipQueueSlot_80468C6_battle_initMultiEnemyAIAndTick(0xC, 1, 0);
@@ -6269,9 +6266,9 @@ static void run_multi_enemy_ai_tick(void) {
             call_sprite_buildGaugeTiles();
 
         if (!call_IsScreenFadeActive().z) {
-            u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-            if (LD8(game_state + oGameState_SubsystemIndex) == 4)
-                call_e_decrementCountdown(G(BattleObject, state));
+            GameState *game_state = eToolkit.GameStatePtr;
+            if (game_state->SubsystemIndex == 4)
+                call_e_decrementCountdown(G(BattleObject, A_eStruct2001010));
         }
     }
     call_sub_8143F1C();
