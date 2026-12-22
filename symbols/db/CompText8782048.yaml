@@ -1,14 +1,15 @@
 name: CompText8782048
 address: '0x08782048'
 kind: data
-status: hypothesis
-summary: Compressed text script blob (LZ-compressed, included with incbin) used as a shared chatbox text entry in
-  the NaviCust-side opcode pointer table.
+status: probable
+summary: LZ77 text archive 0 of map 0x06:0x01, by message slot.
+details: 'Earlier reading by a model, not checked: Compressed text script blob (LZ-compressed, included
+  with incbin) used as a shared chatbox text entry in the NaviCust-side opcode pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an incbin of data/textscript/compressed/CompText8782048.s.lz, a compressed text resource,
-    and it is one of a run of CompText incbin lines.
+  detail: The definition is an incbin of data/textscript/compressed/CompText8782048.s.lz, a compressed
+    text resource, and it is one of a run of CompText incbin lines.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8782048::?' bn6f/data/dat38_87.s
@@ -16,21 +17,35 @@ evidence:
     / CompText878205C:: / .incbin "data/textscript/compressed/CompText878205C.s.lz" / CompText87821B4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label repeatedly in the off_80449E4 pointer table, so it is selected by sub-type
-    and is shared across several entries.
+  detail: chatbox_8043A5C uses this label repeatedly in the off_80449E4 pointer table, so it is selected
+    by sub-type and is shared across several entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8782048' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8782048.s;
     referenced from CompText8782048, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The name does not show the compression or which NaviCust action the text belongs to. Because the same pointer
-  repeats, the name is more specific than the shared use suggests.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x080449E4 in off_80449E4.
+    4 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText8782048
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name does not show the compression or which NaviCust action the text belongs to. Because the same
+  pointer repeats, the name is more specific than the shared use suggests.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

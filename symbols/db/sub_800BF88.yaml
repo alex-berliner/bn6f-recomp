@@ -1,10 +1,10 @@
 name: sub_800BF88
 address: '0x0800BF88'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_buildPanelGridAndInitPairTable_800BF88. Calls battle_buildPlayerPanelGrid_800C4BC
-  with the incoming arguments, stores the word 0x8C at byte_203CB04, then fills six byte pairs at byte_2036740+2..+0xD:
-  each first byte is 0 and the second bytes count down from 0xE to 9.'
+  with the incoming r0 and r1, stores the word 0x8C at byte_203CB04, then sets six byte pairs at byte_2036740
+  offsets 2 to 0xD: each first byte is 0 and the second bytes count down from 0xE to 9.'
 interface: void sub_800BF88(void); // no meaningful inputs; returns caller's r2-r7 unchanged, c/nz/v flags
   from the final "mov r0,#9" (c/v from sub_800C4BC)
 details: 'First calls sub_800C4BC and passes its r2/r3/r4/r5/r6/r7 results and c/v flags through to this
@@ -96,6 +96,21 @@ evidence:
     of the battle-start field reveal.
   refs:
   - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does the bl first, then str of 0x8C to byte_203CB04, then strb of 0 at offsets
+    2, 4, 6, 8, 0xA, 0xC and of 0xE down to 9 at offsets 3 to 0xD.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800BF88' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed caller battle_RevealFieldColumnsStep_80079F0 applies a panel column pattern at
+    battle start, which fits a panel grid setup. The code does not show what 0x8C or the byte pairs are
+    used for.
+  refs:
+  - cport/src/game/object.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_26.c
@@ -122,6 +137,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/object.c
 coverage:
 - battle

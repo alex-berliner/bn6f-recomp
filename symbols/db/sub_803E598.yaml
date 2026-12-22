@@ -1,11 +1,11 @@
 name: sub_803E598
 address: '0x0803E598'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: link_receiveChecksummedBlock_803E598. Unless byte 0x200F360 is set, waits for
-  halfword 0x61 at r5+2, then copies 14 bytes per call (2 from every 8 source bytes) with a running checksum
-  into the buffer at [r6+0x38]; once offset [r6+0x28] reaches [r6+0x20], sets byte r6+1 to 8 and halfword
-  r6+0xE to 4, returning 0x20 on checksum mismatch and 0 otherwise.'
+  halfword 0x61 at r5+2 (if not already seen), then copies 14 bytes per call (2 of every 8 source bytes)
+  with a running checksum into the buffer at [r6+0x38]; once offset r6+0x28 reaches r6+0x20, sets byte
+  r6+1 to 8 and halfword r6+0xE to 4, returning 0x20 on checksum mismatch and 0 otherwise.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +32,16 @@ evidence:
     r5 steps by 8 and r7 by 2, with r2 = [r6+0x38] as the destination. When r7 >= [r6+0x20], [r6+0x40]
     is compared with the checksum at 0x200F368. Both paths write 8 to r6+1 and 4 to r6+0xE; only the mismatch
     path returns 0x20.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero byte 0 of eStruct200F360 exits with 0. While byte 2 is zero, the halfword at r5+2
+    must be 0x61, which then sets the flag and clears the checksum and r6+0x28.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E598' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop runs 7 times, calling e_updateChecksumCopy2 with a source stride of 8, starting 8 past
+    r5+2. At completion, r6+0x40 is compared with the checksum at 0x200F368.
 open_questions:
 - The context does not show what the block contains, what 0x61 stands for, or what the caller does with
   0x20.
@@ -46,5 +56,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Receives one step of a checksummed data
   block into a buffer from the link state struct, then reports completion or failure.'

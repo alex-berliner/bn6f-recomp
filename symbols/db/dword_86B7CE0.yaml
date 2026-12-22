@@ -1,21 +1,20 @@
 name: dword_86B7CE0
 address: '0x086B7CE0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Block of 16 words: 4 zero words, a run of nibble-packed 0x1 and 0x2 rows that shrinks
-  toward the end, then a zero end. It is one of five consecutive blocks read together by the battle simple-animation
-  check. Probably a per-row pattern or shape for the same selector, but the exact meaning is not clear.'
+status: probable
+summary: 'Proposed name: gfxData_86B7CE0. 0x40 bytes that sprite_drawRightAligned3DigitNumber copies,
+  picked from the table off_801D8D8 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_86B7CE0 sits at 0x086B7CE0 in bn6f/data/dat38_60.s, 64 bytes up to dword_86B7D20; 4 x .word. Neighbours:
-    dword_86B7CA0 before, dword_86B7D20 after.'
+  detail: 'dword_86B7CE0 sits at 0x086B7CE0 in bn6f/data/dat38_60.s, 64 bytes up to dword_86B7D20; 4 x
+    .word. Neighbours: dword_86B7CA0 before, dword_86B7D20 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_86B7CE0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86B7CE0:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x21111110, 0x21111110,
-    0x21122110, 0x21102110, 0x2110 / .word 0x22110000, 0x2211000, 0x211000, 0x211000, 0x211000 / .word 0x222000,
-    0x0'
+  result: 'definition and first lines: dword_86B7CE0:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x21111110,
+    0x21111110, 0x21122110, 0x21102110, 0x2110 / .word 0x22110000, 0x2211000, 0x211000, 0x211000, 0x211000
+    / .word 0x222000, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_shouldUseSimpleAnimMode_801D814.
@@ -23,25 +22,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_shouldUseSimpleAnimMode_801D814 lists this block in its five-entry .word pointer table, between
-    dword_86B7CA0 and dword_86B7D20, so it is one choice in a set of similar blocks.
+  detail: battle_shouldUseSimpleAnimMode_801D814 lists this block in its five-entry .word pointer table,
+    between dword_86B7CA0 and dword_86B7D20, so it is one choice in a set of similar blocks.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block has zero padding at both ends. Its middle words hold nibble-packed values, and the later words
-    have fewer digits (for example 0x211000 and 0x222000), which suggests a pattern that narrows toward the bottom
-    rather than a uniform grid.
+  detail: The block has zero padding at both ends. Its middle words hold nibble-packed values, and the
+    later words have fewer digits (for example 0x211000 and 0x222000), which suggests a pattern that narrows
+    toward the bottom rather than a uniform grid.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- What the nibble values and narrowing rows represent, and which selector chooses this block over the others.
-- What battle_shouldUseSimpleAnimMode_801D814 do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, sprite_drawRightAligned3DigitNumber read it. Role: graphics
+    source. The walk of the code_loads format gets here from the pointer at 0x0801D8F4 in off_801D8D8.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86B7CE0
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

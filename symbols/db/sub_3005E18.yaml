@@ -1,9 +1,9 @@
 name: sub_3005E18
 address: '0x03005E18'
 kind: function
-status: hypothesis
-summary: 'Proposed name: irq_clearDword3001D60WithImeOff_3005E18. Saves IME and clears it, writes 0 to
-  the word dword_3001D60, then restores the saved IME value.'
+status: probable
+summary: 'Proposed name: irq_clearDword3001D60WithImeOff_3005E18. Saves IME, disables interrupts, writes
+  0 to the word dword_3001D60, then restores the saved IME value.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,6 +23,27 @@ evidence:
     calls it before it rewrites the interrupt callback table.'
   refs:
   - cport/src/game/asm38.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly reads IME into r4 and stores 0 to IME. It then stores the word 0 to dword_3001D60
+    and writes r4 back to IME. The C does the same.
+  refs:
+  - cport/src/game/asm38.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3005E18' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/start.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_3005DA0 calls it while setting up the interrupt callback table and IE, which fits the irq
+    prefix. The code does not show what dword_3001D60 is for.
+  refs:
+  - cport/src/game/asm38.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The two crt0 entries list it as a referrer target, and one describes 0x3005E18 as a boot routine
+    copied into EWRAM. This code is not a boot routine, and 0x03005E18 is in IWRAM, so those neighbour
+    descriptions should be rechecked.
+  refs:
+  - cport/src/game/asm38.c
 open_questions:
 - The context does not show what dword_3001D60 is used for.
 sources:
@@ -36,5 +57,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears a word-sized flag in IWRAM while
   interrupts are masked, then restores the previous interrupt enable state.'

@@ -1,14 +1,15 @@
 name: EmptyCompText879F194
 address: '0x0879F194'
 kind: data
-status: hypothesis
-summary: A compressed text script archive slot that the chatbox table reuses in two places. Its content being empty
-  is not shown.
+status: probable
+summary: LZ77 text archive 0 of map 0x8C:0x05, by message slot.
+details: 'Earlier reading by a model, not checked: A compressed text script archive slot that the chatbox
+  table reuses in two places. Its content being empty is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of a file with the same name, and the reported size of about 0 bytes
-    is listed for all four labels, so it does not confirm that the data is empty.
+  detail: The definition is only an .incbin of a file with the same name, and the reported size of about
+    0 bytes is listed for all four labels, so it does not confirm that the data is empty.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText879F194::?' bn6f/data/dat38_87.s
@@ -16,20 +17,34 @@ evidence:
     / CompText879F1A0:: / .incbin "data/textscript/compressed/CompText879F1A0.s.lz" / CompText879F1AC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table off_8044DD0 used by chatbox_8043A5C lists this label in two adjacent slots, which fits a placeholder
-    for a sub-type that shows no text, but the context does not show the indexing code.
+  detail: The table off_8044DD0 used by chatbox_8043A5C lists this label in two adjacent slots, which
+    fits a placeholder for a sub-type that shows no text, but the context does not show the indexing code.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText879F194' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText879F194.s;
     referenced from EmptyCompText879F194, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether the compressed file decompresses to an empty script, and which sub-types use the two slots.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x08044DD0 in off_8044DD0.
+    2 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why EmptyCompText879F194
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the compressed file decompresses to an empty script, and which sub-types use the two slots.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

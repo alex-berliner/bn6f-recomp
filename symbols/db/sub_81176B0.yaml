@@ -2,7 +2,8 @@ name: sub_81176B0
 address: '0x081176B0'
 kind: function
 status: hypothesis
-summary: Writes 1 to byte +0 and 4 to byte +8 of the r5 object, then calls battleObject_runTripleSoundDispatch_81176C0.
+summary: Writes 1 to the battle object's flags byte (+0) and 4 to its CurState byte (+8), then calls battleObject_runTripleSoundDispatch_81176C0
+  on the same object.
 interface: void sub_81176B0(r5 = state struct); NZCV and r0-r3 reflect the tail work done by sub_81176C0
 details: 'Tiny state-transition helper. It writes 1 to the byte at +0 of the struct pointed to by r5 (an
   "active"/enabled flag) and 4 to the byte at +8 (a mode/state or step counter field), then calls sub_81176C0,
@@ -11,7 +12,10 @@ details: 'Tiny state-transition helper. It writes 1 to the byte at +0 of the str
   larger per-object state machine: "switch to active/mode 4 and run one update immediately."
 
   Earlier reading by a model, judged not quite right: Sets a state-struct entity to active with mode/counter
-  4 and immediately runs its shared update routine.'
+  4 and immediately runs its shared update routine.
+
+  Earlier reading by a model, judged not quite right: Writes 1 to byte +0 and 4 to byte +8 of the r5 object,
+  then calls battleObject_runTripleSoundDispatch_81176C0.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -69,6 +73,13 @@ evidence:
     byte at offset 8.
   refs:
   - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#1 and strb r0,[r5], then mov r0,#4 and strb r0,[r5,#8], then bl battleObject_runTripleSoundDispatch_81176C0.
+    The readable C names these fields Flags and CurState of a BattleObject. battleObject_dispatchStateHandler_8117690
+    refers to this routine.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -95,6 +106,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
@@ -103,8 +118,7 @@ coverage:
 related:
 - sub_81176C0
 open_questions:
-- The sound behaviour rests on the callee's existing name and meaning. The callee's code is not in the
-  context.
+- The context does not show which object type uses this, or which sounds the callee chain plays.
 sources:
 - tools/wf run convert-20261009-003052
 signature:

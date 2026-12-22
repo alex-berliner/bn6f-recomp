@@ -2,10 +2,12 @@ name: sub_812DF00
 address: '0x0812DF00'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_state13WaitForMatchingRecords_812DF00. Writes 0x13 to r5+0x10, runs the
-  link mode handler (4: calls sub_812ED58; 1: returns), otherwise may copy r5+0x26 and r5+0x2A (bit 15
-  cleared) into a link state record, then either calls sub_812F000(8) or sets r5+3 to 8 when two 0x10-byte
-  records both match the link state and have halfword +0xA not above 0x814C.'
+summary: 'Proposed name: link_checkTwoRecordsForState8_812DF00. Sets byte r5+0x10 to 0x13 and runs link_dispatchModeHandler_803EAE4:
+  on result 4 it calls sub_812ED58, on 1 it returns. On other results, if bit 0x10 is clear it copies
+  r5+0x26 and r5+0x2A (bit 15 cleared) to +8 and +0xA of the pointer from camera_copyLinkStateToEnd; then
+  if bit 8 is set and byte 0 of 0x200BC30 is 0 it calls sub_812F000(8), else it sets byte r5+3 to 8 only
+  if sub_81323B0 does not return -1 and both 0x10-byte records there have word +4 equal to link state
+  +0x1C, halfword +2 equal to link state +0xA, and halfword +0xA at most 0x814C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,8 +31,16 @@ evidence:
     returns 0, loc_812DF8E calls sub_812F000 with r0=8. The loop covers the records at r4 and r4+0x10
     from sub_81323B0, unless r4 is 0xFFFFFFFF. It compares word +4 with link state +0x1C, halfword +2
     with link state +0xA, and halfword +0xA with 0x814C. If all pass, strb 8 to [r5,#3].
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x13; strb r0,[r5,#0x10]; then bl link_dispatchModeHandler_803EAE4, with cmp r0,#4 going
+    to bl sub_812ED58 and cmp r0,#1 going to the return. tst r4,#0x10 skips the two strh writes. tst r4,#8
+    with eStruct200BC30_getJumpOffset00 returning 0 goes to mov r0,#8; bl sub_812F000. The loop at loc_812DF5C
+    runs for r4 and r4+0x10 and leaves on any mismatch. After both pass, r3 is 0 and mov r0,#8; strb r0,[r5,#3]
+    runs.
 open_questions:
-- The meaning of the value 8 in r5+3 and of the limit 0x814C is not shown.
+- What the records returned by sub_81323B0 hold, what the handler result bits mean, and what the value
+  8 in r5+3 stands for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -42,3 +52,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Writes 0x13 to r5+0x10, runs the link mode
+  handler (4: calls sub_812ED58; 1: returns), otherwise may copy r5+0x26 and r5+0x2A (bit 15 cleared)
+  into a link state record, then either calls sub_812F000(8) or sets r5+3 to 8 when two 0x10-byte records
+  both match the link state and have halfword +0xA not above 0x814C.'

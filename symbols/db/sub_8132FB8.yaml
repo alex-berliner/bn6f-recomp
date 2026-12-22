@@ -2,9 +2,8 @@ name: sub_8132FB8
 address: '0x08132FB8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: saveMenu_storeTableHalfwordToUnk200a220Field8_8132FB8. Reads the halfword at
-  table r1 plus byte offset r0 and stores it, zero-extended, as the word at +8 of the block pointed to
-  by the toolkit''s Unk200a220_Ptr.'
+summary: Reads the halfword at address r1 + r0 (r0 is a byte offset) and stores it, zero-extended, as
+  the word at +8 of the block pointed to by the toolkit's Unk200a220_Ptr.
 interface: void sub_8132FB8(u16 index /*r0*/, const u16 *table /*r1*/); reads toolkit from r10; no return
   value
 details: 'Trivial setter/lookup helper: loads the halfword at [r1 + r0] (r0 is an index/offset into a
@@ -24,7 +23,10 @@ details: 'Trivial setter/lookup helper: loads the halfword at [r1 + r0] (r0 is a
   alignment/ABI and are unused.
 
   Earlier reading by a model, judged not quite right: Copies a halfword selected by index from a caller-provided
-  table into field +8 of the struct behind the toolkit''s oToolkit_Unk200a220_Ptr'
+  table into field +8 of the struct behind the toolkit''s oToolkit_Unk200a220_Ptr
+
+  Earlier reading by a model, judged not quite right: Reads the halfword at table r1 plus byte offset
+  r0 and stores it, zero-extended, as the word at +8 of the block pointed to by the toolkit''s Unk200a220_Ptr.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -80,6 +82,12 @@ evidence:
     then `str r0,[r2,#8]`. The only listed caller is saveMenu_8132D9C.'
   refs:
   - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r2,r10; ldr r2,[r2,#oToolkit_Unk200a220_Ptr]; ldrh r0,[r1,r0]; str r0,[r2,#8]. The only
+    listed caller is saveMenu_8132D9C, which is described as rendering the save-menu UI.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -102,6 +110,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm36.c
 coverage:
 - battles1
@@ -112,7 +124,8 @@ coverage:
 - story2
 - story3
 open_questions:
-- The context does not show what field +8 of this block is used for, or what the table holds.
+- The context does not show what the word at +8 of the block is used for, or what the table passed in
+  r1 holds.
 sources:
 - tools/wf run convert-20261008-220911
 signature:

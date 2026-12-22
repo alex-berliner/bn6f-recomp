@@ -2,8 +2,8 @@ name: unused_8000E90
 address: '0x08000E90'
 kind: function
 status: hypothesis
-summary: Compacts the r1-byte block at r0 in place by moving every non-0xFF byte toward the start in order,
-  then fills the rest of the block with 0xFF. r1 must be nonzero, and no caller or referrer was found.
+summary: Removes 0xFF bytes in place from the r1-byte block at r0 (r1 must be nonzero), keeping the order
+  of the other bytes and filling the freed tail with 0xFF; it overwrites r7 without saving it.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -23,8 +23,13 @@ evidence:
     r7 increment for 0xFF bytes. `sub r1, #1` / `bne` is tested after the first byte is handled, so a
     count of 0 would not stop at once. loc_8000EAA stores 0xFF from r7 up to r5 = r0 + r1. r7 is changed
     but is not in the push list.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r6 reads and r7 writes, both starting at r0. A byte equal to 0xff is not stored, and sub r1,#1;
+    bne repeats for r1 bytes, testing only after the first byte. loc_8000EAA stores 0xff from r7 up to
+    r5 = r0 + r1. push {r5,r6,lr} and pop {r5,r6,pc} do not include r7, which the function writes.
 open_questions:
-- No caller is shown, so what the block holds and what 0xFF stands for are unknown.
+- No caller or referrer was found, so the kind of data in the block is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -36,5 +41,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Copies a byte block in place, dropping every
-  0xFF byte, then fills the freed tail of the block with 0xFF.'
+  0xFF byte, then fills the freed tail of the block with 0xFF.
+
+  Earlier reading by a model, judged not quite right: Compacts the r1-byte block at r0 in place by moving
+  every non-0xFF byte toward the start in order, then fills the rest of the block with 0xFF. r1 must be
+  nonzero, and no caller or referrer was found.'

@@ -2,9 +2,9 @@ name: sub_8042F88
 address: '0x08042F88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: chatbox_unpackNibblesToBytes_8042F88. Splits r0 into its eight 4-bit digits,
-  most significant first, and stores one per byte in the chatbox struct: the upper four digits at +0x54
-  to +0x57 and the lower four at +0x58 to +0x5B.'
+summary: 'Proposed name: chatbox_unpackNibblesToBytes_8042F88. Splits the 32-bit value in r0 into eight
+  4-bit digits, most significant first, and stores one per byte in the chatbox struct: the upper four
+  at +0x54 to +0x57, the lower four at +0x58 to +0x5B.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,8 +23,14 @@ evidence:
     0x10, masks with 0xF, places each result at bit positions 0, 8, 16 and 24 of r6, then does str r6,
     [r5,#0x54]. The second loop continues with shifts 0xC down to 0 in the same way, then does str r6,
     [r5,#0x58].
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5 is loaded from oToolkit_ChatboxPtr. The words built in r6 are stored with str to [r5,#0x54]
+    and [r5,#0x58]. The shift r2 starts at 0x1c and drops by 4, and each result is masked with 0xf. The
+    byte position r4 restarts at 0 and rises by 8. The first loop runs while r2 >= 0x10 and the second
+    while r2 >= 0.
 open_questions:
-- No caller is shown, so what the value in r0 represents and who reads the eight bytes are unknown.
+- No caller is known, so what the value is and what reads these bytes is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -36,5 +42,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Packs the low nibbles of a 32-bit value
-  into two words and stores them in the chatbox struct at offsets 0x54 and 0x58'
+  into two words and stores them in the chatbox struct at offsets 0x54 and 0x58
+
+  Earlier reading by a model, judged not quite right: Splits r0 into its eight 4-bit digits, most significant
+  first, and stores one per byte in the chatbox struct: the upper four digits at +0x54 to +0x57 and the
+  lower four at +0x58 to +0x5B.'

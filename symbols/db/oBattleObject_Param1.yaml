@@ -1,9 +1,9 @@
 name: oBattleObject_Param1
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: A general per-object parameter byte. It seeds a wait timer for some objects and selects a table
-  entry for others.
+status: probable
+summary: Per-object parameter byte, mostly a variant index that selects table entries for damage scaling,
+  sprite setup or panel effects.
 struct: BattleObject
 offset: '0x4'
 size: 1
@@ -43,10 +43,39 @@ evidence:
   date: '2026-12-11'
   detail: alloc_overworld_map_object stores its incoming param argument into Param1, so the caller decides
     the value per object.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 532 assembly lines use oBattleObject_Param1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param1' bn6f | grep -v '// symdb:'
+  result: '532 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 652 lines of readable C name the field (Param1 of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param1\b|\boBattleObject_Param1\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:578:    u32 param1 = LD8(R5 + oBattleObject_Param1);'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_mulTableLookup reads Param1 as an index into byte_800FD5C to pick a multiplier.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_initNaviSprite_80B8CF8 multiplies Param1 by 5 to pick a table entry, and later compares
+    it with 0xf.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_advanceStateTimer writes STATE_TIMING_DONE into obj->Param1, so some objects also use
+    it as a status byte.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- The field has two roles, timer seed and table index. It is unclear whether the role is fixed per object
-  type or per function. The exact table contents behind each lookup are not in this context.
+- The asm00_0.c uses (load_gfx_anim, queue_anim_frame_gfx_upload, render_anim_tile_sheet, build_gfx_anim_frame,
+  gfxAnimState_gotoNext) appear to access a graphics animation struct's own Param1, not BattleObject.
+  They were not counted.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_Param1)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

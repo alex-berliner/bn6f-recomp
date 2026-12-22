@@ -1,10 +1,10 @@
 name: sub_8031302
 address: '0x08031302'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: camera_moveByHalfScrollDelta_8031302. Calls sub_8031122, then camera_computeScrollDelta_8030E8C
-  with r2=0, r3=0x20, r4=-0x20, r5=0, r6=1, halves the returned r0 and r1 (r1 keeps its sign if it was
-  zero or negative), passes them to camera_moveByDelta_80310B0, and sets bits 0 and 1 of r12.'
+  with r2=0, r3=0x20, r4=-0x20, r5=0, r6=1, passes r0 >> 1 and -((-r1) >> 1) (logical shifts) to camera_moveByDelta_80310B0,
+  and sets bits 0 and 1 of r12.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -23,9 +23,23 @@ evidence:
   detail: 'r0 gets lsr #1. r1 gets neg, lsr #1, neg, so it is halved through its negation and is not left
     negated. After the move, r0 = r12, orr with 3, and r12 = r0. The pop then restores r0-r2 and r5. checkCollision_8030b6a
     refers to this routine.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`lsr r0,r0,#1` halves r0 unsigned. `neg r1; lsr r1; neg r1` halves r1 toward zero only when
+    r1 is zero or negative. After camera_moveByDelta_80310B0, `orr r0, r1` with r1=3 is applied to r12.
+    r0-r2 and r5 are then restored. checkCollision_8030b6a refers to this function.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly builds r4 = -0x20, r3 = 0x20 and r5 = 0 before the delta call, then does lsr r0
+    #1 and neg, lsr, neg on r1 before the move call.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031302' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It ends by ORing 3 into r12. The pop restores r0 to r2 and r5.
 open_questions:
-- The context does not show what bits 0 and 1 of r12 mean to the code that reads them, or why these fixed
-  arguments are used.
+- The context does not show the signs that the computed delta can take, what bits 0 and 1 of r12 mean,
+  or which region record selects this function.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +51,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Scrolls the camera by half of the computed
-  scroll delta, with the delta negated, using a fixed zero base offset'
+  scroll delta, with the delta negated, using a fixed zero base offset
+
+  Earlier reading by a model, judged not quite right: Calls sub_8031122, then camera_computeScrollDelta_8030E8C
+  with r2=0, r3=0x20, r4=-0x20, r5=0, r6=1, halves the returned r0 and r1 (r1 keeps its sign if it was
+  zero or negative), passes them to camera_moveByDelta_80310B0, and sets bits 0 and 1 of r12.'

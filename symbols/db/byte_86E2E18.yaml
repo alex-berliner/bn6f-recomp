@@ -1,22 +1,21 @@
 name: byte_86E2E18
 address: '0x086E2E18'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Source data for a battle scene VRAM transfer (0x10E0 bytes to 0x6008020, then 0x80
-  bytes to 0x6009120). The bytes repeat in 2-byte groups such as 0x1134 and 0x8555, which looks more like tilemap
-  or screen entries than 4bpp tile pixels.'
+status: probable
+summary: 'Proposed name: gfxData_86E2E18. Graphics data: 0x80 bytes copied to BG VRAM 0x06009120, by entry
+  6 of the transfer list battleSceneGfxTransferList of battle_sceneFrameSetup_801DA24.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86E2E18 sits at 0x086E2E18 in bn6f/data/dat38_85.s, 128 bytes up to chipPanelGfxTable_86E2E98; 3
-    x .byte. Neighbours: dword_86E1D38 before, chipPanelGfxTable_86E2E98 (Proposed name: chipPanelGfxTable_86E2E98.
+  detail: 'byte_86E2E18 sits at 0x086E2E18 in bn6f/data/dat38_85.s, 128 bytes up to chipPanelGfxTable_86E2E98;
+    3 x .byte. Neighbours: dword_86E1D38 before, chipPanelGfxTable_86E2E98 (Proposed name: chipPanelGfxTable_86E2E98.
     Tile graphics for the chip p) after.'
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^byte_86E2E18::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E2E18:: / .byte 0x34, 0x11, 0x55, 0x85, 0x34, 0x11, 0x55, 0x85, 0x34
-    / .byte 0x11, 0x85, 0x88, 0x34, 0x11, 0x35, 0x83, 0x34, 0x11 / .byte 0x35, 0x83, 0x34, 0x11, 0x45, 0x84, 0x34,
-    0x11, 0x85 / .byte 0x88, 0x34, 0x11, 0x85, 0x88, 0x34, 0x11, 0x85, 0x88'
+  result: 'definition and first lines: byte_86E2E18:: / .byte 0x34, 0x11, 0x55, 0x85, 0x34, 0x11, 0x55,
+    0x85, 0x34 / .byte 0x11, 0x85, 0x88, 0x34, 0x11, 0x35, 0x83, 0x34, 0x11 / .byte 0x35, 0x83, 0x34,
+    0x11, 0x45, 0x84, 0x34, 0x11, 0x85 / .byte 0x88, 0x34, 0x11, 0x85, 0x88, 0x34, 0x11, 0x85, 0x88'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battleSceneGfxTransferList.
@@ -24,24 +23,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battleSceneGfxTransferList lists this label as the source of a queued transfer with destination 0x6008020
-    and size 0x10E0, followed by a second transfer of 0x80 bytes to 0x6009120.
+  detail: battleSceneGfxTransferList lists this label as the source of a queued transfer with destination
+    0x6008020 and size 0x10E0, followed by a second transfer of 0x80 bytes to 0x6009120.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form a repeating pattern of 2-byte values with a small set of distinct values, which fits map
-    or screen entries rather than pixel rows.
+  detail: The bytes form a repeating pattern of 2-byte values with a small set of distinct values, which
+    fits map or screen entries rather than pixel rows.
   refs:
   - bn6f/data/dat38_85.s
-open_questions:
-- Whether these are tilemap entries for a specific battle background, and which screen region they cover.
-- What battleSceneGfxTransferList do with it (element size and count, what each field means); reading their loops
-  would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueGFXTransfersInList reads it. Role: graphics source. The walk of the code_loads format
+    gets here from the pointer at 0x0801ECFC in battleSceneGfxTransferList. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86E2E18
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

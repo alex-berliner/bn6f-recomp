@@ -1,10 +1,10 @@
 name: sub_800B79A
 address: '0x0800B79A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_dispatchNaviStatsByte18ById_800B79A. If r0 is from 0x11E to 0x122, calls
-  entry r0-0x11E of the table off_800B7BC and otherwise does nothing. The entries add 2, add 1 or 4, or
-  set 7 on NaviStats byte 0x18 (capped at 7), and the fourth entry is empty.'
+status: probable
+summary: 'Proposed name: battle_dispatchNaviStatsByte18ById_800B79A. For r0 from 0x11E to 0x122, calls
+  a handler from off_800B7BC on NaviStats byte 0x18: in order, add 2 (cap 7), add 1 (cap 7), set 7, nothing,
+  add 4 (cap 7). Any other r0 does nothing.'
 interface: void dispatchScriptCommand_800B79A(int id /* r0 */); tail-calls handler via lr; r2-r5, r8-r12
   pass through untouched to the handler
 details: 'Takes a command/opcode id in r0 and bounds-checks it against 0x122 (upper) and 0x11E (lower);
@@ -98,6 +98,20 @@ evidence:
     is useChipRelated_80127C0.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code returns if r0 is above 0x122 or below 0x11E. Otherwise it subtracts 0x11E, loads the
+    word at off_800B7BC plus the index times 4, and calls it with mov lr, pc and bx r0.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B79A' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The five table entries match the handler meanings in that order, and the fourth is the empty
+    nullsub_2. The call returns to pop {pc}, so it is a normal call and not a tail call.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_25.c
@@ -120,6 +134,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battles1

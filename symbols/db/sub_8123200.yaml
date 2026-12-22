@@ -2,8 +2,8 @@ name: sub_8123200
 address: '0x08123200'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sub_8123200_setWord200DCF0Field14_8123200. Stores the halfword value 1 at word_200DCF0
-  + 0x14.'
+summary: 'Proposed name: setWord200DCF0Halfword14_8123200. Stores the halfword value 1 at offset 0x14
+  from word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,9 +20,12 @@ evidence:
   date: '2026-12-22'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; then it returns with mov pc, lr. It
     reads no input and calls nothing.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x14]; then it returns with mov pc, lr.'
 open_questions:
-- The context does not show what the field at +0x14 means or who reads it. The listed referrer, battle_getCurNaviStatDelta_8121198,
-  is only marked as referring to this function, and no call is shown.
+- The context does not show what the halfword at +0x14 means or what reads it. The one listed referrer
+  only refers to this function, and no use of it is shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,5 +37,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag in the battle state
-  block to 1, most likely to mark navi stats as needing a refresh.'
+  block to 1, most likely to mark navi stats as needing a refresh.
+
+  Earlier reading by a model, judged not quite right: Stores the halfword value 1 at word_200DCF0 + 0x14.'

@@ -1,11 +1,12 @@
 name: sub_808917C
 address: '0x0808917C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: camera_scrollWithDpadUntilLPress_808917C. Per-call camera scroll handler: a new
-  L press plays the exit-submenu sound and sets state 8; otherwise a held D-pad direction moves camera
-  X/Y by a table step (second step set while B is held) if sub_80303FC accepts the new position, else
-  queues the OAM entry for that direction; returns 1.'
+status: probable
+summary: 'Proposed name: camera_scrollWithDpadUntilLPress_808917C. State handler: a new L press plays
+  SOUND_EXIT_SUBMENU and sets the state byte at [r5] to 8. Otherwise a held D-pad direction moves the
+  camera X and Y by a table step (second step set while B is held), or queues that direction''s indexed
+  OAM entry if sub_80303FC returns nonzero for the new position, and then sprite_runFrameAlternatingLists
+  runs. Returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,9 +32,31 @@ evidence:
     left by 16 before being added to GetCameraXYZ's X and Y. A zero result from sub_80303FC leads to SetCameraXYZ.
     A nonzero result leads to sprite_queueIndexedOamEntry with the direction index. Every path without
     the L press then calls sprite_runFrameAlternatingLists, including when no direction matches.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Bit 0x200 of the joypad halfword at +2 branches to loc_80891F4, which plays the sound and stores
+    8 at [r5]. The halfword at +0 is matched against the eight direction masks in byte_8089208. Bit 0x2
+    adds 0x10 to the offset into the signed dx, dy step table, and the steps are shifted left by 16 before
+    being added to the camera X and Y. After bl sub_80303FC, the not-equal branch calls sprite_queueIndexedOamEntry
+    with the direction index. The equal path calls SetCameraXYZ. loc_80891EE calls sprite_runFrameAlternatingLists
+    after a move, after a rejected move, and when no direction is held.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The halfword at offset 2 of the input struct is tested against 0x200 (L). That path plays SOUND_EXIT_SUBMENU,
+    stores 8 at [r5] and skips the sprite call.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808917C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm23.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Held keys are matched against eight D-pad masks, diagonals first. Bit 0x2 (B) adds 0x10 to the
+    step table offset, and the signed X and Y bytes are shifted by 16 and added to the GetCameraXYZ result.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: SetCameraXYZ is called only when sub_80303FC leaves the zero flag set. Otherwise sprite_queueIndexedOamEntry
+    gets the direction index.
 open_questions:
-- The context does not name the struct at r10+4. Reading +0 as held keys and +2 as new presses is inferred
-  from GBA key bit layout and use.
+- The first four bytes of the step table are written as a symbol, so those two step pairs are not shown
+  as numbers.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +68,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Each frame, pans the camera by a step taken
-  from a directional input table, or leaves the screen when the flagged button is pressed.'
+  from a directional input table, or leaves the screen when the flagged button is pressed.
+
+  Earlier reading by a model, judged not quite right: Per-call camera scroll handler: a new L press plays
+  the exit-submenu sound and sets state 8; otherwise a held D-pad direction moves camera X/Y by a table
+  step (second step set while B is held) if sub_80303FC accepts the new position, else queues the OAM
+  entry for that direction; returns 1.'

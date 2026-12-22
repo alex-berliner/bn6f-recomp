@@ -1,9 +1,9 @@
 name: sub_80D4C3A
 address: '0x080D4C3A'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: object_setPanelAheadOfRelatedObject_80D4C3A. Sets this object''s PanelX and PanelY
-  to those of RelatedObject1, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity
+  to RelatedObject1''s panel, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity
   or YVelocity on that axis.'
 evidence:
 - method: assembly-reading
@@ -26,8 +26,29 @@ evidence:
     PanelX or PanelY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r3 is loaded from [r5, RelatedObject1Ptr]. r1 is 0 if XVelocity is 0, 1 if it is greater than
+    0, else -1. PanelX of r3 plus r1 is stored to PanelX of r5. The same sequence repeats with YVelocity
+    and PanelY. A still axis keeps the related object's panel coordinate.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly reads RelatedObject1Ptr, turns XVelocity into -1, 0 or +1, adds it to the related
+    PanelX and stores it in this object's PanelX. It does the same for Y, and the readable C agrees.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C3A' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers handle object collision setup or projectile updates. This fits placing an object
+    relative to a moving related object.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show what the related object is.
+- The context does not show what kind of object uses this or what the related object is.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,6 +60,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Moves this object one panel in X and one
   panel in Y, in the direction of the related object''s velocity, by copying that object''s panel position
-  and adding the velocity sign.'
+  and adding the velocity sign.
+
+  Earlier reading by a model, judged not quite right: Sets this object''s PanelX and PanelY to those of
+  RelatedObject1, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity or YVelocity
+  on that axis.'

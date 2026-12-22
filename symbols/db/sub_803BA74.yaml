@@ -1,9 +1,9 @@
 name: sub_803BA74
 address: '0x0803BA74'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_copyExpandEndMarkersSet90_803BA74. Calls chatbox_copyScriptExpandEndMarkers
-  with r0=0x90, r1=0xB0, r2=0x20, r3=0x11 and the caller''s r5.'
+status: probable
+summary: 'Proposed name: chatbox_copyScriptExpandEndMarkersSet90_803BA74. Calls chatbox_copyScriptExpandEndMarkers
+  with r0=0x90, r1=0xB0, r2=0x20, r3=0x11 and the caller''s r5, then returns.'
 interface: void battle_80290_thinWarTableFx(void);  // uses r5 as a preserved scratch pointer; clobbers
   r0/r1/r2/r3 and NZCV; r5 preserved; lr consumed
 details: 'A two-instruction tail wrapper. It loads immediate battle-screen coordinates (R0=0x90, R1=0xB0)
@@ -19,7 +19,10 @@ details: 'A two-instruction tail wrapper. It loads immediate battle-screen coord
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Thin wrapper that calls sub_80290 ("battle_80290")
-  with a fixed battle-screen parameter set for what looks like a war-table / chip-deploy effect.'
+  with a fixed battle-screen parameter set for what looks like a war-table / chip-deploy effect.
+
+  Earlier reading by a model, judged not quite right: Calls chatbox_copyScriptExpandEndMarkers with r0=0x90,
+  r1=0xB0, r2=0x20, r3=0x11 and the caller''s r5.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -89,6 +92,33 @@ evidence:
     which matches the values of r0, r2 and r3 here.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x90; mov r1,#0xb0; mov r2,#0x20; mov r3,#0x11; bl chatbox_copyScriptExpandEndMarkers.
+    The function does not write r5 before the call. push and pop of r4-r7 restore the caller's values
+    on return.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and
+    returns.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA74' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The old entry's interface and details should be dropped. They name battle_80290 and describe
+    screen coordinates and a battle effect, and nothing shown supports that.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The constant names in the readable C (block base, offsets, byte count) are not established by
+    this function.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -106,11 +136,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - menus3
 open_questions:
-- The callee's code is not shown, so the exact role of each of the four arguments is not confirmed.
+- The context does not show what the four constants or r5 stand for in this call.
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211

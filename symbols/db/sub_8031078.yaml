@@ -2,9 +2,10 @@ name: sub_8031078
 address: '0x08031078'
 kind: function
 status: hypothesis
-summary: 'Proposed name: math_divideRoundSigned_8031078. Signed divide of r6 by r7 using repeated subtraction:
-  returns in r7 the quotient, plus 1 if the remainder is at least r7>>1, negated if the signs differ (r6
-  then holds the remainder, also negated); a zero divisor gives 1 if r6 >= 0, else 0.'
+summary: 'Proposed name: math_divideRoundSigned_8031078. Signed divide of r6 by r7 by repeated subtraction:
+  returns the quotient in r7, adding 1 to its magnitude if the remainder is at least half the divisor
+  (rounded down, so dividing by 1 gives one too many), with r7 and remainder r6 negated if the operand
+  signs differ; a zero divisor returns 1 if r6 >= 0, else 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,8 +27,16 @@ evidence:
     r3 are restored by the pop. A zero r7 branches straight to loc_803109C.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The loop at loc_8031092 subtracts r7 from r6 and counts in r2 while r6 >= r7. r3 is inverted
+    once for each negative operand, and a nonzero r3 negates both r7 and r6. loc_803109C does `lsr r7,
+    r7, #1` and adds 1 to r2 when r6 >= r7. With divisor 1 this compares remainder 0 with 0 and adds 1.
+    A zero divisor branches straight here.'
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- No caller is found, so it is not shown whether the extra 1 for small or odd divisors is intended.
+- No callers are found, and the readable C marks it as unreachable dead code.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +48,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Divides one signed value by another by repeated
-  subtraction and returns the quotient rounded to the nearest whole number'
+  subtraction and returns the quotient rounded to the nearest whole number
+
+  Earlier reading by a model, judged not quite right: Signed divide of r6 by r7 using repeated subtraction:
+  returns in r7 the quotient, plus 1 if the remainder is at least r7>>1, negated if the signs differ (r6
+  then holds the remainder, also negated); a zero divisor gives 1 if r6 >= 0, else 0.'

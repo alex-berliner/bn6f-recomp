@@ -1,9 +1,8 @@
 name: oGameState_MapId
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit map identifier at offset 0x4 that combines the map group (low byte) and the map number
-  (high byte). Overworld code compares it against per-map tables.
+status: probable
+summary: Current map identifier as a 16-bit key covering the map group and the map within it.
 struct: GameState
 offset: '0x4'
 size: 2
@@ -36,11 +35,37 @@ evidence:
   detail: applyLayerEffectToOWObject_8035694 loads the 16-bit value and compares it with the map id stored
     in a per-map region table to choose a draw layer. map_triggerEnterMapOnWarp_8005C04 builds the value
     as group | (number << 8), which matches this halfword layout.
-open_questions:
-- 'Kept hypothesis: a cited function does not use it.'
-- The load_enter_map_entry use reads a byte from a different structure (mapEntry), so it is not counted
-  as evidence for GameState.MapId. Whether the group sits in the low byte in every reader is not fully
-  shown.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 2 assembly lines use oGameState_MapId.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGameState_MapId' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/asm/asm37_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 18 lines of readable C name the field (MapId of struct GameState); that C passed the full route
+    suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)MapId\b|\boGameState_MapId\b' cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm37_1.c:595:    u16 map_group = game_state->MapId;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: init_new_game_data sets it to the initial map at new game.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: start_battle_StartBattle, launch_shop and launch_bbs save the 16-bit value to the last map field
+    before leaving the map.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: applyLayerEffectToOWObject_8035694 and GetSoulWeaponsMapIndex compare the current map halfword
+    against per-map tables.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: try_jack_in_or_jack_out reads it as a u16 map key.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oGameState_MapId)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

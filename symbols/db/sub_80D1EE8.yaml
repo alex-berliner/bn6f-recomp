@@ -2,8 +2,8 @@ name: sub_80D1EE8
 address: '0x080D1EE8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_objectSetAction8_80D1EE8. Sets the action byte (+0x9) of the battle object
-  in r0 to 8 and clears its phase and phase-initialized bytes (halfword at +0xA).'
+summary: 'Proposed name: battle_objectSetAction8_80D1EE8. Writes 8 to the byte at +0x9 (CurAction in the
+  BattleObject layout) of the struct in r0 and clears the halfword at +0xA (CurPhase and PhaseInitialized).'
 interface: void sub_80D1EE8(void *obj /* r0 */)
 details: 'Tiny two-write setter on a structure passed in r0: writes byte 8 to offset +9 (a state/kind
   field) and stores 0 into the halfword at offset +0xA (a value/amount field). The state value 8 plausibly
@@ -12,7 +12,10 @@ details: 'Tiny two-write setter on a structure passed in r0: writes byte 8 to of
   it is drawn or refilled. Tail-calls nothing and touches nothing else; r1 is scratch and flags are clobbered.
 
   Earlier reading by a model, judged not quite right: Resets an object''s HP gauge/display state, storing
-  state id 8 and clearing its value halfword.'
+  state id 8 and clearing its value halfword.
+
+  Earlier reading by a model, judged not quite right: Sets the action byte (+0x9) of the battle object
+  in r0 to 8 and clears its phase and phase-initialized bytes (halfword at +0xA).'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -70,6 +73,12 @@ evidence:
     it on up to three non-null pointers held in its extra vars.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #8; strb r1, [r0,#9]; mov r1, #0; strh r1, [r0,#0xa]. battle_objectCleanupExtraAllocsAndDispatch
+    calls it on up to three non-null pointers held in its object''s extra vars.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -87,11 +96,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - beastsp
 open_questions:
-- The context does not show what action 8 does for the objects passed in.
+- What action 8 does for the objects passed in is not shown.
 sources:
 - tools/wf run convert-20261020-140313
 - recomp a74ecfd

@@ -1,9 +1,9 @@
 name: oBattleObject_AllianceAndDirectionFlip
 address: '0x16'
 kind: struct-field
-status: hypothesis
-summary: A 2-byte value that holds the object's alliance (team) and probably a direction flip bit. Child
-  objects inherit it from their parent.
+status: probable
+summary: Which side the object belongs to, paired with its facing flip. Child objects and collision data
+  inherit it from the parent.
 struct: BattleObject
 offset: '0x16'
 size: 2
@@ -42,10 +42,39 @@ evidence:
   date: '2026-12-11'
   detail: setup_collision_data and object_setupCollisionData copy the value into the collision data block,
     so collision logic can see the team.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 573 assembly lines use oBattleObject_AllianceAndDirectionFlip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_AllianceAndDirectionFlip' bn6f
+    | grep -v '// symdb:'
+  result: '573 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 495 lines of readable C name the field (AllianceAndDirectionFlip of struct BattleObject); that
+    C passed the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)AllianceAndDirectionFlip\b|\boBattleObject_AllianceAndDirectionFlip\b'
+    cport/src/game --include='*.c' | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:1645:    r1 = r5->AllianceAndDirectionFlip;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_addObjectToAllianceEntryList_80077D2 reads the field to add the object's name ID to its
+    alliance's entry list.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: BasicBattleObjectInitialize, spawn_linked_child and the linked type 1 spawn copy the halfword
+    from the parent to the new object.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_setupCollisionData copies it into the collision data's AllianceAndDirectionFlip and then
+    shifts the value for further use.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- None of the using functions shows a direction flip being read or written. The direction part of the
-  name is unconfirmed, and it is unclear whether the flip is a bit inside this value or a separate concept.
+- The shown lines do not use the direction flip byte on its own.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_AllianceAndDirectionFlip)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

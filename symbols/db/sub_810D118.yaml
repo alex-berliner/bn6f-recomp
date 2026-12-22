@@ -2,8 +2,8 @@ name: sub_810D118
 address: '0x0810D118'
 kind: function
 status: hypothesis
-summary: 'State handler for the object in r5: if CurPhase is 0 and the ExtraVars word is nonzero, calls
-  entity_resetTimerAndCounter_80E5410; in all cases then calls battle_objectUpdateDispatchPhase_80165C2.'
+summary: If CurPhase is 0 and the object's ExtraVars word is nonzero, calls entity_resetTimerAndCounter_80E5410
+  with that word in r0; always then calls battle_objectUpdateDispatchPhase_80165C2.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -24,8 +24,14 @@ evidence:
   detail: ldrb CurPhase with bne to loc_810D12A, then ldr ExtraVars with beq to loc_810D12A, guard the
     call to entity_resetTimerAndCounter_80E5410. loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2
     and returns. The routine is referred to by battleObjectStateHandlerTable_810D0F4.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb CurPhase with bne, then ldr r0, [r5,#oBattleObject_ExtraVars] with beq, both skip to loc_810D12A.
+    r0 still holds the ExtraVars word at bl entity_resetTimerAndCounter_80E5410. That callee is described
+    as setting +8 to 8 and clearing +0x60 of an entity struct. loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2
+    on every path.
 open_questions:
-- The context does not show what the ExtraVars word holds or which table state this handler serves.
+- What object the ExtraVars word points to is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -37,3 +43,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: State handler for the object in r5: if CurPhase
+  is 0 and the ExtraVars word is nonzero, calls entity_resetTimerAndCounter_80E5410; in all cases then
+  calls battle_objectUpdateDispatchPhase_80165C2.'

@@ -1,7 +1,7 @@
 name: chatbox_8042F10
 address: '0x08042F10'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Converts TextParam1 with chatbox_8042F34 and searches the zero-terminated word table at byte_8044264
   for the result: returns 0 if it is found, 1 if not.'
 evidence:
@@ -25,6 +25,15 @@ evidence:
   detail: 'ldr r0, [r5,#oChatbox_TextParam1], bl chatbox_8042F34, then mov r3, r0 keeps the result. r0
     is set to 1. The loop reads words from byte_8044264, stepping by 4, and exits with 1 on a zero word.
     cmp r3, r1 with a match branches to mov r0, #0.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: TextParam1 is passed to chatbox_8042F34 and the result is kept in r3. The loop reads words from
+    byte_8044264 and advances by 4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042F10' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is preset to 1 and stays 1 when a zero word ends the table. It is set to 0 on a match.
 open_questions:
 - The table contents and the meaning of the converted value are not shown.
 sources:
@@ -38,6 +47,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Converts the first text parameter with chatbox_8042F34,
   then looks for the result in a zero-ended table at byte_8044264. It returns 0 when the value is found
   and 1 when it is not.'

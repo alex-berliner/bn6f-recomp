@@ -1,9 +1,9 @@
 name: t3_0x27_80C8E08
 address: '0x080C8E08'
 kind: function
-status: hypothesis
-summary: 'Type 3 battle object 0x27 main routine: by CurState runs sprite setup, the trail effect update
-  or destroy-and-release-slot, then always calls the time-stop immune object_updateSpritePaused.'
+status: probable
+summary: 'Main routine of type 3 object 0x27: calls the CurState handler (0 sprite setup, 4 trail effect
+  update, 8 destroy and release owner slot), then always calls object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -25,8 +25,29 @@ evidence:
     indexed by the CurState byte. bl object_updateSpritePaused follows the indirect call with no condition.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#CurState]; ldr r1,[r1,r0]; bx r1. off_80C8E20 lists spawn_setupObjectSprite, battleObject_trailEffectUpdate_80C8E6E
+    and battleObject_destroyAndReleaseSlot_80C8F60. bl object_updateSpritePaused follows the handler call
+    with no branch. Its known meaning says it steps the sprite even during time stop.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: CurState is used as a byte offset into off_80C8E20, which lists spawn_setupObjectSprite, battleObject_trailEffectUpdate_80C8E6E
+    and battleObject_destroyAndReleaseSlot_80C8F60.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x27_80C8E08' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bl to object_updateSpritePaused follows the handler call with no condition, in both the
+    assembly and the C.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show which attack or effect in the game uses this trail object.
+- The context does not show which attack or effect in the game spawns this object.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,6 +59,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for battle object
   type 5 (id 0x27). It runs a setup handler first, then two later handlers, and animates the sprite while
-  ignoring time stop.'
+  ignoring time stop.
+
+  Earlier reading by a model, judged not quite right: Type 3 battle object 0x27 main routine: by CurState
+  runs sprite setup, the trail effect update or destroy-and-release-slot, then always calls the time-stop
+  immune object_updateSpritePaused.'

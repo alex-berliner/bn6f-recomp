@@ -1,36 +1,52 @@
 name: dword_86D6954
 address: '0x086D6954'
 kind: data
-status: hypothesis
-summary: 'Proposed name: eReaderBgFillPattern_86D6954. Uniform 32-byte fill pattern written into BG tile block 2
-  as a repeated tile entry for the eReader scene background.'
+status: probable
+summary: 'Proposed name: gfxData_86D6954. Graphics data: 0x20 bytes copied to BG VRAM 0x06008C00, by entry
+  4 of the transfer list byte_8128F38 of init_loadEventGfxData.'
+details: 'Earlier reading by a model, not checked: Uniform 32-byte fill pattern written into BG tile block
+  2 as a repeated tile entry for the eReader scene background.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: e_renderBgTilemapLayers reads this label as a source with a size of 0x20 and writes to a BG block address,
-    the same way it handles the other tilemap source.
+  detail: e_renderBgTilemapLayers reads this label as a source with a size of 0x20 and writes to a BG
+    block address, the same way it handles the other tilemap source.
   refs:
   - bn6f/data/dat38_74.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86D6954|eReaderBgFillPattern_86D6954' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86D6954|eReaderBgFillPattern_86D6954'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_74.s; referenced from e_renderBgTilemapLayers;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: All eight words are 0x66666666, a single repeated value, which suggests a uniform fill rather than varied
-    tilemap data.
+  detail: All eight words are 0x66666666, a single repeated value, which suggests a uniform fill rather
+    than varied tilemap data.
   refs:
   - bn6f/data/dat38_74.s
   reproduce: grep -n -A8 -E '^(dword_86D6954|eReaderBgFillPattern_86D6954)::' bn6f/data/dat38_74.s
-  result: 'definition and first lines: dword_86D6954:: / .word 0x66666666, 0x66666666, 0x66666666, 0x66666666, 0x6666
-    / .word 0x66666666, 0x66666666, 0x66666666 / /*For debugging purposes, connect comment at any range!*/'
-open_questions:
-- Whether this is a solid blank tile fill or a fill for a different purpose is not clear. The first reference also
-  pairs it with eTextScript201BA00, which is not explained in the context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86D6954:: / .word 0x66666666, 0x66666666, 0x66666666, 0x66666666,
+    0x6666 / .word 0x66666666, 0x66666666, 0x66666666 / /*For debugging purposes, connect comment at any
+    range!*/'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x08128F68 in byte_8128F38. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_74.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86D6954
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is a solid blank tile fill or a fill for a different purpose is not clear. The first reference
+  also pairs it with eTextScript201BA00, which is not explained in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

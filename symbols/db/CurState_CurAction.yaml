@@ -1,9 +1,9 @@
 name: CurState_CurAction
 address: '0x8'
 kind: struct-field
-status: hypothesis
-summary: A 16-bit combined state value at the start of the battle object, where the high byte overlaps
-  CurAction, used to set a combined current state word.
+status: probable
+summary: The object's current state byte and current action byte, written together as one halfword to
+  move the object to a new state.
 struct: BattleObject
 offset: '0x8'
 size: 2
@@ -25,9 +25,40 @@ evidence:
   date: '2026-12-10'
   detail: sub_80C8AC8 stores the constant CUR_STATE_UPDATE into this field as a halfword, which means
     it writes both bytes at offset 0x8 and 0x9 at once.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 assembly lines use oBattleObject_CurState_CurAction.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_CurState_CurAction' bn6f | grep
+    -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 lines of readable C name the field (CurState_CurAction of struct BattleObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CurState_CurAction\b|\boBattleObject_CurState_CurAction\b' cport/src/game
+    --include='*.c' | head -5
+  result: '4 lines shown; first: cport/src/game/asm29.c:698:        obj->CurState_CurAction = SPRITE_RESET_STATE;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_80C8AC8 (C form init_battle_object_sub_80C8AC8) writes CUR_STATE_UPDATE with strh after
+    setting up the object, so the object goes on to its update state.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: tick_animation_with_end_event writes a new value to the field when the animation end flag is
+    set.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sprite_tick_with_flag_reset and apply_frame_attr_mode8 write a new value to the field when a
+    frame flag is set.
 open_questions:
-- The value of CUR_STATE_UPDATE and what the low byte at offset 0x8 holds are not shown. Only one using
-  function is in the context, so the role cannot be confirmed from agreeing uses.
+- The context shows only writes, so how the two bytes are read and dispatched is not shown. The numeric
+  values of the constants are not given.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_CurState_CurAction in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

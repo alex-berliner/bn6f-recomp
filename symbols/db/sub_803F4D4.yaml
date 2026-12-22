@@ -2,8 +2,8 @@ name: sub_803F4D4
 address: '0x0803F4D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: checkEitherByte200AD04Zero_803F4D4. Tests the bytes at word_200AD04 and word_200AD04+1:
-  sets r2 to 1 and returns with Z clear if either is zero, or sets r2 to 0 with Z set if both are nonzero.'
+summary: 'Proposed name: checkEitherByte200AD04Zero_803F4D4. Tests the bytes at 0x200AD04 and 0x200AD05:
+  returns r2=1 with Z clear if either byte is zero, or r2=0 with Z set if both are nonzero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -26,8 +26,13 @@ evidence:
   detail: r2 starts at 0. A zero at [r0,#1] branches to mov r2,#1, and a zero at [r0] falls through to
     it. The routine ends with tst r2,r2 then pop {pc}, so the Z flag carries the result. r0 still holds
     the address of word_200AD04.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r2 starts at 0. ''ldrb r1, [r0,#0x1]; tst r1, r1; beq loc_803F4E6'' reaches ''mov r2, #1''
+    when the second byte is zero. If the second byte is nonzero, ''ldrb r1, [r0]; bne loc_803F4E8'' skips
+    the set only when the first byte is also nonzero. ''tst r2, r2'' then sets the returned flags.'
 open_questions:
-- No caller is shown, and what the two bytes mean is unknown.
+- No callers are listed, so what the two bytes hold and how the result is used are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +44,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Returns true when the second byte of word_200AD04
-  is zero, or when the first byte is zero, and false only when both are set.'
+  is zero, or when the first byte is zero, and false only when both are set.
+
+  Earlier reading by a model, judged not quite right: Tests the bytes at word_200AD04 and word_200AD04+1:
+  sets r2 to 1 and returns with Z clear if either is zero, or sets r2 to 0 with Z set if both are nonzero.'

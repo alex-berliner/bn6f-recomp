@@ -1134,7 +1134,9 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   marked as not checked (many were wrong: 806 encounter records were called battle terminate data). 313 labels in the sound data
   turned out to be no labels at all: samples or unused leftovers whose bytes only look like pointers. Branch labels of the code
   in bn6f/data (loc_, locret_) are explained too, but `promote` leaves them out: their text only restates the branch. A label whose name says
-  more than the walk (npcSpriteDex) is left alone. Repro: `python3 tools/data_walk.py report`, `python3 -m pytest
+  more than the walk (npcSpriteDex) is left alone. Since the third round it also follows labels that code
+  loads from a literal pool or a pointer table and hands to a copy, LZ77, transfer list or background routine (straight-line code
+  only), the map text archives, the coordinate event data and the panel palettes. Repro: `python3 tools/data_walk.py report`, `python3 -m pytest
   tools/test_data_walk.py`.
 - **Struct-field entries and levels** (2026-12-11; `tools/name_data.py field-judge [--mode new|rejudge|all] [--limit N]
   [--skip N] [-j 6] [NAME...]`). An entry is named for the bare field (`Name`, a name only one struct uses) or for the struct

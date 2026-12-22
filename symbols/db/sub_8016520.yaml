@@ -3,8 +3,8 @@ address: '0x08016520'
 kind: function
 status: hypothesis
 summary: 'Proposed name: object_spawnAnimFlashStep_8016520. Spawn animation step: when Timer counts down
-  to 0, spawns an effect object (r4=3) at the object''s position with Z+0x100000 and plays sound 0x129;
-  then counts Timer2 down with a gray color shader equal to Timer2, and at 0 clears the shader and sets
+  to 0, spawns an effect (r4 = 3) at the object''s position with Z + 0x100000 and plays sound 0x129; after
+  that it counts Timer2 down, using it as a gray color shader level, and at 0 clears the shader and sets
   the phase halfword to 8.'
 evidence:
 - method: caller-analysis
@@ -28,8 +28,18 @@ evidence:
     puts Timer2 in all three 5-bit color channels. After sprite_setColorShader it ORs 2 into this object's
     flags. When Timer2 reaches 0 it calls sprite_zeroColorShader and stores 8 to CurPhaseAndPhaseInitialized.
     It is referred to by object_spawnAnimPhaseDispatch.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: While Timer stays nonzero after the decrement, bne goes to loc_801655A, which sets the shader
+    without decrementing Timer2. When Timer is 0, or has just reached 0, Timer2 is decremented. The three
+    words at r5+0x34 are loaded, 0x10<<16 is added to the third, and spawn_t1_0x0_EffectObject is called
+    with r4 = 3. Bit 0x04 is set in the returned object's flags, then PlaySoundEffect gets 0x2a + 0xff
+    = 0x129. The shader argument is Timer2 * 0x421, the same value in all three 5-bit color channels.
+    This path also sets bit 0x02 in the object's flags. When Timer2 reaches 0, sprite_zeroColorShader
+    is called and 8 is stored to CurPhaseAndPhaseInitialized. object_spawnAnimPhaseDispatch refers to
+    this function.
 open_questions:
-- The context does not show what effect parameter 3 looks like or what flag bits 2 and 4 mean.
+- The context does not show what effect 3 or sound 0x129 are, or what flag bits 0x02 and 0x04 mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -41,6 +51,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Runs one step of an object''s spawn animation:
   after a delay it spawns an effect object and plays a sound, then flashes the sprite colour shader and
-  ends the spawn phase when the timer runs out.'
+  ends the spawn phase when the timer runs out.
+
+  Earlier reading by a model, judged not quite right: Spawn animation step: when Timer counts down to
+  0, spawns an effect object (r4=3) at the object''s position with Z+0x100000 and plays sound 0x129; then
+  counts Timer2 down with a gray color shader equal to Timer2, and at 0 clears the shader and sets the
+  phase halfword to 8.'

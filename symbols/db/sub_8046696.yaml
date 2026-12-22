@@ -1,10 +1,10 @@
 name: sub_8046696
 address: '0x08046696'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_clearEntryByte0AndMakeUnscalable_8046696. Takes an index in r0, writes
-  0 to the first byte of that 0x58-byte entry in eStructArr2008450, then calls sprite_makeUnscalable on
-  the entry (address in r5); r4-r7 are preserved.'
+status: probable
+summary: 'Proposed name: sprite_clearSlotByte0AndMakeUnscalable_8046696. Takes an index in r0, writes
+  0 to byte 0 of that 0x58-byte entry in eStructArr2008450, then calls sprite_makeUnscalable on the entry.
+  r4 to r7 are preserved.'
 interface: void sub_8046696(u32 r0 index, ... r4 r5 r6 r7 preserved, returns r2 r3 from sprite_makeUnscalable;
   clobbers nzcv r0 r1 lr)
 details: 'Looks up an entry in the struct array at eStructArr2008450 (size 0x58) by `index = r0`,
@@ -20,7 +20,11 @@ details: 'Looks up an entry in the struct array at eStructArr2008450 (size 0x58)
   sprite_makeUnscalable happens to need cleared.
 
   Earlier reading by a model, judged not quite right: clears the first byte of an entry in the eStructArr2008450
-  array and marks its sprite unscalable.'
+  array and marks its sprite unscalable.
+
+  Earlier reading by a model, judged not quite right: Takes an index in r0, writes 0 to the first byte
+  of that 0x58-byte entry in eStructArr2008450, then calls sprite_makeUnscalable on the entry (address
+  in r5); r4-r7 are preserved.'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -78,6 +82,27 @@ evidence:
     follows with r5 still pointing at the entry, between push {r4-r7,lr} and pop {r4-r7,pc}.'
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5 = eStructArr2008450 + 0x58 * r0, followed by strb of 0 to [r5]. bl sprite_makeUnscalable
+    is made with r5 pointing at the entry. push and pop of {r4-r7} surround it.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly computes eStructArr2008450 + 0x58 * r0 into r5, stores a zero byte at offset 0,
+    calls sprite_makeUnscalable, and pops r4 to r7.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046696' bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat34.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Callers use it to initialize, clear or tear down slots. The C comment calling byte 0 a scale
+    state byte is not shown by the code, and the proposed name rightly does not claim it.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -95,6 +120,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2

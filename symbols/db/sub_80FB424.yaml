@@ -1,11 +1,11 @@
 name: sub_80FB424
 address: '0x080FB424'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_attackStepReservePanel_80FB424. First step of the off_80FB40C attack table:
-  on first run, if the object can move and the PanelChooseCallback returns a nonzero panel X, reserves
-  that panel, sets the cannot-slide flag, CurAnim 4 and StepTimer 4 (otherwise sets AttackDuration 0x50
-  and goes to the wait step 0x14); later runs count StepTimer down, then go to the commit-move step 4.'
+status: probable
+summary: 'Proposed name: aiAttack_reservePanelStep_80FB424. AI attack step: on the first run, if the object
+  can move and the panel chooser returns a nonzero X, it stores and reserves that panel, sets cannot-slide,
+  CurAnim 4 and StepTimer 4, otherwise it sets AttackDuration 0x50 and step 0x14; later runs count StepTimer
+  down and set step 4 when it reaches zero or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,9 +34,40 @@ evidence:
     r0 = 0, loc_80FB474 stores AttackDuration = 0x50 and halfword 0x14 at HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A zero AttackElement byte is set to 4. A zero result from object_canMove or from the callback
+    branches to loc_80FB474, which stores halfword 0x50 to AttackDuration and 0x14 to HitElement. r2 and
+    r3 are loaded from byte_80FB484 + Alliance*8 and r0 from TargetObjectPtr. On success r0 and r1 are
+    stored to FuturePanelX and FuturePanelY before object_reservePanel. loc_80FB466 decrements StepTimer
+    and, when the result is not greater than zero, stores halfword 4 to HitElement, which the dispatcher
+    sub_80FB3F8 uses to pick the handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: AttackElement is the first-run flag (set to 4). A blocked object_canMove or a zero from PanelChooseCallback
+    branches to the path that writes AttackDuration 0x50 and 0x14 to HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB424' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On success, r0 and r1 from the callback go to FuturePanelX and FuturePanelY, then object_reservePanel
+    and object_setFlag1 (cannot slide) are called, and CurAnim and StepTimer are set to 4. The callback
+    gets TargetObjectPtr and a pair from byte_80FB484 picked by Alliance.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_80FB3F8 dispatches through off_80FB40C by the offset in HitElement, so the writes
+    of 4 and 0x14 select later steps.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the two words passed from byte_80FB484 to the callback is not shown. What CurAnim 4 looks
-  like is not shown.
+- The context does not show what the per-Alliance values mean to the callback, or what the steps at 4
+  and 0x14 do.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -48,6 +79,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: On its first run, picks a target panel through
   the panel choose callback, reserves that panel for this object, and starts the move-in step, or sets
-  a fallback timer if no panel is found.'
+  a fallback timer if no panel is found.
+
+  Earlier reading by a model, judged not quite right: First step of the off_80FB40C attack table: on first
+  run, if the object can move and the PanelChooseCallback returns a nonzero panel X, reserves that panel,
+  sets the cannot-slide flag, CurAnim 4 and StepTimer 4 (otherwise sets AttackDuration 0x50 and goes to
+  the wait step 0x14); later runs count StepTimer down, then go to the commit-move step 4.'

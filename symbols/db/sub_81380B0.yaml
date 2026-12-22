@@ -1,10 +1,10 @@
 name: sub_81380B0
 address: '0x081380B0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: sprite_animateQueueOamIfBelowLimit_81380B0. If the halfword at r5+0x24 plus 7
   is less than the halfword at r5+0x1E, calls battleObject_animateStepQueueOam with r0=0x80, r1=0x90,
-  r2=0, r3=0xE, r4=byte_81378AC, r6=0x20000000 and r7=dword_81378A0; otherwise does nothing.'
+  r2=0, r3=0xE, r4=byte_81378AC, r6=0x20000000 and r7=dword_81378A0. Otherwise does nothing.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -23,6 +23,16 @@ evidence:
   detail: 'mov r0, #7; ldrh r1, [r5,#0x24]; add; ldrh r1, [r5,#0x1e]; cmp r0, r1; bge skips to the return.
     The only real call is bl battleObject_animateStepQueueOam, with the constants and data pointers loaded
     just before it. The loc_ label listed as a callee is inside this function.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It adds 7 to the halfword at r5+0x24, compares with the halfword at r5+0x1E, and branches to
+    the return on bge.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81380B0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On the other path it loads exactly these constants and pointers and calls battleObject_animateStepQueueOam.
+    off_813816C holds dword_81378A0.
 open_questions:
 - The code does not show what the fields at r5+0x24 and r5+0x1E count, or what graphic the data at byte_81378AC
   draws.
@@ -37,5 +47,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Queues the extra summon entry OAM and advances
   its animation step when the frame counter is in range.'

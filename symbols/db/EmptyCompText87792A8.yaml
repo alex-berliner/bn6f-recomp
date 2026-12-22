@@ -1,14 +1,15 @@
 name: EmptyCompText87792A8
 address: '0x087792A8'
 kind: data
-status: hypothesis
-summary: A compressed (.lz) chatbox text script that is referenced by a pointer table. The name says it is empty,
-  but that is not shown.
+status: probable
+summary: LZ77 text archive 0 of map 0x03:0x04, by message slot.
+details: 'Earlier reading by a model, not checked: A compressed (.lz) chatbox text script that is referenced
+  by a pointer table. The name says it is empty, but that is not shown.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only an .incbin of data/textscript/compressed/EmptyCompText87792A8.s.lz, so it is a
-    compressed text script file, with the name's text part correct.
+  detail: The definition is only an .incbin of data/textscript/compressed/EmptyCompText87792A8.s.lz, so
+    it is a compressed text script file, with the name's text part correct.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText87792A8::?' bn6f/data/dat38_87.s
@@ -16,21 +17,35 @@ evidence:
     / EmptyCompText87792B4:: / .incbin "data/textscript/compressed/EmptyCompText87792B4.s.l / EmptyCompText87792C0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C lists this label as a .word entry in the pointer table off_8044864. The handler uses it
-    as a script pointer, not as a null or unused slot.
+  detail: chatbox_8043A5C lists this label as a .word entry in the pointer table off_8044864. The handler
+    uses it as a script pointer, not as a null or unused slot.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText87792A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText87792A8.s;
     referenced from EmptyCompText87792A8, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether the decompressed script is actually empty is not known from the context. The size is not measured, and
-  the contents were not inspected.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x08044864 in off_8044864.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why EmptyCompText87792A8
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed script is actually empty is not known from the context. The size is not measured,
+  and the contents were not inspected.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

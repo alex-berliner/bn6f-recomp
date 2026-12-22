@@ -1,13 +1,15 @@
 name: CompText876B978
 address: '0x0876B978'
 kind: data
-status: hypothesis
-summary: A pointer-table entry to an LZ-compressed text script, incbinned from textscript/compressed.
+status: probable
+summary: LZ77 text archive 0 of map 0x02:0x01, by message slot.
+details: 'Earlier reading by a model, not checked: A pointer-table entry to an LZ-compressed text script,
+  incbinned from textscript/compressed.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a .incbin of data/textscript/compressed/CompText876B978.s.lz, so the data is compressed
-    text. The name matches that.
+  detail: The definition is a .incbin of data/textscript/compressed/CompText876B978.s.lz, so the data
+    is compressed text. The name matches that.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText876B978::?' bn6f/data/dat38_87.s
@@ -15,21 +17,35 @@ evidence:
     / CompText876BD54:: / .incbin "data/textscript/compressed/CompText876BD54.s.lz" / CompText876BF64::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses it in a .word table, and the same table is referenced from off_80446BC through off_80446FC,
-    which shows it is one of several entries picked by index.
+  detail: chatbox_8043A5C uses it in a .word table, and the same table is referenced from off_80446BC
+    through off_80446FC, which shows it is one of several entries picked by index.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText876B978' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText876B978.s;
     referenced from CompText876B978, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The name only encodes the address and does not say what the text is. The reported size of 0 bytes is not usable,
-  and the decompressed text is not shown.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x080446FC in off_80446FC.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText876B978
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only encodes the address and does not say what the text is. The reported size of 0 bytes is
+  not usable, and the decompressed text is not shown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

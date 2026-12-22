@@ -1,9 +1,9 @@
 name: sub_803DEAC
 address: '0x0803DEAC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_initAndResetKeepRegs_803DEAC. Calls link_initAndReset_8144240 and keeps
-  r4-r7 unchanged across the call.'
+status: probable
+summary: 'Proposed name: link_initAndResetKeepRegs_803DEAC. Calls link_initAndReset_8144240 and returns
+  to the caller with r4-r7 restored to their values from before the call.'
 interface: Next sub_803DEAC(void) — entry with lr as return address; r4-r7 are passed through and preserved
   by the callee; flags (nz c v) clobbered by the callee.
 details: 'The routine pushes r4-r7 and lr, then tail-calls sub_8144240 (the push/pop exist only to satisfy
@@ -15,7 +15,10 @@ details: 'The routine pushes r4-r7 and lr, then tail-calls sub_8144240 (the push
   the call, matching sub_8144240''s own contract.
 
   Earlier reading by a model, judged not quite right: Trivial tail-call wrapper that immediately invokes
-  sub_8144240 and returns its result to the caller.'
+  sub_8144240 and returns its result to the caller.
+
+  Earlier reading by a model, judged not quite right: Calls link_initAndReset_8144240 and keeps r4-r7
+  unchanged across the call.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -73,6 +76,26 @@ evidence:
     is called by battle_resetStateForNewBattle_803F6B0 and eLink_initSessionForNewUse_8129F48.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The body is push {r4-r7,lr}, bl link_initAndReset_8144240, pop {r4-r7,pc}. It is called by battle_resetStateForNewBattle_803F6B0
+    and eLink_initSessionForNewUse_8129F48.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is push {r4-r7,lr}, bl link_initAndReset_8144240, pop {r4-r7,pc}. The readable
+    C saves and restores r4-r7 around the same call.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DEAC' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as a link initializer (probable). The callers reset battle and eLink
+    state (probable) and start an e-Link session (confirmed), which is consistent with a link reset.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -99,6 +122,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -114,7 +145,8 @@ coverage:
 - wander
 related:
 - sub_8144240
-open_questions: []
+open_questions:
+- The context does not show why r4-r7 are saved around this call.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

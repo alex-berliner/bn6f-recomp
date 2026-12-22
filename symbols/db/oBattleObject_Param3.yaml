@@ -1,9 +1,9 @@
 name: oBattleObject_Param3
 address: '0x6'
 kind: struct-field
-status: hypothesis
-summary: A 0/1 flag that is set to 1 when an object lands on or is dismissed from a panel, and cleared
-  to 0 when a new forward attack or form change starts.
+status: probable
+summary: Per-object parameter byte; a fighter's attack code writes it on a related object as a signal,
+  1 when landing on a panel and 0 at other steps.
 struct: BattleObject
 offset: '0x6'
 size: 1
@@ -38,10 +38,38 @@ evidence:
   detail: Attack and form change starters (attack_rush_forward, form_change_step3, begin_form_change,
     step_forward_attack_update, ai_stepForwardAttackUpdate, battle_ai_attackVars_step3_8014E08) write
     0 to this byte, so it is cleared when a new move begins.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 303 assembly lines use oBattleObject_Param3.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param3' bn6f | grep -v '// symdb:'
+  result: '303 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 340 lines of readable C name the field (Param3 of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param3\b|\boBattleObject_Param3\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:649:    if (object->Param3 & WHITE_FLASH_IGNORES_PAUSE)'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The landing and relocation routines set the related object's Param3 to 1. The C versions also
+    change that object's flags right after.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: form_change_step3, battle_ai_attackVars_step3_8014E08 and ai_stepForwardAttackUpdate write 0
+    to it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The Param3 reads in render_anim_tile_sheet and frame_buffer_slot are on GFXAnimState, a different
+    struct, so they say nothing about this field.
 open_questions:
-- 'Kept hypothesis: model says partly.'
-- The name is inferred from the write pattern only. It is not confirmed whether the byte means landed,
-  arrived, or something else, and whether other readers exist that would confirm it.
+- How the related object reacts to the value, since no BattleObject read is shown.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_Param3)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

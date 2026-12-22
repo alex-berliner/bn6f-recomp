@@ -1,11 +1,11 @@
 name: sub_80FF3C4
 address: '0x080FF3C4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_retargetPanelThenJumpStep_80FF3C4. AI attack step: first sets a timer
-  from SubStepIndex. When it runs out, decrements TimerOrCycles and, if nonzero and the target object''s
-  panel is inside the grid, copies that panel to TargetPanelX/Y, otherwise sets AttackStepIndex to 1;
-  either way it then selects the jump step (0x18).'
+status: probable
+summary: 'Proposed name: aiAttack_retargetPanelStep_80FF3C4. AI attack step: on the first run it sets
+  the byte AttackElement to 4 and StepTimer from SubStepIndex. When the timer runs out it decrements TimerOrCycles.
+  If that is nonzero and the target object''s panel is valid, it copies the panel to TargetPanelX/Y, otherwise
+  it sets AttackStepIndex to 1. In both cases it then stores halfword 0x18 at HitElement (next step 0x18).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -30,8 +30,37 @@ evidence:
     which also clears AttackElement. Offset 0x18 in off_80FF25C is aiAttack_jumpArcAndLandTick_80FF42E.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A zero AttackElement byte is set to 4 and StepTimer takes SubStepIndex. Later runs return while
+    the decremented StepTimer is greater than zero. Bytes +0x12 and +0x13 of TargetObjectPtr go to object_isValidPanel
+    and are stored to TargetPanelX and TargetPanelY if the result is nonzero. A zero TimerOrCycles or
+    an invalid panel reaches loc_80FF400, which writes 1 to AttackStepIndex. Both paths reach loc_80FF404,
+    which stores halfword 0x18 to HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero AttackElement takes the setup path. Later calls decrement StepTimer and return while
+    it is still above 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF3C4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bytes at TargetObjectPtr+0x12 and +0x13 go to object_isValidPanel and are stored to TargetPanelX/Y
+    only when it returns nonzero. A zero cycle count or an invalid panel sets AttackStepIndex to 1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both paths reach loc_80FF404, which stores 0x18 as a halfword. This sets the step byte that
+    sub_80FF248 uses to pick a handler and clears AttackElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The code here does not show what AttackStepIndex = 1 leads to.
+- The context does not show what the step at offset 0x18 does or how AttackStepIndex is used afterwards.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,5 +72,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Counts down a step timer and, when it runs
-  out, moves the attack to the next valid target panel or ends the step.'
+  out, moves the attack to the next valid target panel or ends the step.
+
+  Earlier reading by a model, judged not quite right: AI attack step: first sets a timer from SubStepIndex.
+  When it runs out, decrements TimerOrCycles and, if nonzero and the target object''s panel is inside
+  the grid, copies that panel to TargetPanelX/Y, otherwise sets AttackStepIndex to 1; either way it then
+  selects the jump step (0x18).'

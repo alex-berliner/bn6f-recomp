@@ -2,9 +2,9 @@ name: sub_809319C
 address: '0x0809319C'
 kind: function
 status: hypothesis
-summary: GroundMan minigame step that waits for the countdown, then sets up a 0x40-step motion between
-  the player's grid cell and the grid position in the word at r7, calls sub_80931FA with 0x10 and sets
-  state 0x30; always returns 1.
+summary: 'GroundMan minigame step: once the countdown expires, sets up a 0x40-step motion between the
+  grid cell in the word at [r7] and the player''s current grid cell, restarts the countdown at 0x10 and
+  sets state [r5] to 0x30; always returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,9 +25,14 @@ evidence:
   detail: beq after e_countdownExpired skips straight to loc_80931C6, which returns 1. Converts [r7] and
     the player grid index to map coordinates, passes them to sub_809323A with r4=0x40, calls sub_80931FA(0x10)
     and stores 0x30 to [r5].
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl e_countdownExpired then beq loc_80931C6 skips the work while it returns 0. ConvertGroundmanMinigameGridCoordsToMapCoords
+    runs on [r7] (popped into r2,r3) and on the player's grid index (left in r0,r1), then sub_809323A
+    is called with r4 = 0x40. sub_80931FA(0x10) stores the countdown at r5+0x18, strb 0x30 goes to [r5],
+    and loc_80931C6 returns 1.
 open_questions:
-- Which of the two positions sub_809323A treats as the start is not established here. The effect of sub_80931FA
-  is not recorded.
+- The context does not show what object the motion moves.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -39,3 +44,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step that waits for the
+  countdown, then sets up a 0x40-step motion between the player''s grid cell and the grid position in
+  the word at r7, calls sub_80931FA with 0x10 and sets state 0x30; always returns 1.'

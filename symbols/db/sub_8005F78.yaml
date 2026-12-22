@@ -1,7 +1,7 @@
 name: sub_8005F78
 address: '0x08005F78'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_resetSpritePoolAndClearWorkBuffer_8005F78. Calls start_screen_resetSpritePoolFromTable1_802FDB4
   and then cleareMemory_802FF2C, with no arguments set up and no logic of its own.'
 interface: void clearAllMemory(void)
@@ -71,6 +71,26 @@ evidence:
     work buffer. The only listed caller is initBattleStructsAndVram_80071D4.
   refs:
   - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {r4-r7,lr}, two bl calls and pop {r4-r7,pc}. The C does the same two
+    calls.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8005F78' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: cleareMemory_802FF2C (confirmed) resets a state word and zeroes a 0x180-byte buffer. The sprite
+    pool reset rests on the first callee's name, since its body and status are not shown.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only caller is initBattleStructsAndVram_80071D4, which supports a battle setup context by
+    its name.
+  refs:
+  - cport/src/game/asm00_1_8005C04.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -93,6 +113,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle

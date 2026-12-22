@@ -1,9 +1,9 @@
 name: sub_813CE60
 address: '0x0813CE60'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: pet_setCurNaviStatByte62To1_813CE60. Sets r2 to 1 and calls sub_813CE6A, which
-  passes it on to write NaviStats byte 0x62 of the current PET navi.'
+  writes it to byte 0x62 of the current PET navi''s NaviStats.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -25,9 +25,34 @@ evidence:
     bug dispatch through byte_813CC18.'
   refs:
   - cport/src/game/asm37_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push {lr}; mov r2, #1; bl sub_813CE6A; pop {pc}. The known meaning of sub_813CE6A
+    is that it writes the caller''s r2 into NaviStats byte 0x62 of the current PET navi. pet_processPETNaviStatSlots_813CBCC
+    refers to this function. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is push, mov r2 #1, bl sub_813CE6A and pop.'
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee (probable) is described as writing the caller's r2 into NaviStats byte 0x62 of the
+    current PET navi.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A comment in the C says the project marks this function as unreachable dead code. This does
+    not change what the code does.
+  refs:
+  - cport/src/game/asm37_0.c
 open_questions:
-- The context does not show what NaviStats byte 0x62 holds, or which bug category and count select this
-  function.
+- The context does not show what NaviStats byte 0x62 controls in the game.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +64,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Applies the first-tier bug count effect
-  for a NaviCust bug category by calling the shared bug handler with level 1'
+  for a NaviCust bug category by calling the shared bug handler with level 1
+
+  Earlier reading by a model, judged not quite right: Sets r2 to 1 and calls sub_813CE6A, which passes
+  it on to write NaviStats byte 0x62 of the current PET navi.'

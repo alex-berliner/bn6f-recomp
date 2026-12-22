@@ -2,8 +2,8 @@ name: sub_803F62C
 address: '0x0803F62C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: countOnesInR5Bytes0DTo10_803F62C. Returns how many of the four bytes at r5+0x0D
-  through r5+0x10 are equal to 1.'
+summary: 'Proposed name: countBytesEqualOne0DTo10_803F62C. Returns how many of the four bytes at r5+0x0D
+  to r5+0x10 are equal to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,8 +23,12 @@ evidence:
   date: '2026-12-22'
   detail: r0 starts at 0 and r1 at 0xD. Each pass does ldrb r2, [r5,r1] and adds 1 to r0 when r2 is 1.
     The loop repeats while r1 <= 0x10 after the increment, and r0 is the result.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 starts at 0 and r1 runs from 0x0D while r1 <= 0x10. r0 is incremented when ldrb r2, [r5,r1]
+    equals 1.
 open_questions:
-- No callers are found. The context does not show what the object at r5 is or what the four bytes mean.
+- No callers are found. The context does not show what the object or the four bytes are.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -36,5 +40,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Counts how many bytes in a fixed range of
-  an object''s state block equal 1 and returns that count.'
+  an object''s state block equal 1 and returns that count.
+
+  Earlier reading by a model, judged not quite right: Returns how many of the four bytes at r5+0x0D through
+  r5+0x10 are equal to 1.'

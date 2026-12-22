@@ -18,6 +18,10 @@ pytestmark = pytest.mark.skipif(not (d.BN6F / "bn6f.elf").exists(), reason="bn6f
     (0x080A1160, "mystery data entries", "map 0x8C:0x02: 2 records"),
     (0x0812130C, "navi effect list", "4 pairs"),
     (0x08382928, "sprite", "Sprite 0x3B"),
+    (0x0874041C, "compressed text archive", "archive 2 of map group 0x01"),
+    (0x08671A74, "coordinate event data", "map 0x91:0x01"),
+    (0x086E0838, "panel palette frame", "16 colours copied to BG palette 8"),
+    (0x0872E494, "graphics source", "0x100 bytes"),
 ])
 def test_known_labels(addr: int, role: str, words: str) -> None:
     assert d.verdict(addr) is None

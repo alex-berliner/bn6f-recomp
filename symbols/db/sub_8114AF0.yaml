@@ -2,10 +2,10 @@ name: sub_8114AF0
 address: '0x08114AF0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: snakearm_chooseAttackPanelsAndMove_8114AF0. Snake arm step: moves to the closest
-  enemy''s panel as filtered by snakearmAI_panelTest, or to a random panel if that test fails or own flag
-  0x2000 is set. It reserves the old panel, saves it at +0x6A/+0x6B, stores a second panel at +0x62/+0x63,
-  and returns the new column or 0.'
+summary: 'Proposed name: snakearm_moveToAttackPanel_8114AF0. Snake arm move: finds the closest enemy and
+  moves to the panel snakearmAI_panelTest gives for it, or to a random panel if own flag 0x2000 is set
+  or the test fails; reserves the panel it leaves, saves it at +0x6A/+0x6B, stores a second panel at +0x62/+0x63
+  and sets direction flip.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -35,10 +35,19 @@ evidence:
     with r0 = 0.
   refs:
   - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst of object_getFlag with 0x2000 branches to the random path. Otherwise the result of battleObject_findClosestEnemyBattleObject
+    is stored in TargetObjectPtr and its panel is tested. Both move paths call object_reservePanel on
+    the current panel, save it at +0x6A/+0x6B, write the new PanelX/Y and update coordinates and collision
+    panels. The second panel comes from snakearmAI_getPanelXYBasedOnEnemyActorPanelX on the enemy path
+    and from ai_pickPanelTwoTilesHorizontal on the random path. It returns with r0 = 0 when no enemy or
+    random panel is found. On success, r0/r1 hold the +0x62/+0x63 panel on the enemy path, but the new
+    own panel on the random path.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The context does not show what flag 0x2000 means or what the panels at +0x62/+0x63 are used for later,
-  beyond setting the direction flip. It also does not show exactly which panel snakearmAI_panelTest returns
-  relative to the enemy.
+- The context does not show what the caller does with the returned panel, or what flag 0x2000 means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -50,5 +59,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Snake arm AI that finds the closest enemy,
-  picks a panel near it or a random panel, reserves that panel and moves the snake arm there.'
+  picks a panel near it or a random panel, reserves that panel and moves the snake arm there.
+
+  Earlier reading by a model, judged not quite right: Snake arm step: moves to the closest enemy''s panel
+  as filtered by snakearmAI_panelTest, or to a random panel if that test fails or own flag 0x2000 is set.
+  It reserves the old panel, saves it at +0x6A/+0x6B, stores a second panel at +0x62/+0x63, and returns
+  the new column or 0.'

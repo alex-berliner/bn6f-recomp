@@ -1,10 +1,10 @@
 name: sub_8147F50
 address: '0x08147F50'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_stepSendState_8147F50. Switches on the state byte at r0+0: 3 sets it to 0
-  and runs case 0; 0, if byte r0+2 is nonzero, calls sub_8147F00(r1, r2) and then rfu_niSendPacket(r0,
-  r2); 1 calls only rfu_niSendPacket(r0, r2); 2 calls sub_8147E98(r0); other values do nothing.'
+status: probable
+summary: 'Proposed name: rfu_stepSendState_8147F50. Send state step on the byte at r0: 3 sets it to 0
+  and runs case 0. 0, if byte r0+2 is nonzero, calls sub_8147F00(r1, r2) and then rfu_niSendPacket(r0,
+  r2). 1 calls only rfu_niSendPacket(r0, r2). 2 calls sub_8147E98(r0). Other values do nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,6 +25,16 @@ evidence:
     r0, [r4,#2]'' and exits if it is zero. loc_8147F72 moves r1 and r5 (the original r2) into r0 and r1
     for sub_8147F00, then falls into loc_8147F80, which calls rfu_niSendPacket(r4, r5). State 2 goes to
     sub_8147E98(r4). The only listed caller is sub_8147C20, a link state machine tick.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The compare chain branches on values 0 to 3 of byte [r4]. Case 3 stores 0 and falls into case
+    0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147F50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Case 0 tests byte [r4,#2], calls sub_8147F00 with r1 and r5, then falls into the rfu_niSendPacket
+    call. Case 2 calls sub_8147E98.
 open_questions:
 - The context does not show what the byte at r0+2 means or what states 0 to 3 stand for.
 sources:
@@ -38,6 +48,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs one step of the wireless send state
   machine: it stages data, sends a queued packet, handles the link state, or resets to idle depending
   on the state byte.'

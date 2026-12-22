@@ -1,10 +1,12 @@
 name: dword_86B7C20
 address: '0x086B7C20'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSimpleAnimGridB_86B7C20. One of five consecutive 64-byte word tables read by the
-  simple animation mode check. Its words pack rows of 0 to 2 digit cells, in the same style as the neighbouring
-  grid tables.'
+status: probable
+summary: 'Proposed name: gfxData_86B7C20. 0x40 bytes that sprite_drawRightAligned3DigitNumber copies,
+  picked from the table off_801D8D8 by index with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: One of five consecutive 64-byte word tables read by
+  the simple animation mode check. Its words pack rows of 0 to 2 digit cells, in the same style as the
+  neighbouring grid tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -12,8 +14,8 @@ evidence:
     so it is used alongside the other simple animation tables and likely selected by battle state.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86B7C20|battleSimpleAnimGridB_86B7C20' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86B7C20|battleSimpleAnimGridB_86B7C20'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_60.s; referenced from battle_shouldUseSimpleAnimMode_801D814;
     line 1 is the definition'
 - method: data-inspection
@@ -23,16 +25,30 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_86B7C20|battleSimpleAnimGridB_86B7C20)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_86B7C20:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x21110000, 0x21111000,
-    0x21111100, 0x21121110, 0x2112 / .word 0x21102110, 0x21111110, 0x21111110, 0x21122220, 0x2110 / .word 0x22200000,
-    0x0'
-open_questions:
-- The meaning of the digit values and the condition that selects this table over the others is not shown in the
-  context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86B7C20:: / .word 0x0, 0x0, 0x0, 0x0 / .word 0x21110000,
+    0x21111000, 0x21111100, 0x21121110, 0x2112 / .word 0x21102110, 0x21111110, 0x21111110, 0x21122220,
+    0x2110 / .word 0x22200000, 0x0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, sprite_drawRightAligned3DigitNumber read it. Role: graphics
+    source. The walk of the code_loads format gets here from the pointer at 0x0801D8E8 in off_801D8D8.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86B7C20
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the digit values and the condition that selects this table over the others is not shown
+  in the context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

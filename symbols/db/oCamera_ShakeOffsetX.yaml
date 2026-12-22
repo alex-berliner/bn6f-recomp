@@ -1,8 +1,9 @@
 name: oCamera_ShakeOffsetX
 address: '0x48'
 kind: struct-field
-status: hypothesis
-summary: '"Shake offset X (u32)."'
+status: probable
+summary: Extra horizontal offset from camera shake, added to the camera's next X when sprites are placed
+  on screen.
 details: ''
 evidence:
 - method: assembly-reading
@@ -19,7 +20,8 @@ evidence:
   refs:
   - bn6f/asm/asm38.s:1201
   reproduce: grep -n 'oCamera_ShakeOffsetX' bn6f/asm/asm38.s | head
-  result: '"neg r0, r0 / lsl r0, r0, #1 / str r0, [r5,#oCamera_ShakeOffsetX]   ; guarded by eCamera+0x4C flag"'
+  result: '"neg r0, r0 / lsl r0, r0, #1 / str r0, [r5,#oCamera_ShakeOffsetX]   ; guarded by eCamera+0x4C
+    flag"'
 - method: assembly-reading
   date: '2026-10-15'
   detail: '"Zeroed alongside Unk_0e (shake type) when the camera position is snapped back, reinforcing
@@ -37,6 +39,27 @@ evidence:
   - bn6f/asm/asm38.s:1201
   reproduce: grep -n 'oCamera_ShakeOffsetX' bn6f/asm/asm38.s | head
   result: '"ldr r7, [r3,#oCamera_ShakeOffsetX] / add r4, r4, r7 / asr r4, r4, #0x10"'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 assembly lines use oCamera_ShakeOffsetX.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCamera_ShakeOffsetX' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 lines of readable C name the field (ShakeOffsetX of struct Camera); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)ShakeOffsetX\b|\boCamera_ShakeOffsetX\b' cport/src/game --include='*.c'
+    | head -5
+  result: '1 lines shown; first: cport/src/game/asm38.c:870:    u32 scroll_x = (s32)(cam->nextX_3c + cam->ShakeOffsetX)
+    >> 16;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: camera_doShakeEffect_80301e8 clears it to 0, then on one path stores a negated and doubled value
+    into it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: project_sprite_from_camera adds it to nextX_3c to get the screen scroll X. sprite_projectFromCamera
+    is the assembly use of the same sum.
 previous_names:
 - oCamera_Unk_48
 changes:
@@ -44,3 +67,10 @@ changes:
   what: rename oCamera_Unk_48 -> oCamera_ShakeOffsetX
   where: bn6f 97f8c9ce
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The condition on the byte at eCamera+76 that leads to the nonzero offset is not fully shown.

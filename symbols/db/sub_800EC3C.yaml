@@ -1,7 +1,7 @@
 name: sub_800EC3C
 address: '0x0800EC3C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_objectSetFlag2Bit8000_800EC3C. Sets bit 0x8000 in the flags 2 word of
   the battle object passed in r0, by calling object_setFlag2 with that object in r5.'
 evidence:
@@ -21,6 +21,16 @@ evidence:
   detail: '''mov r5, r0'', then r0 is loaded from dword_800ECE8 (0x8000), then ''bl object_setFlag2''.
     r5 is saved and restored. object_setFlag2 is described as setting the given bits in the flags 2 word
     inside a battle object''s collision data.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly moves r0 into r5, loads 0x8000 into r0, calls object_setFlag2, and restores r5.
+    It does nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC3C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_setFlag2 is confirmed to set the given bits in an object's flags 2 word. sub_802D1C8
+    calls this function on each non-zero object pointer it reads.
 open_questions:
 - The context does not show what bit 0x8000 of flags 2 controls.
 sources:
@@ -34,5 +44,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Sets the 0x8000 bit in a battle object''s
   flags 2 word.'

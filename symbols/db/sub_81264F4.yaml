@@ -1,10 +1,10 @@
 name: sub_81264F4
 address: '0x081264F4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_queueFixedAnimatedOam_81264F4. Calls battle_queueAnimatedOamEntry with
   fixed arguments r0=0x5A, r1=0x20, r2=0x14, r3=0x0C, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94,
-  keeping the caller''s r5 and restoring r4 to r7.'
+  passing r5 through and restoring r4 to r7 afterwards.'
 interface: void sub_81264F4(void); // called with r5 and r10 already holding caller state; forwards both
   untouched to sub_8126570; returns callee's r2/r3 results
 details: 'Sets up a constant argument set and calls sub_8126570: r0=0x5A (90), r1=0x20 (32), r2=0x14 (20),
@@ -21,7 +21,11 @@ details: 'Sets up a constant argument set and calls sub_8126570: r0=0x5A (90), r
 
   Earlier reading by a model, judged not quite right: Parameterless wrapper that tail-calls sub_8126570
   with a fixed set of screen coordinates, sizes, and table pointers, apparently to draw or update one
-  fixed on-screen element.'
+  fixed on-screen element.
+
+  Earlier reading by a model, judged not quite right: Calls battle_queueAnimatedOamEntry with fixed arguments
+  r0=0x5A, r1=0x20, r2=0x14, r3=0x0C, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94, keeping the
+  caller''s r5 and restoring r4 to r7.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -82,6 +86,34 @@ evidence:
     Called by sub_8124C94 and battle_runUpdatesAndCheckFade_81250E0.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Four mov immediates and three literal loads set r0-r4, r6 and r7 right before bl battle_queueAnimatedOamEntry.
+    push {r4-r7,lr} and pop {r4-r7,pc} preserve r4-r7, and r5 is not written before the call. It is called
+    by sub_8124C94 and battle_runUpdatesAndCheckFade_81250E0.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly pushes r4 to r7, loads exactly these constants, leaves r5 untouched, calls battle_queueAnimatedOamEntry
+    and pops r4 to r7.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81264F4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as queueing one sprite OAM entry for an animated overlay element, and
+    both listed callers call this function. The roles of the constants, such as screen position or size,
+    are not confirmed.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The existing details name the callee sub_8126570, but the assembly calls battle_queueAnimatedOamEntry.
+    That part of the entry should be updated.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -104,12 +136,20 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - maps
 - story2
 open_questions:
-- Which on-screen element this is, and the role of each constant argument, are not shown.
+- Which on-screen element this entry draws, and what each fixed argument means to the callee.
 sources:
 - tools/wf run convert-20261009-003921
 signature:

@@ -1,10 +1,9 @@
 name: sub_80FDF4C
 address: '0x080FDF4C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiDiveMan_getTierByteAllZero_80FDF4C. Calls sub_800FE28 with the 4-byte table
-  at dword_80FDF5C (0, 0, 0, 0) and the caller''s r5, and returns its result: the table byte for r5''s
-  enemy AI difficulty tier, so 0 for any of those four entries.'
+status: probable
+summary: 'Proposed name: aiDiveMan_getTierByteZero_80FDF4C. Returns the byte at r5''s enemy AI difficulty
+  tier from a table of four zero bytes, using sub_800FE28, so the listed entries all give 0.'
 interface: void sub_80FDF4C(void) -> returns r0 and r2 set by sub_800FE28; r5 is also live on entry and
   presumably consumed by the callee; flags clobbered
 details: 'The function is a bare wrapper: it pushes lr, loads the fixed address
@@ -20,7 +19,11 @@ details: 'The function is a bare wrapper: it pushes lr, loads the fixed address
   in sub_800FE28 and whatever reads/writes dword_80FDF5C.
 
   Earlier reading by a model, judged not quite right: One-line thunk that hands the address of a static
-  work area (dword_80FDF5C) to sub_800FE28 and returns its results.'
+  work area (dword_80FDF5C) to sub_800FE28 and returns its results.
+
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the 4-byte table at dword_80FDF5C
+  (0, 0, 0, 0) and the caller''s r5, and returns its result: the table byte for r5''s enemy AI difficulty
+  tier, so 0 for any of those four entries.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -78,6 +81,27 @@ evidence:
     at the AI difficulty tier of r5. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80FDF5C; bl sub_800FE28; pop {pc}. The word at dword_80FDF5C is 0x0 and r0 is
+    not changed after the call. The callee sub_800FE28 returns the byte of the r0 table at r5's enemy
+    AI difficulty tier. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address of dword_80FDF5C (0x00000000) into r0, calls sub_800FE28 with
+    r5 untouched, and returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF4C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller is the DiveMan AI step. The table is a constant word in the code area,
+    so the old 'work area' wording in the details and C comment is wrong.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_9.c
@@ -100,14 +124,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle
 - battlesweep
 - chips
 open_questions:
-- The context does not show what the caller uses the returned byte for, or whether the tier can exceed
-  3.
+- The context does not show what the caller uses the value for.
 sources:
 - tools/wf run convert-20261009-010742
 signature:

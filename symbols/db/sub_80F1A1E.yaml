@@ -1,10 +1,10 @@
 name: sub_80F1A1E
 address: '0x080F1A1E'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_playAnim7ThenExitAttackStep_80F1A1E. Attack step: on the first tick (attack-vars
-  byte AttackElement is 0) sets that byte to 4, the object''s animation to 7 and StepTimer to 20; later
-  ticks count the timer down, and at 0 or below set animation 0 and call object_exitAttackState.'
+status: probable
+summary: 'Proposed name: battle_playAnim7ThenExitAttackStep_80F1A1E. Attack step: if the AttackElement
+  byte is 0, sets it to 4, sets the object''s animation to 7 and StepTimer to 20. Later calls count the
+  timer down and, at 0 or below, set animation 0 and call object_exitAttackState.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -23,6 +23,19 @@ evidence:
   detail: ldrb AttackElement and tst; when zero it stores 4 there, 7 to CurAnim and 0x14 to StepTimer,
     then returns. At loc_80F1A34 it decrements StepTimer, returns while the result is greater than 0,
     otherwise stores 0 to CurAnim and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first path writes 4 to AttackElement, 7 to CurAnim and 0x14 to StepTimer, then returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1A1E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other path decrements StepTimer and, once it is not greater than 0, writes 0 to CurAnim
+    and calls object_exitAttackState.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The referrer sub_80F19D4 is described as an AI attack step dispatcher, which fits this being
+    one of its steps.
 open_questions:
 - The field is labelled AttackElement but is only used here as a first-tick flag. The context does not
   show what animation 7 depicts.
@@ -37,5 +50,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Plays a short attack animation for a fixed
   number of frames, then ends the battle object''s attack state.'

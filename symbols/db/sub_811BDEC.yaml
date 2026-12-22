@@ -1,9 +1,9 @@
 name: sub_811BDEC
 address: '0x0811BDEC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_callAdjustByOffset_811BDEC. Wrapper that calls adjustSpriteByOffset_811BE9C
-  with r5 passed through unchanged, then returns. It adds no logic of its own.'
+status: probable
+summary: 'Proposed name: sprite_callAdjustByOffset_811BDEC. Wrapper that only calls adjustSpriteByOffset_811BE9C
+  with the incoming registers unchanged, then returns.'
 interface: void sub_811BDEC(r5 arg); /* tail-calls sub_811BE9C(r5), propagating r0-r3 and NZCV to the
   original caller */
 details: 'The entire body is `bl sub_811BE9C` followed by `pop {pc}`, i.e. a
@@ -27,7 +27,10 @@ details: 'The entire body is `bl sub_811BE9C` followed by `pop {pc}`, i.e. a
   symbols (e.g. a public alias or a hook point).
 
   Earlier reading by a model, judged not quite right: Thin tail-call trampoline that immediately branches
-  to sub_811BE9C and returns its results; no work of its own.'
+  to sub_811BE9C and returns its results; no work of its own.
+
+  Earlier reading by a model, judged not quite right: Wrapper that calls adjustSpriteByOffset_811BE9C
+  with r5 passed through unchanged, then returns. It adds no logic of its own.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -85,6 +88,26 @@ evidence:
     to it.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. The only referrer is
+    sprite_dispatchObjectUpdate_811BDCC, which dispatches on an object's kind byte.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole body is push {lr}, bl adjustSpriteByOffset_811BE9C, pop {pc}. No register or memory
+    is changed by the wrapper itself.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BDEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee repositions a sprite by its per-type offset. The confirmed function sprite_dispatchObjectUpdate_811BDCC
+    refers to this wrapper.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -111,11 +134,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - story2
 open_questions:
-- The context does not show which kind byte value, if any, selects this wrapper in sprite_dispatchObjectUpdate_811BDCC.
+- Which object kinds are dispatched to this handler.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

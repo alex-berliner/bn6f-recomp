@@ -2,8 +2,8 @@ name: sub_80BE174
 address: '0x080BE174'
 kind: function
 status: hypothesis
-summary: 'Calls the handler for the object''s CurPhase from a two-entry table: 0 is the attack wind-up
-  phase, 4 is the dimming region hold phase.'
+summary: 'Calls the handler for the battle object''s CurPhase, a byte offset into a two-entry table: 0
+  runs the attack wind-up phase and 4 runs the dimming region hold phase.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -35,9 +35,16 @@ evidence:
     refers to this function.
   refs:
   - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase], ldr r1,[r1,r0] from off_80BE188, then mov lr,pc and bx
+    r1. There is no range check. off_80BE188 holds battleObject_runAttackWindupPhase_80BE190 and battleObject_holdDimmingRegionPhase_80BE1DC.
+    battle_dispatchActionPhase refers to this routine.
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The code does not show which attack or object uses this action.
+- The context does not show which action or chip selects this routine.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -49,5 +56,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Runs the current phase handler for a battle
-  object from a two-entry table, used on the attack action path.'
+  object from a two-entry table, used on the attack action path.
+
+  Earlier reading by a model, judged not quite right: Calls the handler for the object''s CurPhase from
+  a two-entry table: 0 is the attack wind-up phase, 4 is the dimming region hold phase.'

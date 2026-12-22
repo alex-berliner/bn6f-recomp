@@ -1,9 +1,8 @@
 name: oOverworldNPCObject_NextZ
 address: '0x38'
 kind: struct-field
-status: hypothesis
-summary: The Z position the NPC is walking toward. It is set to the current Z when a walking step starts
-  and copied back into Z when the step ends.
+status: probable
+summary: The NPC's Z position for its next movement step, which becomes its current Z when it moves.
 struct: OverworldNPCObject
 offset: '0x38'
 size: 4
@@ -38,10 +37,38 @@ evidence:
   date: '2026-12-11'
   detail: refresh_npc_interaction_area and npc_rebuildInteractionArea_809F5B0 read NextZ to place the
     NPC's interaction area around its next position.
-open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The context never shows a step that changes Z, so it is unclear whether NextZ ever differs from Z during
-  a walk.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 assembly lines use oOverworldNPCObject_NextZ.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_NextZ' bn6f | grep -v '//
+    symdb:'
+  result: '4 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 4 lines of readable C name the field (NextZ of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NextZ\b|\boOverworldNPCObject_NextZ\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/npc_actions.c:80:    ST32(npc + oOverworldNPCObject_NextZ,
+    z);'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: npc_nonCutsceneMovementInit_809E704 writes NextZ when a walking step starts. The assembly computes
+    it from the current Z plus a delta.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: npc_nonCutsceneMovementUpdate_809E7D8 copies NextZ into Z as the NPC walks. In another path
+    it stores the same value into both Z and NextZ.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: refresh_npc_interaction_area and npc_rebuildInteractionArea_809F5B0 add the Z center offset
+    to NextZ to place the interaction area.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_NextZ)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

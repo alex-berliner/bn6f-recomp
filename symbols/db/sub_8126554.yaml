@@ -1,10 +1,10 @@
 name: sub_8126554
 address: '0x08126554'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_queueFixedAnimOamEntry3C_8126554. Calls battle_queueAnimatedOamEntry with
-  fixed arguments r0=0x5A, r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94,
-  passing r5 through, then restores r4-r7.'
+status: probable
+summary: 'Proposed name: battle_queueFixedAnimOamEntry3C_8126554. Queues an animated OAM entry through
+  battle_queueAnimatedOamEntry with fixed arguments (r0=0x5A, r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84,
+  r6=0x40000000, r7=dword_8124A94), passes the caller''s r5 through, and restores r4-r7.'
 interface: void sub_8126554(void) -> (r1, r2, r3, C, V from sub_8126570); reads r4, r5, r10 as inputs
   to sub_8126570 unchanged; preserves r4-r7
 details: 'This is a pure argument-setup shim. It sets r0=0x5A (90), r1=0x20 (32), r2=0x3C (60), r3=0xC
@@ -17,7 +17,11 @@ details: 'This is a pure argument-setup shim. It sets r0=0x5A (90), r1=0x20 (32)
 
   Earlier reading by a model, judged not quite right: Thin wrapper that loads a fixed argument set (90,
   32, 60, 12, two data-table pointers and the flag word 0x40000000) and tail-invokes sub_8126570, passing
-  its results straight back.'
+  its results straight back.
+
+  Earlier reading by a model, judged not quite right: Calls battle_queueAnimatedOamEntry with fixed arguments
+  r0=0x5A, r1=0x20, r2=0x3C, r3=0xC, r4=byte_8124A84, r6=0x40000000 and r7=dword_8124A94, passing r5 through,
+  then restores r4-r7.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -77,6 +81,27 @@ evidence:
     there. The callers are battle_runIntro_812508C_812509C and battle_transitionTick_8125170.'
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x5a; mov r1,#0x20; mov r2,#0x3c; mov r3,#0xc; ldr r4,=byte_8124A84; ldr r6,=0x40000000;
+    ldr r7,=dword_8124A94; bl battle_queueAnimatedOamEntry. push {r4-r7,lr} and pop {r4-r7,pc} restore
+    r4-r7. The callers are battle_runIntro_812508C_812509C and battle_transitionTick_8125170.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly matches the constants one for one. It differs from sub_8126524 only in r2, which
+    is 0x3C instead of 0x28.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126554' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as queuing one sprite OAM entry, and both callers are battle intro or
+    transition routines.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -99,12 +124,20 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story2
 open_questions:
-- The context does not show what each constant means to the callee, such as position or size, or which
-  on-screen element this queues.
+- The context does not show what each fixed argument means to the callee, or which element this entry
+  draws.
 sources:
 - tools/wf run convert-20261009-003921
 signature:

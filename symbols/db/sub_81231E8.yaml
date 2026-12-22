@@ -2,7 +2,8 @@ name: sub_81231E8
 address: '0x081231E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setWord200DCF0Halfword0E_81231E8. Writes 1 to the halfword at word_200DCF0+0xE.'
+summary: 'Proposed name: setWord200DCF0Halfword0E_81231E8. Stores the halfword 1 at word_200DCF0 + 0xE,
+  then returns.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -19,9 +20,12 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0xe]; mov pc, lr.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0xe]; mov pc, lr.'
 open_questions:
-- The context does not show what the +0xE field is for or who reads it. The one listed referrer is marked
-  only as 'refers to', so no call is shown.
+- The context does not show what the halfword at +0xE is for or who reads it. battle_getCurNaviStatDelta_8121198
+  is listed as referring to this function, but how it uses it is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,5 +37,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x0E of the
-  shared battle block to 1.'
+  shared battle block to 1.
+
+  Earlier reading by a model, judged not quite right: Writes 1 to the halfword at word_200DCF0+0xE.'

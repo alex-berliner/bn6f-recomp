@@ -1,10 +1,10 @@
 name: sub_8129948
 address: '0x08129948'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_advanceAndSetAnim3OnResult3_8129948. Calls battleObject_advanceChipAnimFrames_812B318
-  with the byte at r5+0x1D and copies the returned r2 to r4, calls sub_812B218 if the returned r1 is nonzero,
-  then if r4 is 3 sets the byte at r5+3 to 4 and calls sprite_setEntityAnimation with r0=3, r1=0.'
+status: probable
+summary: 'Proposed name: battle_advanceChipAnimAndSetAnim3On3_8129948. Advances the chip animation using
+  the byte at r5+0x1D, calls sub_812B218 if the returned r1 is nonzero, and if the returned r2 is 3, writes
+  4 to r5+3 and calls sprite_setEntityAnimation(3, 0).'
 interface: void sub_8129948(void /* r5 = struct* */)
 details: 'Pointer at r5 points to an engine struct. Reads the byte at offset 0x1D (likely a selected chip/slot
   id) and forwards it through sub_812B318, which appears to translate/look it up and return outputs in
@@ -23,7 +23,11 @@ details: 'Pointer at r5 points to an engine struct. Reads the byte at offset 0x1
 
   Earlier reading by a model, judged not quite right: Reads a slot/ability index from a struct, performs
   two related helper calls on it, and on a result of 3 marks the struct''s state as 4 and invokes a request
-  handler.'
+  handler.
+
+  Earlier reading by a model, judged not quite right: Calls battleObject_advanceChipAnimFrames_812B318
+  with the byte at r5+0x1D and copies the returned r2 to r4, calls sub_812B218 if the returned r1 is nonzero,
+  then if r4 is 3 sets the byte at r5+3 to 4 and calls sprite_setEntityAnimation with r0=3, r1=0.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -98,6 +102,27 @@ evidence:
     sprite_setEntityAnimation with r0=3, r1=0.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5,#0x1d]; bl battleObject_advanceChipAnimFrames_812B318; mov r4, r2; tst r1, r1;
+    beq skips the call to sub_812B218. cmp r4, #3; bne exits. Otherwise strb 4 to [r5,#3], then sprite_setEntityAnimation
+    with r0=3, r1=0. Only lr is pushed, so r4 is not restored.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads [r5+0x1D] into r0, calls battleObject_advanceChipAnimFrames_812B318, keeps
+    r2 in r4, and skips sub_812B218 when r1 is 0.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129948' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When r4 is 3 it stores 4 at [r5+3] and calls sprite_setEntityAnimation with r0=3 and r1=0. The
+    old details text names sub_811A610 for this call, which the assembly does not support.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -115,12 +140,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
-- The context does not show what the returned r1 and r2 mean, or whether sub_812B218 changes r4 before
-  the compare.
+- The context does not show what the returned r2 value 3 stands for, or what the states at r5+3 mean.
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63

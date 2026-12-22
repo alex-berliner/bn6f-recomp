@@ -1,10 +1,10 @@
 name: sub_811A6DC
 address: '0x0811A6DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_call811A718WithIds19_811A6DC. Calls sub_811A718 with r0 = byte r1 of
-  the table at dword_811A700 (0x19, 0x1A, 0x2F, 0x30) and r1 unchanged, but when r1 is 2 and bit 0x02
-  of the byte at r7+0x1B is clear, r0 is entry 3 instead.'
+status: probable
+summary: 'Proposed name: submenu_call811A718WithTableByte_811A6DC. Loads byte r1 of the table at dword_811A700
+  (0x19, 0x1A, 0x2F, 0x30), or byte 3 (0x30) if r1 is 2 and bit 0x02 at r7+0x1B is clear, then calls sub_811A718
+  with that byte and the unchanged r1.'
 interface: void navCustButtonFromIndex_811A6DC(u32 r1 /* nav_index */, void* r7 /* unit_block */, void*
   r10 /* set up for caller */); // clobbers r0,r1-r4,r12,lr; preserves r5-r9; returns via r10/r11
 details: 'Inspects the unit block at offset 0x1B (a per-unit flag byte). When the requested
@@ -36,7 +36,11 @@ details: 'Inspects the unit block at offset 0x1B (a per-unit flag byte). When th
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Picks the Custom Gauge button (L/R/A/B) for a navi
-  based on the nav-list index and forwards it for recording.'
+  based on the nav-list index and forwards it for recording.
+
+  Earlier reading by a model, judged not quite right: Calls sub_811A718 with r0 = byte r1 of the table
+  at dword_811A700 (0x19, 0x1A, 0x2F, 0x30) and r1 unchanged, but when r1 is 2 and bit 0x02 of the byte
+  at r7+0x1B is clear, r0 is entry 3 instead.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -111,6 +115,27 @@ evidence:
     this function.'
   refs:
   - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'cmp r1, #2, then ldrb r2, [r7,#0x1b] and tst r2, #2. When the bit is clear, add r2, r1, #1
+    and ldrb r0, [r4,r2] read entry 3. Both paths reach bl sub_811A718, and r1 is never written. The table
+    is .word 0x302F1A19. The only referrer is submenu_dispatchInputAction_811A640.'
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When r1 is 2 and tst of the byte at [r7,#0x1b] with 2 gives zero, the code loads the byte at
+    index r1+1. All other paths load the byte at index r1.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6DC' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r1 is never written, so sub_811A718 still receives 2 when byte 3 is chosen. The word 0x302F1A19
+    gives bytes 0x19, 0x1A, 0x2F, 0x30.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -128,13 +153,22 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
 related:
 - sub_811A718
 open_questions:
-- The context does not show what bit 0x02 at r7+0x1B means or what the table IDs stand for.
+- What the four table bytes stand for and what flag 0x02 at r7+0x1B means. The proposed description of
+  sub_811A718 suggests text rendering, but that is not confirmed here.
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63

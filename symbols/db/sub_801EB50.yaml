@@ -1,9 +1,10 @@
 name: sub_801EB50
 address: '0x0801EB50'
 kind: function
-status: hypothesis
-summary: Calls the tile routine hop call_sub_3005EBA twice with r0=0, r1=0x12, r3=0, r4=0x1E, r5=2 (first
-  with r2=3, then r2=0), then clears bit 0x40000 in the flag word at 0x20352C4.
+status: probable
+summary: 'Proposed name: battle_drawTilesTwiceAndClearFlag40000_801EB50. Calls call_sub_3005EBA twice
+  with r0=0, r1=0x12, r3=0, r4=0x1E, r5=2 (r2=3, then r2=0), then clears bit 0x40000 in the flag word
+  at 0x20352C4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,9 +24,36 @@ evidence:
     refers to it. The C comment marks it as unreachable dead code.'
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Both bl call_sub_3005EBA calls load the same registers except r2, which is 3 and then 0. mov
+    r0, #1; lsl r0, r0, #0x12; bl flags_clearBits_20352C4_801BEC2, which clears the masked bits at eStruct2035280+0x44.
+    dispatch_801DACC refers to it. The call_sub_3005EBA entry says many BG tile drawing routines use that
+    hop.'
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly and the C show both calls with these register values, then r0 = 1 << 0x12 passed
+    to flags_clearBits_20352C4_801BEC2.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801EB50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: call_sub_3005EBA is a hop noted as used by BG tile drawing routines. The context does not show
+    whether these two calls draw or clear tiles.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C comment says the function is marked unreachable. dispatch_801DACC only refers to it.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The context does not show what sub_3005EBA does with these arguments, so it is not confirmed that the
-  calls clear a screen region. The meaning of flag bit 0x40000 is also not shown.
+- sub_3005EBA is not shown, so what the two calls draw or clear is unknown. The readable C marks this
+  function as unreachable in Falzar.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +65,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears a background tile region twice with
-  the tile drawing routine, then clears the 0x40000 redraw flag bit.'
+  the tile drawing routine, then clears the 0x40000 redraw flag bit.
+
+  Earlier reading by a model, judged not quite right: Calls the tile routine hop call_sub_3005EBA twice
+  with r0=0, r1=0x12, r3=0, r4=0x1E, r5=2 (first with r2=3, then r2=0), then clears bit 0x40000 in the
+  flag word at 0x20352C4.'

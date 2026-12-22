@@ -1,10 +1,11 @@
 name: sub_80CF2B4
 address: '0x080CF2B4'
 kind: function
-status: hypothesis
-summary: 'Battle object update: if battle_isBattleOver leaves Z clear, sets CurAction to 2 and zeroes
-  phase; else every 0x10 calls spawns an effect on a random other panel (if found), and each time Timer2
-  runs out spawns a collision region on its own panel.'
+status: probable
+summary: 'Proposed name: battle_objectTickPanelEffectsAndRegion_80CF2B4. Object update: if battle_isBattleOver
+  returns with Z clear, sets CurAction to 2 and zeroes the phase. Otherwise, every 0x10 calls it spawns
+  a type 4 object 0x14 at a random other panel (if one is found), and each time Timer2 runs out it reloads
+  it and spawns a collision region on its own panel.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -28,9 +29,39 @@ evidence:
     PanelX, PanelY, r2=5, r3=Z, r4=byte_80CF31C[Alliance], r6=0x00810001, r7=0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bne loc_80CF30C after the battle check stores 2 to CurAction and 0 to CurPhaseAndPhaseInitialized.
+    The word at ExtraVars+4 counts down and reloads to 0x10. Then battleObject_pickRandomOtherPanel_80CF332,
+    and if nonzero, object_getCoordinatesForPanels and sub_80E1D7A with r3=0, r4=1. When Timer2 runs out
+    it is reloaded from byte +2 of the pointer in ExtraVars. object_spawnCollisionRegion then gets the
+    object's panel, r2=5, Z, a word from byte_80CF31C picked by alliance, r6=0x00810001 and r7=0.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bne right after battle_isBattleOver leads to CurAction = 2 and a zeroed phase halfword.
+    The C reads this path as battle over, although the callee's description of its return value seems
+    to say the opposite and is worth checking.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF2B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word at ExtraVars+4 counts down and reloads to 0x10. A nonzero panel pick is turned into
+    coordinates and passed to sub_80E1D7A.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When Timer2 runs out it reloads from byte 2 of the record that ExtraVars points to. It then
+    spawns a region on the object's own panel with a word chosen by alliance.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of the region arguments is not shown. The battle_isBattleOver entry says 0 means the battle
-  should end, which seems to disagree with how this branch and sub_80CF658 use its result.
+- Which attack or object this is is not shown. The callee's description says a 0 return means the battle
+  is over, but this code branches on the Z flag, so how the two relate needs checking in battle_isBattleOver.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -42,6 +73,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs each frame for a live enemy object:
   ends it when the battle is over, otherwise counts down a timer and periodically spawns a hit collision
-  region on its panel, with the region type chosen by alliance.'
+  region on its panel, with the region type chosen by alliance.
+
+  Earlier reading by a model, judged not quite right: Battle object update: if battle_isBattleOver leaves
+  Z clear, sets CurAction to 2 and zeroes phase; else every 0x10 calls spawns an effect on a random other
+  panel (if found), and each time Timer2 runs out spawns a collision region on its own panel.'

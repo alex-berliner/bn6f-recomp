@@ -1,18 +1,20 @@
 name: dword_8615028
 address: '0x08615028'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgTilemapTwo_8615028. Second background screen tilemap of 0x800 bytes, paired with off_8614DE0
-  and loaded by battle and HomePages background setup.'
+status: probable
+summary: 'Proposed name: bgTilemap_8615028. Background tilemap (a 12-byte header, then LZ77 data) of the
+  load record off_8080FF0, used by battle_initBGScrollAndAnimForPuzzleField_8080DA0.'
+details: 'Earlier reading by a model, not checked: Second background screen tilemap of 0x800 bytes, paired
+  with off_8614DE0 and loaded by battle and HomePages background setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets uses it with size 0x800 after off_8614DE0, and HomePages_LoadBGAnim uses
-    it right after the same graphics pointer with size 0x1800.
+  detail: battle_setupBackgroundAssets uses it with size 0x800 after off_8614DE0, and HomePages_LoadBGAnim
+    uses it right after the same graphics pointer with size 0x1800.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8615028|bgTilemapTwo_8615028' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8615028|bgTilemapTwo_8615028' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/HomePages/loader.s; referenced
     from HomePages_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
@@ -21,13 +23,28 @@ evidence:
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8615028|bgTilemapTwo_8615028)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8615028:: / .word 0x2020 / .word 0xC / .word 0x0 / .word 0x80010'
-open_questions:
-- Which background variant this map belongs to, and whether it is a battle or HomePages specific layout.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8615028:: / .word 0x2020 / .word 0xC / .word 0x0 / .word
+    0x80010'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'LoadBGAnimData reads it. Role: background tilemap. The walk of the code_loads format gets here
+    from the pointer at 0x08080FF8 in off_8080FF0. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8615028
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which background variant this map belongs to, and whether it is a battle or HomePages specific layout.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

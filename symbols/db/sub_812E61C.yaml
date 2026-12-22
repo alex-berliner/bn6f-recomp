@@ -1,10 +1,10 @@
 name: sub_812E61C
 address: '0x0812E61C'
 kind: function
-status: hypothesis
-summary: If chatbox_mask_eFlags2009F38(8) is nonzero, clears the record at 0x200BC30 while keeping its
-  byte 0 and wireless-link flag (rewritten to byte 1), sets the byte at r5+0xC to 0xC and calls SetScreenFade(0xC,
-  0x10); otherwise does nothing.
+status: probable
+summary: 'Proposed name: clearStruct200BC30AndFadeOnFlag8_812E61C. If chatbox_mask_eFlags2009F38(8) returns
+  nonzero, clears the struct at 0x200BC30 but keeps byte 0 and the wireless-link flag (written back to
+  byte 1), sets the byte at r5+0xC to 0xC and calls SetScreenFade(0xC, 0x10). Otherwise it does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,8 +26,27 @@ evidence:
     result is zero. r4 = eStruct200BC30_getJumpOffset00 and r6 = rfu_shouldRestartWirelessLink are saved
     before clearStruct200BC30_803EBAC, then written back with setJumpOffset00 and setByte01. strb #0xc
     to [r5,#0xc], then SetScreenFade with r0 = 0xc and r1 = 0x10.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0,#8; bl chatbox_mask_eFlags2009F38; beq locret_812E64E. r4 and r6 save the results of
+    eStruct200BC30_getJumpOffset00 and rfu_shouldRestartWirelessLink across clearStruct200BC30_803EBAC,
+    then go to setJumpOffset00 and setByte01. strb #0xc to [r5,#0xc], then SetScreenFade with r0=0xC and
+    r1=0x10. The table off_812E598 lists this function at offset 8 and sub_812E6CC at offset 0xC.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A beq right after the flag call with argument 8 skips the whole body when the result is zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E61C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Byte 0 is saved in r4 and the wireless-link result in r6 before the clear. They are written
+    back with setJumpOffset00 and setByte01 after it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then stores 0xC at r5+0xC, which is the offset of sub_812E6CC in off_812E598, and calls SetScreenFade
+    with r0 = 0xC and r1 = 0x10.
 open_questions:
-- The context does not show what flag bit 8 stands for or what structure r5 points to.
+- What event flag bit 8 stands for is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -39,3 +58,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: If chatbox_mask_eFlags2009F38(8) is nonzero,
+  clears the record at 0x200BC30 while keeping its byte 0 and wireless-link flag (rewritten to byte 1),
+  sets the byte at r5+0xC to 0xC and calls SetScreenFade(0xC, 0x10); otherwise does nothing.'

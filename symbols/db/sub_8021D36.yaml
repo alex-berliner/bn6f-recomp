@@ -1,10 +1,10 @@
 name: sub_8021D36
 address: '0x08021D36'
 kind: function
-status: hypothesis
-summary: 'Proposed name: newGame_initRamBuffers_8021D36. Zeroes 0x40 bytes at 0x2000AF0, then copies 8
-  bytes from TextScriptJap8021D88 to both 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to both
-  0x20007D6 and 0x200083A.'
+status: probable
+summary: 'Proposed name: initRamBuffers_8021D36. Zero-fills 0x40 bytes at 0x2000AF0, then copies 8 bytes
+  from TextScriptJap8021D88 to 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to 0x20007D6 and
+  0x200083A.'
 interface: void sub_8021D36(void) // clobbers r0,r1,r2,lr; preserves r3; no inputs/outputs
 details: 'Clears a 0x40-byte region at unk_2000AF0 via ZeroFillByHalfword, then copies four 8-word (=32-byte)
 
@@ -21,7 +21,11 @@ details: 'Clears a 0x40-byte region at unk_2000AF0 via ZeroFillByHalfword, then 
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Initialize the chat/text-script buffers in WRAM
-  by zeroing one region and copying four small template tables into it.'
+  by zeroing one region and copying four small template tables into it.
+
+  Earlier reading by a model, judged not quite right: Zeroes 0x40 bytes at 0x2000AF0, then copies 8 bytes
+  from TextScriptJap8021D88 to both 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to both 0x20007D6
+  and 0x200083A.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -80,6 +84,34 @@ evidence:
     listed caller is initNewGameData_8004DF0.
   refs:
   - cport/src/game/asm02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = unk_2000AF0 and r1 = 0x40 go to ZeroFillByHalfword. Each of the four CopyWords calls sets
+    r2 = 8, and CopyWords takes a byte count. The source and destination pairs come from the literal loads
+    before each call. The only listed caller is initNewGameData_8004DF0, which resets save-dependent state
+    for a new save.
+  refs:
+  - cport/src/game/asm02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly shows one ZeroFillByHalfword call with r1=0x40 and four CopyWords calls with r2=8,
+    using these sources and destinations.
+  refs:
+  - cport/src/game/asm02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm02.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: CopyWords takes a byte count, so each copy is 8 bytes. The older details text and the C comment
+    saying 8 words (32 bytes) are wrong.
+  refs:
+  - cport/src/game/asm02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller initNewGameData_8004DF0 resets state for a new save, which fits an initialisation
+    role. The context does not show what the buffers hold.
+  refs:
+  - cport/src/game/asm02.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm02.c
@@ -97,6 +129,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm02.c
 coverage:
 - battle
@@ -117,8 +157,8 @@ coverage:
 - story9
 - wander
 open_questions:
-- What these buffers hold is not shown. byte_8021D8A and byte_20007D6 are not word aligned by their addresses,
-  and the context does not show how CopyWords treats that.
+- The context does not show what the five RAM areas hold. byte_8021D8A, 0x20007D6 and 0x200083A are not
+  word aligned, so the addresses a word copy really reads and writes depend on CopyWords and the BIOS.
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c

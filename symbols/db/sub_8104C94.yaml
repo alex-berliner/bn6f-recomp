@@ -1,11 +1,11 @@
 name: sub_8104C94
 address: '0x08104C94'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_chargeBlinkPanelStep_8104C94. AI attack step: the first call sets StepTimer
-  to 16 and ChargeCycles to 0; later calls increment ChargeCycles, highlight the object''s own panel while
-  bit 2 of that count is clear (4 counts on, 4 off), and when the timer runs out store halfword 0xC at
-  +0 (the next step offset).'
+status: probable
+summary: 'Proposed name: aiAttack_blinkSelfPanelStep_8104C94. AI attack step: while the AttackElement
+  byte is 0, it sets that byte to 4, StepTimer to 16 and ChargeCycles to 0. Later calls add 1 to ChargeCycles,
+  highlight the object''s own panel if bit 2 of the count is clear, count StepTimer down and, once it
+  is no longer above 0, store halfword 0xC at +0 of the attack vars.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,7 +30,30 @@ evidence:
     0xC is aiAttack_slideAcrossPanelsTick_8104CC6.
   refs:
   - cport/src/game/asm31_80EBE00.c
-open_questions: []
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The first path stores 4 to AttackElement, 0x10 to StepTimer and 0 to ChargeCycles, then returns.
+    `add r0,#1; strh ChargeCycles; lsr r0,#3; bcs` skips `bl object_highlightSelfPanel` when bit 2 of
+    the new count is set. `sub #1` on StepTimer then `bgt`; otherwise `strh #0xc` at HitElement (+0),
+    which the referrer sub_8104BEA uses as its step table offset.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'After the increment, lsr #3 puts bit 2 of ChargeCycles in carry, and bcs skips object_highlightSelfPanel
+    when that bit is set. This gives alternating runs of four calls with and without the highlight.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8104C94' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: StepTimer starts at 16 and is decremented on each later call. When it is no longer above 0,
+    0xC is stored at +0, which the caller sub_8104BEA uses to pick the step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show which attack this step belongs to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -42,5 +65,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs a charge stage that counts charge cycles,
-  highlights the attacker''s own panel every eighth frame, and advances the attack after a 16 frame timer.'
+  highlights the attacker''s own panel every eighth frame, and advances the attack after a 16 frame timer.
+
+  Earlier reading by a model, judged not quite right: AI attack step: the first call sets StepTimer to
+  16 and ChargeCycles to 0; later calls increment ChargeCycles, highlight the object''s own panel while
+  bit 2 of that count is clear (4 counts on, 4 off), and when the timer runs out store halfword 0xC at
+  +0 (the next step offset).'

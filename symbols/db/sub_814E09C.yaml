@@ -1,10 +1,10 @@
 name: sub_814E09C
 address: '0x0814E09C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sound_copyJumpTable_814E09C. Copies the 36-word table at 0x081C0418 to the buffer
-  at r0, passing each word (r3) and its source address (r2) through the check at 0x0814E0B6 before storing
-  it.'
+status: probable
+summary: 'Proposed name: sound_copyJumpTable_814E09C. Copies 36 words from the table at 0x081C0418 to
+  the buffer at r0, passing each word and its source address through the check at 0x0814E0B6, which can
+  zero the word. Returns through r12.'
 interface: void copyConvertedWordTable_814E09C(u32 *dest /* r0 */); returns via r12 (return address is
   stashed in r12 instead of using lr normally)
 details: 'Takes a destination pointer in r0, then loops exactly 0x24 (36) times over the source table
@@ -23,7 +23,11 @@ details: 'Takes a destination pointer in r0, then loops exactly 0x24 (36) times 
   calls this.
 
   Earlier reading by a model, judged not quite right: Copies a fixed 36-word table (at off_81C0418) into
-  a caller-supplied buffer, passing each word through a converter routine before storing it.'
+  a caller-supplied buffer, passing each word through a converter routine before storing it.
+
+  Earlier reading by a model, judged not quite right: Copies the 36-word table at 0x081C0418 to the buffer
+  at r0, passing each word (r3) and its source address (r2) through the check at 0x0814E0B6 before storing
+  it.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -82,6 +86,34 @@ evidence:
     caller is soundInit. The callee's description says it can zero r3 depending on the address in r2.
   refs:
   - cport/src/game/libs.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r1, #0x24 counts the loop; each pass does ldr r3, [r2], bl 814E0B6, stmia r0!, {r3} and
+    add r2, #4. mov r12, lr at entry and bx r12 at exit keep the return address across the bl. The only
+    listed caller is soundInit, and the callee is described as zeroing r3 when the address in r2 fails
+    its range test.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r1 starts at 0x24 and r2 at 0x081C0418. Each pass loads a word into r3, calls the check, stores
+    r3 with stmia r0!, and advances r2.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814E09C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: soundInit calls it, which supports the sound prefix. The check's description says it can zero
+    r3 based on the address in r2.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The neighbour labels speak of battle object scripts, which sits oddly with a sound init caller.
+    The context does not settle what the table entries are.
+  refs:
+  - cport/src/game/libs.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_8.c
@@ -104,6 +136,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/libs.c
 coverage:
 - battle
@@ -115,9 +155,8 @@ coverage:
 - story3
 - wander
 open_questions:
-- The context does not show what the copied handler addresses are used for after soundInit. The table
-  and callee carry battleObject labels, but the only caller is sound setup. The shape looks like the m4a
-  jump table copy.
+- The table's symbol name says battle object script opcodes, but the only caller shown is sound setup.
+  The exact address range the check accepts is not shown in this context.
 sources:
 - tools/wf run convert-20261009-005437
 signature:

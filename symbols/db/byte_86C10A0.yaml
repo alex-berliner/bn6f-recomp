@@ -1,35 +1,43 @@
 name: byte_86C10A0
 address: '0x086C10A0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: transitionMaskTilesC_86C10A0. Third tile graphics block with denser sparse pixel data,
-  used by sub_8033CF0 in the same pointer tables.'
+status: probable
+summary: 'Proposed name: gfxData_86C10A0. 0x100 bytes that updateChipSlotGfx_8033C68 copies to OBJ VRAM
+  0x06017400, picked from the table off_8033D2C by index with QueueWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Third tile graphics block with denser sparse pixel
+  data, used by sub_8033CF0 in the same pointer tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8033CF0 references this block in the pointer rows at asm03_1_0.s lines 755 and 756, next to byte_86C0FA0
-    and byte_86C11A0.
+  detail: sub_8033CF0 references this block in the pointer rows at asm03_1_0.s lines 755 and 756, next
+    to byte_86C0FA0 and byte_86C11A0.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C10A0|transitionMaskTilesC_86C10A0' bn6f | grep
-    -v '// symdb:'
-  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C10A0|transitionMaskTilesC_86C10A0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 256 bytes with more nonzero pixel-like values spread across many rows than the two blocks
-    before it, which suggests a denser stage in a sequence.
+  detail: The block is 256 bytes with more nonzero pixel-like values spread across many rows than the
+    two blocks before it, which suggests a denser stage in a sequence.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C10A0|transitionMaskTilesC_86C10A0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C10A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0x0, 0x0,'
-open_questions:
-- Whether this block is a true step in a progression or a separate variant, and what the selecting code does with
-  it.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_86C10A0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x7, 0x0,
+    0x0,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueWordAlignedGFXTransfer, updateChipSlotGfx_8033C68 read it. Role: graphics source. The
+    walk of the code_loads format gets here from the pointer at 0x08033D44 in off_8033D2C. 3 pointers
+    lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86C10A0
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -39,3 +47,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this block is a true step in a progression or a separate variant, and what the selecting code
+  does with it.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

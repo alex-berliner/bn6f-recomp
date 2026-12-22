@@ -354,6 +354,26 @@ def naming_examples() -> str:
 _usage_lock = threading.Lock()
 
 
+_meter = {"at": 0.0, "out": False}
+_meter_lock = threading.Lock()
+
+
+def quota_out() -> bool:
+    """True once Claude's 5-hour meter is at 80% (08:00 to 23:00) or 95% (at night), or the week at 98%. Read at most every
+    90 seconds, before each batch of calls: a run stops within the calls in flight (2026-12-22: a check per 300 functions
+    let one run use up the window). An unreadable meter stops the run too."""
+    with _meter_lock:
+        if not _meter["out"] and time.monotonic() - _meter["at"] > 90 or _meter["at"] == 0:
+            out = sh(str(ROOT / "tools" / "claude_usage.sh"))
+            m = re.search(r"session (\d+)%.*week (\d+)%", out)
+            limit = 80 if 8 <= datetime.datetime.now().hour < 23 else 95
+            _meter["at"] = time.monotonic()
+            if not m or int(m[1]) >= limit or int(m[2]) >= 98:
+                _meter["out"] = True
+                print(f"quota: stopping ({out.strip()[:120]}; 5-hour limit {limit}%)", flush=True)
+        return bool(_meter["out"])
+
+
 def ask(model: str, prompt: str, system: str | None = None) -> tuple[str, dict]:
     """One reply from the rung MODEL (tools/models.py: haiku, sonnet, codex:MODEL:EFFORT); the usage is logged."""
     import models as backends
@@ -1314,6 +1334,8 @@ def cmd_promote(a) -> None:
         return (asorted[k] - elf[l]) if k < len(asorted) else 0
 
     def work(batch):
+        if quota_out():
+            return
         ctx = {l: promote_context(l, labels[l], refs, summ, stat, ccom, cache, e) for l, e in batch}
         prompt = "Check these labels. Context follows.\n\n" + "\n\n".join(ctx[l][0] for l, _ in batch)
         props = None
@@ -1465,6 +1487,8 @@ def cmd_promote_functions(a) -> None:
     used = load_set(OUT / "queue.tsv", 1) | set(summ)
 
     def work(batch):
+        if quota_out():
+            return
         ctx = {}
         for n, e in batch:
             try:
@@ -1603,6 +1627,8 @@ def cmd_rewrite(a) -> None:
         return pd_context(n, defs[n], refs, summ, stat, ccom, cache, ents[n], asorted[k] - elf[n] if k < len(asorted) else 0, decls, elf_funcs)[0]
 
     def work(job: tuple[str, list[str]]) -> None:
+        if quota_out():
+            return
         thing, batch = job
         ctx = {}
         for n in batch:
@@ -1793,6 +1819,8 @@ def cmd_promote_data(a) -> None:
     counts, lock, results = collections.Counter(), threading.Lock(), []
 
     def work(batch):
+        if quota_out():
+            return
         ctx = {l: pd_context(l, defs[l], refs, summ, stat, ccom, cache, e, size_of(l), decls, elf_funcs) for l, e in batch}
         prompt = "Check these labels. Context follows.\n\n" + "\n\n".join(ctx[l][0] for l, _ in batch)
         props = None
@@ -1987,6 +2015,8 @@ def cmd_fields(a) -> None:
         return status
 
     def work(batch):
+        if quota_out():
+            return
         ctx = {f["sym"]: ctx_of(f) for f in batch}
         used_ctx = [f for f in batch if refs.get(f["sym"])]
         props = {}
@@ -2076,6 +2106,8 @@ def cmd_functions(a) -> None:
     lock = threading.Lock()
 
     def work(batch: list[str]) -> None:
+        if quota_out():
+            return
         prompt = ("Existing named functions of this project, for the style: " + examples + "\n\nName these functions. Context follows.\n\n"
                   + "\n\n".join(ctx[n][0] for n in batch))
         props = None
@@ -2346,6 +2378,8 @@ def cmd_document_data(a) -> None:
     counts, lock, results = collections.Counter(), threading.Lock(), []
 
     def work(batch):
+        if quota_out():
+            return
         ctx = {l: make_context(l, labels[l], refs, summ, ccom, cache) for l in batch}
         prompt = "Check the names of these labels. Context follows.\n\n" + "\n\n".join(ctx[l][0] for l in batch)
         props = None
@@ -2524,6 +2558,8 @@ def cmd_field_judge(a) -> None:
         return ev
 
     def work(batch):
+        if quota_out():
+            return
         ctx = {x[0]["sym"]: ctx_of(x[0]) for x in batch}
         props = {}
         withuse = [x for x in batch if ctx[x[0]["sym"]][2] + ctx[x[0]["sym"]][3]]

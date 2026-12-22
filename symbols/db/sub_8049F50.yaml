@@ -2,9 +2,9 @@ name: sub_8049F50
 address: '0x08049F50'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scene_drawBlock28WithEntry0aAndPhase_8049F50. Calls sub_803BA64, then sub_803BAE2(0),
-  sub_803B522(0xA), the background tile block loader 803B674 with index 0x28, and the 2x2 tile stamp 803A8B4
-  with row offset 1.'
+summary: 'Proposed name: chatbox_runEntry0aAndDrawBlock28WithPhase_8049F50. Calls sub_803BA64, then sub_803BAE2
+  with 0, sub_803B522 with 0xA, loads background tile block 0x28, and calls the tile block step-and-draw
+  routine with 1.'
 interface: void sub_8049F50(void);
 details: "Tail of a guest/multi-CPU bring-up sequence in bn6f. Calls:\n  - sub_803BA64: no-arg init/shutdown\
   \ of guest subsystem.\n  - sub_803BAE2(0): clears/initializes the guest's work queue or mail box to\
@@ -14,7 +14,9 @@ details: "Tail of a guest/multi-CPU bring-up sequence in bn6f. Calls:\n  - sub_8
   hard-coded constants typical of BN's guest (program editor) bring-up prologue.\n\nRegister form, old\
   \ prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\n\
   Earlier reading by a model, judged not quite right: Boots the guest-system runtime, resetting its queue/state,\
-  \ setting stack size 0x28, and enabling the guest with flag 1."
+  \ setting stack size 0x28, and enabling the guest with flag 1.\nEarlier reading by a model, judged not\
+  \ quite right: Calls sub_803BA64, then sub_803BAE2(0), sub_803B522(0xA), the background tile block loader\
+  \ 803B674 with index 0x28, and the 2x2 tile stamp 803A8B4 with row offset 1."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -74,6 +76,14 @@ evidence:
     stamp. The only listed caller is battleObj_dispatchSubstateAndRefresh_8049FA4.
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is five calls in order: sub_803BA64, sub_803BAE2 (r0=0), sub_803B522 (r0=0xA), battle_loadBackgroundTileBlockByIndex_803B674
+    (r0=0x28) and battleObject_stepAndDrawTileBlockAtRow_803A8B4 (r0=1). The known meanings say sub_803B522
+    runs a text script entry and sub_803BAE2 advances an animation phase counter. The only listed caller
+    is battleObj_dispatchSubstateAndRefresh_8049FA4.'
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -91,12 +101,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
 - maps
 open_questions:
-- Which screen or menu these pieces make up is not shown.
+- The context does not show what text entry 0xA or tile block 0x28 look like on screen.
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c

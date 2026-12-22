@@ -1,9 +1,9 @@
 name: sub_802A0C8
 address: '0x0802A0C8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_storeEmotionAdjustedValue_802A0C8. Calls battle_getEmotionAdjustedBaseValue_801E660
-  with r0 = input + 0xC (and r1 = 0xD), then stores the low byte of the result at eStruct2035280 + 0x4C.'
+  with r0 = input + 0xC and r1 = 0xD, then stores the low byte of the result at eStruct2035280 + 0x4C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +21,20 @@ evidence:
   detail: 'sub r0, #1, then ldr r1 = 0xD and add r0, r0, r1 give input + 0xC. r1 still holds 0xD at the
     bl. r5 is set to eStruct2035280, and after the call strb r0, [r5, #0x4C] stores the result. r5 is
     then restored. The only listed caller, sub_802759E, is described as confirming a chip selection.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does r0 - 1, loads r1 = 0xD and adds it to r0, so r0 is the input plus 0xC and
+    r1 stays 0xD.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A0C8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r5 is set to eStruct2035280 before the call, and strb writes r0 at r5 + 0x4C after it. The old
+    r5 is then restored.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The emotion adjustment comes from the callee's meaning, which is only probable. The code here
+    does not show what the stored byte is used for.
 open_questions:
 - The context does not show what the input number or the stored byte stands for, or whether the callee
   reads r1.
@@ -35,5 +49,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Computes an emotion-adjusted value for a
   slot and stores it in the battle state block at offset 0x4C.'

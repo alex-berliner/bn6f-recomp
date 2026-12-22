@@ -1,9 +1,9 @@
 name: oGFXAnimState_Param1
 address: '0x10'
 kind: struct-field
-status: hypothesis
-summary: A 32-bit value copied from the animation script. It is used as a VRAM or EWRAM destination address
-  in some functions and as a transfer size in another, so its exact role depends on the caller.
+status: probable
+summary: Second parameter of the current graphics animation command, copied from the animation data. It
+  serves as a destination address or a transfer size, depending on how the frame is processed.
 struct: GFXAnimState
 offset: '0x10'
 size: 4
@@ -43,13 +43,39 @@ evidence:
   date: '2026-12-11'
   detail: sprite_gfxAnimState_GotoNext_8002310 passes Param1 into palette_fillSoftwareSlot_8002378, so
     it may also act as a palette-related value there.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 5 assembly lines use oGFXAnimState_Param1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oGFXAnimState_Param1' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 497 lines of readable C name the field (Param1 of struct GFXAnimState); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param1\b|\boGFXAnimState_Param1\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:2612:    u32 param1 = obj->Param1;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: load_gfx_anim and LoadGFXAnim copy Param1 from the animation data into the animation state.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: queue_anim_frame_gfx_upload uses it as the transfer size of a queued graphics upload.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: render_anim_tile_sheet and build_gfx_anim_frame use it as the destination of the decoded graphics.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sprite_gfxAnimState_GotoNext_8002310 loads it into r4 before calling palette_fillSoftwareSlot_8002378.
 open_questions:
-- 'The name may be wrong: queue_anim_frame_gfx_upload uses Param1 as a transfer size, while render_anim_tile_sheet
-  and build_gfx_anim_frame use the same field as a destination address. The uses disagree on what the
-  value means.'
-- 'Kept hypothesis: model says partly.'
-- Whether the field is a generic 32-bit payload that each handler reinterprets, or whether the uses reflect
-  different script command types. The role in palette_fillSoftwareSlot_8002378 is also unclear.
+- battle_advanceStateTimer writes STATE_TIMING_DONE to obj->Param1, which may be a different structure
+  with the same field name. Most of the 497 C uses are not shown.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oGFXAnimState_Param1)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

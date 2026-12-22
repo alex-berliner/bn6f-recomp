@@ -1,7 +1,7 @@
 name: sub_81312EC
 address: '0x081312EC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: unk2037780_getAddress_81312EC. Returns the address of the RAM variable unk_2037780
   and does nothing else.'
 evidence:
@@ -23,6 +23,19 @@ evidence:
     code.
   refs:
   - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is one ldr of the address of unk_2037780 into r0, followed by mov pc, lr.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312EC' bn6f | grep -v '// symdb:'
+  result: '9 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Callers such as sub_81312D8 and e_linkDispatchSubStateTick_8131C04 use the returned pointer
+    as a record and read offset 0xC.
+  refs:
+  - cport/src/game/asm36.c
 open_questions:
 - The context does not show the layout or overall purpose of the record at 0x2037780.
 sources:
@@ -36,5 +49,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Returns a pointer to the fixed RAM record
   at 0x2037780, which cutscene and chatbox code uses as its state block.'

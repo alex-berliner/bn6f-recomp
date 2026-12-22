@@ -1,10 +1,10 @@
 name: sub_81207C4
 address: '0x081207C4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: packRecordFieldsToHalfwords_81207C4. Walks 30 records of 0x20 bytes from r0.
-  For each, if bits 7..15 of the word at +0x1C are nonzero, it stores (bits 0..6 << 9) | bits 7..15 as
-  a halfword at r1. r1 advances by 2 for every record, so skipped slots keep their old value.'
+  When bits 7..15 of the word at +0x1C are nonzero, writes ((bits 0..6) << 9) | (bits 7..15) as a halfword
+  at r1. r1 advances by 2 for every record, so skipped slots are left unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -25,9 +25,31 @@ evidence:
     strh runs only when the 9-bit value is nonzero.'
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The end pointer is r0 + 0x1E * 0x20. The loop does add r4, #0x20 and blt, and reads [r4,#0x1c]
+    each pass. lsl #0x10 then lsr #0x17 gives bits 7..15. lsl #9 then lsr #0x19 gives bits 0..6. These
+    are combined with lsl r3, r1, #9 and orr r3, r0. beq skips only the strh. add r7, #2 runs on every
+    pass.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'lsl #16 then lsr #23 takes bits 7..15. The further lsl #9 then lsr #25 takes bits 0..6. The
+    strh is skipped when the 9-bit field is zero.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81207C4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The end pointer is r0 + 0x1E * 0x20. r7 advances by 2 and r4 by 0x20 on every pass. The one
+    listed caller is the Beast SP text sequence tick, which does not show what the fields mean.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
-- The code does not show what the records, the two fields or the output buffer are. The one listed caller
-  is submenu_tickBeastSpTextSequence_8133A68.
+- The context does not show what the records or the two bit fields represent, or what reads the output
+  halfwords.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +61,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Walks a block of 32-byte records and packs
-  two bit fields from each into a halfword buffer.'
+  two bit fields from each into a halfword buffer.
+
+  Earlier reading by a model, judged not quite right: Walks 30 records of 0x20 bytes from r0. For each,
+  if bits 7..15 of the word at +0x1C are nonzero, it stores (bits 0..6 << 9) | bits 7..15 as a halfword
+  at r1. r1 advances by 2 for every record, so skipped slots keep their old value.'

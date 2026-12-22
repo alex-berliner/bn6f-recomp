@@ -1,10 +1,9 @@
 name: sub_80F85D4
 address: '0x080F85D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getAiTierByte80F85E4_80F85D4. Calls sub_800FE28 with the byte table at
-  dword_80F85E4 (38, 30, 24, 16) and the caller''s r5, and returns the result in r0: the entry for r5''s
-  enemy AI difficulty tier.'
+status: probable
+summary: 'Proposed name: battle_getAiTierByte_80F85D4. Calls sub_800FE28 with the byte table {38, 30,
+  24, 16} and the caller''s r5, and returns in r0 the byte picked by r5''s enemy AI difficulty tier.'
 interface: u32 sub_80F85D4(u32 r5 /* forwarded to sub_800FE28 */); returns r0 of sub_800FE28
 details: 'Nothing but a trampoline: pushes lr, loads r0 with the address of the constant dword
 
@@ -25,7 +24,11 @@ details: 'Nothing but a trampoline: pushes lr, loads r0 with the address of the 
   or counts the listed flags.
 
   Earlier reading by a model, judged not quite right: Thin wrapper that passes a hardcoded 4-entry flag
-  table (dword_80F85E4 = "0x10181E26") to sub_800FE28 and returns its result.'
+  table (dword_80F85E4 = "0x10181E26") to sub_800FE28 and returns its result.
+
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the byte table at dword_80F85E4
+  (38, 30, 24, 16) and the caller''s r5, and returns the result in r0: the entry for r5''s enemy AI difficulty
+  tier.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -84,6 +87,27 @@ evidence:
     tier for r5. Its only listed caller here is battle_aiEnemyAiActionHandler_80F8448.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80F85E4 then bl sub_800FE28 then pop {pc}. The word 0x10181E26 is the little-endian
+    bytes 38, 30, 24, 16. The callee entry says sub_800FE28 returns the table byte at the enemy AI difficulty
+    tier for r5. r5 is not changed before the call.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The function loads r0 with the address of dword_80F85E4 (0x10181E26, bytes 38, 30, 24, 16),
+    calls sub_800FE28 with r5 untouched, and returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (probable) reads the table byte at the AI difficulty tier of r5. The only listed
+    caller is an enemy AI action handler that uses difficulty tiers.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -101,13 +125,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 - chips
 open_questions:
-- The context does not show what the caller uses the returned value for.
+- The context does not show what the returned number is used for in battle_aiEnemyAiActionHandler_80F8448.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

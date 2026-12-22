@@ -1,9 +1,9 @@
 name: Flip
 address: '0x5'
 kind: struct-field
-status: hypothesis
-summary: Facing or flip direction of the battle object, passed with its alliance to the direction helper
-  that maps the footprint to panels.
+status: probable
+summary: The object's flip state, used with its Alliance to work out which way its collision footprint
+  faces on the panels.
 struct: CollisionData
 offset: '0x5'
 size: 1
@@ -29,9 +29,31 @@ evidence:
   detail: object_updateCollisionPanels_300777C loads Flip into r1 and Alliance into r0 in the same way,
     then calls object_getFlipDirection. This converts the object's footprint into panel positions for
     the current frame.
-open_questions:
-- What values object_getFlipDirection returns for each Flip value, and whether Flip is a plain left or
-  right flag.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 2 assembly lines use oCollisionData_Flip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oCollisionData_Flip' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 2 lines of readable C name the field (Flip of struct CollisionData); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Flip\b|\boCollisionData_Flip\b' cport/src/game --include='*.c' | head -5
+  result: '2 lines shown; first: cport/src/game/asm38.c:2308:                                            collision->Flip);'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: clear_shape_panels and update_offset_list_panels pass Alliance and Flip to the flip direction
+    routine.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: _object_removeCollisionData and object_updateCollisionPanels_300777C load Alliance into r0 and
+    Flip into r1, then call object_getFlipDirection.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oCollisionData_Flip in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

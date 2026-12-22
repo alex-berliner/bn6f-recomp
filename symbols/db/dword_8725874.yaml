@@ -1,22 +1,22 @@
 name: dword_8725874
 address: '0x08725874'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Zero-length address marker that is the first entry of a two-pointer pair used by the
-  Beast Out palette and GFX helper. It points at the start of the data that follows it, so it holds no bytes itself.'
+status: probable
+summary: 'Proposed name: gfxData_8725874. 0x20 bytes that beastout_QueuePaletteGFXAndSheets_80286D4 copies
+  to BG palette 10 of the palette buffer, picked from the table off_8028714 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
   detail: 'dword_8725874 sits at 0x08725874 in bn6f/data/dat38_86.s, 32 bytes up to chipIconTileBlocks_8725894;
-    no directives. Neighbours: dword_8725854 (Proposed name: beastOutSelectionSpriteTileRow_8725854. Source sprite
-    t) before, chipIconTileBlocks_8725894 (Proposed name: chipIconTileBlocks_8725894. Chip graphics stored as 128)
-    after.'
+    no directives. Neighbours: dword_8725854 (Proposed name: beastOutSelectionSpriteTileRow_8725854. Source
+    sprite t) before, chipIconTileBlocks_8725894 (Proposed name: chipIconTileBlocks_8725894. Chip graphics
+    stored as 128) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_8725874::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_8725874:: / .word 0x45290000, 0x67BE56B6, 0x452917DF, 0x17DF67BE, 0x67BE
-    / .word 0x67BE17DF, 0x56B64529, 0x45294D6B / // symdb: Proposed name: chipIconTileBlocks_8725894. Chip gr /
-    // symdb: probable; evidence and how to reproduce it: recomp'
+  result: 'definition and first lines: dword_8725874:: / .word 0x45290000, 0x67BE56B6, 0x452917DF, 0x17DF67BE,
+    0x67BE / .word 0x67BE17DF, 0x56B64529, 0x45294D6B / // symdb: Proposed name: chipIconTileBlocks_8725894.
+    Chip gr / // symdb: probable; evidence and how to reproduce it: recomp'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from beastout_QueuePaletteGFXAndSheets_80286D4.
@@ -25,25 +25,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: beastout_QueuePaletteGFXAndSheets_80286D4 reaches this address through the pointer table off_8028714,
-    where it is the first of two entries. The helper queues the map or tileset GFX sources chosen by the alliance
-    byte, so this entry is one of those sources.
+    where it is the first of two entries. The helper queues the map or tileset GFX sources chosen by the
+    alliance byte, so this entry is one of those sources.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition has no directives, so the label is zero bytes long and only marks the address that the
-    table points to.
+  detail: The definition has no directives, so the label is zero bytes long and only marks the address
+    that the table points to.
   refs:
   - bn6f/data/dat38_86.s
-open_questions:
-- Which GFX source this entry stands for, and what the data at its address actually is once the label is resolved
-  to the following bytes.
-- What beastout_QueuePaletteGFXAndSheets_80286D4 do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, beastout_QueuePaletteGFXAndSheets_80286D4 read it. Role:
+    graphics source. The walk of the code_loads format gets here from the pointer at 0x08028714 in off_8028714.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8725874
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

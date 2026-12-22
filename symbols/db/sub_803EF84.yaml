@@ -1,9 +1,9 @@
 name: sub_803EF84
 address: '0x0803EF84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_setBufferPtr_803EF84. Stores r0 into the word at eLinkState+0x34, the word
-  that sub_803EF7C returns.'
+status: probable
+summary: 'Proposed name: linkState_setWord34_803EF84. Stores r0 in the word at eLinkState+0x34 and returns,
+  using r1 as scratch.'
 interface: void link_SetCameraValue(int value) // r0 = value; clobbers r1; no outputs
 details: 'A trivial setter: it loads the pointer literal eLinkState and stores r0 at
 
@@ -22,7 +22,10 @@ details: 'A trivial setter: it loads the pointer literal eLinkState and stores r
   but nothing in the function itself reveals which quantity is written.
 
   Earlier reading by a model, judged not quite right: Stores the passed value into the link-state camera
-  field at eLinkState+0x34 (aliased as eCamera.unk_84), a one-instruction setter.'
+  field at eLinkState+0x34 (aliased as eCamera.unk_84), a one-instruction setter.
+
+  Earlier reading by a model, judged not quite right: Stores r0 into the word at eLinkState+0x34, the
+  word that sub_803EF7C returns.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -80,6 +83,25 @@ evidence:
     is resetAndInitStruct200BC30_803EBC8.'
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r1, =eLinkState; str r0, [r1,#0x34]; mov pc, lr. The only listed caller is resetAndInitStruct200BC30_803EBC8.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads eLinkState into r1, does str r0, [r1,#0x34] and returns with mov pc, lr.
+    The readable C does the same store.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only caller is a reset and init routine. It does not show what the word is for, so any camera
+    role stays unproven.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -102,6 +124,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -113,7 +143,8 @@ coverage:
 - story3
 - wander
 open_questions:
-- The value that the caller passes is not shown.
+- What the word at +0x34 is for. The disassembly comment also writes this address as eCamera.unk_84, but
+  no use of the value is shown.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

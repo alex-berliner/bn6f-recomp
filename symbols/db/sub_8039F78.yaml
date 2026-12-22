@@ -2,10 +2,11 @@ name: sub_8039F78
 address: '0x08039F78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_linkPhaseWaitStatusBit10_8039F78. Link phase step: if status bit 0x10
-  is set, resets link state, starts a screen fade, plays the battle start sound and sets [r5+1] to 0x3C;
-  else if t4_dispatchWaitStep returned nonzero, shows network script 0xF, 0x10 or 0x11 (by bits 0x80 and
-  0x20) and sets [r5+1] to 0x4C; always ends by drawing the connected player entries.'
+summary: 'Proposed name: battle_linkWaitStep_8039F78. Calls t4_dispatchWaitStep; then if RFU status bit
+  0x10 is set, clears status bits 0x100, resets link data, starts a screen fade, plays the battle start
+  sound and sets byte r5+1 to 0x3C; else if the wait step returned nonzero, calls sub_803A25C, plays sound
+  UNSELECT_68, runs network script 0xF (bit 0x80 set), 0x10 (else bit 0x20 set) or 0x11 and sets r5+1
+  to 0x4C; every path ends by drawing the connected player entries.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,8 +31,18 @@ evidence:
     bit 0x80 is set, else 0x10 if bit 0x20 is set, else 0x11, calls chatbox_dispatchNetworkScript_803BB2C
     and stores 0x4C at [r5,#1]. Both paths reach loc_8039FE6, which calls rfu_drawConnectedPlayerEntries.
     The caller is sub_80399CE, the link battle phase dispatcher.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: rfu_testStatusFlags(0x10) sets the flags, pop {r0} keeps them, and bne goes to loc_8039FBA.
+    That path calls clearStatusBits(0x100), mem_fillZeroSharedStateBlock_8146CFC, init_tableEntry(0),
+    rfu_initCommStateCall, SetScreenFade(0x2c, 0x10), musicGameState_8000784 and PlaySoundEffect(SOUND_BATTLE_START),
+    then stores 0x3C. Otherwise tst r0, r0 tests the t4_dispatchWaitStep result. When nonzero it calls
+    sub_803A25C and PlaySoundEffect(SOUND_UNSELECT_68), picks r4 = 0xF, 0x10 or 0x11 from bits 0x80 and
+    0x20, calls chatbox_dispatchNetworkScript_803BB2C and stores 0x4C. All paths reach loc_8039FE6, which
+    calls rfu_drawConnectedPlayerEntries.
 open_questions:
-- What status bits 0x10, 0x80 and 0x20 stand for is not shown.
+- The context does not show what status bits 0x10, 0x20, 0x80 and 0x100 stand for, or what the three scripts
+  say.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,6 +54,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Runs one frame of the wireless link handshake
   wait: when the link status flags show a connection, it clears link state, starts the battle music and
-  sound, and moves the task state on; otherwise it shows a network script and advances the state byte.'
+  sound, and moves the task state on; otherwise it shows a network script and advances the state byte.
+
+  Earlier reading by a model, judged not quite right: Link phase step: if status bit 0x10 is set, resets
+  link state, starts a screen fade, plays the battle start sound and sets [r5+1] to 0x3C; else if t4_dispatchWaitStep
+  returned nonzero, shows network script 0xF, 0x10 or 0x11 (by bits 0x80 and 0x20) and sets [r5+1] to
+  0x4C; always ends by drawing the connected player entries.'

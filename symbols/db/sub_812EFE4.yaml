@@ -2,9 +2,9 @@ name: sub_812EFE4
 address: '0x0812EFE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: stub_checkStruct2008450Entry6_812EFE4. Gets entry 6 of the struct array at eStructArr2008450
-  and returns if its first byte is nonzero. Otherwise it reads the byte at r1+1 and calls the empty routine
-  sub_812EFD4 unless that byte is 0x1E.'
+summary: 'Proposed name: sub_812EFE4_callUnlessEntry6Byte1Is1E_812EFE4. Calls getStructFrom2008450 for
+  entry 6 and returns if its flag byte is nonzero; otherwise calls sub_812EFD4 unless the byte at r1+1
+  (r1 as that call left it) is 0x1E.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,9 +26,14 @@ evidence:
     After ldrb r0,[r1,#1], 0x1D branches to loc_812EFF8, 0x1E returns, and any other value falls through
     into loc_812EFF8, which does bl sub_812EFD4. sub_812EFD4 is only a push and a pop, so the call has
     no effect.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #6; bl getStructFrom2008450; bne locret_812EFFC. ldrb r0, [r1,#1]. 0x1D branches to
+    the call, 0x1E branches to the return, and any other value falls through into loc_812EFF8, which is
+    bl sub_812EFD4.'
 open_questions:
-- The meaning of entry 6, of its byte at +1 and of the values 0x1D and 0x1E is not shown. That r1 points
-  at the entry is inferred from its use after getStructFrom2008450.
+- What r1 points to after getStructFrom2008450, what sub_812EFD4 does, and what the values 0x1D and 0x1E
+  mean.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -40,3 +45,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Gets entry 6 of the struct array at eStructArr2008450
+  and returns if its first byte is nonzero. Otherwise it reads the byte at r1+1 and calls the empty routine
+  sub_812EFD4 unless that byte is 0x1E.'

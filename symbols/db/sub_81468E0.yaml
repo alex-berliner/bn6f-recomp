@@ -2,8 +2,8 @@ name: sub_81468E0
 address: '0x081468E0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getEntry20102E0Ptr_81468E0. Returns the address 0x20102E0 + 13 * (low byte
-  of r0), a pointer to a 13-byte entry. It reads no memory and does no bounds check.'
+summary: 'Proposed name: getEntryPtr13Byte_20102E0_81468E0. Returns the address 0x020102E0 + 13 * (r0
+  & 0xFF), without reading memory or checking bounds.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,9 +21,12 @@ evidence:
   detail: lsl and lsr by 0x18 keep the low byte of r0. It is then multiplied by 0xd and added to unk_20102E0.
     The only listed caller, sub_812A2EC, is described as a link result message routine that copies text
     strings.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl #0x18 then lsr #0x18 keeps the low byte of r0. It is then multiplied by 0xD. The product
+    is added to unk_20102E0 and returned.'
 open_questions:
-- The context does not show what the entries contain or how many there are. The rfu prefix rests on the
-  link context of the caller.
+- The context does not show what the 13-byte entries hold or how many there are.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +38,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Returns the address of a 13-byte entry in
-  a fixed table at 0x020102E0, chosen by index.'
+  a fixed table at 0x020102E0, chosen by index.
+
+  Earlier reading by a model, judged not quite right: Returns the address 0x20102E0 + 13 * (low byte of
+  r0), a pointer to a 13-byte entry. It reads no memory and does no bounds check.'

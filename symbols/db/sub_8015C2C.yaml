@@ -1,9 +1,9 @@
 name: sub_8015C2C
 address: '0x08015C2C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_getConstant0x80_8015C2C. Returns the constant 0x80 (128) in r0. It reads
-  no arguments and touches no memory besides the stack push and pop of lr.'
+status: probable
+summary: 'Proposed name: battle_getConstant0x80_8015C2C. Returns the constant 0x80 (128) in r0. It takes
+  no input and changes no game memory. What the value stands for is not shown.'
 interface: void sub_8015C2C(void) -> returns 0x80 in r0
 details: 'Pushes lr and immediately returns with r0 set to 0x80 (128). No flags other than NZ are affected
   (via the mov), no memory is touched. The shape (takes no meaningful input, returns one constant) suggests
@@ -52,6 +52,20 @@ evidence:
   detail: 'The body is only push {lr}, mov r0, #0x80, pop {pc}. The one listed caller is battle_applyNaviStartupState_8013892.'
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is only push {lr}, mov r0, #0x80, pop {pc}, and the readable C returns the same
+    constant.'
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015C2C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The one listed caller is battle_applyNaviStartupState_8013892. Its code is not in the context,
+    so the use of the value is unknown.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -70,6 +84,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2_8012BA2.c
 coverage:
 - battle

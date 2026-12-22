@@ -1,10 +1,10 @@
 name: sub_80E2D08
 address: '0x080E2D08'
 kind: function
-status: hypothesis
-summary: 'Time-freeze step: calls battleObject_markMatchingPanelsWithTimer_80E2D98 and sets Timer to 30;
-  on a nonzero result plays sound 0x91, sets the phase to 4 and returns 4, else sets CurAction to 0x0C
-  (undim screen), clears the phase and returns 0.'
+status: probable
+summary: 'Proposed name: battleObject_markPanelsOrLeaveAction_80E2D08. Calls battleObject_markMatchingPanelsWithTimer_80E2D98
+  and sets Timer to 30. On a nonzero result it plays sound 0x91 and sets CurPhase to 4. Otherwise it sets
+  CurAction to 0x0C and CurPhase to 0. PhaseInitialized is cleared in both cases.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,8 +26,31 @@ evidence:
     of off_80E2CD8 is object_undimScreen.'
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battleObject_markMatchingPanelsWithTimer_80E2D98 then tst r0, r0 picks the path. The nonzero
+    path calls PlaySoundEffect with 0x91 and stores halfword 4 to CurPhaseAndPhaseInitialized. The zero
+    path stores 0x1E to Timer, 0x0C to CurAction and halfword 0 to CurPhaseAndPhaseInitialized. The nonzero
+    path also stores 0x1E to Timer. The only referrer listed is battleObject_dispatchTimeFreezePhase_80E2CE8,
+    which uses it as a phase handler.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly tests r0 after the marking call. The nonzero path plays 0x91, stores 30 to Timer
+    and stores the halfword 4 to CurPhaseAndPhaseInitialized.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2D08' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The zero path stores 30 to Timer, the byte 0x0C to CurAction and the halfword 0 to CurPhaseAndPhaseInitialized.
+    The readable C does the same.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What sound 0x91 is, and which panels the callee matches, are not fully shown.
+- The context does not show what action 0x0C does for this object, or which panels count as matching.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,6 +62,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Checks a condition during a time-freeze
   effect. If it holds, it plays a sound and moves to the next phase. Otherwise it resets the timer and
-  moves the object to action 12.'
+  moves the object to action 12.
+
+  Earlier reading by a model, judged not quite right: Time-freeze step: calls battleObject_markMatchingPanelsWithTimer_80E2D98
+  and sets Timer to 30; on a nonzero result plays sound 0x91, sets the phase to 4 and returns 4, else
+  sets CurAction to 0x0C (undim screen), clears the phase and returns 0.'

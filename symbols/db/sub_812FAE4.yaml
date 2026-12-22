@@ -2,10 +2,10 @@ name: sub_812FAE4
 address: '0x0812FAE4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_updateCountdownSlide_812FAE4. Stores 0x19 at r5+0x10 and polls link_dispatchModeHandler_803EAE4
-  (4 jumps to loc_812FC18, 1 returns). Otherwise, unless result bit 0x10 (jumps to loc_812FB86) or bit
-  8 (returns) is set, it counts down the halfword at r5+0x28 and below 0x32 moves entries 0 and 1 in opposite
-  X directions, 8 per call, clamped to 0xB0 and 0x40.'
+summary: 'Proposed name: link_updateCountdownSlide_812FAE4. Sets byte r5+0x10 to 0x19 and branches on
+  link_dispatchModeHandler_803EAE4''s result (4, 1, bit 0x10, bit 8); otherwise it counts down halfword
+  r5+0x28 and, below 0x32, steps the offset at r5+0x2E by 8 to set entry 0 to X 0x40+offset (max 0xB0)
+  and entry 1 to X 0xB0-offset (min 0x40), both at Y 0x44.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,9 +29,17 @@ evidence:
     and clears r5+0x2E. Below 0x32 it adds 8 to r5+0x2E and calls object_setPositionIfEntryActive with
     (min(0x40+v,0xB0), 0x44, 0) and (max(0xB0-v,0x40), 0x44, 1). When the countdown reaches 0, loc_812FB66
     calls folderHasFlaggedChip and later petNaviCheckElementChipLimits.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x19; strb r0,[r5,#0x10]; then bl link_dispatchModeHandler_803EAE4. Result 4 goes to
+    loc_812FC18, 1 returns, bit 0x10 goes to loc_812FB86, and bit 8 returns after camera_copyLinkStateToEnd.
+    ldrh r0,[r5,#0x28]; sub r0,#1. At 0x32 it calls sprite_makeUnscalableByIndex(6) and clears r5+0x2E.
+    Above 0x32 it skips the movement. Below 0x32 it calls object_setPositionIfEntryActive twice, with
+    r1=0x44, r2=0 then 1, and r0 clamped to 0xB0 and 0x40. When the count reaches 0 it goes to loc_812FB66,
+    which calls folderHasFlaggedChip and, if that returns zero, petNaviCheckElementChipLimits.
 open_questions:
-- The assembly is cut after loc_812FB72, so the end-of-countdown path, loc_812FB86 and loc_812FC18 are
-  not shown. What the two moved entries are is not shown.
+- The assembly is cut after petNaviCheckElementChipLimits, so loc_812FB7E, loc_812FB86 and loc_812FC18
+  are not shown. Reading the first two position arguments as X and Y rests on the callee's name.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -43,3 +51,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Stores 0x19 at r5+0x10 and polls link_dispatchModeHandler_803EAE4
+  (4 jumps to loc_812FC18, 1 returns). Otherwise, unless result bit 0x10 (jumps to loc_812FB86) or bit
+  8 (returns) is set, it counts down the halfword at r5+0x28 and below 0x32 moves entries 0 and 1 in opposite
+  X directions, 8 per call, clamped to 0xB0 and 0x40.'

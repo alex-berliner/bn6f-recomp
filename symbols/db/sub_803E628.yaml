@@ -1,12 +1,12 @@
 name: sub_803E628
 address: '0x0803E628'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_receiveChecksummedBlock_803E628. Takes the halfwords of the slot picked
-  by sub_803E8B4 from r5 (one every 8 bytes) and, once a 0x61 marker has been seen, copies 14 bytes per
-  call into the buffer at r6+0x38 (mode selector 0) or r6+0x3C; when the offset at r6+0x28 reaches r6+0x20
-  it sets r6+1 to 8 and r6+0xE to 4 and returns 0x20 if the checksum differs from r6+0x40, else returns
-  0.'
+status: probable
+summary: 'Proposed name: link_receiveChecksummedBlock_803E628. Using the address from sub_803E8B4(r5),
+  waits for halfword 0x61 (if not already seen), then copies 14 bytes per call (one halfword every 8 bytes,
+  starting 8 past that address) with a running checksum into [r6+0x38] if the mode selector is 0, else
+  [r6+0x3C]; once offset r6+0x28 reaches r6+0x20, sets r6+1 to 8 and r6+0xE to 4 and returns 0x20 if r6+0x40
+  differs from the checksum, else 0 (also 0 while incomplete).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,8 +32,25 @@ evidence:
     copy and after each of the 7 e_updateChecksumCopy2 calls. After the offset reaches r6+0x20, ldr r0,[r6,#0x40]
     is compared with the word at eStruct200F360+8, and r2=0x20 on mismatch. Before that point r2 stays
     0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If byte 0x200F362 is 0, the halfword at r5 must equal 0x61 or the function returns 0. On a match
+    it sets that byte to 1 and zeroes 0x200F368 and r6+0x28, then goes on to copy. ldr r2, [r1] with r1
+    = r6+0x38 or r6+0x3C loads the destination pointer. r3 = 8 is added to r5 before the first e_updateChecksumCopy2
+    call and after each one, and r1 counts down from 14 by 2. When r7 >= [r6+0x20], [r6+0x40] is compared
+    with the word at 0x200F368. r2 = 0x20 if they differ, then r6+1 and r6+0xE are written and r2 is returned.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r5 is replaced by the result of sub_803E8B4. The 0x61 check is skipped once byte 0x200F362 is
+    set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E628' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero mode selector changes the buffer field from 0x38 to 0x3C. The 7-pass copy loop and
+    the checksum compare set the return value in r2.
 open_questions:
-- The code does not show what the block holds, or what the values written to r6+1 and r6+0xE mean.
+- The context does not show what the received block contains or what the values 8, 4 and 0x20 stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +62,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Receives a checksummed data block like its
-  sibling, but picks the expected checksum slot from the current link mode.'
+  sibling, but picks the expected checksum slot from the current link mode.
+
+  Earlier reading by a model, judged not quite right: Takes the halfwords of the slot picked by sub_803E8B4
+  from r5 (one every 8 bytes) and, once a 0x61 marker has been seen, copies 14 bytes per call into the
+  buffer at r6+0x38 (mode selector 0) or r6+0x3C; when the offset at r6+0x28 reaches r6+0x20 it sets r6+1
+  to 8 and r6+0xE to 4 and returns 0x20 if the checksum differs from r6+0x40, else returns 0.'

@@ -2,9 +2,10 @@ name: sub_8092F1E
 address: '0x08092F1E'
 kind: function
 status: hypothesis
-summary: 'GroundMan minigame step: shifts the overworld player by the offsets at r7; once the countdown
-  expires, snaps the player to its grid cell, faces it toward the cell saved at [r7], picks an animation
-  by facing direction and sets [r5] to 8. Always returns 1.'
+summary: 'GroundMan minigame step: shifts the overworld player by the offsets at r7 each call. When the
+  countdown expires, it snaps the player to the current grid cell, faces the player toward the cell in
+  the word at [r7], sets the fixed animation for that facing and sets the state byte at r5 to 8. Returns
+  1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -27,8 +28,15 @@ evidence:
     groundmanMinigameGridDirBetween takes that index and `ldr r1, [r7]`, and its result goes to SetOWPlayerFacingDirection.
     `ldrb r0, [r1,r0]` reads byte_8092F5C (FF 29 FF 2A FF 2B FF 2C) by facing direction and passes it
     to the fixed animation select. Then 8 is stored at [r5].'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl sub_8093258 runs before bl e_countdownExpired, and beq loc_8092F54 skips the rest while the
+    countdown has not expired. groundmanMinigameGetPlayerGridIndex feeds ConvertGroundmanMinigameGridCoordsToMapCoords
+    and the coordinate setter. groundmanMinigameGridDirBetween with r1 = [r7] feeds SetOWPlayerFacingDirection.
+    byte_8092F5C[GetOWPlayerFacingDirection()] is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c,
+    then 8 is stored at [r5] and r0 = 1 is returned.
 open_questions:
-- What the animations 0x29 to 0x2C show, and what state 8 of [r5] runs next, are not shown.
+- The context does not show what writes the target cell at [r7] or what state 8 does.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -40,3 +48,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: shifts the overworld
+  player by the offsets at r7; once the countdown expires, snaps the player to its grid cell, faces it
+  toward the cell saved at [r7], picks an animation by facing direction and sets [r5] to 8. Always returns
+  1.'

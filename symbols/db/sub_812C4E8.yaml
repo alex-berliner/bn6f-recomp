@@ -1,9 +1,9 @@
 name: sub_812C4E8
 address: '0x0812C4E8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_runStateHandler_812C4E8. Calls the handler picked from table off_812C4FC
-  by the byte at r5+3, used as a byte offset: 0 and 4 run sub_812C50C, 8 runs sub_812C5D0, 12 runs sub_812C708.'
+status: probable
+summary: 'Proposed name: submenu_runStateHandler_812C4E8. Calls the handler from table off_812C4FC at
+  the byte offset held in r5+3: offsets 0 and 4 run sub_812C50C, 8 runs sub_812C5D0, and 12 runs sub_812C708.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,8 +40,28 @@ evidence:
     sub_812C5D0 and sub_812C708.
   refs:
   - cport/src/game/dat33.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#3] then ldr r0,[r0,r1] with r0=off_812C4FC, followed by mov lr,pc and bx r0. off_812C4FC
+    holds sub_812C50C twice, then sub_812C5D0 and sub_812C708.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads the byte at [r5,#3], uses it directly as an offset into off_812C4FC and calls
+    that entry, saving r4-r7 around the call.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C4E8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table words are sub_812C50C twice, then sub_812C5D0 and sub_812C708. The context does not
+    itself show that the r5 struct is a submenu.
+  refs:
+  - cport/src/game/dat33.c
 open_questions:
-- Which screen or object r5 is.
+- The context does not show which screen or object owns this state byte.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -57,3 +77,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Calls the handler picked from table off_812C4FC
+  by the byte at r5+3, used as a byte offset: 0 and 4 run sub_812C50C, 8 runs sub_812C5D0, 12 runs sub_812C708.'

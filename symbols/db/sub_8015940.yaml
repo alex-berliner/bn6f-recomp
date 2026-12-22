@@ -1,10 +1,10 @@
 name: sub_8015940
 address: '0x08015940'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_resetRecord203CED0AndStorePlayerObject_8015940. Writes the byte 0xFF at
-  byte_203CED0 and at its offset 4, then calls battle_preUpdateAndGetPlayerObject_80103EC and stores the
-  returned word at offset 8 (byte_203CED8).'
+  0x203CED0 and at 0x203CED4, then calls battle_preUpdateAndGetPlayerObject_80103EC and stores the returned
+  player battle object pointer as a word at 0x203CED8.'
 interface: void initRecord_203CED0(void) /* r4, r5, r6, r10 pass through untouched; caller sees the c/v
   flags left by sub_80103EC */
 details: 'Loads the base pointer byte_203CED0 into r5, then writes 0xFF to the first byte (offset 0) and
@@ -86,6 +86,30 @@ evidence:
     str r0, [r5,#0x8]. This is a word store of the returned value. The one caller listed is battle_initCustomScreen_8026840.'
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: strb writes 0xFF at offsets 0 and 4 of byte_203CED0. str writes r0 at offset 8 after the call.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015940' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee runs a pre-battle-update routine and returns the player's battle object
+    pointer. The only listed caller is the custom screen init.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Check the declared types in the readable C. If dword_203CED4 is 32 bits, its assignment is wider
+    than the strb. If byte_203CED8 is 8 bits, it cuts off the pointer that str writes in full.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C comment about two empty player slots is not shown by the code.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -108,6 +132,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2_8012BA2.c
 coverage:
 - battle

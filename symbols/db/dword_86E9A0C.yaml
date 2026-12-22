@@ -1,43 +1,58 @@
 name: dword_86E9A0C
 address: '0x086E9A0C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleHudPaletteData_86E9A0C. Short block of BGR555 colour data, used as a 32-byte palette
-  for the battle HUD and also as a source for a HUD graphics load.'
+status: probable
+summary: 'Proposed name: gfxData_86E9A0C. 0x20 bytes that sub_801EBDE copies to byte_30016D0 with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Short block of BGR555 colour data, used as a 32-byte
+  palette for the battle HUD and also as a source for a HUD graphics load.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: e_requestPaletteLoad queues dword_86E9A0C as a 32-byte source into byte_30016D0 for a palette upload,
-    which points to a palette.
+  detail: e_requestPaletteLoad queues dword_86E9A0C as a 32-byte source into byte_30016D0 for a palette
+    upload, which points to a palette.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E9A0C|battleHudPaletteData_86E9A0C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E9A0C|battleHudPaletteData_86E9A0C'
+    bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_85.s; referenced from battle_hudQueueGfxLoadAndStartTimer,
     e_requestPaletteLoad, sub_801EBDE; line 1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_hudQueueGfxLoadAndStartTimer uses dword_86E9A0C as a source with a 0x20 transfer, and also sets
-    up a 0xC0 transfer into the decompression buffer, so the block is used by battle HUD code.
+  detail: battle_hudQueueGfxLoadAndStartTimer uses dword_86E9A0C as a source with a 0x20 transfer, and
+    also sets up a 0xC0 transfer into the decompression buffer, so the block is used by battle HUD code.
   refs:
   - bn6f/data/dat38_85.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words hold 15-bit colour values such as 0x7FFF, 0x1CE6 and 0x5AB3, which looks like palette data.
-    The neighbours battleHudGfxTiles and playerSideSpriteTiles also point to HUD and sprite assets.
+  detail: The words hold 15-bit colour values such as 0x7FFF, 0x1CE6 and 0x5AB3, which looks like palette
+    data. The neighbours battleHudGfxTiles and playerSideSpriteTiles also point to HUD and sprite assets.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E9A0C|battleHudPaletteData_86E9A0C)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E9A0C:: / .word 0x27CF0000, 0x363E2146, 0x7B6A20AC, 0x33DE44C9, 0x7E51
-    / .word 0x4FFD429E, 0x33D57BAE, 0xBF26C8 / dword_86E9A2C:: / .word 0xBEE00000, 0xADDE0000, 0x9BDDE000, 0x99BDDE00,
-    0xA99D'
-open_questions:
-- Whether the block is only a palette or also contains tile graphics, since the HUD code also reads a 0xC0 transfer
-  from the same address.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86E9A0C:: / .word 0x27CF0000, 0x363E2146, 0x7B6A20AC, 0x33DE44C9,
+    0x7E51 / .word 0x4FFD429E, 0x33D57BAE, 0xBF26C8 / dword_86E9A2C:: / .word 0xBEE00000, 0xADDE0000,
+    0x9BDDE000, 0x99BDDE00, 0xA99D'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, sub_801EBDE read it. Role: graphics source. The walk of the
+    code_loads format gets here from the pointer at 0x0801EC24 in off_801EC24. 3 pointers lead to it;
+    every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86E9A0C
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the block is only a palette or also contains tile graphics, since the HUD code also reads a
+  0xC0 transfer from the same address.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,7 +1,7 @@
 name: sub_81328C0
 address: '0x081328C0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: copyHalfword2001800To2023BA0_81328C0. Calls sub_8049D7C, which returns the halfword
   at 0x2001800, and stores that value as a halfword at 0x2023BA0.'
 evidence:
@@ -23,6 +23,16 @@ evidence:
   date: '2026-12-22'
   detail: '`bl sub_8049D7C` is followed by `ldr r1, =word_2023BA0` and `strh r0, [r1]`. The only listed
     caller is initAreaScene.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is bl sub_8049D7C, then ldr r1 with word_2023BA0, then strh r0, [r1]. Nothing else
+    is done.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81328C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee entry (probable) says it returns the halfword at 0x2001800 and writes no memory.
+    The only listed caller is initAreaScene. The context does not show what the value means.
 open_questions:
 - The context does not show what the halfword represents or who reads 0x2023BA0.
 sources:
@@ -37,5 +47,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
   no meaning recorded yet.'

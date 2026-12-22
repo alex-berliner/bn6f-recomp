@@ -1,37 +1,52 @@
 name: dword_87F4194
 address: '0x087F4194'
 kind: data
-status: hypothesis
-summary: 'Proposed name: startScreenPaletteBlockB_87F4194. Table of 16-bit color words for the title screen, copied
+status: probable
+summary: 'Proposed name: gfxData_87F4194. Graphics data: 0x1C0 bytes copied to BG palette 0 of the palette
+  buffer, by entry 5 of the transfer list initRefs_802FCD8 of startScreen_initGfx_802FCC0.'
+details: 'Earlier reading by a model, not checked: Table of 16-bit color words for the title screen, copied
   into palette RAM during start screen setup. It contains some pointer words further down.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: startScreen_initGfx_802FCC0 uses this label as a source for the palette RAM target palette_3001960 with
-    a 0x1C0 byte size during title screen graphics init.
+  detail: startScreen_initGfx_802FCC0 uses this label as a source for the palette RAM target palette_3001960
+    with a 0x1C0 byte size during title screen graphics init.
   refs:
   - bn6f/data/dat38_98.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87F4194|startScreenPaletteBlockB_87F4194' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_87F4194|startScreenPaletteBlockB_87F4194'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_98.s; referenced from startScreen_initGfx_802FCC0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first rows are paired BGR555 color values such as 0x4D37, 0x55D9 and 0x7BBE, which matches palette
-    data.
+  detail: The first rows are paired BGR555 color values such as 0x4D37, 0x55D9 and 0x7BBE, which matches
+    palette data.
   refs:
   - bn6f/data/dat38_98.s
   reproduce: grep -n -A8 -E '^(dword_87F4194|startScreenPaletteBlockB_87F4194)::' bn6f/data/dat38_98.s
-  result: 'definition and first lines: dword_87F4194:: / .word 0x4D370000, 0x55D94535, 0x3D32, 0xC630842, 0x14A51484
-    / .word 0x2508294A, 0x250B1CE8, 0x3530310E, 0x19901D6D, 0x2573 / .word 0x21962214, 0x3A783235, 0x39D13E13, 0x354F3590,
-    0x38C8 / .word 0x49073D2A, 0x51494D28, 0x55AC556B, 0x55CE49AD, 0x5E10'
-open_questions:
-- The copy size of 0x1C0 is smaller than the 512 bytes listed, and the later words include pointer-like values,
-  so the exact extent and whether it is only palettes is unclear.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_87F4194:: / .word 0x4D370000, 0x55D94535, 0x3D32, 0xC630842,
+    0x14A51484 / .word 0x2508294A, 0x250B1CE8, 0x3530310E, 0x19901D6D, 0x2573 / .word 0x21962214, 0x3A783235,
+    0x39D13E13, 0x354F3590, 0x38C8 / .word 0x49073D2A, 0x51494D28, 0x55AC556B, 0x55CE49AD, 0x5E10'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x0802FD14 in initRefs_802FCD8. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_98.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_87F4194
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- The copy size of 0x1C0 is smaller than the 512 bytes listed, and the later words include pointer-like
+  values, so the exact extent and whether it is only palettes is unclear.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,10 +1,11 @@
 name: sub_80E91B8
 address: '0x080E91B8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_spawnTimeFreezeObject_80E91B8. Spawns type-4 object 0x7C (the time-freeze
-  object) with panel X, Y and element from r0-r2; sets its parent to r5, copies the parent''s alliance,
-  stores r6 and r7 in its damage and chip ID words, copies Param1 to +0x60, and returns it or 0.'
+status: probable
+summary: 'Proposed name: battle_spawnType4Object7CFromParent_80E91B8. Spawns type-4 object 0x7C. On success
+  it sets the panel X, Y and element from r0-r2, links the r5 object as parent, copies the parent''s alliance
+  and direction flip, stores r6 and r7 in the damage and chip ID words, copies the new object''s Param1
+  byte to its +0x60, and returns it in r0 (0 if the spawn fails).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,9 +30,31 @@ evidence:
     which matches type 4 and id 0x7C.'
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r0, #0x7c; bl object_spawnType4; mov r0, r5; pop {r1-r3,r5}; beq`: the new object goes
+    to r0, the saved r0-r2 and r5 come back, and a zero object skips all writes. strb to PanelX, PanelY
+    and Element, str r5 to RelatedObject1Ptr, ldrh/strh of the parent''s AllianceAndDirectionFlip, str
+    r6 and r7, then Param1 is copied to offset 0x60.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0-r2 and r5 are pushed, object_spawnType4 is called with 0x7C, and they are popped into r1-r3
+    and r5. r0 takes the new object, and beq skips all writes if it is 0.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E91B8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The stores write PanelX, PanelY, Element, RelatedObject1Ptr, AllianceAndDirectionFlip, the r6
+    and r7 words, and the byte at +0x60. The Param1 byte is read from the new object (r0), not from the
+    parent.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The listed referrer, battle_clearPhaseFlagByte4_802CCAE, is described as only clearing a byte, so the
-  real call site is not shown. The meaning of r3 and r4, passed on to object_spawnType4, is not shown.
+- The context does not show what type-4 object 0x7C is or what its byte at +0x60 is used for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,5 +66,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Spawns a type-4 child object at given panel
-  coordinates and copies alliance, damage counter, chip id and parameter from the parent object.'
+  coordinates and copies alliance, damage counter, chip id and parameter from the parent object.
+
+  Earlier reading by a model, judged not quite right: Spawns type-4 object 0x7C (the time-freeze object)
+  with panel X, Y and element from r0-r2; sets its parent to r5, copies the parent''s alliance, stores
+  r6 and r7 in its damage and chip ID words, copies Param1 to +0x60, and returns it or 0.'

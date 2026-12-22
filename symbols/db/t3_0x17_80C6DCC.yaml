@@ -1,9 +1,9 @@
 name: t3_0x17_80C6DCC
 address: '0x080C6DCC'
 kind: function
-status: hypothesis
-summary: 'Type 3 battle object 0x17 main routine: runs the CurState handler (shadowless init, destroy-or-run-action
-  update, generic destroy), then calls object_updateSpriteTimestop if Param1 is 4, else object_updateSpritePaused.'
+status: probable
+summary: 'Main routine of type 3 object 0x17: calls the CurState handler (0 shadowless init, 4 destroy-or-run-action
+  update, 8 generic destroy), then object_updateSpriteTimestop if Param1 is 4, else object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -29,8 +29,29 @@ evidence:
     time-stop immune.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#CurState]; ldr r1,[r1,r0]; bx r1. off_80C6DF0 lists battle_initShadowlessObject,
+    battle_objectUpdateDestroyOrRunAction_80C6E50 and object_genericDestroy. ldrb r0,[r5,#Param1]; cmp
+    r0,#4; beq goes to bl object_updateSpriteTimestop. Otherwise bl object_updateSpritePaused runs.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: CurState is used as a byte offset into off_80C6DF0, which lists battle_initShadowlessObject,
+    battle_objectUpdateDestroyOrRunAction_80C6E50 and object_genericDestroy in that order.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x17_80C6DCC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the handler returns, Param1 is compared with 4. Equal branches to object_updateSpriteTimestop,
+    otherwise object_updateSpritePaused is called.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The context does not show which in-game object ID 0x17 is, or what Param1 value 4 stands for.
+- The context does not show what object 0x17 is in the game, or what Param1 value 4 stands for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -42,6 +63,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for battle object
   type 3, ID 0x17. It runs the handler for the current state, then advances the sprite, using a time-stop-aware
-  update unless Param1 is 4.'
+  update unless Param1 is 4.
+
+  Earlier reading by a model, judged not quite right: Type 3 battle object 0x17 main routine: runs the
+  CurState handler (shadowless init, destroy-or-run-action update, generic destroy), then calls object_updateSpriteTimestop
+  if Param1 is 4, else object_updateSpritePaused.'

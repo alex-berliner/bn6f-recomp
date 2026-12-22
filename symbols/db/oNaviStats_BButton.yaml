@@ -1,9 +1,8 @@
 name: oNaviStats_BButton
 address: '0x4'
 kind: struct-field
-status: hypothesis
-summary: A default byte for the navi's B-button slot, copied from the per-navi table at byte 8 when battle
-  stats are initialised.
+status: probable
+summary: ID of the attack or action assigned to the navi's B button.
 struct: NaviStats
 offset: '0x4'
 size: 1
@@ -24,10 +23,36 @@ evidence:
   date: '2026-12-11'
   detail: init_8013B64 loads table byte 8 and stores it at offset 0x4 of the stats block, right after
     the GigaLevel store. Only this one function touches the field, so the name is only weakly supported.
-open_questions:
-- 'Kept hypothesis: model says partly.'
-- Whether the byte is a B-button chip or ability ID, or a power value. Only one assembly function uses
-  the field, and no C code or other readers were given.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 assembly lines use oNaviStats_BButton.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oNaviStats_BButton' bn6f | grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 14 lines of readable C name the field (BButton of struct NaviStats); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)BButton\b|\boNaviStats_BButton\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:43817:    u8 button = ai_data->BButton;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: init_8013B64 writes it with a per-navi default from byte 8 of the table.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_init_from_navi_stats reads NAVI_STAT_B_BUTTON and stores it in AIData->BButton.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: refresh_ai_data copies navi stat byte 4, which is this offset, into ai->BButton.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: dispatch_b_button_attack uses the AIData copy to pick the B button attack through a jump table.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oNaviStats_BButton)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

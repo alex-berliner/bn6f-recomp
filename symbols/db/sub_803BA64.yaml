@@ -1,9 +1,9 @@
 name: sub_803BA64
 address: '0x0803BA64'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_copyExpandEndMarkersSet30_803BA64. Calls chatbox_copyScriptExpandEndMarkers
-  with r0=0x30, r1=0x50, r2=0x20, r3=0x10 and the caller''s r5.'
+status: probable
+summary: 'Proposed name: chatbox_copyScriptExpandEndMarkersSet30_803BA64. Calls chatbox_copyScriptExpandEndMarkers
+  with r0=0x30, r1=0x50, r2=0x20, r3=0x10 and the caller''s r5, then returns.'
 interface: void sub_803BA64(void);  // r5 in; r1,r2,r3,r5 out; r0,lr,nzcv clobbered; r4,r6,r7 preserved
 details: 'A four-instruction wrapper: sets r0..r3 to fixed constants 0x30/0x50/0x20/0x10 and tail-calls
 
@@ -26,7 +26,10 @@ details: 'A four-instruction wrapper: sets r0..r3 to fixed constants 0x30/0x50/0
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Thin wrapper around sub_803BA84 that forwards a
-  constant (0x30, 0x50, 0x20, 0x10) argument tuple.'
+  constant (0x30, 0x50, 0x20, 0x10) argument tuple.
+
+  Earlier reading by a model, judged not quite right: Calls chatbox_copyScriptExpandEndMarkers with r0=0x30,
+  r1=0x50, r2=0x20, r3=0x10 and the caller''s r5.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -96,6 +99,27 @@ evidence:
     which matches the values of r0, r2 and r3 here.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x30; mov r1,#0x50; mov r2,#0x20; mov r3,#0x10; bl chatbox_copyScriptExpandEndMarkers.
+    The function does not write r5 before the call. push and pop of r4-r7 restore the caller's values
+    on return.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the four constants, makes one bl to chatbox_copyScriptExpandEndMarkers and
+    returns. It does not touch r5 before the call.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BA64' bn6f | grep -v '// symdb:'
+  result: '8 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: What the constants stand for depends on the callee, which is only probable and whose code is
+    not shown here.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_1_1.c
@@ -117,6 +141,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
@@ -125,7 +157,7 @@ coverage:
 related:
 - sub_8049F70
 open_questions:
-- The callee's code is not shown, so the exact role of each of the four arguments is not confirmed.
+- The context does not show what the four constants or r5 stand for in this call.
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211

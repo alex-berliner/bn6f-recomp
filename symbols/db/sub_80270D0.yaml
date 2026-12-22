@@ -1,9 +1,9 @@
 name: sub_80270D0
 address: '0x080270D0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battleObject_chipSelectWait16ThenState8_80270D0. Chip-select state handler: calls
-  sub_80298D8 and adds 1 to the word at r5+0x40; once that reaches 0x10, clears it and sets the halfword
+  sub_80298D8, adds 1 to the counter at r5+0x40, and when it reaches 16 clears it and sets the halfword
   at r5+2 to 8.'
 evidence:
 - method: caller-analysis
@@ -22,6 +22,16 @@ evidence:
   detail: 'bl sub_80298D8; ldr r0, [r5,#0x40]; add r0, #1; str r0, [r5,#0x40]. cmp r0, #0x10; blt to the
     return. Otherwise str 0 to [r5,#0x40] and strh 8 to [r5,#2]. The referrer battleObject_chipSelectStateTick
     dispatches on the state byte at +2.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly calls sub_80298D8, increments the word at r5+0x40 and returns early while it is
+    below 0x10. Otherwise it stores 0 there and 8 as a halfword at r5+2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80270D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battleObject_chipSelectStateTick is a per-frame update that dispatches on the state byte at
+    +2 and refers to this function. This supports reading it as a 16-frame wait followed by a state change.
 open_questions:
 - What the wait is for, and what state 8 does, are not shown.
 sources:
@@ -35,5 +45,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Counts up a 16-frame wait in the chip-select
   object, then moves its state to 8.'

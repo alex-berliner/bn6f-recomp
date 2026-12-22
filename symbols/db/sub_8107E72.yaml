@@ -2,9 +2,9 @@ name: sub_8107E72
 address: '0x08107E72'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_resetAiAttackCollision_8107E72. Clears object flag 0x40, resets the object''s
-  collision setup with region 1, copies the low half of its damage word to SelfDamage and that value''s
-  low byte to StaminaDamageCounterDisabler, then unreserves the AI''s target panel.'
+summary: Clears object flag 0x40, calls 0x801DC7C with (0,0), updates collision data with r1=0x10, r2=2,
+  r3=3, sets collision region 1, writes the low half of the damage word to SelfDamage and its low byte
+  to StaminaDamageCounterDisabler, then removes the panel reservation at the AI attack vars' target panel.
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -25,9 +25,15 @@ evidence:
     to oCollisionData_SelfDamage. strb r0, not r1, writes oCollisionData_StaminaDamageCounterDisabler,
     so the upper half shifted into r1 is never used. object_removePanelReserve gets TargetPanelX and TargetPanelY
     from AIData+0xA0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x40; bl object_clearFlag. Then the calls to 801DC7C, object_updateCollisionData and
+    object_setCollisionRegion(1). r0 is the damage word's low 16 bits. It is stored with strh to SelfDamage
+    and with strb to StaminaDamageCounterDisabler. r1 gets the upper half but is not stored. AIDataPtr+0xa0
+    gives TargetPanelX and TargetPanelY, which are passed to object_removePanelReserve.
 open_questions:
-- The effect of the status list call with zero arguments is not shown. It is also not shown whether storing
-  r0 instead of r1 in the byte field is intended.
+- The known name of 0x801DC7C (status list slot claim) does not clearly fit this use with (0,0). The only
+  referrer does not show when this step runs.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +45,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Resets a battle object''s collision and
-  damage state after an attack and releases the panel it had reserved as its target.'
+  damage state after an attack and releases the panel it had reserved as its target.
+
+  Earlier reading by a model, judged not quite right: Clears object flag 0x40, resets the object''s collision
+  setup with region 1, copies the low half of its damage word to SelfDamage and that value''s low byte
+  to StaminaDamageCounterDisabler, then unreserves the AI''s target panel.'

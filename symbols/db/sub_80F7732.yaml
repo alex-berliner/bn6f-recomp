@@ -1,9 +1,9 @@
 name: sub_80F7732
 address: '0x080F7732'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_spoutmanGetTierByte_80F7732. Passes the byte table 30, 24, 18, 18 to sub_800FE28,
-  which picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
+status: probable
+summary: 'Proposed name: ai_spoutmanGetTierByte_80F7732. Passes the byte table 30, 24, 18, 18 to sub_800FE28
+  and returns the byte for the AI difficulty tier of the object in r5.'
 interface: u32 sub_80F7732(u32 r5 /* passed through to sub_800FE28 */)
 details: 'Tail-less wrapper: pushes lr, loads r0 with the address of the constant dword_80F7740
 
@@ -24,7 +24,10 @@ details: 'Tail-less wrapper: pushes lr, loads r0 with the address of the constan
   effect setup given the small constant values) is unknown.
 
   Earlier reading by a model, judged not quite right: Zero-argument thunk that invokes sub_800FE28 with
-  a fixed 4-byte parameter block (0x1212181E) and the caller''s r5, returning the callee''s r0.'
+  a fixed 4-byte parameter block (0x1212181E) and the caller''s r5, returning the callee''s r0.
+
+  Earlier reading by a model, judged not quite right: Passes the byte table 30, 24, 18, 18 to sub_800FE28,
+  which picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -88,6 +91,27 @@ evidence:
     for r5. The only listed caller is ai_spoutmanInitAttack.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 is loaded with the address of dword_80F7740 = 0x1212181E, which is bytes 0x1E, 0x18, 0x12,
+    0x12, and then sub_800FE28 is called. sub_800FE28 is described as getting the enemy AI difficulty
+    tier for r5 and returning the table byte at that tier.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word at dword_80F7740 is 0x1212181E, which is the bytes 30, 24, 18, 18 in little-endian
+    order. It is passed in r0 to sub_800FE28, and r5 is left untouched.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7732' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The only listed
+    caller is ai_spoutmanInitAttack, which supports the Spoutman part of the name.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -105,13 +129,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 - chips
 open_questions:
-- The context does not show what the caller uses the returned byte for.
+- What the returned byte controls in SpoutMan's attack is not shown.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

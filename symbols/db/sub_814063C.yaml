@@ -2,10 +2,10 @@ name: sub_814063C
 address: '0x0814063C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: reqbbs_moveListCursor_814063C. Moves a scrolling list cursor from the input halfword:
-  0x40 (Up) lowers the row at r5+0x20, or the scroll at +0x24 when the row is 0; else 0x80 (Down) raises
-  the row, or the scroll once the row is 7 or on the last of the +0x1E entries, without passing the last
-  entry.'
+summary: 'Proposed name: reqbbs_moveListCursor_814063C. Moves a list cursor: on Up (0x40) it lowers the
+  row at r5+0x20, or the scroll at +0x24 if the row is 0; otherwise on Down (0x80) it raises the row,
+  or the scroll if the row is 7 or the last index (count at +0x1E minus 1), and does nothing once row
+  plus scroll is the last index.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,9 +29,15 @@ evidence:
     it is not 0. On 0x80: r7 = [r5+0x1E] - 1. If row == r7 or row == 7, [r5+0x24] is incremented unless
     scroll + row == r7. Otherwise [r5+0x20] is incremented. It pushes and pops r0-r7, so the caller''s
     low registers are unchanged.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The input is the halfword at +4 of the struct pointed to by r10+4. 0x40 is tested first, then
+    0x80. loc_8140658 decrements [r5,#0x20] if it is nonzero, else decrements [r5,#0x24] if it is nonzero.
+    loc_814066C compares the row with [r5,#0x1e]-1 and with 7. loc_814067C increments [r5,#0x24] only
+    when row plus scroll is not equal to the count minus 1.
 open_questions:
-- No caller was found, so which list this is and what r5 points to are not shown. The context also does
-  not show whether the input halfword holds held, newly pressed or repeating keys.
+- No caller is shown, so which list this is remains unknown. The context does not show whether the input
+  halfword holds pressed or repeated keys.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,5 +49,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Moves a two-axis selection cursor by one
-  step per frame based on held directional bits, clamped to the grid limits.'
+  step per frame based on held directional bits, clamped to the grid limits.
+
+  Earlier reading by a model, judged not quite right: Moves a scrolling list cursor from the input halfword:
+  0x40 (Up) lowers the row at r5+0x20, or the scroll at +0x24 when the row is 0; else 0x80 (Down) raises
+  the row, or the scroll once the row is 7 or on the last of the +0x1E entries, without passing the last
+  entry.'

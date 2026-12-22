@@ -1,9 +1,9 @@
 name: sub_8147B3C
 address: '0x08147B3C'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: rfu_tickLinkStateWithBuffers_8147B3C. Calls sub_8147C20, the wireless link step,
-  with the fixed RAM addresses byte_2010390 and unk_20103A0 and the value 12.'
+  with r0 = 0x2010390, r1 = 0x20103A0 and r2 = 12.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,6 +22,19 @@ evidence:
   detail: It loads r0 = byte_2010390, r1 = unk_20103A0 and r2 = 0xc, then does bl sub_8147C20 and returns
     with no result. sub_8147C20 passes the first address and 12 to sub_8147F50, and the second address
     to sub_8147DE0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads byte_2010390 into r0, unk_20103A0 into r1 and 0xC into r2, then does bl sub_8147C20.
+    The callee entry (probable) describes one wireless link step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8147B3C' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm37_0.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The epilogue is pop {r0} and bx r0, so the callee's r0 result is not passed back. The context
+    does not show that 12 is a size.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_803EB60 is described as a per-tick RFU link routine, which fits the tick name.
 open_questions:
 - The layout of the two RAM areas and the exact role of the value 12 are not shown.
 sources:
@@ -35,5 +48,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs one wireless link state step using
   two fixed RAM buffers and a size of 12.'

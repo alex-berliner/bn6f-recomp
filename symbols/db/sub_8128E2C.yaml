@@ -1,11 +1,12 @@
 name: sub_8128E2C
 address: '0x08128E2C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: subMenu_enemyListCursorState_8128E2C. State step: moves a list cursor ([r5+0x24]
-  plus [r5+0x20]) from joypad input and on a change redraws the list and loads that entry''s enemy sprite
-  (0xFFFF loads none). If the adjust call returns 0 and B is pressed, starts a screen fade and sets state
-  [r5+2] to 8. Always draws the chatbox window and an OAM piece.'
+status: probable
+summary: 'Proposed name: subMenu_updateListCursor_8128E2C. List screen step: moves the cursor (+0x20,
+  +0x24) from joypad input and on a change redraws the text and updates the selected entry''s sprites
+  (names are redrawn only when +0x24 changes; 0xFFFF sets sprite entries 0 and 1 to status 1 if in use).
+  If the cursor call returns 0 and B is pressed, it starts a screen fade and sets [r5+2] to 8. It always
+  draws the chatbox window and an OAM piece.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,9 +34,40 @@ evidence:
     call returns 0, IsButtonPressed(JOYPAD_B) leads to SetScreenFade(0xc, 0x10) and strb 8 to [r5,#2].'
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It saves [r5+0x24] to +0x26 and [r5+0x20] to +0x22, calls menu_adjustCursorOrValue_811F7F8 with
+    the low-sensitivity held keys, and compares old and new values when the result is nonzero. battle_renderChipSelectNames
+    runs only if +0x24 changed. A change in either field runs queueBcdDigitTiles and sub_81290A4, then
+    reads the halfword at byte_201BDB8 + 2*([r5+0x24]+[r5+0x20]). For a value other than 0xFFFF it calls
+    sub_811C2A8(value, 0) and battle_loadEnemySprite(value, 1). For 0xFFFF it calls e_resetEntryStatus(0)
+    and e_setStructEntryActive(1). When the cursor call returns 0 and JOYPAD_B is pressed, it calls SetScreenFade(0xc,
+    0x10) and stores 8 at [r5+2]. Both paths end at chatbox_drawWindow and sprite_queueFixedOamPieceAtObj_812907C.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The old +0x24 and +0x20 values are saved to +0x26 and +0x22, the cursor call runs on the held
+    joypad bits, and the old and new values are compared to decide what to redraw.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128E2C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The entry at index +0x24 plus +0x20 is read. 0xFFFF goes to the two status calls, and any other
+    value goes to sub_811C2A8 with slot 0 and battle_loadEnemySprite with r1=1.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the cursor call returns 0, a B press calls SetScreenFade and stores 8 at r5+2. Both paths
+    end in chatbox_drawWindow and sub_812907C.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 open_questions:
-- The list values are used as enemy sprite indices, while the name drawing callee is described as drawing
-  chip names. The context does not settle what the list represents.
+- Which screen this is remains unclear. The C comment and one callee name say chip select, while another
+  callee loads an enemy sprite. The context does not show what the list entries are.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -47,6 +79,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Per-frame state handler that moves the chip
   selection cursor with the D-pad, refreshes names and the preview sprite when the cursor changes, and
-  returns on B.'
+  returns on B.
+
+  Earlier reading by a model, judged not quite right: State step: moves a list cursor ([r5+0x24] plus
+  [r5+0x20]) from joypad input and on a change redraws the list and loads that entry''s enemy sprite (0xFFFF
+  loads none). If the adjust call returns 0 and B is pressed, starts a screen fade and sets state [r5+2]
+  to 8. Always draws the chatbox window and an OAM piece.'

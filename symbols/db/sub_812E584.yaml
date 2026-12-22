@@ -1,10 +1,10 @@
 name: sub_812E584
 address: '0x0812E584'
 kind: function
-status: hypothesis
-summary: 'Proposed name: naviCustTrade_dispatchState_812E584. State dispatcher: uses the byte at r5+0xC
-  as a byte offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C,
-  12: sub_812E6CC).'
+status: probable
+summary: 'Proposed name: dispatchStateByte0C_812E584. State dispatcher: uses the byte at r5+0xC as a byte
+  offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C, 0xC:
+  sub_812E6CC).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,9 +26,28 @@ evidence:
     4, sub_812E5A8, takes one NaviCust program, gives another, and then stores 8 to +0xC.
   refs:
   - cport/src/game/dat34.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; mov lr,pc; bx r0, with r0 first loaded with off_812E598.
+    off_812E598 holds sub_812AC14, sub_812E5A8, sub_812E61C and sub_812E6CC in that order.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads off_812E598 through the pointer cell, reads the byte at r5+0xC, loads the
+    word at table plus that byte and calls it with bx.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E584' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds four Thumb pointers in the order sub_812AC14, sub_812E5A8, sub_812E61C, sub_812E6CC,
+    which gives offsets 0, 4, 8 and 0xC.
+  refs:
+  - cport/src/game/dat34.c
 open_questions:
-- The other three handlers are not in the context, so the trade reading of the whole state machine rests
-  on sub_812E5A8. off_812DB10 refers to this function, but how it is used there is not shown.
+- Which object or screen r5 points to is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -40,3 +59,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: State dispatcher: uses the byte at r5+0xC
+  as a byte offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C,
+  12: sub_812E6CC).'

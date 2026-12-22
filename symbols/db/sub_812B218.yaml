@@ -1,10 +1,11 @@
 name: sub_812B218
 address: '0x0812B218'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_createNextSlotRecord_812B218. If the word at unk_20251A0[byte r5+0x1E]
-  is 0, calls battle_initEmotionTableEntry_8046670 (r0=0x1C, r1=index+1, r2=0x01000001|(index<<16), r3=1),
-  stores the result OR 0x80000000 in that word and adds 1 to byte r5+0x1E; otherwise changes no memory.'
+status: probable
+summary: 'Proposed name: battle_fillNextTableSlot_812B218. If the word in unk_20251A0 at the index held
+  in byte r5+0x1E is 0, calls battle_initEmotionTableEntry_8046670(0x1C, index+1, 0x01000001|(index<<16),
+  1), stores the result with bit 31 set in that word and adds 1 to r5+0x1E; otherwise changes no game
+  data.'
 interface: void sub_812B218(struct Record* r5 /* +0x1E = slot index */) /* preserves r4-r7; clobbers nz
   c v */
 details: 'Walks the slot index from byte +0x1E of the record at r5, scales it into
@@ -31,7 +32,11 @@ details: 'Walks the slot index from byte +0x1E of the record at r5, scales it in
 
   Earlier reading by a model, judged not quite right: Allocates a fresh entry from the resource pool into
   the per-record slot at unk_20251A0[record->slot], tagging it 0x80000000, the first time that slot is
-  empty, and increments the slot counter byte on the record.'
+  empty, and increments the slot counter byte on the record.
+
+  Earlier reading by a model, judged not quite right: If the word at unk_20251A0[byte r5+0x1E] is 0, calls
+  battle_initEmotionTableEntry_8046670 (r0=0x1C, r1=index+1, r2=0x01000001|(index<<16), r3=1), stores
+  the result OR 0x80000000 in that word and adds 1 to byte r5+0x1E; otherwise changes no memory.'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -106,6 +111,34 @@ evidence:
     is described as calling this in a loop, [r5+0x20] times.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r4,[r5,#0x1e], lsl #2, then ldr r0,[r6,r4] with r6=unk_20251A0; tst r0,r0 and bne skip
+    everything when the word is nonzero. r0=0x1C, r1=index+1, r2 is built from index<<16, 1<<24 and 1,
+    and r3=1 before the bl. The result is ORed with 1<<31 and stored to unk_20251A0[index], then byte
+    r5+0x1E is incremented.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads unk_20251A0[[r5+0x1E]] and returns at once if it is nonzero. Otherwise it
+    builds r2 from the index, 1<<24 and 1, with r0=0x1C, r1=index+1 and r3=1.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B218' bn6f | grep -v '// symdb:'
+  result: '10 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The returned r0 is ORed with 0x80000000, stored in the same slot, and the index byte is incremented.
+    The readable C does the same.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Callers such as battle_dealChipsOnFadeIn and object_allocResourcesStepStateFade use it to fill
+    slots one at a time.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -123,14 +156,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 related:
 - sub_8129C74
 open_questions:
-- The context does not show what a record with first argument 0x1C is, or what the stored value is later
-  used for.
+- The context does not show what the callee returns or what the unk_20251A0 words are later used for.
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b

@@ -2,8 +2,8 @@ name: sub_80342E4
 address: '0x080342E4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: jackIn_setR5ByteTo8_80342E4. Stores 8 in the byte at r5 and returns with r0 =
-  8. It is one of the handlers referred to by the jack-in cutscene step dispatcher.'
+summary: 'Proposed name: jackIn_setR5ByteTo8_80342E4. Stores the byte 8 at the address in r5 and returns
+  with r0 = 8.'
 interface: battle_SetEntityByteTo8(u8* field /* r5 */) -> u8 /* r0 = 8, NZ flags from 8 (N=0, Z=0) */
 details: 'Trivial three-instruction thunk: pushes lr, stores the immediate 8 as a byte to [r5], pops pc.
   Because of the tail-trampoline calling style, it also leaves r0 = 8 and the NZ flags set from that value.
@@ -14,7 +14,10 @@ details: 'Trivial three-instruction thunk: pushes lr, stores the immediate 8 as 
   read, no other registers touched.
 
   Earlier reading by a model, judged not quite right: Writes the constant 8 to a single byte at the address
-  in r5, almost certainly setting a battle object''s state/counter/kind field to 8.'
+  in r5, almost certainly setting a battle object''s state/counter/kind field to 8.
+
+  Earlier reading by a model, judged not quite right: Stores 8 in the byte at r5 and returns with r0 =
+  8. It is one of the handlers referred to by the jack-in cutscene step dispatcher.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -72,6 +75,12 @@ evidence:
     described as the jack-in cutscene step dispatcher.'
   refs:
   - cport/src/game/asm03_1_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #8; strb r0, [r5]; pop {pc}. The only listed referrer is the jack-in cutscene step
+    dispatcher ho_jackIn_80341B6.'
+  refs:
+  - cport/src/game/asm03_1_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -94,13 +103,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps
 - menus2
 - story2
 open_questions:
-- The context does not show what r5 points to on entry, or what the value 8 selects.
+- The context does not show what r5 points to or what the value 8 selects.
 sources:
 - tools/wf run convert-20261008-220911
 signature:

@@ -2,9 +2,9 @@ name: sub_800C878
 address: '0x0800C878'
 kind: function
 status: hypothesis
-summary: For each set bit n >= 1 of r0, writes r1 to byte 0, 1 to byte 1 and 0 to halfword 6 of 8-byte
-  entry n at unk_2034010; then for all 8 by 5 panels copies byte 0 of the column's entry into panel data
-  byte +4 and calls object_updatePanelParameters.
+summary: For each set bit n (n >= 1) of r0, sets entry n of the 8-byte entries at unk_2034010 (byte 0
+  = r1, byte 1 = 1, halfword +6 = 0). Then for columns 0-7 and rows 0-4, copies byte 0 of the entry returned
+  for the column into panel data byte +4 and calls object_updatePanelParameters.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,8 +29,15 @@ evidence:
     battle_getPanelEntry_800C8C2 is called with r0 = r4, the column. Its byte 0 is stored at offset 4
     of the pointer from battle_getPanelDataPtr_800C6E0. object_updatePanelParameters is then called with
     r0 = r4 and r1 = r5.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsr r7, r0, #1 drops bit 0. r6 starts at unk_2034010 and advances by 8 before each bit test,
+    so bit n selects entry n. The loop ends when no set bits remain. For a set bit: strb 1 to [r6,#1],
+    strh 0 to [r6,#6], strb r1 to [r6]. The nested loop has r4 < 8 and r5 < 5. battle_getPanelEntry_800C8C2
+    gets r0 = r4, its byte 0 goes to [r7,#4] of the panel data, then object_updatePanelParameters gets
+    r0 = r4 and r1 = r5.'
 open_questions:
-- No caller is listed, and the context does not show what entry byte 0 or panel data byte +4 means.
+- The meaning of the entry fields and of the value in r1 is not shown. No callers are known.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -42,6 +49,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Clears and rebuilds the battle panel grid
   state, setting flags from a bitmask and copying each panel''s entry byte into its panel data for all
-  8 by 5 panels.'
+  8 by 5 panels.
+
+  Earlier reading by a model, judged not quite right: For each set bit n >= 1 of r0, writes r1 to byte
+  0, 1 to byte 1 and 0 to halfword 6 of 8-byte entry n at unk_2034010; then for all 8 by 5 panels copies
+  byte 0 of the column''s entry into panel data byte +4 and calls object_updatePanelParameters.'

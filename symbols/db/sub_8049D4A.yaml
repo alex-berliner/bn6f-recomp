@@ -1,9 +1,9 @@
 name: sub_8049D4A
 address: '0x08049D4A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_copyTwoBlocksTo2001800_8049D4A. Uses CopyBytes to copy two 0x20-byte
-  blocks into the buffer at 0x2001800: eS200A290+0x70 to +0x08, then eS200A290+0xD0 to +0x28.'
+status: probable
+summary: 'Proposed name: copyTwoS200A290BlocksTo2001808_8049D4A. Copies two 0x20-byte blocks with CopyBytes:
+  eS200A290+0x70 to 0x2001808, then eS200A290+0xD0 to 0x2001828.'
 interface: 'void sub_8049D4A(void);  // inputs: lr; outputs: r2 r3 r4 r5 r6 r7; clobbers nz c v r0 r1
   lr; preserved: r4 r5 r6 r7'
 details: "Two back-to-back CopyBytes calls each move 0x20 (=32) bytes:\n  src = eS200A290 + 0x70  -> dst\
@@ -14,7 +14,9 @@ details: "Two back-to-back CopyBytes calls each move 0x20 (=32) bytes:\n  src = 
   \ the body purely to satisfy a\ncallee-preserves convention; no register holds data across the calls.\n\
   \nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form C allowed;\
   \ tools/abi/retype_queue.tsv).\nEarlier reading by a model, judged not quite right: Copies two 0x20-byte\
-  \ tile blocks from the compressed animation source (eS200A290) into the animation tile buffer at word_2001800."
+  \ tile blocks from the compressed animation source (eS200A290) into the animation tile buffer at word_2001800.\n\
+  Earlier reading by a model, judged not quite right: Uses CopyBytes to copy two 0x20-byte blocks into\
+  \ the buffer at 0x2001800: eS200A290+0x70 to +0x08, then eS200A290+0xD0 to +0x28."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -83,6 +85,28 @@ evidence:
     CopyBytes. The only listed caller is chatbox_closeFadeHandler_80499CE.'
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = eS200A290+0x70, r1 = word_2001800+8, r2 = 0x20, then bl CopyBytes, whose arguments are
+    (src, dest, byteCount). The second call uses r0 = eS200A290+0xD0, r1 = word_2001800+0x28 and r2 =
+    0x20.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes two CopyBytes calls with r2 = 0x20. The sources are eS200A290+0x70 and +0xD0,
+    and the destinations are word_2001800+8 and +0x28.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D4A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Nothing shown supports the old reading of these blocks as tiles, or the readable C's reading
+    of them as palettes from a compressed table. sub_8049DA0 reads the same two destinations as halfword
+    input to sub_803C1BC, which suggests character codes, but that callee is only a hypothesis.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -100,14 +124,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3
 related:
 - sub_80499CE
 open_questions:
-- The context does not show what the two blocks hold (tiles, palettes or other data) or what later reads
-  them.
+- The context does not show what the two blocks hold. The only listed caller is chatbox_closeFadeHandler_80499CE.
 sources:
 - tools/wf run convert-20261011-053933
 - recomp c87843c

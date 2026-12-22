@@ -1,35 +1,52 @@
 name: dword_86E09F8
 address: '0x086E09F8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: sceneCommonTileGfx_86E09F8. Shared tile data copied to VRAM as a base graphics set when
-  a scene loads.'
+status: probable
+summary: 'Proposed name: gfxData_86E09F8. Graphics data: 0x20 bytes copied to BG palette 0 of the palette
+  buffer, by entry 1 of the transfer list off_80075F0 of loadSceneGfx_80075CA.'
+details: 'Earlier reading by a model, not checked: Shared tile data copied to VRAM as a base graphics
+  set when a scene loads.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: loadSceneGfx_80075CA queues a VRAM and palette transfer that takes this label as its source, next to palette_3001960
-    and byte_3001690.
+  detail: loadSceneGfx_80075CA queues a VRAM and palette transfer that takes this label as its source,
+    next to palette_3001960 and byte_3001690.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E09F8|sceneCommonTileGfx_86E09F8' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/dat38_85.s; referenced from loadSceneGfx_80075CA; line
-    1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86E09F8|sceneCommonTileGfx_86E09F8' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/data/dat38_85.s; referenced from loadSceneGfx_80075CA;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The start holds 4bpp tile pixel patterns and long runs of 0x11111111 and 0x1 fill words, which suggests
-    a generic tile set rather than one scene's art.
+  detail: The start holds 4bpp tile pixel patterns and long runs of 0x11111111 and 0x1 fill words, which
+    suggests a generic tile set rather than one scene's art.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(dword_86E09F8|sceneCommonTileGfx_86E09F8)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: dword_86E09F8:: / .word 0x3E00000, 0x3E07C00, 0x1F7FE0, 0x3FF7C1F, 0x7BDE0000
-    / .word 0x3C07800, 0x1E7BC0, 0x3DE781E, 0x0, 0x0 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word 0x0'
-open_questions:
-- Whether it is a blank or default tile set used by many scenes, and which tile indices it fills.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86E09F8:: / .word 0x3E00000, 0x3E07C00, 0x1F7FE0, 0x3FF7C1F,
+    0x7BDE0000 / .word 0x3C07800, 0x1E7BC0, 0x3DE781E, 0x0, 0x0 / .word 0x0, 0x0, 0x0, 0x0, 0x0 / .word
+    0x0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueGFXTransfersInList reads it. Role: graphics source. The walk of the code_loads format
+    gets here from the pointer at 0x080075FC in off_80075F0. 2 pointers lead to it; every one is followed
+    and gives it this role. The 160 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86E09F8
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether it is a blank or default tile set used by many scenes, and which tile indices it fills.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

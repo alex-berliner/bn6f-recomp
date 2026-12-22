@@ -1,7 +1,7 @@
 name: sub_8000E28
 address: '0x08000E28'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: toolkit_getS2001c04Word18_8000E28. Returns in r0 the word at +0x18 of the struct
   that the toolkit''s S2001c04 pointer refers to, and leaves that struct''s address in r3.'
 evidence:
@@ -26,6 +26,19 @@ evidence:
     caller is playCreditsScene_81382D0.
   refs:
   - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads r3 from the toolkit's S2001c04 pointer through r10, loads r0 from [r3+0x18]
+    and returns. It writes no memory.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8000E28' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: playCreditsScene_81382D0 calls it. The context does not show what the field at +0x18 means.
+  refs:
+  - cport/src/game/asm00_0.c
 open_questions:
 - The context does not show what the word at +0x18 holds or how the credits scene uses it.
 sources:
@@ -40,5 +53,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
   no meaning recorded yet.'

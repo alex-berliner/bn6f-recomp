@@ -1,10 +1,10 @@
 name: sub_803F798
 address: '0x0803F798'
 kind: function
-status: hypothesis
-summary: 'Proposed name: enterSharedLoopAtIndex0_803F798. Entry point that pushes r1-r7 and lr, sets r4
-  to 0 as the start index, and branches into the shared loop at loc_803F7A2, which pops that frame and
-  returns to the caller.'
+status: probable
+summary: 'Proposed name: enterLoc803F7A2WithR4Zero_803F798. Entry stub that pushes r1-r7 and lr, sets
+  r4 to 0 and branches into the shared code at loc_803F7A2, which runs on that frame and returns to the
+  caller.'
 interface: void sub_803F798(void); // caller's r1-r7 and lr are spilled to the stack by the stub itself;
   returns to the caller via the shared body's pop {r1-r7,pc}
 details: 'This is not a standalone function but one of several entry points into a shared routine body
@@ -19,7 +19,11 @@ details: 'This is not a standalone function but one of several entry points into
 
   Earlier reading by a model, judged not quite right: Entry stub of a multi-entry routine: saves r1-r7
   and lr, seeds the shared body''s loop counter (r4) to 0, then falls through into the shared code at
-  loc_803F7A2.'
+  loc_803F7A2.
+
+  Earlier reading by a model, judged not quite right: Entry point that pushes r1-r7 and lr, sets r4 to
+  0 as the start index, and branches into the shared loop at loc_803F7A2, which pops that frame and returns
+  to the caller.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -61,6 +65,26 @@ evidence:
     r4 as the start index and says loc_803F7A2 pops the pushed frame itself.'
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'push {r1-r7,lr}; mov r4, #0; b loc_803F7A2. The C rewrite''s comment says loc_803F7A2 is the
+    rest of this function''s body and pops the pushed frame itself.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is only push {r1-r7,lr}, mov r4, #0 and b loc_803F7A2.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F798' bn6f | grep -v '// symdb:'
+  result: '13 lines in 8 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm28_0.s, bn6f/asm/asm33.s,
+    and 4 more'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C says loc_803F7A2 is the rest of the body and pops the frame, with r4 as the start
+    index. That body's assembly is not in this context, so what the loop does is not shown here.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -79,6 +103,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles1
@@ -87,7 +119,8 @@ coverage:
 - story2
 - story3
 open_questions:
-- The body of loc_803F7A2 is not in the context, so what the loop walks or changes is not shown.
+- What loc_803F7A2 does with r4 and r0 and what it returns. Its body is not shown. Several callers handle
+  chips, but that does not show what this code does.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

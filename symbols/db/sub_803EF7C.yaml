@@ -1,9 +1,9 @@
 name: sub_803EF7C
 address: '0x0803EF7C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_getBufferPtr_803EF7C. Returns the word at eLinkState+0x34, which callers
-  use as the address of a buffer.'
+status: probable
+summary: 'Proposed name: link_getBufferPtr_803EF7C. Returns the 32-bit word at eLinkState+0x34, which
+  callers use as the address of a buffer.'
 interface: uint32 sub_803EF7C(void)
 details: 'Trivial getter: loads the pointer off_803EF8C (the eLinkState label, which sits directly before
   the eCamera struct in RAM at 0x20099d0), then reads the word at +0x34 (i.e. eCamera.unk_84) and returns
@@ -12,7 +12,10 @@ details: 'Trivial getter: loads the pointer off_803EF8C (the eLinkState label, w
   pc, lr''; touches no other state and clobbers nothing but r0.
 
   Earlier reading by a model, judged not quite right: Returns a single 32-bit field at offset 0x34 into
-  the eCamera area (labeled eCamera.unk_84), apparently the camera''s "end" value.'
+  the eCamera area (labeled eCamera.unk_84), apparently the camera''s "end" value.
+
+  Earlier reading by a model, judged not quite right: Returns the word at eLinkState+0x34, which callers
+  use as the address of a buffer.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -71,6 +74,32 @@ evidence:
     entry says it writes 0xFE into the returned structure and copies 16 bytes from it.'
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =eLinkState; ldr r0, [r0,#0x34]; mov pc, lr. sub_803EF60 zero-fills 0x100 bytes at the
+    returned value, and sub_812C140 writes data at offset 2 from it.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address of eLinkState, reads the word at offset 0x34 into r0 and returns.
+    It has no other effect.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803EF7C' bn6f | grep -v '// symdb:'
+  result: '14 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_803EF60 zero-fills memory at the returned value. The meanings of rfu_queueMarkedBlockToRing_803ECFC
+    and sub_812C140 say they write into the returned buffer.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The eCamera.unk_84 note in the assembly is only the same RAM address seen from another symbol.
+    It does not show that the value is a camera end position, as the older details suggest.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -93,6 +122,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -106,8 +143,7 @@ coverage:
 related:
 - sub_803EF60
 open_questions:
-- The full layout of the buffer is not shown. The disassembly comment also calls this address eCamera.unk_84,
-  and the context does not show that it is camera data.
+- What the buffer holds and where the pointer is set are not shown.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

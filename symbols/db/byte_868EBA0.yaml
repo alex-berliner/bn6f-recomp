@@ -1,37 +1,53 @@
 name: byte_868EBA0
 address: '0x0868EBA0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: undernetMapDataA_868EBA0. Per-map data block for the first Undernet area map, selected
-  through the Undernet area pointer table.'
+status: probable
+summary: 'Proposed name: mapCoordEventData_95_00_868EBA0. Coordinate event data of map 0x95:0x00: four
+  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+details: 'Earlier reading by a model, not checked: Per-map data block for the first Undernet area map,
+  selected through the Undernet area pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: undernetAreaMapPointers_8033754 has this label as its first entry, and the table is described as per-map
-    data pointers for the Undernet area, one per map.
+  detail: undernetAreaMapPointers_8033754 has this label as its first entry, and the table is described
+    as per-map data pointers for the Undernet area, one per map.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_868EBA0|undernetMapDataA_868EBA0' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_868EBA0|undernetMapDataA_868EBA0' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from undernetAreaMapPointers_8033754;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 9.6 KB of 16-bit style entries with recurring 0x23 and 0x28 high bytes and 0x3 runs,
-    which looks like map layout or tile data rather than code.
+  detail: The block is about 9.6 KB of 16-bit style entries with recurring 0x23 and 0x28 high bytes and
+    0x3 runs, which looks like map layout or tile data rather than code.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_868EBA0|undernetMapDataA_868EBA0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_868EBA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8C, 0x23, 0x0, 0x0, 0x40, 0x28,  /
-    .byte 0x29, 0x0, 0x0, 0x10, 0x6C, 0x2B, 0x0, 0x0, 0xC5, 0x8, / .byte 0x43, 0x18, 0x23, 0x5, 0xD, 0x43, 0x1C,
-    0x23, 0xE, 0x0 / .byte 0x3, 0x0, 0x10, 0x43, 0x20, 0x23, 0xA, 0x44, 0x24, 0x2'
-open_questions:
-- The table comment says LZ77Compressed, but the bytes look uncompressed. The exact content type (layout, tilemap,
-  or collision) is not confirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_868EBA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8C, 0x23, 0x0, 0x0,
+    0x40, 0x28,  / .byte 0x29, 0x0, 0x0, 0x10, 0x6C, 0x2B, 0x0, 0x0, 0xC5, 0x8, / .byte 0x43, 0x18, 0x23,
+    0x5, 0xD, 0x43, 0x1C, 0x23, 0xE, 0x0 / .byte 0x3, 0x0, 0x10, 0x43, 0x20, 0x23, 0xA, 0x44, 0x24, 0x2'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
+    format gets here from the pointer at 0x08033754 in undernetAreaMapPointers_8033754. It is the only
+    pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_868EBA0
+  result: explained by the coord_events walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- The table comment says LZ77Compressed, but the bytes look uncompressed. The exact content type (layout,
+  tilemap, or collision) is not confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

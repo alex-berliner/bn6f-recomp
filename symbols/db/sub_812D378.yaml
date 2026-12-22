@@ -1,10 +1,9 @@
 name: sub_812D378
 address: '0x0812D378'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: bg_copyTwoRegionsToTileBlock1_812D378. Copies two tile id rectangles into background
-  tile block 1: a 30 by 20 one from unk_201D620 at (0, 0), and a 60 by 17 one from unk_201DB20 at (-30,
-  2).'
+  tile block 1: 30 by 20 from unk_201D620 at (0, 0), and 60 by 17 from unk_201DB20 at (-30, 2).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,6 +20,15 @@ evidence:
   date: '2026-12-22'
   detail: 'First CopyBackgroundTiles call: r0=0, r1=0, r2=1, r3=unk_201D620, r4=0x1E, r5=0x14. Second
     call: r0=-0x1E, r1=2, r2=1, r3=unk_201DB20, r4=0x3C, r5=0x11.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first call passes r0=0, r1=0, r2=1, r3=unk_201D620, r4=0x1E and r5=0x14 to CopyBackgroundTiles.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D378' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The second call passes r0=-30, r1=2, r2=1, r3=unk_201DB20, r4=0x3C and r5=0x11. Both target
+    block 1.
 open_questions:
 - What the two tile maps show is not shown.
 sources:
@@ -34,5 +42,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Copies two rectangular tile id regions into
   background tile blocks, one 30 by 20 and one 60 by 17'

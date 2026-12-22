@@ -1,10 +1,11 @@
 name: sub_81465FC
 address: '0x081465FC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_initRecord81465FC. Fills the record at r0: +0=4, +1=byte_2010160, +2=4 minus
-  byte_200FFE4, +4=0, +6=result of sub_813D924, +8=address 0x2010150, +0xC=address 0x200FE63, +0x10=0,
-  +0x11=byte_2010164, +0x12=word_200FE50, +0x14=600.'
+status: probable
+summary: 'Proposed name: rfu_initRecord81465FC. Initialises the record at r0: byte +0 = 4, byte +1 = byte_2010160,
+  halfword +2 = 4 minus byte_200FFE4, byte +4 = 0, halfword +6 = result of sub_813D924, word +8 = address
+  0x2010150, word +0xC = address 0x200FE63, byte +0x10 = 0, byte +0x11 = byte_2010164, halfword +0x12
+  = word_200FE50, halfword +0x14 = 600.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -24,6 +25,16 @@ evidence:
     and lsl r0,#2 give 600, stored at +0x14. r1 is 0 when stored at +0x10. ldrb from byte_200FFE4, then
     4 minus that value is stored as a halfword at +2. rfu_initWirelessLinkState_8147350 is one of the
     two callers.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Every store in the assembly matches the listed offset, width and source. r0 still holds the
+    result of sub_813D924 when it is stored at +6, because only r1 and r2 are written before that.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81465FC' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callers are wireless link setup routines, and rfu_initWirelessLinkState_8147350 is described
+    as initialising the link record.
 open_questions:
 - What the record and its fields are used for is not shown.
 sources:
@@ -37,5 +48,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Fills a link record structure with default
   values and values copied from global link variables.'

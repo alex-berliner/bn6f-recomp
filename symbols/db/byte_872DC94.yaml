@@ -1,20 +1,20 @@
 name: byte_872DC94
 address: '0x0872DC94'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Small 4bpp pixel data made of palette indexes 1 and 2, read through a pointer table
-  by the PwrAtk AI tick. Probably a tile or sprite frame.'
+status: probable
+summary: 'Proposed name: gfxData_872DC94. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
+  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_872DC94 sits at 0x0872DC94 in bn6f/data/dat38_86.s, 384 bytes up to dword_872DE14; 3 x .word. Neighbours:
-    dword_872DB14 before, dword_872DE14 after.'
+  detail: 'byte_872DC94 sits at 0x0872DC94 in bn6f/data/dat38_86.s, 384 bytes up to dword_872DE14; 3 x
+    .word. Neighbours: dword_872DB14 before, dword_872DE14 after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_872DC94::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872DC94:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0x61, 0x76, 0x4C, 0x0,
-    0x6 / .byte 0x66, 0xC7, 0x0, 0x61, 0x66, 0x76, 0x0, 0x61, 0x66, 0x / .byte 0x0, 0x61, 0x66, 0x66, 0x0, 0x71,
-    0x64, 0x66, 0x0, 0x9 / .byte 0x99, 0x79, 0x11, 0x11, 0x11, 0x11, 0x66, 0x66, 0x67, '
+  result: 'definition and first lines: byte_872DC94:: / .byte 0x0, 0x11, 0x11, 0x11, 0x0, 0x61, 0x76,
+    0x4C, 0x0, 0x6 / .byte 0x66, 0xC7, 0x0, 0x61, 0x66, 0x76, 0x0, 0x61, 0x66, 0x / .byte 0x0, 0x61, 0x66,
+    0x66, 0x0, 0x71, 0x64, 0x66, 0x0, 0x9 / .byte 0x99, 0x79, 0x11, 0x11, 0x11, 0x11, 0x66, 0x66, 0x67, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
@@ -22,26 +22,37 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are repeated nibble patterns such as 0x22222222 and 0x11111111, which look like rows of 4bpp
-    pixels with only two colour indexes used. The last entries shrink to 0x11, which suggests a partial tile at
-    the end.
+  detail: The words are repeated nibble patterns such as 0x22222222 and 0x11111111, which look like rows
+    of 4bpp pixels with only two colour indexes used. The last entries shrink to 0x11, which suggests
+    a partial tile at the end.
   refs:
   - bn6f/data/dat38_86.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 lists this label as one of several .word pointers next to dword_872DE14
-    and dword_872E494, so it is one entry in a set of graphics blocks rather than a standalone table.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 lists this label as one of several .word pointers next to
+    dword_872DE14 and dword_872E494, so it is one entry in a set of graphics blocks rather than a standalone
+    table.
   refs:
   - bn6f/data/dat38_86.s
-open_questions:
-- Which sprite or effect this pixel block belongs to, and whether the caller copies it into the 0x20-byte blank
-  GFX region or displays it.
-- What battle_ai_tickPwrAtkPresses_801CC94 do with it (element size and count, what each field means); reading their
-  loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801CD14 in off_801CD08. It is the
+    only pointer to it in the ROM. The 128 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_872DC94
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

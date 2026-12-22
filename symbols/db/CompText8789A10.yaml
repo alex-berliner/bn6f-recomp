@@ -1,14 +1,13 @@
 name: CompText8789A10
 address: '0x08789A10'
 kind: data
-status: hypothesis
-summary: Named CompText8789A10; the check found no support for the name. Compressed text script blob (LZ-compressed
-  .incbin) in a chatbox text pointer table.
+status: probable
+summary: LZ77 text archive 1 of map 0x91:0x00, by message slot.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is one .incbin of an LZ-compressed text file with no NaviCust-specific macros or content
-    shown. The size is 0 bytes in the listing.
+  detail: The definition is one .incbin of an LZ-compressed text file with no NaviCust-specific macros
+    or content shown. The size is 0 bytes in the listing.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText8789A10::?' bn6f/data/dat38_87.s
@@ -16,21 +15,33 @@ evidence:
     / CompText878A004:: / .incbin "data/textscript/compressed/CompText878A004.s.lz" / CompText878A4E0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses this label in a pointer table together with CompText8789780, CompText878A004 and
-    CompText878A4E0. The table is for chatbox text, but the uses do not show a NaviCust-specific meaning for this
-    entry.
+  detail: chatbox_8043A5C uses this label in a pointer table together with CompText8789780, CompText878A004
+    and CompText878A4E0. The table is for chatbox text, but the uses do not show a NaviCust-specific meaning
+    for this entry.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText8789A10' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText8789A10.s;
     referenced from CompText8789A10, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- Whether this text is NaviCust-related, and which sub-type selects it.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x08045140 in off_804513C.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText8789A10
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

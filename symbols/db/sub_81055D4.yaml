@@ -2,8 +2,8 @@ name: sub_81055D4
 address: '0x081055D4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: nullsub_81055D4. Empty function: it pushes lr, pops it straight into pc, and
-  changes no game state.'
+summary: 'Proposed name: nullsub_81055D4. Empty function: it pushes lr, pops it straight into pc and returns,
+  changing no game state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -26,8 +26,16 @@ evidence:
     return and after a second push/pop stub. This function never runs it.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The entry is `push {lr}` followed at once by `pop {pc}`. The lifted C body does only that. The
+    instructions listed after the `pop {pc}` (flag clear, object freeing and so on) come after the return.
+    No path from this entry reaches them. No callers or referrers were found.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- No caller or referrer is found. The code does not show what the stub was for.
+- The code after the return has no label of its own here. The context does not show whether anything enters
+  it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +47,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Ends a slide-in attack by resetting collision,
-  status, facing and timer, and freeing the attack''s auxiliary objects.'
+  status, facing and timer, and freeing the attack''s auxiliary objects.
+
+  Earlier reading by a model, judged not quite right: Empty function: it pushes lr, pops it straight into
+  pc, and changes no game state.'

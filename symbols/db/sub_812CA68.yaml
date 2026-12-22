@@ -2,8 +2,8 @@ name: sub_812CA68
 address: '0x0812CA68'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_dispatchByByte3_812CA68. Calls a handler from the table at off_812CA7C,
-  using the byte at +3 of the r5 struct as the byte offset: 0 gives sub_812CA84 and 4 gives sub_812CB74.'
+summary: 'Proposed name: dispatchByR5Byte3_812CA68. Calls a handler picked by the byte at r5+3, used as
+  a byte offset into the table off_812CA7C: 0 calls sub_812CA84 and 4 calls sub_812CB74.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,8 +23,13 @@ evidence:
   date: '2026-12-22'
   detail: ldr r0,off_812CA78; ldrb r1,[r5,#3]; ldr r0,[r0,r1]; bx r0. off_812CA7C holds the two words
     sub_812CA84+1 and sub_812CB74+1.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1, [r5,#3]; ldr r0, [r0,r1]; bx r0, with r0 loaded from off_812CA78, which points to off_812CA7C.
+    off_812CA7C holds sub_812CA84+1 and sub_812CB74+1. The function itself is referred to by the table
+    off_812C2EC.
 open_questions:
-- Which screen or mode owns this r5 struct is not shown.
+- The context does not show what the r5 struct is or which screen or mode uses this dispatch.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -36,3 +41,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Calls a handler from the table at off_812CA7C,
+  using the byte at +3 of the r5 struct as the byte offset: 0 gives sub_812CA84 and 4 gives sub_812CB74.'

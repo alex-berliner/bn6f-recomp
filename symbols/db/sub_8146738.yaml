@@ -2,8 +2,8 @@ name: sub_8146738
 address: '0x08146738'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_readByteAt0A_8146738. Returns the byte at offset 0xA of the record pointed
-  to by r0.'
+summary: 'Proposed name: getByteAt0xA_8146738. Returns the unsigned byte at offset 0xA of the structure
+  pointed to by r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -21,8 +21,12 @@ evidence:
   date: '2026-12-22'
   detail: ldrb r0, [r0,#0xa]; bx lr. Callers are submenu_queueSlotIcons, which loops over four slots,
     and sub_812A2EC, which handles link result data.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is ldrb r0, [r0,#0xa] followed by bx lr. The listed callers are submenu_queueSlotIcons
+    and sub_812A2EC.
 open_questions:
-- The context does not show what the byte means, or how the callers test or use it.
+- The context does not show what structure r0 points to or what the byte at +0xA means.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,5 +38,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Returns one status byte stored at offset
-  0xA of a slot record, which the slot icon code uses to tell whether a slot is active.'
+  0xA of a slot record, which the slot icon code uses to tell whether a slot is active.
+
+  Earlier reading by a model, judged not quite right: Returns the byte at offset 0xA of the record pointed
+  to by r0.'

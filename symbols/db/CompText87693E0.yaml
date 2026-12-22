@@ -1,14 +1,14 @@
 name: CompText87693E0
 address: '0x087693E0'
 kind: data
-status: hypothesis
-summary: Named CompText87693E0; the check found no support for the name. A compressed text script blob (.lz) in
-  the same table as the Empty entries; the Comp prefix suggests real text rather than an empty script.
+status: probable
+summary: LZ77 text archive 4 of map 0x01:0x03, by message slot.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is a single .incbin of CompText87693E0.s.lz with about 0 bytes shown. The name refers to text
-    content, not an empty one, so the Empty-named neighbours and this label are not the same kind by name.
+  detail: The label is a single .incbin of CompText87693E0.s.lz with about 0 bytes shown. The name refers
+    to text content, not an empty one, so the Empty-named neighbours and this label are not the same kind
+    by name.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87693E0::?' bn6f/data/dat38_87.s
@@ -17,21 +17,32 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: chatbox_8043A5C includes this label in its pointer table alongside the Empty entries and EmptyCompText87694B4.
-    The table shows it is a selectable chatbox text entry. It does not show anything about emptiness, and the name
-    is not contradicted by the uses shown.
+    The table shows it is a selectable chatbox text entry. It does not show anything about emptiness,
+    and the name is not contradicted by the uses shown.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87693E0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87693E0.s;
     referenced from CompText87693E0, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- This label is not named as empty, so its fit is judged only by the Comp prefix; the actual text content is not
-  shown.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x08044680 in off_8044670.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText87693E0
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

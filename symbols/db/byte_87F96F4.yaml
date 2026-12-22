@@ -1,36 +1,52 @@
 name: byte_87F96F4
 address: '0x087F96F4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: paletteAnimCycleFrame_87F96F4. One 32-byte frame of a looping palette animation sequence,
+status: probable
+summary: 'Proposed name: palAnimFrame_87F96F4. Palette animation frame 2 of 8 of the script off_802F490:
+  0x20 bytes of 15-bit colours copied to byte_3001B00 and shown for 7 frames.'
+details: 'Earlier reading by a model, not checked: One 32-byte frame of a looping palette animation sequence,
   shown with a 7-frame delay and copied into a palette slot.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: resetPaletteScratch_802F2C8 sets up a gfx_anim_pal_copy into byte_3001B00 (index 0x08) and then lists
-    this address as a gfx_anim_data_ptr entry with delay 0x07, in a sequence that ends in gfx_anim_loop.
+  detail: resetPaletteScratch_802F2C8 sets up a gfx_anim_pal_copy into byte_3001B00 (index 0x08) and then
+    lists this address as a gfx_anim_data_ptr entry with delay 0x07, in a sequence that ends in gfx_anim_loop.
   refs:
   - bn6f/data/dat38_99.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F96F4|paletteAnimCycleFrame_87F96F4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_87F96F4|paletteAnimCycleFrame_87F96F4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/data/dat38_99.s; referenced from resetPaletteScratch_802F2C8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes follow a repeating pattern of small values with bits set at fixed positions, which looks like
-    frame data rather than a fixed table.
+  detail: The bytes follow a repeating pattern of small values with bits set at fixed positions, which
+    looks like frame data rather than a fixed table.
   refs:
   - bn6f/data/dat38_99.s
   reproduce: grep -n -A8 -E '^(byte_87F96F4|paletteAnimCycleFrame_87F96F4)::' bn6f/data/dat38_99.s
-  result: 'definition and first lines: byte_87F96F4:: / .byte 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0, 0x10, 0x84, 0x0,
-    0 / .byte 0x10, 0x84, 0x10, 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0,  / .byte 0x4, 0x10, 0x80, 0x10, 0x84, 0x10 /
-    byte_87F9714::'
-open_questions:
-- Whether this frame set is a separate animation from the first group, and what the bit pattern selects.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_87F96F4:: / .byte 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0, 0x10,
+    0x84, 0x0, 0 / .byte 0x10, 0x84, 0x10, 0x0, 0x0, 0x4, 0x0, 0x80, 0x0, 0x0,  / .byte 0x4, 0x10, 0x80,
+    0x10, 0x84, 0x10 / byte_87F9714::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0802F4A4 in off_802F490. 2 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_99.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_87F96F4
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this frame set is a separate animation from the first group, and what the bit pattern selects.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

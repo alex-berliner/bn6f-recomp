@@ -2,11 +2,11 @@ name: sub_8131150
 address: '0x08131150'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_tickDelayThenChatbox_8131150. Calls link_dispatchModeHandler_803EAE4: on
-  result 4 it calls npc_eventShowDialogState24, and on a result other than 1 or 4 with bit 3 clear it
-  counts down the halfword at r5+0x28, then copies byte r5+0x1F to r5+2 and runs chatbox script 0x68 (if
-  that byte is 4) or hides the chatbox; it ends by drawing via two calls if r5+0x1F is 4, else by calling
-  battleObject_setFlag40AndDispatchUpdate(1).'
+summary: 'Proposed name: link_stepDelayThenSetSubState_8131150. Link step: mode result 4 calls npc_eventShowDialogState24;
+  a result other than 1 or 4 with bit 8 clear counts down the halfword at r5+0x28, and once it is 0 copies
+  byte r5+0x1F to r5+2 and runs text script 0x68 if that byte is 4, else hides the chatbox; every path
+  then calls e_copyBgTileBlock11x3 and sub_8131458 if r5+0x1F is 4, else battleObject_setFlag40AndDispatchUpdate
+  with 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -31,9 +31,14 @@ evidence:
     it is decremented and stored. At zero, byte [r5,#0x1f] is stored to [r5,#2], then value 4 runs chatbox_runScript_803FD9C_on_eTextScript201BA20
     with r0=0x68, else chatbox_8040818. At loc_813119C, [r5,#0x1f]==4 calls e_copyBgTileBlock11x3 and
     sub_8131458. Otherwise r0=1 and it calls battleObject_setFlag40AndDispatchUpdate.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: loc_8131172 decrements [r5,#0x28] while it is nonzero. loc_813117E copies [r5,#0x1f] to [r5,#2].
+    A copied value of 4 runs chatbox_runScript_803FD9C_on_eTextScript201BA20 with 0x68. Any other value
+    calls chatbox_8040818. loc_813119C reads [r5,#0x1f] again and picks between the two ending calls.
+    The test of bit 0x10 branches to the same place either way.
 open_questions:
-- The context does not show what structure r5 points to, what the mode handler's result values mean, or
-  what the byte at +0x1F selects.
+- The code does not show what the value 4 at r5+0x1F stands for or what script 0x68 says.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,6 +50,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Per-frame tick for the link dialog state:
   runs the mode handler, counts down a delay, shows or closes the chatbox, and plays a text script when
-  the mode is 4.'
+  the mode is 4.
+
+  Earlier reading by a model, judged not quite right: Calls link_dispatchModeHandler_803EAE4: on result
+  4 it calls npc_eventShowDialogState24, and on a result other than 1 or 4 with bit 3 clear it counts
+  down the halfword at r5+0x28, then copies byte r5+0x1F to r5+2 and runs chatbox script 0x68 (if that
+  byte is 4) or hides the chatbox; it ends by drawing via two calls if r5+0x1F is 4, else by calling battleObject_setFlag40AndDispatchUpdate(1).'

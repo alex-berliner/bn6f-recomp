@@ -1,9 +1,9 @@
 name: sub_803F500
 address: '0x0803F500'
 kind: function
-status: hypothesis
-summary: 'Proposed name: map_set200AD06To180_803F500. Stores 180 (0xB4) in the halfword at 0x200AD06;
-  called by EnterMap.'
+status: probable
+summary: 'Proposed name: setHalfword200AD06To180_803F500. Stores 180 (0xB4) in the halfword at 0x200AD06
+  (word_200AD04+2) and returns. What the value is used for is not shown.'
 interface: void setTimerTo180Frames(void)
 details: 'A tiny leaf helper: it stores the immediate 0xB4 (180) as a 16-bit value into word_200AD06 (the
   halfword at word_200AD04+2) and returns. No other state is touched and no value is returned; r0, r1
@@ -13,7 +13,10 @@ details: 'A tiny leaf helper: it stores the immediate 0xB4 (180) as a 16-bit val
   delay, battle timeout, etc.) cannot be pinned down.
 
   Earlier reading by a model, judged not quite right: Writes the constant 0xB4 (180, likely a frame count
-  of 3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.'
+  of 3 seconds) into the halfword at 0x200AD06, probably (re)starting or resetting a global timer.
+
+  Earlier reading by a model, judged not quite right: Stores 180 (0xB4) in the halfword at 0x200AD06;
+  called by EnterMap.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -72,6 +75,25 @@ evidence:
     the map-entry routine.'
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r1, =word_200AD04; mov r0, #0xb4; strh r0, [r1,#0x2]. The only listed caller is EnterMap.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads word_200AD04, moves 0xB4 into r0, stores it as a halfword at offset 2, and
+    returns. There are no other writes.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F500' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: EnterMap is the only listed caller. Its description does not say what this halfword is, so reading
+    it as a 3 second timer is a guess.
+  refs:
+  - cport/src/game/asm03_1_1.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -94,6 +116,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -108,8 +138,7 @@ coverage:
 - story3
 - wander
 open_questions:
-- The context does not show what reads 0x200AD06, so it is not shown that the value is a timer or a frame
-  count.
+- What the halfword is used for. No reader is shown, so it is not established that 180 is a frame timer.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

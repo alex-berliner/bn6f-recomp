@@ -2,10 +2,11 @@ name: sub_80E121C
 address: '0x080E121C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_initType4Obj0CSprite_80E121C. State 0 of type 4 object 0x0C: if the related
-  object''s NameID unpacks to r0 = 2, loads a sprite chosen from its NaviStats bytes 0x29 and 0x2C, adds
-  a shadow, copies its three words at +0x34, and sets palette, flip and animation 3 + Param4. In all cases
-  it then sets the update state and calls sub_80E12BA.'
+summary: 'Proposed name: battle_initType4Obj0CFromRelatedNavi_80E121C. Init state of type 4 object 0x0C:
+  if unpacking the related object''s NameID gives r0=2, loads a category 0x80 sprite picked from that
+  object''s NaviStats bytes 0x29 and 0x2C, adds a shadow, sets flag bit 0x02, copies its three words at
+  +0x34, sets palette, calls sub_8011420, sets flip and animation 3+Param4; in all cases then sets the
+  update state and calls sub_80E12BA.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,9 +31,17 @@ evidence:
     run on the related object. A second NameID check for 2 guards a call to sub_8011420 with the same
     two bytes and r2 = 1. CurAnim = 3 + Param4 and CurAnimCopy = 0xFF. At loc_80E12B0 it stores CUR_STATE_UPDATE
     and calls sub_80E12BA.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 = RelatedObject1Ptr; unpackVerActorTyAndAIIdx_800F29C on its NameID; cmp r0,#2; bne loc_80E12B0.
+    NaviStats bytes 0x2C and 0x29 go to chip_class_lookup_800FC9E, then sprite_load with r0=0x80, sprite_loadAnimationData
+    and sprite_hasShadow. Flags byte is ORed with 2, ldmia/stmia copies three words at +0x34, then battle_pickPaletteIndexForNavi_801002C
+    feeds sprite_setPalette. A second r0=2 check guards sub_8011420 with the same two stat bytes and r2=1.
+    Then flip is set, CurAnim = 3+Param4 and CurAnimCopy = 0xFF. loc_80E12B0 stores CUR_STATE_UPDATE and
+    calls sub_80E12BA on both paths. The caller t4_0xc_80E11FC runs this on state 0.
 open_questions:
-- What the value 2 from the NameID unpack stands for, what NaviStats bytes 0x29 and 0x2C hold, and what
-  this object looks like in game.
+- The context does not show what the unpacked value 2 stands for, what NaviStats bytes 0x29 and 0x2C hold,
+  or what the object looks like in game.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -44,6 +53,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Initializes a navi battle object''s sprite,
   flags it as having a shadow, copies stats into its header, sets palette, flip and animation, then advances
-  to the update state.'
+  to the update state.
+
+  Earlier reading by a model, judged not quite right: State 0 of type 4 object 0x0C: if the related object''s
+  NameID unpacks to r0 = 2, loads a sprite chosen from its NaviStats bytes 0x29 and 0x2C, adds a shadow,
+  copies its three words at +0x34, and sets palette, flip and animation 3 + Param4. In all cases it then
+  sets the update state and calls sub_80E12BA.'

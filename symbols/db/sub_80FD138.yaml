@@ -1,10 +1,10 @@
 name: sub_80FD138
 address: '0x080FD138'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_runScriptHandlerFromTable80FD154_80FD138. Calls the handler taken from table
-  off_80FD154 at byte offset AIState ScriptId, with r6 = AIData+0x80 and r7 = AIData+0xA0; the one table
-  entry shown is sub_80FD158.'
+status: probable
+summary: 'Proposed name: ai_runScriptHandlerFromTable80FD154_80FD138. Calls the handler from table off_80FD154
+  at byte offset AIState ScriptId, with r6 = AIData+0x80 and r7 = AIData+0xA0; the one entry shown is
+  sub_80FD158, a BlastMan AI step.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -25,6 +25,19 @@ evidence:
     The neighbour description of sub_80FD158 calls it a BlastMan AI step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It loads AIDataPtr, forms r6 = AIData+0x80 and r7 = AIData+0xA0, reads ScriptId from r6, loads
+    a word from off_80FD154 at that offset and calls it through bx r1.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD138' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only table word shown is sub_80FD158+1, which is described as a BlastMan AI step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The context does not show what values ScriptId takes here. The only referrer listed is an illusion spawn
   function, and how it uses this address is not shown.
@@ -39,5 +52,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs the BlastMan AI step for the object''s
   current script state by looking up a handler in a small jump table.'

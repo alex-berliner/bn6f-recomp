@@ -1,9 +1,9 @@
 name: DirectionAngle
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: Stores the object's facing direction as a small value, mostly 0 or 1, that decides which side
-  it faces and how its panel and sprite logic is mirrored.
+status: probable
+summary: The direction or angle the object faces or moves in. Some object types reuse the byte for other
+  per-object values.
 struct: BattleObject
 offset: '0xc'
 size: 1
@@ -34,13 +34,40 @@ evidence:
   detail: sprite_setShaderFromDirectionAngle scales the value (lsl 5 plus add, which is 33 times the value)
     to choose a sprite color shader, so the sprite palette follows the facing direction. battle_launchObjectAtPanel
     writes a computed angle here, which can be a full angle rather than just a side.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 39 assembly lines use oBattleObject_DirectionAngle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_DirectionAngle' bn6f | grep -v
+    '// symdb:'
+  result: '39 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 50 lines of readable C name the field (DirectionAngle of struct BattleObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)DirectionAngle\b|\boBattleObject_DirectionAngle\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:359:    call_sprite_setPriority_8002E14(object->DirectionAngle,
+    object_address)'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_launchObjectAtPanel stores the result of calcAngle_800117C into the field when aiming
+    at a target panel.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_beginPanelSlideMove stores the chosen slide direction and later compares the field with direction
+    values. ai_checkPanelForDirection reads it, subtracts 1 and scales it as an index.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: follow_scripted_panel_path writes the direction from a path entry, XORed with 1, into a spawned
+    object. sub_8017F38 branches on whether the field is zero while moving toward the future panel.
 open_questions:
-- 'The name may be wrong: The name suggests a full angle, but the compared values are 0 and 1 and the
-  field is mirrored as a facing side. battle_phaseBlinkOut also reuses the same byte as a countdown (stores
-  0x1F and subtracts 2), so the name does not cover that use.'
-- The 1057 multiplier in the summary does not match the code, which computes 33 times the value before
-  any further scaling. What range of angle values battle_launchObjectAtPanel writes, and how many distinct
-  facing values exist, is not clear from the context.
+- The full encoding of direction values versus angle values is not shown.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBattleObject_DirectionAngle in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

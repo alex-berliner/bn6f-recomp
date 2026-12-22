@@ -1,9 +1,9 @@
 name: sub_8039074
 address: '0x08039074'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_initEmotionEntry3A_8039074. Calls battle_initEmotionTableEntry_8046670
-  with the fixed arguments r0=0x3A, r1=3 and r2=2.'
+status: probable
+summary: 'Proposed name: battle_initEmotionEntryWith3A_3_2_8039074. Calls battle_initEmotionTableEntry_8046670
+  with the fixed arguments r0 = 0x3A, r1 = 3 and r2 = 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,9 +20,23 @@ evidence:
   date: '2026-12-22'
   detail: The body is mov r0,#0x3a; mov r1,#3; mov r2,#2; bl battle_initEmotionTableEntry_8046670, then
     pop {pc}. Its one listed caller is battle_beastOutTickSlideIn_8038C10.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x3a; mov r1, #3; mov r2, #2; bl battle_initEmotionTableEntry_8046670. The only listed
+    caller is sub_8038C10, whose proposed name marks it as a battle exit transition step.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body only loads r0 = 0x3A, r1 = 3 and r2 = 2, calls battle_initEmotionTableEntry_8046670
+    and returns.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039074' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is only probable. It is described as initialising one EmotionData slot, and the context
+    does not show what these three values stand for. sub_8038C10 calls this function.
 open_questions:
-- The callee's code is not given, so which argument is the slot, type or flags is not shown, nor what
-  the values 0x3A, 3 and 2 stand for.
+- The context does not show which of the three arguments is the slot, the type byte or the flags value,
+  or what these values mean.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,5 +48,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Writes one emotion table entry in slot 0x3a
-  with a fixed type and flags value.'
+  with a fixed type and flags value.
+
+  Earlier reading by a model, judged not quite right: Calls battle_initEmotionTableEntry_8046670 with
+  the fixed arguments r0=0x3A, r1=3 and r2=2.'

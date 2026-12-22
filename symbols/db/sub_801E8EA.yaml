@@ -2,8 +2,8 @@ name: sub_801E8EA
 address: '0x0801E8EA'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_setBcdPairAndQueueTiles_801E8EA. Zeroes the byte at r5+0xE, calls sub_801E8FA
-  to store two numbers (capped at 9999) as packed BCD in the struct at r5, then calls battle_queueScoreAndTiles_801E838
+summary: 'Proposed name: battle_storeNumberPairAndQueueTiles_801E8EA. Zeroes the byte at r5+0xE, calls
+  sub_801E8FA to cap the numbers in r1 and r2 at 9999 and store them in the struct at r5, then calls battle_queueScoreAndTiles_801E838
   to queue OBJ tile transfers.'
 evidence:
 - method: assembly-reading
@@ -22,8 +22,12 @@ evidence:
   detail: 'mov r3, #0; strb r3, [r5,#0xe] comes before both calls. bl sub_801E8FA, whose known meaning
     is to clamp two numbers to 9999 and store them as packed BCD in the struct at r5. bl battle_queueScoreAndTiles_801E838,
     whose known meaning is to queue VRAM OBJ tile transfers, with an optional 2-digit BCD number.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r3, #0; strb r3, [r5,#0xe]; bl sub_801E8FA; bl battle_queueScoreAndTiles_801E838. Its address
+    plus 1 is the fifth word of the jump table off_801E944, which follows sub_801E914.'
 open_questions:
-- The context does not show what the byte at +0xE means or what the two numbers stand for.
+- The meaning of the byte at r5+0xE and the code that dispatches through off_801E944 are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +39,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Clears a score state byte in the battle
-  struct, runs a helper, then queues the score tile transfers.'
+  struct, runs a helper, then queues the score tile transfers.
+
+  Earlier reading by a model, judged not quite right: Zeroes the byte at r5+0xE, calls sub_801E8FA to
+  store two numbers (capped at 9999) as packed BCD in the struct at r5, then calls battle_queueScoreAndTiles_801E838
+  to queue OBJ tile transfers.'

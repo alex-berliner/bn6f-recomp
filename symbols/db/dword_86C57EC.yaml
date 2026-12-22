@@ -1,35 +1,50 @@
 name: dword_86C57EC
 address: '0x086C57EC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: paletteInitColors_86C57EC. 16 colour entries in 15-bit BGR format, copied as a 32-byte
-  block into a RAM buffer by an init routine in sub_809A334.'
+status: probable
+summary: 'Proposed name: gfxData_86C57EC. Graphics data: 0x20 bytes copied to BG palette 14 of the palette
+  buffer, by entry 0 of the transfer list initRefs_809A344 of sub_809A334.'
+details: 'Earlier reading by a model, not checked: 16 colour entries in 15-bit BGR format, copied as a
+  32-byte block into a RAM buffer by an init routine in sub_809A334.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_809A334 uses this label through initRefs_809A344 as the source, with unk_3001B20 as the RAM target
-    and a size of 0x20 bytes, which is a typical palette copy pattern.
+  detail: sub_809A334 uses this label through initRefs_809A344 as the source, with unk_3001B20 as the
+    RAM target and a size of 0x20 bytes, which is a typical palette copy pattern.
   refs:
   - bn6f/data/dat38_65.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C57EC|paletteInitColors_86C57EC' bn6f | grep
-    -v '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s; referenced from sub_809A334; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86C57EC|paletteInitColors_86C57EC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/data/dat38_65.s; referenced from sub_809A334;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold 15-bit colour values (for example 0x7FDA6B53 and 0x45856F97), so the block is 16 palette
-    entries, although the caller itself does not say palette.
+  detail: The words hold 15-bit colour values (for example 0x7FDA6B53 and 0x45856F97), so the block is
+    16 palette entries, although the caller itself does not say palette.
   refs:
   - bn6f/data/dat38_65.s
   reproduce: grep -n -A8 -E '^(dword_86C57EC|paletteInitColors_86C57EC)::' bn6f/data/dat38_65.s
-  result: 'definition and first lines: dword_86C57EC:: / .word 0x564B0000, 0x7BFE628C, 0x45856F97, 0x7FDA6B53, 0x7FDA
-    / .word 0x0, 0x0, 0x0 /  / TextScriptChipTrader86C580C_inc:'
-open_questions:
-- Which palette RAM buffer unk_3001B20 is, and which subsystem sub_809A334 belongs to.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_86C57EC:: / .word 0x564B0000, 0x7BFE628C, 0x45856F97, 0x7FDA6B53,
+    0x7FDA / .word 0x0, 0x0, 0x0 /  / TextScriptChipTrader86C580C_inc:'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x0809A344 in initRefs_809A344. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_65.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86C57EC
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which palette RAM buffer unk_3001B20 is, and which subsystem sub_809A334 belongs to.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

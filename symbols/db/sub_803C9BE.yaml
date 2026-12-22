@@ -1,7 +1,7 @@
 name: sub_803C9BE
 address: '0x0803C9BE'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: rfu_dispatchLinkSubstep_803C9BE. Calls sub_803C9DC or sub_803CA10, using the
   byte at r7+3 as a byte offset (0 or 4) into a two-entry table, then returns 0 in r0 and r1.'
 evidence:
@@ -21,6 +21,19 @@ evidence:
   detail: 'ldrb r0, [r7,#3] then ldr r0, [r1,r0] with r1 = off_803C9D4. The byte is not scaled before
     it indexes the table. mov lr, pc and bx r0 call the entry. mov r0, #0 and mov r1, #0 then replace
     any result. The routine has no bounds check on the byte.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ldrb r0, [r7,#3] is used unscaled to index off_803C9D4, which holds sub_803C9DC and sub_803CA10.
+    The target is called with mov lr, pc and bx r0, with no range check.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9BE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the call, r0 and r1 are both set to 0, so any handler result in those registers is discarded.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: dispatch_803C620 refers to it as a link step handler, and r7 is annotated as S200BC50. This
+    supports the rfu link substep name.
 open_questions:
 - The context does not show what these two steps represent in game terms.
 sources:
@@ -34,5 +47,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Reads the link step index from the shared
   RFU state and calls the matching step handler from a jump table.'

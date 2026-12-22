@@ -1,9 +1,9 @@
 name: sub_811A6B4
 address: '0x0811A6B4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_call811A718WithIds1B_811A6B4. Reads the byte at index r1 of the table
-  at dword_811A6C4 (0x1B, 0x1C) and calls sub_811A718 with that byte in r0 and r1 unchanged.'
+status: probable
+summary: 'Proposed name: submenu_renderTextByIndex_811A6B4. Loads byte r1 of the table at dword_811A6C4
+  (0x1B, 0x1C, 0x00, 0x00) into r0 and calls sub_811A718 with that byte and the unchanged index in r1.'
 interface: "u8 sub_811A6B4(int index /* r1 */, void *ctx /* r10 */);\n  // returns new value via r10/r11\
   \ (e.g. next-state pointer or hw write);\n  // clobbers r0,r1-r4,r12,lr and N,Z,C,V.\n"
 details: 'Loads an 8-bit selector byte from a 2-word table anchored at dword_811A6C4
@@ -27,7 +27,10 @@ details: 'Loads an 8-bit selector byte from a 2-word table anchored at dword_811
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Looks up a tile animation entry in a small table
-  indexed by r1 and dispatches it to the tile-animation handler.'
+  indexed by r1 and dispatches it to the tile-animation handler.
+
+  Earlier reading by a model, judged not quite right: Reads the byte at index r1 of the table at dword_811A6C4
+  (0x1B, 0x1C) and calls sub_811A718 with that byte in r0 and r1 unchanged.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -100,6 +103,27 @@ evidence:
     refers to this function.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r4, =dword_811A6C4; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call.
+    The word 0x1C1B is stored little-endian, so the bytes are 0x1B, 0x1C, 0x00, 0x00. The entry for sub_811A718
+    says it sets up a destination and layout and dispatches renderTextGfx_8045F8C.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6C4, then bl sub_811A718, then returns.
+    r1 is not changed before the call and there is no bounds check.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word 0x1C1B gives bytes 0x1B, 0x1C, 0x00, 0x00. submenu_dispatchInputAction_811A640 refers
+    to this function, and sub_811A718 (probable) is described as drawing text.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -117,12 +141,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
 open_questions:
-- The context does not show what the IDs 0x1B and 0x1C stand for. sub_811A718 is only proposed to be a
-  text renderer.
+- The context does not show what the byte values 0x1B and 0x1C identify, or which indexes the caller passes.
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1

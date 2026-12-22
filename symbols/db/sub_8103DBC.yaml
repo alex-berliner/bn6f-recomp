@@ -2,8 +2,8 @@ name: sub_8103DBC
 address: '0x08103DBC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: nullsub_8103DBC. Does nothing: pushes lr and returns at once. The instructions
-  listed after the return are not reached from this entry.'
+summary: 'Proposed name: nullsub_8103DBC. Does nothing: it pushes lr and pops it straight into pc. The
+  instructions listed after that return are not reached from this entry.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -27,9 +27,16 @@ evidence:
     empty push {r4,lr} / pop {r4,pc} pair, so they are not part of this function's execution.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The first two instructions are `push {lr}` and `pop {pc}`. The lifted body L_sub_8103DBC contains
+    only these two. No callers or referrers are listed. The readable C comment says coverage-exclude.tsv
+    marks it unused.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- No caller or referrer is found. The context does not show whether anything reaches the unlabeled code
-  after the return (the routine that clears flag 0x40 and claims a status list slot).
+- The context does not show whether anything enters the code after the return, which sets up collision
+  data and claims a status list slot.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -41,5 +48,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Sets up a battle object''s collision record
-  and claims its status list slot, copying its HP into the status entry.'
+  and claims its status list slot, copying its HP into the status entry.
+
+  Earlier reading by a model, judged not quite right: Does nothing: pushes lr and returns at once. The
+  instructions listed after the return are not reached from this entry.'

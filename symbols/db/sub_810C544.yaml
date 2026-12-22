@@ -2,10 +2,10 @@ name: sub_810C544
 address: '0x0810C544'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_startAttackSlideToChosenPanel_810C544. First attack step: if the object
-  can move and PanelChooseCallback returns a panel, plays sound 0xC8, sets an X velocity toward it, reserves
-  it (or the current panel if the column is the opposing side''s back column or the panel fails mask 0xF880080
-  as clear) and selects step 4 or 8; otherwise exits the attack.'
+summary: 'Proposed name: battle_startAttackSlide_810C544. First attack step: if the object can move and
+  PanelChooseCallback returns a panel, plays sound 0xC8, reserves that panel (step 4), or the current
+  one if the column is the far edge or the panel matches mask 0xF880080 (step 8), and sets X velocity
+  toward the chosen column; otherwise clears HasMoved and exits the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,9 +31,18 @@ evidence:
     from Alliance, calls object_setPanelAlliance and object_setPanelAllianceTimerLong. StepTimer = ScratchVar,
     ChargeCycles = ScratchVar/2, XVelocity = ((40<<16)/ScratchVar via svc 6) * (TargetPanelX - PanelX),
     CurAnim = 4.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: object_canMove returning 0, or the callback returning r0 = 0, branches to loc_810C5FA, which
+    stores 0 in HasMoved and calls object_exitAttackState. The compared column is (alliance ^ 1) * 5 +
+    1. On that column, or when panel parameters AND 0xF880080 is nonzero, FuturePanelX/Y take the current
+    panel and 8 is stored at HitElement; else they take the target and 4 is stored. XVelocity = (0x280000
+    / ScratchVar, via svc 6) * (TargetPanelX - PanelX). StepTimer = ScratchVar, ChargeCycles = ScratchVar
+    >> 1, CurAnim = 4. It also calls object_updateCollisionData, sets the CANNOT_SLIDE flag, and if bit
+    0x20 of the reserved panel's parameters differs from alliance * 0x20, calls object_setPanelAlliance
+    and object_setPanelAllianceTimerLong.
 open_questions:
-- What PanelChooseCallback picks, what the bits in mask 0xF880080 mean, and who sets ScratchVar are not
-  shown.
+- The context does not show which attack uses this, or what sets PanelChooseCallback and ScratchVar.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -45,3 +54,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: First attack step: if the object can move
+  and PanelChooseCallback returns a panel, plays sound 0xC8, sets an X velocity toward it, reserves it
+  (or the current panel if the column is the opposing side''s back column or the panel fails mask 0xF880080
+  as clear) and selects step 4 or 8; otherwise exits the attack.'

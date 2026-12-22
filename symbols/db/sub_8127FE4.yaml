@@ -1,10 +1,9 @@
 name: sub_8127FE4
 address: '0x08127FE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_queueOamFromStateHalfwords_8127FE4. Calls object_computeAndQueueOamEntry_811FA98
-  with fixed arguments (r0=0xE10014, r1=0x20002, r4=4, r6=0x30CA4C, r7=0x35) and the halfwords at r5+0x1E
-  and r5+0x24 in r2 and r3, keeping r4 to r7 unchanged for the caller.'
+status: probable
+summary: 'Proposed name: sprite_queueOamFromHalfwords1E24_8127FE4. Queues an OAM entry through object_computeAndQueueOamEntry_811FA98
+  with fixed arguments plus the halfwords at r5+0x1E (r2) and r5+0x24 (r3), and restores r4 to r7.'
 interface: 'void sub_8127FE4(struct Object *obj /* r5 */);
 
   // inputs:  r5 = object pointer, r4/r6/r7 carried in by caller and not consumed
@@ -38,7 +37,11 @@ details: 'Loads the 16-bit field at obj->0x1E into r2 and obj->0x24 into r3, the
 
   Earlier reading by a model, judged not quite right: Thin wrapper that sets up registers (object pointer
   fields, table base, count) and forwards an object''s initialization/dispatch to the large sub_811FA98
-  helper.'
+  helper.
+
+  Earlier reading by a model, judged not quite right: Calls object_computeAndQueueOamEntry_811FA98 with
+  fixed arguments (r0=0xE10014, r1=0x20002, r4=4, r6=0x30CA4C, r7=0x35) and the halfwords at r5+0x1E and
+  r5+0x24 in r2 and r3, keeping r4 to r7 unchanged for the caller.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -97,6 +100,27 @@ evidence:
     and pop {r4-r7,pc} surround the call. Callers are emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 is built as 0xE1<<16 | 0x14. r1 is loaded as 0x20002. ldrh r2,[r5,#0x1e] and ldrh r3,[r5,#0x24]
+    read the two halfwords. mov r4,#4; ldr r6,=0x30CA4C; mov r7,#0x35; bl object_computeAndQueueOamEntry_811FA98;
+    pop {r4-r7,pc}. The callers are emailMenu_runSubStateTick_8127ACC and scene_updateClosing_8127C64.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly sets r0=0xE10014, r1=0x20002, r4=4, r6=0x30CA4C and r7=0x35, loads r2 and r3 from
+    r5+0x1E and r5+0x24, makes one call and returns.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127FE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee is described as computing an OAM piece and sending it to the OAM queue. The context
+    does not show what the constants or the two halfwords stand for on screen.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -118,6 +142,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
@@ -125,7 +157,8 @@ coverage:
 - story2
 - story8
 open_questions:
-- The context does not show what is drawn, or what the constants and the two halfwords mean to the callee.
+- The context does not show what the fixed constants or the two halfwords stand for, or what graphic is
+  drawn.
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63

@@ -1,12 +1,12 @@
 name: sub_803E34C
 address: '0x0803E34C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_checkRecordStage4_803E34C. Checks r7 columns of halfwords at r5 in rows
-  8 bytes apart: row 0 all 0x60, row 1 has a bit of 0x1010, rows 2 and 3 form words equal to [r6+0x1C]
-  or 0x4252424A. On success it copies column 1 of rows 4/5 to [r6+0x20] and of rows 6/7 to [r6+0x40],
-  adds 4 to [r6+1], copies that byte to [r6], sets [r6+0xE] to 2 and returns 0; a 0x62 in row 0 writes
-  8 to [r6], resets the link and returns 0; a mismatch returns 1.'
+status: probable
+summary: 'Proposed name: link_checkRecordStage4_803E34C. Checks r7 halfword columns at r5 in rows 8 bytes
+  apart: row 0 all 0x60, each row 1 entry has a bit of 0x1010, and rows 2 and 3 form words equal to [r6+0x1C]
+  or 0x4252424A. On success it copies the column 1 words of rows 4/5 to [r6+0x20] and of rows 6/7 to [r6+0x40],
+  adds 4 to byte [r6+1], copies it to [r6], sets halfword [r6+0xE] to 2 and returns 0. A 0x62 met in row
+  0 writes 8 to [r6], calls the link reset and returns 0, and any mismatch returns 1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -31,6 +31,20 @@ evidence:
     32 and 40 are joined into [r6,#0x20], and those at 48 and 56 into [r6,#0x40]. ldrb r0, [r6,#1]; add
     r0, #4; strb to [r6,#1] and [r6]; strh 2 to [r6,#0xe]. loc_803E3F4 does strb 8 to [r6], calls link_resetStateAndInit_803E89C
     and returns 0. loc_803E3FE returns 1.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r3 is 8 and serves as the row stride. The three loops count r7 columns, testing for 0x60 (or
+    0x62), for a 0x1010 bit, and for a low and high halfword word matching [r6+0x1C] or 0x4252424A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E34C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The success path writes [r6+0x20], [r6+0x40], [r6+1], [r6] and [r6+0xE] as described and returns
+    0. loc_803E3FE returns 1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_803E268 dispatches here for offset 4 in its two-entry table, and the 0x62 path calls link_resetStateAndInit_803E89C.
+    This supports the link and stage 4 wording in the name.
 open_questions:
 - The meaning of the copied words and of the compared values is not shown. The code does not show whether
   r6 points to the same struct as eStruct200F360.
@@ -45,5 +59,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Parses a second link state record format,
   copying two 32-bit words into the state block and advancing the state byte by 4.'

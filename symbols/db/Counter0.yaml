@@ -1,9 +1,10 @@
 name: Counter0
 address: '0x0'
 kind: struct-field
-status: hypothesis
-summary: The running horizontal scroll position of a background layer, in subpixel units. Each callback
-  adds or subtracts a step, then divides by 16 before writing the result to the scroll slot.
+status: probable
+summary: Running scroll position counter for the background scroll callbacks, stepped down on each call
+  and divided by 16 to get the scroll offset. It drives the X axis in diagonal scrolls and the Y axis
+  in up scrolls.
 struct: BGScrollCBCounters
 offset: '0x0'
 size: 4
@@ -31,10 +32,33 @@ evidence:
   date: '2026-12-10'
   detail: The up and down callbacks subtract or add 4 to this field each call, then shift it right by
     4 before writing it to the BG vertical scroll slot.
-open_questions:
-- 'The name may be wrong: Counter0 is a generic name. It does not say that the field is a scroll position.'
-- The context does not show which render slot the shifted value goes to for every layer, or whether the
-  same counter is reused across layers.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 22 assembly lines use oBGScrollCBCounters_Counter0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBGScrollCBCounters_Counter0' bn6f | grep -v
+    '// symdb:'
+  result: '22 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 14 lines of readable C name the field (Counter0 of struct BGScrollCBCounters); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Counter0\b|\boBGScrollCBCounters_Counter0\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm00_0.c:3830:    u32 x_counter = eBGScrollCBCounters.Counter0
+    - BG1_DIAGONAL_X_STEP;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: BGScrollCB_BG1Diagonal3to2Scroll and BGScrollCB_BG3Diagonal3to2Scroll subtract 8, store the
+    value back, then shift it right by 4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: scroll_bg1_up subtracts a step from the counter and writes counter >> 4 to BGScrollY.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oBGScrollCBCounters_Counter0 in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

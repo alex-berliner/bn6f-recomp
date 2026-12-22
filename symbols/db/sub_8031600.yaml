@@ -2,8 +2,8 @@ name: sub_8031600
 address: '0x08031600'
 kind: function
 status: hypothesis
-summary: 'Proposed name: coordEvent_storeHalfwordAndCursor_8031600. Stores the low halfword of the word
-  at r0 to 0x2011A24, stores r0+4 as a pointer at 0x2011A20, and writes 0xFE to the bytes at 0x2011A26
+summary: 'Proposed name: coordEvent_setHalfwordAndPointer_8031600. Reads the word at r0, stores its low
+  halfword at 0x2011A24, stores r0+4 as a word at 0x2011A20, and writes 0xFE to the bytes at 0x2011A26
   and 0x2011A27.'
 interface: 'void textPrinter_QueueEndCommand(u32* cmd) /* r0: pointer to the current text command entry;
   no return value, no flag contract */'
@@ -17,7 +17,10 @@ details: 'Reads the text printer state block pointer from dword_2011A20. Copies 
   function alone.
 
   Earlier reading by a model, judged not quite right: Feeds one 4-byte text command entry into the text
-  printer state block, storing its halfword operand and marking the printer idle with 0xFE end bytes.'
+  printer state block, storing its halfword operand and marking the printer idle with 0xFE end bytes.
+
+  Earlier reading by a model, judged not quite right: Stores the low halfword of the word at r0 to 0x2011A24,
+  stores r0+4 as a pointer at 0x2011A20, and writes 0xFE to the bytes at 0x2011A26 and 0x2011A27.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -89,6 +92,12 @@ evidence:
     +6 and +7. The only known caller is decompressCoordEventData_8030aa4.'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5 = 0x2011A20; `ldr r1,[r0]` then `strh r1,[r5,#4]`; `add r0,#4` then `str r0,[r5]`. `mov r0,#0xfe`
+    is stored with strb at [r5,#6] and [r5,#7]. The only caller listed is decompressCoordEventData_8030aa4.
+  refs:
+  - cport/src/game/asm03_0_802F2C8.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -111,6 +120,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
@@ -125,8 +138,8 @@ coverage:
 - story3
 - wander
 open_questions:
-- The context does not show who reads this state block, what the 0xFE bytes mean, or which section of
-  the coordinate-event data r0 points to.
+- The context does not show what reads the block at 0x2011A20, what 0xFE means there, or which event data
+  section r0 points to.
 sources:
 - tools/wf run convert-20261008-230952
 - tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)

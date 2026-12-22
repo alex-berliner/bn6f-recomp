@@ -1,9 +1,9 @@
 name: sub_8049F20
 address: '0x08049F20'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_loadBgTileBlocks29To2C_8049F20. Calls battle_loadBackgroundTileBlockByIndex_803B674
-  four times, with indices 0x29, 0x2A, 0x2B and 0x2C in that order.'
+status: probable
+summary: 'Proposed name: battle_loadBgTileBlocks29To2C_8049F20. Loads background tile blocks 0x29, 0x2A,
+  0x2B and 0x2C, in that order, by calling battle_loadBackgroundTileBlockByIndex_803B674 once for each.'
 interface: 'void sub_8049F20(void) /* in: r10, lr (unused); out: r5 (forwarded from sub_803B674); clobbers
   N Z C V, r0-r3, lr; preserves r4-r7 */'
 details: 'A trivial for-loop that drives r0 through 0x29, 0x2A, 0x2B, 0x2C (inclusive) and
@@ -33,7 +33,10 @@ details: 'A trivial for-loop that drives r0 through 0x29, 0x2A, 0x2B, 0x2C (incl
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Loops indices 0x29..0x2C into sub_803B674, presumably
-  initializing/tearing down a small set of slot-like objects.'
+  initializing/tearing down a small set of slot-like objects.
+
+  Earlier reading by a model, judged not quite right: Calls battle_loadBackgroundTileBlockByIndex_803B674
+  four times, with indices 0x29, 0x2A, 0x2B and 0x2C in that order.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -90,6 +93,27 @@ evidence:
     r4 <= 0x2C (ble), so 0x2C is included. The only listed caller is battle_initOverlayScene_8049EBC.
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 starts at 0x29, is passed in r0, is incremented, and the loop repeats while r4 <= 0x2C (ble),
+    giving four calls. The only listed caller is battle_initOverlayScene_8049EBC.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 starts at 0x29, is passed in r0, and the loop repeats while r4 <= 0x2C (signed), so there
+    are four calls. The confirmed callee loads a background tile block by index, and the only listed caller
+    is the overlay scene init.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049F20' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Side notes in the entry and C comment need fixing. The comment omits 0x2C, the call is a normal
+    bl and not a tail call, and pop {r4-r7,pc} restores r5, so r5 is not an output.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -111,6 +135,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
@@ -118,7 +150,7 @@ coverage:
 related:
 - sub_8049EBC
 open_questions:
-- The context does not show what the graphics in blocks 0x29 to 0x2C depict.
+- The context does not show what the four blocks depict.
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211

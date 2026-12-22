@@ -2,9 +2,9 @@ name: sub_81464FC
 address: '0x081464FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_stepStateByCode200FE04_81464FC. If byte +7 of eStruct200FE00 is nonzero,
-  acts on byte +4: 5 sets +7=3 and +4=9; 6 sets +7=2 and halfword +0x1A=1; 7 or 8 sets +7=2; 9 or 10 sets
-  +0x1A=40; 11 sets +0x1A=40 and +4=10; other values do nothing.'
+summary: 'Proposed name: struct200FE00_updateByByte4_81464FC. If byte +7 of eStruct200FE00 is nonzero,
+  switches on byte +4: 5 sets +7=3 and +4=9; 6 sets +7=2 and halfword +0x1A=1; 7 or 8 sets +7=2; 9 or
+  10 sets +0x1A=40; 11 sets +0x1A=40 and +4=10; other values change nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -25,9 +25,14 @@ evidence:
   detail: ldrb r1,[r0,#7], then cmp r1,#0 and beq to the exit. r0 is eStruct200FE00. ldrb r0,[r2,#4],
     sub r0,#5, cmp r0,#6, bhi to the exit. The seven jump table entries cover values 5 to 11. loc_8146540,
     loc_8146548, loc_8146552, loc_8146558 and loc_814655E do the stores to +7, +4 and +0x1A.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: cmp r1,#0 with beq def_8146518 skips everything when byte +7 is 0. sub r0,#5 and cmp r0,#6 select
+    the seven entry jump table for values 5 to 11. The case at loc_8146540 branches to loc_8146564, which
+    stores 9 to +4.
 open_questions:
-- No caller is found. The meaning of bytes +4 and +7 and of halfword +0x1A is not shown. The rfu prefix
-  rests on the previous entry and the shared 200FE00 memory area, not on this code.
+- No callers are found. The context does not show what the values of bytes +4 and +7 or halfword +0x1A
+  stand for.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +44,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Per-tick step that moves the wireless link
-  substate to its next value when a flag byte is set.'
+  substate to its next value when a flag byte is set.
+
+  Earlier reading by a model, judged not quite right: If byte +7 of eStruct200FE00 is nonzero, acts on
+  byte +4: 5 sets +7=3 and +4=9; 6 sets +7=2 and halfword +0x1A=1; 7 or 8 sets +7=2; 9 or 10 sets +0x1A=40;
+  11 sets +0x1A=40 and +4=10; other values do nothing.'

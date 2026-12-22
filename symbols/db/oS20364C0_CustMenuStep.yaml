@@ -1,8 +1,9 @@
 name: oS20364C0_CustMenuStep
 address: '0x3'
 kind: struct-field
-status: hypothesis
-summary: '"Cust menu step (u8)."'
+status: probable
+summary: Step number inside the current custom menu state. It is reset to 0 on a state change and advanced
+  or set to pick the next phase.
 details: ''
 evidence:
 - method: assembly-reading
@@ -14,5 +15,36 @@ evidence:
   - bn6f/asm/asm03_0.s:12237
   reproduce: grep -n 'oS20364C0_CustMenuStep' bn6f/asm/asm03_0.s | head
   result: '"strb r0, [r5,#oS20364C0_CustMenuStep]"'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 assembly lines use oS20364C0_CustMenuStep.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CustMenuStep' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 10 lines of readable C name the field (CustMenuStep of struct S20364C0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CustMenuStep\b|\boS20364C0_CustMenuStep\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_80299B6.c:3049:    work->CustMenuStep = 0;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: custMenu_pressOK and bg2_wipe_transition_step clear it to 0 together with StateHandled.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: custMenu_handleInputQueuePop sets it to an input hold step along with CustMenuStepTimer. setup_chip_soul_visual
+    sets it to 4 and clears the timer.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: update_heal_effect branches on whether it is nonzero.
 previous_names:
 - oS20364C0_Unk_03
+open_questions:
+- The meaning of each step value is not shown.
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

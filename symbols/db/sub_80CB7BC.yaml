@@ -2,10 +2,10 @@ name: sub_80CB7BC
 address: '0x080CB7BC'
 kind: function
 status: hypothesis
-summary: 'Attack object step: on a timer, moves one column forward; on leaving the field it shakes the
-  camera, plays sound 0xC3, spawns an effect and collision region at the last column (cracking that column''s
-  three rows if Param2 is nonzero), stores those three panels shuffled in Param2 to Param4, and sets action
-  4.'
+summary: Moves the object one column forward every Timer2 wait; off the field, it shakes the camera, plays
+  sound 0xC3, spawns an effect and collision region at the last panel (if Param2 is nonzero, cracks it
+  and those above and below), packs those three panels shuffled into Param2-4, sets Timer2=3, Timer=14,
+  action 4.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -33,8 +33,21 @@ evidence:
     refers to it.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: With the phase halfword at 0 it sets CurPhase=1 and copies Timer2 to Timer. When Timer runs
+    out it clears CurPhase, adds the front direction to PanelX, updates coordinates and collision panels,
+    and returns if object_isValidPanel is true. On an invalid panel it clears the collision region, calls
+    camera_initShakeEffect_80302a8(3, 0x28), plays sound 0xC3, and uses PanelX minus the front direction
+    for spawn_t1_0x0_EffectObject and object_spawnCollisionRegion. The damage word passed in r6 is first
+    shifted right by Param3. If Param2 is nonzero, object_crackPanel is called for rows y, y-1 and y+1
+    of that column. It stores x|(y<<4), that value minus 0x10 and that value plus 0x10 in Param2, Param3
+    and Param4, calls ShuffleByteList_PrimaryRNG on those bytes, then sets Timer2=3, Timer=0xE, CurAction=4
+    and clears the phase halfword.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- Which attack this is, and what action 4 does with the three stored panel bytes.
+- The context does not show which attack this is, or what action 4 does with the three stored panel bytes.
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
   facts only; no model, no name proposed)
@@ -47,5 +60,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Attack object step: on a timer, moves one column
+  forward; on leaving the field it shakes the camera, plays sound 0xC3, spawns an effect and collision
+  region at the last column (cracking that column''s three rows if Param2 is nonzero), stores those three
+  panels shuffled in Param2 to Param4, and sets action 4.'

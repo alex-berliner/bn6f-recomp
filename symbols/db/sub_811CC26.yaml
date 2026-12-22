@@ -1,9 +1,9 @@
 name: sub_811CC26
 address: '0x0811CC26'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_setVisibleAndAdd2To0C_811CC26. Sets bit 0x02 (the visible flag) in the
-  object''s byte at r5+0, adds 2 to the word at r5+0xC, and returns 1.'
+status: probable
+summary: 'Proposed name: battleObject_setVisibleAndAdd2ToCounter0C_811CC26. Sets bit 0x02 (visible) in
+  the flags byte of the object at r5, adds 2 to the word at r5+0xC, and returns 1.'
 interface: int sub_811CC26(void *statusByte /* r5 */); // returns 1 always, r1 and flags clobbered
 details: 'Reads the byte at [r5], ORs in 0x02 (bit 1, likely an "active"/"processed" marker), and stores
   it back. It then invokes sub_811CC60 with r0 = 2, which presumably propagates the same state value (2)
@@ -13,7 +13,10 @@ details: 'Reads the byte at [r5], ORs in 0x02 (bit 1, likely an "active"/"proces
   memory is written.
 
   Earlier reading by a model, judged not quite right: Sets bit 1 (0x02) on the status byte pointed to
-  by r5 and calls the sub_811CC60 helper with argument 2, then returns 1.'
+  by r5 and calls the sub_811CC60 helper with argument 2, then returns 1.
+
+  Earlier reading by a model, judged not quite right: Sets bit 0x02 (the visible flag) in the object''s
+  byte at r5+0, adds 2 to the word at r5+0xC, and returns 1.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -87,6 +90,26 @@ evidence:
     return value.'
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5]; mov r1,#2; orr r0,r1; strb r0,[r5]. The readable C names this bit OBJECT_FLAG_VISIBLE.
+    mov r0,#2; bl counter_addU32_r5Plus0C_811CC60, which adds r0 to the 32-bit field at r5+0xC. Then mov
+    r0,#1 sets the return value.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrb [r5], orr with 2, strb [r5]. The readable C names this bit OBJECT_FLAG_VISIBLE.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811CC26' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It sets r0 to 2 and calls the confirmed counter_addU32_r5Plus0C_811CC60, which adds r0 to the
+    word at r5+0xC. It then sets r0 to 1 before returning.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -109,6 +132,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:
 - maps
@@ -118,7 +149,8 @@ coverage:
 related:
 - counter_addU32_r5Plus0C_811CC60
 open_questions:
-- The context does not show what the word at +0xC counts.
+- What the word at +0xC counts, and what the return value 1 tells the state machine that refers to this
+  function.
 sources:
 - tools/wf run convert-20261008-230952
 - tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)

@@ -1,7 +1,7 @@
 name: sub_802A034
 address: '0x0802A034'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: customScreen_getConstant13F_802A034. Returns the constant 0x13F (319) in r0 and
   leaves r1 to r7 unchanged.'
 interface: 'u32 sub_802A034(void); // in: lr only; out: r0 = 0x13F; all other registers preserved'
@@ -71,6 +71,20 @@ evidence:
     Both listed callers are custom screen or chip selection routines.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It pushes r1-r7 and lr, loads the literal 0x13F into r0, and pops them back. It does nothing
+    else.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A034' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both known callers are custom screen functions, which supports the prefix. What 319 counts or
+    limits is not shown.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0_80299B6.c
@@ -88,6 +102,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - beastsp

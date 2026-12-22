@@ -1,10 +1,10 @@
 name: sub_800B8EE
 address: '0x0800B8EE'
 kind: function
-status: hypothesis
-summary: Gets the screen position of row 4 at column ((r0 xor 1) * 3) + 2 (column 5 for r0 = 0, column
-  2 for r0 = 1), spawns a type 0 effect object there with r3 = 0x780000 and r4 = 0x1E, then plays sound
-  effect 0xA5.
+status: probable
+summary: 'Proposed name: battle_spawnEffectAtColumn2Or5Row4_800B8EE. Gets the coordinates of row 4, column
+  ((r0 xor 1) * 3) + 2 (5 for r0 = 0, 2 for r0 = 1), spawns a type 0 effect object there with r3 = 0x780000
+  and r4 = 0x1E, then plays sound effect 0xA5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,9 +25,30 @@ evidence:
     spawn_t1_0x0_EffectObject. mov r0,#0xa5; bl PlaySoundEffect. The only listed caller is battle_aiPlayerUseChipAction_8017AB4.'
   refs:
   - cport/src/game/object.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: eor r0 with 1, mul by 3, add 2, mov r1,#4, then bl object_getCoordinatesForPanels. The returned
+    r0 and r1 move to r1 and r2, r3 = 0x78 << 16, r4 = 0x1E, then bl spawn_t1_0x0_EffectObject. mov r0,#0xa5
+    then bl PlaySoundEffect. The caller is battle_aiPlayerUseChipAction_8017AB4.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code does eor with 1, multiplies by 3 and adds 2 for the column, and passes row 4 to object_getCoordinatesForPanels.
+    The returned x and y go to the spawn in r1 and r2.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B8EE' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r3 is 0x78 shifted left by 16 and r4 is 0x1E, followed by PlaySoundEffect with 0xA5. The C comment
+    that calls these x and y is wrong, since x and y are in r1 and r2, and nothing shown makes this a
+    hit effect.
+  refs:
+  - cport/src/game/object.c
 open_questions:
-- The context does not show what effect 0x1E looks like, what sound 0xA5 is, or what the caller passes
-  in r0.
+- The context does not show what r0 stands for, what the effect looks like, or what r3 and r4 control.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +60,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Spawns a hit effect on the opposing side''s
-  panel and plays a sound effect.'
+  panel and plays a sound effect.
+
+  Earlier reading by a model, judged not quite right: Gets the screen position of row 4 at column ((r0
+  xor 1) * 3) + 2 (column 5 for r0 = 0, column 2 for r0 = 1), spawns a type 0 effect object there with
+  r3 = 0x780000 and r4 = 0x1E, then plays sound effect 0xA5.'

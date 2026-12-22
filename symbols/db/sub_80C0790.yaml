@@ -1,10 +1,10 @@
 name: sub_80C0790
 address: '0x080C0790'
 kind: function
-status: hypothesis
-summary: Spawns a type 1 object with index 0x2b; if that succeeds, stores the caller's r5 at its +0x4C,
-  copies halfword +0x16 from r5 to it, and sets bit 0x04 of its first byte. Returns the new object in
-  r0, or 0.
+status: probable
+summary: 'Proposed name: battle_spawnType1Obj2BLinked_80C0790. Spawns a type 1 object with index 0x2B;
+  if one is returned, stores the caller''s r5 at its +0x4C, copies the caller''s halfword +0x16 to it
+  and sets bit 0x04 of its first byte; leaves the new object or 0 in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,8 +25,36 @@ evidence:
     readable C header says it is marked unused.'
   refs:
   - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #0x2b then bl object_spawnType1, which returns the new object in r5. So 0x2B is the
+    object index and the type is 1. r1 to r4 pass through to the spawn unchanged. mov r0, r5; pop {r5};
+    beq skips the writes when the result is 0. Otherwise str r5, [r0,#0x4c], the ldrh/strh at +0x16 and
+    the orr #4 on byte 0 run.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is set to 0x2B before object_spawnType1, and the result in r5 is moved to r0 before the caller's
+    r5 is popped. A zero result skips all the writes.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C0790' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: For a nonzero result it does str r5 at +0x4C, copies the halfword at +0x16 from r5 to the new
+    object and ORs 4 into byte 0.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers are found, and the C comment says the coverage list marks it unused.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- What object index 0x2b is, and what r1 to r4 hold when passed on to the spawn, are not shown.
+- No caller or referrer was found, and the readable C marks it as unused code. What object index 0x2B
+  is in the game is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +66,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x2b child object and links
-  it back to the calling battle object, copying one 16-bit field across.'
+  it back to the calling battle object, copying one 16-bit field across.
+
+  Earlier reading by a model, judged not quite right: Spawns a type 1 object with index 0x2b; if that
+  succeeds, stores the caller''s r5 at its +0x4C, copies halfword +0x16 from r5 to it, and sets bit 0x04
+  of its first byte. Returns the new object in r0, or 0.'

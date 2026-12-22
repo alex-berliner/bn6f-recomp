@@ -1,9 +1,9 @@
 name: sub_8049D7C
 address: '0x08049D7C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: getHalfword2001800_8049D7C. Returns the halfword at 0x2001800 (word_2001800)
-  in r0, and leaves that address in r1.'
+status: probable
+summary: 'Proposed name: getHalfword2001800_8049D7C. Returns in r0 the halfword stored at 0x2001800, leaves
+  that address in r1, and writes no memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -24,9 +24,21 @@ evidence:
   date: '2026-12-22'
   detail: ldr r1, =word_2001800; ldrh r0, [r1]; mov pc, lr. off_8049D94 is the same pool word that sub_8049D4A
     uses as the word_2001800 base address.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`ldr r1, =word_2001800` then `ldrh r0, [r1]` then `mov pc, lr`. There is no store and no call.
+    The caller sub_81328C0 stores the returned value as a halfword at 0x2023BA0.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is only ldr r1 = word_2001800, ldrh r0 from [r1], then return. There is no store.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D7C' bn6f | grep -v '// symdb:'
+  result: '9 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The known meaning of sub_81328C0 is that it stores the returned halfword at 0x2023BA0, which
+    fits a getter. That caller is only a hypothesis.
 open_questions:
-- The context does not show what the halfword means or who writes it. Several callers are described as
-  link session routines, but their use of the value is not shown.
+- The context does not show what the halfword at 0x2001800 holds.
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
   facts only; no model, no name proposed)
@@ -39,5 +51,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Returns the halfword at 0x2001800 (word_2001800)
+  in r0, and leaves that address in r1.'

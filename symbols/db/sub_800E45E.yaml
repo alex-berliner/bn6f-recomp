@@ -1,7 +1,7 @@
 name: sub_800E45E
 address: '0x0800E45E'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_resolveContactOffsetWithArg1_800E45E. Calls battle_objectResolveContactOffset_800E468
   with r0 = 1 and returns to its caller, leaving the callee''s results in the registers.'
 interface: void sub_800E45E(void) // no meaningful inputs in r0; tail-calls sub_800E468(1); caller-visible
@@ -80,6 +80,19 @@ evidence:
     {pc}. It is called from battleAdvanceObjectPhase_8016D08 and battleObject_initMoveStep_80178D4.'
   refs:
   - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The whole body is push lr, mov r0 #1, bl sub_800E468''s target and pop pc.'
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800E45E' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both confirmed callers handle object panel movement, which fits a contact offset step. The context
+    does not show what the value 1 selects.
+  refs:
+  - cport/src/game/object.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_4.c
@@ -106,6 +119,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/object.c
 coverage:
 - battles1

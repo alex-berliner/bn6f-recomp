@@ -1,9 +1,9 @@
 name: sub_8132344
 address: '0x08132344'
 kind: function
-status: hypothesis
-summary: 'Proposed name: writeR2Halfword0aByR5Byte13Base10_8132344. Uses the byte at r5+0x13 to index
-  the halfword table {0x10, 0x11} and stores the selected halfword at r2+0xA.'
+status: probable
+summary: 'Proposed name: sub_storeTableHalfwordByByte13_8132344. Uses the byte at r5+0x13 as an unchecked
+  index into the halfword table {0x10, 0x11} and stores the entry as a halfword at r2+0xA.'
 interface: void sub_8132344(u16* dst /* r2 */, const struct* state_src /* r5 */); clobbers r0, r1; uses
   lr.
 details: 'Reads a byte field at offset 0x13 from a struct in r5, scales it by 2 to index into byte_8132354,
@@ -16,7 +16,10 @@ details: 'Reads a byte field at offset 0x13 from a struct in r5, scales it by 2 
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Looks up an entry in a 4-element u16 table indexed
-  by r5+0x13 (a state/phase byte) and writes it as a u16 to r2+0xA.'
+  by r5+0x13 (a state/phase byte) and writes it as a u16 to r2+0xA.
+
+  Earlier reading by a model, judged not quite right: Uses the byte at r5+0x13 to index the halfword table
+  {0x10, 0x11} and stores the selected halfword at r2+0xA.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -86,6 +89,27 @@ evidence:
     the index.'
   refs:
   - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#0x13]; lsl r0,#1; ldrh r0,[byte_8132354,r0]; strh r0,[r2,#0xa]. byte_8132354 is
+    10 00 11 00, so index 0 gives 0x10 and index 1 gives 0x11. The code does no bounds check.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at r5+0x13, doubles it, loads a halfword from byte_8132354 and stores
+    it at r2+0xA. The table holds 0x0010 and 0x0011.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132344' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_8132310 refers to this function and forwards r2 and r5. The field names PanelY and CurPhase
+    in the C are not shown to apply to these objects by any neighbour, and nothing shows a 2-bit field
+    or a battle or chip role.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -103,12 +127,20 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
-- What r2 points to, what the byte at r5+0x13 means, and what the values 0x10 and 0x11 stand for. The
-  C types both pointers as BattleObject, but the assembly does not show that.
+- What the byte at r5+0x13 and the halfword at r2+0xA represent. The C labels them PanelY and CurPhase,
+  but the context does not confirm that these are battle objects.
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a

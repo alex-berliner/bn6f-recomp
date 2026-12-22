@@ -2,8 +2,8 @@ name: sub_80BB19C
 address: '0x080BB19C'
 kind: function
 status: hypothesis
-summary: Writes 2 to the battle object's ExtraVars word at +0x18 and 4 to its PhaseInitialized byte, and
-  leaves 4 in r0.
+summary: Writes 2 to the word at ExtraVars+0x18 of the battle object in r5, writes 4 to its PhaseInitialized
+  byte, and returns 4 in r0.
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,9 +34,16 @@ evidence:
     The only referrer shown is ho_80BB170.
   refs:
   - cport/src/game/asm31.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #2; str r0, [r5,#oBattleObject_ExtraVars+0x18]. mov r0, #4; strb r0, [r5,#oBattleObject_PhaseInitialized];
+    mov pc, lr leaves 4 in r0.'
+  refs:
+  - cport/src/game/asm31.c
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The context does not show what the values 2 and 4 select in the code that reads them.
+- The context does not show what the word at ExtraVars+0x18 is used for. ho_80BB170 refers to this function,
+  but its use of it is not shown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -48,5 +55,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Sets the object''s extra variable to 2 and
-  its phase-initialized byte to 4 so the phase handler moves to the next stage.'
+  its phase-initialized byte to 4 so the phase handler moves to the next stage.
+
+  Earlier reading by a model, judged not quite right: Writes 2 to the battle object''s ExtraVars word
+  at +0x18 and 4 to its PhaseInitialized byte, and leaves 4 in r0.'

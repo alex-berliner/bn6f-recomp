@@ -1,7 +1,7 @@
 name: sub_811D2E0
 address: '0x0811D2E0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: sprite_clearScaleAndMakeUnscalable_811D2E0. Calls sprite_clearScaleCounterAndMakeUnscalable_804668A,
   which zeros the sprite''s scale counter and rebuilds the sprite as unscalable, then returns.'
 evidence:
@@ -20,6 +20,16 @@ evidence:
   date: '2026-12-22'
   detail: The body is push {lr}, bl sprite_clearScaleCounterAndMakeUnscalable_804668A, pop {pc}. sub_811CC74
     refers to it and picks one of three object handlers from a mode byte.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is only push, one bl to sprite_clearScaleCounterAndMakeUnscalable_804668A (confirmed),
+    and pop. It adds no logic of its own.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D2E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_811CC74 refers to it from a state dispatch, so it is used as a handler. The shortened caller
+    text does not show which state selects it.
 open_questions:
 - The context does not show which mode selects this handler or which object it belongs to.
 sources:
@@ -33,5 +43,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears a sprite''s scale counter and makes
   the sprite unscalable.'

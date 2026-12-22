@@ -2,12 +2,12 @@ name: sub_80F6C96
 address: '0x080F6C96'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_slideAcrossFieldPhase_80F6C96. Per-frame attack phase that slides the
-  object in X: on entry it sets animation 0xF and a velocity and timer toward column 7 or 0 (by alliance,
-  speed by AI tier), then each frame moves, updates its collision panels, may spawn a type 4 object with
-  sound 0x146 on crossing a panel centre, and when the timer goes below 0 deactivates the object and sets
-  the phase to 4 (first 4 times) or, on the 5th, calls battle_spawnBlockerIfPanelAheadSolid and sets phase
-  0x10, which also happens at once if sub_80F716E returns 0.'
+summary: 'Proposed name: aiAttack_slideAcrossFieldPhase_80F6C96. AI attack phase that slides the object
+  in X toward column 7 or 0 (by alliance, speed by AI tier) with animation 0xF, updating its collision
+  panels and possibly spawning a type 4 object with sound 0x146 on crossing a panel centre; when the step
+  timer runs out it deactivates, counts a pass and sets the next phase to 4, or on the 5th pass to 0x10
+  after calling battle_spawnBlockerIfPanelAheadSolid, which also happens early if the new position fails
+  the panel check.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -38,9 +38,19 @@ evidence:
     when sub_80F716E returns 0, the blocker call runs and it is set to 0x10.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: On first entry it sets AttackElement to 4 and CurAnim to 0xF, takes the column from dword_80F6D90
+    (7 or 0 by alliance) and the speed from byte_80F6D7C by AiDifficultyTier, then calls battle_calcPanelSlideStep.
+    Each call adds XVelocity to X. If sub_80F716E returns 0 it branches to loc_80F6D6C, which calls battle_spawnBlockerIfPanelAheadSolid
+    and stores 0x10 in HitElement. If the panel centre X lies between the old and new X and sub_80F71E0
+    returns nonzero, it sets counter time 0xC, plays sound 0x146 and calls sub_80E7BD8. When StepTimer
+    goes below 0 it calls battle_deactivateObject, changes object flags and increments SubStepIndex. Below
+    5 it stores 4 in HitElement, otherwise it falls to loc_80F6D6C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- 'The return sense of sub_80F716E should be checked: its current description would send a valid panel
-  on and an invalid one too early or late, and the branch here ends the slide on 0.'
+- The context does not show what phase 4 does, what sub_80F71E0 selects, or which attack this is.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -52,6 +62,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Slides an AI attack object across the battle
   panels one step at a time, checks each new position for a valid panel and a hit, updates its collision
-  panels, and after several steps either repeats or spawns a blocker and moves on.'
+  panels, and after several steps either repeats or spawns a blocker and moves on.
+
+  Earlier reading by a model, judged not quite right: Per-frame attack phase that slides the object in
+  X: on entry it sets animation 0xF and a velocity and timer toward column 7 or 0 (by alliance, speed
+  by AI tier), then each frame moves, updates its collision panels, may spawn a type 4 object with sound
+  0x146 on crossing a panel centre, and when the timer goes below 0 deactivates the object and sets the
+  phase to 4 (first 4 times) or, on the 5th, calls battle_spawnBlockerIfPanelAheadSolid and sets phase
+  0x10, which also happens at once if sub_80F716E returns 0.'

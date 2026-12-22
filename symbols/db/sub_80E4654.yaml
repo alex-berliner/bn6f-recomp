@@ -1,9 +1,10 @@
 name: sub_80E4654
 address: '0x080E4654'
 kind: function
-status: hypothesis
-summary: 'Calls one of four handlers by the object''s CurAction byte offset: 0 dims the screen, 4 draws
-  the chip name, 8 runs sub_80E4678 (spawns a field panel object and waits), 0xC undims the screen.'
+status: probable
+summary: 'Proposed name: battle_dispatchDimChipNameSpawnUndim_80E4654. Dispatches by CurAction, used as
+  a byte offset, to one of four handlers: 0 dims the screen, 4 draws the chip name, 8 runs sub_80E4678
+  (spawns a field panel object and waits), 0xC undims the screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -22,8 +23,24 @@ evidence:
   detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1 through off_80E4668. The table
     holds object_dimScreen, object_drawChipName, sub_80E4678 and object_undimScreen, in that order. t4_0x37_80E4634
     refers to this function.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1, with the table at off_80E4668.
+    The table words are object_dimScreen, object_drawChipName, sub_80E4678 and object_undimScreen, in
+    that order.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads CurAction, reads a pointer from off_80E4668 at that byte offset and calls
+    it. It does nothing else.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4654' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds object_dimScreen, object_drawChipName, sub_80E4678 and object_undimScreen in
+    that order. The caller t4_0x37_80E4634 is described as running a step of a time freeze, which is consistent
+    with this sequence.
 open_questions:
-- Which chip or attack uses this type 4 0x37 object is not shown.
+- The context does not show which chip or effect uses this sequence.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +52,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Runs one frame of a time freeze effect on
-  a battle object by dispatching to the handler for its current action state.'
+  a battle object by dispatching to the handler for its current action state.
+
+  Earlier reading by a model, judged not quite right: Calls one of four handlers by the object''s CurAction
+  byte offset: 0 dims the screen, 4 draws the chip name, 8 runs sub_80E4678 (spawns a field panel object
+  and waits), 0xC undims the screen.'

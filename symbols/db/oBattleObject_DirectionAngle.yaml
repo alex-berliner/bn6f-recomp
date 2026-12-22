@@ -1,9 +1,9 @@
 name: oBattleObject_DirectionAngle
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: Direction angle (0..255, calcAngle result) used to orient movement or sprite flips relative to
-  a target; also reused as a phase/shader index in some t1 handlers.
+status: probable
+summary: The direction or angle the object faces or moves in. Some object types reuse the byte for other
+  per-object values.
 details: ''
 evidence:
 - method: assembly-reading
@@ -20,7 +20,8 @@ evidence:
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n 'oBattleObject_DirectionAngle' bn6f/asm/asm00_2.s | head
-  result: 'strb r3, [r5,#oBattleObject_DirectionAngle]  ; ... ldrb r2, [r5,#oBattleObject_DirectionAngle] ; cmp r2, #1'
+  result: 'strb r3, [r5,#oBattleObject_DirectionAngle]  ; ... ldrb r2, [r5,#oBattleObject_DirectionAngle]
+    ; cmp r2, #1'
 - method: assembly-reading
   date: '2026-10-15'
   detail: Used as an index into an 8-byte stride table (likely the alliance/team table or a related lookup),
@@ -45,6 +46,32 @@ evidence:
   - bn6f/asm/asm31.s
   reproduce: grep -n 'oBattleObject_DirectionAngle' bn6f/asm/asm31.s | head
   result: 'mov r0, #0xff ; strb r0, [r5,#oBattleObject_DirectionAngle]'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 39 assembly lines use oBattleObject_DirectionAngle.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_DirectionAngle' bn6f | grep -v
+    '// symdb:'
+  result: '39 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 50 lines of readable C name the field (DirectionAngle of struct BattleObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)DirectionAngle\b|\boBattleObject_DirectionAngle\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:359:    call_sprite_setPriority_8002E14(object->DirectionAngle,
+    object_address)'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_launchObjectAtPanel stores the result of calcAngle_800117C into the field when aiming
+    at a target panel.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_beginPanelSlideMove stores the chosen slide direction and later compares the field with direction
+    values. ai_checkPanelForDirection reads it, subtracts 1 and scales it as an index.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: follow_scripted_panel_path writes the direction from a path entry, XORed with 1, into a spawned
+    object. sub_8017F38 branches on whether the field is zero while moving toward the future panel.
 previous_names:
 - oBattleObject_Unk_0c
 changes:
@@ -52,3 +79,10 @@ changes:
   what: rename oBattleObject_Unk_0c -> oBattleObject_DirectionAngle
   where: bn6f 0b071414
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge
+open_questions:
+- The full encoding of direction values versus angle values is not shown.

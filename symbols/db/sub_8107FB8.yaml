@@ -1,9 +1,9 @@
 name: sub_8107FB8
 address: '0x08107FB8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getTierByte_8107FB8. Calls sub_800FE28 on the four-byte table dword_8107FC8
-  and returns the difficulty-tier byte in r0, which is 0x1E for any of its four entries.'
+status: probable
+summary: 'Proposed name: ai_getTierByte_8107FB8. Passes a 4-byte table whose entries are all 0x1E to sub_800FE28,
+  which returns the byte at r5''s AI difficulty tier in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,6 +20,16 @@ evidence:
   date: '2026-12-22'
   detail: It loads r0 with the address of dword_8107FC8, calls sub_800FE28 and returns without changing
     r0. dword_8107FC8 is .word 0x1E1E1E1E, so all four bytes are 0x1E.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The function loads the address of dword_8107FC8 (0x1E1E1E1E) into r0, calls sub_800FE28 and
+    returns without changing r0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107FB8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (probable) returns the table byte at the enemy AI difficulty tier. The caller sub_81080E6
+    fills AI attack vars.
 open_questions:
 - The function does not show what the value is used for. The tier range is not shown here.
 sources:
@@ -33,5 +43,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Reads one difficulty tier byte from a fixed
   table filled with the value 0x1E.'

@@ -2,9 +2,9 @@ name: sub_8049F70
 address: '0x08049F70'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scene_drawBlock28WithEntry0a_8049F70. Calls sub_803BA64, then sub_803B522(0xA),
-  the background tile block loader 803B674 with index 0x28, and the 2x2 tile stamp 803A8B4 with row offset
-  1. It is sub_8049F50 without the sub_803BAE2(0) call.'
+summary: 'Proposed name: chatbox_runEntry0aAndDrawBlock28_8049F70. Calls sub_803BA64, then sub_803B522
+  with 0xA, loads background tile block 0x28, and calls the tile block step-and-draw routine with 1; same
+  as sub_8049F50 without the sub_803BAE2 call.'
 interface: void sub_8049F70(void);
 details: "Thin dispatcher that fires four scripted actions in sequence and returns. The\ncallees and their\
   \ arguments strongly suggest a battle/scene initialization:\n- sub_803BA64() with no argument: appears\
@@ -19,7 +19,9 @@ details: "Thin dispatcher that fires four scripted actions in sequence and retur
   \ battle-action entry points\nused throughout BN6.\n\nRegister form, old prompt; queued for retype (the\
   \ farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).\nEarlier reading\
   \ by a model, judged not quite right: Initializes a battle/scene state by queuing several setup actions\
-  \ and resuming script playback."
+  \ and resuming script playback.\nEarlier reading by a model, judged not quite right: Calls sub_803BA64,\
+  \ then sub_803B522(0xA), the background tile block loader 803B674 with index 0x28, and the 2x2 tile\
+  \ stamp 803A8B4 with row offset 1. It is sub_8049F50 without the sub_803BAE2(0) call."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -79,6 +81,13 @@ evidence:
     update steps.
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is four calls: sub_803BA64, sub_803B522 (r0=0xA), battle_loadBackgroundTileBlockByIndex_803B674
+    (r0=0x28) and battleObject_stepAndDrawTileBlockAtRow_803A8B4 (r0=1). sub_8049F50 makes the same calls
+    with the same arguments, plus sub_803BAE2 (r0=0) after the first one.'
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -96,6 +105,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles2
@@ -105,7 +118,7 @@ related:
 - sub_803B522
 - sub_803BA64
 open_questions:
-- Which screen or menu these pieces make up is not shown.
+- The context does not show what text entry 0xA or tile block 0x28 look like on screen.
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211

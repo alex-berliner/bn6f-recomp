@@ -1,7 +1,7 @@
 name: sub_8011420
 address: '0x08011420'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_dispatchModeOrCategory2Spawn_8011420. If r0 is 0, calls dispatchMode_8011268
   with r1 as the mode index. Otherwise calls battle_dispatchSpawnHelperByKind_8010DF6 with category 2
   and the old r0 as the subtype.'
@@ -91,6 +91,26 @@ evidence:
     meaning says r0 selects a category table and r1 selects a subtype entry.'
   refs:
   - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'cmp r0, #0 picks the branch. The zero path does mov r0, r1 and calls dispatchMode_8011268.'
+  refs:
+  - cport/src/game/asm00_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011420' bn6f | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The other path does mov r1, r0 then mov r0, #2 before the spawn helper call, so the caller''s
+    r1 is overwritten there. The old entry''s details that call the second argument an item id are not
+    supported.'
+  refs:
+  - cport/src/game/asm00_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The readable C comment calls this a menu/UI dispatch. Nothing in the code or the listed neighbours
+    shows that.
+  refs:
+  - cport/src/game/asm00_2.c
 changes:
 - date: '2026-10-12'
   what: readable C replacement in cport/src/game/asm00_2.c
@@ -116,6 +136,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2.c
 coverage:
 - story9

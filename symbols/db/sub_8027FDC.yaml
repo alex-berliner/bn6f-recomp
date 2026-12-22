@@ -1,12 +1,10 @@
 name: sub_8027FDC
 address: '0x08027FDC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_updateChipSlotForEntry0xAOr0xB_8027FDC. If byte 0 of the active-chip entry
-  indexed by the byte at r7+3 is 0xA or 0xB, searches a slot list for slot r6 with battle_findFirstRegularChipSlot
-  and stores the result at r7+3, or 0xFF if the result equals the slot. The list is at byte_802A817 (r6
-  == 0xA or r6 < 5) or byte_802A81F (otherwise, with the slot raised by 1 when the byte at r7 is 4 or
-  8), plus byte_8028028[slot].'
+status: probable
+summary: 'Proposed name: battle_replaceSpecialChipSelection_8027FDC. If the active-chip entry selected
+  by r7[3] starts with 0xA or 0xB, searches for a regular chip slot and stores it in r7[3], or 0xFF if
+  the result equals r6 (which may first be raised by 1).'
 interface: 'void sub_8027FDC(void);
 
   // inputs:  r6 = chip id (0..0xB), r7 -> state struct (u8[?])
@@ -30,7 +28,11 @@ details: "Reads state[3], calls getLocOfActiveChips_8027E1C(state[3]) to get the
   \ on the early-return path and state[0] on\nthe main path; that asymmetry mirrors the assembly exactly\
   \ but callers are\nnot expected to use r1, only state[3].\nEarlier reading by a model, judged not quite\
   \ right: Per-frame update for the chip-select screen's \"currently selected/active\" chip pointer (state[3]),\
-  \ using a small id-indexed lookup table."
+  \ using a small id-indexed lookup table.\nEarlier reading by a model, judged not quite right: If byte\
+  \ 0 of the active-chip entry indexed by the byte at r7+3 is 0xA or 0xB, searches a slot list for slot\
+  \ r6 with battle_findFirstRegularChipSlot and stores the result at r7+3, or 0xFF if the result equals\
+  \ the slot. The list is at byte_802A817 (r6 == 0xA or r6 < 5) or byte_802A81F (otherwise, with the slot\
+  \ raised by 1 when the byte at r7 is 4 or 8), plus byte_8028028[slot]."
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -104,6 +106,35 @@ evidence:
     r0,[r7,#3]. r6 is restored by the pop.
   refs:
   - cport/src/game/asm03_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r7,#3] goes to getLocOfActiveChips_8027E1C. The first byte of the result is compared
+    with 0xA and 0xB, and any other value returns with nothing written. cmp r6, #0xa and cmp r6, #5 with
+    blt keep byte_802A817. Otherwise byte_802A81F is loaded, and a byte at [r7] of 8 or 4 does add r6,
+    #1. r0 = table + byte_8028028[r6] goes to battle_findFirstRegularChipSlot. A result equal to r6 becomes
+    0xFF before strb r0, [r7,#3].'
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first byte of the entry returned by getLocOfActiveChips_8027E1C is compared with 0xA and
+    0xB, and any other value returns with no store.
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027FDC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The search list is byte_802A817 when r6 is 10 or below 5, else byte_802A81F, with r6 raised
+    by 1 if r7[0] is 4 or 8. The list is offset by byte_8028028[r6].
+  refs:
+  - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of battle_findFirstRegularChipSlot is stored at r7+3, replaced by 0xFF when it equals
+    r6. battle_initActiveChipEntries calls this while refreshing selection indexes.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -129,6 +160,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 coverage:
 - battle
 - battles1
@@ -147,7 +186,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- What entry values 0xA and 0xB stand for, and what the byte at r7 (tested for 4 and 8) is.
+- The context does not show what the values 0xA and 0xB stand for, what r6 and the byte at r7 represent,
+  or what the two slot lists contain.
 sources:
 - tools/wf run convert-20261011-001226
 - recomp a6b6c1a

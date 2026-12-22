@@ -1,10 +1,10 @@
 name: sub_80FEA08
 address: '0x080FEA08'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getTierValuePlusFlagBonus_80FEA08. Returns in r0 a tier-table byte from byte_80FEA34
-  (the four bytes are all 14), plus a tier-table byte from byte_80FEA34+4 (all 0) times the word at r5+0x6C,
-  plus 60 if the object''s flags have any bit of 0xA000 set.'
+status: probable
+summary: 'Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Returns the byte of byte_80FEA34
+  for the difficulty tier of r5 (14 in all four entries), plus the tier byte at byte_80FEA34+4 (0 in all
+  four) times the word at r5+0x6C, plus 60 if the object flags have any bit of 0xA000 set.'
 interface: 'int battle_calcObjectTimer_80FEA08(BattleObject* obj)  // in: r5=obj; out: r0=computed value;
   clobbers r1,r2,lr,NZCV; preserves r4'
 details: 'Takes a battle object pointer in r5. Looks up two entries through sub_800FE28 using
@@ -29,7 +29,11 @@ details: 'Takes a battle object pointer in r5. Looks up two entries through sub_
 
   Earlier reading by a model, judged not quite right: Computes a frame-count-like value for a battle object
   from two lookup-table entries (the second scaled by an ExtraVars counter), plus 60 frames if certain
-  object flags are set.'
+  object flags are set.
+
+  Earlier reading by a model, judged not quite right: Returns in r0 a tier-table byte from byte_80FEA34
+  (the four bytes are all 14), plus a tier-table byte from byte_80FEA34+4 (all 0) times the word at r5+0x6C,
+  plus 60 if the object''s flags have any bit of 0xA000 set.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -89,6 +93,33 @@ evidence:
     bit is enough.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Two bl sub_800FE28 calls use byte_80FEA34 and byte_80FEA34+4. The bytes are 0E 0E 0E 0E 00
+    00 00 00. ldr r1, [r5,#oBattleObject_ExtraVars+0xc]; mul r0, r1; add r4, r4, r0. The C reads this
+    as ExtraWord6c. bl object_getFlag; tst r0, 0xA000; beq skips add r4, #0x3c. The result is returned
+    in r0. The only listed caller is aiCircusMan_setupStepAttackVars_80FEB64.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 is called with byte_80FEA34 and then byte_80FEA34+4. The second result is multiplied
+    by the word at r5+0x6C (ExtraVars+0xc) and added to the first.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA08' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After object_getFlag, tst with 0xA000 then beq skips the add of 0x3C. So either bit is enough.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The CircusMan part of the name rests only on the one caller, aiCircusMan_setupStepAttackVars_80FEB64,
+    whose status is probable.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -106,12 +137,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- What the result is used for, what the word at +0x6C counts, and what flag bits 0x8000 and 0x2000 mean.
+- The context does not show what the word at r5+0x6C counts, what the 0xA000 flag bits mean, or what the
+  caller uses the result for.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

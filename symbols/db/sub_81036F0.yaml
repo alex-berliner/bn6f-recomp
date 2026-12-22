@@ -2,10 +2,11 @@ name: sub_81036F0
 address: '0x081036F0'
 kind: function
 status: hypothesis
-summary: 'AI attack step: if the scratch record is null or its byte +0xB is 1, goes to step 0x18, and
-  if that byte is 0 it waits; otherwise sets object flag 0x1000, stores the sub_8103B20 result pair, calls
-  sub_80E56D0 (type 4 object 0x43 spawner), queues an effect request for the object''s alliance with its
-  result, and goes to step 0x1C.'
+summary: 'AI attack step: if the record pointed to through ScratchVar is null or its byte +0xB is 1, sets
+  step 0x18, and if that byte is 0 does nothing; otherwise sets object flag 0x1000, stores the sub_8103B20
+  result pair in SubStepIndex and AttackStepIndex, calls sub_80E56D0 (type 4 object 0x43 spawner) with
+  the attacker''s panel and the record word +0x50, passes its result to battle_queueEffectRequest for
+  the attacker''s alliance, and sets step 0x1C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,9 +33,17 @@ evidence:
     then gets r0 = Alliance, r1 = 1, r2 = that result, and 0x1C is stored to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Null record or byte +0xB equal to 1 branches to strh 0x18 at HitElement; byte equal to 0 goes
+    straight to the return. object_setFlag1(0x1000); sub_8103B20 takes record word +0x50 and its r0 and
+    r1 are stored with strb and also packed into r4. sub_80E56D0 gets r0,r1 = object PanelX,PanelY, r2
+    = InitFlag, r3 = record +0x50, r4 = the packed pair, r6 = Damage, r7 = 0x181. Its r0 becomes r2 of
+    battle_queueEffectRequest with r1 = 1 and r0 = Alliance, then strh 0x1C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what the record at ScratchVar is, what its byte +0xB and word +0x50 mean,
-  or what the spawned object does.
+- The context does not show what the record is or what steps 0x18 and 0x1C do.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -46,6 +55,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Runs one attack step that sets a battle
   object flag, picks sub-step and attack-step values, and queues an effect request for the attacker''s
-  alliance, then moves the hit element to the next state.'
+  alliance, then moves the hit element to the next state.
+
+  Earlier reading by a model, judged not quite right: AI attack step: if the scratch record is null or
+  its byte +0xB is 1, goes to step 0x18, and if that byte is 0 it waits; otherwise sets object flag 0x1000,
+  stores the sub_8103B20 result pair, calls sub_80E56D0 (type 4 object 0x43 spawner), queues an effect
+  request for the object''s alliance with its result, and goes to step 0x1C.'

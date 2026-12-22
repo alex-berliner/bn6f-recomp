@@ -2,9 +2,8 @@ name: sub_809F66C
 address: '0x0809F66C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: npc_findOverworldObjectByByte10_809F66C. Searches the 16 overworld NPC objects
-  (0xD8 bytes each) for the first one whose byte at +0x10 equals r0, and returns its address, or 0 if
-  none matches.'
+summary: 'Proposed name: npc_findObjectByByte10_809F66C. Returns the address of the first of the 16 overworld
+  NPC objects (0xD8 bytes each) whose byte at +0x10 equals r0, or 0 if none does; it tests no other field.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,8 +24,14 @@ evidence:
   detail: 'r7 starts at eOverworldNPCObjects and r3 at 0x10. Each pass does ldrb r1, [r7,#0x10] and cmp
     r1, r0, then add r7, #0xd8 and sub r3, #1. A match branches to loc_809F680, which returns r7 in r0.
     If the count runs out, mov r7, #0 makes the result 0. No active flag is tested.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 is loaded with eOverworldNPCObjects, r3 starts at 0x10 as the count, and r7 advances by
+    0xd8 each step. ldrb r1, [r7,#0x10]; cmp r1, r0; beq leaves the loop with r7 on the matching object.
+    No active or in-use flag is read. When the count runs out, mov r7, #0 makes the return value 0. r0
+    receives r7, and the caller''s r7 is restored.'
 open_questions:
-- The context does not show what the byte at +0x10 identifies. No callers were found.
+- The context does not show what the byte at +0x10 identifies, and no caller was found.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +43,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Scans the overworld NPC object table for
-  the entry whose byte at offset 0x10 matches the given value and returns it, or 0 if none match.'
+  the entry whose byte at offset 0x10 matches the given value and returns it, or 0 if none match.
+
+  Earlier reading by a model, judged not quite right: Searches the 16 overworld NPC objects (0xD8 bytes
+  each) for the first one whose byte at +0x10 equals r0, and returns its address, or 0 if none matches.'

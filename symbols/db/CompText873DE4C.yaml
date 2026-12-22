@@ -1,14 +1,16 @@
 name: CompText873DE4C
 address: '0x0873DE4C'
 kind: data
-status: hypothesis
-summary: An LZ77-compressed binary blob (incbin of a .s.lz file) that is decompressed into EWRAM as the message
-  system's first source, and also used as screen asset data.
+status: probable
+summary: 'LZ77 data that text_decompressMessageAssets_80471F8 unpacks to eDecomp202BA00: 0x1972 bytes.'
+details: 'Earlier reading by a model, not checked: An LZ77-compressed binary blob (incbin of a .s.lz file)
+  that is decompressed into EWRAM as the message system''s first source, and also used as screen asset
+  data.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed .s.lz file, so the body is opaque compressed data.
-    The name's CompText prefix fits a compressed text asset, but the blob is not shown as text.
+  detail: The definition is a single .incbin of a compressed .s.lz file, so the body is opaque compressed
+    data. The name's CompText prefix fits a compressed text asset, but the blob is not shown as text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText873DE4C::?' bn6f/data/dat38_87.s
@@ -16,22 +18,36 @@ evidence:
     / text_873EA50: / .include "data/textscript/TextScript873EA50.s" / CompText873ECC8::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: text_decompressMessageAssets_80471F8 decompresses it with SWI_LZ77UnCompReadNormalWrite8bit into eDecomp202BA00,
-    which fits a text asset. init_loadScreenAssets also references it through a decompAndCopyData list with the
-    compressed flag, and that use is for screen graphics, not text.
+  detail: text_decompressMessageAssets_80471F8 decompresses it with SWI_LZ77UnCompReadNormalWrite8bit
+    into eDecomp202BA00, which fits a text asset. init_loadScreenAssets also references it through a decompAndCopyData
+    list with the compressed flag, and that use is for screen graphics, not text.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText873DE4C' bn6f | grep -v '// symdb:'
   result: '6 lines in 4 files: bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText873DE4C.s;
     referenced from CompText873DE4C, init_loadScreenAssets, text_decompressMessageAssets_80471F8'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The blob is used for both message text and screen assets according to the callers. The name covers only the text
-  use, so it is too specific. Its exact contents are not visible in the context.
-sources:
-- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'text_decompressMessageAssets_80471F8 reads it. Role: graphics source. The walk of the code_loads
+    format gets here from the pointer at 0x0804721C in off_804721C. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText873DE4C
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The blob is used for both message text and screen assets according to the callers. The name covers only
+  the text use, so it is too specific. Its exact contents are not visible in the context.
+sources:
+- tools/name_data.py document-data 20261211-085430 (claude haiku; nothing run, so at most probable)

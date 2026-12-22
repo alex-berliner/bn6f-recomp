@@ -1,35 +1,52 @@
 name: byte_86E0738
 address: '0x086E0738'
 kind: data
-status: hypothesis
-summary: 'Proposed name: panelPaletteAnimFrameC_86E0738. Third colour frame of the animated panel tile cycle, copied
-  into IWRAM when due.'
+status: probable
+summary: 'Proposed name: panelPalAnimFrame_86E0738. Frame 5 of 10 of battle panel palette animation 1:
+  16 colours copied to BG palette 6 of the palette buffer, shown for 16 ticks.'
+details: 'Earlier reading by a model, not checked: Third colour frame of the animated panel tile cycle,
+  copied into IWRAM when due.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: stepPanelTileAnimations_800C192 references this label with byte_86E0718 and byte_86E0758 in its step sequence,
-    each frame paired with a 0x10 count.
+  detail: stepPanelTileAnimations_800C192 references this label with byte_86E0718 and byte_86E0758 in
+    its step sequence, each frame paired with a 0x10 count.
   refs:
   - bn6f/data/dat38_85.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0738|panelPaletteAnimFrameC_86E0738' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86E0738|panelPaletteAnimFrameC_86E0738'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/object.s, bn6f/data/dat38_85.s; referenced from stepPanelTileAnimations_800C192;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The last colours step further than the other two frames, which fits one end of a short colour cycle.
+  detail: The last colours step further than the other two frames, which fits one end of a short colour
+    cycle.
   refs:
   - bn6f/data/dat38_85.s
   reproduce: grep -n -A8 -E '^(byte_86E0738|panelPaletteAnimFrameC_86E0738)::' bn6f/data/dat38_85.s
-  result: 'definition and first lines: byte_86E0738:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1, 0x71, 0x40,
-    0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16, 0x6E, 0x1, 0xDD, 0x74,
-    0x9B, 0x6C, 0x55, 0 / .byte 0x51, 0x58'
-open_questions:
-- The cycle length and whether byte_86E0758 is a fourth frame or a different set.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_86E0738:: / .byte 0x0, 0x0, 0xC5, 0x7E, 0x23, 0x7E, 0xC1,
+    0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0x5F, 0x47, 0xFC, 0x36, 0x78,  / .byte 0x14, 0x16,
+    0x6E, 0x1, 0xDD, 0x74, 0x9B, 0x6C, 0x55, 0 / .byte 0x51, 0x58'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'stepPanelTileAnimations_800C192 reads it. Role: panel palette frame. The walk of the panel_animations
+    format gets here from the pointer at 0x0800C280 in dword_800C258. 2 pointers lead to it; every one
+    is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86E0738
+  result: explained by the panel_animations walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- The cycle length and whether byte_86E0758 is a fourth frame or a different set.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

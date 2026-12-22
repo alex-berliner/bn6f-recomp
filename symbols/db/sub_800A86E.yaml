@@ -2,9 +2,9 @@ name: sub_800A86E
 address: '0x0800A86E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_scanAliveActors_800A86E. Loops over the battle state''s 8 alive-actor
-  slots and, for each actor present, reads its AI subordinate slot byte and, if that is not 0xFF, its
-  HP; it writes no memory and only leaves the loaded values in scratch registers.'
+summary: 'Proposed name: battle_scanAliveActorsNoWrite_800A86E. Walks the 8 alive-actor slots of the battle
+  state, loading each present actor''s AI subordinate slot byte and, if that is not 0xFF, its HP; it writes
+  no memory and only leaves loaded values in scratch registers.'
 interface: 'in: r10 = toolkit (battle state read via oToolkit_BattleStatePtr), r2 = fallback AI-data pointer
   (kept if no slot is occupied); out: r0 = oAIData_Unk_0e of the last occupied slot''s actor, r1 = its
   HP (skipped when unk_0e == 0xFF), r2 = AI-data pointer of last occupied slot (or incoming r2), r3 =
@@ -21,7 +21,11 @@ details: 'Reads the toolkit''s battle-state pointer at oToolkit_BattleStatePtr, 
 
   Earlier reading by a model, judged not quite right: Iterates the battle state''s 8 "alive battle actor"
   slots, reading each occupied actor''s AI-data unk_0e byte and HP, but writes nothing back , an apparent
-  leftover/stub whose only visible effect is the last slot''s values left in registers.'
+  leftover/stub whose only visible effect is the last slot''s values left in registers.
+
+  Earlier reading by a model, judged not quite right: Loops over the battle state''s 8 alive-actor slots
+  and, for each actor present, reads its AI subordinate slot byte and, if that is not 0xFF, its HP; it
+  writes no memory and only leaves the loaded values in scratch registers.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -91,6 +95,13 @@ evidence:
     into r1. There is no store besides the push, and r4 and r7 are popped.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r7 = BattleStatePtr + oBattleState_AliveBattleActors. The loop steps 4 bytes while r4 < 8 and
+    skips null pointers. ldrb r0 from oAIData_AISubordinateSlot, cmp #0xff, else ldrh r1 from oBattleObject_HP.
+    There is no store in the loop, and pop restores only r4 and r7.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -113,6 +124,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle
@@ -123,8 +138,7 @@ coverage:
 - menus2
 - story2
 open_questions:
-- Why the scan exists. The only listed caller is battle_state_tick_8007CA0, and the C port comment says
-  no caller reads r1.
+- Whether battle_state_tick_8007CA0 uses any value left in r0 to r3 is not shown here.
 sources:
 - tools/wf run convert-20261008-231241
 - tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)

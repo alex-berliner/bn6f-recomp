@@ -2,9 +2,8 @@ name: greatfireAPwrAtk_init_8011BD0
 address: '0x08011BD0'
 kind: function
 status: hypothesis
-summary: 'Greatfire power attack setup: calls battle_beastPwrAtk_addScaledBase_8012642 with r0=0x32 and
-  r1=0x1E, stores the result as Damage, sets ExtraDamage to 0x8A and InitFlag to 1 in the attack vars
-  at r7, and returns 0x35.'
+summary: Calls battle_beastPwrAtk_addScaledBase_8012642 with r0=0x32 and r1=0x1E, stores the result in
+  the attack vars' Damage at r7, sets ExtraDamage to 0x8A and InitFlag to 1, and returns 0x35.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -24,9 +23,16 @@ evidence:
     strh 0x8A to ExtraDamage, strb 1 to InitFlag, then mov r0, #0x35 and pop {pc}.'
   refs:
   - cport/src/game/asm00_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x32; mov r1,#0x1e; bl battle_beastPwrAtk_addScaledBase_8012642; strh r0,[r7,#oAIAttackVars_Damage].
+    It then stores 0x8A with strh to ExtraDamage and 1 with strb to InitFlag, and ends with mov r0,#0x35;
+    pop {pc}.
+  refs:
+  - cport/src/game/asm00_2.c
 open_questions:
-- The context does not show how the caller uses the returned 0x35. The coverage list marks this as Gregar
-  code that no Falzar player runs.
+- The context does not show what the returned 0x35 or the ExtraDamage value 0x8A select. The label says
+  A power attack, but the referring dispatcher is described as handling B+power attacks.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,6 +44,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Setup step for the Greatfire power attack:
   computes its base damage with the Beast Out multiplier, sets an extra damage value of 0x8A, sets the
-  init flag, and returns the next step id 0x35.'
+  init flag, and returns the next step id 0x35.
+
+  Earlier reading by a model, judged not quite right: Greatfire power attack setup: calls battle_beastPwrAtk_addScaledBase_8012642
+  with r0=0x32 and r1=0x1E, stores the result as Damage, sets ExtraDamage to 0x8A and InitFlag to 1 in
+  the attack vars at r7, and returns 0x35.'

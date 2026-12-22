@@ -2,9 +2,9 @@ name: sub_804C328
 address: '0x0804C328'
 kind: function
 status: hypothesis
-summary: 'Proposed name: cutscene_clearRenderBit800SetState8_804C328. Clears bit 0x800 of the first halfword
-  of RenderInfo, writes 0x1F0B to RenderInfo+0xA, and sets the first byte at the toolkit''s Unk2009740
-  pointer to 8.'
+summary: 'Proposed name: sub_804C328_clearRenderBit800SetByte8_804C328. Clears bit 0x800 of the first
+  halfword of RenderInfo, writes 0x1F0B to the halfword at RenderInfo+0xA, and stores 8 in the first byte
+  of the Unk2009740 struct.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,8 +23,13 @@ evidence:
   detail: ldrh r0,[r1]; bic r0,r2 with r2 = 0x800; strh r0,[r1], where r1 is the RenderInfo pointer. strh
     of 0x1F0B to [r1,#0xa], then strb of 8 to the Unk2009740 pointer, then a branch to a return. The only
     listed referrer is cutscene_runCrowPeckEffectFrame_808C378.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh r0,[r1]; bic r0,r2 with r2=0x800; strh r0,[r1], where r1 is oToolkit_RenderInfoPtr. strh
+    of 0x1F0B to [r1,#0xa], then strb of 8 to the address in oToolkit_Unk2009740_Ptr, then a branch to
+    locret_804C3C2.
 open_questions:
-- The context does not show what RenderInfo+0xA controls or what state 8 at Unk2009740 means.
+- The context does not show what the two RenderInfo fields control or what value 8 selects.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -36,5 +41,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit in
-  the render info, sets the text window render value, and sets the cutscene state byte to 8.'
+  the render info, sets the text window render value, and sets the cutscene state byte to 8.
+
+  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the first halfword of RenderInfo,
+  writes 0x1F0B to RenderInfo+0xA, and sets the first byte at the toolkit''s Unk2009740 pointer to 8.'

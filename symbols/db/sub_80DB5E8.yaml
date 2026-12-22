@@ -2,10 +2,10 @@ name: sub_80DB5E8
 address: '0x080DB5E8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_updateParentLinkedCollision_80DB5E8. Type 0xAF object update: refreshes
-  its collision and follows its parent (RelatedObject1) while the parent''s CurAction matches 0x1A (0x56
-  if Param2 is nonzero) and the panel is valid, else frees itself; a collision hit clears its region and
-  records PanelXY.'
+summary: 'Proposed name: battle_updateParentLinkedCollision_80DB5E8. Collision object update: removes
+  its collision data, spawns the hit effect, and while the parent''s CurAction matches 0x1A (0x56 if Param2
+  is nonzero) follows the parent and presents collision on a valid panel, else frees itself; a hit clears
+  its region, saves PanelXY and also frees it if Param2 is nonzero.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -33,9 +33,19 @@ evidence:
     calls object_freeCollisionData and object_freeMemory.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 = 0x1A or 0x56 by Param2 is compared with the CurAction of RelatedObject1; bne goes to loc_80DB64A,
+    which clears the region, frees the collision data and frees the object. If FlagsFromCollision is nonzero
+    it calls object_clearCollisionRegion and stores PanelXY in ExtraVars. Otherwise, or if Param2 is 0,
+    it places relative to the parent, updates panels and calls object_presentCollisionData if the panel
+    is valid. If Region is 0 and ExtraVars differs from PanelXY it calls object_setCollisionRegion with
+    1. The free path writes 0 through the pointer at ExtraVars+4 when Param2 is nonzero.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The value of r0 after object_setCollisionRegion is not shown, so the outcome of the CurAction compare
-  on that branch is unknown. The meaning of parent actions 0x1A and 0x56 is not shown.
+- After object_setCollisionRegion the code jumps to the CurAction compare without loading 0x1A or 0x56,
+  so the value compared is whatever r0 that call leaves.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -47,6 +57,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Per-frame step that removes a hit object''s
   old collision, spawns its hit effect, re-syncs its panel position, and frees the object if its panel
-  is no longer valid.'
+  is no longer valid.
+
+  Earlier reading by a model, judged not quite right: Type 0xAF object update: refreshes its collision
+  and follows its parent (RelatedObject1) while the parent''s CurAction matches 0x1A (0x56 if Param2 is
+  nonzero) and the panel is valid, else frees itself; a collision hit clears its region and records PanelXY.'

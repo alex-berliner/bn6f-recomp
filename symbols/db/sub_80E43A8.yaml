@@ -1,11 +1,11 @@
 name: sub_80E43A8
 address: '0x080E43A8'
 kind: function
-status: hypothesis
-summary: Sets the destroy state if time is not stopped and battle_isBattleOver returns nonzero, or else
-  when the decremented Timer reaches 0; highlights a panel region while Param3 counts down, and each time
-  Param2 reaches 0 reloads Param3 and Param2 from the data at ExtraVars+0 (Param2 reduced by Param4, which
-  then doubles).
+status: probable
+summary: 'Proposed name: battle_tickRepeatingPanelHighlight_80E43A8. Per-tick update that sets the destroy
+  state when Timer counts down to 0, or at once if time is not stopped and battle_isBattleOver returns
+  nonzero. It highlights a panel shape while Param3 counts down, and when Param2 reaches 0 it reloads
+  Param3 and Param2 from the ExtraVars data (Param2 minus Param4, then Param4 doubles).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -32,9 +32,43 @@ evidence:
     byte 1 minus Param4, and `add r1, r1, r1` doubles Param4.'
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: A nonzero battle_isTimeStop skips the battle_isBattleOver check and goes straight to the Timer
+    decrement. A nonzero battle_isBattleOver result goes to the CUR_STATE_DESTROY store. If Param3 minus
+    1 is not negative, it is stored and object_highlightPanelRegion is called with PanelX, PanelY, the
+    word at ExtraVars+4 and Alliance. When Param2 minus 1 is 0, r7 is the pointer at ExtraVars+0. Param3
+    = byte r7+2, Param2 = byte r7+1 minus Param4, and Param4 is doubled.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero battle_isTimeStop skips only the battle over check, so Timer still counts down. Reaching
+    0 stores CUR_STATE_DESTROY, and the code then carries on to the highlight and counter steps.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43A8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: While Param3 minus 1 is not negative, it calls object_highlightPanelRegion with PanelX, PanelY,
+    the word at ExtraVars+4 and Alliance.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When Param2 hits 0, Param3 is loaded from byte 2 of the ExtraVars pointer, Param2 from byte
+    1 minus Param4, and Param4 is doubled.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code destroys on a nonzero result from battle_isBattleOver. That callee's description says
+    0 means the battle should end, which conflicts with this use.
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The existing description of battle_isBattleOver says 0 means the battle should end, which would make
-  this destroy the object while the battle is running. The polarity of that return value should be checked.
+- The context does not show which attack or effect creates this object or what the panel shape data holds.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -46,6 +80,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Per-frame update that counts down the object
   lifetime, ends it when the battle is over or time is stopped, and keeps highlighting its panel region
-  while a second counter runs.'
+  while a second counter runs.
+
+  Earlier reading by a model, judged not quite right: Sets the destroy state if time is not stopped and
+  battle_isBattleOver returns nonzero, or else when the decremented Timer reaches 0; highlights a panel
+  region while Param3 counts down, and each time Param2 reaches 0 reloads Param3 and Param2 from the data
+  at ExtraVars+0 (Param2 reduced by Param4, which then doubles).'

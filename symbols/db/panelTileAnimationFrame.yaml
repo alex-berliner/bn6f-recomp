@@ -2,8 +2,8 @@ name: panelTileAnimationFrame
 address: '0x086E0998'
 kind: data
 status: probable
-summary: 'Proposed name: panelTileAnimationFrame. one animation frame of panel tile graphics, 32 bytes
-  of 4bpp tile data copied into IWRAM each step (table of u8)'
+summary: 'Proposed name: panelTileAnimationFrame. Frame 1 of 10 of battle panel palette animation 1: 16
+  colours copied to BG palette 6 of the palette buffer, shown for 16 ticks.'
 details: It is a 32-byte blob in ROM listed in dword_800C258 alongside its IWRAM destination unk_3001A20
   and the per-frame size 0x10 (interpreted as 16 tiles worth of 4bpp graphics, 32 bytes). stepPanelTileAnimations_800C192
   walks that table, copies each due frame from this ROM source into IWRAM. It is one frame in the panel-tile
@@ -21,6 +21,16 @@ evidence:
   reproduce: grep -n -w byte_86E0998 bn6f/data/dat38_85.s
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate-data investigate-data-20261020-223307'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'stepPanelTileAnimations_800C192 reads it. Role: panel palette frame. The walk of the panel_animations
+    format gets here from the pointer at 0x0800C260 in dword_800C258. It is the only pointer to it in
+    the ROM. The destination is in the 0x200-byte palette buffer at 0x03001960, so the 0x20 bytes are
+    16 colours, not a tile.'
+  refs:
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why panelTileAnimationFrame
+  result: explained by the panel_animations walk
 open_questions:
 - which specific panel/element/animation state this frame belongs to (needs the other rows of dword_800C258's
   caller's table)
@@ -35,5 +45,10 @@ changes:
   what: rename byte_86E0998 -> panelTileAnimationFrame
   where: bn6f e218acab
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: 'meaning corrected: palette frame, not a tile frame (was: Proposed name: panelTileAnimationFrame.
+    one animation frame of panel tile graphics, 32 bytes of 4bpp tile data copied in)'
+  where: recomp (this commit)
+  tool: tools/data_walk.py
 previous_names:
 - byte_86E0998

@@ -1,14 +1,16 @@
 name: CompText86D3154
 address: '0x086D3154'
 kind: data
-status: hypothesis
-summary: A compressed blob from the textscript folder, decompressed during battle scene setup into a buffer that
-  is not yet identified.
+status: probable
+summary: 'Graphics data: LZ77 data that unpacks to 0x92B bytes in eDecompBuffer2013A00, then is copied
+  to unk_2025700, by entry 10 of the transfer list byte_8127DF0 of battle_setupSceneTiles_8127CB8.'
+details: 'Earlier reading by a model, not checked: A compressed blob from the textscript folder, decompressed
+  during battle scene setup into a buffer that is not yet identified.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/CompText86D3154.s.lz, so the file path is in
-    the text script folder.
+  detail: The definition is an .incbin of data/textscript/compressed/CompText86D3154.s.lz, so the file
+    path is in the text script folder.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -n -A8 -E '^CompText86D3154::?' bn6f/data/dat38_73.s
@@ -16,20 +18,34 @@ evidence:
     /  / comp_86D372C:: / .byte 0x10, 0x64, 0x19, 0x0, 0x3, 0x0, 0x64, 0x19, 0x0, 0x33'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_setupSceneTiles_8127CB8 uses CompText86D3154 with COMPRESSED_PTR_FLAG and writes it to unk_2025700
-    after eDecompBuffer2013A00. The destination is not a text script buffer, so the name may be too specific.
+  detail: battle_setupSceneTiles_8127CB8 uses CompText86D3154 with COMPRESSED_PTR_FLAG and writes it to
+    unk_2025700 after eDecompBuffer2013A00. The destination is not a text script buffer, so the name may
+    be too specific.
   refs:
   - bn6f/data/dat38_73.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText86D3154' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_73.s, bn6f/data/textscript/compressed/CompText86D3154.s;
     referenced from CompText86D3154, battle_setupSceneTiles_8127CB8'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether unk_2025700 holds text, tile, or other scene data is still unknown.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x08127E68 in byte_8127DF0. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_73.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText86D3154
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether unk_2025700 holds text, tile, or other scene data is still unknown.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

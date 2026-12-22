@@ -2,11 +2,10 @@ name: sub_80E403E
 address: '0x080E403E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sprite_mirrorRelatedObjectAndCheckEnd_80E403E. Per-frame update of an object
-  that mirrors RelatedObject1: copies its 12 bytes at +0x34, header flags, color shader, palette and other
-  sprite settings. It destroys itself if battle_isBattleOver returns nonzero, if the related CurAction
-  differs from 0x0C or 0x0A (picked by Param1), or if its own CurAction is 2. Otherwise, own CurAction
-  1 sets animation 7 and returns CurAction to 0.'
+summary: 'Proposed name: sprite_mirrorRelatedObjectWhileActionMatches_80E403E. Copies RelatedObject1''s
+  position (12 bytes at +0x34), header flags and sprite look onto this object, and destroys this object
+  if battle_isBattleOver returns nonzero, the related CurAction is not 0x0C (Param1=0) or 0x0A (Param1=1),
+  or its own CurAction is 2; own CurAction 1 sets CurAnim to 7 and CurAction to 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -35,9 +34,21 @@ evidence:
     and stores CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldmia and stmia copy three words from RelatedObject1+0x34 to r5+0x34. The header flags byte
+    is copied, then color shader, final palette, the values from obj_getSpriteFlag10AndRenderInfoHigh_8002F3E
+    (passed to loc_8002F02) and the mosaic parameters (passed to sprite_setAlpha). cmp r0, r1 then bne
+    loc_80E40AC: the destroy path is taken when the related CurAction differs from byte_80E40C0[Param1],
+    which holds 0xC and 0xA. CurAction 1 writes CurAnim=7, CurAnimCopy=0xFF, CurAction=0. CurAction 2
+    branches to loc_80E40AC. Other values just return. loc_80E40AC writes 0 to the word pointed to by
+    ExtraVars if that pointer is nonzero, then stores CUR_STATE_DESTROY in the state word.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- What the related object's actions 0x0C and 0x0A are, and what the word cleared through ExtraVars tracks,
-  are not shown.
+- The context does not show what the related object is, what actions 0x0C and 0x0A mean, or what the word
+  behind ExtraVars tracks. The description of battle_isBattleOver (0 means over) seems at odds with destroying
+  on a nonzero return.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -49,6 +60,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Per-frame tick that copies the sprite look
   of a related object onto this object, then ends this object when the related object''s action matches
-  or the battle is over.'
+  or the battle is over.
+
+  Earlier reading by a model, judged not quite right: Per-frame update of an object that mirrors RelatedObject1:
+  copies its 12 bytes at +0x34, header flags, color shader, palette and other sprite settings. It destroys
+  itself if battle_isBattleOver returns nonzero, if the related CurAction differs from 0x0C or 0x0A (picked
+  by Param1), or if its own CurAction is 2. Otherwise, own CurAction 1 sets animation 7 and returns CurAction
+  to 0.'

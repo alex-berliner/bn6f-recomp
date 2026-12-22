@@ -2,9 +2,9 @@ name: sub_813061C
 address: '0x0813061C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: fillColumnPairSequence_2025A70_813061C. Fills 0x78 bytes at unk_2025A70 with
-  the halfwords 0x21C0 to 0x21FB, as three pairs of 10-entry rows numbered down each column (top, bottom,
-  then next column).'
+summary: 'Proposed name: fillNumberedRowPairs_813061C. Writes the 60 consecutive halfwords 0x21C0 to 0x21FB
+  into the 0x78 bytes at unk_2025A70, as three blocks of two 10-entry rows, numbered top then bottom,
+  column by column.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -27,9 +27,13 @@ evidence:
     runs 10 times (r1 from 0 in steps of 2 while below 0x14). Then add r4, #0x14 skips the second row,
     and the outer loop repeats while r4 < 0x78, so three times. r7 starts at 0x21C0 and 60 halfwords are
     stored, so the last value is 0x21FB.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r7 starts at 0x21C0 and is incremented after each of two strh per step, one at r6+r4 and one
+    at r6+r4+0x14. The inner loop runs 10 steps (r1 from 0 to 0x14 by 2). Then r4 gets 0x14 more and the
+    loop repeats while r4 < 0x78, which gives three passes.
 open_questions:
-- The context has no caller, so it does not show what reads the buffer or whether the values are tile
-  map entries.
+- The context does not show what the buffer at unk_2025A70 is used for, and no caller is known.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -41,5 +45,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Fills a 2-column block of a tile map buffer
-  in RAM with sequential tile IDs starting at 0x21C0.'
+  in RAM with sequential tile IDs starting at 0x21C0.
+
+  Earlier reading by a model, judged not quite right: Fills 0x78 bytes at unk_2025A70 with the halfwords
+  0x21C0 to 0x21FB, as three pairs of 10-entry rows numbered down each column (top, bottom, then next
+  column).'

@@ -378,7 +378,7 @@ def gfx_anims(w: Walker) -> None:
     {pointer, delay} frames up to a loop, jump or end. LoadGFXAnim reads the command, ProcessGFXAnims the frames."""
     s = elf()
     readers = ("LoadGFXAnim", "ProcessGFXAnims")
-    for p in sorted((BN6F / "maps").rglob("*.s")) + sorted((BN6F / "data").glob("*.s")):
+    for p in sorted((BN6F / "maps").rglob("*.s")) + sorted((BN6F / "data").glob("*.s")) + sorted((BN6F / "asm").glob("*.s")):
         place = p.parent.name if "maps" in p.parts else ""
         label, addr, cmd, args, frames, at = "", None, "", {}, [], 0
         for raw in p.read_text(errors="replace").splitlines() + ["end:"]:
@@ -645,6 +645,243 @@ def banners(w: Walker) -> None:
                       a + 0x40, readers, w.name(r))
 
 
+def lz_end(w: Walker, a: int) -> int | None:
+    """Where the LZ77 data (BIOS type 0x10) at A stops, or None when it is not that."""
+    if not w.inrom(a + 4) or w.u8(a) != 0x10:
+        return None
+    want, p, out = w.u32(a) >> 8, a + 4, 0
+    if not 0 < want <= 0x40000:
+        return None
+    while out < want:
+        if not w.inrom(p + 17):
+            return None
+        flags, p = w.u8(p), p + 1
+        for bit in range(7, -1, -1):
+            if out >= want:
+                break
+            if flags >> bit & 1:
+                if ((w.u8(p) & 0xF) << 8 | w.u8(p + 1)) + 1 > out:      # it would copy from before the start
+                    return None
+                out += (w.u8(p) >> 4) + 3
+                p += 2
+            else:
+                out += 1
+                p += 1
+    return p
+
+
+def where_to(a: int) -> str:
+    """A transfer's destination in words."""
+    n = all_symbols()[1].get(a)
+    if 0x03001960 <= a < 0x03001B60:       # copied to palette RAM 0x05000000 as one 0x200-byte block (asm00_0.s)
+        return f"BG palette {(a - 0x03001960) // 0x20} of the palette buffer"
+    for lo, hi, what in ((0x05000000, 0x05000400, "palette RAM"), (0x06000000, 0x06010000, "BG VRAM"), (0x06010000, 0x06018000, "OBJ VRAM"), (0x07000000, 0x07000400, "OAM")):
+        if lo <= a < hi:
+            return f"{what} 0x{a:08X}"
+    return n[0] if n else f"0x{a:08X}"
+
+
+def transfer_list(w: Walker, a: int, fn: str, via: str, pos: int) -> None:
+    """{source (bit 31: LZ77), destination, size or buffer} until a 0 source: QueueGFXTransfersInList and decompAndCopyData."""
+    e, n = a, 0
+    while w.inrom(e) and w.u32(e) and n < 64:
+        src, dst, size = w.u32(e), w.u32(e + 4), w.u32(e + 8)
+        q = src & 0x7FFFFFFF
+        if not (w.inrom(q) or 0x02000000 <= q < 0x04000000) or not (dst == 0 or 0x02000000 <= dst < 0x08000000):
+            return                                       # not this format
+        e, n = e + 12, n + 1
+    if not n or w.u32(e):
+        return
+    w.add(a, pos, "transfer list", "gfxTransferList", f"Graphics transfer list of {fn}: {n} entries (source, destination, size; bit 31 of the source marks LZ77 data), ended by 0.",
+          e + 4, (via,), w.name(owner(pos)))
+    for i in range(n):
+        src, dst, size = (w.u32(a + 12 * i + 4 * k) for k in range(3))
+        q = src & 0x7FFFFFFF
+        if not w.inrom(q):
+            continue
+        if src >> 31:
+            stop, what = lz_end(w, q), f"LZ77 data that unpacks to 0x{w.u32(q) >> 8:X} bytes in {where_to(size)}" + (f", then is copied to {where_to(dst)}" if dst else "")
+        else:
+            stop, what = q + size, f"0x{size:X} bytes copied to {where_to(dst)}"
+        w.add(q, a + 12 * i, "graphics source", "gfxData", f"Graphics data: {what}, by entry {i} of the transfer list {w.name(a)} of {fn}.", stop, (via,), w.name(a))
+
+
+def bg_anim_data(w: Walker, a: int, fn: str, via: str, pos: int) -> None:
+    """BGAnimData (rom_structs/BGAnimData.inc), as LoadBGAnimData reads it: palette, graphics and tilemap, each source,
+    destination (and size); the sources start with their own small header, then LZ77 data."""
+    w.add(a, pos, "background load record", "bgAnimData", f"Animated background load record of {fn}: palette, graphics and tilemap sources and destinations for LoadBGAnimData.",
+          a + 0x1C, (via,), w.name(owner(pos)))
+    for off, role, stem, what in ((0x10, "background palette", "bgPalette", "palette (a 4-byte header, then colours)"), (0, "background graphics", "bgTiles", "tiles (size, offset, then LZ77 data)"),
+                                  (8, "background tilemap", "bgTilemap", "tilemap (a 12-byte header, then LZ77 data)")):
+        q = w.u32(a + off)
+        if w.inrom(q):
+            stop = q + 4 + w.u32(a + 0x18) if off == 0x10 else lz_end(w, q + w.u32(q + 4)) if off == 0 else lz_end(w, q + 0xC)
+            w.add(q, a + off, role, stem, f"Background {what} of the load record {w.name(a)}, used by {fn}.", stop, (via,), w.name(a))
+
+
+def raw_copy(w: Walker, a: int, fn: str, via: str, pos: int, dst: int | None, size: int | None, table: str = "") -> None:
+    if size is None or not 0 < size <= 0x10000:
+        return
+    w.add(a, pos, "graphics source" if "Queue" in via else "copied data", "gfxData" if "Queue" in via else "copiedData",
+          f"0x{size:X} bytes that {fn} copies" + (f" to {where_to(dst)}" if dst else "") + (f", picked from the table {table} by index" if table else "") + f" with {via}.",
+          a + size, (via, fn), w.name(owner(pos)))
+
+
+COPIES = {"QueueEightWordAlignedGFXTransfer", "QueueWordAlignedGFXTransfer", "QueueHwordAlignedGFXTransfer", "QueueByteAlignedGFXTransfer", "CopyWords", "CopyByEightWords", "CopyBytes", "CopyHalfwords"}
+WORKING_REG = re.compile(r"^(\w+)\s+(r\d+)\b")
+
+
+def code_loads(w: Walker) -> None:
+    """Labels that code loads from a literal pool, or from a pointer table it loads that way, and hands to a routine whose
+    arguments say what they are: transfer lists, copies with a known size, LZ77 data, background records, script lists.
+    Straight-line code only: every label, call and branch target forgets what the registers held."""
+    s = elf()
+    for p in sorted((BN6F / "asm").glob("*.s")) + sorted((BN6F / "data").glob("*.s")) + sorted((BN6F / "maps").rglob("*.s")):
+        lines = [x.split("//")[0].strip() for x in p.read_text(errors="replace").splitlines()]
+        pool: dict[str, str] = {}
+        label = ""
+        for x in lines:
+            if m := re.match(r"^(\w+)::?", x):
+                label = m[1]
+            elif m := re.match(r"^\.word\s+(\S+)$", x):
+                pool.setdefault(label, m[1])
+                label = ""
+            elif x:
+                label = ""
+        fn, local = "", False
+        regs: dict[str, tuple] = {}
+        for x in lines:
+            if m := re.match(r"^thumb_func_start\s+(\w+)", x):
+                fn, regs, local = m[1], {}, False
+                continue
+            if x.startswith("thumb_local_start"):
+                local, regs = True, {}
+                continue
+            if m := re.match(r"^(\w+)::?", x):
+                if local:
+                    fn, local = m[1], False
+                regs = {}
+                continue
+            if m := re.match(r"^ldr\s+(r\d+),\s*(\w+)$", x):
+                v = pool.get(m[2], "")
+                if re.fullmatch(r"(?:0x[0-9A-Fa-f]+|\d+)", v):
+                    regs[m[1]] = ("n", int(v, 0))
+                elif v in s and m[2] in s:
+                    regs[m[1]] = ("a", s[v], s[m[2]])
+                else:
+                    regs.pop(m[1], None)
+                continue
+            if m := re.match(r"^mov\s+(r\d+),\s*#(0x[0-9A-Fa-f]+|\d+)$", x):
+                regs[m[1]] = ("n", int(m[2], 0))
+                continue
+            if m := re.match(r"^mov\s+(r\d+),\s*(r\d+)$", x):
+                regs[m[1]] = regs.get(m[2], ("?",))
+                continue
+            if m := re.match(r"^ldr\s+(r\d+),\s*\[(r\d+),\s*(r\d+)\]$", x):
+                b = regs.get(m[2], ("?",))
+                b = b if b[0] == "a" else regs.get(m[3], ("?",))
+                regs[m[1]] = ("e", b[1]) if b[0] == "a" else ("?",)
+                continue
+            if m := re.match(r"^bl\s+(\w+)", x):
+                call(w, m[1], fn, regs)
+                regs = {k: v for k, v in regs.items() if k not in ("r0", "r1", "r2", "r3")}
+                continue
+            if re.match(r"^(b\w*|pop|bx)\s", x) and not re.match(r"^bic", x):
+                if re.match(r"^(b |pop|bx)", x):
+                    regs = {}
+                continue
+            if m := WORKING_REG.match(x):
+                if not m[1].startswith(("str", "cmp", "tst", "push")):
+                    regs.pop(m[2], None)
+
+
+def call(w: Walker, to: str, fn: str, regs: dict[str, tuple]) -> None:
+    v = regs.get("r0", ("?",))
+    if v[0] not in "ae":
+        return
+    if v[0] == "a":
+        targets = [(v[2], v[1])]
+        table = ""
+    else:
+        t = v[1]
+        targets = [(t + 4 * i, w.u32(t + 4 * i) & 0x7FFFFFFF) for i in range((next_symbol(t) - t) // 4)] if w.inrom(t) and t % 4 == 0 else []
+        table = w.name(t)
+    targets = [(p, a) for p, a in targets if w.inrom(a)]
+    num = {r: x[1] for r, x in regs.items() if x[0] == "n" or x[0] == "a"}
+    for pos, a in targets:
+        if to in ("QueueGFXTransfersInList", "decompAndCopyData"):
+            transfer_list(w, a, fn, to, pos)
+        elif to in COPIES:
+            raw_copy(w, a, fn, to, pos, num.get("r1"), num.get("r2") if regs.get("r2", ("?",))[0] == "n" else None, table)
+        elif to == "SWI_LZ77UnCompReadNormalWrite8bit" and (e := lz_end(w, a)):
+            w.add(a, pos, "graphics source", "lzData", f"LZ77 data that {fn} unpacks" + (f" to {where_to(num['r1'])}" if "r1" in num else "") + f": 0x{w.u32(a) >> 8:X} bytes."
+                  + (f" Picked from the table {table} by index." if table else ""), e, (fn,), w.name(owner(pos)))
+        elif to == "LoadBGAnimData":
+            bg_anim_data(w, a, fn, to, pos)
+
+
+def panel_animations(w: Walker) -> None:
+    """stepPanelTileAnimations_800C192: off_800C1DC -> {counter index, frame count, timer index, pad, destination, {source,
+    delay} per frame}, 0x20 bytes per frame."""
+    t, rd = elf()["off_800C1DC"], ("stepPanelTileAnimations_800C192",)
+    i = 0
+    while w.inrom(r := w.u32(t + 4 * i)):
+        n = w.u8(r + 1)
+        for k in range(n):
+            a = w.u32(r + 8 + 8 * k)
+            w.add(a, r + 8 + 8 * k, "panel palette frame", "panelPalAnimFrame", f"Frame {k + 1} of {n} of battle panel palette animation {i}: 16 colours copied to {where_to(w.u32(r + 4))}, "
+                  f"shown for {w.u32(r + 12 + 8 * k)} ticks.", a + 0x20, rd, w.name(r))
+        i += 1
+
+
+def text_archives(w: Walker) -> None:
+    """The compressed text archives of a map: chatbox_selectCompTextByMap_8040730 takes table[world][map group][map][message slot]
+    (first pair) or table[world][map group][message slot] (second), chatbox_selectCompTextByMap_8040794 its own pair by index."""
+    s = elf()
+
+    def leaf(row: int, tag: str, what: str, reader: str) -> None:
+        for i in range((next_symbol(row) - row) // 4):
+            v = w.u32(row + 4 * i)
+            a = v & 0x7FFFFFFF
+            if not w.inrom(a):
+                continue
+            w.add(a, row + 4 * i, "compressed text archive", f"compText_{tag}_{i}", f"LZ77 text archive {i} of {what}.", lz_end(w, a), (reader, "chatbox_uncompMapTextArchives_803FD08"), w.name(row))
+    one, two = "chatbox_selectCompTextByMap_8040730", "chatbox_selectCompTextByMap_8040794"
+    for root, first, maps, what, reader in (("off_realWorld_8044470", 0, True, "map 0x{g:02X}:0x{m:02X}, by message slot", one), ("off_internet_80444C4", 0x80, True, "map 0x{g:02X}:0x{m:02X}, by message slot", one),
+                                            ("off_realWorld_80444A8", 0, False, "map group 0x{g:02X}, by message slot", one), ("off_internet_804457C", 0x80, False, "map group 0x{g:02X}, by message slot", one),
+                                            ("inRealWorld_8044520", 0, False, "map group 0x{g:02X}, by map", two), ("inInternet_8044520", 0x80, False, "map group 0x{g:02X}, by map", two)):
+        t = s[root]
+        for g in range((next_symbol(t) - t) // 4):
+            r = w.u32(t + 4 * g)
+            if not w.inrom(r):
+                continue
+            if not maps:
+                leaf(r, f"group{g + first:02X}", what.format(g=g + first), reader)
+                continue
+            for m in range((next_symbol(r) - r) // 4):
+                q = w.u32(r + 4 * m)
+                if w.inrom(q):
+                    leaf(q, f"map{g + first:02X}_{m:02X}", what.format(g=g + first, m=m), reader)
+
+
+def coord_events(w: Walker) -> None:
+    """decompressCoordEventData_8030aa4: table[internet][map group][map number] -> four offsets, then LZ77 data that holds
+    the map's coordinate event tables."""
+    for root, net in (("pt_8033530", 0), ("pt_803354C", 0x80)):
+        t = elf()[root]
+        for g in range((next_symbol(t) - t) // 4):
+            m = w.u32(t + 4 * g)
+            if not w.inrom(m):
+                continue
+            w.add(m, t + 4 * g, "coordinate event table", f"mapCoordEvents_group{g + net:02X}", f"Coordinate event data of map group 0x{g + net:02X}: one pointer per map number.", None,
+                  ("decompressCoordEventData_8030aa4",), root)
+            for k in range((next_symbol(m) - m) // 4):
+                a = w.u32(m + 4 * k)
+                if w.inrom(a):
+                    w.add(a, m + 4 * k, "coordinate event data", f"mapCoordEventData_{g + net:02X}_{k:02X}", f"Coordinate event data of map 0x{g + net:02X}:0x{k:02X}: four table offsets, then LZ77 data "
+                          "unpacked to DecompBuf_2027A00.", lz_end(w, a + 0x10), ("decompressCoordEventData_8030aa4",), w.name(m))
+
+
 def map_backgrounds(w: Walker) -> None:
     """MapBGDescriptor {tileset, palette, tilemap}, 12 bytes by map number, per map group (asm03_0.s, camera setup)."""
     s = elf()
@@ -744,7 +981,7 @@ def script_ends(w: Walker) -> None:
 
 
 FORMATS = {"encounters": encounters, "battle_lists": battle_lists, "music": music, "voice_tables": voice_tables, "leftovers": leftovers, "chance": chance, "gfx_anims": gfx_anims, "sprites": sprites,
-           "chips": chips, "mystery": mystery, "navi_effects": navi_effects, "banners": banners, "map_backgrounds": map_backgrounds, "scripts": scripts, "script_ends": script_ends}
+           "chips": chips, "mystery": mystery, "navi_effects": navi_effects, "banners": banners, "panel_animations": panel_animations, "coord_events": coord_events, "text_archives": text_archives, "code_loads": code_loads, "map_backgrounds": map_backgrounds, "scripts": scripts, "script_ends": script_ends}
 
 
 # ── the check ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -787,7 +1024,8 @@ def pointers() -> dict[int, list[int]]:
 
 
 # a label of these roles marks the start of one record; more unlabelled records may follow it before the next symbol
-LEADING = {"banner tile column", "banner record", "palette frame", "tile number frame", "track", "enemy setup"}
+SAME = {"copied data": "graphics source", "palette frame": "graphics source", "chip palette": "graphics source", "chip picture": "graphics source"}   # a source of bytes to copy
+LEADING = {"copied data", "graphics source", "banner tile column", "banner record", "palette frame", "tile number frame", "track", "enemy setup"}
 
 
 def verdict(addr: int) -> str | None:
@@ -796,11 +1034,11 @@ def verdict(addr: int) -> str | None:
     uses = w.uses.get(addr)
     if not uses:
         return "no walk reaches it"
-    roles = {u.role for u in uses}
+    roles = {SAME.get(u.role, u.role) for u in uses}
     if len(roles) > 1:
         return f"the uses disagree on what it is: {', '.join(sorted(roles))}"
     known = {u.pos for u in uses}
-    other = [p for p in pointers().get(addr, []) if p not in known]
+    other = [p for p in pointers().get(addr, []) if p not in known and not (p % 4 and blob(p))]
     if other:
         return f"{len(other)} pointers to it are not followed (first at 0x{other[0]:08X}, in {w.name(owner(other[0]))})"
     top = next_symbol(addr)
@@ -961,6 +1199,17 @@ def explain(name: str) -> Explained | str:
     rest = f" The {top - end} bytes after it, up to the next symbol, are not covered." if end and end < top and any(w.rom[end - BASE:top - BASE]) else ""
     return Explained(w.formats[addr], u.stem, u.text, u.readers, f"{', '.join(u.readers) or 'No code'} read{'' if len(u.readers) > 1 else 's'} it. Role: {u.role}. The walk of the "
                      f"{w.formats[addr]} format gets here from the pointer at 0x{u.pos:08X} in {u.parent}.{more}{rest}")
+
+
+BLOBS = {"sprite", "wave data", "graphics source", "copied data", "palette frame", "compressed text archive", "coordinate event data", "map tileset", "map tilemap", "background graphics",
+         "background tilemap", "chip picture"}
+
+
+def blob(p: int) -> bool:
+    """P is an unaligned place inside packed data, where four bytes that spell an address are chance: 40 labels' addresses in
+    8 MB of such bytes turn up now and then (byte_80B0B07 in three map tilesets)."""
+    us = walk().uses.get(owner(p))
+    return bool(us) and us[0].role in BLOBS
 
 
 def pointers_to(addr: int) -> bool:

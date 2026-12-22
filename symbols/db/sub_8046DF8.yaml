@@ -1,9 +1,9 @@
 name: sub_8046DF8
 address: '0x08046DF8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: shop_buyMenuInputAndUpdate_8046DF8. Calls the menu input handler battleMenu_navigate_8047950,
-  then shopBuyMenu_updateFrame_8047134, and returns 0.'
+status: probable
+summary: 'Proposed name: shop_navigateAndUpdateBuyMenu_8046DF8. Shop wrapper that runs the menu input
+  handler, then one shop buy menu frame, and returns 0 in r0.'
 interface: void sub_8046DF8(void) /* no inputs; returns r0 = 0 with N/Z set from it */
 details: 'Tiny wrapper that tail-chains two calls — first sub_8047950, then sub_8047134 — with no arguments
   of its own and no use of callee results, then loads r0 = 0 and returns. Since it only forwards control
@@ -12,7 +12,10 @@ details: 'Tiny wrapper that tail-chains two calls — first sub_8047950, then su
   but the callees are unnamed so the subsystem prefix cannot be chosen with confidence.
 
   Earlier reading by a model, judged not quite right: Runs two update passes in sequence (sub_8047950
-  then sub_8047134) and always returns 0.'
+  then sub_8047134) and always returns 0.
+
+  Earlier reading by a model, judged not quite right: Calls the menu input handler battleMenu_navigate_8047950,
+  then shopBuyMenu_updateFrame_8047134, and returns 0.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -70,6 +73,27 @@ evidence:
     the shop buy menu''s per-frame update.'
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The assembly is push lr, bl battleMenu_navigate_8047950, bl shopBuyMenu_updateFrame_8047134,
+    mov r0 #0, pop pc. ShopControl, the shop state-machine dispatcher, refers to this function.'
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly calls battleMenu_navigate_8047950, then shopBuyMenu_updateFrame_8047134, then
+    does mov r0, #0 and returns.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8046DF8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ShopControl refers to it. The readable C passes r2, r3 and r5 into the first call and carries
+    r5 into the second, so the function is not free of inputs. The C shown also does not set r0 to 0,
+    unlike the assembly.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -100,13 +124,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - battles1
 - story2
 open_questions:
-- The first callee is labeled as a battle menu handler, but it runs here on the shop path. The readable
-  C does not model the r0 = 0 return that the assembly shows.
+- The context does not show which shop phase uses it. The readable C describes r5 as the output, but the
+  assembly also sets r0 to 0.
 sources:
 - tools/wf run convert-20261008-220911
 signature:

@@ -1,9 +1,9 @@
 name: sub_81375CC
 address: '0x081375CC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_beastSpNoOp_81375CC. Loads the byte at r5, adds 0 and stores it back,
-  so the byte is left unchanged.'
+status: probable
+summary: 'Proposed name: battle_rewriteByteAtR5_81375CC. Loads the byte at the address in r5, adds 0 and
+  stores it back, so the byte keeps its value and is left in r0.'
 interface: void sub_81375CC(void)  /* r5 = pointer to a byte; returns nothing (r0 and flags clobbered)
   */
 details: 'Takes an address in r5, loads the byte there with ldrb, performs an add r0,#0 (which sets flags
@@ -16,7 +16,10 @@ details: 'Takes an address in r5, loads the byte there with ldrb, performs an ad
   r0 and the nzcv flags.
 
   Earlier reading by a model, judged not quite right: No-op stub that reads the byte at r5 and writes
-  it back unchanged, most likely a leftover patch/breakpoint site.'
+  it back unchanged, most likely a leftover patch/breakpoint site.
+
+  Earlier reading by a model, judged not quite right: Loads the byte at r5, adds 0 and stores it back,
+  so the byte is left unchanged.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -59,6 +62,25 @@ evidence:
     the Beast SP state machine.'
   refs:
   - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r0, [r5]; add r0, #0; strb r0, [r5]; no other instruction changes r0 before pop {pc}.
+    battleObject_runBeastSpFunction_8136DE0 refers to this function.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only ldrb r0,[r5], add r0,#0, strb r0,[r5], then return. No other state is written.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81375CC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer listed is the Beast SP state machine. The context does not show why the byte
+    is rewritten.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm36.c
@@ -72,11 +94,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - beastsp
 open_questions:
-- The context does not show why this function exists.
+- The context does not show why the byte is rewritten unchanged, or what r5 points to.
 sources:
 - tools/wf run convert-20261020-154316
 - recomp 78cacb4

@@ -1,34 +1,51 @@
 name: dword_8664988
 address: '0x08664988'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mapCompSpriteSetA_8664988. Table of compressed sprite graphic pointers, one per map, used
-  by the map sprite pointer lists.'
+status: probable
+summary: 'Proposed name: mapCoordEventData_8C_00_8664988. Coordinate event data of map 0x8C:0x00: four
+  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+details: 'Earlier reading by a model, not checked: Table of compressed sprite graphic pointers, one per
+  map, used by the map sprite pointer lists.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced only from off_80336A0 and off_80336E0 in SpritePointersList.s, where the entries are typed
-    as per-map compressed sets (COMPS_NUM_MAPS and COMPS_2_NUM_MAPS).
+  detail: Referenced only from off_80336A0 and off_80336E0 in SpritePointersList.s, where the entries
+    are typed as per-map compressed sets (COMPS_NUM_MAPS and COMPS_2_NUM_MAPS).
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8664988|mapCompSpriteSetA_8664988' bn6f | grep
-    -v '// symdb:'
-  result: '27 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from off_80336A0,
-    off_80336E0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8664988|mapCompSpriteSetA_8664988' bn6f
+    | grep -v '// symdb:'
+  result: '27 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from
+    off_80336A0, off_80336E0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block opens with small offset-like words (0x4F0, 0x4F4, 0x4F8) followed by packed-looking words, which
-    fits a compressed graphics descriptor table.
+  detail: The block opens with small offset-like words (0x4F0, 0x4F4, 0x4F8) followed by packed-looking
+    words, which fits a compressed graphics descriptor table.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8664988|mapCompSpriteSetA_8664988)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8664988:: / .word 0x0 / .word 0x4F0 / .word 0x4F4 / .word 0x4F8'
-open_questions:
-- Which sprites the two sets belong to, and what the difference between set A and the COMPS_2 set is.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8664988:: / .word 0x0 / .word 0x4F0 / .word 0x4F4 / .word
+    0x4F8'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
+    format gets here from the pointer at 0x080336A0 in compsMapCompTable_80336A0. 26 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8664988
+  result: explained by the coord_events walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which sprites the two sets belong to, and what the difference between set A and the COMPS_2 set is.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

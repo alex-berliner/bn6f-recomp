@@ -1,7 +1,7 @@
 name: nullsub_97
 address: '0x080D8D58'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Empty routine: it returns to the caller at once and reads, writes and calls nothing.'
 evidence:
 - method: assembly-reading
@@ -24,6 +24,19 @@ evidence:
     as referring to it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole function is mov pc, lr, and the lifted C body only returns. There are no callees.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_97' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_updateFrame is listed as referring to it, but the context does not show what that reference
+    is used for.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The context does not show how object_updateFrame uses the reference, or what the routine was meant for.
 sources:
@@ -38,5 +51,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054508)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
   names by number; no meaning recorded yet.'

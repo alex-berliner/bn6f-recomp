@@ -2,9 +2,8 @@ name: sub_80E5B5E
 address: '0x080E5B5E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: copyR0ToR1_80E5B5E. Two instructions that copy r0 into r1 and return, with no
-  caller found; the first halfword (bytes 01 00) is also read by sub_80E5AD6 as its fourth neighbor offset
-  (+1,0).'
+summary: 'Proposed name: copyR0ToR1_80E5B5E. Copies r0 into r1 (setting the N and Z flags from it) and
+  returns; no caller or referrer is found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -24,8 +23,12 @@ evidence:
   date: '2026-12-22'
   detail: 'lsl r1, r0, #0 followed by mov pc, lr. sub_80E5AD6 reads four byte pairs starting at 0x080E5B58,
     so the fourth pair is at 0x080E5B5E, the address of this label.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'The body is only lsl r1, r0, #0 followed by mov pc, lr. The callers and referrers list is empty.'
 open_questions:
-- It may be data disassembled as code. The context shows no call or reference to it as a function.
+- The context does not show whether anything uses this routine, or whether these bytes are really code
+  and not data.
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
   facts only; no model, no name proposed)
@@ -38,5 +41,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Two instructions that copy r0 into r1 and return,
+  with no caller found; the first halfword (bytes 01 00) is also read by sub_80E5AD6 as its fourth neighbor
+  offset (+1,0).'

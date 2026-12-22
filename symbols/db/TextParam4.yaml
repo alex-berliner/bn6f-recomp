@@ -1,9 +1,9 @@
 name: TextParam4
 address: '0x58'
 kind: struct-field
-status: hypothesis
-summary: Value slot holding the chip code for chip commands and the color or count for NaviCust commands,
-  used when a script operand is 0xFF.
+status: probable
+summary: Fourth parameter passed in for the text script. Some script commands use it in place of an operand
+  byte of 0xFF.
 struct: Chatbox
 offset: '0x58'
 size: 4
@@ -35,11 +35,37 @@ evidence:
     writes the caller's fourth argument into it. chatbox_8042EC8 adds it to TextParam2 and checks the
     sum against 7, which fits a shared value, though the exact purpose of that check is not clear from
     these lines.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 6 assembly lines use oChatbox_TextParam4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oChatbox_TextParam4' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 8 lines of readable C name the field (TextParam4 of struct Chatbox); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)TextParam4\b|\boChatbox_TextParam4\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/chatbox.c:794:    u32 saved_58 = chatbox->TextParam4;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: chatbox_set_text_params stores the caller's text_param4 here.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: chatbox_runScript_impl, chatbox_runScript and chatbox_request_bbs save it and restore it around
+    their reset or setup.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: run_navi_cust_command, chatbox_8041DF4 and chatbox_8043A5C load it when the script value is
+    0xFF.
 open_questions:
-- 'The name may be wrong: The name is a generic numbered slot. It does not say that the field holds a
-  chip code or a NaviCust color or count depending on the command.'
-- How chatbox_8042EC8 uses the sum of TextParam2 and TextParam4 is not fully clear. It is also unknown
-  whether the field ever holds a value other than the chip code or NaviCust color or count.
+- The excerpt of chatbox_8042EC8 loads it but does not show how the value is used.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oChatbox_TextParam4 in bn6f and cport/src/game; claude
   haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

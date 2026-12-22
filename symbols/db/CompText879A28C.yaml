@@ -1,14 +1,15 @@
 name: CompText879A28C
 address: '0x0879A28C'
 kind: data
-status: hypothesis
-summary: A single compressed text-script blob (.incbin of an LZ-compressed file) in a run of similar blobs, referenced
-  by the chatbox NaviCust opcode handler.
+status: probable
+summary: LZ77 text archive 0 of map 0x85:0x03, by message slot.
+details: 'Earlier reading by a model, not checked: A single compressed text-script blob (.incbin of an
+  LZ-compressed file) in a run of similar blobs, referenced by the chatbox NaviCust opcode handler.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a .incbin of data/textscript/compressed/CompText879A28C.s.lz, so the body is compressed
-    binary text data. The 'CompText' prefix matches this.
+  detail: The definition is only a .incbin of data/textscript/compressed/CompText879A28C.s.lz, so the
+    body is compressed binary text data. The 'CompText' prefix matches this.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText879A28C::?' bn6f/data/dat38_87.s
@@ -16,21 +17,35 @@ evidence:
     / CompText879A63C:: / .incbin "data/textscript/compressed/CompText879A63C.s.lz" / CompText879A648::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C references the label in pointer tables (off_8044C34 and others) selected by sub-type.
-    This supports a chatbox text entry, but the table is not shown to be a text-script table.
+  detail: chatbox_8043A5C references the label in pointer tables (off_8044C34 and others) selected by
+    sub-type. This supports a chatbox text entry, but the table is not shown to be a text-script table.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText879A28C' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText879A28C.s;
     referenced from CompText879A28C, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether the decompressed content is a chatbox text script. The uses only show it is a pointer target in a NaviCust
-  handler table.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040730, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x08044C34 in off_8044C34.
+    4 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText879A28C
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed content is a chatbox text script. The uses only show it is a pointer target
+  in a NaviCust handler table.
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

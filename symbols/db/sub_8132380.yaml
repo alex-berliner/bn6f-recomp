@@ -1,10 +1,9 @@
 name: sub_8132380
 address: '0x08132380'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sub_8132380_setHalfwordFromTableByByte12_8132380. Uses the byte at r5+0x12 as
-  an unchecked index into the halfword table byte_8132390 (0x200, 0x210, 0x220, 0) and stores the entry
-  at r2+0xA.'
+status: probable
+summary: 'Proposed name: storeHalfwordFromTableByByte12_8132380. Uses the byte at r5+0x12 as an unchecked
+  index into the halfword table {0x200, 0x210, 0x220, 0} and stores the entry as a halfword at r2+0xA.'
 interface: void sub_8132380(u32* dest /* r2 */, const void* src /* r5 */)
 details: 'This is a thin shim/trampoline — it indexes a 4-entry (8-byte) table by the lower 2 bits of
   a byte field and writes the halfword result into the caller''s struct. Table values are small flags/IDs
@@ -16,7 +15,10 @@ details: 'This is a thin shim/trampoline — it indexes a 4-entry (8-byte) table
 
   Earlier reading by a model, judged not quite right: Reads a byte from a struct (r5+0x12), uses it to
   index a halfword lookup table at "0x0:0x2:0x10:0x2:0x20:0x2:0x0:0x0", and stores the resulting halfword
-  into a destination (r2+0xA).'
+  into a destination (r2+0xA).
+
+  Earlier reading by a model, judged not quite right: Uses the byte at r5+0x12 as an unchecked index into
+  the halfword table byte_8132390 (0x200, 0x210, 0x220, 0) and stores the entry at r2+0xA.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -69,6 +71,33 @@ evidence:
     0x0200, 0x0210, 0x0220, 0x0000.
   refs:
   - cport/src/game/asm36.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#0x12]; lsl r0,r0,#1; ldrh r0,[r1,r0]; strh r0,[r2,#0xa], with r1 = byte_8132390.
+    The table bytes 00 02 10 02 20 02 00 00 are the little-endian halfwords 0x0200, 0x0210, 0x0220 and
+    0x0000. No compare or mask limits the index.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at r5+0x12, doubles it, loads a halfword from byte_8132390 and stores
+    it at r2+0xA. The bytes decode to 0x0200, 0x0210, 0x0220 and 0x0000.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132380' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The summary is right but the old details are not. The code does not mask the index to 2 bits,
+    and the table values listed there are wrong.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: No callers or referrers were found, so the object types and the SubMenu and LinkState field
+    names in the C are not supported by the neighbours.
+  refs:
+  - cport/src/game/asm36.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -82,11 +111,20 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
-- No callers are found. The structures at r5 and r2 and the use of the stored values are not shown.
+- No callers or referrers were found. The context does not show what the objects in r5 and r2 are, or
+  what the table values stand for.
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a

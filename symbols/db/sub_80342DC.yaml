@@ -1,9 +1,9 @@
 name: sub_80342DC
 address: '0x080342DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: jackIn_setR5ByteTo4_80342DC. Stores 4 in the byte at r5 and returns with r0 =
-  4. It is one of the handlers referred to by the jack-in cutscene step dispatcher.'
+status: probable
+summary: 'Proposed name: jackIn_setR5ByteTo4_80342DC. Stores the byte 4 at the address in r5 and returns
+  with r0 = 4. It is referred to by the jack-in step dispatcher.'
 interface: void sub_80342DC(u8* state /* r5 */) -> returns r0 = 4 with NZ flags set
 details: 'Trivial helper that stores the constant 4 into the byte at [r5] and returns r0 = 4 with the
   NZ flags reflecting the nonzero value. The structure at r5 is unknown; the value 4 is presumably a phase/step/state
@@ -11,7 +11,10 @@ details: 'Trivial helper that stores the constant 4 into the byte at [r5] and re
   field pointer in r5 and apparently ignore the return value beyond incidental flag use.
 
   Earlier reading by a model, judged not quite right: Sets a state byte pointed to by r5 to 4, likely
-  advancing a state machine to its fourth phase.'
+  advancing a state machine to its fourth phase.
+
+  Earlier reading by a model, judged not quite right: Stores 4 in the byte at r5 and returns with r0 =
+  4. It is one of the handlers referred to by the jack-in cutscene step dispatcher.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -68,6 +71,26 @@ evidence:
     described as the jack-in cutscene step dispatcher.'
   refs:
   - cport/src/game/asm03_1_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r0, #4; strb r0, [r5]; pop {pc}. The only listed referrer is the jack-in cutscene step
+    dispatcher ho_jackIn_80341B6.'
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is mov r0,#4 then strb r0,[r5], with nothing else besides push and pop.
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The jack-in dispatcher refers to it, which supports the jackIn prefix. What the value 4 means
+    and what structure r5 points to are not shown, including the claim that it is a target object's state
+    field.
+  refs:
+  - cport/src/game/asm03_1_0.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_1.c
@@ -90,13 +113,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps
 - menus2
 - story2
 open_questions:
-- The context does not show what r5 points to on entry, or what the value 4 selects.
+- The context does not show what r5 points to or what the value 4 selects.
 sources:
 - tools/wf run convert-20261008-220911
 signature:

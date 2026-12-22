@@ -1,10 +1,10 @@
 name: bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C
 address: '0x080C3C2C'
 kind: function
-status: hypothesis
-summary: 'Bass chip object: lists in ExtraVars (0-terminated) the columns with a panel passing the enemy-panel
-  filter, scanning forward to the field edge from its column (clamped to at least 3 facing right, at most
-  4 facing left), and returns the first one or 0.'
+status: probable
+summary: From Bass's PanelX (at least 3 if Alliance^DirectionFlip is 0, else at most 4), scans each later
+  column in the front direction up to column 6 or 1, stores those with an opposing-alliance panel as a
+  0-terminated list in ExtraVars, and returns the first (0 if none).
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -34,7 +34,39 @@ evidence:
     After the loop it writes a 0 terminator and returns the first byte of the list. r1 still holds DirectionFlip.
   refs:
   - cport/src/game/asm31.c
-open_questions: []
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The clamp branches go to the end test at .gotPanelX, and .loop adds object_getFrontDirection
+    to r4 before testing, so the starting column itself is never checked. The end value is ((Alliance^DirectionFlip^1)*5)+1,
+    which is 6 or 1. The loop stops when r4 equals it. Each column is tested with object_getPanelsInColumnFiltered
+    using the alliance-dependent pair (0x20,0) or (0,0x20). A nonzero count stores r4 through r6, then
+    a 0 byte ends the list and the first byte is loaded into r0.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The start column is clamped by the value of Alliance^DirectionFlip. The loop adds object_getFrontDirection
+    before each test and stops at the end column, which is 6 or 1.
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'bassChipObject_findColumnsInFrontOfBassOr3x3WithOpposingAlliance_80C3C2C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A column is stored when object_getPanelsInColumnFiltered returns nonzero. Its filter words come
+    from a table chosen by alliance that requires or excludes flag 0x20, and the table is labelled as
+    enemy panel filtering.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero byte ends the list at ExtraVars+BASS_CHIP_DESIRED_COLUMNS, and the first byte is returned.
+    The caller bassChipObject_80C3B54 picks a Bass attack target weighted toward enemy columns.
+  refs:
+  - cport/src/game/asm31.c
+open_questions:
+- That panel flag 0x20 marks the panel's side rests on the table's enemy/ally labels and the callee names.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,6 +78,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Scans the columns in front of Bass''s chip
   area and records each column that holds a panel of the opposing alliance, returning the first one found
-  (or 0 if none).'
+  (or 0 if none).
+
+  Earlier reading by a model, judged not quite right: Bass chip object: lists in ExtraVars (0-terminated)
+  the columns with a panel passing the enemy-panel filter, scanning forward to the field edge from its
+  column (clamped to at least 3 facing right, at most 4 facing left), and returns the first one or 0.'

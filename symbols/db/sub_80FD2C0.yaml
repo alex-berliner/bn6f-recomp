@@ -1,10 +1,10 @@
 name: sub_80FD2C0
 address: '0x080FD2C0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getTierValueWithFlagBonus_80FD2C0. Returns a number picked by AI difficulty
-  tier from the bytes 80, 70, 60, 50 (dword_80FD2E0), plus 60 if the object''s flags have any bit of 0xA000
-  set.'
+status: probable
+summary: 'Proposed name: battle_getAiTierByteWithFlagBonus_80FD2C0. Returns in r0 the byte from {80, 70,
+  60, 50} picked by r5''s enemy AI difficulty tier, plus 60 if r5''s first object-flag word has any bit
+  of 0xA000 set.'
 interface: '// r5 = current object; returns r0 = pointer into the object''s handler table
 
   void* sub_80FD2C0(void);
@@ -23,7 +23,10 @@ details: 'Loads a constant selector (dword_80FD2E0 = 0x323C4650) and calls sub_8
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Returns the base pointer of the calling object''s
-  handler table, with a +0x3C variant when the object flag mask 0xA000 is set.'
+  handler table, with a +0x3C variant when the object flag mask 0xA000 is set.
+
+  Earlier reading by a model, judged not quite right: Returns a number picked by AI difficulty tier from
+  the bytes 80, 70, 60, 50 (dword_80FD2E0), plus 60 if the object''s flags have any bit of 0xA000 set.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -82,6 +85,33 @@ evidence:
     tst r0, 0xA000; if not zero, add r4, #0x3C. r4 is returned in r0.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, =dword_80FD2E0 then bl sub_800FE28, and the result is kept in r4. The word 0x323C4650
+    is the bytes 80, 70, 60, 50. bl object_getFlag, then tst r0 with 0xa000, then add r4, #0x3c when the
+    test is nonzero. r4 is returned in r0.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: dword_80FD2E0 = 0x323C4650 holds the little-endian bytes 80, 70, 60, 50. It is passed as a byte
+    table to sub_800FE28, which returns the byte at r5's difficulty tier.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD2C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_getFlag is tested against 0xA000 (dword_80FD4C4), and 0x3C is added to the byte when
+    any of those bits is set.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The entry''s interface and details text call the result a pointer into a handler table. The
+    code contradicts that: it is a number, so that text should be fixed.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -99,13 +129,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - story7
 open_questions:
-- The context does not show what the caller sub_80FD158 uses the number for, or what the 0xA000 flag bits
-  mean.
+- The context does not show what the two flag bits 0xA000 mean or what the caller sub_80FD158 does with
+  the number.
 sources:
 - tools/wf run convert-20261011-095723
 - recomp e6190af

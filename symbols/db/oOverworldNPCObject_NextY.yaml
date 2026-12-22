@@ -1,9 +1,8 @@
 name: oOverworldNPCObject_NextY
 address: '0x34'
 kind: struct-field
-status: hypothesis
-summary: The Y position the NPC is walking toward in its current 8-pixel step. Movement snaps Y to this
-  value when the step ends.
+status: probable
+summary: The Y position the NPC is stepping to next, in the same fixed point as Y.
 struct: OverworldNPCObject
 offset: '0x34'
 size: 4
@@ -40,10 +39,36 @@ evidence:
   date: '2026-12-11'
   detail: refresh_npc_interaction_area and npc_rebuildInteractionArea_809F5B0 use NextY, with the centre
     offset, to place the interaction area.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 5 assembly lines use oOverworldNPCObject_NextY.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_NextY' bn6f | grep -v '//
+    symdb:'
+  result: '5 lines in 1 files: bn6f/asm/npc.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 13 lines of readable C name the field (NextY of struct OverworldNPCObject); that C passed the
+    full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NextY\b|\boOverworldNPCObject_NextY\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/npc_actions.c:79:    ST32(npc + oOverworldNPCObject_NextY,
+    y + dy);'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: npc_nonCutsceneMovementInit_809E704 stores Y plus DeltaY here. npc_nonCutsceneMovementUpdate_809E7D8
+    copies it into Y and then advances it by DeltaY.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The interaction area functions build the NPC's area around NextY plus the center offset.
 open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- The asm in npc_nonCutsceneMovementInit_809E704 has a comment that says nextZ = z + deltaZ, but the instruction
-  stores NextY. The comment looks wrong, not the field name.
+- The player-object uses of NextY are on a different struct, and one of them stores the old position there.
+  They were not counted.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oOverworldNPCObject_NextY)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

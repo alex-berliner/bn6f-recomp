@@ -1,10 +1,10 @@
 name: sub_810D41E
 address: '0x0810D41E'
 kind: function
-status: hypothesis
-summary: 'AI difficulty table handler: adds 1 to the ChargeCycles halfword, starts a camera shake (arguments
-  3, 0x12) when it becomes 1, resets it to 0 once it reaches 0x16, and on every call calls sub_810D476
-  with r0 = 0x43.'
+status: probable
+summary: 'Proposed name: battle_tickChargeCyclesWithShake_810D41E. AI difficulty table handler: adds 1
+  to the ChargeCycles halfword, starts a camera shake (3, 0x12) when the new value is 1, resets it to
+  0 when it reaches 0x16 or more, and on every path calls sub_810D476 with r0 = 0x43.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,8 +25,23 @@ evidence:
   detail: 'ldrh, add #1 and strh on ChargeCycles. If the result is 1, it calls camera_initShakeEffect_80302a8
     with r0 = 3 and r1 = 0x12. loc_810D434 stores 0 to ChargeCycles when the value is 0x16 or more. All
     paths reach loc_810D43C, which does mov r0, #0x43 and bl sub_810D476.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh, add #1, strh on oAIAttackVars_ChargeCycles through r7. cmp r0,#1 leads to camera_initShakeEffect_80302a8
+    with r0=3 and r1=0x12. At loc_810D434, cmp r0,#0x16 and blt skip the store of 0. All paths reach loc_810D43C,
+    which does mov r0,#0x43 and bl sub_810D476. aiDifficultyAttackHandlers_810D3B8 refers to this routine.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly increments ChargeCycles, calls camera_initShakeEffect_80302a8 with r0 = 3 and r1
+    = 0x12 only when the result is 1, and otherwise stores 0 when the result is at least 0x16.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D41E' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: All paths reach loc_810D43C, which calls sub_810D476 with r0 = 0x43. The context does not show
+    what that call does. The handler table refers to this routine.
 open_questions:
-- What sub_810D476 does and what the value 0x43 means to it.
+- The context does not show what sub_810D476 does with 0x43.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -38,3 +53,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: AI difficulty table handler: adds 1 to the
+  ChargeCycles halfword, starts a camera shake (arguments 3, 0x12) when it becomes 1, resets it to 0 once
+  it reaches 0x16, and on every call calls sub_810D476 with r0 = 0x43.'

@@ -1,8 +1,9 @@
 name: oPalette20097a0_Size
 address: '0xc'
 kind: struct-field
-status: hypothesis
-summary: The byte size of one palette slot, 0xc (12) bytes. It is a stride constant, not a stored field.
+status: probable
+summary: 'Not a stored field: it is the byte size of one software palette slot, used as the step between
+  entries of ePalette20097a0.'
 struct: Palette20097a0
 offset: '0xc'
 size: 0
@@ -35,12 +36,33 @@ evidence:
   date: '2026-12-11'
   detail: get_palette_and_transition and getPalleteAndTransition_80023E0 advance a slot pointer by Size,
     and the asm routines multiply the index by Size to find each entry.
-open_questions:
-- 'The name may be wrong: The field is 0 bytes in the struct, so it holds no data. It describes the spacing
-  between entries, which the name does not make clear.'
-- 'Kept hypothesis: model says partly.'
-- Whether the struct is 0xc bytes per entry in every use. The context shows only the stride, not the full
-  entry layout.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 5 assembly lines use oPalette20097a0_Size.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oPalette20097a0_Size' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 3 lines of readable C name the field (Size of struct Palette20097a0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Size\b|\boPalette20097a0_Size\b' cport/src/game --include='*.c' | head
+    -5
+  result: '3 lines shown; first: cport/src/game/asm00_0.c:4592:    SET_FLAGS_ADD(A_ePalette20097a0, R3
+    * oPalette20097a0_Size);'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: palette_fillSoftwareSlot_8002378, Terminate_ePalette20097a0_Transform and sprite_isPaletteActive
+    multiply a slot index by Size and add it to the ePalette20097a0 base.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: e_anyPaletteFlagSet and getPalleteAndTransition_80023E0 add Size to a pointer to move to the
+    next slot.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oPalette20097a0_Size)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055335)
+  tool: tools/name_data.py field-judge

@@ -2,8 +2,8 @@ name: sub_803DDD4
 address: '0x0803DDD4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_isHalfEBelow2_803DDD4. Returns 1 if the halfword at eLinkState+0xE is below
-  2, otherwise 0.'
+summary: 'Proposed name: link_isStateHalfEBelow2_803DDD4. Returns 1 in r0 if the unsigned halfword at
+  eLinkState+0xE is 0 or 1, otherwise returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -20,8 +20,12 @@ evidence:
   date: '2026-12-22'
   detail: 'mov r1, #1; ldrh r0, [r7,#0xe]; cmp r0, #2; blt skips mov r1, #0. mov r0, r1 returns the flag.
     Nothing is written to eLinkState.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r7, =eLinkState then ldrh r0, [r7,#0xe] reads the halfword, zero-extended. r1 starts at
+    1, cmp r0, #2 with blt keeps it, otherwise mov r1, #0. Then mov r0, r1 returns it.'
 open_questions:
-- The context shows no callers and not what the halfword at +0xE counts.
+- What the halfword at eLinkState+0xE counts or selects is not shown. No callers or referrers were found.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -33,5 +37,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Returns 1 when the halfword at link state
-  offset 0xE is below 2, otherwise 0.'
+  offset 0xE is below 2, otherwise 0.
+
+  Earlier reading by a model, judged not quite right: Returns 1 if the halfword at eLinkState+0xE is below
+  2, otherwise 0.'

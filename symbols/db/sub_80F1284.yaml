@@ -1,11 +1,10 @@
 name: sub_80F1284
 address: '0x080F1284'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: aiAttack_setAnimAndWaitStep_80F1284. Attack step: if the AttackElement byte is
-  0, sets it to 4, sets the r5 object''s CurAnim to 4, calls sub_80F1500 and sets StepTimer to 3; otherwise
-  decrements StepTimer and, once it is 0 or less, stores halfword 8 at offset 0 of the attack vars (the
-  offset sub_80F1198 dispatches on).'
+  0, sets it to 4, sets the object''s animation to 4, calls sub_80F1500 and sets StepTimer to 3. Later
+  calls count StepTimer down and, at 0 or below, store halfword 8 at attack vars offset 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,9 +25,36 @@ evidence:
     Table entry 8 in off_80F11AC is sub_80F12AC.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'First path: strb 4 to AttackElement, strb 4 to CurAnim, bl sub_80F1500, strh 3 to StepTimer,
+    then return. Second path: StepTimer - 1 is stored; if not greater than 0, strh 8 to HitElement (offset
+    0). The caller sub_80F1198 dispatches on the byte at that offset.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first path (AttackElement is 0) writes 4 to AttackElement and to CurAnim, calls sub_80F1500,
+    then writes 3 to StepTimer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1284' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The other path decrements StepTimer and, if the result is not greater than 0, does strh of 8
+    at the HitElement offset, which the C shows as offset 0.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The description of the referrer sub_80F1198 says it uses the byte at offset 0 as a step offset,
+    so the store of 8 selects the next step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- What animation 4 shows is not in the context. The field labelled AttackElement is used here as a first-run
-  flag.
+- A comment in the readable C says this is marked as Gregar-only code that Falzar does not run; the context
+  does not show which attack uses it.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -40,5 +66,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Starts an attack animation on first entry,
-  then counts a short timer down and sets the hit element when it runs out.'
+  then counts a short timer down and sets the hit element when it runs out.
+
+  Earlier reading by a model, judged not quite right: Attack step: if the AttackElement byte is 0, sets
+  it to 4, sets the r5 object''s CurAnim to 4, calls sub_80F1500 and sets StepTimer to 3; otherwise decrements
+  StepTimer and, once it is 0 or less, stores halfword 8 at offset 0 of the attack vars (the offset sub_80F1198
+  dispatches on).'

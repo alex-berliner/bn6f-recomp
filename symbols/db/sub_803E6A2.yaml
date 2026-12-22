@@ -1,11 +1,11 @@
 name: sub_803E6A2
 address: '0x0803E6A2'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: link_splitSlotHalfwords_803E6A2. Checks slots 1 to 4 for an enabled timer, then
   copies r6+0x20 bytes of halfwords (source stride 8 from r5) for the first enabled slot into the buffer
-  at r6+0x38 and for the last other enabled slot into r6+0x3C, and returns 0; a slot offset not found
-  stays 0.'
+  at r6+0x38 and for the last other enabled slot into r6+0x3C, and returns 0; a slot offset that is not
+  found stays 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -27,6 +27,16 @@ evidence:
     at sp+4, and every later hit overwrites sp+8. loc_803E6DC loads halfwords at r5+[sp+4] and r5+[sp+8],
     stores them through r6+0x38 and r6+0x3C pointers, adds 8 to r5, and counts r6+0x20 down by 2. The
     routine ends with mov r0,#0 before the pop.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first enabled slot stores its offset (0, 2, 4 or 6) at sp+4. Each later enabled slot overwrites
+    sp+8, and both start at zero.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E6A2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The copy loop reads r5 plus each offset, writes to the two buffers, advances r5 by 8, and counts
+    r6+0x20 down by 2.
 open_questions:
 - The code does not show what the halfwords represent.
 sources:
@@ -40,6 +50,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Scans four index slots with a test routine,
   keeps the first two indices that pass, and copies their 16-bit values from a source table into two destination
   buffers.'

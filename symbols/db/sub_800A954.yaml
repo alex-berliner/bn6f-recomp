@@ -1,7 +1,7 @@
 name: sub_800A954
 address: '0x0800A954'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_initIdListStructs_800A954. Initializes the two ID list structs at byte_20349C0
   and byte_2034A10 by calling initIdListStruct_800A964 on each.'
 interface: void sub_800A954(void); /* r2, r3, r4 pass through untouched; r0/r1/lr clobbered, flags clobbered
@@ -86,6 +86,20 @@ evidence:
     listed caller is initBattleStructsAndVram_80071D4.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads byte_20349C0 and then byte_2034A10 into r0 and calls initIdListStruct_800A964
+    on each. It does nothing else.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A954' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee zeroes a struct and marks its ID array empty. The caller initBattleStructsAndVram_80071D4
+    has no description, but its name points to battle setup.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -108,6 +122,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

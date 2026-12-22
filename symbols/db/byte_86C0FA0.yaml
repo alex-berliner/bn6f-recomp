@@ -1,34 +1,43 @@
 name: byte_86C0FA0
 address: '0x086C0FA0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: transitionMaskTilesB_86C0FA0. Second block of sparse tile graphics, with a few more filled
-  pixels than the first, used by sub_8033CF0.'
+status: probable
+summary: 'Proposed name: gfxData_86C0FA0. 0x100 bytes that updateChipSlotGfx_8033C68 copies to OBJ VRAM
+  0x06017400, picked from the table off_8033D2C by index with QueueWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Second block of sparse tile graphics, with a few more
+  filled pixels than the first, used by sub_8033CF0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8033CF0 lists this block in two word-pointer rows (asm03_1_0.s lines 752 and 753), mixed with byte_86C0EA0
-    and byte_86C10A0, which suggests a position-based selection.
+  detail: sub_8033CF0 lists this block in two word-pointer rows (asm03_1_0.s lines 752 and 753), mixed
+    with byte_86C0EA0 and byte_86C10A0, which suggests a position-based selection.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0FA0|transitionMaskTilesB_86C0FA0' bn6f | grep
-    -v '// symdb:'
-  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C0FA0|transitionMaskTilesB_86C0FA0'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/data/dat38_60.s; referenced from sub_8033CF0;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 256 bytes of mostly zeros with more nonzero pixel-like values in the middle rows than byte_86C0EA0,
-    consistent with a sequence of similar tile blocks.
+  detail: The block is 256 bytes of mostly zeros with more nonzero pixel-like values in the middle rows
+    than byte_86C0EA0, consistent with a sequence of similar tile blocks.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(byte_86C0FA0|transitionMaskTilesB_86C0FA0)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86C0FA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
-open_questions:
-- How the selection index maps to this block and whether the sequence represents a gradual fill.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_86C0FA0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueWordAlignedGFXTransfer, updateChipSlotGfx_8033C68 read it. Role: graphics source. The
+    walk of the code_loads format gets here from the pointer at 0x08033D38 in off_8033D2C. 3 pointers
+    lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86C0FA0
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -38,3 +47,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- How the selection index maps to this block and whether the sequence represents a gradual fill.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

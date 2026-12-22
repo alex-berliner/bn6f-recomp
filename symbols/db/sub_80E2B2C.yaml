@@ -2,9 +2,9 @@ name: sub_80E2B2C
 address: '0x080E2B2C'
 kind: function
 status: hypothesis
-summary: When PhaseInitialized is 0, sets the object's byte +5 to 1, calls sub_80E2ACA with PanelX, PanelY,
-  the address of that byte and Param1 (spawns a child object), and writes 4 to PhaseInitialized; then,
-  on every call, if Param2 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.
+summary: On first entry (PhaseInitialized 0), sets byte +5 (Param2) to 1, calls sub_80E2ACA with PanelX,
+  PanelY, that byte's address and Param1, and sets PhaseInitialized to 4. On every call, once Param2 is
+  0, it sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,9 +26,18 @@ evidence:
     lists this among dim screen, draw chip name and undim screen handlers.'
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'mov r3, #5; add r3, r3, r5; strb r4(=1), [r3] sets the byte at +5, and r3 still holds its address
+    at bl sub_80E2ACA. ldrb r0, [r5,#oBattleObject_Param2]; tst; bne skips the CurAction = 0x0C and phase
+    clear while Param2 is nonzero. The proposed name of sub_80E2ACA says it spawns type-4 object 0x1F
+    on the given panel.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- Whether byte +5 is Param2 itself, and whether the spawned child clears it through the passed address,
-  is not shown. That action 0x0C is the undim screen step is only suggested by the caller's handler order.
+- Offset +5 being Param2 comes from the usual BattleObject layout and is not shown in this context. It
+  is also not shown who clears that byte, though the spawned object is a likely candidate since the address
+  is passed to the spawner.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -40,5 +49,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Places a linked object on the panel on the
-  first visit, then ends the time freeze when the freeze flag is clear.'
+  first visit, then ends the time freeze when the freeze flag is clear.
+
+  Earlier reading by a model, judged not quite right: When PhaseInitialized is 0, sets the object''s byte
+  +5 to 1, calls sub_80E2ACA with PanelX, PanelY, the address of that byte and Param1 (spawns a child
+  object), and writes 4 to PhaseInitialized; then, on every call, if Param2 is 0, sets CurAction to 0x0C
+  and clears CurPhase and PhaseInitialized.'

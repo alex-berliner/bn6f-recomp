@@ -2,8 +2,8 @@ name: sub_8072BA4
 address: '0x08072BA4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: toolkit_setS2001c04Fields38And3c_8072BA4. Writes 0x10 to +0x3C and 0 to +0x38
-  of the struct at the toolkit''s S2001c04 pointer.'
+summary: 'Proposed name: toolkit_setS2001c04Words38And3C_8072BA4. Writes the word 0x10 to +0x3C and the
+  word 0 to +0x38 of the struct pointed to by the toolkit''s S2001c04 pointer.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -35,9 +35,16 @@ evidence:
     are listed as callees.
   refs:
   - cport/src/game/data.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r5, [r10,#oToolkit_S2001c04_Ptr], then str of 0x10 to [r5,#0x3c] and str of 0 to [r5,#0x38].
+    The assembly has no bl or branch and returns with pop {r4-r7,pc}, so it does not call the two listed
+    callees.
+  refs:
+  - cport/src/game/data.c
 readable_c: cport/src/game/data.c
 open_questions:
-- The context does not show what the two fields are for or who calls this function.
+- No caller is found, and the context does not show what the words at +0x38 and +0x3C are for.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -49,5 +56,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Resets two fields of the S2001c04 work struct,
-  setting one to 0x10 and the other to 0.'
+  setting one to 0x10 and the other to 0.
+
+  Earlier reading by a model, judged not quite right: Writes 0x10 to +0x3C and 0 to +0x38 of the struct
+  at the toolkit''s S2001c04 pointer.'

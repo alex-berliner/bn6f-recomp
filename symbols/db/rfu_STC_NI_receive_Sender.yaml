@@ -2,9 +2,10 @@ name: rfu_STC_NI_receive_Sender
 address: '0x0814BBA8'
 kind: function
 status: hypothesis
-summary: 'Sender-side NI packet handler for slot r0: a header (r2) matching the slot state sets bit r1
-  in an ack mask, and once all bits in +0x1a are set it advances that sub-block''s phase, moves its data
-  pointer, counts down the remaining size at +0x14 and steps the slot state 0x8021, 0x8022, 0x8023, 0x8020.'
+summary: 'Sender-side NI receive for slot r0: a header (r2) matching the slot''s state and 2-bit phase
+  sets bit r1 in an ack mask. When all +0x1a bits are set, it steps the phase and clears the mask; in
+  states 0x8021/0x8022 it also advances a data pointer and lowers the remaining size at +0x14, moving
+  to 0x8022/0x8023 when that reaches zero or less, and state 0x8023 goes to 0x8020.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -28,9 +29,18 @@ evidence:
     When +0x14 reaches zero or less, state 0x8021 sets up four pointers from +0x28, loads +0x14 from +0x30
     and goes to 0x8022. State 0x8022 clears +0x14 and goes to 0x8023. A completed mask in state 0x8023
     writes 0x8020.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Header byte +2 values 1, 2, 3 are paired with states 0x8021, 0x8022, 0x8023. If header byte
+    +5 equals slot[0x21 + header[4]], bit r1 is ORed into slot[0x1b + header[4]]. When (mask & slot[0x1a])
+    == slot[0x1a], the phase byte becomes (phase + 1) & 3 and the mask byte is cleared. The word at +4
+    + 4*header[4] grows by the halfword at +0x2e in state 0x8021, or by 4 times it in 0x8022. +0x14 drops
+    by the +0x2e value. On finishing 0x8021, the four phase bytes are set to 1, four pointers are set
+    from +0x28 in steps of +0x2e, +0x14 is loaded from +0x30 and the state becomes 0x8022. On finishing
+    0x8022, +0x14 is cleared and the state becomes 0x8023.
 open_questions:
-- The assembly is cut after loc_814BD1E, so what the code does after comparing the old and new state and
-  phase is not shown.
+- The assembly is cut after loc_814BD48, so what the function does after a state, phase or ack change
+  is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -42,6 +52,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Handles an incoming wireless packet on the
   sending side of a link. It checks the packet type against the slot''s state, sets acknowledgement bits,
-  counts down remaining bytes, and moves the slot to its next state when the count reaches zero.'
+  counts down remaining bytes, and moves the slot to its next state when the count reaches zero.
+
+  Earlier reading by a model, judged not quite right: Sender-side NI packet handler for slot r0: a header
+  (r2) matching the slot state sets bit r1 in an ack mask, and once all bits in +0x1a are set it advances
+  that sub-block''s phase, moves its data pointer, counts down the remaining size at +0x14 and steps the
+  slot state 0x8021, 0x8022, 0x8023, 0x8020.'

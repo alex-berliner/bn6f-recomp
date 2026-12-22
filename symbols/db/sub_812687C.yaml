@@ -2,9 +2,9 @@ name: sub_812687C
 address: '0x0812687C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: writeFixedBytesByHalfword3A_812687C. Writes 0x3F, 0x32, 0x32 to bytes +8..+0xA
-  of the buffer at [r10+0x1C], then uses the halfword at r5+0x3A (not that pointer) as the base address
-  for eight byte writes F0,n,n,00,9A,00,9A,00, where n is 0 if the halfword is zero and 0x0A otherwise.'
+summary: 'Proposed name: writeFixedBytesByHalfword3A_812687C. Writes 0x3F, 0x32, 0x32 to +8..+0xA of the
+  block pointed to by [r10+0x1C], then writes F0,n,n,00,9A,00,9A,00 to the address held in the halfword
+  at r5+0x3A, with n = 0x0A if that address is nonzero, else 0 (so the writes go to addresses 0 to 7).'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
@@ -29,9 +29,17 @@ evidence:
     the routine unused.'
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0,[r7,#0x1c] with r7 = r10, followed by strb of 0x3F, 0x32 and 0x32 at #8, #9 and #0xa.
+    ldrh r0,[r5,#0x3a] replaces r0, and all eight later strb use that r0 as the base. tst/bne selects
+    0 or 0xA for offsets 1 and 2, and the other six bytes are the same on both paths. No callers or referrers
+    were found, and the C comment says symbols/coverage-exclude.tsv marks the routine unused.'
+  refs:
+  - cport/src/game/asm33_81263D0.c
 open_questions:
-- The context does not show what the buffer at [r10+0x1C] is. Writing through the halfword looks like
-  a bug where the pointer was meant, but the code does not show the intent.
+- The context does not show what the block at [r10+0x1C], the structure at r5 or these byte values are
+  for, or why a halfword is used as an address.
 sources:
 - tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
   facts only; no model, no name proposed)
@@ -44,5 +52,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.'
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Writes 0x3F, 0x32, 0x32 to bytes +8..+0xA of the
+  buffer at [r10+0x1C], then uses the halfword at r5+0x3A (not that pointer) as the base address for eight
+  byte writes F0,n,n,00,9A,00,9A,00, where n is 0 if the halfword is zero and 0x0A otherwise.'

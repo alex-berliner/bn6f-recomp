@@ -1,10 +1,11 @@
 name: sub_8092EC4
 address: '0x08092EC4'
 kind: function
-status: hypothesis
-summary: 'GroundMan minigame step: stores the faced grid cell at [r7], sets up a 16-step move of the overworld
-  player toward the centre of its current cell, picks an animation id from 8 to 15 by that direction,
-  plays the menu select sound, sets [r5] to 4 and returns 1.'
+status: probable
+summary: 'Proposed name: groundmanMinigame_startCenterOnCell_8092EC4. GroundMan minigame step: stores
+  the faced grid cell at [r7], sets up a 16-step motion between the overworld player''s position and the
+  map coords of the player''s current grid cell, selects a fixed animation from 8 to 15 by the angle toward
+  that cell, plays SOUND_MENU_SELECT, sets the state byte at [r5] to 4 and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -52,8 +53,36 @@ evidence:
     refers to it.'
   refs:
   - cport/src/game/dat26.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: str r0,[r7] follows ow_groundmanMinigameGetFacingGridCell_8143DEA. sub_809323A gets the current
+    cell's map coords in r0,r1, the player's coords in r2,r3 and r4 = 0x10. calcAngle_800117C takes cellX-playerX
+    and playerY-cellY. The result is rounded, reduced to 0..7, offset by 8 and passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c.
+    PlaySoundEffect(SOUND_MENU_SELECT), strb 4 to [r5], mov r0,#1.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The result of the facing cell call is stored at [r7]. The player coords and the current cell's
+    map coords are then passed to sub_809323A with r4 = 0x10.
+  refs:
+  - cport/src/game/dat26.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092EC4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The difference between the cell and player coords goes to calcAngle_800117C. The result is rounded,
+    reduced to 0 to 7 and offset by 8 to pick the animation.
+  refs:
+  - cport/src/game/dat26.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The function ends by playing SOUND_MENU_SELECT, storing 4 at [r5] and returning 1.
+  refs:
+  - cport/src/game/dat26.c
 open_questions:
-- What the animations 8 to 15 show, and what state 4 of [r5] runs next, are not shown.
+- The context does not show which code applies the motion to the player, or what the faced cell stored
+  at [r7] is used for in this step.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -69,3 +98,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: stores the faced
+  grid cell at [r7], sets up a 16-step move of the overworld player toward the centre of its current cell,
+  picks an animation id from 8 to 15 by that direction, plays the menu select sound, sets [r5] to 4 and
+  returns 1.'

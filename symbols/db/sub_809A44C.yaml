@@ -1,11 +1,12 @@
 name: sub_809A44C
 address: '0x0809A44C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chipTrader_waitChatboxOrBCancel_809A44C. Chip trader step: draws with +0x74.
-  If EVENT_1725 is set, it counts +0x84 down to 0, and B sets byte +9 to 1, plays SOUND_UNSELECT_68, hides
-  the chatbox and returns 0. Otherwise, once chatbox flag 8 is set, it saves chatbox +0x4C to +0x88, runs
-  chip trader script 0x35, clears byte +9 and returns 0. Else it returns 1.'
+status: probable
+summary: 'Proposed name: chipTrader_waitChatboxFlagOrBCancel_809A44C. Chip trader step: draws from +0x74;
+  if EVENT_1725 is set, counts a nonzero word +0x84 down, and B sets byte +9 to 1, plays SOUND_UNSELECT_68,
+  hides the chatbox and returns 0. Otherwise it returns 1 until chatbox flag 8 is set, then saves chatbox
+  +0x4C to +0x88, calls chatbox_setVar4CFromTable, runs chip trader script 0x35, clears byte +9 and returns
+  0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -27,9 +28,27 @@ evidence:
     calls chatbox_8040818. It then returns 0. At loc_809A488, a nonzero chatbox flag 8 leads to the +0x4C
     copy, chatbox_setVar4CFromTable, script 0x35 of TextScriptChipTrader86C580C and 0 at r5+9. A zero
     flag returns 1.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0,[r5,#0x74] then bl menu_drawTraderTilesAndText_809A80C. When EVENT_1725 is clear, beq
+    goes straight to loc_809A488, the chatbox flag 8 test. The +0x84 countdown falls through to the joypad
+    byte +2 AND 2 test whatever its value. If B is not set, execution also reaches the flag 8 test. The
+    B path does strb 1 to [r5,#9], PlaySoundEffect, chatbox_8040818 and returns 0. The flag 8 path stores
+    chatbox +0x4C at +0x88, runs TextScriptChipTrader86C580C script 0x35, stores 0 at +9 and returns 0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The beq after TestEventFlagFromImmediate skips both the +0x84 countdown and the B check when
+    EVENT_1725 is clear. The B path stores 1 at +9, plays the sound, calls chatbox_8040818 and returns
+    0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A44C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: At loc_809A488 a zero result for chatbox mask 8 returns 1. Otherwise chatbox +0x4C is stored
+    at +0x88, TextScriptChipTrader86C580C script 0x35 is run, byte +9 is cleared and 0 is returned.
 open_questions:
-- The context does not show what chatbox flag 8, byte +9 or EVENT_1725 stand for. The +0x84 countdown
-  is not tested here beyond stopping at 0.
+- The code shown does not say what EVENT_1725, the +0x84 count or byte +9 are used for, and no caller
+  is listed.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -41,6 +60,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Per-frame tick of the chip trader result
   dialog: waits on the event flag, lets the player cancel with B, or opens the result text script and
-  hides the chatbox.'
+  hides the chatbox.
+
+  Earlier reading by a model, judged not quite right: Chip trader step: draws with +0x74. If EVENT_1725
+  is set, it counts +0x84 down to 0, and B sets byte +9 to 1, plays SOUND_UNSELECT_68, hides the chatbox
+  and returns 0. Otherwise, once chatbox flag 8 is set, it saves chatbox +0x4C to +0x88, runs chip trader
+  script 0x35, clears byte +9 and returns 0. Else it returns 1.'

@@ -2,10 +2,10 @@ name: sub_812C50C
 address: '0x0812C50C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: submenu_linkFadeStep_812C50C. Handler for states 0 and 4 at r5+3: sets +0x10
-  to 0x13 and polls the link handler; in state 0 it draws a submenu element and, when the screen fade
-  check passes, restores the BG tilemap, starts a fade and sets state 4; in state 4 it then sets state
-  8 and +0x26 to 4.'
+summary: 'Proposed name: submenu_linkFadeStep_812C50C. Writes 0x13 to r5+0x10 and calls the link mode
+  handler: result 1 returns, result 4 calls t4_transitionToTextState1C then restores the BG tilemap, sets
+  state r5+3 to 4 and calls SetScreenFade(8,0x10); other results can, after IsScreenFadeActive, move state
+  0 to 4 the same way or state 4 to 8 with r5+0x26=4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,9 +29,18 @@ evidence:
     State 4 writes 8 to +3 and 4 to +0x26; otherwise it calls t4_restoreBgTilemapAfterBattle, writes 4
     to +3 and calls SetScreenFade(8, 0x10). On other results it may write +0x26 and +0x2A into a link
     record and checks two records against the link state. Both a failed and a passed check branch to loc_812C596.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: cmp r0,#4 branches to loc_812C590, which calls t4_transitionToTextState1C and joins loc_812C5B6;
+    cmp r0,#1 leads to the return. With bit 0x10 of the result clear, it calls camera_copyLinkStateToEnd
+    and writes r5+0x26 and r5+0x2A to offsets 8 and 0xA of the returned pointer. At loc_812C596 state
+    0 calls submenu_drawScreenElement; after IsScreenFadeActive, Z set returns, state 4 becomes 8 with
+    +0x26=4, and otherwise the tilemap restore, state 4 and fade run. With bit 8 set it calls eStruct200BC30_getJumpOffset00
+    and branches to code past the cut. The entry loop on the bit 8 clear path reaches loc_812C596 on every
+    exit shown.
 open_questions:
-- The end of the listing is cut, including the targets used when bit 8 of the link result is set. The
-  purpose of the record checks is not shown.
+- The listing is cut before loc_812C5C6 and loc_812C5C8, so what those paths do is not shown. The meaning
+  of the link handler result values is also not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -43,3 +52,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Handler for states 0 and 4 at r5+3: sets
+  +0x10 to 0x13 and polls the link handler; in state 0 it draws a submenu element and, when the screen
+  fade check passes, restores the BG tilemap, starts a fade and sets state 4; in state 4 it then sets
+  state 8 and +0x26 to 4.'

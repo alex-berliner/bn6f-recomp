@@ -1,20 +1,21 @@
 name: dword_872DE14
 address: '0x0872DE14'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Short run of byte-sized 4bpp pixel data using palette indexes 0 to 2, read through
-  a pointer list by the PwrAtk AI tick. Probably a small tile frame.'
+status: probable
+summary: 'Proposed name: gfxData_872DE14. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
+  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_872DE14 sits at 0x0872DE14 in bn6f/data/dat38_86.s, 384 bytes up to byte_872DF94; 3 x .byte. Neighbours:
-    byte_872DC94 before, byte_872DF94 (Proposed name: battlePwrAtkEffectTiles_872DF94. Tile graphics frame in) after.'
+  detail: 'dword_872DE14 sits at 0x0872DE14 in bn6f/data/dat38_86.s, 384 bytes up to byte_872DF94; 3 x
+    .byte. Neighbours: byte_872DC94 before, byte_872DF94 (Proposed name: battlePwrAtkEffectTiles_872DF94.
+    Tile graphics frame in) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^dword_872DE14::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872DE14:: / .word 0x11111100, 0xB8622100, 0x58222100, 0x56222100, 0x8562
-    / .word 0x8B556100, 0x888B5100, 0x88888100, 0x11111111, 0x888B / .word 0x888B885A, 0x68B485A8, 0x26448225, 0x22222658,
-    0x6B59 / .word 0xAAA64888, 0x11111111, 0xA6666B26, 0x6666532A, 0x6685'
+  result: 'definition and first lines: dword_872DE14:: / .word 0x11111100, 0xB8622100, 0x58222100, 0x56222100,
+    0x8562 / .word 0x8B556100, 0x888B5100, 0x88888100, 0x11111111, 0x888B / .word 0x888B885A, 0x68B485A8,
+    0x26448225, 0x22222658, 0x6B59 / .word 0xAAA64888, 0x11111111, 0xA6666B26, 0x6666532A, 0x6685'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from battle_ai_tickPwrAtkPresses_801CC94.
@@ -22,24 +23,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes are mostly 0x22, 0x11, 0x12, 0x1 and 0x0, the same nibble pattern as pixel rows. Zero bytes
-    act as transparent or empty pixels.
+  detail: The 24 bytes are mostly 0x22, 0x11, 0x12, 0x1 and 0x0, the same nibble pattern as pixel rows.
+    Zero bytes act as transparent or empty pixels.
   refs:
   - bn6f/data/dat38_86.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label beside byte_872DC94 and dword_872E094 in a .word
-    pointer list, so it is grouped with the other graphics blocks.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 references this label beside byte_872DC94 and dword_872E094
+    in a .word pointer list, so it is grouped with the other graphics blocks.
   refs:
   - bn6f/data/dat38_86.s
-open_questions:
-- Exact size and dimensions of the frame, and which graphics slot it is loaded into.
-- What battle_ai_tickPwrAtkPresses_801CC94 do with it (element size and count, what each field means); reading their
-  loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801CD18 in off_801CD08. It is the
+    only pointer to it in the ROM. The 128 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_872DE14
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -2,9 +2,9 @@ name: sub_80E8BE2
 address: '0x080E8BE2'
 kind: function
 status: hypothesis
-summary: Calls battle_setObjectFlag10Param24 with r0 and r1 passed through, r2 = the r5 battle object's
-  Element, r3 = 0x780000, r4 = the incoming r2, and r6 = its damage word plus its Z16Save halfword. Preserves
-  r4 and r6.
+summary: Calls battle_setObjectFlag10Param24 with r0 and r1 passed through, r2 = the r5 object's Element,
+  r3 = 0x780000, r4 = the incoming r2, and r6 = its damage word at DamageAndStaminaDamageCounterDisabler
+  plus its Z16Save halfword; r4, r6 and r7 are preserved.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -28,9 +28,16 @@ evidence:
     and pop {r4,r6,r7} restore those registers.'
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r4, r2`, then `ldrh r3, [Z16Save]; ldr r6, [DamageAndStaminaDamageCounterDisabler]; add
+    r6, r6, r3` builds r6. `mov r3, #0x78; lsl r3, r3, #0x10; ldrb r2, [r5,#oBattleObject_Element]; bl
+    battle_setObjectFlag10Param24`, between `push {r4,r6,r7,lr}` and the matching pop.'
+  refs:
+  - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The context does not show how the callee uses the position, element, 0x780000, r4 or r6 values. The
-  readable C calls 0x780000 a height of 120.0 in 16.16 fixed point.
+- The context does not show how the callee uses these arguments. The readable C reads 0x780000 as a height
+  of 120.0 in 16.16 fixed point.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -42,5 +49,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Marks a panel-effect target with the effect
-  flag, using the object''s element and a saved position offset.'
+  flag, using the object''s element and a saved position offset.
+
+  Earlier reading by a model, judged not quite right: Calls battle_setObjectFlag10Param24 with r0 and
+  r1 passed through, r2 = the r5 battle object''s Element, r3 = 0x780000, r4 = the incoming r2, and r6
+  = its damage word plus its Z16Save halfword. Preserves r4 and r6.'

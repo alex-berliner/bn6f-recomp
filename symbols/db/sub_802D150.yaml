@@ -1,8 +1,8 @@
 name: sub_802D150
 address: '0x0802D150'
 kind: function
-status: hypothesis
-summary: 'Proposed name: clearDword2006740_802D150. Writes 0 to the 32-bit word at dword_2006740 and returns.'
+status: probable
+summary: 'Proposed name: clearWord2006740_802D150. Writes 0 to the 32-bit word at dword_2006740.'
 interface: void sub_802D150(void); /* clobbers r0, r1, NZ flags; tail-free "return to caller" via mov
   pc, lr */
 details: 'Single-purpose setter: loads the address dword_2006740 (IWRAM) into r1, stores 0 into it, and
@@ -12,7 +12,10 @@ details: 'Single-purpose setter: loads the address dword_2006740 (IWRAM) into r1
   suggests it is called as a plain helper, possibly from a dispatcher table of small state-reset routines.
 
   Earlier reading by a model, judged not quite right: Zeroes the 32-bit word at dword_2006740 (some counter
-  or state flag) and returns.'
+  or state flag) and returns.
+
+  Earlier reading by a model, judged not quite right: Writes 0 to the 32-bit word at dword_2006740 and
+  returns.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -69,6 +72,32 @@ evidence:
     calls it after it sets up the 0x48-byte block at A_word_2006770.'
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r1, =dword_2006740; mov r0, #0; str r0, [r1]; mov pc, lr. The only listed caller, initStateBlock_803C352,
+    calls it after setting up the block at 0x2006770.'
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address of dword_2006740, stores 0 with str and returns with mov pc,
+    lr. The C does the same.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: initStateBlock_803C352 calls it at the end of a state block setup. This does not show what the
+    word is for.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The entry's details call the word IWRAM, but address 0x2006740 is in EWRAM. The summary itself
+    is correct.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -91,6 +120,14 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battle
@@ -104,7 +141,7 @@ coverage:
 - story3
 - wander
 open_questions:
-- The context does not show what reads dword_2006740 or what the word is for.
+- The context does not show what the word at 0x2006740 is used for.
 sources:
 - tools/wf run convert-20261008-230952
 signature:

@@ -1,9 +1,9 @@
 name: sub_8027A84
 address: '0x08027A84'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_objectSetField2To4_8027A84. Clears the word at +0x40 of the object in
-  r5 and sets its halfword at +2 to 4.'
+status: probable
+summary: 'Proposed name: battle_objectSetField2To4_8027A84. Clears the word at r5+0x40 and sets the halfword
+  at r5+2 to 4 on the battle object in r5.'
 interface: void sub_8027A84(void)  /* r5 = actor struct pointer; no return value, flags clobbered */
 details: 'Trivial two-store routine taking the actor/entity struct in r5 (not on the stack, so it is effectively
   a caller-arranged "this" pointer). It stores 0 as a word at r5+0x40 — most likely a countdown/timer
@@ -72,6 +72,20 @@ evidence:
     selects phase handlers for a custom-screen battle object.
   refs:
   - cport/src/game/asm03_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly is two stores: a word 0 at r5+0x40 and a halfword 4 at r5+2. The readable C does
+    the same and nothing else.'
+  refs:
+  - cport/src/game/asm03_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027A84' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is the phase dispatcher for the custom-screen battle object, so r5 is that
+    object. The context does not show what phase 4 does.
+  refs:
+  - cport/src/game/asm03_0.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm03_0.c
@@ -89,6 +103,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - beastsp

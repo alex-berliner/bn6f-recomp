@@ -1,14 +1,13 @@
 name: EmptyCompText875DF20
 address: '0x0875DF20'
 kind: data
-status: hypothesis
-summary: Named EmptyCompText875DF20; the check found no support for the name. A compressed text script blob whose
-  file name says it is empty. The context does not show that the decompressed text is empty.
+status: probable
+summary: LZ77 text archive 4 of map group 0x85, by map.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText875DF20.s.lz. The name only repeats
-    the file name, and the data itself is not shown.
+  detail: The definition is an .incbin of data/textscript/compressed/EmptyCompText875DF20.s.lz. The name
+    only repeats the file name, and the data itself is not shown.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^EmptyCompText875DF20::?' bn6f/data/dat38_87.s
@@ -16,21 +15,32 @@ evidence:
     / CompText875DF2C:: / .incbin "data/textscript/compressed/CompText875DF2C.s.lz" / CompText875DF38::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its address is a .word entry in the pointer list at chatbox.s:10009 used by chatbox_8043A5C. The list
-    does not show whether the entry is empty.
+  detail: Its address is a .word entry in the pointer list at chatbox.s:10009 used by chatbox_8043A5C.
+    The list does not show whether the entry is empty.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'EmptyCompText875DF20' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/EmptyCompText875DF20.s;
     referenced from EmptyCompText875DF20, chatbox_8043A5C'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- Whether the decompressed text is actually empty, for example by its size after decompression or by how the handler
-  treats it.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'chatbox_selectCompTextByMap_8040794, chatbox_uncompMapTextArchives_803FD08 read it. Role: compressed
+    text archive. The walk of the text_archives format gets here from the pointer at 0x08044C6C in off_8044C5C.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why EmptyCompText875DF20
+  result: explained by the text_archives walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

@@ -1,10 +1,9 @@
 name: sub_80FDF98
 address: '0x080FDF98'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiDiveMan_getTierByte42To24_80FDF98. Calls sub_800FE28 with the 4-byte table
-  at dword_80FDFA8 (42, 36, 30, 24) and the caller''s r5, and returns its result: the table byte for r5''s
-  enemy AI difficulty tier.'
+status: probable
+summary: 'Proposed name: aiDiveMan_getTierByte42To24_80FDF98. Passes the byte table {42,36,30,24} to sub_800FE28
+  and returns its result: the byte for the enemy AI difficulty tier of the object in r5.'
 interface: 'Next sub_80FDF98(void /* inputs: r5 (unused here), lr */); returns callee result in r0'
 details: 'Pushes lr, loads the address of dword_80FDFA8 (a single ROM word, 0x181E242A, little-endian
   bytes 2A 24 1E 18, i.e. 42/36/30/24), passes it in r0 to sub_800FE28, and tail-returns with pop {pc}.
@@ -15,7 +14,11 @@ details: 'Pushes lr, loads the address of dword_80FDFA8 (a single ROM word, 0x18
   but its meaning is unknown until sub_800FE28 is identified.
 
   Earlier reading by a model, judged not quite right: Tiny wrapper that calls sub_800FE28 with a pointer
-  to the fixed ROM constant 0x181E242A and returns its result.'
+  to the fixed ROM constant 0x181E242A and returns its result.
+
+  Earlier reading by a model, judged not quite right: Calls sub_800FE28 with the 4-byte table at dword_80FDFA8
+  (42, 36, 30, 24) and the caller''s r5, and returns its result: the table byte for r5''s enemy AI difficulty
+  tier.'
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -74,6 +77,27 @@ evidence:
     the AI difficulty tier of r5. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80FDFA8, then bl sub_800FE28, then pop {pc}. The word 0x181E242A is the bytes
+    42,36,30,24 in little-endian order. The only listed caller is aiDiveMan_advanceTurnAndPickAttack_80FDE04.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address of dword_80FDFA8 into r0, calls sub_800FE28 and returns without
+    changing r0. The word 0x181E242A is the little-endian bytes 42, 36, 30, 24.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FDF98' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (status probable) returns the table byte at the difficulty tier for r5. r5 passes
+    through unchanged. The only listed caller is a DiveMan AI step, but the context does not show what
+    it does with the value.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_9.c
@@ -96,14 +120,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battle
 - battlesweep
 - chips
 open_questions:
-- The context does not show what the caller uses the returned byte for (for example a delay or a count),
-  or whether the tier can exceed 3.
+- The context does not show what the value measures, such as a timer or another quantity.
 sources:
 - tools/wf run convert-20261009-010742
 signature:

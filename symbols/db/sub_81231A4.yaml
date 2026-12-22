@@ -2,8 +2,8 @@ name: sub_81231A4
 address: '0x081231A4'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addToHalfword2OfWord200DCF0_81231A4. Adds r0 to the 16-bit value at word_200DCF0+2
-  and stores the low 16 bits of the sum back.'
+summary: 'Proposed name: addToHalfword2OfWord200DCF0_81231A4. Adds r0 to the halfword at word_200DCF0+2
+  and stores the low 16 bits of the sum back there.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -18,9 +18,12 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#2]; add r1, r1, r0; strh r1, [r2,#2]; mov pc, lr.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#2]; add r1, r1, r0; strh r1, [r2,#2]; then return.
 open_questions:
-- The context does not show what the halfword at +2 counts, or who calls this. The listed referrer does
-  not show a call or its purpose.
+- The context does not show what the halfword at +2 holds. The only listed referrer, battle_getCurNaviStatDelta_8121198,
+  is marked as referring to it, and no call is shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -32,5 +35,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Adds a value to the second 16-bit counter
-  in the shared state block at word_200DCF0 plus 2'
+  in the shared state block at word_200DCF0 plus 2
+
+  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+2 and
+  stores the low 16 bits of the sum back.'

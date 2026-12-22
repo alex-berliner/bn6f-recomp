@@ -1,10 +1,12 @@
 name: sub_80F09DC
 address: '0x080F09DC'
 kind: function
-status: hypothesis
-summary: 'Attack step: first adds AttackBoost to Damage, reserves its panel, sets an X velocity of 5 pixels
-  toward its front and spawns linked object 0x31; later calls add the velocity to X, and a nonzero random-panel
-  pick from two ahead stores 4 in the step halfword.'
+status: probable
+summary: 'Proposed name: aiAttack_startForwardMoveAndPickPanel_80F09DC. Attack step: the first call adds
+  AttackBoost to Damage, sets animation 0x10, reserves the current panel, sets two object flags and a
+  0x50000 X velocity toward the front, spawns linked object 0x31 and calls ai_pickRandomPanelFromTwoAhead;
+  later calls add the velocity to X, call the pick again if the range check passes, and update the panels;
+  a nonzero pick sets HitElement to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,9 +41,39 @@ evidence:
     the step halfword unchanged.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When AttackElement is 0: it is set to 4, Damage += AttackBoost, CurAnim = 0x10, FuturePanel
+    = Panel, object_reservePanel, and object_setFlag1 is called with CANNOT_SLIDE and with bit 22. XVelocity
+    = 0x50000 * object_getFrontDirection(). The result of battle_spawnLinkedObject31 is stored in ScratchVar.
+    Later calls: X += XVelocity. The range check gets r0 = new X, r1 = XVelocity and r2 = the current
+    panel''s centre X, and is skipped if that centre equals XVelocity. loc_80F0A70 calls object_setPanelsFromCoordinates
+    and stores 4 in HitElement. The other later-call path also calls object_updateCollisionPanels.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With AttackElement 0 it sets it to 4 and does the setup. XVelocity is 0x50000 times object_getFrontDirection,
+    and the linked object pointer is stored in ScratchVar.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F09DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Later calls add XVelocity to X. The range check tests whether the current panel's pixel X lies
+    between the new X and the velocity value, unless that pixel X equals the velocity.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero pick reaches loc_80F0A70, which sets the panels from coordinates and stores 4 in HitElement.
+    On later calls without it, the panels and collision panels are updated.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The range test uses XVelocity as one bound, which looks odd for an arrival check. The context does not
-  show what linked object 0x31 is or what the picked panel is used for.
+- The range check uses XVelocity as one bound, not the old X, so whether it really detects reaching the
+  panel centre is not clear. What the picked panel is used for is not shown here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -53,5 +85,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Starts a forward dash that reserves a random
-  panel two tiles ahead, then slides the attacker toward it each frame until it reaches the panel.'
+  panel two tiles ahead, then slides the attacker toward it each frame until it reaches the panel.
+
+  Earlier reading by a model, judged not quite right: Attack step: first adds AttackBoost to Damage, reserves
+  its panel, sets an X velocity of 5 pixels toward its front and spawns linked object 0x31; later calls
+  add the velocity to X, and a nonzero random-panel pick from two ahead stores 4 in the step halfword.'

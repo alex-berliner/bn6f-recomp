@@ -1,9 +1,9 @@
 name: sub_800B75A
 address: '0x0800B75A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_setByte203C960ToFF_800B75A. Writes 0xFF to the byte at byte_203C960. It
-  is called from initBattleStructsAndVram_80071D4.'
+status: probable
+summary: 'Proposed name: battle_setByte203C960ToFF_800B75A. Writes 0xFF to the byte at byte_203C960 and
+  does nothing else. It is called from initBattleStructsAndVram_80071D4.'
 interface: void sub_800B75A(void); // clobbers r0, r1 and the NZ flags; returns via lr (never touches
   lr otherwise)
 details: 'Three-instruction thunk: loads the address of byte_203C960 (IWRAM) with a literal-pool LDR,
@@ -83,6 +83,20 @@ evidence:
     initBattleStructsAndVram_80071D4.'
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the address byte_203C960, stores 0xFF there with strb, and returns through
+    lr. There are no other reads, writes or calls.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B75A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The context does not show what the byte is for. The 'cancel request' wording in the C and the
+    sentinel guess in the details are not supported.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -105,6 +119,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle

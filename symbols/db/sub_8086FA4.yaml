@@ -1,10 +1,10 @@
 name: sub_8086FA4
 address: '0x08086FA4'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: ow_testTableEventFlag_8086FA4. Returns 1 if a table-picked event flag is set,
-  else 0. The table index is byte +5 of the struct at r10+0x3C when byte +4 is 0x81, else 3, and the flags
-  are 0x5E1, 0x5E2, 0x5E3 and 0xFC0.'
+  else 0. The index is byte +5 of the struct at r10+0x3C when byte +4 is 0x81, else 3, and the table holds
+  flags 0x5E1, 0x5E2, 0x5E3 and 0xFC0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,6 +26,16 @@ evidence:
   detail: cmp byte +4 with 0x81 selects either ldrb +5 or mov r0,#3. The index is doubled and used to
     ldrh from byte_8086FD0. The table bytes E1 05, E2 05, E3 05, C0 0F are passed to TestEventFlag. r4
     is set to 1 only when the test is nonzero, and is returned in r0.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It compares byte +4 with 0x81 and picks byte +5 or 3. It doubles that index to read a halfword
+    from byte_8086FD0, whose bytes decode to 0x5E1, 0x5E2, 0x5E3 and 0xFC0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086FA4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm22.s, bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It passes the halfword to TestEventFlag and returns 1 only when the result is non-zero. The
+    index has no bounds check in this function.
 open_questions:
 - What the flags and the two struct bytes stand for is not shown. The index from byte +5 is not range
   checked here.
@@ -40,5 +50,9 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Picks an event flag from a small table using
   a state value and returns whether that story flag is set.'

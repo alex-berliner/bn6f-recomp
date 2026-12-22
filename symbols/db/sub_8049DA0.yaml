@@ -2,9 +2,9 @@ name: sub_8049DA0
 address: '0x08049DA0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: textEntry_encodeTwoStringsToBuffers_8049DA0. Calls sub_803C1BC twice: first on
-  the r0 input with destination unk_2001808 and count 8, then on the r1 input with destination unk_2001828
-  and count 10.'
+summary: 'Proposed name: text_convertTwoHalfwordStringsToIndices_8049DA0. Calls sub_803C1BC twice to turn
+  halfwords into table-index bytes: up to 8 from 0x2001808 into the buffer at r0, then up to 10 from 0x2001828
+  into the buffer at r1.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -23,9 +23,14 @@ evidence:
     r0 unchanged, r1 = unk_2001808 and r2 = 8. pop {r0,r1} makes the saved second input r0 and unk_2001828
     r1. Then r2 = 0xa and sub_803C1BC is called again. The callee entry says it converts a run of text
     character codes into per-character index bytes.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'First call: r0 is still the caller''s r0, r1 = unk_2001808, r2 = 8. The pushed pair {r2 = caller''s
+    r1, r3 = unk_2001828} is popped into r0 and r1, and r2 = 0xA for the second call. The description
+    of sub_803C1BC says it zeroes 16 bytes at r0 and writes there the indices matching the halfwords read
+    at r1. So 0x2001808 and 0x2001828 are the sources, not the destinations.'
 open_questions:
-- The context does not show what the two strings are. The roles of r0, r1 and r2 in sub_803C1BC come from
-  its entry and this call pattern, not from its code.
+- The context does not show what the strings are or which table sub_803C1BC searches.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +42,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Prepares two link buffers in work RAM by
-  calling the same helper twice with different sizes (8 and 10).'
+  calling the same helper twice with different sizes (8 and 10).
+
+  Earlier reading by a model, judged not quite right: Calls sub_803C1BC twice: first on the r0 input with
+  destination unk_2001808 and count 8, then on the r1 input with destination unk_2001828 and count 10.'

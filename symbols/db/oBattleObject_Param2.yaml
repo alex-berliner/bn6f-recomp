@@ -1,9 +1,9 @@
 name: oBattleObject_Param2
 address: '0x5'
 kind: struct-field
-status: hypothesis
-summary: A duration or speed byte. It reloads a timer for some objects and sets a per-frame rise or sink
-  step (plus one) for others.
+status: probable
+summary: Per-object parameter byte whose use depends on the object; on destroy or teardown, a value of
+  0 makes the game run the battle-over check.
 struct: BattleObject
 offset: '0x5'
 size: 1
@@ -44,10 +44,37 @@ evidence:
   date: '2026-12-11'
   detail: battle_teardownObject_80165F8, battle_defeatObject, battleObject_destroy_80170E4, and battle_destroyBattleObject_801741C
     compare Param2 against 1 with a signed branch, which suggests a threshold check.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 313 assembly lines use oBattleObject_Param2.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oBattleObject_Param2' bn6f | grep -v '// symdb:'
+  result: '313 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 345 lines of readable C name the field (Param2 of struct BattleObject); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)Param2\b|\boBattleObject_Param2\b' cport/src/game --include='*.c' | head
+    -5
+  result: '5 lines shown; first: cport/src/game/asm31_80E0F02.c:670:        object->Timer2 = object->Param2;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: battle_spawnEnemyObject stores a spawn argument into it.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The teardown, defeat and destroy routines compare it with 1. In the C versions, the value 0
+    leads to the battle-over check.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: update_record_flag_state passes it to call_getRecordFlagBit3 as an index, so other object kinds
+    use it differently.
 open_questions:
-- 'Kept hypothesis: meaning shares no word with the name.'
-- 'The meaning of the cmp Param2, #1 checks in the destroy and defeat paths is not shown in the C context.
-  It may be a flag or a minimum step, and that is not confirmed here.'
+- What a nonzero value means for battle actors, and which object kinds use it as a record flag index.
 sources:
 - tools/name_data.py field-judge 20261211-092612 (claude haiku judged the assembly and the readable C
   uses of oBattleObject_Param2)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

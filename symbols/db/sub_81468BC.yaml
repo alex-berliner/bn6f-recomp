@@ -2,7 +2,7 @@ name: sub_81468BC
 address: '0x081468BC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: rfu_getByte2010293_81468BC. Returns the byte at 0x2010293 (offset 3 of byte_2010290).'
+summary: 'Proposed name: link_getByte2010293_81468BC. Returns the byte at 0x2010293 (byte_2010290 + 3).'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -20,6 +20,10 @@ evidence:
   date: '2026-12-22'
   detail: ldr r0, =byte_2010290, then ldrb r0, [r0,#0x3], then bx lr. The callers sub_812A2EC and sub_812A350
     are described as link result and link end message handlers.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =byte_2010290, then ldrb r0, [r0,#0x3], then bx lr. Both callers, sub_812A2EC and sub_812A350,
+    are described as handling link result and link end messages.
 open_questions:
 - The context does not show what the byte holds or who writes it.
 sources:
@@ -33,5 +37,11 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Returns one status byte (offset 3) from
-  the link state block at byte_2010290.'
+  the link state block at byte_2010290.
+
+  Earlier reading by a model, judged not quite right: Returns the byte at 0x2010293 (offset 3 of byte_2010290).'

@@ -1,8 +1,8 @@
 name: WhichNPCScript
 address: '0x10'
 kind: struct-field
-status: hypothesis
-summary: Script selector byte stored on an overworld NPC object, set by the caller that spawns the NPC.
+status: probable
+summary: Selects which NPC script this overworld NPC runs; it is set when the NPC is spawned.
 struct: OverworldNPCObject
 offset: '0x10'
 size: 1
@@ -24,9 +24,35 @@ evidence:
   date: '2026-12-10'
   detail: The spawn helper creates the new NPC with its initial script set to 0, then stores the caller's
     whichScript value into this byte (strb r1 in the assembly, ST8 in the C port).
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 assembly lines use oOverworldNPCObject_WhichNPCScript.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oOverworldNPCObject_WhichNPCScript' bn6f |
+    grep -v '// symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 lines of readable C name the field (WhichNPCScript of struct OverworldNPCObject); that C passed
+    the full route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)WhichNPCScript\b|\boOverworldNPCObject_WhichNPCScript\b' cport/src/game
+    --include='*.c' | head -5
+  result: '1 lines shown; first: cport/src/game/asm03_0_802F2C8.c:1934:        npc->WhichNPCScript = which_script;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: spawn_npc_with_anim_script stores its which_script argument into the field of a newly spawned
+    NPC, next to the animation script pointer.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c spawns an NPC and then stores the caller's
+    script selector byte into the field.
 open_questions:
-- Only one function writes this byte and no reader appears in the context, so the value range and the
-  script table it selects are unknown.
+- No use shown reads the field, so how the value picks a script is not visible.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oOverworldNPCObject_WhichNPCScript in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

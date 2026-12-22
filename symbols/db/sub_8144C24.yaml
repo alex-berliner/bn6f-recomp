@@ -2,8 +2,8 @@ name: sub_8144C24
 address: '0x08144C24'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_resetRingTable_8144C24. Zeroes the bytes at eTimerEnable200F460+0x210 and
-  +0x211, then fills the 8x30 halfword table at +0x30 with 0x00FF.'
+summary: 'Proposed name: clearBytesAndFillHalfwordTable_200F460_8144C24. Zeroes the bytes at +0x210 and
+  +0x211 of eTimerEnable200F460, then sets all 8 rows of 30 halfwords starting at +0x30 to 0x00FF.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,8 +25,13 @@ evidence:
   detail: strb of 0 to base+0x211 and to base+0x210 (0x84 << 2). Nested loops with rows 0 to 7 and columns
     0 to 29 store 0xFF with strh at base+0x30 + row*60 + column*2. sub_81443FC uses the same table, with
     +0x210 and +0x211 selecting the column it writes.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 is eTimerEnable200F460. strb of 0 goes to r1+0x211, then to r1+(0x84<<2), which is +0x210.
+    r5 = r1+0x30. The inner loop runs r3 from 0 to 0x1D and does strh 0xFF at r5 + r2*60 + r3*2. The outer
+    loop runs r2 from 0 to 7.
 open_questions:
-- No caller is listed, so the context does not show when this reset happens or what 0x00FF stands for.
+- No callers are shown, so the use of the table, the two bytes and the value 0x00FF is unknown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +43,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Clears two flag bytes and fills an 8 by
-  30 halfword table with the value 0x00FF, which looks like a reset of a timer table to a sentinel state.'
+  30 halfword table with the value 0x00FF, which looks like a reset of a timer table to a sentinel state.
+
+  Earlier reading by a model, judged not quite right: Zeroes the bytes at eTimerEnable200F460+0x210 and
+  +0x211, then fills the 8x30 halfword table at +0x30 with 0x00FF.'

@@ -1,36 +1,53 @@
 name: dword_872EF14
 address: '0x0872EF14'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battlePwrAtkIconTiles_872EF14. Eight 4bpp tiles of effect graphics that the PwrAtk press
-  AI copies into a 0x20-byte GFX region.'
+status: probable
+summary: 'Proposed name: gfxData_872EF14. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
+  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: Eight 4bpp tiles of effect graphics that the PwrAtk
+  press AI copies into a 0x20-byte GFX region.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 refreshes a 0x20-byte blank GFX region and uses this address as a
-    transfer source in its pointer table, alongside dword_872E294, dword_872E394 and byte_872F014.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 refreshes a 0x20-byte blank GFX region and uses this address
+    as a transfer source in its pointer table, alongside dword_872E294, dword_872E394 and byte_872F014.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872EF14|battlePwrAtkIconTiles_872EF14' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872EF14|battlePwrAtkIconTiles_872EF14'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 256 bytes are 4bpp pixel data (nibble-packed indices such as 0x11, 0x33, 0xBB), and the block is 8
-    tiles of 32 bytes, but it is not uniformly blank.
+  detail: The 256 bytes are 4bpp pixel data (nibble-packed indices such as 0x11, 0x33, 0xBB), and the
+    block is 8 tiles of 32 bytes, but it is not uniformly blank.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872EF14|battlePwrAtkIconTiles_872EF14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872EF14:: / .word 0x11111100, 0x33331100, 0xBB313100, 0xBB999100, 0xB935
-    / .word 0x93555100, 0x95551100, 0x95541100, 0x11111111, 0xCDDD / .word 0xDDDDCBBB, 0xDCBBCCCB, 0xBBBBBCCC, 0xBBBB88CC,
-    0xBB91 / .word 0x85A1666F, 0x11111111, 0xDC441118, 0xDDC418CD, 0xDDDD'
-open_questions:
-- Whether the region is a blank tile or a real PwrAtk effect, and whether the name fits the Navi bonus visual.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_872EF14:: / .word 0x11111100, 0x33331100, 0xBB313100, 0xBB999100,
+    0xB935 / .word 0x93555100, 0x95551100, 0x95541100, 0x11111111, 0xCDDD / .word 0xDDDDCBBB, 0xDCBBCCCB,
+    0xBBBBBCCC, 0xBBBB88CC, 0xBB91 / .word 0x85A1666F, 0x11111111, 0xDC441118, 0xDDC418CD, 0xDDDD'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801CD58 in off_801CD08. 2 pointers
+    lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_872EF14
+  result: explained by the code_loads walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-055054)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the region is a blank tile or a real PwrAtk effect, and whether the name fits the Navi bonus
+  visual.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

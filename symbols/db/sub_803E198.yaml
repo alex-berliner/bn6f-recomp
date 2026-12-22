@@ -1,9 +1,9 @@
 name: sub_803E198
 address: '0x0803E198'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: link_copy16BytesFromPtr34_803E198. Copies 16 bytes, as 8 halfwords, from the
-  buffer pointed to by the word at r7+0x34 into the buffer at r5.'
+  address held in the word at r7+0x34 to the buffer at r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -22,8 +22,29 @@ evidence:
     adding 2 to r2 while r2 < 0x10. It is entries 0 and 5 of the table off_803E180 used by sub_803E16C.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, [r7,#0x34] loads the source pointer. The loop does ldrh r3, [r0,r2] and strh r3, [r5,r2],
+    stepping r2 by 2 from 0 while it is below 0x10. The readable C types the r7 object as LinkState, and
+    the referrer sub_803E16C dispatches to it through a table indexed by the byte at r7+2.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code loads r0 from [r7,#0x34], then loops ldrh and strh from r0+r2 to r5+r2, with r2 going
+    from 0 in steps of 2 while below 0x10.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803E198' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer, sub_803E16C (probable), is a link copy dispatcher that reaches this handler
+    through a table. The readable C types r7 as LinkState.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- What the 16 bytes contain.
+- What the 16 bytes hold and what the buffer at r5 is are not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -35,5 +56,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Copies a 16-byte block from the source pointer
-  stored at r7 offset 0x34 into the buffer at r5.'
+  stored at r7 offset 0x34 into the buffer at r5.
+
+  Earlier reading by a model, judged not quite right: Copies 16 bytes, as 8 halfwords, from the buffer
+  pointed to by the word at r7+0x34 into the buffer at r5.'

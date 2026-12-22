@@ -2,9 +2,9 @@ name: sub_80DD2B6
 address: '0x080DD2B6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_setState8AndClearWord_80DD2B6. For a non-null object in r0 whose byte
-  +9 is not 8, clears the word at +0x40 (if byte +9 is 4) or at +0x44 (otherwise), then writes 8 to the
-  word at +8, which leaves byte +8 = 8 and bytes +9 to +0xB zero.'
+summary: 'Proposed name: object_setState8AndClearWord_80DD2B6. Unused code: for a non-null object in r0
+  whose action byte +9 is not 8, clears the word at +0x40 (if that byte is 4) or at +0x44 (otherwise),
+  then writes 8 to the word at +8, leaving state byte +8 = 8 and bytes +9 to +0xB zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,9 +31,16 @@ evidence:
     0 to +0xA are followed by `str r0, [r5,#8]` with r0 = 8, which overwrites bytes +8 to +0xB.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It returns at once if r0 is 0 or the byte at +9 equals 8. A value of 4 selects str 0 to +0x40,
+    and any other value selects str 0 to +0x44. The byte writes of 8 to +9 and 0 to +0xA are followed
+    by str 8 to +8, which overwrites both. No callers or referrers are found, and the readable C comment
+    says the coverage list marks it unused.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- No callers are found and the C comment says it is marked unused. The context does not show what the
-  words at +0x40 and +0x44 hold or what state 8 means.
+- The context does not show what the words at +0x40 and +0x44 hold, or what state 8 means for this object.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +52,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030927, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Resets a battle object to its idle action
-  state 8 and clears its related timer or counter fields, unless it is already in that state.'
+  state 8 and clears its related timer or counter fields, unless it is already in that state.
+
+  Earlier reading by a model, judged not quite right: For a non-null object in r0 whose byte +9 is not
+  8, clears the word at +0x40 (if byte +9 is 4) or at +0x44 (otherwise), then writes 8 to the word at
+  +8, which leaves byte +8 = 8 and bytes +9 to +0xB zero.'

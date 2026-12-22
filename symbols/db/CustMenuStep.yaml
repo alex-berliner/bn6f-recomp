@@ -1,8 +1,9 @@
 name: CustMenuStep
 address: '0x3'
 kind: struct-field
-status: hypothesis
-summary: Sub-step counter inside the custom menu input handling, set to 4 after the input queue is processed.
+status: probable
+summary: Step number inside the current custom menu state. It is reset to 0 on a state change and advanced
+  or set to pick the next phase.
 struct: S20364C0
 offset: '0x3'
 size: 1
@@ -24,9 +25,37 @@ evidence:
   date: '2026-12-10'
   detail: custMenu_handleInputQueuePop_802BED4 writes 4 to this byte right after it resets the step timer,
     which suggests it moves to a new sub-step once the input queue is handled.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 1 assembly lines use oS20364C0_CustMenuStep.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oS20364C0_CustMenuStep' bn6f | grep -v '//
+    symdb:'
+  result: '1 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 10 lines of readable C name the field (CustMenuStep of struct S20364C0); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)CustMenuStep\b|\boS20364C0_CustMenuStep\b' cport/src/game --include='*.c'
+    | head -5
+  result: '5 lines shown; first: cport/src/game/asm03_0_80299B6.c:3049:    work->CustMenuStep = 0;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: custMenu_pressOK and bg2_wipe_transition_step clear it to 0 together with StateHandled.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: custMenu_handleInputQueuePop sets it to an input hold step along with CustMenuStepTimer. setup_chip_soul_visual
+    sets it to 4 and clears the timer.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: update_heal_effect branches on whether it is nonzero.
 open_questions:
-- Only one function is shown writing or reading this byte, so its other uses and the meaning of the value
-  4 are unknown.
+- The meaning of each step value is not shown.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oS20364C0_CustMenuStep in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

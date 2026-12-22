@@ -1,9 +1,9 @@
 name: sub_8049D3A
 address: '0x08049D3A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: setByte2001802_8049D3A. Stores 1 in the byte at word_2001800+2 (byte_2001802),
-  and returns with r0 = the address of word_2001800 and r1 = 1.'
+status: probable
+summary: 'Proposed name: setByte2001802_8049D3A. Stores 1 in the byte at 0x2001802 (word_2001800+2), leaving
+  r0 = 0x2001800 and r1 = 1.'
 interface: void sub_8049D3A(void); // r1 = 1 on return, r0 = &word_2001800
 details: 'Loads the global address of word_2001800 (EWRAM at "0x02001800") into r0, stores an immediate
   1 into its byte at offset 2 (byte_2001802), then returns with r1 = 1. Effectively a one-shot "set enabled"
@@ -14,7 +14,10 @@ details: 'Loads the global address of word_2001800 (EWRAM at "0x02001800") into 
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Likely flag setter: writes "enabled = 1" into the
-  byte_2001802 enable flag of a shared word_2001800 subsystem block.'
+  byte_2001802 enable flag of a shared word_2001800 subsystem block.
+
+  Earlier reading by a model, judged not quite right: Stores 1 in the byte at word_2001800+2 (byte_2001802),
+  and returns with r0 = the address of word_2001800 and r1 = 1.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -71,6 +74,26 @@ evidence:
     is chatbox_closeFadeHandler_80499CE.'
   refs:
   - cport/src/game/asm03_2.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, =word_2001800; mov r1, #1; strb r1, [r0,#2]; mov pc, lr. The only listed caller is
+    chatbox_closeFadeHandler_80499CE.'
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly loads word_2001800 into r0, moves 1 into r1, does strb r1, [r0, #2] and returns
+    with mov pc, lr.'
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8049D3A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed caller is chatbox_closeFadeHandler_80499CE. The context does not show what the
+    byte controls, so the readable C's "enable flag" wording is not supported.
+  refs:
+  - cport/src/game/asm03_2.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm03_2.c
@@ -88,11 +111,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_2.c
 coverage:
 - menus3
 open_questions:
-- The context does not show what reads byte_2001802 or what the value 1 means.
+- What the byte at 0x2001802 controls is not shown.
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211

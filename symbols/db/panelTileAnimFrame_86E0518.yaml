@@ -2,8 +2,8 @@ name: panelTileAnimFrame_86E0518
 address: '0x086E0518'
 kind: data
 status: probable
-summary: 'Proposed name: panelTileAnimFrame_86E0518. One 32-byte animation frame of an animated battle
-  panel tile, copied into IWRAM when it is due.'
+summary: 'Proposed name: panelPalAnimFrame_86E0518. Frame 4 of 10 of battle panel palette animation 0:
+  16 colours copied to BG palette 2 of the palette buffer, shown for 16 ticks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,6 +24,16 @@ evidence:
   result: 'definition and first lines: byte_86E0518:: / .byte 0x0, 0x0, 0x3F, 0x32, 0x5F, 0x19, 0x1B,
     0xD, 0x98, 0x4 / .byte 0x0, 0xCC, 0x8, 0x5F, 0x47, 0xFC, 0x36, 0x78, 0x1E, 0x / .byte 0x6E, 0x1, 0xDB,
     0x70, 0x97, 0x68, 0x52, 0x5C, 0x50, 0 / byte_86E0538::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'stepPanelTileAnimations_800C192 reads it. Role: panel palette frame. The walk of the panel_animations
+    format gets here from the pointer at 0x0800C220 in dword_800C200. 2 pointers lead to it; every one
+    is followed and gives it this role. The destination is in the 0x200-byte palette buffer at 0x03001960,
+    so the 0x20 bytes are 16 colours, not a tile.'
+  refs:
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why panelTileAnimFrame_86E0518
+  result: explained by the panel_animations walk
 open_questions:
 - Which panel animation set this frame belongs to and the frame timing.
 sources:
@@ -37,5 +47,10 @@ changes:
   what: rename byte_86E0518 -> panelTileAnimFrame_86E0518
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-22'
+  what: 'meaning corrected: palette frame, not a tile frame (was: Proposed name: panelTileAnimFrame_86E0518.
+    One 32-byte animation frame of an animated battle panel tile, copied into IWR)'
+  where: recomp (this commit)
+  tool: tools/data_walk.py
 previous_names:
 - byte_86E0518

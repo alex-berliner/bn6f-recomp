@@ -1,10 +1,10 @@
 name: sub_813CDC0
 address: '0x0813CDC0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: pet_writeNaviStatPair10And2_813CDC0. Calls pet_writeNaviStatPair_813CDD8 with
-  10 and 2, which writes 10 to offset 0x14 and 2 to offset 0x15 of the currently selected PET navi''s
-  stats. Restores r4-r7.'
+  r4 = 10 and r6 = 2, which writes them to bytes 0x14 and 0x15 of the current PET navi''s stats, and preserves
+  r4-r7.'
 interface: u32 wrapper(u32 r10); returns r2 (result of sub_813CDD8); r6 is read back unchanged by callers;
   preserves r4-r7; clobbers r0, r1, r3, lr and flags nzcv
 details: 'The function saves r4-r7 and lr, sets r4 = 0xA and r6 = 2, tail-calls into sub_813CDD8 (which
@@ -17,7 +17,11 @@ details: 'The function saves r4-r7 and lr, sets r4 = 0xA and r6 = 2, tail-calls 
   around sub_813CDD8 with different constant pairs would confirm that pattern.
 
   Earlier reading by a model, judged not quite right: Thin fixed-argument wrapper that invokes sub_813CDD8
-  with r4 = 10 and r6 = 2 and passes the callee''s r2 result back to the caller.'
+  with r4 = 10 and r6 = 2 and passes the callee''s r2 result back to the caller.
+
+  Earlier reading by a model, judged not quite right: Calls pet_writeNaviStatPair_813CDD8 with 10 and
+  2, which writes 10 to offset 0x14 and 2 to offset 0x15 of the currently selected PET navi''s stats.
+  Restores r4-r7.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -76,6 +80,27 @@ evidence:
     0x15 of the selected PET navi.'
   refs:
   - cport/src/game/asm37_0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'push {r4-r7,lr}; mov r4, #0xa; mov r6, #2; bl pet_writeNaviStatPair_813CDD8; pop {r4-r7,pc}.
+    The callee''s known meaning: it writes r4 at offset 0x14 and r6 at offset 0x15 of the currently selected
+    PET navi''s stats. pet_processPETNaviStatSlots_813CBCC refers to this function.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly pushes r4-r7, sets r4 to 0xA and r6 to 2, calls pet_writeNaviStatPair_813CDD8 and
+    pops.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDC0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The callee (probable) is described as writing r4 to offset 0x14 and r6 to offset 0x15 of the
+    current PET navi's stats.
+  refs:
+  - cport/src/game/asm37_0.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm37_0.c
@@ -97,12 +122,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm37_0.c
 coverage:
 - beastsp
 open_questions:
-- The context does not show what the stat bytes at 0x14 and 0x15 mean, or what the values 10 and 2 stand
-  for.
+- The context does not show what the stats at offsets 0x14 and 0x15 represent.
 sources:
 - tools/wf run convert-20261020-154316
 - recomp 78cacb4

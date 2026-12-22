@@ -1,10 +1,11 @@
 name: sub_80FE958
 address: '0x080FE958'
 kind: function
-status: hypothesis
-summary: Clears object flag 0x40, claims a battle status list slot with arguments 0 and 0, updates the
-  collision data (r1=1, r2=2, r3=3), sets collision region 1, then copies the low halfword of the object's
-  damage/counter-disabler word to collision SelfDamage and its low byte to StaminaDamageCounterDisabler.
+status: probable
+summary: 'Proposed name: battle_claimStatusSlotAndSetCollision_80FE958. Clears object flag 0x40, claims
+  a battle status list slot (arguments 0, 0), updates collision data (1, 2, 3), sets collision region
+  1, then stores the low halfword of the object''s damage and stamina counter disabler word to SelfDamage
+  and its low byte to StaminaDamageCounterDisabler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,9 +30,29 @@ evidence:
     with r1=1, r2=2, r3=3, and object_setCollisionRegion(1). strh r0 writes the low halfword to oCollisionData_SelfDamage.
     lsr r1, r1, #0x10 extracts the high halfword, but the following strb stores r0, not r1. battleObject_runTableDrivenAiTick_80F2354
     refers to this function.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The code calls object_clearFlag(0x40), battle_statusListClaimSlot_801DC7C(0, 0), object_updateCollisionData
+    with r1=1, r2=2, r3=3, then object_setCollisionRegion(1). strh r0 writes SelfDamage and strb r0 writes
+    StaminaDamageCounterDisabler through CollisionDataPtr. r1 is shifted to the high halfword but never
+    stored.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly makes the four calls in that order with the constants 0x40, (0, 0), (1, 2, 3) and
+    1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FE958' bn6f | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: strh and strb both store r0, which holds the low halfword of the word. The high halfword is
+    shifted into r1 and never used, possibly a quirk of the original code.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed referrer is the table-driven AI tick (status probable), as a table reference.
+    loc_80FE95A is a label inside this function, not a separate callee.
 open_questions:
-- The high halfword is shifted into r1 and never stored; the context does not show whether storing r0
-  there is intended.
+- The context does not show what flag 0x40 or the arguments 1, 2, 3 mean. It also does not show whether
+  storing r0 instead of the shifted r1 in the last byte is intended.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,5 +64,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Resets a battle object''s collision record,
-  claims a status list slot for it, and copies its damage disabler values into the collision data.'
+  claims a status list slot for it, and copies its damage disabler values into the collision data.
+
+  Earlier reading by a model, judged not quite right: Clears object flag 0x40, claims a battle status
+  list slot with arguments 0 and 0, updates the collision data (r1=1, r2=2, r3=3), sets collision region
+  1, then copies the low halfword of the object''s damage/counter-disabler word to collision SelfDamage
+  and its low byte to StaminaDamageCounterDisabler.'

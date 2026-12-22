@@ -2,8 +2,8 @@ name: sub_8144D3C
 address: '0x08144D3C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_isByte200F440Or448Above5_8144D3C. Returns 1 if the byte at byte_200F440
-  or the byte at byte_200F448 is above 5 (unsigned), and 0 if both are 5 or less.'
+summary: 'Proposed name: isByte200F440Or200F448Above5_8144D3C. Returns 1 if the byte at byte_200F440 or
+  the byte at byte_200F448 is above 5 (unsigned), and 0 if both are 5 or less.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -21,8 +21,12 @@ evidence:
   detail: 'Each byte is loaded with ldrb and tested with cmp r0, #5 then bhi loc_8144D5C, which sets r0
     to 1. Falling through both tests sets r0 to 0. byte_200F448 is also the byte returned by sub_8144D24,
     which link_syncInputs calls.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'Each byte is loaded with ldrb and compared with cmp r0, #5 and bhi loc_8144D5C, which sets
+    r0 to 1. If neither branch is taken, mov r0, #0 runs and the function returns.'
 open_questions:
-- No callers are found. The context does not show what either byte holds or why 5 is the limit.
+- No callers were found. The context does not show what the two bytes count or what the threshold 5 means.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -34,5 +38,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Returns 0 when both byte_200F440 and byte_200F448
-  are 5 or less, and 1 when either one is above 5.'
+  are 5 or less, and 1 when either one is above 5.
+
+  Earlier reading by a model, judged not quite right: Returns 1 if the byte at byte_200F440 or the byte
+  at byte_200F448 is above 5 (unsigned), and 0 if both are 5 or less.'

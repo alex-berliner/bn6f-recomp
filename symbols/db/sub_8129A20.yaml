@@ -1,8 +1,8 @@
 name: sub_8129A20
 address: '0x08129A20'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_callSub81298F8_8129A20. Wrapper that only calls sub_81298F8 and returns.'
+status: probable
+summary: 'Proposed name: battle_callSub81298F8_8129A20. Only calls sub_81298F8 and returns.'
 interface: void sub_81298F8(void); /* tail-call to sub_81298F8 */
 details: 'only exists as a trampoline; it pushes lr, calls sub_81298F8, and pops pc. No state, no table
   dispatch, no address fiddling. Because it is a literal tail-call, it can be eliminated and every call
@@ -12,7 +12,9 @@ details: 'only exists as a trampoline; it pushes lr, calls sub_81298F8, and pops
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: thin tail-call wrapper that forwards directly to
-  sub_81298F8 with identical preserved-register behavior.'
+  sub_81298F8 with identical preserved-register behavior.
+
+  Earlier reading by a model, judged not quite right: Wrapper that only calls sub_81298F8 and returns.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -69,6 +71,23 @@ evidence:
     refers to it.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}; bl sub_81298F8; pop {pc}. It is referred to by battle_dispatchTextBoxCommand_8129918.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The body is push {lr}, bl sub_81298F8, pop {pc}, with no other work.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129A20' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only listed referrer is the text box command dispatcher battle_dispatchTextBoxCommand_8129918.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -86,12 +105,20 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
-- The context does not show why the dispatcher goes through this wrapper instead of referring to sub_81298F8
-  directly.
+- The context does not show why this separate wrapper exists. What happens inside sub_81298F8 is known
+  here only from its description.
 sources:
 - tools/wf run convert-20261011-215940
 - recomp 6cefe74

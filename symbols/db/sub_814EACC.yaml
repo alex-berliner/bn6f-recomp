@@ -2,8 +2,9 @@ name: sub_814EACC
 address: '0x0814EACC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_setSmshValue16With101_814EACC. If the word at r0+0x34 is 0x68736D53 (''Smsh''),
-  stores the low 16 bits of r1 at +0x26 and +0x24 and stores 0x101 at +0x28; otherwise does nothing.'
+summary: 'Proposed name: sound_fadeOutMusicPlayerTemporarily_814EACC. If the word at r0+0x34 is 0x68736D53
+  ("Smsh"), stores the low 16 bits of r1 as halfwords at +0x26 and +0x24 and 0x101 at +0x28, which matches
+  the M4A library''s temporary music fade-out; otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -25,8 +26,14 @@ evidence:
   date: '2026-12-22'
   detail: ldr r3, [r2,#0x34] is compared with dword_814EAE8 = 0x68736D53, and bne skips all the stores.
     strh r1 to +0x26 and +0x24, then strh of 0x101 to +0x28.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r3, [r2,#0x34] is compared with 0x68736D53, and bne skips all three stores. r1 is truncated
+    to 16 bits, stored by strh at +0x26 and +0x24, then 0x101 is stored at +0x28. The library match comes
+    from outside this code: the ident check, the offsets and 0x101 fit m4aMPlayFadeOutTemporarily in the
+    standard GBA M4A driver.'
 open_questions:
-- No callers are found. The context does not show what the fields at +0x24, +0x26 and +0x28 control.
+- No caller is shown, so which music player and what fade speed are passed is unknown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +45,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Stores a 16-bit value into two fields of
-  a sound structure, and sets a fixed flag word, only when the structure''s validity marker is present.'
+  a sound structure, and sets a fixed flag word, only when the structure''s validity marker is present.
+
+  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53 (''Smsh''),
+  stores the low 16 bits of r1 at +0x26 and +0x24 and stores 0x101 at +0x28; otherwise does nothing.'

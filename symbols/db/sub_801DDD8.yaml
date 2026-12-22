@@ -1,7 +1,7 @@
 name: sub_801DDD8
 address: '0x0801DDD8'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: battle_call3005EBAAndClearFlag10_801DDD8. Battle screen update handler that calls
   sub_3005EBA (through call_sub_3005EBA) with r0-r5 = 6, 0, 3, 0, 0x12, 2, then clears flag bit 0x10 in
   the word at eStruct2035280+0x44.'
@@ -95,6 +95,26 @@ evidence:
     to it as one of its battle screen update handlers.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads exactly those six values before bl call_sub_3005EBA. That callee passes the
+    registers on to sub_3005EBA unchanged.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801DDD8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It then builds 1 << 4 = 0x10 in r0 and calls flags_clearBits_20352C4_801BEC2, which clears those
+    bits.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: dispatch_801DACC refers to it as one of the battle screen update handlers. The context does
+    not show what sub_3005EBA draws, so the window setup reading in the C comment is not established.
+  refs:
+  - cport/src/game/asm00_2_801B9E6.c
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -117,6 +137,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-030024, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battle

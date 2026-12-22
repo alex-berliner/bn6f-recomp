@@ -2,9 +2,9 @@ name: sub_80007A0
 address: '0x080007A0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_queueCall814E9F0_80007A0. Passes sub_814E9F0 as the function pointer in
-  r3 to sound_8000808, which queues it as a sound request with the caller''s r0-r2 left unchanged. r1-r7
-  and r10 are preserved.'
+summary: 'Proposed name: sound_queueCall814E9F0_80007A0. Queues a call to sub_814E9F0 as a sound request
+  by passing its address in r3 to sound_8000808, with r0-r2 passed through unchanged; r1-r7 and r10 are
+  preserved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -23,9 +23,14 @@ evidence:
   date: '2026-12-22'
   detail: ldr r3, =sub_814E9F0+1 then bl sound_8000808. r0-r2 are not written before the call. push {r1-r7,lr}
     and the push and pop of r10 through r1 preserve those registers around the call.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r3, =sub_814E9F0+1 followed by bl sound_8000808, which appends a 16-byte request to the
+    pending queue and drops it if the queue is full. push {r1-r7,lr} and a push of r10 are restored around
+    the call.
 open_questions:
-- 'The description of sub_814E9F0 is inconsistent: its proposed name says it stops the music and its text
-  says it restarts the track. No callers were found.'
+- No caller is found, so the meaning of r0-r2 is not shown. The description of sub_814E9F0 speaks of both
+  stopping and restarting a track, so its effect is not stated here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +42,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Queues a sound request that stops the music
-  track if that track is the one currently playing.'
+  track if that track is the one currently playing.
+
+  Earlier reading by a model, judged not quite right: Passes sub_814E9F0 as the function pointer in r3
+  to sound_8000808, which queues it as a sound request with the caller''s r0-r2 left unchanged. r1-r7
+  and r10 are preserved.'

@@ -2,8 +2,8 @@ name: unused_8000D5E
 address: '0x08000D5E'
 kind: function
 status: hypothesis
-summary: Sorts the r1 bytes at r0 in place into ascending unsigned order with an insertion-style pass,
-  and does nothing if r1 is less than 2. No caller or referrer was found.
+summary: Sorts the r1 bytes at r0 in place into ascending unsigned order, growing a sorted prefix one
+  byte at a time; returns without doing anything if r1 is less than 2. No caller was found.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -22,8 +22,14 @@ evidence:
     r3 from 1, r2 holds the byte at r3. When r2 is not higher (`bhi` not taken) than the byte at r4 <
     r3, `strb r2, [r0,r4]` and `mov r2, r6` swap them. `strb r2, [r0,r3]` then writes the last carried
     byte.'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'cmp r1, #2; bmi locret_8000D82 skips all work for counts below 2. r2 holds the byte at index
+    r3. For each earlier index r4, if r2 is not above that byte (bhi not taken), r2 is stored there and
+    the old byte is carried in r2. The carried byte is then stored at index r3. r3 runs from 1 while it
+    is below r1. No callers or referrers are listed.'
 open_questions:
-- No caller is shown, so what the array holds is unknown.
+- No caller is known, so what the bytes hold is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,5 +41,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Sorts a byte array in ascending unsigned
-  order. r0 is the array pointer and r1 is the element count.'
+  order. r0 is the array pointer and r1 is the element count.
+
+  Earlier reading by a model, judged not quite right: Sorts the r1 bytes at r0 in place into ascending
+  unsigned order with an insertion-style pass, and does nothing if r1 is less than 2. No caller or referrer
+  was found.'

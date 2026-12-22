@@ -2,9 +2,9 @@ name: hideSummonsWhenBlind_80181F6
 address: '0x080181F6'
 kind: function
 status: hypothesis
-summary: Sets bit 0x02 of the r5 object's flags if battle_isTimeStop returns with Z set, then clears that
-  bit if the object is not on PlayerSide and the opposing player has object flag 0x2000 (blind, going
-  by the function's name).
+summary: If battle_isTimeStop returns with Z set, sets bit 0x02 of the flags byte of the r5 object. Then,
+  if the object's alliance differs from PlayerSide and the PlayerSide player exists with object flag 0x2000,
+  clears that bit.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -36,10 +36,19 @@ evidence:
     0x2000. If set, bic #2 is applied to the original object''s flags.'
   refs:
   - cport/src/game/asm00_2_801728E.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl battle_isTimeStop; bne loc_8018206` skips the `orr` with 2 on oObjectHeader_Flags, so the
+    bit is set only when Z is set. `eor r0, r1; beq locret_801823A` returns when PlayerSide equals Alliance.
+    Otherwise battle_findPlayer gets Alliance eor 1. object_getFlag is called with r5 set to the found
+    player. If the result has 0x2000, `bic r0, #2` is stored to the original object''s flags.'
+  refs:
+  - cport/src/game/asm00_2_801728E.c
 readable_c: cport/src/game/asm00_2_801728E.c
 open_questions:
-- The body of battle_isTimeStop is not shown, so whether Z set means time stop is on or off is unconfirmed.
-  If it is a tst of battle flag bit 2, Z set means off, and bit 0x02 would then be a visible bit.
+- The body of battle_isTimeStop is not shown, so it is unclear whether Z set means time stop is active
+  or inactive. The context also does not show whether bit 0x02 means visible or hidden. Only the old label
+  suggests that 0x2000 is blind and that the objects are summons.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,5 +60,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: Hides an enemy-side summon during a time
-  stop, and makes it visible again when the player-side owner is blinded.'
+  stop, and makes it visible again when the player-side owner is blinded.
+
+  Earlier reading by a model, judged not quite right: Sets bit 0x02 of the r5 object''s flags if battle_isTimeStop
+  returns with Z set, then clears that bit if the object is not on PlayerSide and the opposing player
+  has object flag 0x2000 (blind, going by the function''s name).'

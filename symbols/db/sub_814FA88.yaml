@@ -2,9 +2,10 @@ name: sub_814FA88
 address: '0x0814FA88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_setTrackByte15ByMask_814FA88. If the word at r0+0x34 is 0x68736D53, then
-  for each 0x50-byte track (count at +8, array at +0x2C) picked by the 16-bit mask in r1 and with flag
-  bit 0x80 set, stores the low byte of r2 at track+0x15 and ORs 3 into the flags at +0x00.'
+summary: 'Proposed name: sound_setTrackByte15ByMask_814FA88. If the word at r0+0x34 is 0x68736D53, goes
+  through the 0x50-byte entries at *(r0+0x2C), counted by byte r0+8, and for each one picked by the 16-bit
+  mask in r1 whose first byte has bit 0x80 set, stores the low byte of r2 at +0x15 and ORs 3 into the
+  first byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -29,9 +30,14 @@ evidence:
     left each step. The loop runs over the count at [r4+8], from [r4+0x2C], in 0x50 steps. When both the
     mask bit and flags bit 0x80 are set: `strb r6,[r1,#0x15]`, then the flags are ORed with 3 and written
     back to [r1].'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The word at +0x34 is compared with 0x68736D53, incremented by 1 for the loop and then restored
+    to 0x68736D53. In the loop, r7 AND r5 tests the mask bit, r8=0x80 tests the first byte, strb r6,[r1,#0x15]
+    stores the value and r12=3 is ORed into the flags. r1 advances by 0x50 and r5 shifts left by 1.
 open_questions:
-- The code does not name the field at +0x15. The magic word and offsets look like the standard GBA m4a
-  sound library, where this would be m4aMPlayPanpotControl (panX). No caller is shown.
+- No callers are found. The magic word and offsets resemble the GBA m4a sound library, where this would
+  be the track panpot control (panX at +0x15), but the context does not name it.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,5 +49,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
 details: 'Earlier reading by a model, judged not quite right: For each voice selected by a bitmask that
-  is currently active, stores a byte value into that voice''s parameter field and sets its state bits.'
+  is currently active, stores a byte value into that voice''s parameter field and sets its state bits.
+
+  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53, then for each
+  0x50-byte track (count at +8, array at +0x2C) picked by the 16-bit mask in r1 and with flag bit 0x80
+  set, stores the low byte of r2 at track+0x15 and ORs 3 into the flags at +0x00.'

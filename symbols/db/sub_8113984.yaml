@@ -1,11 +1,12 @@
 name: sub_8113984
 address: '0x08113984'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_stepFlightToTargetPanel_8113984. Attack step: after bit 0x80 of the
-  sprite frame parameters has been seen on 0x14 calls (counted in object +0x6F), counts down object +0x6E
-  while adding X/Y velocity to position and clearing the collision region; at zero it places the object
-  on the panel in +0x6C/+0x6D, sets collision region 1 and writes 0x18 to the step index (HitElement).'
+status: probable
+summary: 'Proposed name: aiAttack_stepGlideToStoredPanel_8113984. Attack step: waits until sprite frame
+  bit 0x80 has been seen on 0x14 calls (+0x6F), then counts down +0x6E while adding X/Y velocity and clearing
+  the collision region (with a flip illusion when bit 1 of the remaining count is set). At zero it places
+  the object on panel +0x6C/+0x6D, restores the direction flip from +0x67, sets collision region 1 and
+  sets the step index to 0x18.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,9 +38,39 @@ evidence:
     uses HitElement as the step index.'
   refs:
   - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: While AttackElement is 0, each call with frame parameter bit 0x80 set increments +0x6F. At 0x14
+    it sets AttackElement to 1 and falls into the countdown. While the decremented +0x6E is nonzero, XVelocity
+    and YVelocity are added to X and Y. If bit 1 of the count is set, it calls battle_spawnFlipIllusionAtObject
+    and battleObject_setField60IfNonNull on ExtraVars+8. It then calls object_clearCollisionRegion. At
+    zero, +0x6C/+0x6D go to TargetPanel and Panel, coordinates and sprite are refreshed, HitElement (the
+    dispatcher's step index) is set to 0x18 and AttackElement to 0. Every path ends with object_setPanelsFromCoordinates
+    and object_updateCollisionPanels.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The AttackElement byte acts as the phase flag. While it is 0, frame bit 0x80 increments +0x6F,
+    and reaching 0x14 sets the flag and starts the countdown in the same call.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113984' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: While +0x6E stays nonzero, velocity is added to X and Y. At zero the stored panel is written
+    to the object and the target, 0x18 is stored at the HitElement offset, and the flag is cleared.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Every path ends by calling object_setPanelsFromCoordinates and object_updateCollisionPanels.
+    The dispatcher refers to this routine as a step handler.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- Who sets +0x6C, +0x6D, +0x6E and the velocities is not shown. It is also not shown what field +0x60
-  of the ExtraVars+8 pointer does.
+- The context does not show which attack this is, or who sets the velocity, the count and the stored panel.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -51,5 +82,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Moves the attacking object through the air
-  by its velocity for a set number of frames, then lands it on the stored target panel.'
+  by its velocity for a set number of frames, then lands it on the stored target panel.
+
+  Earlier reading by a model, judged not quite right: Attack step: after bit 0x80 of the sprite frame
+  parameters has been seen on 0x14 calls (counted in object +0x6F), counts down object +0x6E while adding
+  X/Y velocity to position and clearing the collision region; at zero it places the object on the panel
+  in +0x6C/+0x6D, sets collision region 1 and writes 0x18 to the step index (HitElement).'

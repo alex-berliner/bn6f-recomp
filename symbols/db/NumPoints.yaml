@@ -1,8 +1,9 @@
 name: NumPoints
 address: '0xd'
 kind: struct-field
-status: hypothesis
-summary: Field NumPoints of struct ReqBBSGui (1 byte(s) at 0xd); meaning not yet established.
+status: probable
+summary: The player's current request point count, which rises when points are awarded and is capped at
+  a maximum.
 struct: ReqBBSGui
 offset: '0xd'
 size: 1
@@ -19,8 +20,32 @@ evidence:
   detail: No line of bn6f or the readable C uses it by name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'oReqBBSGui_NumPoints' bn6f | grep -v '// symdb:'
   result: no lines
-open_questions:
-- Nothing uses it by name; a user would settle what it holds.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 7 lines of readable C name the field (NumPoints of struct ReqBBSGui); that C passed the full
+    route suite (tools/verify/suite.sh, struct-field commits from batch 108).
+  reproduce: grep -rnE '(->|\.)NumPoints\b|\boReqBBSGui_NumPoints\b' cport/src/game --include='*.c' |
+    head -5
+  result: '5 lines shown; first: cport/src/game/reqBBS.c:2140:    u8 numPoints = eReqBBSGui.NumPoints;'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: chatbox_advance_chatbox_80427B4 adds a step from a table to NumPoints, limits the sum to REQ_BBS_POINTS_MAX
+    and writes it back.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: reqBBS_setup_chatbox copies the value into a chatbox text parameter.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: advance_bbs_request reads it as maxLevel next to TotalPointsIdx.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: reqBBS_reset_gui_for_entry keeps it across a clear of the GUI.
 sources:
 - tools/name_data.py fields 20261210-121001 (grep of oReqBBSGui_NumPoints in bn6f and cport/src/game;
   claude haiku description)
+changes:
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: readable C that passed the route suite and the assembly use the
+    field as its name says'
+  where: recomp (tools/name_data.py field-judge 20261222-055446)
+  tool: tools/name_data.py field-judge

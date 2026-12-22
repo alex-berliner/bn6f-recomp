@@ -1,10 +1,10 @@
 name: sub_8117998
 address: '0x08117998'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_getIndexFromCursorCellByte_8117998. Calls battle_getCursorCellAddress_8047D84,
-  reads the byte at the returned address, and returns (that byte - 1) * 2 plus the byte at r5+4, using
-  r5 as it is after the call.'
+status: probable
+summary: 'Proposed name: battle_getCursorCellPairIndex_8117998. Calls battle_getCursorCellAddress_8047D84,
+  reads the byte at the returned address, and returns (byte - 1) * 2 plus the byte at r5+4, with r5 as
+  it stands after the call.'
 interface: int getTableEntryOffsetForObject(u32 tableFromHelper /*r0 out of sub_8047D84*/, u8* obj /*r5,
   +4 = 1-based index*/); // result in r0; r4-r7 preserved
 details: 'Thin wrapper that first calls sub_8047D84 to obtain a pointer (kept in r4, the call''s return
@@ -16,7 +16,11 @@ details: 'Thin wrapper that first calls sub_8047D84 to obtain a pointer (kept in
   sub_8047D84 reads globally are what callers must set up.
 
   Earlier reading by a model, judged not quite right: Computes a byte offset into a 2-byte-entry table:
-  (table[0]-1)*2 plus an index byte at [r5+4], returning it in r0.'
+  (table[0]-1)*2 plus an index byte at [r5+4], returning it in r0.
+
+  Earlier reading by a model, judged not quite right: Calls battle_getCursorCellAddress_8047D84, reads
+  the byte at the returned address, and returns (that byte - 1) * 2 plus the byte at r5+4, using r5 as
+  it is after the call.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -90,6 +94,28 @@ evidence:
     is the return value. pop restores r4-r7.'
   refs:
   - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: bl battle_getCursorCellAddress_8047D84, mov r4,r0, ldrb r0,[r4], sub r0,#1, lsl r0,r0,#1. ldrb
+    r1,[r5,#4] and add r0,r0,r1 form the return value. pop {r4-r7,pc} restores r4 to r7. It is called
+    by sprite_slotInitKind23_81178FC and sprite_refreshAnimationAndPosition_811794C.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly does ldrb from the returned r0, subtracts 1, shifts left by 1 and adds ldrb [r5,#4].
+    The result stays in r0 through the pop of r4-r7 and pc.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8117998' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r5 is read after the bl, and the C takes the callee's r5. The entry's interface and details
+    call it a caller-supplied object, which this does not support. The use of the result as a table offset
+    is not shown here.
+  refs:
+  - cport/src/game/asm32.c
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -116,13 +142,21 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles1
 - story2
 open_questions:
-- The context does not show what the cell byte or the byte at r5+4 stand for, what r5 points to after
-  the call, or how the callers use the result.
+- The context does not show what the cell byte or the byte at r5+4 stand for, or how the callers use the
+  result.
 sources:
 - tools/wf run convert-20261008-230952
 - tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)

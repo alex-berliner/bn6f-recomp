@@ -1,9 +1,9 @@
 name: sub_811A4FC
 address: '0x0811A4FC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: submenu_noOp_811A4FC. Empty function: pushes lr and pops it into pc, so it returns
-  at once without reading or writing any game state.'
+status: probable
+summary: 'Proposed name: submenu_noOp_811A4FC. Empty function that returns at once without changing any
+  register or game data. The per-state sprite updater sub_811A4DC refers to it.'
 interface: void sub_811A4FC(void); // uses lr; no other regs or flags
 details: 'A two-instruction wrapper (push {lr}; pop {pc}) that simply returns to the caller without doing
   any work. Likely emitted by the compiler to satisfy some call edge or as a placeholder/empty function
@@ -13,7 +13,10 @@ details: 'A two-instruction wrapper (push {lr}; pop {pc}) that simply returns to
   tools/abi/retype_queue.tsv).
 
   Earlier reading by a model, judged not quite right: Trivial trampoline pushing LR and popping into PC
-  to tail-return to the caller.'
+  to tail-return to the caller.
+
+  Earlier reading by a model, judged not quite right: Empty function: pushes lr and pops it into pc, so
+  it returns at once without reading or writing any game state.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -55,6 +58,25 @@ evidence:
     The only listed referrer is sub_811A4DC, described as dispatching on the state field at r5+4.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}; pop {pc}. The only listed referrer is sub_811A4DC, whose entry
+    describes a per-state handler dispatch.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push {lr} and pop {pc}. The readable C does nothing before returning.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A4FC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed sub_811A4DC refers to it and picks handlers by the state field at r5+4. This suggests
+    an empty state handler, but the context does not show which state.
+  refs:
+  - cport/src/game/asm32_8119438.c
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm32_8119438.c
@@ -68,12 +90,19 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
 open_questions:
-- The context does not show how sub_811A4DC refers to it or which state would select it. The submenu prefix
-  comes only from that referrer's proposed description.
+- The context does not show which state or table slot in sub_811A4DC selects this stub.
 sources:
 - tools/wf run convert-20261011-205827
 - recomp d77f7f1

@@ -1,9 +1,9 @@
 name: sub_80F77D4
 address: '0x080F77D4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_getTierByte_80F77D4. Passes the byte table 2, 3, 3, 3 to sub_800FE28, which
-  picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
+status: probable
+summary: 'Proposed name: ai_getTierByte2Or3_80F77D4. Passes the byte table 2, 3, 3, 3 to sub_800FE28 and
+  returns the byte for the AI difficulty tier of the object in r5.'
 interface: u32 sub_80F77D4(u32 r5 /* arg passed through to sub_800FE28 */); returns r0 from sub_800FE28
 details: 'Pushes lr, loads the address of dword_80F77E4 (whose contents are the single word "0x03030302",
   i.e. bytes 02 03 03 03 in memory), calls sub_800FE28 with that pointer in r0 and the caller''s r5 preserved,
@@ -13,7 +13,10 @@ details: 'Pushes lr, loads the address of dword_80F77E4 (whose contents are the 
   Clobbers r1, r2 and flags; keeps nothing of its own besides lr.
 
   Earlier reading by a model, judged not quite right: Thin wrapper that invokes sub_800FE28 with a fixed
-  4-byte descriptor (0x03030302) and passes its r5 argument through, returning sub_800FE28''s result.'
+  4-byte descriptor (0x03030302) and passes its r5 argument through, returning sub_800FE28''s result.
+
+  Earlier reading by a model, judged not quite right: Passes the byte table 2, 3, 3, 3 to sub_800FE28,
+  which picks the byte for the AI difficulty tier of the object in r5, and returns that byte in r0.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -71,6 +74,27 @@ evidence:
     for r5. The only listed caller is sub_80F78C4.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0, =dword_80F77E4, then bl sub_800FE28, then pop {pc}. The word 0x03030302 is the bytes
+    2,3,3,3 in little-endian order. The known meaning of sub_800FE28 is that it returns the byte of the
+    r0 table at the enemy AI difficulty tier of r5.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The word at dword_80F77E4 is 0x03030302, which is the bytes 2, 3, 3, 3 in little-endian order.
+    It is passed in r0 to sub_800FE28, and that result is returned unchanged.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F77D4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier of r5. The caller sub_80F78C4
+    sets up an AI attack, but the context does not show what the returned 2 or 3 controls.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -88,12 +112,20 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-031429, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- The context does not show what the caller uses the returned byte for.
+- The context does not show what the returned 2 or 3 is used for by sub_80F78C4.
 sources:
 - tools/wf run convert-20261020-142756
 - recomp de04b2a

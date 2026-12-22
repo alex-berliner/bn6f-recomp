@@ -1,10 +1,11 @@
 name: sub_8004CCC
 address: '0x08004CCC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: text_writeBinaryDigits_8004CCC. Writes the low r8 bits of r2 (all r6 bits if
-  r8 is 0 or at least r6) as binary 0/1 glyph halfwords (0x10/0x11) at r1, MSB first, dropping leading
-  zeros unless r3 bit 0 is set, always keeping the last bit, and stopping when r1 reaches r5.'
+status: probable
+summary: 'Proposed name: text_writeBinaryGlyphs_8004CCC. Writes bits of r2 as binary glyph halfwords (0x10
+  for 0, 0x11 for 1) at r1, from bit 31 down. It first skips r6 - n bits (n = r8, or r6 if r8 is 0 or
+  not below r6), drops leading zeros unless r3 bit 0 is set, always keeps bit 0, and stops when r1 reaches
+  r5.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,9 +32,43 @@ evidence:
     the limit.'
   refs:
   - cport/src/game/asm00_1.c
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The mask r4 starts at 0x80000000 and shifts right until zero. While r8 is nonzero it is decremented
+    and the bit is not written. The glyph is byte_8004D34[bit] - 0x20, stored with strh, then r1 += 2.
+    The table starts with 0x30, 0x31. r7 (copied from r3) has bit 0 ORed in at the first written digit,
+    and r4 == 1 forces the last digit. cmp r1, r5 with bge returns before a store. The only listed caller,
+    sub_8004CBE, sets r6 = 32, so there the low n bits are written.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r4 starts at 0x80000000 and shifts right until zero. The inner tst/bic loop leaves r3 as 0 or
+    1 for the current bit, and r8 counts down the skipped bits.
+  refs:
+  - cport/src/game/asm00_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8004CCC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r3 indexes byte_8004D34, giving 0x30 or 0x31. After subtracting 0x20 this is stored with strh,
+    r1 advances by 2, and the function exits when r1 >= r5.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A zero is skipped only when the saved flag bit 0 is clear and r4 is not 1. The first glyph written
+    sets that bit, so later zeros are kept.
+  refs:
+  - cport/src/game/asm00_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only caller, sub_8004CBE (probable), is described as using it to write r2 as binary digit
+    glyphs. The C header marks the code as unreachable.
+  refs:
+  - cport/src/game/asm00_1.c
 open_questions:
-- The unit is marked as dead code, so no observed caller values show how it was meant to be used. Table
-  entries past '1' are never indexed here.
+- The C comment marks this as dead code. What the text buffer at r1 is used for is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +80,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-054143)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Writes a number as a run of digit glyph
-  codes into a text buffer, skipping leading zeros and stopping at the buffer limit.'
+  codes into a text buffer, skipping leading zeros and stopping at the buffer limit.
+
+  Earlier reading by a model, judged not quite right: Writes the low r8 bits of r2 (all r6 bits if r8
+  is 0 or at least r6) as binary 0/1 glyph halfwords (0x10/0x11) at r1, MSB first, dropping leading zeros
+  unless r3 bit 0 is set, always keeping the last bit, and stopping when r1 reaches r5.'
