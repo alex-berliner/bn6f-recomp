@@ -144,7 +144,7 @@ def week_reset(line: str, now: datetime.datetime | None = None) -> float | None:
     return reset.timestamp()
 
 
-ATTRIBUTION = ("Co-Authored-By: Claude Code <noreply@anthropic.com>\n"
+ATTRIBUTION = ("Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n"
                "Claude-Session: https://claude.ai/code/session_019re4QNxn4vzb3ZkL7vj4gs")
 
 
