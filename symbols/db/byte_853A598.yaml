@@ -1,21 +1,21 @@
 name: byte_853A598
 address: '0x0853A598'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Animation frame data for a Seaside Town warp graphics animation. Read through gfx_anim_data_ptr
-  with a 10-frame delay. Holds 32 bytes, read as little-endian 16-bit words that look like tile or frame indices
-  (mostly 0x7Exx and 0x7Fxx values), with a gfx_anim_loop style ending.'
+status: probable
+summary: 'Proposed name: palAnimFrameSeasideTown_853A598. Palette animation frame 4 of 6 of the script
+  byte_80594A8 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_853A598 sits at 0x0853A598 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A5B8; 4 x .byte. Neighbours:
-    byte_853A578 before, byte_853A5B8 after.'
+  detail: 'byte_853A598 sits at 0x0853A598 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A5B8; 4 x .byte.
+    Neighbours: byte_853A578 before, byte_853A5B8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_853A598::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_853A598:: / .byte 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E
-    / .byte 0xB, 0x7E, 0xB1, 0x76, 0x4A, 0x7E, 0x4A, 0x7E, 0x15, 0 / .byte 0xB0, 0x6A, 0x89, 0x7E, 0x39, 0x67, 0x0,
-    0x7E, 0x89, 0 / .byte 0x9C, 0x7B'
+  result: 'definition and first lines: byte_853A598:: / .byte 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E, 0xB, 0x7E,
+    0xB, 0x7E / .byte 0xB, 0x7E, 0xB1, 0x76, 0x4A, 0x7E, 0x4A, 0x7E, 0x15, 0 / .byte 0xB0, 0x6A, 0x89,
+    0x7E, 0x39, 0x67, 0x0, 0x7E, 0x89, 0 / .byte 0x9C, 0x7B'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -23,26 +23,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at top level of bn6f/maps/SeasideTown/warps_gfx_anims.s:82 as a gfx_anim_data_ptr with delay
-    0x0A, alongside byte_853A558, byte_853A578, byte_853A5B8 and byte_853A5D8. The context gives no named using
-    function.
+  detail: Referenced at top level of bn6f/maps/SeasideTown/warps_gfx_anims.s:82 as a gfx_anim_data_ptr
+    with delay 0x0A, alongside byte_853A558, byte_853A578, byte_853A5B8 and byte_853A5D8. The context
+    gives no named using function.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes form 16 little-endian words, many repeated (0x7E0B, 0x7E4A, 0x7E89), which fits a sequence
-    of animation frames. The shared 0x7E and 0x7F high bytes suggest tile-related frame values.
+  detail: The 32 bytes form 16 little-endian words, many repeated (0x7E0B, 0x7E4A, 0x7E89), which fits
+    a sequence of animation frames. The shared 0x7E and 0x7F high bytes suggest tile-related frame values.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- Which function consumes gfx_anim_data_ptr, and what the individual words index (VRAM tiles, palette entries or
-  sprite frames) is not shown in the context.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080594CC in byte_80594A8. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_853A598
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

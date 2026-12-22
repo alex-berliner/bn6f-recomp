@@ -1,9 +1,13 @@
 name: cutscenescript_8098859
 address: '0x08098858'
 kind: data
-status: hypothesis
-summary: The main body of the jack-in cutscene script, made of chatbox waits, flag checks, graphics loads, pauses,
-  sounds and object spawns.
+status: probable
+summary: 'Cutscene script, a branch target of CutsceneScriptJackIn_8098824. Commands: wait_chatbox, jump_if_flag_set,
+  load_gfx_anim, pause, spawn_ow_map_object_rel_to_ow_player, write_ow_player_fixed_anim_select_8037dac,
+  pause, wait_if_player_sprite_cur_frame_not_equal_maybe, play_sound, wait_if_player_sprite_cur_frame_not_equal_maybe,
+  free_ow_....'
+details: 'Earlier reading by a model, not checked: The main body of the jack-in cutscene script, made
+  of chatbox waits, flag checks, graphics loads, pauses, sounds and object spawns.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -16,19 +20,35 @@ evidence:
     byte1=0xFF event16_2=EVENT_171E destinat / cs_load_gfx_anim ptr1=byte_8098458 / cs_load_gfx_anim ptr1=byte_8098490'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScriptJackIn_8098824 reaches this label through cs_jump, so it is one step of the jack-in cutscene.
+  detail: CutsceneScriptJackIn_8098824 reaches this label through cs_jump, so it is one step of the jack-in
+    cutscene.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098859' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098859' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from CutsceneScriptJackIn_8098824'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The body is truncated in the context (11 more lines), and the size is reported as 0 bytes, so the full content
-  is not confirmed.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08098852 in CutsceneScriptJackIn_8098824. It is the only pointer to it
+    in the ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_8098859
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The body is truncated in the context (11 more lines), and the size is reported as 0 bytes, so the full
+  content is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

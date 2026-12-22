@@ -1,34 +1,50 @@
 name: sprite_838E74C
 address: '0x0838E74C'
 kind: data
-status: hypothesis
-summary: Sprite data block of about 1.2 KB with a short header followed by long runs of 4bpp-style pixel bytes.
+status: probable
+summary: 'Proposed name: spriteCat10_4D_838E74C. Sprite 0x4D of category offset 0x10 in SpritePointersList
+  (off_8031FA4): frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: Sprite data block of about 1.2 KB with a short header
+  followed by long runs of 4bpp-style pixel bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is raw .byte data. The opening words look like a header, and most of the rest is long runs
-    of bytes such as 0x11 and 0x10 and 0x00, which fits packed 4bpp tile pixels.
+  detail: The definition is raw .byte data. The opening words look like a header, and most of the rest
+    is long runs of bytes such as 0x11 and 0x10 and 0x00, which fits packed 4bpp tile pixels.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_838E74C::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_838E74C:: / .byte 0x22, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
-    0x / .byte 0x0, 0x0, 0x80, 0x4, 0x0, 0x0, 0x8C, 0x4, 0x0, 0x0, 0x / .byte 0x40, 0x4, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: sprite_838E74C:: / .byte 0x22, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x80, 0x4, 0x0, 0x0, 0x8C, 0x4, 0x0, 0x0, 0x / .byte 0x40, 0x4, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is in the pointer table off_8031FA4 at SpritePointersList.s:273, between two other sprite
-    pointers, so it is used as sprite data.
+  detail: The only use is in the pointer table off_8031FA4 at SpritePointersList.s:273, between two other
+    sprite pointers, so it is used as sprite data.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_838E74C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from off_8031FA4'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether the block is one sprite graphic or several, and where the header ends.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x080320D8 in off_8031FA4. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_33.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why sprite_838E74C
+  result: explained by the sprites walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the block is one sprite graphic or several, and where the header ends.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,11 @@
 name: dword_815727C
 address: '0x0815727C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spriteListRecord_815727C. A record in the same list as its neighbours. It holds a pointer
-  to byte_81746AC and a 0xFF00FF mask, so it is a different kind of entry from the byte records.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_815727C. m4a voice group of song 0xC8: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: A record in the same list as its neighbours. It holds
+  a pointer to byte_81746AC and a 0xFF00FF mask, so it is a different kind of entry from the byte records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,23 +13,39 @@ evidence:
     wraps it with the same 0x800001 header and neighbour pattern.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815727C|spriteListRecord_815727C' bn6f | grep -v
-    '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B92A4; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_815727C|spriteListRecord_815727C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B92A4; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The words are 0x3C00, a pointer to byte_81746AC, and 0xFF00FF, which differs from the byte-based records
-    around it.
+  detail: The words are 0x3C00, a pointer to byte_81746AC, and 0xFF00FF, which differs from the byte-based
+    records around it.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_815727C|spriteListRecord_815727C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_815727C:: / .word 0x3C00 / .word byte_81746AC / .word 0xFF00FF / byte_8157288::'
-open_questions:
-- What byte_81746AC is, and why this entry stores a mask-like value.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_815727C:: / .word 0x3C00 / .word byte_81746AC / .word 0xFF00FF
+    / byte_8157288::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B92A8 in musicSongHeaderC9_81B92A4. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_815727C
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What byte_81746AC is, and why this entry stores a mask-like value.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

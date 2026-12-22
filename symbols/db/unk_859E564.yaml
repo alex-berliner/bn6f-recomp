@@ -1,19 +1,20 @@
 name: unk_859E564
 address: '0x0859E564'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Palette frame data for the AquariumComp warp animation: eight BGR555 colors (32 bytes).
-  It is one of four frames played in a row with delay 0x10 by the top-level animation script in warps_gfx_anims.s.'
+status: probable
+summary: 'Proposed name: palAnimFrameAquariumComp_859E564. Palette animation frame 3 of 4 of the script
+  off_8067A14 in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
+  and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E564 sits at 0x0859E564 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E584; 1 x .word. Neighbours:
-    unk_859E544 before, unk_859E584 after.'
+  detail: 'unk_859E564 sits at 0x0859E564 in bn6f/data/dat38_60.s, 32 bytes up to unk_859E584; 1 x .word.
+    Neighbours: unk_859E544 before, unk_859E584 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E564::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E564:: / .word 0x70A05400, 0x7FC47E81, 0x7FFB7FF4, 0x4A3453FE, 0x53FB
-    /  / unk_859E584:: / .word 0x70A05400, 0x7FC47E81, 0x7FFB7FF4, 0x4A341FFD, 0x1FFC'
+  result: 'definition and first lines: unk_859E564:: / .word 0x70A05400, 0x7FC47E81, 0x7FFB7FF4, 0x4A3453FE,
+    0x53FB /  / unk_859E584:: / .word 0x70A05400, 0x7FC47E81, 0x7FFB7FF4, 0x4A341FFD, 0x1FFC'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -21,26 +22,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 8 words are 15-bit color values (for example 0x7FFF, 0x7FC47E81 pairs), so this is a palette frame
-    of 16-bit colors and not tile graphics.
+  detail: The 8 words are 15-bit color values (for example 0x7FFF, 0x7FC47E81 pairs), so this is a palette
+    frame of 16-bit colors and not tile graphics.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced by gfx_anim_data_ptr with delay 0x10 in a sequence with unk_859E524, unk_859E544 and
-    unk_859E584, then gfx_anim_loop, all in the top level of warps_gfx_anims.s. The sequence is a looping color
-    animation.
+  detail: It is referenced by gfx_anim_data_ptr with delay 0x10 in a sequence with unk_859E524, unk_859E544
+    and unk_859E584, then gfx_anim_loop, all in the top level of warps_gfx_anims.s. The sequence is a
+    looping color animation.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which palette slot the first sequence writes to is not shown in the context. The exact game name of the warp effect
-  is also unknown.
-- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08067A30 in off_8067A14. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_859E564
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

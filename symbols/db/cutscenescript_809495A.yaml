@@ -1,15 +1,19 @@
 name: cutscenescript_809495A
 address: '0x0809495A'
 kind: data
-status: hypothesis
-summary: 'A cutscene skip script: a short cs_ command sequence that sets screen fades and chatbox flags and then
-  jumps to byte_8094916. It is not a warp parameter block.'
+status: probable
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_8094894.
+  Commands: set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade,
+  wait_screen_fade, jump.'
+details: 'Earlier reading by a model, not checked: A cutscene skip script: a short cs_ command sequence
+  that sets screen fades and chatbox flags and then jumps to byte_8094916. It is not a warp parameter
+  block.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_ commands (chatbox flags, gfx anim load, screen fades, pauses) ending in cs_jump to byte_8094916.
-    It is command bytecode, not a parameter block, so the symdb proposal cutsceneWarpParamBlock_8094974 does not
-    match this label's body.
+  detail: The body is cs_ commands (chatbox flags, gfx anim load, screen fades, pauses) ending in cs_jump
+    to byte_8094916. It is command bytecode, not a parameter block, so the symdb proposal cutsceneWarpParamBlock_8094974
+    does not match this label's body.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_809495A::?' bn6f/data/dat27.s
@@ -17,19 +21,23 @@ evidence:
     ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8094894 uses it only as cs_set_cutscene_skip_script ptr1=cutscenescript_809495A, so it
-    runs when the player skips the cutscene.
+  detail: cutscenescript_8094894 uses it only as cs_set_cutscene_skip_script ptr1=cutscenescript_809495A,
+    so it runs when the player skips the cutscene.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809495A' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_809495A' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8094894'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The name says cutscene script, which is right in kind, but it does not say it is the skip script. Whether the
-  name should be more specific, and whether the symdb proposal (which is about a different label, byte_8094974)
-  applies here, is not settled by this context.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x080948B3 in cutscenescript_8094894. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_809495A
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -39,3 +47,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 37ae6776
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name says cutscene script, which is right in kind, but it does not say it is the skip script. Whether
+  the name should be more specific, and whether the symdb proposal (which is about a different label,
+  byte_8094974) applies here, is not settled by this context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

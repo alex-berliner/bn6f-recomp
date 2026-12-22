@@ -1,13 +1,16 @@
 name: ccs_8095E83
 address: '0x08095E82'
 kind: data
-status: hypothesis
-summary: A camera script that sets the camera position and then ends.
+status: probable
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_8095EE8. Commands: set_camera_pos,
+  end.'
+details: 'Earlier reading by a model, not checked: A camera script that sets the camera position and then
+  ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'The body is two ccs_ camera-script macros: ccs_set_camera_pos with fixed values and ccs_end. The ccs
-    prefix matches the camera script macros.'
+  detail: 'The body is two ccs_ camera-script macros: ccs_set_camera_pos with fixed values and ccs_end.
+    The ccs prefix matches the camera script macros.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095E83::?' bn6f/data/dat27.s
@@ -15,19 +18,33 @@ evidence:
     / ccs_end /  / ccs_8095E8B:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8095EE8 runs it twice with cs_run_cutscene_camera_script ptr1=ccs_8095E83, followed by
-    cs_wait_camera_script, which matches a camera script used by the cutscene.
+  detail: cutscenescript_8095EE8 runs it twice with cs_run_cutscene_camera_script ptr1=ccs_8095E83, followed
+    by cs_wait_camera_script, which matches a camera script used by the cutscene.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8095E83' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8095EE8'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The name only says camera script, so the exact purpose of the fixed camera position is not shown.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x080960DB in cutscenescript_8095EE8. 2 pointers
+    lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why ccs_8095E83
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The name only says camera script, so the exact purpose of the fixed camera position is not shown.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

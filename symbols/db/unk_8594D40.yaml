@@ -1,19 +1,20 @@
 name: unk_8594D40
 address: '0x08594D40'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame (16 colors) for a palette animation on the Robot Control
-  comp warp effect. It is copied into the palette buffer at unk_3001AA0 and shown with a 10-frame delay in a loop.'
+status: probable
+summary: 'Proposed name: palAnimFrameRobotControlComp_8594D40. Palette animation frame 2 of 3 of the script
+  byte_80663A8 in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0
+  and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594D40 sits at 0x08594D40 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594D60; 1 x .word. Neighbours:
-    unk_8594D20 before, unk_8594D60 after.'
+  detail: 'unk_8594D40 sits at 0x08594D40 in bn6f/data/dat38_60.s, 32 bytes up to unk_8594D60; 1 x .word.
+    Neighbours: unk_8594D20 before, unk_8594D60 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594D40::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594D40:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x74807F05, 0x413C
-    /  / unk_8594D60:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x7F057E40, 0x459F'
+  result: 'definition and first lines: unk_8594D40:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x74807F05,
+    0x413C /  / unk_8594D60:: / .word 0x418003E0, 0x732A5A42, 0x7FF87FB3, 0x7F057E40, 0x459F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -22,8 +23,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used as one of three gfx_anim_data_ptr frames, with unk_8594D20 and unk_8594D60, in the gfx_anim_pal_copy
-    sequence in warps_gfx_anims.s. The sequence copies 0x20 bytes to unk_3001AA0 at index 5, then loops. The using
-    code is top level, so no named function is shown.
+    sequence in warps_gfx_anims.s. The sequence copies 0x20 bytes to unk_3001AA0 at index 5, then loops.
+    The using code is top level, so no named function is shown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -32,15 +33,25 @@ evidence:
     Only a few colors differ between the two frames.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The exact function that runs this sequence is not in the context, so the name for the animation sequence is unknown.
-  It is not clear whether the frames are for a warp or a background effect.
-- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080663BC in byte_80663A8. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8594D40
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

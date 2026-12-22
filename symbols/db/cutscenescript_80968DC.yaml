@@ -1,9 +1,13 @@
 name: cutscenescript_80968DC
 address: '0x080968DC'
 kind: data
-status: hypothesis
-summary: A cutscene script of cs_ macros that locks the player, runs a camera script, sets up a skip script and
-  shows dialogue text.
+status: probable
+summary: 'Cutscene script, started by the map script mapscript_806B2C4. Commands: lock_player_for_non_npc_dialogue_809e0b0,
+  nop_80377d0, pause, decomp_text_archive, run_cutscene_camera_script, write_ow_player_fixed_anim_select_8037dac,
+  ow_player_sprite_special_with_arg, disable_ow_player_wall_collision_809e254, set_cutscene_skip_script,
+  pau.... Text: CompText87D4BA4.'
+details: 'Earlier reading by a model, not checked: A cutscene script of cs_ macros that locks the player,
+  runs a camera script, sets up a skip script and shows dialogue text.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,23 +16,39 @@ evidence:
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_80968DC::?' bn6f/data/dat27.s
-  result: 'definition and first lines: cutscenescript_80968DC: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_pause byte1=0xFF byte2=0x1E / cs_decomp_text_archive ptr1=CompText87D4BA4 + COMPRESSED_PTR'
+  result: 'definition and first lines: cutscenescript_80968DC: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_decomp_text_archive ptr1=CompText87D4BA4 +
+    COMPRESSED_PTR'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The PavilionComp map data uses ms_start_cutscene ptr1=cutscenescript_80968DC after checking and setting
-    EVENT_E48, so the label is started as a cutscene from the map script.
+  detail: The PavilionComp map data uses ms_start_cutscene ptr1=cutscenescript_80968DC after checking
+    and setting EVENT_E48, so the label is started as a cutscene from the map script.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80968DC' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_80968DC' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/PavilionComp/data.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The name is generic. The exact purpose of the cutscene is not shown beyond the shown macros.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0806B2D9 in mapscript_806B2C4. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_80968DC
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The name is generic. The exact purpose of the cutscene is not shown beyond the shown macros.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

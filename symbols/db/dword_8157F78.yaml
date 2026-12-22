@@ -1,33 +1,51 @@
 name: dword_8157F78
 address: '0x08157F78'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spriteGfxDescriptorD_8157F78. Graphics descriptor with the same layout, pointing to a different
-  tile graphics block at byte_818A044.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157F78. m4a voice group of song 0x1B2: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Graphics descriptor with the same layout, pointing
+  to a different tile graphics block at byte_818A044.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565F5 lists this entry as the last of its group shown here, and dword_81BC788 uses it as its data
-    pointer after a 0x800001 header.
+  detail: byte_81565F5 lists this entry as the last of its group shown here, and dword_81BC788 uses it
+    as its data pointer after a 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F78|spriteGfxDescriptorD_8157F78' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC788; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F78|spriteGfxDescriptorD_8157F78'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC788; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The entry is 0x3C00, a pointer to byte_818A044, and 0xFF00FF, so the graphics block differs from the earlier
-    entries while the layout stays the same.
+  detail: The entry is 0x3C00, a pointer to byte_818A044, and 0xFF00FF, so the graphics block differs
+    from the earlier entries while the layout stays the same.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157F78|spriteGfxDescriptorD_8157F78)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157F78:: / .word 0x3C00 / .word byte_818A044 / .word 0xFF00FF / byte_8157F84::'
-open_questions:
-- Which graphics set byte_818A044 belongs to and whether it is a later animation frame.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8157F78:: / .word 0x3C00 / .word byte_818A044 / .word 0xFF00FF
+    / byte_8157F84::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BC78C in musicSongHeaderTrack1B3_81BC788. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8157F78
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which graphics set byte_818A044 belongs to and whether it is a later animation frame.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

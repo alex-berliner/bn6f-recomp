@@ -1,36 +1,51 @@
 name: byte_8727A14
 address: '0x08727A14'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipIconGfx_8727A14. Small tile graphic blob used as the icon image for another chip entry
-  in the chip data table.'
+status: probable
+summary: 'Proposed name: chipIcon_043_8727A14. Battle chip 0x043: icon (16x16, 4 bits per pixel), ChipData
+  field at +0x20.'
+details: 'Earlier reading by a model, not checked: Small tile graphic blob used as the icon image for
+  another chip entry in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in a chip entry, next to the chip image and palette
-    pointers.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in a chip entry, next to the chip image
+    and palette pointers.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8727A14|chipIconGfx_8727A14' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8727A14|chipIconGfx_8727A14' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: Same 20-byte layout and 0x55/0x95/0x99 tail as its neighbours, with slightly different nibble values,
-    which fits a related icon graphic.
+  detail: Same 20-byte layout and 0x55/0x95/0x99 tail as its neighbours, with slightly different nibble
+    values, which fits a related icon graphic.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8727A14|chipIconGfx_8727A14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8727A14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
-    / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x65, 0x59, 0x88, 0x68, 0x66, 0x59,
-    0x88, 0x65 / .byte 0x63, 0x59, 0x88, 0x66, 0x66, 0x99, 0x99, 0x99, 0x99'
-open_questions:
-- Why the icon is only 20 bytes, and whether it is a partial tile or a shared icon fragment.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8727A14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x88, 0x88, 0x88, 0x59, 0x88 / .byte 0x88, 0x65, 0x59,
+    0x88, 0x68, 0x66, 0x59, 0x88, 0x65 / .byte 0x63, 0x59, 0x88, 0x66, 0x66, 0x99, 0x99, 0x99, 0x99'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
+    at 0x0802294C in ChipDataArr. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8727A14
+  result: explained by the chips walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Why the icon is only 20 bytes, and whether it is a partial tile or a shared icon fragment.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

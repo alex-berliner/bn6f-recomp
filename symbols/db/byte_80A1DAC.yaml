@@ -1,21 +1,21 @@
 name: byte_80A1DAC
 address: '0x080A1DAC'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Short byte blob of about 20 bytes, one of several small data blocks pointed to from
-  the table dword_80A1D54. Its bytes repeat a 0x01 0x20 header pattern, which may mark a record type, but the game
-  meaning is not clear from this context.'
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map91_00_2_80A1DAC. Weighted placement list of entry 2 (type
+  5, flag 0x1422) of map 0x91:0x00''s mystery data: 2 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A1DAC sits at 0x080A1DAC in bn6f/data/dat28.s, 20 bytes up to byte_80A1DC0; 2 x .byte. Neighbours:
-    byte_80A1DA0 before, byte_80A1DC0 after.'
+  detail: 'byte_80A1DAC sits at 0x080A1DAC in bn6f/data/dat28.s, 20 bytes up to byte_80A1DC0; 2 x .byte.
+    Neighbours: byte_80A1DA0 before, byte_80A1DC0 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A1DAC::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1DAC:: / .byte 0x1, 0x20, 0x68, 0xFF, 0x28, 0xFF, 0x40, 0x0, 0x1,
-    0x2 / .byte 0xA8, 0xFE, 0x8, 0x0, 0x40, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A1DC0:: / .byte 0x1, 0x20, 0xE4, 0xFE,
-    0xCC, 0x0, 0x0, 0x0, 0x1, 0x20,'
+  result: 'definition and first lines: byte_80A1DAC:: / .byte 0x1, 0x20, 0x68, 0xFF, 0x28, 0xFF, 0x40,
+    0x0, 0x1, 0x2 / .byte 0xA8, 0xFE, 0x8, 0x0, 0x40, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A1DC0:: / .byte
+    0x1, 0x20, 0xE4, 0xFE, 0xCC, 0x0, 0x0, 0x0, 0x1, 0x20,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A1D54.
@@ -23,22 +23,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is referenced once, from the word table dword_80A1D54, as a pointer sitting beside packed words like
-    0x14220005. That pattern suggests each pointer is a record in a list of small data blocks.
+  detail: It is referenced once, from the word table dword_80A1D54, as a pointer sitting beside packed
+    words like 0x14220005. That pattern suggests each pointer is a record in a list of small data blocks.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes start with 0x01, 0x20, 0x68, 0xFF, and the block shares the 0x01 0x20 opening with its neighbours,
-    which hints at a common record header.
+  detail: The bytes start with 0x01, 0x20, 0x68, 0xFF, and the block shares the 0x01 0x20 opening with
+    its neighbours, which hints at a common record header.
   refs:
   - bn6f/data/dat28.s
-open_questions:
-- What the packed words in dword_80A1D54 select, and what game system reads these blocks, is not shown in this context.
-- What dword_80A1D54 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A1D70 in internetMysteryDataMapBlockList_80A1D54.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A1DAC
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -48,3 +52,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

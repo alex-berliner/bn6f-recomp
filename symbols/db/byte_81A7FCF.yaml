@@ -1,9 +1,11 @@
 name: byte_81A7FCF
 address: '0x081A7FCE'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackSequence_81A7FCF. Music track sequence data for one channel of a song, with voice
-  setup bytes followed by note and timing bytes.'
+status: probable
+summary: 'Proposed name: musicSong21Track2_81A7FCF. Track 2 of 6 of song 0x21: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Music track sequence data for one channel of a song,
+  with voice setup bytes followed by note and timing bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,25 +13,40 @@ evidence:
     so it is a separate track of the same song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A7FCF|musicTrackSequence_81A7FCF' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A7FCF|musicTrackSequence_81A7FCF' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A854C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 294 bytes of setup bytes (0xBC to 0xC5) and note codes in the same format as the other
-    track blocks.
+  detail: The block is about 294 bytes of setup bytes (0xBC to 0xC5) and note codes in the same format
+    as the other track blocks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A7FCF|musicTrackSequence_81A7FCF)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A7FCF:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE, 0x44, 0x81,
-    0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5, 0x0, 0x81, 0xC4, 0x5,
-    0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81, 0xBD, 0x8, 0x84, 0xBF, 0x40, 0x88, 0'
-open_questions:
-- Which channel this track plays and which song it belongs to.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81A7FCF:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE,
+    0x44, 0x81, 0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5,
+    0x0, 0x81, 0xC4, 0x5, 0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81, 0xBD, 0x8, 0x84, 0xBF, 0x40,
+    0x88, 0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081A8558 in musicSongTrackTable_81A854C. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81A7FCF
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which channel this track plays and which song it belongs to.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

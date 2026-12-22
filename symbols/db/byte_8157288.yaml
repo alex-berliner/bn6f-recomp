@@ -1,32 +1,50 @@
 name: byte_8157288
 address: '0x08157288'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spriteListRecord_8157288. A single-byte entry in the same list, holding the value 0x8.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157288. m4a voice group of song 0xC9: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: A single-byte entry in the same list, holding the value
+  0x8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists it in the middle of the pointer run. dword_81B92C0 uses the same 0x800001 header and
-    neighbour pattern as the other entries.
+  detail: byte_8155E8D lists it in the middle of the pointer run. dword_81B92C0 uses the same 0x800001
+    header and neighbour pattern as the other entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157288|spriteListRecord_8157288' bn6f | grep -v
-    '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B92C0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157288|spriteListRecord_8157288' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B92C0; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: It is a one-byte value of 0x8, which is much shorter than the 12-byte records around it.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157288|spriteListRecord_8157288)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157288:: / .byte 0x8 / byte_8157289:: / .byte 0x3C, 0x0, 0x0 / .word
-    byte_8171DBC'
-open_questions:
-- Whether the one-byte size is a real record type or just padding before the next entry.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8157288:: / .byte 0x8 / byte_8157289:: / .byte 0x3C, 0x0,
+    0x0 / .word byte_8171DBC'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B92C4 in musicSongHeaderCA_81B92C0. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157288
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the one-byte size is a real record type or just padding before the next entry.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

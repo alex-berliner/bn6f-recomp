@@ -1,35 +1,53 @@
 name: cutscenescript_8098B6B
 address: '0x08098B6A'
 kind: data
-status: hypothesis
-summary: A looping background process that shakes the camera, plays sound 0xE3, pauses, and jumps back to its start.
+status: probable
+summary: 'Cutscene script, run as a second process by CutsceneScript_8098b1c. Commands: do_camera_shake,
+  play_sound, pause, jump.'
+details: 'Earlier reading by a model, not checked: A looping background process that shakes the camera,
+  plays sound 0xE3, pauses, and jumps back to its start.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_do_camera_shake, cs_play_sound, cs_pause, and cs_jump to itself. This is the shake and
-    sound loop that the symdb note describes, and the cutscenescript prefix is generic for it.
+  detail: The body is cs_do_camera_shake, cs_play_sound, cs_pause, and cs_jump to itself. This is the
+    shake and sound loop that the symdb note describes, and the cutscenescript prefix is generic for it.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^cutscenescript_8098B6B::?' bn6f/data/dat27.s
-  result: 'definition and first lines: cutscenescript_8098B6B: / cs_do_camera_shake byte1=0x00 byte2=0x20 byte3=0x00
-    / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8098B6B'
+  result: 'definition and first lines: cutscenescript_8098B6B: / cs_do_camera_shake byte1=0x00 byte2=0x20
+    byte3=0x00 / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=cutscenescript_8098B6B'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: CutsceneScript_8098b1c spawns cutscenescript_8098B6B with cs_spawn_cutscene_process, and then spawns cutsceneShakeSoundLoop_8098B7A
-    as a second process.
+  detail: CutsceneScript_8098b1c spawns cutscenescript_8098B6B with cs_spawn_cutscene_process, and then
+    spawns cutsceneShakeSoundLoop_8098B7A as a second process.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098B6B' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8098B6B' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from CutsceneScript_8098b1c, cutscenescript_8098B6B'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The symdb note proposes cutsceneShakeSoundLoop_8098B7A, but 8098B7A is the next label and not this one at 8098B6B.
-  It is unclear which address the proposal should carry. The note is marked probable and its evidence file is not
-  in the context.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_spawn_cutscene_process reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x08098B47 in CutsceneScript_8098b1c. 2 pointers lead to it;
+    every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_8098B6B
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The symdb note proposes cutsceneShakeSoundLoop_8098B7A, but 8098B7A is the next label and not this one
+  at 8098B6B. It is unclear which address the proposal should carry. The note is marked probable and its
+  evidence file is not in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

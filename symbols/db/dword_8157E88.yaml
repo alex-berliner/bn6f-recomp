@@ -1,33 +1,51 @@
 name: dword_8157E88
 address: '0x08157E88'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleEffectPartDesc_8157E88. Small 12-byte descriptor for one part of a battle effect,
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157E88. m4a voice group of song 0x1A0: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Small 12-byte descriptor for one part of a battle effect,
   same layout as its neighbours but with parameter 0x3C00 and graphics pointer byte_8188D80.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565C5 references it in sequence with the other descriptors. dword_81BC3A8 uses it as the data pointer
-    of a 0x800001 node, chained to byte_81BC398 and byte_81BC3B4.
+  detail: byte_81565C5 references it in sequence with the other descriptors. dword_81BC3A8 uses it as
+    the data pointer of a 0x800001 node, chained to byte_81BC398 and byte_81BC3B4.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157E88|battleEffectPartDesc_8157E88' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC3A8; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157E88|battleEffectPartDesc_8157E88'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565C5, dword_81BC3A8; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Layout is 0x3C00, a graphics pointer to byte_8188D80, and 0xFF00FF, the same shape as the other records
-    in the run.
+  detail: Layout is 0x3C00, a graphics pointer to byte_8188D80, and 0xFF00FF, the same shape as the other
+    records in the run.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157E88|battleEffectPartDesc_8157E88)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157E88:: / .word 0x3C00 / .word byte_8188D80 / .word 0xFF00FF / dword_8157E94::'
-open_questions:
-- Meaning of the 0x3C00 parameter and which graphics byte_8188D80 holds.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8157E88:: / .word 0x3C00 / .word byte_8188D80 / .word 0xFF00FF
+    / dword_8157E94::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BC3AC in musicSongHeader_81BC3A8. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8157E88
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Meaning of the 0x3C00 parameter and which graphics byte_8188D80 holds.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

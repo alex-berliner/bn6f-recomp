@@ -1,34 +1,50 @@
 name: byte_8122F10
 address: '0x08122F10'
 kind: data
-status: hypothesis
-summary: 'Proposed name: eventParamRecordB_8122F10. Short parameter record with the same layout as eventParamRecordA
+status: probable
+summary: 'Proposed name: naviEffects_navi0B_01_8122F10. Effect list 1 of PET navi 0xB: 2 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Short parameter record with the same layout as eventParamRecordA
   but a value of 150'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record has the same 20-byte layout as byte_8122EFC, but its first value is 0x96 (150) instead of 0x64
-    (100).
+  detail: The record has the same 20-byte layout as byte_8122EFC, but its first value is 0x96 (150) instead
+    of 0x64 (100).
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122F10|eventParamRecordB_8122F10)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122F10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x96, 0x0, 0x0, 0x0, 0x28, 0x0,
-    0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8122F24:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8, 0x0, 0x0, 0x0, 0x10,
-    0x0, 0x'
+  result: 'definition and first lines: byte_8122F10:: / .byte 0x0, 0x0, 0x0, 0x0, 0x96, 0x0, 0x0, 0x0,
+    0x28, 0x0, 0x / .byte 0x0, 0xFF, 0xFF, 0xFF, 0xFF / byte_8122F24:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC8,
+    0x0, 0x0, 0x0, 0x10, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_8122EC0 lists this record as its second entry, next to byte_8122EFC and byte_8122F24.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122F10|eventParamRecordB_8122F10' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122F10|eventParamRecordB_8122F10' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EC0; line 1 is the definition'
-open_questions:
-- Whether 150 is a different amount or a different category than the 100 in eventParamRecordA.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122EC4 in off_8122EC0. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122F10
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether 150 is a different amount or a different category than the 100 in eventParamRecordA.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

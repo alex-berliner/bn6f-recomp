@@ -1,35 +1,51 @@
 name: off_80A2EE4
 address: '0x080A2EE4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mysteryDataMapTable_80A2EE4. Table of three pointers to mystery data record lists, used
-  as the maps list for one mystery data map group entry'
+status: probable
+summary: 'Proposed name: mysteryDataMaps_group96_80A2EE4. Mystery data of map group 0x96: one pointer
+  per map number to that map''s entries, ended by 0.'
+details: 'Earlier reading by a model, not checked: Table of three pointers to mystery data record lists,
+  used as the maps list for one mystery data map group entry'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: InternetMysteryDataMapGroupEntries uses off_80A2EE4 as the maps pointer in its entry, and that table is
-    described as mystery data map-group entries.}
+  detail: InternetMysteryDataMapGroupEntries uses off_80A2EE4 as the maps pointer in its entry, and that
+    table is described as mystery data map-group entries.}
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80A2EE4|mysteryDataMapTable_80A2EE4' bn6f | grep
-    -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from InternetMysteryDataMapGroupEntries; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80A2EE4|mysteryDataMapTable_80A2EE4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from InternetMysteryDataMapGroupEntries;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The label begins with three word pointers to dword_80A2F28, dword_80A3060 and dword_80A3228, followed
-    by zero padding, which fits a per-map list of data pointers.
+  detail: The label begins with three word pointers to dword_80A2F28, dword_80A3060 and dword_80A3228,
+    followed by zero padding, which fits a per-map list of data pointers.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(off_80A2EE4|mysteryDataMapTable_80A2EE4)::' bn6f/data/dat28.s
-  result: 'definition and first lines: off_80A2EE4:: / .word dword_80A2F28 / .word dword_80A3060 / .word dword_80A3228
-    / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
-open_questions:
-- The meaning of the count word that follows the table in the caller is not confirmed.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: off_80A2EE4:: / .word dword_80A2F28 / .word dword_80A3060 / .word
+    dword_80A3228 / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data map list. The walk of the
+    mystery format gets here from the pointer at 0x080A3420 in InternetMysteryDataMapGroupEntries. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_80A2EE4
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the count word that follows the table in the caller is not confirmed.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

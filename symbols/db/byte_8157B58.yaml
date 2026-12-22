@@ -1,36 +1,52 @@
 name: byte_8157B58
 address: '0x08157B58'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpriteDescriptorTwo_8157B58. Twelve-byte record of small fields that is referenced
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157B58. m4a voice group of song 0x16F: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Twelve-byte record of small fields that is referenced
   from the same kind of battle table as the nearby descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Used in dword_81BB7EC right after a 0x800001 header word and before two other pointers (byte_81BB7B8,
-    byte_81BB7F8). This matches the layout of dword_81BB730, so it is likely the same kind of record in a sibling
-    table.
+    byte_81BB7F8). This matches the layout of dword_81BB730, so it is likely the same kind of record in
+    a sibling table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157B58|battleSpriteDescriptorTwo_8157B58' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157B58|battleSpriteDescriptorTwo_8157B58'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB7EC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: '12 bytes: 0x0C, 0x3C, several zeros, and 0x0F near the end. The 0x3C value also appears in byte_8157A01,
-    which may point to shared field conventions.'
+  detail: '12 bytes: 0x0C, 0x3C, several zeros, and 0x0F near the end. The 0x3C value also appears in
+    byte_8157A01, which may point to shared field conventions.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157B58|battleSpriteDescriptorTwo_8157B58)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157B58:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / byte_8157B64:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte 0x0, 0x1, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0xF, 0x0, 0x9, 0x3C'
-open_questions:
-- What the 0x0C, 0x3C, and 0x0F fields mean, and whether this record matches dword_8157B04 in structure.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8157B58:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157B64:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / .byte
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0x9, 0x3C'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BB7F0 in musicSongHeader_81BB7EC. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157B58
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the 0x0C, 0x3C, and 0x0F fields mean, and whether this record matches dword_8157B04 in structure.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,20 +1,21 @@
 name: byte_85FB63C
 address: '0x085FB63C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte block of 16-bit GBA colour values (BGR555 style, e.g. 0x7FDB, 0x7F7A) read
-  as one frame of the SkyACDC warp graphics animation sequence, stepped every 0x10 frames.'
+status: probable
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB63C. Palette animation frame 4 of 8 of the script
+  byte_807A3C0 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
+  shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FB63C sits at 0x085FB63C in bn6f/data/dat38_60.s, 32 bytes up to byte_85FB65C; 4 x .byte. Neighbours:
-    byte_85FB61C before, byte_85FB65C after.'
+  detail: 'byte_85FB63C sits at 0x085FB63C in bn6f/data/dat38_60.s, 32 bytes up to byte_85FB65C; 4 x .byte.
+    Neighbours: byte_85FB61C before, byte_85FB65C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FB63C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FB63C:: / .byte 0x80, 0x0, 0xDB, 0x7F, 0x7A, 0x7F, 0x38, 0x7B, 0xD4
-    / .byte 0x7A, 0x52, 0x7A, 0xCE, 0x75, 0x7F, 0x17, 0x9F, 0xF / .byte 0xBF, 0xF, 0xBF, 0x7, 0x0, 0x0, 0x0, 0x0,
-    0x0 / .byte 0x0, 0x0, 0x0, 0x33, 0x6B'
+  result: 'definition and first lines: byte_85FB63C:: / .byte 0x80, 0x0, 0xDB, 0x7F, 0x7A, 0x7F, 0x38,
+    0x7B, 0xD4 / .byte 0x7A, 0x52, 0x7A, 0xCE, 0x75, 0x7F, 0x17, 0x9F, 0xF / .byte 0xBF, 0xF, 0xBF, 0x7,
+    0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x33, 0x6B'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -23,25 +24,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used only as gfx_anim_data_ptr entries in the top-level sequence lists of bn6f/maps/SkyACDCArea/warps_gfx_anims.s
-    (lines 126 and 128), with delay 0x10, so it is one step of a looping animation sequence. No named using function
-    is given.
+    (lines 126 and 128), with delay 0x10, so it is one step of a looping animation sequence. No named
+    using function is given.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Contents are 16 little-endian 15-bit colour words after a 0x80 0x00 prefix, the size and shape of a GBA
-    palette, so the frame most likely swaps palette colours for the warp effect.
+  detail: Contents are 16 little-endian 15-bit colour words after a 0x80 0x00 prefix, the size and shape
+    of a GBA palette, so the frame most likely swaps palette colours for the warp effect.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which function or sprite loads this sequence, and whether the frame is truly a palette rather than tile data;
-  the name needs a caller that names the warp effect.
-- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807A3E4 in byte_807A3C0. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85FB63C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

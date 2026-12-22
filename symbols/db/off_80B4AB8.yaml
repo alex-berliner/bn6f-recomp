@@ -1,32 +1,45 @@
 name: off_80B4AB8
 address: '0x080B4AB8'
 kind: data
-status: hypothesis
-summary: Unidentified 64-byte data block (16 x .word) read by eStruct2038160_getBattleTerminate01
+status: probable
+summary: 'Proposed name: encounterMapTable_group90_80B4AB8. Random encounter tables of map group 0x90:
+  one pointer per map number, each to that map''s list of 0x10-byte battle settings records.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'off_80B4AB8 sits at 0x080B4AB8 in bn6f/data/dat30.s, 64 bytes up to off_80B4AF8; 16 x .word; names battleSettingsCentralArea_80B4B78,
-    byte_80B4C5C, byte_80B4D50, byte_80B4E64, byte_80B4F28. Neighbours: byte_80B4AA4 (Proposed name: battleSpawnListCentralAreaC_80B4AA4.
-    Small list of batt) before, off_80B4AF8 (Proposed name: centralAreaSettingsPtrTable_80B4AF8. Pointer table of
-    b) after.'
+  detail: 'off_80B4AB8 sits at 0x080B4AB8 in bn6f/data/dat30.s, 64 bytes up to off_80B4AF8; 16 x .word;
+    names battleSettingsCentralArea_80B4B78, byte_80B4C5C, byte_80B4D50, byte_80B4E64, byte_80B4F28. Neighbours:
+    byte_80B4AA4 (Proposed name: battleSpawnListCentralAreaC_80B4AA4. Small list of batt) before, off_80B4AF8
+    (Proposed name: centralAreaSettingsPtrTable_80B4AF8. Pointer table of b) after.'
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^off_80B4AB8::?' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B4AB8: // [*const FFStop32<[BattleSettings]>; 16] / // in Central Area
-    1 / .word battleSettingsCentralArea_80B4B78 / // in Central Area 2 / .word byte_80B4C5C'
+  result: 'definition and first lines: off_80B4AB8: // [*const FFStop32<[BattleSettings]>; 16] / // in
+    Central Area 1 / .word battleSettingsCentralArea_80B4B78 / // in Central Area 2 / .word byte_80B4C5C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from eStruct2038160_getBattleTerminate01.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B4AB8' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s'
-open_questions:
-- What eStruct2038160_getBattleTerminate01 do with it (element size and count, what each field means); reading their
-  loops would settle it.
-sources:
-- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter map table. The walk of the encounters
+    format gets here from the pointer at 0x08020224 in off_80201E4. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_80B4AB8
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

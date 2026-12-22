@@ -1,20 +1,20 @@
 name: byte_85EE264
 address: '0x085EE264'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One frame of a palette cycle used by the GreenArea warp animation. It holds 16 colours
-  of 2 bytes each (GBA 15-bit colour), with the first entry zero.'
+status: probable
+summary: 'Proposed name: palAnimFrameGreenArea_85EE264. Palette animation frame 3 of 4 of the script byte_8077BF0
+  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EE264 sits at 0x085EE264 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EE284; 4 x .byte. Neighbours:
-    byte_85EE244 before, byte_85EE284 after.'
+  detail: 'byte_85EE264 sits at 0x085EE264 in bn6f/data/dat38_60.s, 32 bytes up to byte_85EE284; 4 x .byte.
+    Neighbours: byte_85EE244 before, byte_85EE284 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EE264::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EE264:: / .byte 0x0, 0x0, 0x3C, 0x7F, 0x9B, 0x7E, 0x19, 0x7E, 0xD7,
-    0x / .byte 0x52, 0x79, 0xCE, 0x70, 0xFF, 0x4B, 0xFA, 0x23, 0xB5,  / .byte 0x13, 0x3, 0x4D, 0x2, 0x5F, 0x3, 0x3F,
-    0x2, 0xFF, 0x77 / .byte 0xFF, 0x3'
+  result: 'definition and first lines: byte_85EE264:: / .byte 0x0, 0x0, 0x3C, 0x7F, 0x9B, 0x7E, 0x19,
+    0x7E, 0xD7, 0x / .byte 0x52, 0x79, 0xCE, 0x70, 0xFF, 0x4B, 0xFA, 0x23, 0xB5,  / .byte 0x13, 0x3, 0x4D,
+    0x2, 0x5F, 0x3, 0x3F, 0x2, 0xFF, 0x77 / .byte 0xFF, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -23,24 +23,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Only used as a gfx_anim_data_ptr with delay 8 in the top-level animation list of bn6f/maps/GreenArea/warps_gfx_anims.s
-    (line 185), alongside byte_85EE224, byte_85EE244 and byte_85EE284. This looks like a looping palette animation
-    sequence.
+    (line 185), alongside byte_85EE224, byte_85EE244 and byte_85EE284. This looks like a looping palette
+    animation sequence.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes read as 16 little-endian 15-bit colour values, a typical GBA palette layout. Its values are
-    almost identical to byte_85EE284, differing only in the order of the last colour pairs.
+  detail: The 32 bytes read as 16 little-endian 15-bit colour values, a typical GBA palette layout. Its
+    values are almost identical to byte_85EE284, differing only in the order of the last colour pairs.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which sprites or background tiles use these colours, and what the exact warp effect looks like on screen.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08077C0C in byte_8077BF0. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85EE264
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

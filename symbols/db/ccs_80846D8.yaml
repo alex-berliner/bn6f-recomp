@@ -1,34 +1,51 @@
 name: ccs_80846D8
 address: '0x080846D8'
 kind: data
-status: hypothesis
-summary: A camera script that waits one frame, runs a simple scroll and ends.
+status: probable
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_80846E8. Commands: wait, simple_scroll,
+  end.'
+details: 'Earlier reading by a model, not checked: A camera script that waits one frame, runs a simple
+  scroll and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body uses ccs_wait, ccs_simple_scroll and ccs_end, which are camera-script macros. The ccs prefix
-    matches this.
+  detail: The body uses ccs_wait, ccs_simple_scroll and ccs_end, which are camera-script macros. The ccs
+    prefix matches this.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_80846D8::?' bn6f/data/dat21.s
-  result: 'definition and first lines: ccs_80846D8: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x0020 hword3=0x0080
-    hword5=0x0000  / ccs_end / '
+  result: 'definition and first lines: ccs_80846D8: / ccs_wait hword1=0x0001 / ccs_simple_scroll hword1=0x0020
+    hword3=0x0080 hword5=0x0000  / ccs_end / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80846E8 runs it with cs_run_cutscene_camera_script, and the script is waited on with cs_wait_var_equal
-    after it runs.
+  detail: cutscenescript_80846E8 runs it with cs_run_cutscene_camera_script, and the script is waited
+    on with cs_wait_var_equal after it runs.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80846D8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80846E8'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The context does not expand the ccs abbreviation, so the meaning of the prefix is inferred from the macros and
-  the caller.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x0808472F in cutscenescript_80846E8. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why ccs_80846D8
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The context does not expand the ccs abbreviation, so the meaning of the prefix is inferred from the
+  macros and the caller.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

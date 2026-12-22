@@ -1,35 +1,52 @@
 name: byte_8157CCC
 address: '0x08157CCC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleCommandScript_8157CCC. Command script chunk of about 36 bytes in the same script
-  table. Exact meaning unknown.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157CCC. m4a voice group of song 0x186: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Command script chunk of about 36 bytes in the same
+  script table. Exact meaning unknown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_815652D lists this chunk between byte_8157CB4 and byte_8157CF0, and dword_81BBD20 pairs it with a
-    0x800002 header and two pointers.
+  detail: byte_815652D lists this chunk between byte_8157CB4 and byte_8157CF0, and dword_81BBD20 pairs
+    it with a 0x800002 header and two pointers.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157CCC|battleCommandScript_8157CCC' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBD20; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157CCC|battleCommandScript_8157CCC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBD20; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The same 0x3C record pattern and 0xF terminators repeat, with a changing 0x1C and 0x1D field that looks
-    like an index.
+  detail: The same 0x3C record pattern and 0xF terminators repeat, with a changing 0x1C and 0x1D field
+    that looks like an index.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157CCC|battleCommandScript_8157CCC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157CCC:: / .byte 0x9, 0x3C, 0x0, 0x1C, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x1D, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0xC / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x2,
-    0x0 / byte_8157CF0::'
-open_questions:
-- Whether the 0x1C and 0x1D values are object or sprite indices, and why the header is 0x800002 here.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8157CCC:: / .byte 0x9, 0x3C, 0x0, 0x1C, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x1D, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF, 0x0, 0xC / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x1, 0x2, 0x0 / byte_8157CF0::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BBD24 in musicSongHeader_81BBD20. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157CCC
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the 0x1C and 0x1D values are object or sprite indices, and why the header is 0x800002 here.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

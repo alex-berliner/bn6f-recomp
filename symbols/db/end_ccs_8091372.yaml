@@ -1,22 +1,25 @@
 name: end_ccs_8091372
 address: '0x08091372'
 kind: data
-status: hypothesis
-summary: Two zero bytes that close the preceding cutscene script data, placed before byte_8091374.
+status: probable
+summary: End marker the disassembly puts right after the script ccs_809136C, whose last command is ccs_end.
+  Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes that close the preceding cutscene script
+  data, placed before byte_8091374.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is two 0x00 bytes after ccs_809136C. This fits a terminator shape, but the bytes alone do not
-    prove an end.
+  detail: The body is two 0x00 bytes after ccs_809136C. This fits a terminator shape, but the bytes alone
+    do not prove an end.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_8091372::?' bn6f/data/dat25.s
-  result: 'definition and first lines: end_ccs_8091372: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified data:
-    Cutscene script data for the Ce / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: end_ccs_8091372: / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
+    data: Cutscene script data for the Ce / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The symdb note calls the data unidentified and marks the CentralTown script link as a hypothesis only.
-    It does not confirm the script's extent.
+  detail: The symdb note calls the data unidentified and marks the CentralTown script link as a hypothesis
+    only. It does not confirm the script's extent.
   refs:
   - bn6f/data/dat25.s
 - method: caller-analysis
@@ -26,14 +29,27 @@ evidence:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8091372' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The symdb note's claim that this is CentralTown map entry cutscene data is unverified here. No caller confirms
-  where the script stops.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script ccs_809136C ends with ccs_end in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_8091372
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The symdb note's claim that this is CentralTown map entry cutscene data is unverified here. No caller
+  confirms where the script stops.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

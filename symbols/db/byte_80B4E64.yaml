@@ -1,35 +1,53 @@
 name: byte_80B4E64
 address: '0x080B4E64'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSettingsAreaTable_80B4E64. Table of about 16 eleven-byte records, each followed by
-  a pointer to another data block, used as one of the battle area variants.'
+status: probable
+summary: 'Proposed name: encounterList_shared_80B4E64. Random encounter list of 2 map slots (first 0x90:0x03,
+  0x90:0x00): 12 battle settings records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Table of about 16 eleven-byte records, each followed
+  by a pointer to another data block, used as one of the battle area variants.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both off_80B4AB8 and off_80B4AF8 list this block among their word entries, so it is one of a set of selectable
-    tables for the battle settings area.
+  detail: Both off_80B4AB8 and off_80B4AF8 list this block among their word entries, so it is one of a
+    set of selectable tables for the battle settings area.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4E64|battleSettingsAreaTable_80B4E64' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B4AB8, off_80B4AF8; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4E64|battleSettingsAreaTable_80B4E64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B4AB8, off_80B4AF8; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block repeats the same 11-byte header with a 0x14 0x15 start and a following .word pointer, which
-    is a regular record layout rather than a single data blob.
+  detail: The block repeats the same 11-byte header with a 0x14 0x15 start and a following .word pointer,
+    which is a regular record layout rather than a single data blob.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4E64|battleSettingsAreaTable_80B4E64)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4E64:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49 / .byte 0x0 / .word byte_80B55B3 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
-open_questions:
-- What each record field controls (spawn position, panel layout, or enemy set) and which pointer target each record
-  uses is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B4E64:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B55B3 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
+    format gets here from the pointer at 0x080B4AC4 in off_80B4AB8. 2 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B4E64
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What each record field controls (spawn position, panel layout, or enemy set) and which pointer target
+  each record uses is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

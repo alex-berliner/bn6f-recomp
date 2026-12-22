@@ -1,32 +1,48 @@
 name: byte_808B75C
 address: '0x0808B75C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneWarpDestination_808B75C. Warp parameter block that a cutscene passes to the warp
-  command to set where the player goes.'
+status: probable
+summary: 'Proposed name: cutsceneWarp_808B75C. Warp record, the warp destination record of a warp in cutscenescript_808B720.'
+details: 'Earlier reading by a model, not checked: Warp parameter block that a cutscene passes to the
+  warp command to set where the player goes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: cutscenescript_808B720 passes this label as ptr3 to cs_warp_cmd_8038040_2, which is a warp command.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B75C|cutsceneWarpDestination_808B75C' bn6f |
-    grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B720; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B75C|cutsceneWarpDestination_808B75C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B720; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The 16-byte block starts with a word 0x04000104 followed by zeros, which fits a warp record.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808B75C|cutsceneWarpDestination_808B75C)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808B75C:: / .word 0x04000104, 0x00000000, 0x00000000, 0x00000000 /  /
-    ccs_808B76C: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
-open_questions:
-- The meaning of the 0x04000104 word and the target map are not known from this context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_808B75C:: / .word 0x04000104, 0x00000000, 0x00000000, 0x00000000
+    /  / ccs_808B76C: / ccs_write_camera_field_03_14 ptr1=eOverworldNPCObject0_Coord'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
+    here from the pointer at 0x0808B748 in cutscenescript_808B720. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808B75C
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the 0x04000104 word and the target map are not known from this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,20 +1,21 @@
 name: byte_86196F0
 address: '0x086196F0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte graphics animation data block for the GraveyardImmortalArea warp effect, read
-  as a gfx anim data pointer with a 0x11 frame delay. It is the last block in this group and sits just before beastSpGfxTiles.'
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_86196F0. Palette animation frame 7 of 8 of
+  the script off_807EB18 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to palette_3001960 and shown for 17 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86196F0 sits at 0x086196F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_8619710; 4 x .byte. Neighbours:
-    byte_86196D0 before, byte_8619710 after.'
+  detail: 'byte_86196F0 sits at 0x086196F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_8619710; 4 x .byte.
+    Neighbours: byte_86196D0 before, byte_8619710 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86196F0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86196F0:: / .byte 0x0, 0x20, 0xC0, 0x3D, 0x42, 0x2D, 0x3, 0x25, 0xA2,
-    0x / .byte 0x42, 0x3A, 0xE3, 0x31, 0x83, 0x29, 0x42, 0x21, 0x0, 0 / .byte 0xE0, 0x7, 0xE0, 0x7, 0xE0, 0x7, 0xE0,
-    0x7, 0xE0, 0x7 / .byte 0xE0, 0x7'
+  result: 'definition and first lines: byte_86196F0:: / .byte 0x0, 0x20, 0xC0, 0x3D, 0x42, 0x2D, 0x3,
+    0x25, 0xA2, 0x / .byte 0x42, 0x3A, 0xE3, 0x31, 0x83, 0x29, 0x42, 0x21, 0x0, 0 / .byte 0xE0, 0x7, 0xE0,
+    0x7, 0xE0, 0x7, 0xE0, 0x7, 0xE0, 0x7 / .byte 0xE0, 0x7'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -22,25 +23,37 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s as a gfx_anim_data_ptr with delay
-    0x00000011. The list ends with a gfx_anim_loop entry, which suggests this is the final frame of the cycle. The
-    using routine is not named in the context.
+  detail: Referenced only from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s as a gfx_anim_data_ptr
+    with delay 0x00000011. The list ends with a gfx_anim_loop entry, which suggests this is the final
+    frame of the cycle. The using routine is not named in the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Same 32-byte structure as the neighbours: a 0x2000 header word, varying middle words, and a tail of repeated
-    0x07E0 words. The neighbour beastSpGfxTiles is a tile graphics label, so the block boundary is plausible.'
+  detail: 'Same 32-byte structure as the neighbours: a 0x2000 header word, varying middle words, and a
+    tail of repeated 0x07E0 words. The neighbour beastSpGfxTiles is a tile graphics label, so the block
+    boundary is plausible.'
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Whether the 0x07E0 tail is a real color value or a terminator, and what the middle words represent.
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EB54 in off_807EB18. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86196F0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

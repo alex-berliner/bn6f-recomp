@@ -1,28 +1,34 @@
 name: byte_81BBC18
 address: '0x081BBC18'
 kind: data
-status: hypothesis
-summary: Unidentified 16-byte data block (2 x .byte) read by dword_81BBC28
+status: probable
+summary: 'Proposed name: musicSong180Track1_81BBC18. Track 1 of 1 of song 0x180: an m4a command stream
+  (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BBC18 sits at 0x081BBC18 in bn6f/data/dat37.s, 16 bytes up to dword_81BBC28; 2 x .byte. Neighbours:
-    dword_81BBC0C before, dword_81BBC28 after.'
+  detail: 'byte_81BBC18 sits at 0x081BBC18 in bn6f/data/dat37.s, 16 bytes up to dword_81BBC28; 2 x .byte.
+    Neighbours: dword_81BBC0C before, dword_81BBC28 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BBC18::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBC18:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xDC, 0x3C, 0x7F, 0x8D, 0xB1, 0x0 / dword_81BBC28:: / .word 0x800001'
+  result: 'definition and first lines: byte_81BBC18:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xDC, 0x3C, 0x7F, 0x8D, 0xB1, 0x0 / dword_81BBC28:: / .word 0x800001'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BBC28.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BBC18' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
-open_questions:
-- What dword_81BBC28 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BBC30 in bgmSongHeader_81BBC28. It is the only pointer to it in
+    the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81BBC18
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -32,3 +38,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b10f9fca
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

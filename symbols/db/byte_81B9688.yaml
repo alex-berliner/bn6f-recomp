@@ -1,35 +1,53 @@
 name: byte_81B9688
 address: '0x081B9688'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmSongTrack_81B9688. Command stream for one background music track, holding sound driver
-  bytes for tempo, volume, panning, and note events.'
+status: probable
+summary: 'Proposed name: musicSongDFTrack1_81B9688. Track 1 of 1 of song 0xDF: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Command stream for one background music track, holding
+  sound driver bytes for tempo, volume, panning, and note events.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B96D0 has byte_81B9688 as its second pointer, so this 72 byte block is the track data that the
-    song header points to.
+  detail: dword_81B96D0 has byte_81B9688 as its second pointer, so this 72 byte block is the track data
+    that the song header points to.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9688|bgmSongTrack_81B9688' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9688|bgmSongTrack_81B9688' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B96D0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are a run of sound driver command codes (0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC4, 0xD3, 0xD4, 0xD5,
-    0xD9) mixed with argument bytes and repeated note-like values, which is the pattern of a music track stream.
+  detail: The bytes are a run of sound driver command codes (0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC4, 0xD3,
+    0xD4, 0xD5, 0xD9) mixed with argument bytes and repeated note-like values, which is the pattern of
+    a music track stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B9688|bgmSongTrack_81B9688)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9688:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xC4, 0x40, 0xD3, 0x24, 0x40, 0x84, 0x25, 0x50, 0x84,  / .byte 0x60, 0x84, 0x2B, 0x7F, 0x84, 0xD5,
-    0x2C, 0x70, 0x86,  / .byte 0x2D, 0x7F, 0x84, 0xD5, 0x2F, 0x70, 0x86, 0xD3, 0x2F, '
-open_questions:
-- The exact driver command set is not confirmed, so the individual byte meanings are unknown.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81B9688:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC4, 0x40, 0xD3, 0x24, 0x40, 0x84, 0x25, 0x50, 0x84,  / .byte 0x60, 0x84,
+    0x2B, 0x7F, 0x84, 0xD5, 0x2C, 0x70, 0x86,  / .byte 0x2D, 0x7F, 0x84, 0xD5, 0x2F, 0x70, 0x86, 0xD3,
+    0x2F, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081B96D8 in musicSongHeader_81B96D0. It is the only pointer to it
+    in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81B9688
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact driver command set is not confirmed, so the individual byte meanings are unknown.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

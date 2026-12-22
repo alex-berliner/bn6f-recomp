@@ -1,20 +1,20 @@
 name: byte_860D268
 address: '0x0860D268'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A second 32-byte palette frame for the Undernet warp animation, with 16 BGR555 colours.
-  It shares its first 13 colours with the other frames in the set and is played with a frame delay of 0x12.'
+status: probable
+summary: 'Proposed name: palAnimFrameUndernet_860D268. Palette animation frame 3 of 8 of the script byte_807CBBC
+  in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019C0 and shown for 18 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D268 sits at 0x0860D268 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D288; 3 x .byte. Neighbours:
-    byte_860D248 before, byte_860D288 after.'
+  detail: 'byte_860D268 sits at 0x0860D268 in bn6f/data/dat38_60.s, 32 bytes up to byte_860D288; 3 x .byte.
+    Neighbours: byte_860D248 before, byte_860D288 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D268::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D268:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E, 0xBB,
-    0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3, 0x29, 0x7D, 0x3,
-    0x7D, 0x3, 0xFB, 0x / byte_860D288::'
+  result: 'definition and first lines: byte_860D268:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E,
+    0xBB, 0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3,
+    0x29, 0x7D, 0x3, 0x7D, 0x3, 0xFB, 0x / byte_860D288::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -22,26 +22,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are sixteen 16-bit colour values. The 32-byte size fits the 0x20 palette copy. Its tail differs
-    from byte_860D248 and byte_860D288.
+  detail: The 32 bytes are sixteen 16-bit colour values. The 32-byte size fits the 0x20 palette copy.
+    Its tail differs from byte_860D248 and byte_860D288.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in the top-level gfx animation sequences in bn6f/maps/Undernet/warps_gfx_anims.s at lines 135 and
-    139, next to byte_860D228, byte_860D248, byte_860D288 and byte_860D2A8. Those sequences mix delays of 0x28 and
-    0x12.
+  detail: Used in the top-level gfx animation sequences in bn6f/maps/Undernet/warps_gfx_anims.s at lines
+    135 and 139, next to byte_860D228, byte_860D248, byte_860D288 and byte_860D2A8. Those sequences mix
+    delays of 0x28 and 0x12.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The meaning of the individual frame is not clear from the context. The sequence logic is only visible from the
-  top-level lists, and no function name is given.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CBD8 in byte_807CBBC. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_860D268
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

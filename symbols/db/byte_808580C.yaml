@@ -1,21 +1,22 @@
 name: byte_808580C
 address: '0x0808580C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Opening cutscene script for a second Seaside Town scene, started when EVENT_524 is
-  not yet set. It locks the player, shows a text archive, runs a camera script and spawns NPC objects, like the
-  EVENT_520 scene.'
+status: probable
+summary: 'Proposed name: cutsceneScript_808580C. Cutscene script, started by the map script mapscript_805A12B.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, sound_cmd_803810e, pause, set_screen_fade,
+  wait_screen_fade, decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible,
+  disable_ow_player_wall_collision_809e.... Text: CompText87ACA44.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_808580C sits at 0x0808580C in bn6f/data/dat21.s, 92 bytes up to cutscenescript_8085869; 8 x macro
-    cs_pause, 3 x macro cs_run_text_script_not_from_mem, 3 x macro cs_wait_chatbox. Neighbours: ccs_8085804 before,
-    cutscenescript_8085869 after.'
+  detail: 'byte_808580C sits at 0x0808580C in bn6f/data/dat21.s, 92 bytes up to cutscenescript_8085869;
+    8 x macro cs_pause, 3 x macro cs_run_text_script_not_from_mem, 3 x macro cs_wait_chatbox. Neighbours:
+    ccs_8085804 before, cutscenescript_8085869 after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^byte_808580C::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_808580C:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F / cs_pause byte1=0xFF byte2=0x1E'
+  result: 'definition and first lines: byte_808580C:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F / cs_pause byte1=0xFF byte2=0x1E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/data.s.
@@ -29,18 +30,29 @@ evidence:
   - bn6f/data/dat21.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The body opens with the same command sequence as byte_80855AC, with a different text archive and camera
-    script, so it looks like a sibling scene.
+  detail: The body opens with the same command sequence as byte_80855AC, with a different text archive
+    and camera script, so it looks like a sibling scene.
   refs:
   - bn6f/data/dat21.s
-open_questions:
-- The exact scene it plays and the 18 hidden lines are not known from this context.
-- What bn6f/maps/SeasideTown/data.s do with it (element size and count, what each field means); reading their loops
-  would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0805A148 in mapscript_805A12B. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808580C
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

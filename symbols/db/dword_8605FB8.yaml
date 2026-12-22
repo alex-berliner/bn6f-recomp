@@ -1,20 +1,21 @@
 name: dword_8605FB8
 address: '0x08605FB8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: The same kind of BGR555 palette color data as byte_8605F78, read as 32-bit words, with
-  a short zero tail. It is one entry in the Undernet warp palette animation sequence.'
+status: probable
+summary: 'Proposed name: palAnimFrameUndernet_8605FB8. Palette animation frame 5 of 8 of the script byte_807CACC
+  in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8605FB8 sits at 0x08605FB8 in bn6f/data/dat38_60.s, 32 bytes up to byte_8605FD8; 2 x .word. Neighbours:
-    dword_8605F98 (Unidentified data: Palette animation frame stored as words: the same B) before, byte_8605FD8
-    after.'
+  detail: 'dword_8605FB8 sits at 0x08605FB8 in bn6f/data/dat38_60.s, 32 bytes up to byte_8605FD8; 2 x
+    .word. Neighbours: dword_8605F98 (Unidentified data: Palette animation frame stored as words: the
+    same B) before, byte_8605FD8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_8605FB8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8605FB8:: / .word 0x7F590080, 0x6E557EB8, 0x4D6C65F2, 0x35834E9, 0x37B03
-    / .word 0x39C, 0x0, 0x0 / byte_8605FD8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,'
+  result: 'definition and first lines: dword_8605FB8:: / .word 0x7F590080, 0x6E557EB8, 0x4D6C65F2, 0x35834E9,
+    0x37B03 / .word 0x39C, 0x0, 0x0 / byte_8605FD8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -22,25 +23,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words 0x7F590080, 0x6E557EB8, 0x4D6C65F2 and 0x35834E9 hold the same color values as the byte frames
-    at byte_8605F38 and byte_8605F78, so this is the same palette data in word form.
+  detail: The words 0x7F590080, 0x6E557EB8, 0x4D6C65F2 and 0x35834E9 hold the same color values as the
+    byte frames at byte_8605F38 and byte_8605F78, so this is the same palette data in word form.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The warps_gfx_anims.s entry at line 101 lists this label among gfx_anim_data_ptr entries with byte_8605F78
-    and dword_8605F98, all with a 0x10 delay, so it is a frame in a palette cycle. The owning label of that entry
-    is not given in the context.
+  detail: The warps_gfx_anims.s entry at line 101 lists this label among gfx_anim_data_ptr entries with
+    byte_8605F78 and dword_8605F98, all with a 0x10 delay, so it is a frame in a palette cycle. The owning
+    label of that entry is not given in the context.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which palette buffer this frame is copied to, and which animation list owns it, are not visible in the context.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CAF8 in byte_807CACC. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8605FB8
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

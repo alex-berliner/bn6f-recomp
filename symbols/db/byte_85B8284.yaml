@@ -1,20 +1,22 @@
 name: byte_85B8284
 address: '0x085B8284'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32 byte block read as graphics animation data for the Mr. Weather comp warp effects.
-  Its bytes look like 16-bit colour values, so it may hold animated palette frames, but this is not settled.'
+status: probable
+summary: 'Proposed name: palAnimFrameMrWeatherComp_85B8284. Palette animation frame 7 of 8 of the script
+  off_8069E10 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980
+  and shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85B8284 sits at 0x085B8284 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B82A4; 4 x .byte. Neighbours:
-    byte_85B8264 (Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/MrWeathe) before, byte_85B82A4 after.'
+  detail: 'byte_85B8284 sits at 0x085B8284 in bn6f/data/dat38_60.s, 32 bytes up to byte_85B82A4; 4 x .byte.
+    Neighbours: byte_85B8264 (Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/MrWeathe)
+    before, byte_85B82A4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85B8284::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85B8284:: / .byte 0xDF, 0x17, 0x0, 0x4C, 0x40, 0x7D, 0xA5, 0x7E, 0x6E
-    / .byte 0x7F, 0xF8, 0x7F, 0xFB, 0x7F, 0xFD, 0x7F, 0xA6, 0x4D / .byte 0x29, 0x42, 0xEC, 0x3E, 0x50, 0x37, 0xB4,
-    0x33, 0x42 / .byte 0x7C, 0xFD, 0x7F, 0x0, 0x2C'
+  result: 'definition and first lines: byte_85B8284:: / .byte 0xDF, 0x17, 0x0, 0x4C, 0x40, 0x7D, 0xA5,
+    0x7E, 0x6E / .byte 0x7F, 0xF8, 0x7F, 0xFB, 0x7F, 0xFD, 0x7F, 0xA6, 0x4D / .byte 0x29, 0x42, 0xEC,
+    0x3E, 0x50, 0x37, 0xB4, 0x33, 0x42 / .byte 0x7C, 0xFD, 0x7F, 0x0, 0x2C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,25 +24,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: warps_gfx_anims.s uses this label as a gfx_anim_data_ptr with delay 0x0A, alongside three other gfx anim
-    data pointers in the same Mr. Weather comp list.
+  detail: warps_gfx_anims.s uses this label as a gfx_anim_data_ptr with delay 0x0A, alongside three other
+    gfx anim data pointers in the same Mr. Weather comp list.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes form 16-bit values with high bytes such as 0x7F, 0x7E and 0x7D, which is the layout of BGR555
-    colours.
+  detail: The bytes form 16-bit values with high bytes such as 0x7F, 0x7E and 0x7D, which is the layout
+    of BGR555 colours.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The using function is only the top level list, so it is not known whether this is a palette animation or a frame
-  list, and what the warp effect looks like.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08069E4C in off_8069E10. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85B8284
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

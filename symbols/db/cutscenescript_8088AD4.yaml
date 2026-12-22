@@ -1,33 +1,51 @@
 name: cutscenescript_8088AD4
 address: '0x08088AD4'
 kind: data
-status: hypothesis
-summary: A cutscene script body made of cs_ macros that locks the player, fades the screen, loads text, runs a camera
-  script, spawns NPCs and plays music.
+status: probable
+summary: 'Cutscene script, started by the map script byte_8072A61. Commands: lock_player_for_non_npc_dialogue_809e0b0,
+  nop_80377d0, pause, set_screen_fade, wait_screen_fade, decomp_text_archive, run_cutscene_camera_script,
+  spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
+  pause, play_mu.... Text: CompText87B2CEC.'
+details: 'Earlier reading by a model, not checked: A cutscene script body made of cs_ macros that locks
+  the player, fades the screen, loads text, runs a camera script, spawns NPCs and plays music.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a sequence of cs_ cutscene macros, including screen fades, pauses, text loading, NPC
-    spawning and music. The list is cut off after 4 more lines.
+  detail: The definition is a sequence of cs_ cutscene macros, including screen fades, pauses, text loading,
+    NPC spawning and music. The list is cut off after 4 more lines.
   refs:
   - bn6f/data/dat22.s
   reproduce: grep -n -A8 -E '^cutscenescript_8088AD4::?' bn6f/data/dat22.s
-  result: 'definition and first lines: cutscenescript_8088AD4: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: cutscenescript_8088AD4: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The CentralArea map script uses ms_start_cutscene with this label, guarded by a check on EVENT_628. It
-    is started as a cutscene from the map.
+  detail: The CentralArea map script uses ms_start_cutscene with this label, guarded by a check on EVENT_628.
+    It is started as a cutscene from the map.
   refs:
   - bn6f/data/dat22.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088AD4' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8088AD4' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/dat22.s, bn6f/maps/CentralArea/data.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x08072A7D in byte_8072A61. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat22.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_8088AD4
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

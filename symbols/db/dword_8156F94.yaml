@@ -1,32 +1,50 @@
 name: dword_8156F94
 address: '0x08156F94'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundDescriptorBlock_8156F94. Third 12-byte sound descriptor record in the table, with
-  value 0x3C08 and a pointer to byte_8165998.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8156F94. m4a voice group of song 0x93: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Third 12-byte sound descriptor record in the table,
+  with value 0x3C08 and a pointer to byte_8165998.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B8978 consumes this record right after a 0x800001 header, matching the other sound-side users.
-    byte_8155E8D includes it in the same consecutive list.
+  detail: dword_81B8978 consumes this record right after a 0x800001 header, matching the other sound-side
+    users. byte_8155E8D includes it in the same consecutive list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F94|soundDescriptorBlock_8156F94' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8978; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156F94|soundDescriptorBlock_8156F94'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8978; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: 'Same layout: a 0x3C-family value, a pointer to a separate data block, and the 0xFF00FF word.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156F94|soundDescriptorBlock_8156F94)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156F94:: / .word 0x3C08 / .word byte_8165998 / .word 0xFF00FF / dword_8156FA0::'
-open_questions:
-- The meaning of the 0x3C family of values and the 0xFF00FF word is unknown.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8156F94:: / .word 0x3C08 / .word byte_8165998 / .word 0xFF00FF
+    / dword_8156FA0::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B897C in dword_81B8978. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8156F94
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the 0x3C family of values and the 0xFF00FF word is unknown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

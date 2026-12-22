@@ -1,34 +1,51 @@
 name: byte_80A2E20
 address: '0x080A2E20'
 kind: data
-status: hypothesis
-summary: 'Proposed name: objectPlacementScript_80A2E20. Short command script attached to one object record, most
-  likely placing that object at a set position.'
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map95_03_5_80A2E20. Weighted placement list of entry 5 (type
+  1, flag 0x14BD) of map 0x95:0x03''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Short command script attached to one object record,
+  most likely placing that object at a set position.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A2D88 uses this blob as a script pointer after the ID word 0x14BD0001, so it is one of the per-record
-    scripts in the table.
+  detail: dword_80A2D88 uses this blob as a script pointer after the ID word 0x14BD0001, so it is one
+    of the per-record scripts in the table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2E20|objectPlacementScript_80A2E20' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2E20|objectPlacementScript_80A2E20'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2D88; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes begin with the same 0x01 0x20 header, then signed 16-bit values (0x0278 and 0xFF68) that look
-    like coordinates, and end in zero padding.
+  detail: The bytes begin with the same 0x01 0x20 header, then signed 16-bit values (0x0278 and 0xFF68)
+    that look like coordinates, and end in zero padding.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2E20|objectPlacementScript_80A2E20)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2E20:: / .byte 0x1, 0x20, 0x78, 0x2, 0x68, 0xFF, 0x0, 0x0, 0x0, 0x0,  /
-    byte_80A2E2C:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A2E38::'
-open_questions:
-- Whether the 0x01 0x20 header is an opcode or a count, and what the zero tail means, are not shown.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A2E20:: / .byte 0x1, 0x20, 0x78, 0x2, 0x68, 0xFF, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A2E2C:: / .byte 0x8, 0x20, 0xFF, 0xFF, 0x70, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A2E38::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A2DC8 in dword_80A2D88. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A2E20
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the 0x01 0x20 header is an opcode or a count, and what the zero tail means, are not shown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

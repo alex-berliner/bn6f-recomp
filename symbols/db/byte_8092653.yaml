@@ -1,34 +1,51 @@
 name: byte_8092653
 address: '0x08092652'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneEndWarpScript_8092653. Cutscene tail that sets story events, pauses, warps the
-  player to a new spot, and gives back control after the skip path.'
+status: probable
+summary: 'Proposed name: cutsceneBranch_8092653. Cutscene script, a branch target of dword_809267C. Commands:
+  disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, set_event_flag, clear_event_flag, set_event_flag,
+  pause, warp_cmd_8038040_2, enable_ow_player_wall_collision_809e248, unlock_player_after_non_npc_dialogue_809e122,
+  end_for_map_reload_maybe_8037c6....'
+details: 'Earlier reading by a model, not checked: Cutscene tail that sets story events, pauses, warps
+  the player to a new spot, and gives back control after the skip path.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_809267C sets the chatbox flags and then jumps to this block, so it is the body of the skip path
-    for cutscenescript_80925FC.
+  detail: dword_809267C sets the chatbox flags and then jumps to this block, so it is the body of the
+    skip path for cutscenescript_80925FC.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092653|cutsceneEndWarpScript_8092653' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092653|cutsceneEndWarpScript_8092653'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from dword_809267C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block sets EVENT_CA6, EVENT_CA5 and EVENT_11F, clears EVENT_CUR_DIR_LOCKED, runs a warp to unk_8092684,
-    then re-enables wall collision and unlocks the player.
+  detail: The block sets EVENT_CA6, EVENT_CA5 and EVENT_11F, clears EVENT_CUR_DIR_LOCKED, runs a warp
+    to unk_8092684, then re-enables wall collision and unlocks the player.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_8092653|cutsceneEndWarpScript_8092653)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_8092653:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
-    byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_CA6'
-open_questions:
-- Which map or story moment the warp target belongs to is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8092653:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_set_event_flag byte1=0xFF event16_2=EVENT_CA6'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08092680 in dword_809267C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8092653
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which map or story moment the warp target belongs to is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

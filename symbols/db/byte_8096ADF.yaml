@@ -1,34 +1,52 @@
 name: byte_8096ADF
 address: '0x08096ADE'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneBattleEndCleanup_8096ADF. Shared ending for a fixed battle cutscene. It turns wall
-  collision back on, unlocks the player, pauses briefly, and ends the script.'
+status: probable
+summary: 'Proposed name: cutsceneBranch_8096ADF. Cutscene script, a branch target of cutscenescript_8096ABC.
+  Commands: enable_ow_player_wall_collision_809e248, unlock_player_after_non_npc_dialogue_809e122, pause,
+  end_for_map_reload_maybe_8037c64.'
+details: 'Earlier reading by a model, not checked: Shared ending for a fixed battle cutscene. It turns
+  wall collision back on, unlocks the player, pauses briefly, and ends the script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8096ABC jumps here after starting battle 0x84, which is the other branch of the same fixed
-    battle check.
+  detail: cutscenescript_8096ABC jumps here after starting battle 0x84, which is the other branch of the
+    same fixed battle check.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096ADF|cutsceneBattleEndCleanup_8096ADF' bn6f |
-    grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096ABC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096ADF|cutsceneBattleEndCleanup_8096ADF'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8096ABC; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script re-enables overworld player wall collision and unlocks the player after dialogue, then pauses
-    and ends. That is cleanup after a scripted event.
+  detail: The script re-enables overworld player wall collision and unlocks the player after dialogue,
+    then pauses and ends. That is cleanup after a scripted event.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8096ADF|cutsceneBattleEndCleanup_8096ADF)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_8096ADF:: / cs_enable_ow_player_wall_collision_809e248 / cs_unlock_player_after_non_npc_dialogue_809e122
     / cs_pause byte1=0xFF byte2=0x01 / cs_end_for_map_reload_maybe_8037c64'
-open_questions:
-- Whether this is only used after battles or also after other events in that cutscene is not shown.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08096AD8 in cutscenescript_8096ABC. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8096ADF
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is only used after battles or also after other events in that cutscene is not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

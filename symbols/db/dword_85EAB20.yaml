@@ -1,21 +1,20 @@
 name: dword_85EAB20
 address: '0x085EAB20'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte block of word values used as animation frame data in the GreenArea warp graphics
-  animations. Two animation sequences in warps_gfx_anims.s step through it with a delay of 0x10 frames, alternating
-  with the neighbouring frame blocks dword_85EAB00, dword_85EAB40 and dword_85EAAE0. The words do not look like
-  BGR555 colours, so it is probably frame or tile index data rather than a palette.'
+status: probable
+summary: 'Proposed name: palAnimFrameGreenArea_85EAB20. Palette animation frame 4 of 8 of the script byte_8077B70
+  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_85EAB20 sits at 0x085EAB20 in bn6f/data/dat38_60.s, 32 bytes up to dword_85EAB40; 2 x .word. Neighbours:
-    dword_85EAB00 before, dword_85EAB40 after.'
+  detail: 'dword_85EAB20 sits at 0x085EAB20 in bn6f/data/dat38_60.s, 32 bytes up to dword_85EAB40; 2 x
+    .word. Neighbours: dword_85EAB00 before, dword_85EAB40 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_85EAB20::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_85EAB20:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x3C001F5, 0x3FE003C0
-    / .word 0x43E0, 0x0, 0x0 / dword_85EAB40:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x1BE001F5, 0x57E043E'
+  result: 'definition and first lines: dword_85EAB20:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x3C001F5,
+    0x3FE003C0 / .word 0x43E0, 0x0, 0x0 / dword_85EAB40:: / .word 0xFFF0080, 0x2FD037E, 0x237029B, 0x1BE001F5,
+    0x57E043E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -23,25 +22,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Both uses are top-level gfx_anim_data_ptr entries in warps_gfx_anims.s, with delay 0x10, inside sequences
-    that also cycle through dword_85EAB00, dword_85EAB40 and dword_85EAAE0. The sequence labels are not named in
-    the context, so the owning function is unknown.
+  detail: Both uses are top-level gfx_anim_data_ptr entries in warps_gfx_anims.s, with delay 0x10, inside
+    sequences that also cycle through dword_85EAB00, dword_85EAB40 and dword_85EAAE0. The sequence labels
+    are not named in the context, so the owning function is unknown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The values are 0xFFF0080, 0x2FD037E, 0x237029B, 0x3C001F5, 0x3FE003C0, 0x43E0 and two zero words. These
-    are not colour values, so this is not palette data.
+  detail: The values are 0xFFF0080, 0x2FD037E, 0x237029B, 0x3C001F5, 0x3FE003C0, 0x43E0 and two zero words.
+    These are not colour values, so this is not palette data.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which sprite, tile or OAM structure these words index, and which warp animation plays them.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08077B94 in byte_8077B70. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_85EAB20
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,21 +1,21 @@
 name: byte_8614344
 address: '0x08614344'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One of a set of 32-byte animation frames for Mr. Weather warp effects. It holds 16
-  little-endian 16-bit colour values (BGR555 style), a permutation of the same colour set as its neighbours, so
-  the frames look like a palette cycle.'
+status: probable
+summary: 'Proposed name: palAnimFrameMrWeatherComp_8614344. Palette animation frame 17 of 48 of the script
+  off_8069C80 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
+  and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614344 sits at 0x08614344 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614364; 4 x .byte. Neighbours:
-    byte_8614324 before, byte_8614364 after.'
+  detail: 'byte_8614344 sits at 0x08614344 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614364; 4 x .byte.
+    Neighbours: byte_8614324 before, byte_8614364 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614344::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614344:: / .byte 0xBD, 0x37, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x29
-    / .byte 0x59, 0xEC, 0x6D, 0xB0, 0x7E, 0xE0, 0x5C, 0x4B, 0x7D / .byte 0x27, 0x60, 0x4B, 0x7C, 0xD, 0x7E, 0x71,
-    0x7E, 0x14 / .byte 0x7F, 0x99, 0x7F, 0x66, 0x48'
+  result: 'definition and first lines: byte_8614344:: / .byte 0xBD, 0x37, 0x47, 0x54, 0x28, 0x64, 0x9,
+    0x7C, 0x29 / .byte 0x59, 0xEC, 0x6D, 0xB0, 0x7E, 0xE0, 0x5C, 0x4B, 0x7D / .byte 0x27, 0x60, 0x4B,
+    0x7C, 0xD, 0x7E, 0x71, 0x7E, 0x14 / .byte 0x7F, 0x99, 0x7F, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -24,26 +24,36 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used as a gfx_anim_data_ptr with delay 0x08 in the top-level frame lists of bn6f/maps/MrWeatherComp/warps_gfx_anims.s,
-    mixed with byte_8614304, byte_8614324, byte_8614364, byte_8614384 and byte_86143A4, so it is one frame of a
-    looping warp animation.
+    mixed with byte_8614304, byte_8614324, byte_8614364, byte_8614384 and byte_86143A4, so it is one frame
+    of a looping warp animation.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes form 16 halfwords with high bytes in the 0x7C to 0x7F range, which fits BGR555 colour values.
-    The same values reappear in other frames in a different order, which points to palette cycling rather than tile
-    data.
+  detail: The 32 bytes form 16 halfwords with high bytes in the 0x7C to 0x7F range, which fits BGR555
+    colour values. The same values reappear in other frames in a different order, which points to palette
+    cycling rather than tile data.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The owning function is not shown, so the exact effect and the purpose of this specific frame are unknown. Whether
-  the animation targets a palette or a colour-tile buffer is not confirmed.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08069D0C in off_8069C80. 4 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8614344
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

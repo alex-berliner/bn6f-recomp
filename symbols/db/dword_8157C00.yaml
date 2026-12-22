@@ -1,8 +1,10 @@
 name: dword_8157C00
 address: '0x08157C00'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxDescriptorRecordB_8157C00. Second descriptor with the same contents as the neighbouring
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157C00. m4a voice group of song 0x17A: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Second descriptor with the same contents as the neighbouring
   record, pointing at the same graphics data at byte_8176F70.'
 evidence:
 - method: caller-analysis
@@ -11,12 +13,14 @@ evidence:
     so both belong to the same descriptor list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C00|gfxDescriptorRecordB_8157C00' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBA80; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157C00|gfxDescriptorRecordB_8157C00'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_815652D, dword_81BBA80; line 1
+    is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81BBA80 uses 0x800001 as a header followed by a pointer to dword_8157C00, the same pattern as dword_81BBA60.
+  detail: dword_81BBA80 uses 0x800001 as a header followed by a pointer to dword_8157C00, the same pattern
+    as dword_81BBA60.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -25,13 +29,28 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157C00|gfxDescriptorRecordB_8157C00)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157C00:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF / dword_8157C0C::'
-open_questions:
-- Why two identical descriptors exist, and what they describe, is not shown by the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8157C00:: / .word 0x3C00 / .word byte_8176F70 / .word 0xFF00FF
+    / dword_8157C0C::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BBA84 in musicSongHeader_81BBA80. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8157C00
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Why two identical descriptors exist, and what they describe, is not shown by the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

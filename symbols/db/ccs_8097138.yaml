@@ -1,13 +1,16 @@
 name: ccs_8097138
 address: '0x08097138'
 kind: data
-status: hypothesis
-summary: A camera cutscene script that runs one simple scroll and then ends.
+status: probable
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_809718C. Commands: simple_scroll,
+  end.'
+details: 'Earlier reading by a model, not checked: A camera cutscene script that runs one simple scroll
+  and then ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a single ccs_simple_scroll macro followed by ccs_end, so the ccs_ prefix matches camera-script
-    macros.
+  detail: The body is a single ccs_simple_scroll macro followed by ccs_end, so the ccs_ prefix matches
+    camera-script macros.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8097138::?' bn6f/data/dat27.s
@@ -15,20 +18,34 @@ evidence:
     ccs_end /  / ccs_8097142:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809718C runs it with cs_run_cutscene_camera_script ptr1=ccs_8097138 and then waits with
-    cs_wait_camera_script.
+  detail: cutscenescript_809718C runs it with cs_run_cutscene_camera_script ptr1=ccs_8097138 and then
+    waits with cs_wait_camera_script.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8097138' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_809718C'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The name only gives the script type. The scroll's direction and target are not stated in the name, so a more descriptive
-  name is possible.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x080971EF in cutscenescript_809718C. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why ccs_8097138
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only gives the script type. The scroll's direction and target are not stated in the name, so
+  a more descriptive name is possible.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

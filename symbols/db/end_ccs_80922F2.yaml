@@ -1,13 +1,16 @@
 name: end_ccs_80922F2
 address: '0x080922F2'
 kind: data
-status: hypothesis
-summary: Two zero bytes between two cutscene script labels, likely padding or a terminator.
+status: probable
+summary: End marker the disassembly puts right after the script ccs_80922E8, whose last command is ccs_end.
+  Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Two zero bytes between two cutscene script labels,
+  likely padding or a terminator.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two 0x00 bytes. They sit between ccs_80922E8 and cutscenescript_80922F4 in the cutscene
-    data block.
+  detail: The definition is two 0x00 bytes. They sit between ccs_80922E8 and cutscenescript_80922F4 in
+    the cutscene data block.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^end_ccs_80922F2::?' bn6f/data/dat25.s
@@ -19,13 +22,26 @@ evidence:
   - bn6f/data/dat25.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_80922F2' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat25.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Two zero bytes could be alignment padding. No reference shows that the game reads them as an end marker.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script ccs_80922E8 ends with ccs_end in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_80922F2
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Two zero bytes could be alignment padding. No reference shows that the game reads them as an end marker.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

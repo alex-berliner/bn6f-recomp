@@ -1,8 +1,10 @@
 name: byte_815715C
 address: '0x0815715C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSceneCommandRecordE_815715C. Twelve-byte command record from the scene command table,
+status: probable
+summary: 'Proposed name: musicVoiceGroup_815715C. m4a voice group of song 0xB4: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Twelve-byte command record from the scene command table,
   starting with the 0x0C 0x3C pattern.'
 evidence:
 - method: caller-analysis
@@ -10,24 +12,39 @@ evidence:
   detail: Listed in byte_8155E8D, and referenced by dword_81B8F28 after a 0x800001 header word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815715C|battleSceneCommandRecordE_815715C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8F28; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815715C|battleSceneCommandRecordE_815715C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8F28; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are 0x0C, 0x3C, mostly zeros, and a closing 0xF. This matches the other 0x0C records in the
-    group.
+  detail: The 12 bytes are 0x0C, 0x3C, mostly zeros, and a closing 0xF. This matches the other 0x0C records
+    in the group.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815715C|battleSceneCommandRecordE_815715C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815715C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / dword_8157168:: / .word 0x3C08 / .word byte_816E890'
-open_questions:
-- What the closing 0xF byte and the header words in the dword_81B8 blocks mean.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_815715C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8157168:: / .word 0x3C08 / .word byte_816E890'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B8F2C in musicSongHeader_81B8F28. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815715C
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the closing 0xF byte and the header words in the dword_81B8 blocks mean.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

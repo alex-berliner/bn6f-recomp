@@ -1,35 +1,54 @@
 name: byte_8093D29
 address: '0x08093D28'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneOverworldRestoreScript_8093D29. Shared tail of a cutscene that fades the screen
-  back in, respawns overworld NPCs, restarts music, and returns control to the player.'
+status: probable
+summary: 'Proposed name: cutsceneBranch_8093D29. Cutscene script, a branch target of cutscenescript_8093D50.
+  Commands: disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, spawn_ow_npc_objects_from_map,
+  stop_cutscene_camera_script, chatbox_cmd_8037a70, ow_player_sprite_special_with_arg, write_ow_player_fixed_anim_select_8037dac,
+  pause, play_music, set_screen_fade, ....'
+details: 'Earlier reading by a model, not checked: Shared tail of a cutscene that fades the screen back
+  in, respawns overworld NPCs, restarts music, and returns control to the player.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8093D50 sets chatbox flags and then cs_jump goes to this label, so it is a shared continuation
-    rather than a standalone script.
+  detail: cutscenescript_8093D50 sets chatbox flags and then cs_jump goes to this label, so it is a shared
+    continuation rather than a standalone script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8093D29|cutsceneOverworldRestoreScript_8093D29'
     bn6f | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093D50; line 1 is the definition'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8093D50; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The sequence has screen fades with wait, cs_spawn_ow_npc_objects_from_map, cs_stop_cutscene_camera_script,
-    cs_play_music, player wall collision re-enabled, and cs_unlock_player_after_non_npc_dialogue. These steps restore
-    the overworld after a scene.
+    cs_play_music, player wall collision re-enabled, and cs_unlock_player_after_non_npc_dialogue. These
+    steps restore the overworld after a scene.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_8093D29|cutsceneOverworldRestoreScript_8093D29)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_8093D29:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
-    byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_spawn_ow_npc_objects_from_map'
-open_questions:
-- The exact cutscene that jumps here and the dialogue that precedes it are not in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8093D29:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x0C byte3=0x08 / cs_wait_screen_fade / cs_spawn_ow_npc_objects_from_map'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08093D54 in cutscenescript_8093D50. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8093D29
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact cutscene that jumps here and the dialogue that precedes it are not in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

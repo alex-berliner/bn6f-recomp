@@ -1,36 +1,54 @@
 name: byte_8123048
 address: '0x08123048'
 kind: data
-status: hypothesis
-summary: 'Proposed name: eventParamRecord_8123048. One small event parameter record from the same pointer table.
-  Same layout as its neighbours, with a leading value of 0x1EA and two of its pairs changed to 2.'
+status: probable
+summary: 'Proposed name: naviEffects_navi0B_09_8123048. Effect list 9 of PET navi 0xB: 6 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One small event parameter record from the same pointer
+  table. Same layout as its neighbours, with a leading value of 0x1EA and two of its pairs changed to
+  2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8122EC0 references this label as one of five consecutive pointer entries in the event parameter record
-    table.
+  detail: off_8122EC0 references this label as one of five consecutive pointer entries in the event parameter
+    record table.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8123048|eventParamRecord_8123048' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8123048|eventParamRecord_8123048' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EC0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record matches the layout of the other two (leading word, small numeric pairs, 0xFFFFFFFF terminator).
-    Its leading value is 0x1EA, and the second and third pairs use 2 where the neighbours use 1.
+  detail: The record matches the layout of the other two (leading word, small numeric pairs, 0xFFFFFFFF
+    terminator). Its leading value is 0x1EA, and the second and third pairs use 2 where the neighbours
+    use 1.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8123048|eventParamRecord_8123048)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8123048:: / .byte 0x0, 0x0, 0x0, 0x0, 0xEA, 0x1, 0x0, 0x0, 0x4, 0x0,
-    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
-    0x0, 0x28, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
-open_questions:
-- The meaning of the varying leading value and the pair fields is unknown. The context does not say what the two-valued
-  pairs control.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8123048:: / .byte 0x0, 0x0, 0x0, 0x0, 0xEA, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x28, 0x0, 0x0 / .byte 0xFF, 0xFF, 0xFF, 0xFF'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122EE4 in off_8122EC0. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8123048
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the varying leading value and the pair fields is unknown. The context does not say what
+  the two-valued pairs control.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,21 +1,20 @@
 name: byte_85D27F0
 address: '0x085D27F0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Animation frame data for a warp GFX animation, read through gfx_anim_data_ptr with
-  a delay of 8 and ended by gfx_anim_loop. It is a close variant of byte_85D27D0 with some entries reordered. The
-  bytes look like 16-bit colour words, so it is probably palette frame data.'
+status: probable
+summary: 'Proposed name: palAnimFrameHomePages_85D27F0. Palette animation frame 3 of 4 of the script off_806C1DC
+  in HomePages''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AE0 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D27F0 sits at 0x085D27F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D2810; 4 x .byte. Neighbours:
-    byte_85D27D0 before, byte_85D2810 after.'
+  detail: 'byte_85D27F0 sits at 0x085D27F0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D2810; 4 x .byte.
+    Neighbours: byte_85D27D0 before, byte_85D2810 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D27F0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D27F0:: / .byte 0xFF, 0x4B, 0x0, 0x3C, 0x61, 0x60, 0x2B, 0x76, 0x31
-    / .byte 0x7B, 0xF6, 0x7F, 0xFF, 0x7F, 0x84, 0x2C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1E, 0x54, 0x1D,
-    0x4C, 0x1A / .byte 0x44, 0x1D, 0x4C, 0x0, 0x0'
+  result: 'definition and first lines: byte_85D27F0:: / .byte 0xFF, 0x4B, 0x0, 0x3C, 0x61, 0x60, 0x2B,
+    0x76, 0x31 / .byte 0x7B, 0xF6, 0x7F, 0xFF, 0x7F, 0x84, 0x2C, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1E, 0x54, 0x1D, 0x4C, 0x1A / .byte 0x44, 0x1D, 0x4C, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/HomePages/warps_gfx_anims.s.
@@ -23,24 +22,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/HomePages/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at top level in bn6f/maps/HomePages/warps_gfx_anims.s:56 as a gfx_anim_data_ptr, followed by
-    gfx_anim_loop, so it is a looping sequence in the same animation set.
+  detail: Referenced at top level in bn6f/maps/HomePages/warps_gfx_anims.s:56 as a gfx_anim_data_ptr,
+    followed by gfx_anim_loop, so it is a looping sequence in the same animation set.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 32 bytes that nearly match byte_85D27D0. The 0x1E,0x54 and 0x1D,0x4C pairs are swapped, consistent
-    with a different frame order of the same colour words.
+  detail: About 32 bytes that nearly match byte_85D27D0. The 0x1E,0x54 and 0x1D,0x4C pairs are swapped,
+    consistent with a different frame order of the same colour words.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Why two near-identical sequences exist and which frame order the game shows at runtime is unknown.
-- What bn6f/maps/HomePages/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806C1F8 in off_806C1DC. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85D27F0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

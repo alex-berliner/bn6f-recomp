@@ -1,18 +1,21 @@
 name: byte_80A2F8C
 address: '0x080A2F8C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mysteryDataScriptBlock_80A2F8C. Script block of one mystery data record, reached through
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map96_00_3_80A2F8C. Weighted placement list of entry 3 (type
+  5, flag 0x14C3) of map 0x96:0x00''s mystery data: 2 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Script block of one mystery data record, reached through
   a pointer in the mystery data record table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A2F28 lists byte_80A2F8C as the second pointer of the record headed by 0x14C30005, so it is a
-    script block for that record.
+  detail: dword_80A2F28 lists byte_80A2F8C as the second pointer of the record headed by 0x14C30005, so
+    it is a script block for that record.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2F8C|mysteryDataScriptBlock_80A2F8C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2F8C|mysteryDataScriptBlock_80A2F8C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2F28; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -21,15 +24,29 @@ evidence:
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2F8C|mysteryDataScriptBlock_80A2F8C)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2F8C:: / .byte 0x1, 0x20, 0x5E, 0x1, 0xA2, 0x0, 0x0, 0x0, 0x1, 0x20,  /
-    .byte 0xA2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A2FA0:: / .byte 0x1, 0x20, 0x5E, 0x1, 0x82, 0xFF, 0x0,
-    0x0, 0x1, 0x20,'
-open_questions:
-- The exact script meaning and the trigger for this record are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A2F8C:: / .byte 0x1, 0x20, 0x5E, 0x1, 0xA2, 0x0, 0x0, 0x0,
+    0x1, 0x20,  / .byte 0xA2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A2FA0:: / .byte 0x1, 0x20, 0x5E,
+    0x1, 0x82, 0xFF, 0x0, 0x0, 0x1, 0x20,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A2F50 in dword_80A2F28. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A2F8C
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact script meaning and the trigger for this record are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

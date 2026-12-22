@@ -1,34 +1,51 @@
 name: end_ccs_808DC85
 address: '0x0808DC84'
 kind: data
-status: hypothesis
-summary: A 3-byte zero block, probably padding or an end marker for the block that starts at ccs_808DC66.
+status: probable
+summary: End marker the disassembly puts right after the script ccs_808DC66, whose last command is ccs_end.
+  Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: A 3-byte zero block, probably padding or an end marker
+  for the block that starts at ccs_808DC66.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is three 0x00 bytes, which fits an end marker or alignment padding. The preceding label
-    ccs_808DC66 is the block it would close, if the ccs naming there is right.
+  detail: The definition is three 0x00 bytes, which fits an end marker or alignment padding. The preceding
+    label ccs_808DC66 is the block it would close, if the ccs naming there is right.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^end_ccs_808DC85::?' bn6f/data/dat24.s
-  result: 'definition and first lines: end_ccs_808DC85: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
-    86-byte data block (6 x macro cs_paus'
+  result: 'definition and first lines: end_ccs_808DC85: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
+    Unidentified 86-byte data block (6 x macro cs_paus'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: There are no reference lines, so no using function confirms this block or its end. The symdb note about
-    the 86-byte block at byte_808DC88 describes data after this label and does not describe this label's bytes.
+  detail: There are no reference lines, so no using function confirms this block or its end. The symdb
+    note about the 86-byte block at byte_808DC88 describes data after this label and does not describe
+    this label's bytes.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808DC85' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat24.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Is this a real end marker or just alignment padding? Does ccs_808DC66 hold camera scroll data? The following 86-byte
-  block is described as cutscene macros, which points away from ccs and needs its own check.
-sources:
-- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script ccs_808DC66 ends with ccs_end in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat24.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_808DC85
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Is this a real end marker or just alignment padding? Does ccs_808DC66 hold camera scroll data? The following
+  86-byte block is described as cutscene macros, which points away from ccs and needs its own check.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

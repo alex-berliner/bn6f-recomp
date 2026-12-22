@@ -1,32 +1,51 @@
 name: byte_80A0E84
 address: '0x080A0E84'
 kind: data
-status: hypothesis
-summary: 'Proposed name: dat28ObjectRecordB_80A0E84. Second 12-byte record of the same kind, paired with a 0x158F
-  ID word.'
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map85_03_3_80A0E84. Weighted placement list of entry 3 (type
+  5, flag 0x158F) of map 0x85:0x03''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Second 12-byte record of the same kind, paired with
+  a 0x158F ID word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0E2C references this label beside 0x158F0005, the same ID pattern used by the neighbouring records.
+  detail: dword_80A0E2C references this label beside 0x158F0005, the same ID pattern used by the neighbouring
+    records.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0E84|dat28ObjectRecordB_80A0E84' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A0E84|dat28ObjectRecordB_80A0E84' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0E2C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 0x1, 0x20, 0x32, 0x1, 0xDC share the header layout of the other 12-byte records in this block.
+  detail: The bytes 0x1, 0x20, 0x32, 0x1, 0xDC share the header layout of the other 12-byte records in
+    this block.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A0E84|dat28ObjectRecordB_80A0E84)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0E84:: / .byte 0x1, 0x20, 0x32, 0x1, 0xDC, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0 / byte_80A0E90:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x4B, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A0E9C::'
-open_questions:
-- The exact role of this record and why its parameter bytes differ from the other entries.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A0E84:: / .byte 0x1, 0x20, 0x32, 0x1, 0xDC, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A0E90:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x4B, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A0E9C::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A0E54 in dword_80A0E2C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A0E84
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact role of this record and why its parameter bytes differ from the other entries.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

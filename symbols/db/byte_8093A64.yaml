@@ -1,21 +1,22 @@
 name: byte_8093A64
 address: '0x08093A64'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Cutscene script for the Central Town map. It runs once, when event flag EVENT_E0A is
-  not yet set, then sets that flag. It locks the player, shows a text archive, runs a camera script, spawns NPC
-  objects, hides the player, and fades the screen.'
+status: probable
+summary: 'Proposed name: cutsceneScript_8093A64. Cutscene script, started by the map script mapscript_804F0E8.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause, set_screen_fade, wait_screen_fade,
+  decomp_text_archive, run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible,
+  disable_ow_player_wall_collision_809e254, pause, set_scr.... Text: CompText87CECA4.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8093A64 sits at 0x08093A64 in bn6f/data/dat26.s, 170 bytes up to cutscenescript_8093B0F; 17 x macro
-    cs_pause, 7 x macro cs_run_text_script_not_from_mem, 7 x macro cs_wait_chatbox. Neighbours: end_ccs_8093A61
-    before, cutscenescript_8093B0F after.'
+  detail: 'byte_8093A64 sits at 0x08093A64 in bn6f/data/dat26.s, 170 bytes up to cutscenescript_8093B0F;
+    17 x macro cs_pause, 7 x macro cs_run_text_script_not_from_mem, 7 x macro cs_wait_chatbox. Neighbours:
+    end_ccs_8093A61 before, cutscenescript_8093B0F after.'
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^byte_8093A64::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_8093A64:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
+  result: 'definition and first lines: byte_8093A64:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_set_screen_fade byte1=0xFF byte2=0x0C byte3=0x08'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
@@ -23,25 +24,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat26.s, bn6f/maps/CentralTown/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only referenced from the top-level map script in bn6f/maps/CentralTown/data.s. The script tests EVENT_E0A,
-    sets it, then calls ms_start_cutscene on this label. No named function uses it.
+  detail: Only referenced from the top-level map script in bn6f/maps/CentralTown/data.s. The script tests
+    EVENT_E0A, sets it, then calls ms_start_cutscene on this label. No named function uses it.
   refs:
   - bn6f/data/dat26.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The body is a sequence of cs_ commands (player lock, text decompression, camera script, NPC spawn, fades,
-    skip script). This is a one-time scripted event sequence.
+  detail: The body is a sequence of cs_ commands (player lock, text decompression, camera script, NPC
+    spawn, fades, skip script). This is a one-time scripted event sequence.
   refs:
   - bn6f/data/dat26.s
-open_questions:
-- The exact story event is not known from the context, and the script has no named caller function to base a name
-  on.
-- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading their loops
-  would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0804F104 in mapscript_804F0E8. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8093A64
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

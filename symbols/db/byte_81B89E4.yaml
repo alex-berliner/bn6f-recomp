@@ -1,34 +1,50 @@
 name: byte_81B89E4
 address: '0x081B89E4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicTrackDataSlot96_81B89E4. Sequenced track data stream for music slot 0x96, a melody
-  pattern with a closing end marker.'
+status: probable
+summary: 'Proposed name: musicSong96Track1_81B89E4. Track 1 of 1 of song 0x96: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Sequenced track data stream for music slot 0x96, a
+  melody pattern with a closing end marker.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81B8A1C, the slot 0x96 header, uses byte_81B89E4 as its track pointer word.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B89E4|musicTrackDataSlot96_81B89E4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B89E4|musicTrackDataSlot96_81B89E4'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B8A1C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 56 bytes contain driver commands (0xBC, 0xBB, 0xBD, 0xBE, 0xBF) and a repeating note pattern ending
-    in 0xB1.
+  detail: The 56 bytes contain driver commands (0xBC, 0xBB, 0xBD, 0xBE, 0xBF) and a repeating note pattern
+    ending in 0xB1.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B89E4|musicTrackDataSlot96_81B89E4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B89E4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
-    0x / .byte 0xD2, 0x50, 0x7F, 0x83, 0x52, 0x83, 0x57, 0x83, 0x5C,  / .byte 0x52, 0x83, 0x57, 0x83, 0x5C, 0x83,
-    0x5E, 0x83, 0x57,  / .byte 0x5C, 0x83, 0x63, 0x83, 0x57, 0x60, 0x83, 0x5C, 0x83, '
-open_questions:
-- Exact meaning of the 0xD2 command and the note pattern values.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81B89E4:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD2, 0x50, 0x7F, 0x83, 0x52, 0x83, 0x57, 0x83, 0x5C,  / .byte 0x52, 0x83,
+    0x57, 0x83, 0x5C, 0x83, 0x5E, 0x83, 0x57,  / .byte 0x5C, 0x83, 0x63, 0x83, 0x57, 0x60, 0x83, 0x5C,
+    0x83, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081B8A24 in dword_81B8A1C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81B89E4
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Exact meaning of the 0xD2 command and the note pattern values.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

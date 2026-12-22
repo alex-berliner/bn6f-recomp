@@ -1,20 +1,22 @@
 name: byte_85DDB54
 address: '0x085DDB54'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 32-byte 16-colour palette frame from a second Central Area warp palette animation
-  cycle, used with the frames at byte_85DDB14 and byte_85DDB34.'
+status: probable
+summary: 'Proposed name: palAnimFrameCentralArea_85DDB54. Palette animation frame 5 of 8 of the script
+  byte_8071A60 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
+  shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85DDB54 sits at 0x085DDB54 in bn6f/data/dat38_60.s, 32 bytes up to off_85DDB74; 4 x .byte. Neighbours:
-    byte_85DDB34 (Unidentified data: One 32-byte frame of the same 16-colour palette ani) before, off_85DDB74 after.'
+  detail: 'byte_85DDB54 sits at 0x085DDB54 in bn6f/data/dat38_60.s, 32 bytes up to off_85DDB74; 4 x .byte.
+    Neighbours: byte_85DDB34 (Unidentified data: One 32-byte frame of the same 16-colour palette ani)
+    before, off_85DDB74 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85DDB54::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85DDB54:: / .byte 0x80, 0x0, 0xF9, 0x7B, 0xC7, 0x77, 0x44, 0x63, 0xC0
-    / .byte 0x5A, 0x60, 0x4E, 0xC0, 0x4D, 0xE0, 0x1B, 0xE0, 0x43 / .byte 0xE0, 0x5F, 0xE0, 0x6F, 0x0, 0x0, 0x0,
-    0x0, 0x0 / .byte 0x0, 0x41, 0x7F, 0xE0, 0x7E'
+  result: 'definition and first lines: byte_85DDB54:: / .byte 0x80, 0x0, 0xF9, 0x7B, 0xC7, 0x77, 0x44,
+    0x63, 0xC0 / .byte 0x5A, 0x60, 0x4E, 0xC0, 0x4D, 0xE0, 0x1B, 0xE0, 0x43 / .byte 0xE0, 0x5F, 0xE0,
+    0x6F, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x41, 0x7F, 0xE0, 0x7E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
@@ -22,24 +24,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a 32-byte palette frame with the same layout as its neighbours, and it sits in a sequence
-    of gfx_anim_data_ptr entries with delay 0x10 in warps_gfx_anims.s.
+  detail: The data is a 32-byte palette frame with the same layout as its neighbours, and it sits in a
+    sequence of gfx_anim_data_ptr entries with delay 0x10 in warps_gfx_anims.s.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The use at warps_gfx_anims.s:150 is a top-level list with no named owning label in the context, so the
-    animation it belongs to is not identified.
+  detail: The use at warps_gfx_anims.s:150 is a top-level list with no named owning label in the context,
+    so the animation it belongs to is not identified.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The name of the owning animation list and which warp it serves are not in the context.
-- What bn6f/maps/CentralArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08071A8C in byte_8071A60. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85DDB54
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

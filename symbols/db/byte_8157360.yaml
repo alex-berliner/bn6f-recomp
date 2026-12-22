@@ -1,35 +1,54 @@
 name: byte_8157360
 address: '0x08157360'
 kind: data
-status: hypothesis
-summary: 'Proposed name: libInfoGlyphRecord_8157360. One 12-byte record in the same indexed run, starting with 0x0C
-  and 0x3C bytes, with a 0x01 byte near the end. Same family as its neighbours, likely a glyph or info entry.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157360. m4a voice group of song 0xD9: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: One 12-byte record in the same indexed run, starting
+  with 0x0C and 0x3C bytes, with a 0x01 byte near the end. Same family as its neighbours, likely a glyph
+  or info entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this record inside the same long run of indexed records. dword_81B95A0 references it
-    after a 0x800001 header word, matching the other table entries.
+  detail: byte_8155E8D lists this record inside the same long run of indexed records. dword_81B95A0 references
+    it after a 0x800001 header word, matching the other table entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157360|libInfoGlyphRecord_8157360' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B95A0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157360|libInfoGlyphRecord_8157360' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B95A0; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record shares the 0x0C and 0x3C leading bytes with its neighbours, and its 0x01 byte sits where the
-    previous record has a 0x01 at a different offset. This suggests a common layout with a varying field.
+  detail: The record shares the 0x0C and 0x3C leading bytes with its neighbours, and its 0x01 byte sits
+    where the previous record has a 0x01 at a different offset. This suggests a common layout with a varying
+    field.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157360|libInfoGlyphRecord_8157360)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157360:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1,
-    0x0 / byte_815736C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0 / .byte 0x0, 0x0, 0x1, 0x0,
-    0x0, 0x0, 0x0, 0x2, 0x0, 0x0'
-open_questions:
-- Which byte holds the index that makes each record unique, and what the 0x01 field controls.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8157360:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x1, 0x0 / byte_815736C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0 / .byte
+    0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B95A4 in musicSongHeader_81B95A0. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157360
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which byte holds the index that makes each record unique, and what the 0x01 field controls.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

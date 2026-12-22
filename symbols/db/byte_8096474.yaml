@@ -1,33 +1,51 @@
 name: byte_8096474
 address: '0x08096474'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneCameraFocusPosition_8096474. Camera script that moves the view to a second fixed
+status: probable
+summary: 'Proposed name: cameraScript_8096474. Cutscene camera script, run by the cutscene cutscenescript_80964C0.
+  Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: Camera script that moves the view to a second fixed
   focus position in the middle of a cutscene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_80964C0 waits for a chatbox to close, pauses, runs this script, and then waits for the
-    camera script to finish, so it is a camera move between dialogue beats.
+  detail: cutscenescript_80964C0 waits for a chatbox to close, pauses, runs this script, and then waits
+    for the camera script to finish, so it is a camera move between dialogue beats.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096474|cutsceneCameraFocusPosition_8096474' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80964C0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096474|cutsceneCameraFocusPosition_8096474'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_80964C0; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script is one ccs_set_camera_pos with a fixed position and ccs_end, with no movement over time.
+  detail: The script is one ccs_set_camera_pos with a fixed position and ccs_end, with no movement over
+    time.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8096474|cutsceneCameraFocusPosition_8096474)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8096474:: / ccs_set_camera_pos hword1=0xFDC0 hword3=0x0480 hword5=0x0000
-    / ccs_end /  / byte_809647C::'
-open_questions:
-- Which location the camera is pointing at is not identified in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8096474:: / ccs_set_camera_pos hword1=0xFDC0 hword3=0x0480
+    hword5=0x0000 / ccs_end /  / byte_809647C::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x080966BC in cutscenescript_80964C0. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8096474
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which location the camera is pointing at is not identified in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

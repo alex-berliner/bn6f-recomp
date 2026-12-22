@@ -1,35 +1,51 @@
 name: byte_8080D48
 address: '0x08080D48'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxAnimTileIndexListB_8080D48. A second halfword tile index list for graphics animations,
+status: probable
+summary: 'Proposed name: tileAnimFrame_8080D48. Tile animation frame 14 of 29 of the script battleBgGfxAnimSet1_8080AA0:
+  36 halfword tile numbers into battleBgTileGfx_8617488, copied to unk_6000040 and shown for 8 frames.'
+details: 'Earlier reading by a model, not checked: A second halfword tile index list for graphics animations,
   nearly identical to its neighbour but with a few entries swapped for other tile numbers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8080AA0 references it in two lines with the same delay of 8 as the other gfx_anim_data_ptr entries,
-    so it is used as animation frame data.
+  detail: off_8080AA0 references it in two lines with the same delay of 8 as the other gfx_anim_data_ptr
+    entries, so it is used as animation frame data.
   refs:
   - bn6f/data/dat20.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080D48|gfxAnimTileIndexListB_8080D48' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8080D48|gfxAnimTileIndexListB_8080D48'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat20.s; referenced from off_8080AA0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It has the same layout as byte_8080D00 (halfword tile indices with values 0 to 0x25 and 0x80 to 0x89),
-    differing only in a few entries, which suggests a variant of the same animation.
+  detail: It has the same layout as byte_8080D00 (halfword tile indices with values 0 to 0x25 and 0x80
+    to 0x89), differing only in a few entries, which suggests a variant of the same animation.
   refs:
   - bn6f/data/dat20.s
   reproduce: grep -n -A8 -E '^(byte_8080D48|gfxAnimTileIndexListB_8080D48)::' bn6f/data/dat20.s
-  result: 'definition and first lines: byte_8080D48:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0, 0x4, 0x0,
-    0x0, / .byte 0x21, 0x0, 0x8, 0x0, 0x86, 0x0, 0xA, 0x0, 0xB, 0x0, 0x / .byte 0x87, 0x0, 0x10, 0x0, 0x11, 0x0,
-    0x88, 0x0, 0xE, 0x0,  / .byte 0x16, 0x0, 0x89, 0x0, 0x18, 0x0, 0x24, 0x0, 0x25, 0x0,'
-open_questions:
-- Which animation or object variant uses this list instead of the first one.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8080D48:: / .byte 0x0, 0x0, 0x1, 0x0, 0x2, 0x0, 0x3, 0x0,
+    0x4, 0x0, 0x0, / .byte 0x21, 0x0, 0x8, 0x0, 0x86, 0x0, 0xA, 0x0, 0xB, 0x0, 0x / .byte 0x87, 0x0, 0x10,
+    0x0, 0x11, 0x0, 0x88, 0x0, 0xE, 0x0,  / .byte 0x16, 0x0, 0x89, 0x0, 0x18, 0x0, 0x24, 0x0, 0x25, 0x0,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'gfx_renderAnimTileSheet_8001C94, ProcessGFXAnims read it. Role: tile number frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08080B14 in battleBgGfxAnimSet1_8080AA0. 3
+    pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat20.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8080D48
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which animation or object variant uses this list instead of the first one.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

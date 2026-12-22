@@ -1,34 +1,53 @@
 name: byte_80B1A69
 address: '0x080B1A68'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSettingsStageSetup_80B1A69. Paired stage setup block, a mirror of the neighbouring
+status: probable
+summary: 'Proposed name: enemySetup_list1_02_80B1A69. Battle object setup list of record 0x2 of BattleSettingsList1:
+  4 entries of 4 bytes (spawnMegaMan x2, spawnRockCube x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Paired stage setup block, a mirror of the neighbouring
   setup with its records in swapped order, ending in 0xF0.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same 17-byte layout with four 4-byte records and an 0xF0 terminator. Its record values are reordered relative
-    to byte_80B1A7A, which suggests a counterpart variant.
+  detail: Same 17-byte layout with four 4-byte records and an 0xF0 terminator. Its record values are reordered
+    relative to byte_80B1A7A, which suggests a counterpart variant.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80B1A69|battleSettingsStageSetup_80B1A69)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80B1A69:: / .byte 0x0, 0x21, 0x0, 0x0, 0x1, 0x26, 0x0, 0x0, 0x80, 0x22,  /
-    .byte 0x25, 0x1, 0x0, 0xF0 / byte_80B1A7A:: / .byte 0x1, 0x26, 0x0, 0x0, 0x0, 0x21, 0x0, 0x0, 0x80, 0x25, '
+  result: 'definition and first lines: byte_80B1A69:: / .byte 0x0, 0x21, 0x0, 0x0, 0x1, 0x26, 0x0, 0x0,
+    0x80, 0x22,  / .byte 0x25, 0x1, 0x0, 0xF0 / byte_80B1A7A:: / .byte 0x1, 0x26, 0x0, 0x0, 0x0, 0x21,
+    0x0, 0x0, 0x80, 0x25, '
 - method: caller-analysis
   date: '2026-12-09'
   detail: BattleSettingsList1 references it in two entries that share the same header bytes, next to byte_80B1992
     and byte_80B1A7A.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1A69|battleSettingsStageSetup_80B1A69' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1 is the definition'
-open_questions:
-- Whether the swapped record order selects a different side, direction, or variant of the same battle stage.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1A69|battleSettingsStageSetup_80B1A69'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    battle_lists format gets here from the pointer at 0x080B0DB4 in BattleSettingsList1. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B1A69
+  result: explained by the battle_lists walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether the swapped record order selects a different side, direction, or variant of the same battle
+  stage.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

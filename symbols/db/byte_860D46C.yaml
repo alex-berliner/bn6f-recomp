@@ -1,21 +1,20 @@
 name: byte_860D46C
 address: '0x0860D46C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One frame of Undernet warp graphics animation data, read through a gfx_anim_data_ptr
-  entry with delay 8. About 36 bytes, with zero padding at the end, so it is probably a small palette or graphics
-  frame.'
+status: probable
+summary: 'Proposed name: palAnimFrameUndernet_860D46C. Palette animation frame 3 of 3 of the script byte_807CC34
+  in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860D46C sits at 0x0860D46C in bn6f/data/dat38_60.s, 36 bytes up to byte_860D490; 4 x .byte. Neighbours:
-    byte_860D44C before, byte_860D490 after.'
+  detail: 'byte_860D46C sits at 0x0860D46C in bn6f/data/dat38_60.s, 36 bytes up to byte_860D490; 4 x .byte.
+    Neighbours: byte_860D44C before, byte_860D490 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860D46C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860D46C:: / .byte 0x0, 0x0, 0xFF, 0x2E, 0xBF, 0x15, 0x1C, 0x45, 0x38,
-    0x / .byte 0x74, 0x3C, 0xCD, 0x34, 0xBE, 0x7B, 0x1B, 0x6F, 0xB8,  / .byte 0x57, 0x5A, 0xD6, 0x45, 0x51, 0x21,
-    0x22, 0x4B, 0xE7,  / .byte 0xC2, 0x53, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_860D46C:: / .byte 0x0, 0x0, 0xFF, 0x2E, 0xBF, 0x15, 0x1C,
+    0x45, 0x38, 0x / .byte 0x74, 0x3C, 0xCD, 0x34, 0xBE, 0x7B, 0x1B, 0x6F, 0xB8,  / .byte 0x57, 0x5A,
+    0xD6, 0x45, 0x51, 0x21, 0x22, 0x4B, 0xE7,  / .byte 0xC2, 0x53, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -29,18 +28,29 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes end in three zero bytes and the values are not clearly a 32-byte palette, so the exact content
-    type is still unclear.
+  detail: The 36 bytes end in three zero bytes and the values are not clearly a 32-byte palette, so the
+    exact content type is still unclear.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Is this a palette frame or a graphics frame, and which function consumes the animation list at line 154?
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CC50 in byte_807CC34. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_860D46C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

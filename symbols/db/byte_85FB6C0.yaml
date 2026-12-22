@@ -1,20 +1,21 @@
 name: byte_85FB6C0
 address: '0x085FB6C0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte block of 16 GBA palette colours (15-bit BGR) forming another frame of the SkyACDC
-  warp palette cycle, between byte_85FB680 and byte_85FB6E0.'
+status: probable
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FB6C0. Palette animation frame 3 of 8 of the script
+  byte_807A410 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
+  and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FB6C0 sits at 0x085FB6C0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FB6E0; 4 x .byte. Neighbours:
-    byte_85FB6A0 before, byte_85FB6E0 after.'
+  detail: 'byte_85FB6C0 sits at 0x085FB6C0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FB6E0; 4 x .byte.
+    Neighbours: byte_85FB6A0 before, byte_85FB6E0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FB6C0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FB6C0:: / .byte 0x80, 0x0, 0x79, 0x7F, 0x18, 0x7F, 0xB3, 0x7E, 0x91
-    / .byte 0x7E, 0x2D, 0x72, 0x8B, 0x59, 0x9F, 0x29, 0xDF, 0x21 / .byte 0x7F, 0x1A, 0xDF, 0x1A, 0x0, 0x0, 0x0,
-    0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x91, 0x5A'
+  result: 'definition and first lines: byte_85FB6C0:: / .byte 0x80, 0x0, 0x79, 0x7F, 0x18, 0x7F, 0xB3,
+    0x7E, 0x91 / .byte 0x7E, 0x2D, 0x72, 0x8B, 0x59, 0x9F, 0x29, 0xDF, 0x21 / .byte 0x7F, 0x1A, 0xDF,
+    0x1A, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x0, 0x91, 0x5A'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -28,19 +29,29 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Colour words match byte_85FB6A0 for the first part and change near the end, consistent with a stepped
-    palette fade in the same cycle.
+  detail: Colour words match byte_85FB6A0 for the first part and change near the end, consistent with
+    a stepped palette fade in the same cycle.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- No using function or effect name is in the context; the meaning rests on the palette-like layout and the animation
-  list.
-- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807A42C in byte_807A410. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85FB6C0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

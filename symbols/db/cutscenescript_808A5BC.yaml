@@ -1,9 +1,13 @@
 name: cutscenescript_808A5BC
 address: '0x0808A5BC'
 kind: data
-status: hypothesis
-summary: A cutscene script made of cs_ commands that sets up and plays a sequence (text, NPC spawn, screen fade,
-  camera scripts, skip script).
+status: probable
+summary: 'Cutscene script, started by the map script mapscript_805E4F3. Commands: lock_player_for_non_npc_dialogue_809e0b0,
+  nop_80377d0, decomp_text_archive, pause, run_cutscene_camera_script, spawn_ow_npc_objects_from_list,
+  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, set_screen_fade, wait_screen_fade,
+  set_cutscene_s.... Text: CompText87B590C.'
+details: 'Earlier reading by a model, not checked: A cutscene script made of cs_ commands that sets up
+  and plays a sequence (text, NPC spawn, screen fade, camera scripts, skip script).'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -12,23 +16,39 @@ evidence:
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_808A5BC::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_808A5BC: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_decomp_text_archive ptr1=CompText87B590C + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
+  result: 'definition and first lines: cutscenescript_808A5BC: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87B590C + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The GreenTown map data calls ms_start_cutscene ptr1=cutscenescript_808A5BC, so the map starts it as a
-    cutscene.
+  detail: The GreenTown map data calls ms_start_cutscene ptr1=cutscenescript_808A5BC, so the map starts
+    it as a cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A5BC' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808A5BC' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/dat23.s, bn6f/maps/GreenTown/data.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The body was truncated in the context (48 more lines), so the full sequence is not confirmed.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0805E532 in mapscript_805E4F3. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_808A5BC
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The body was truncated in the context (48 more lines), so the full sequence is not confirmed.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

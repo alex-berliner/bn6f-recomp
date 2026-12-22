@@ -1,34 +1,51 @@
 name: byte_8097F59
 address: '0x08097F58'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneSkipRedirectScript_8097F59. Cutscene skip script that sets chatbox flags, then
+status: probable
+summary: 'Proposed name: cutsceneSkipScript_8097F59. Cutscene script, the skip script (what runs when
+  the player skips) of cutscenescript_8097EA8. Commands: set_chatbox_flags, jump, end_for_map_reload_maybe_8037c64.'
+details: 'Earlier reading by a model, not checked: Cutscene skip script that sets chatbox flags, then
   jumps to a fixed cutscene script.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8097EA8 uses it twice as the cutscene skip script, so it is the handler run when the player
-    skips that cutscene.
+  detail: cutscenescript_8097EA8 uses it twice as the cutscene skip script, so it is the handler run when
+    the player skips that cutscene.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097F59|cutsceneSkipRedirectScript_8097F59' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097EA8; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8097F59|cutsceneSkipRedirectScript_8097F59'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_8097EA8; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body is cs_set_chatbox_flags, a cs_jump to cutscenescript_8097F17, and map-reload end markers, so
-    it only redirects control.
+  detail: The body is cs_set_chatbox_flags, a cs_jump to cutscenescript_8097F17, and map-reload end markers,
+    so it only redirects control.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8097F59|cutsceneSkipRedirectScript_8097F59)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_8097F59:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_8097F17
     / cs_end_for_map_reload_maybe_8037c64 / cs_end_for_map_reload_maybe_8037c64'
-open_questions:
-- The purpose of the target cutscenescript_8097F17 is not covered by these uses.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x08097ECC in cutscenescript_8097EA8. 2 pointers lead to it;
+    every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8097F59
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The purpose of the target cutscenescript_8097F17 is not covered by these uses.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

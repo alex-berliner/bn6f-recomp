@@ -1,20 +1,20 @@
 name: byte_85EAA9C
 address: '0x085EAA9C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Byte block of about 36 bytes holding small 16-bit style values. It is one of the GreenArea
-  warp gfx animation frame entries, played with delay 8 in a looping sequence.'
+status: probable
+summary: 'Proposed name: palAnimFrameGreenArea_85EAA9C. Palette animation frame 4 of 4 of the script byte_8077B00
+  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EAA9C sits at 0x085EAA9C in bn6f/data/dat38_60.s, 36 bytes up to byte_85EAAC0; 4 x .byte. Neighbours:
-    byte_85EAA7C before, byte_85EAAC0 after.'
+  detail: 'byte_85EAA9C sits at 0x085EAA9C in bn6f/data/dat38_60.s, 36 bytes up to byte_85EAAC0; 4 x .byte.
+    Neighbours: byte_85EAA7C before, byte_85EAAC0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EAA9C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EAA9C:: / .byte 0x0, 0x0, 0x1F, 0x77, 0x9F, 0x7E, 0xDF, 0x7D, 0x9E,
-    0x / .byte 0x3B, 0x64, 0x73, 0x58, 0xFA, 0x17, 0x97, 0x3, 0x11, 0 / .byte 0x8A, 0x2, 0xE9, 0x1, 0x5E, 0x1, 0xBF,
-    0x3, 0xFF, 0x2 / .byte 0x1F, 0x2, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85EAA9C:: / .byte 0x0, 0x0, 0x1F, 0x77, 0x9F, 0x7E, 0xDF,
+    0x7D, 0x9E, 0x / .byte 0x3B, 0x64, 0x73, 0x58, 0xFA, 0x17, 0x97, 0x3, 0x11, 0 / .byte 0x8A, 0x2, 0xE9,
+    0x1, 0x5E, 0x1, 0xBF, 0x3, 0xFF, 0x2 / .byte 0x1F, 0x2, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -28,19 +28,30 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 36 bytes start with two zero bytes and contain small values like 0x1F, 0x77, 0x9F and 0x2, ending
-    in zeros. This does not clearly look like tile or palette data.
+  detail: The 36 bytes start with two zero bytes and contain small values like 0x1F, 0x77, 0x9F and 0x2,
+    ending in zeros. This does not clearly look like tile or palette data.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Exact element layout and whether these values are frame indices, timings or attribute words. The uses do not name
-  a containing function.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08077B24 in byte_8077B00. 2 pointers lead
+    to it; every one is followed and gives it this role. The 4 bytes after it, up to the next symbol,
+    are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85EAA9C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

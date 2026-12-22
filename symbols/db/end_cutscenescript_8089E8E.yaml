@@ -1,36 +1,47 @@
 name: end_cutscenescript_8089E8E
 address: '0x08089E8E'
 kind: data
-status: hypothesis
-summary: Named end_cutscenescript_8089E8E; the check found no support for the name. A zero-byte alignment marker
-  at the end of a cutscene script block; the only real content is a symdb note about a dispatcher routine that runs
-  the current state handler of an overworld cutscene controller.
+status: probable
+summary: End marker the disassembly puts right after the script cutscenescript_8089E76, whose last command
+  is cs_cutscene_end. Nothing in the ROM points at it as a script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is only a .balign 4 directive and a thumb_local_start marker, with about 0 bytes and no
-    references, so the body itself holds no cutscene-script data.
+  detail: The definition is only a .balign 4 directive and a thumb_local_start marker, with about 0 bytes
+    and no references, so the body itself holds no cutscene-script data.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_cutscenescript_8089E8E::?' bn6f/data/dat23.s
-  result: 'definition and first lines: end_cutscenescript_8089E8E: / .balign 4, 0 /  / // symdb: Runs the current
-    state handler of an overworld cut / // symdb: probable; evidence and how to reproduce it: recomp'
+  result: 'definition and first lines: end_cutscenescript_8089E8E: / .balign 4, 0 /  / // symdb: Runs
+    the current state handler of an overworld cut / // symdb: probable; evidence and how to reproduce
+    it: recomp'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The symdb note says this area is the dispatch routine dispatch_8089E90, which sits after this label, so
-    the name 'end_cutscenescript' does not describe what the code here is for.
+  detail: The symdb note says this area is the dispatch routine dispatch_8089E90, which sits after this
+    label, so the name 'end_cutscenescript' does not describe what the code here is for.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8089E8E' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_cutscenescript_8089E8E' bn6f | grep -v
+    '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- Whether the 'end_' prefix is meant as a boundary marker for the preceding cutscenescript_8089E76 block, and whether
-  the symdb note about the controller dispatcher is correct.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script cutscenescript_8089E76 ends with cs_cutscene_end in the line before this label, and
+    no pointer in the ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_cutscenescript_8089E8E
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

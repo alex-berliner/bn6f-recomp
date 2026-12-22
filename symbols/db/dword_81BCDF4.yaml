@@ -1,35 +1,50 @@
 name: dword_81BCDF4
 address: '0x081BCDF4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSongHeaderSingleTrack_81BCDF4. Small song header: a count word of 1 track, then pointers
+status: probable
+summary: 'Proposed name: musicSong1CBHeader_81BCDF4. m4a song header of song 0x1CB: 1 tracks, priority
+  128, reverb 0, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, not checked: Small song header: a count word of 1 track, then pointers
   to a track sequence and a second data block. Its entry sits in the music table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists dword_81BCDF4 as a table entry, with a pair of 0x00010001 flags beside it, which
-    fits a song or music record.
+  detail: sound_MusicTable lists dword_81BCDF4 as a table entry, with a pair of 0x00010001 flags beside
+    it, which fits a song or music record.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCDF4|musicSongHeaderSingleTrack_81BCDF4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCDF4|musicSongHeaderSingleTrack_81BCDF4'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record starts with 0x800001, a count that matches a single track, followed by a pointer to dword_81580F8
-    and a pointer to byte_81BCDE4.
+  detail: The record starts with 0x800001, a count that matches a single track, followed by a pointer
+    to dword_81580F8 and a pointer to byte_81BCDE4.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BCDF4|musicSongHeaderSingleTrack_81BCDF4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BCDF4:: / .word 0x800001 / .word dword_81580F8 / .word byte_81BCDE4
-    / byte_81BCE00::'
-open_questions:
-- The meaning of the 0x800001 word and of the pointer to dword_81580F8 is not confirmed. The header could also be
-  a sound effect record.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_81BCDF4:: / .word 0x800001 / .word dword_81580F8 / .word
+    byte_81BCDE4 / byte_81BCE00::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
+    here from the pointer at 0x08159250 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81BCDF4
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the 0x800001 word and of the pointer to dword_81580F8 is not confirmed. The header could
+  also be a sound effect record.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

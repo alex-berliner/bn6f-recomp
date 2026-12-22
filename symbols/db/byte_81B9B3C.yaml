@@ -1,29 +1,35 @@
 name: byte_81B9B3C
 address: '0x081B9B3C'
 kind: data
-status: hypothesis
-summary: Unidentified 36-byte data block (4 x .byte) read by dword_81B9B60
+status: probable
+summary: 'Proposed name: musicSongF7Track1_81B9B3C. Track 1 of 1 of song 0xF7: an m4a command stream (waits,
+  notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81B9B3C sits at 0x081B9B3C in bn6f/data/dat37.s, 36 bytes up to dword_81B9B60; 4 x .byte. Neighbours:
-    dword_81B9B30 before, dword_81B9B60 after.'
+  detail: 'byte_81B9B3C sits at 0x081B9B3C in bn6f/data/dat37.s, 36 bytes up to dword_81B9B60; 4 x .byte.
+    Neighbours: dword_81B9B30 before, dword_81B9B60 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81B9B3C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9B3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x7F, 0xBF,
-    0x / .byte 0xD0, 0x2F, 0x10, 0x81, 0x2F, 0x20, 0x81, 0x2F, 0x40,  / .byte 0xE9, 0x2F, 0x7F, 0x9A, 0xD3, 0x84,
-    0x2F, 0x40, 0x84,  / .byte 0x20, 0x84, 0x2F, 0x10, 0x84, 0xB1'
+  result: 'definition and first lines: byte_81B9B3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x7F, 0xBF, 0x / .byte 0xD0, 0x2F, 0x10, 0x81, 0x2F, 0x20, 0x81, 0x2F, 0x40,  / .byte 0xE9, 0x2F,
+    0x7F, 0x9A, 0xD3, 0x84, 0x2F, 0x40, 0x84,  / .byte 0x20, 0x84, 0x2F, 0x10, 0x84, 0xB1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81B9B60.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9B3C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
-open_questions:
-- What dword_81B9B60 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081B9B68 in musicSongHeader_81B9B60. It is the only pointer to it
+    in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81B9B3C
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -33,3 +39,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b10f9fca
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

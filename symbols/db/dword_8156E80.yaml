@@ -1,41 +1,58 @@
 name: dword_8156E80
 address: '0x08156E80'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundTrackInstrumentThird_8156E80. Instrument data block used by the sound header SoundUnk7E_81B8684,
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8156E80. m4a voice group of song 0x7E (SOUND_UNK_7E): 12-byte
+  instrument records by voice number.'
+details: 'Earlier reading by a model, not checked: Instrument data block used by the sound header SoundUnk7E_81B8684,
   pointing to a sample or wave pointer at byte_815F2C0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundUnk7E_81B8684 is a music or sound header with the 0x700001 marker. Its first pointer after the marker
-    is dword_8156E80, which fits instrument data for that track.
+  detail: SoundUnk7E_81B8684 is a music or sound header with the 0x700001 marker. Its first pointer after
+    the marker is dword_8156E80, which fits instrument data for that track.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156E80|soundTrackInstrumentThird_8156E80' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk7E_81B8684, byte_8155E8D; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156E80|soundTrackInstrumentThird_8156E80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundUnk7E_81B8684, byte_8155E8D; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The block is three words: 0x3C08, a pointer to byte_815F2C0, and 0xFF00FF. The pointer suggests a link
-    to other sound data, and the 0x3C08 word could be a key or envelope setting.'
+  detail: 'The block is three words: 0x3C08, a pointer to byte_815F2C0, and 0xFF00FF. The pointer suggests
+    a link to other sound data, and the 0x3C08 word could be a key or envelope setting.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156E80|soundTrackInstrumentThird_8156E80)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156E80:: / .word 0x3C08 / .word byte_815F2C0 / .word 0xFF00FF / byte_8156E8C::'
+  result: 'definition and first lines: dword_8156E80:: / .word 0x3C08 / .word byte_815F2C0 / .word 0xFF00FF
+    / byte_8156E8C::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D also lists dword_8156E80 in the same indexed run as the byte records, so its use in the table
-    is shared.
+  detail: byte_8155E8D also lists dword_8156E80 in the same indexed run as the byte records, so its use
+    in the table is shared.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- The sound ID for SoundUnk7E_81B8684 is not clear from the label name, so the track this block belongs to is unknown.
-  The meaning of the three words is also unconfirmed.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B8688 in SoundUnk7E_81B8684. 2 pointers lead to it; every one is followed and
+    gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8156E80
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The sound ID for SoundUnk7E_81B8684 is not clear from the label name, so the track this block belongs
+  to is unknown. The meaning of the three words is also unconfirmed.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

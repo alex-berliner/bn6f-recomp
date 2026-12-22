@@ -1,35 +1,51 @@
 name: dword_80A1584
 address: '0x080A1584'
 kind: data
-status: hypothesis
-summary: 'Proposed name: internetMysteryRecordList_80A1584. Zero-terminated list of two mystery record entries for
-  one map group, each a header word followed by two pointers to data blocks.'
+status: probable
+summary: 'Proposed name: mysteryDataEntries_map8D_00_80A1584. Mystery data entries of map 0x8D:0x00: 2
+  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Zero-terminated list of two mystery record entries
+  for one map group, each a header word followed by two pointers to data blocks.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_80A1540 uses this label as one of its record-list pointers, so it is the record list for one map group
-    in the mystery data table.
+  detail: off_80A1540 uses this label as one of its record-list pointers, so it is the record list for
+    one map group in the mystery data table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1584|internetMysteryRecordList_80A1584' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1584|internetMysteryRecordList_80A1584'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A1540; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 28 bytes hold two header words (0x16200001 and 0x16210103) each followed by two pointers, then a zero
-    word as terminator. This matches the entry-pair layout of dword_80A14F4.
+  detail: The 28 bytes hold two header words (0x16200001 and 0x16210103) each followed by two pointers,
+    then a zero word as terminator. This matches the entry-pair layout of dword_80A14F4.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A1584|internetMysteryRecordList_80A1584)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A1584:: / .word 0x16200001 / .word byte_80A15A0 / .word byte_80A15B8
-    / .word 0x16210103'
-open_questions:
-- The meaning of the header words (0x16200001, 0x16210103) and the exact record type behind the two pointers are
-  unknown.
-sources:
-- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_80A1584:: / .word 0x16200001 / .word byte_80A15A0 / .word
+    byte_80A15B8 / .word 0x16210103'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
+    mystery format gets here from the pointer at 0x080A1540 in off_80A1540. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_80A1584
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the header words (0x16200001, 0x16210103) and the exact record type behind the two pointers
+  are unknown.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

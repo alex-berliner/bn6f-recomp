@@ -1,20 +1,21 @@
 name: byte_8549514
 address: '0x08549514'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte palette animation frame of 16 colour words (BGR555), a repeat of the first
-  frame in the Seaside Town warp palette cycle, copied with a 15 frame delay before the loop command.'
+status: probable
+summary: 'Proposed name: palAnimFrameSeasideTown_8549514. Palette animation frame 4 of 4 of the script
+  byte_8059558 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and
+  shown for 15 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8549514 sits at 0x08549514 in bn6f/data/dat38_59.s, 32 bytes up to byte_8549534; 4 x .byte. Neighbours:
-    byte_85494F4 before, byte_8549534 after.'
+  detail: 'byte_8549514 sits at 0x08549514 in bn6f/data/dat38_59.s, 32 bytes up to byte_8549534; 4 x .byte.
+    Neighbours: byte_85494F4 before, byte_8549534 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8549514::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8549514:: / .byte 0x1F, 0x7C, 0x39, 0x67, 0x30, 0x4A, 0x8B, 0x31, 0x9
-    / .byte 0x21, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E / .byte 0x8B, 0x31, 0x9, 0x21, 0x9, 0x21, 0x9,
-    0x21, 0x42 / .byte 0x7E, 0x0, 0x7E, 0x80, 0x6D'
+  result: 'definition and first lines: byte_8549514:: / .byte 0x1F, 0x7C, 0x39, 0x67, 0x30, 0x4A, 0x8B,
+    0x31, 0x9 / .byte 0x21, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E, 0xA4, 0x7E / .byte 0x8B, 0x31, 0x9, 0x21,
+    0x9, 0x21, 0x9, 0x21, 0x42 / .byte 0x7E, 0x0, 0x7E, 0x80, 0x6D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,24 +23,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at the top level of bn6f/maps/SeasideTown/warps_gfx_anims.s as a gfx_anim_data_ptr entry with
-    delay 0xF, directly before a gfx_anim_loop, so it is the frame that closes the cycle.
+  detail: Referenced at the top level of bn6f/maps/SeasideTown/warps_gfx_anims.s as a gfx_anim_data_ptr
+    entry with delay 0xF, directly before a gfx_anim_loop, so it is the frame that closes the cycle.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Byte content is identical to byte_85494D4, so the cycle reuses the same frame at its start and end.
+  detail: Byte content is identical to byte_85494D4, so the cycle reuses the same frame at its start and
+    end.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- Whether this frame and byte_85494D4 are meant to be the same shared frame or two copies, and which function reads
-  the script.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805957C in byte_8059558. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8549514
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,20 +1,20 @@
 name: byte_8121598
 address: '0x08121598'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: The last record in the five-entry pointer table off_8121490. It is 44 bytes, one group
-  longer than the 36-byte records before it, with a 0x1C2 word and a 0xFFFFFFFF terminator.'
+status: probable
+summary: 'Proposed name: naviEffects_navi01_07_8121598. Effect list 7 of PET navi 0x1: 5 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8121598 sits at 0x08121598 in bn6f/data/dat32.s, 44 bytes up to byte_81215C4; 3 x .byte. Neighbours:
-    byte_8121574 before, byte_81215C4 after.'
+  detail: 'byte_8121598 sits at 0x08121598 in bn6f/data/dat32.s, 44 bytes up to byte_81215C4; 3 x .byte.
+    Neighbours: byte_8121574 before, byte_81215C4 after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8121598::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121598:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC2, 0x1, 0x0, 0x0, 0x4, 0x0,
-    0x0 / .byte 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xC, 0x0, 0x0 / .byte 0x20, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
-    0x0, 0xFF, 0xFF, 0 / byte_81215C4::'
+  result: 'definition and first lines: byte_8121598:: / .byte 0x0, 0x0, 0x0, 0x0, 0xC2, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x14, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xC, 0x0, 0x0 / .byte 0x20, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_81215C4::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8121490.
@@ -22,23 +22,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat32.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is 44 bytes, with the same structure as the 36-byte records but an extra (0x20, 1) group. Its
-    second count is 0xC instead of 0x4, and the leading word is 0x1C2.
+  detail: The record is 44 bytes, with the same structure as the 36-byte records but an extra (0x20, 1)
+    group. Its second count is 0xC instead of 0x4, and the leading word is 0x1C2.
   refs:
   - bn6f/data/dat32.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: off_8121490 places this record last among the five pointer entries, after byte_8121574 and before byte_81215C4.
+  detail: off_8121490 places this record last among the five pointer entries, after byte_8121574 and before
+    byte_81215C4.
   refs:
   - bn6f/data/dat32.s
-open_questions:
-- Why this record is longer than the others and what code reads it.
-- What off_8121490 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x081214AC in off_8121490. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8121598
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

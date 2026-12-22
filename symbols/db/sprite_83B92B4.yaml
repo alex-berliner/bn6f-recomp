@@ -1,34 +1,51 @@
 name: sprite_83B92B4
 address: '0x083B92B4'
 kind: data
-status: hypothesis
-summary: Binary sprite data block of 32-bit words, referenced from a sprite pointer sub-table.
+status: probable
+summary: 'Proposed name: spriteCat14_18_83B92B4. Sprite 0x18 of category offset 0x14 in SpritePointersList
+  (off_8032114): frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: Binary sprite data block of 32-bit words, referenced
+  from a sprite pointer sub-table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is raw .byte data with repeated word fields that look like sprite records. No macros show the
-    format directly.
+  detail: The body is raw .byte data with repeated word fields that look like sprite records. No macros
+    show the format directly.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_83B92B4::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_83B92B4:: / .byte 0x30, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0xCC, 0x0,
-    0x / .byte 0x0, 0x0, 0xA4, 0x14, 0x0, 0x0, 0x1C, 0x15, 0x0, 0x0,  / .byte 0xF0, 0x0, 0x0, 0x0, 0x80, 0x14, 0x0,
-    0x0, 0xB0, 0x14, / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xCC, 0x0, 0x0, 0x0, 0x8'
+  result: 'definition and first lines: sprite_83B92B4:: / .byte 0x30, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0xCC, 0x0, 0x / .byte 0x0, 0x0, 0xA4, 0x14, 0x0, 0x0, 0x1C, 0x15, 0x0, 0x0,  / .byte 0xF0, 0x0, 0x0,
+    0x0, 0x80, 0x14, 0x0, 0x0, 0xB0, 0x14, / .byte 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xCC, 0x0, 0x0, 0x0,
+    0x8'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced from off_8032114 in SpritePointersList at index 0x18, in a sub-table the reference calls
-    unidentified. The table is a sprite pointer list, but its category is not established.
+  detail: It is referenced from off_8032114 in SpritePointersList at index 0x18, in a sub-table the reference
+    calls unidentified. The table is a sprite pointer list, but its category is not established.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_83B92B4' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from off_8032114'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Which category of sprites this sub-table holds, so the name can say more than sprite.
-sources:
-- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x08032174 in off_8032114. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_33.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why sprite_83B92B4
+  result: explained by the sprites walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Which category of sprites this sub-table holds, so the name can say more than sprite.
+sources:
+- tools/name_data.py document-data 20261211-091735 (claude haiku; nothing run, so at most probable)

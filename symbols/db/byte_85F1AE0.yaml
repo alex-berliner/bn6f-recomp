@@ -1,20 +1,21 @@
 name: byte_85F1AE0
 address: '0x085F1AE0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: About 32 bytes of graphics animation data for the Underground warp effect. It is listed
-  among the gfx_anim_data_ptr frames with delay 0x10 and is reused several times in the same sequence.'
+status: probable
+summary: 'Proposed name: palAnimFrameUnderground_85F1AE0. Palette animation frame 4 of 8 of the script
+  byte_80791B4 in Underground''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019E0 and
+  shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F1AE0 sits at 0x085F1AE0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F1B00; 4 x .byte. Neighbours:
-    byte_85F1AC0 before, byte_85F1B00 after.'
+  detail: 'byte_85F1AE0 sits at 0x085F1AE0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F1B00; 4 x .byte.
+    Neighbours: byte_85F1AC0 before, byte_85F1B00 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F1AE0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F1AE0:: / .byte 0x80, 0x0, 0x3F, 0x7E, 0xDB, 0x79, 0x98, 0x71, 0x96
-    / .byte 0x55, 0x55, 0x39, 0x91, 0x34, 0xF9, 0x73, 0x79, 0x6B / .byte 0x35, 0x63, 0xD2, 0x52, 0x52, 0x4A, 0x6D,
-    0x39, 0x7F / .byte 0x3, 0xFF, 0x3, 0xFF, 0x3'
+  result: 'definition and first lines: byte_85F1AE0:: / .byte 0x80, 0x0, 0x3F, 0x7E, 0xDB, 0x79, 0x98,
+    0x71, 0x96 / .byte 0x55, 0x55, 0x39, 0x91, 0x34, 0xF9, 0x73, 0x79, 0x6B / .byte 0x35, 0x63, 0xD2,
+    0x52, 0x52, 0x4A, 0x6D, 0x39, 0x7F / .byte 0x3, 0xFF, 0x3, 0xFF, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/Underground/warps_gfx_anims.s.
@@ -22,25 +23,36 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is used at lines 52 and 54 of bn6f/maps/Underground/warps_gfx_anims.s with delay 0x10, and it is repeated
-    within the sequence (the same label appears twice in one line). The file contains only top-level references,
-    so no function name is available.
+  detail: It is used at lines 52 and 54 of bn6f/maps/Underground/warps_gfx_anims.s with delay 0x10, and
+    it is repeated within the sequence (the same label appears twice in one line). The file contains only
+    top-level references, so no function name is available.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: It nearly matches byte_85F1AC0, but its tail is 0x7F 0x03 0xFF 0x03 0xFF 0x03 instead of 0x02 0xDF 0x02
-    0x7F 0x03. The two look like paired frames of one animation.
+  detail: It nearly matches byte_85F1AC0, but its tail is 0x7F 0x03 0xFF 0x03 0xFF 0x03 instead of 0x02
+    0xDF 0x02 0x7F 0x03. The two look like paired frames of one animation.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Whether the 0xFF and 0x03 tail bytes are a frame or a control pattern is not known.
-- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080791D8 in byte_80791B4. 4 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85F1AE0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

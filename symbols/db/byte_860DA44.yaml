@@ -1,20 +1,21 @@
 name: byte_860DA44
 address: '0x0860DA44'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame for the graveyard warp animation, a 16-colour set copied
-  into palette memory during the effect. It is a distinct frame from the byte_860D8xx blocks.'
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_860DA44. Palette animation frame 2 of 8 of
+  the script byte_807EBB8 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to unk_30019A0 and shown for 18 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_860DA44 sits at 0x0860DA44 in bn6f/data/dat38_60.s, 32 bytes up to byte_860DA64; 4 x .byte. Neighbours:
-    dword_860DA24 before, byte_860DA64 after.'
+  detail: 'byte_860DA44 sits at 0x0860DA44 in bn6f/data/dat38_60.s, 32 bytes up to byte_860DA64; 4 x .byte.
+    Neighbours: dword_860DA24 before, byte_860DA64 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_860DA44::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_860DA44:: / .byte 0x0, 0x0, 0xBC, 0x7B, 0x19, 0x67, 0x95, 0x56, 0xD0,
-    0x / .byte 0x6E, 0x45, 0x7, 0x21, 0x7A, 0x6B, 0x38, 0x6B, 0x13, 0 / .byte 0xD1, 0x5A, 0x4B, 0x46, 0xAA, 0x31,
-    0x3, 0x5F, 0x23, 0 / .byte 0xBA, 0x7C'
+  result: 'definition and first lines: byte_860DA44:: / .byte 0x0, 0x0, 0xBC, 0x7B, 0x19, 0x67, 0x95,
+    0x56, 0xD0, 0x / .byte 0x6E, 0x45, 0x7, 0x21, 0x7A, 0x6B, 0x38, 0x6B, 0x13, 0 / .byte 0xD1, 0x5A,
+    0x4B, 0x46, 0xAA, 0x31, 0x3, 0x5F, 0x23, 0 / .byte 0xBA, 0x7C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -28,20 +29,30 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: A gfx_anim_pal_copy call with size 0x20 and index 0x02 targets unk_30019A0 next to dword_860DA24, and
-    byte_860DA44 is used as a gfx_anim_data_ptr entry with delay 0x12 in the sequences at warps_gfx_anims.s lines
-    49 and 55. The using functions are not named in the context.
+  detail: A gfx_anim_pal_copy call with size 0x20 and index 0x02 targets unk_30019A0 next to dword_860DA24,
+    and byte_860DA44 is used as a gfx_anim_data_ptr entry with delay 0x12 in the sequences at warps_gfx_anims.s
+    lines 49 and 55. The using functions are not named in the context.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Whether the palette copy at index 0x02 loads this block or the neighbouring dword_860DA24 is not fully clear.
-  The target palette slot name is also unknown.
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EBCC in byte_807EBB8. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_860DA44
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

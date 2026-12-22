@@ -1,20 +1,21 @@
 name: byte_853A4F8
 address: '0x0853A4F8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Another frame of the same Seaside Town warp palette animation, holding 16 BGR555 colors.
-  It sits between the first and third frames in the cycle, and the sequence ends with a loop entry.'
+status: probable
+summary: 'Proposed name: palAnimFrameSeasideTown_853A4F8. Palette animation frame 5 of 6 of the script
+  byte_8059468 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A00 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_853A4F8 sits at 0x0853A4F8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A518; 4 x .byte. Neighbours:
-    byte_853A4D8 before, byte_853A518 after.'
+  detail: 'byte_853A4F8 sits at 0x0853A4F8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A518; 4 x .byte.
+    Neighbours: byte_853A4D8 before, byte_853A518 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_853A4F8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_853A4F8:: / .byte 0x8B, 0x31, 0x4A, 0x7E, 0xB4, 0x52, 0x4A, 0x7E, 0xB4
-    / .byte 0x52, 0xC9, 0x7E, 0x8B, 0x31, 0xC0, 0x7D, 0x4A, 0x7E / .byte 0xC9, 0x7E, 0xB4, 0x52, 0xC0, 0x7D, 0x4A,
-    0x7E, 0x4A / .byte 0x7E, 0x89, 0x7E, 0x39, 0x67'
+  result: 'definition and first lines: byte_853A4F8:: / .byte 0x8B, 0x31, 0x4A, 0x7E, 0xB4, 0x52, 0x4A,
+    0x7E, 0xB4 / .byte 0x52, 0xC9, 0x7E, 0x8B, 0x31, 0xC0, 0x7D, 0x4A, 0x7E / .byte 0xC9, 0x7E, 0xB4,
+    0x52, 0xC0, 0x7D, 0x4A, 0x7E, 0x4A / .byte 0x7E, 0x89, 0x7E, 0x39, 0x67'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,25 +23,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 BGR555 color values with the same palette range and layout as the neighbouring frames,
-    so it is one animation step rather than other data.
+  detail: The 32 bytes are 16 BGR555 color values with the same palette range and layout as the neighbouring
+    frames, so it is one animation step rather than other data.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In bn6f/maps/SeasideTown/warps_gfx_anims.s line 73 it is a gfx_anim_data_ptr with delay 0x0A, followed
-    by a gfx_anim_loop entry, which marks it as part of a looping frame list.
+  detail: In bn6f/maps/SeasideTown/warps_gfx_anims.s line 73 it is a gfx_anim_data_ptr with delay 0x0A,
+    followed by a gfx_anim_loop entry, which marks it as part of a looping frame list.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- The frame order and the target palette are not confirmed, and the calling code that steps through the frames is
-  not in the context.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08059494 in byte_8059468. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_853A4F8
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

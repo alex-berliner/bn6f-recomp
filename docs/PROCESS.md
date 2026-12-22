@@ -1124,6 +1124,16 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     queued in `queue.tsv`; a label in `failed.tsv` is taken out of it, so the loop retries the rename now that the entry is
     probable. Kept ones with reasons: `promote-data-kept.tsv`; `promote-data-tried.tsv` stops a rerun.
     Repro: `python3 tools/name_data.py promote-data --dry`; `python3 tools/north_star.py`.
+- **Data formats** (2026-12-22; `tools/data_walk.py`, no model). Most data labels are records of a format the game's code
+  walks: random encounter tables, battle settings, m4a songs, tracks, voice groups and waves, graphics animation
+  scripts, sprite lists, chip data, mystery data, navi effects, map backgrounds, cutscene, camera and map scripts. The
+  tool walks each format in bn6f.gba from its root, as the reading function does. A label is explained when every pointer to
+  it in the ROM (any alignment, bit 31 ignored) is one a walk followed, all give it one role, and the record parsed there
+  fits before the next symbol. `promote` makes such a hypothesis entry probable, with the reading function, the parent and
+  `why NAME` as the repro; a placeholder's new name goes to `queue.tsv`; the model's earlier reading moves to `details`,
+  marked as not checked (many were wrong: 806 encounter records were called battle terminate data). A label whose name says
+  more than the walk (npcSpriteDex) is left alone. Repro: `python3 tools/data_walk.py report`, `python3 -m pytest
+  tools/test_data_walk.py`.
 - **Struct-field entries and levels** (2026-12-11; `tools/name_data.py field-judge [--mode new|rejudge|all] [--limit N]
   [--skip N] [-j 6] [NAME...]`). An entry is named for the bare field (`Name`, a name only one struct uses) or for the struct
   field (`oStruct_Name`: names shared by several structs, and placeholder `Unk_xx` fields, whose entry says "Proposed name: X"

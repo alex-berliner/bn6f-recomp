@@ -1,20 +1,21 @@
 name: dword_860DD90
 address: '0x0860DD90'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte record of graphics animation frame data used by the warp graphics animation
-  scripts of the GraveyardImmortalArea map. It shares its first words with dword_860DD70 and differs in the last
-  words.'
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_860DD90. Palette animation frame 4 of 8 of
+  the script off_807EC58 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to iGfxTransferBuffer and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860DD90 sits at 0x0860DD90 in bn6f/data/dat38_60.s, 32 bytes up to dword_860DDB0; 2 x .word. Neighbours:
-    dword_860DD70 before, dword_860DDB0 after.'
+  detail: 'dword_860DD90 sits at 0x0860DD90 in bn6f/data/dat38_60.s, 32 bytes up to dword_860DDB0; 2 x
+    .word. Neighbours: dword_860DD70 before, dword_860DDB0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860DD90::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860DD90:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x21F30EA, 0x29F02
-    / .word 0x29F, 0x0, 0x0 / dword_860DDB0:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x29F30EA, 0x2DF02'
+  result: 'definition and first lines: dword_860DD90:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x21F30EA,
+    0x29F02 / .word 0x29F, 0x0, 0x0 / dword_860DDB0:: / .word 0x7EFF0080, 0x6A387ABB, 0x453055B7, 0x29F30EA,
+    0x2DF02'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -23,24 +24,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Both uses are top-level gfx_anim_data_ptr entries in bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s
-    with delay 0x10, interleaved with dword_860DD70 and dword_860DDB0 in the same sequence. No named function is
-    shown as the user.
+    with delay 0x10, interleaved with dword_860DD70 and dword_860DDB0 in the same sequence. No named function
+    is shown as the user.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first three words match dword_860DD70, while the fourth and fifth words and the value 0x29F (versus
-    0x1DF) differ. This looks like a sibling frame of the same animation sequence.
+  detail: The first three words match dword_860DD70, while the fourth and fifth words and the value 0x29F
+    (versus 0x1DF) differ. This looks like a sibling frame of the same animation sequence.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which function runs these warp scripts, and what the differing words in the frame encode.
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EC7C in off_807EC58. 2 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_860DD90
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

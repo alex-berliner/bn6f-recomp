@@ -1,35 +1,51 @@
 name: dword_80A16DC
 address: '0x080A16DC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: overlayObjectDescriptor_80A16DC. Header record for one overlay object entry: an ID word
+status: probable
+summary: 'Proposed name: mysteryDataEntries_map8D_05_80A16DC. Mystery data entries of map 0x8D:0x05: 1
+  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Header record for one overlay object entry: an ID word
   followed by pointers to two parameter blocks and a zero terminator.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 16-byte record has an ID-like word (0x162A0001) and two pointers to 12-byte blocks, then a 0 terminator.
-    It is the same shape as dword_80A1704, which has ID 0x162C0001.
+  detail: The 16-byte record has an ID-like word (0x162A0001) and two pointers to 12-byte blocks, then
+    a 0 terminator. It is the same shape as dword_80A1704, which has ID 0x162C0001.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A16DC|overlayObjectDescriptor_80A16DC)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A16DC:: / .word 0x162A0001 / .word byte_80A16EC / .word byte_80A16F8
-    / .word 0x0'
+  result: 'definition and first lines: dword_80A16DC:: / .word 0x162A0001 / .word byte_80A16EC / .word
+    byte_80A16F8 / .word 0x0'
 - method: caller-analysis
   date: '2026-12-09'
   detail: off_80A1540 lists this record alongside dword_80A1668, dword_80A1690, dword_80A1704 and dword_80A172C,
-    so it is one entry of a list of records of the same kind. The using code is not in the context, so the purpose
-    is unconfirmed.
+    so it is one entry of a list of records of the same kind. The using code is not in the context, so
+    the purpose is unconfirmed.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A16DC|overlayObjectDescriptor_80A16DC' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A16DC|overlayObjectDescriptor_80A16DC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A1540; line 1 is the definition'
-open_questions:
-- What the 0x162A0001 ID means and what the game does with each entry in off_80A1540.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
+    mystery format gets here from the pointer at 0x080A1554 in off_80A1540. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_80A16DC
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the 0x162A0001 ID means and what the game does with each entry in off_80A1540.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

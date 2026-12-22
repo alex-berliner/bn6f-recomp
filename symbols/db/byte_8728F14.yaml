@@ -1,9 +1,11 @@
 name: byte_8728F14
 address: '0x08728F14'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipIconTilesB_8728F14. Second chip icon tile pattern in the same family as the other icon
-  blocks. Used as the chip icon image for a different chip entry in the chip data table.'
+status: probable
+summary: 'Proposed name: chipIcon_06D_8728F14. Battle chip 0x06D: icon (16x16, 4 bits per pixel), ChipData
+  field at +0x20.'
+details: 'Earlier reading by a model, not checked: Second chip icon tile pattern in the same family as
+  the other icon blocks. Used as the chip icon image for a different chip entry in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,27 +13,40 @@ evidence:
     and the shared chipImageTiles_8706CB4 image.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728F14|chipIconTilesB_8728F14' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8728F14|chipIconTilesB_8728F14' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are nearly identical to byte_8728E94 and byte_8728F94, differing only in the first few values,
-    which suggests a family of related icon blocks.
+  detail: The bytes are nearly identical to byte_8728E94 and byte_8728F94, differing only in the first
+    few values, which suggests a family of related icon blocks.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8728F14|chipIconTilesB_8728F14)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8728F14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
-    / .byte 0x58, 0x55, 0x88, 0x59, 0x88, 0x55, 0x85, 0x59, 0x88 / .byte 0x68, 0x66, 0x59, 0x88, 0x46, 0x44, 0x59,
-    0x68, 0x44 / .byte 0x46, 0x59, 0x66, 0x44, 0x66, 0x99, 0x99, 0x99, 0x99'
-open_questions:
-- The 20-byte length does not match a standard full tile, and the meaning of the differing leading nibbles is not
-  yet confirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8728F14:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x58, 0x55, 0x88, 0x59, 0x88, 0x55, 0x85, 0x59, 0x88 / .byte 0x68, 0x66, 0x59,
+    0x88, 0x46, 0x44, 0x59, 0x68, 0x44 / .byte 0x46, 0x59, 0x66, 0x44, 0x66, 0x99, 0x99, 0x99, 0x99'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
+    at 0x08023084 in ChipDataArr. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8728F14
+  result: explained by the chips walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The 20-byte length does not match a standard full tile, and the meaning of the differing leading nibbles
+  is not yet confirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,34 +1,51 @@
 name: byte_80A1510
 address: '0x080A1510'
 kind: data
-status: hypothesis
-summary: 'Proposed name: internetMysteryCoordPairA_80A1510. 12-byte record with a flag byte and a pair of signed
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map8C_0F_0_80A1510. Weighted placement list of entry 0 (type
+  1, flag 0x161E) of map 0x8C:0x0F''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte record with a flag byte and a pair of signed
   16-bit values that look like screen or map coordinates.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A14F4 points to this record as its first pointer entry, so it is one of the sub-records of that
-    entry.
+  detail: dword_80A14F4 points to this record as its first pointer entry, so it is one of the sub-records
+    of that entry.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1510|internetMysteryCoordPairA_80A1510' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1510|internetMysteryCoordPairA_80A1510'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A14F4; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 01 20 BC FF 74 00 decode to a 0x0120 header and two signed halfwords, -68 and 116, which suggests
-    a position pair.
+  detail: The bytes 01 20 BC FF 74 00 decode to a 0x0120 header and two signed halfwords, -68 and 116,
+    which suggests a position pair.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1510|internetMysteryCoordPairA_80A1510)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1510:: / .byte 0x1, 0x20, 0xBC, 0xFF, 0x74, 0x0, 0x0, 0x0, 0x0, 0x0,  /
-    byte_80A151C:: / .byte 0x1, 0x20, 0x5A, 0x0, 0x74, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1528::'
-open_questions:
-- It is unknown whether the values are positions, offsets or sizes, and what the 0x0120 header means.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A1510:: / .byte 0x1, 0x20, 0xBC, 0xFF, 0x74, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A151C:: / .byte 0x1, 0x20, 0x5A, 0x0, 0x74, 0xFF, 0x0, 0x0, 0x0, 0x0,  / byte_80A1528::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A14F8 in internetMysteryMapEntryPair_80A14F4.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A1510
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- It is unknown whether the values are positions, offsets or sizes, and what the 0x0120 header means.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,21 +1,21 @@
 name: byte_85AB8DC
 address: '0x085AB8DC'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 36-byte frame in the JudgeTreeComp warp graphics animation sequence, mixing 16-bit
-  colour words (repeated 0x7C1F) with a few trailing control-like values. It is one of three frames with a 10-frame
-  delay that cycle in that sequence.'
+status: probable
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85AB8DC. Palette animation frame 3 of 3 of the script
+  off_8069010 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85AB8DC sits at 0x085AB8DC in bn6f/data/dat38_60.s, 36 bytes up to byte_85AB900; 4 x .byte. Neighbours:
-    byte_85AB8BC before, byte_85AB900 after.'
+  detail: 'byte_85AB8DC sits at 0x085AB8DC in bn6f/data/dat38_60.s, 36 bytes up to byte_85AB900; 4 x .byte.
+    Neighbours: byte_85AB8BC before, byte_85AB900 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85AB8DC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85AB8DC:: / .byte 0x1F, 0x7C, 0x8, 0x2C, 0x49, 0x3C, 0xA, 0x59, 0x52,
-    0x / .byte 0x57, 0x7F, 0x0, 0x52, 0x5, 0x73, 0xC0, 0x3D, 0x1F, 0x / .byte 0xFF, 0x57, 0x1F, 0x7C, 0x1F, 0x7C,
-    0x1F, 0x7C, 0x1F,  / .byte 0x0, 0x28, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85AB8DC:: / .byte 0x1F, 0x7C, 0x8, 0x2C, 0x49, 0x3C, 0xA,
+    0x59, 0x52, 0x / .byte 0x57, 0x7F, 0x0, 0x52, 0x5, 0x73, 0xC0, 0x3D, 0x1F, 0x / .byte 0xFF, 0x57,
+    0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,  / .byte 0x0, 0x28, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -29,19 +29,29 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Starts with 0x1F,0x7C pairs, which read as BGR555 colour 0x7C1F, then ends with 0x00,0x28,0x20 and zeros,
-    so the exact role of each byte is unclear.
+  detail: Starts with 0x1F,0x7C pairs, which read as BGR555 colour 0x7C1F, then ends with 0x00,0x28,0x20
+    and zeros, so the exact role of each byte is unclear.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Whether the whole block is palette data or mixes palette words with other animation parameters, and what the warp
-  effect looks like on screen.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806902C in off_8069010. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85AB8DC
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

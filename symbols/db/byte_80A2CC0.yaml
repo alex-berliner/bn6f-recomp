@@ -1,20 +1,22 @@
 name: byte_80A2CC0
 address: '0x080A2CC0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Small 20-byte parameter blob. It is pointed to by the first pointer of tagged entry
-  0x14B30005 in the same four-block table, so it is a settings record for that tagged entry.'
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map95_02_2_80A2CC0. Weighted placement list of entry 2 (type
+  5, flag 0x14B2) of map 0x95:0x02''s mystery data: 2 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A2CC0 sits at 0x080A2CC0 in bn6f/data/dat28.s, 20 bytes up to byte_80A2CD4; 2 x .byte. Neighbours:
-    byte_80A2CB4 before, byte_80A2CD4 (Proposed name: dat28TaggedEntryBlobA_80A2CD4. Small 20-byte parameter ) after.'
+  detail: 'byte_80A2CC0 sits at 0x080A2CC0 in bn6f/data/dat28.s, 20 bytes up to byte_80A2CD4; 2 x .byte.
+    Neighbours: byte_80A2CB4 before, byte_80A2CD4 (Proposed name: dat28TaggedEntryBlobA_80A2CD4. Small
+    20-byte parameter ) after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A2CC0::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2CC0:: / .byte 0x1, 0x20, 0x7E, 0x1, 0x40, 0x0, 0x0, 0x0, 0x1, 0x20,  /
-    .byte 0xA2, 0xFE, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Proposed name: dat28TaggedEntryBlobA_80A2CD4. Smal
-    / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_80A2CC0:: / .byte 0x1, 0x20, 0x7E, 0x1, 0x40, 0x0, 0x0, 0x0,
+    0x1, 0x20,  / .byte 0xA2, 0xFE, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / // symdb: Proposed name: dat28TaggedEntryBlobA_80A2CD4.
+    Smal / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A2C74.
@@ -22,24 +24,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A2C74 lists this label directly after the 0x14B20005 tag and before byte_80A2D00, as a pointer
-    inside a tagged entry pair.
+  detail: dword_80A2C74 lists this label directly after the 0x14B20005 tag and before byte_80A2D00, as
+    a pointer inside a tagged entry pair.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 20 bytes hold small values with repeated 0x01 and 0x20 bytes and 0xFE high bytes, similar in layout
-    to the neighbouring 12-byte blob, which suggests the same kind of settings record.
+  detail: The 20 bytes hold small values with repeated 0x01 and 0x20 bytes and 0xFE high bytes, similar
+    in layout to the neighbouring 12-byte blob, which suggests the same kind of settings record.
   refs:
   - bn6f/data/dat28.s
-open_questions:
-- The game meaning of tag 0x14B3 and of the individual byte fields.
-- What dword_80A2C74 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A2C90 in dword_80A2C74. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A2CC0
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

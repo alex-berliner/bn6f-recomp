@@ -1,8 +1,10 @@
 name: byte_8157534
 address: '0x08157534'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spritePartRecordTypeBAlt_8157534. 12-byte sprite part record, byte-identical to byte_8157528,
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157534. m4a voice group of song 0xFD: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: 12-byte sprite part record, byte-identical to byte_8157528,
   used as the next entry in the same run.'
 evidence:
 - method: data-inspection
@@ -11,22 +13,37 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157534|spritePartRecordTypeBAlt_8157534)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157534:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / byte_8157540:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_815754C::'
+  result: 'definition and first lines: byte_8157534:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157540:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_815754C::'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Appears in the byte_8155E8D window and as the first entry after the 0x800001 marker in dword_81B9D90.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157534|spritePartRecordTypeBAlt_8157534' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9D90; line 1 is the definition'
-open_questions:
-- Why the same record is repeated, and whether the two labels point at different data in the game.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157534|spritePartRecordTypeBAlt_8157534'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9D90; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B9D94 in musicSongHeaderFE_81B9D90. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157534
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Why the same record is repeated, and whether the two labels point at different data in the game.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

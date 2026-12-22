@@ -1,35 +1,51 @@
 name: byte_8096E27
 address: '0x08096E26'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneShakeSoundLoop_8096E27. Looping cutscene process with a stronger camera shake and
-  sound effect 0xE3 that repeats until killed.'
+status: probable
+summary: 'Proposed name: cutsceneProcessScript_8096E27. Cutscene script, run as a second process by cutscenescript_8096B5C.
+  Commands: do_camera_shake, play_sound, pause, jump.'
+details: 'Earlier reading by a model, not checked: Looping cutscene process with a stronger camera shake
+  and sound effect 0xE3 that repeats until killed.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_8096B5C spawns this script twice with cs_spawn_cutscene_process, once as a parallel process
-    during a text and variable wait.
+  detail: cutscenescript_8096B5C spawns this script twice with cs_spawn_cutscene_process, once as a parallel
+    process during a text and variable wait.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096E27|cutsceneShakeSoundLoop_8096E27' bn6f | grep
-    -v '// symdb:'
-  result: '4 lines in 1 files: bn6f/data/dat27.s; referenced from byte_8096E27, cutscenescript_8096B5C; line 1 is
-    the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8096E27|cutsceneShakeSoundLoop_8096E27'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat27.s; referenced from byte_8096E27, cutscenescript_8096B5C;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The script is a camera shake with shake argument 0x01, a sound effect 0xE3, a pause, and a cs_jump to
-    its own start, so it loops.
+  detail: The script is a camera shake with shake argument 0x01, a sound effect 0xE3, a pause, and a cs_jump
+    to its own start, so it loops.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8096E27|cutsceneShakeSoundLoop_8096E27)::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8096E27:: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00 / cs_play_sound
-    hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=byte_8096E27'
-open_questions:
-- The exact visual effect and the cutscene that uses it are not clear from the context.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8096E27:: / cs_do_camera_shake byte1=0x01 byte2=0x20 byte3=0x00
+    / cs_play_sound hword1=0x00E3 / cs_pause byte1=0xFF byte2=0x20 / cs_jump destination1=byte_8096E27'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_spawn_cutscene_process reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x08096CAC in cutscenescript_8096B5C. 3 pointers lead to it;
+    every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8096E27
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact visual effect and the cutscene that uses it are not clear from the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

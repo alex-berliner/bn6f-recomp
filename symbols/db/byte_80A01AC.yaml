@@ -1,35 +1,52 @@
 name: byte_80A01AC
 address: '0x080A01AC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mysteryDataRecordBlob_80A01AC. Raw record data pointed to by one entry of the mystery data
-  record table, made of short repeated entries that start with 0x01 0x20 or 0x03 0x20 bytes.'
+status: probable
+summary: 'Proposed name: mysteryDataContents_map81_00_2_80A01AC. Weighted contents list of entry 2 (type
+  5, flag 0x1502) of map 0x81:0x00''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Raw record data pointed to by one entry of the mystery
+  data record table, made of short repeated entries that start with 0x01 0x20 or 0x03 0x20 bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0130 lists byte_80A01AC as the second pointer in a tag and pointer triplet, and the surrounding
-    tags are 0x15020005 and 0x15030005, which suggests a per-record data payload.
+  detail: dword_80A0130 lists byte_80A01AC as the second pointer in a tag and pointer triplet, and the
+    surrounding tags are 0x15020005 and 0x15030005, which suggests a per-record data payload.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A01AC|mysteryDataRecordBlob_80A01AC' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A01AC|mysteryDataRecordBlob_80A01AC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0130; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes form short records of the form 01 20 FF, 03 20 FF FF, and 05 20 FF FF, followed by a run of
-    zeros, a pattern that fits a small command or parameter stream rather than graphics or text.
+  detail: The bytes form short records of the form 01 20 FF, 03 20 FF FF, and 05 20 FF FF, followed by
+    a run of zeros, a pattern that fits a small command or parameter stream rather than graphics or text.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A01AC|mysteryDataRecordBlob_80A01AC)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A01AC:: / .byte 0x1, 0x20, 0xFF, 0x12, 0x1E, 0x0, 0x0, 0x0, 0x1, 0x20,
-    / .byte 0x1A, 0x47, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x2,  / .byte 0x0, 0x0, 0x1, 0x20, 0xFF, 0xC, 0x13,
-    0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF'
-open_questions:
-- The exact meaning of the 0x20 opcode and what the FF and length bytes control are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A01AC:: / .byte 0x1, 0x20, 0xFF, 0x12, 0x1E, 0x0, 0x0, 0x0,
+    0x1, 0x20, / .byte 0x1A, 0x47, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xB, 0x2,  / .byte 0x0, 0x0, 0x1, 0x20,
+    0xFF, 0xC, 0x13, 0x0, 0x0, 0x0, 0 / .byte 0x20, 0xFF, 0xFF, 0xF4, 0x1, 0x0, 0x0, 0x3, 0x20, 0xFF'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A0150 in dword_80A0130. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A01AC
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact meaning of the 0x20 opcode and what the FF and length bytes control are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

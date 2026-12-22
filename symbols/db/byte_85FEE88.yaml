@@ -1,20 +1,21 @@
 name: byte_85FEE88
 address: '0x085FEE88'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 16-colour BGR555 palette frame (32 bytes) for the Sky ACDC area warp animation. It
-  is copied into the GFX transfer buffer as a palette and also cycled as an animation frame.'
+status: probable
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85FEE88. Palette animation frame 2 of 8 of the script
+  byte_807A800 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
+  and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85FEE88 sits at 0x085FEE88 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEEA8; 4 x .byte. Neighbours:
-    byte_85FEE68 before, byte_85FEEA8 after.'
+  detail: 'byte_85FEE88 sits at 0x085FEE88 in bn6f/data/dat38_60.s, 32 bytes up to byte_85FEEA8; 4 x .byte.
+    Neighbours: byte_85FEE68 before, byte_85FEEA8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85FEE88::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85FEE88:: / .byte 0x80, 0x0, 0xA0, 0x7F, 0x0, 0x7F, 0xA0, 0x7E, 0x20,
-    0x / .byte 0xC0, 0x69, 0x80, 0x51, 0x5D, 0x8, 0x5F, 0x8, 0x9F, 0x / .byte 0xDF, 0x8, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0 / .byte 0x31, 0x46'
+  result: 'definition and first lines: byte_85FEE88:: / .byte 0x80, 0x0, 0xA0, 0x7F, 0x0, 0x7F, 0xA0,
+    0x7E, 0x20, 0x / .byte 0xC0, 0x69, 0x80, 0x51, 0x5D, 0x8, 0x5F, 0x8, 0x9F, 0x / .byte 0xDF, 0x8, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / .byte 0x31, 0x46'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -22,26 +23,37 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In warps_gfx_anims.s it is the source of gfx_anim_pal_copy with dest iGfxTransferBuffer, size 0x20, index
-    0x02, so it is loaded as a 32-byte palette row. It is also one of the gfx_anim_data_ptr frames with delay 0x10
-    in the forward and reverse sequences.
+  detail: In warps_gfx_anims.s it is the source of gfx_anim_pal_copy with dest iGfxTransferBuffer, size
+    0x20, index 0x02, so it is loaded as a 32-byte palette row. It is also one of the gfx_anim_data_ptr
+    frames with delay 0x10 in the forward and reverse sequences.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16-bit colour entries whose first ten bytes match byte_85FEEA8, but the last entries
-    differ (for example 0x0 and 0x7 versus 0x9 and 0xA in the tail), so it is one step of a palette fade.
+  detail: The 32 bytes are 16-bit colour entries whose first ten bytes match byte_85FEEA8, but the last
+    entries differ (for example 0x0 and 0x7 versus 0x9 and 0xA in the tail), so it is one step of a palette
+    fade.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The name of the top level routine that issues the palette copy is not given, so the exact effect it drives is
-  not confirmed.
-- What bn6f/maps/SkyACDCArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807A814 in byte_807A800. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85FEE88
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

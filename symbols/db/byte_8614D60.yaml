@@ -1,31 +1,46 @@
 name: byte_8614D60
 address: '0x08614D60'
 kind: data
-status: hypothesis
-summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/PavilionComp/warps_gfx_anims.s
+status: probable
+summary: 'Proposed name: palAnimFramePavilionComp_8614D60. Palette animation frame 1 of 10 of the script
+  off_806A810 in PavilionComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
+  and shown for 32 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614D60 sits at 0x08614D60 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614D80; 4 x .byte. Neighbours:
-    byte_8614BB8 (Proposed name: bgAnimScriptOne_8614BB8. Background animation script da) before, byte_8614D80 after.'
+  detail: 'byte_8614D60 sits at 0x08614D60 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614D80; 4 x .byte.
+    Neighbours: byte_8614BB8 (Proposed name: bgAnimScriptOne_8614BB8. Background animation script da)
+    before, byte_8614D80 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614D60::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614D60:: / .byte 0x1F, 0x7C, 0x4C, 0x68, 0x2E, 0x64, 0x32, 0x5C, 0x36
-    / .byte 0x54, 0x1B, 0x4C, 0x1F, 0x40, 0x1F, 0x54, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C'
+  result: 'definition and first lines: byte_8614D60:: / .byte 0x1F, 0x7C, 0x4C, 0x68, 0x2E, 0x64, 0x32,
+    0x5C, 0x36 / .byte 0x54, 0x1B, 0x4C, 0x1F, 0x40, 0x1F, 0x54, 0x1F, 0x7C / .byte 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8614D60' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
-open_questions:
-- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806A81C in off_806A810. 2 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8614D60
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

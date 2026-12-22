@@ -1,34 +1,51 @@
 name: byte_80A1760
 address: '0x080A1760'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpritePartDataC_80A1760. 12-byte sprite part record, a third part within the battle
-  sprite frame group.'
+status: probable
+summary: 'Proposed name: mysteryDataContents_map8D_07_0_80A1760. Weighted contents list of entry 0 (type
+  1, flag 0x162E) of map 0x8D:0x07''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte sprite part record, a third part within the
+  battle sprite frame group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A172C points to this record from its first and third entries, which makes it a shared part of
-    the frame group.
+  detail: dword_80A172C points to this record from its first and third entries, which makes it a shared
+    part of the frame group.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1760|battleSpritePartDataC_80A1760' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1760|battleSpritePartDataC_80A1760'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A172C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes 0xA, 0x20, 0xFF, 0xFF, 0x72 followed by zeros match the 12-byte part record layout of the neighbouring
-    records.
+  detail: The bytes 0xA, 0x20, 0xFF, 0xFF, 0x72 followed by zeros match the 12-byte part record layout
+    of the neighbouring records.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1760|battleSpritePartDataC_80A1760)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1760:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x72, 0x0, 0x0, 0x0, 0x0, 0x0,  /
-    byte_80A176C:: / .byte 0x9, 0x20, 0xFF, 0x1, 0x24, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A1778::'
-open_questions:
-- Meaning of the 0xA and 0x72 bytes and the role of this part in the animation.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A1760:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x72, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A176C:: / .byte 0x9, 0x20, 0xFF, 0x1, 0x24, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A1778::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A1734 in dword_80A172C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A1760
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Meaning of the 0xA and 0x72 bytes and the role of this part in the animation.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

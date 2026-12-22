@@ -1,20 +1,22 @@
 name: byte_85F16F8
 address: '0x085F16F8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Longer block of colour words used as gfx animation data for the Underground warp effect,
-  starting with the same colours as byte_85F1678 and then long runs of 0x03E0 and zero words, with a delay of 40.'
+status: probable
+summary: 'Proposed name: palAnimFrameUnderground_85F16F8. Palette animation frame 5 of 8 of the script
+  byte_8079114 in Underground''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980
+  and shown for 40 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F16F8 sits at 0x085F16F8 in bn6f/data/dat38_60.s, 388 bytes up to byte_85F187C; 39 x .byte. Neighbours:
-    byte_85F16D8 before, byte_85F187C after.'
+  detail: 'byte_85F16F8 sits at 0x085F16F8 in bn6f/data/dat38_60.s, 388 bytes up to byte_85F187C; 39 x
+    .byte. Neighbours: byte_85F16D8 before, byte_85F187C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F16F8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F16F8:: / .byte 0x0, 0x0, 0x7B, 0x7D, 0xD8, 0x70, 0xF3, 0x60, 0xF3,
-    0x / .byte 0x71, 0x30, 0x2E, 0x28, 0x96, 0x67, 0x15, 0x5F, 0xD2,  / .byte 0x2E, 0x46, 0xB0, 0x41, 0xA, 0x2D,
-    0x40, 0x53, 0xC0, 0 / .byte 0xBA, 0x7E, 0x0, 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3'
+  result: 'definition and first lines: byte_85F16F8:: / .byte 0x0, 0x0, 0x7B, 0x7D, 0xD8, 0x70, 0xF3,
+    0x60, 0xF3, 0x / .byte 0x71, 0x30, 0x2E, 0x28, 0x96, 0x67, 0x15, 0x5F, 0xD2,  / .byte 0x2E, 0x46,
+    0xB0, 0x41, 0xA, 0x2D, 0x40, 0x53, 0xC0, 0 / .byte 0xBA, 0x7E, 0x0, 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0,
+    0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Underground/warps_gfx_anims.s.
@@ -22,25 +24,37 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in bn6f/maps/Underground/warps_gfx_anims.s at lines 29 and 65 as gfx_anim_data_ptr with delay 0x28,
-    next to byte_85F16B8 and byte_85F16D8. The using scope is top level, so no named function is shown.
+  detail: Used in bn6f/maps/Underground/warps_gfx_anims.s at lines 29 and 65 as gfx_anim_data_ptr with
+    delay 0x28, next to byte_85F16B8 and byte_85F16D8. The using scope is top level, so no named function
+    is shown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 388 bytes are mostly 0x03E0 words (a green BGR555 value) with occasional 0x0000 words, which looks
-    like a multi-frame palette animation table.
+  detail: The 388 bytes are mostly 0x03E0 words (a green BGR555 value) with occasional 0x0000 words, which
+    looks like a multi-frame palette animation table.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- It is unclear whether the frames are a full palette or partial palette strides, and the top level scope hides
-  which warp uses it.
-- What bn6f/maps/Underground/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08079140 in byte_8079114. 2 pointers lead
+    to it; every one is followed and gives it this role. The 356 bytes after it, up to the next symbol,
+    are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85F16F8
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

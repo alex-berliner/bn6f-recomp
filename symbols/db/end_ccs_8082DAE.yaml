@@ -1,14 +1,14 @@
 name: end_ccs_8082DAE
 address: '0x08082DAE'
 kind: data
-status: hypothesis
-summary: Named end_ccs_8082DAE; the check found no support for the name. Two zero bytes that follow a cutsceneCameraToNpcCoords
-  block, not directly the ccs_8082DA0 block the name points to.
+status: probable
+summary: End marker the disassembly puts right after the script cutsceneCameraToNpcCoords_8082DA8, whose
+  last command is ccs_end. Nothing in the ROM points at it as a script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is two .byte 0x00 entries. The label before it is cutsceneCameraToNpcCoords_8082DA8, which
-    sits between ccs_8082DA0 and this label, so ccs_8082DA0 does not end here.
+  detail: The definition is two .byte 0x00 entries. The label before it is cutsceneCameraToNpcCoords_8082DA8,
+    which sits between ccs_8082DA0 and this label, so ccs_8082DA0 does not end here.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^end_ccs_8082DAE::?' bn6f/data/dat21.s
@@ -20,13 +20,24 @@ evidence:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8082DAE' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat21.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- It is unclear which script the two zero bytes terminate, and there are no references to confirm either.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script cutsceneCameraToNpcCoords_8082DA8 ends with ccs_end in the line before this label,
+    and no pointer in the ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_8082DAE
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

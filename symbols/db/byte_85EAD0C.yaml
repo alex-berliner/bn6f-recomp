@@ -1,20 +1,20 @@
 name: byte_85EAD0C
 address: '0x085EAD0C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Block of 16-bit colour words (BGR555 style) read as graphics animation frame data for
-  the GreenArea warp effects, with a delay of 8 between frames.'
+status: probable
+summary: 'Proposed name: palAnimFrameGreenArea_85EAD0C. Palette animation frame 4 of 6 of the script byte_8077B30
+  in GreenArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85EAD0C sits at 0x085EAD0C in bn6f/data/dat38_60.s, 32 bytes up to off_85EAD2C; 3 x .byte. Neighbours:
-    byte_85EACEC before, off_85EAD2C after.'
+  detail: 'byte_85EAD0C sits at 0x085EAD0C in bn6f/data/dat38_60.s, 32 bytes up to off_85EAD2C; 3 x .byte.
+    Neighbours: byte_85EACEC before, off_85EAD2C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85EAD0C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85EAD0C:: / .byte 0x80, 0x0, 0xF0, 0x3, 0xE0, 0x3, 0xA0, 0x3, 0x40,
-    0x3, / .byte 0x2, 0xF3, 0x7F, 0xE6, 0x7F, 0x80, 0x7F, 0xC0, 0x7E, 0 / .byte 0xFF, 0x23, 0xFF, 0x2F, 0xFF, 0x7,
-    0x7F, 0x7, 0x9F, 0x / off_85EAD2C::'
+  result: 'definition and first lines: byte_85EAD0C:: / .byte 0x80, 0x0, 0xF0, 0x3, 0xE0, 0x3, 0xA0, 0x3,
+    0x40, 0x3, / .byte 0x2, 0xF3, 0x7F, 0xE6, 0x7F, 0x80, 0x7F, 0xC0, 0x7E, 0 / .byte 0xFF, 0x23, 0xFF,
+    0x2F, 0xFF, 0x7, 0x7F, 0x7, 0x9F, 0x / off_85EAD2C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/GreenArea/warps_gfx_anims.s.
@@ -22,25 +22,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GreenArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used twice in bn6f/maps/GreenArea/warps_gfx_anims.s as the ptr of gfx_anim_data_ptr entries with delay
-    0x08, alongside byte_85EACCC and byte_85EACEC. The using scope is top level, so no named function is shown.
+  detail: Used twice in bn6f/maps/GreenArea/warps_gfx_anims.s as the ptr of gfx_anim_data_ptr entries
+    with delay 0x08, alongside byte_85EACCC and byte_85EACEC. The using scope is top level, so no named
+    function is shown.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes hold 16-bit values such as 0x7FF3, 0x7FE6 and 0x7F80, which look like palette colours rather
-    than tile pixels.
+  detail: The 32 bytes hold 16-bit values such as 0x7FF3, 0x7FE6 and 0x7F80, which look like palette colours
+    rather than tile pixels.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which palette slot or sprite the frames are copied to is not shown in the context, and the using scope is top
-  level, so the warp that calls it is unknown.
-- What bn6f/maps/GreenArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08077B54 in byte_8077B30. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85EAD0C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

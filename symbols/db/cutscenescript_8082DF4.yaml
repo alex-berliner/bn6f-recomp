@@ -1,41 +1,51 @@
 name: cutscenescript_8082DF4
 address: '0x08082DF4'
 kind: data
-status: hypothesis
-summary: Named cutscenescript_8082DF4; the check found no support for the name. A short cutscene script block that
-  checks an event flag range, sets and clears a few event flags, terminates two graphics animations, sets a flag
-  range, and ends the cutscene.
+status: probable
+summary: 'Cutscene script, run as a second process by cutscenescript_8083975. Commands: jump_if_flag_range_clear,
+  set_event_flag, clear_event_flag, terminate_gfx_anim, set_event_flag_range, cutscene_end.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: The body is a sequence of cs_ cutscene-script macros (cs_jump_if_flag_range_clear, cs_set_event_flag,
-    cs_terminate_gfx_anim, cs_cutscene_end), so it is a cutscene script. The name is not contradicted, but it adds
-    nothing about what the script does.
+    cs_terminate_gfx_anim, cs_cutscene_end), so it is a cutscene script. The name is not contradicted,
+    but it adds nothing about what the script does.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8082DF4::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8082DF4: / cs_jump_if_flag_range_clear byte1=0x03 event16_2=EVENT_4E0
-    d / cs_set_event_flag byte1=0xFF event16_2=EVENT_434 / cs_set_event_flag byte1=0xFF event16_2=EVENT_435 / cs_clear_event_flag
-    byte1=0xFF event16_2=EVENT_4E7'
+  result: 'definition and first lines: cutscenescript_8082DF4: / cs_jump_if_flag_range_clear byte1=0x03
+    event16_2=EVENT_4E0 d / cs_set_event_flag byte1=0xFF event16_2=EVENT_434 / cs_set_event_flag byte1=0xFF
+    event16_2=EVENT_435 / cs_clear_event_flag byte1=0xFF event16_2=EVENT_4E7'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'All three callers run it the same way: they fade the screen, spawn it as a cutscene process with cs_spawn_cutscene_process,
-    wait for it, then make the overworld player visible. The name ''cutscenescript'' is correct, but the ''FlagClearBranch''
-    part of the proposed name is not shown by the uses.'
+  detail: 'All three callers run it the same way: they fade the screen, spawn it as a cutscene process
+    with cs_spawn_cutscene_process, wait for it, then make the overworld player visible. The name ''cutscenescript''
+    is correct, but the ''FlagClearBranch'' part of the proposed name is not shown by the uses.'
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082DF4' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8082DF4' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8083975, cutscenescript_8083A45,
     cutscenescript_8083B15'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- The proposed name cutsceneFlagClearBranch_8082E11 is about the branch target at 8082E11, not this label's start.
-  The body does have a flag-range check, but the context does not show what the cutscene does overall, so a more
-  specific name is not supported here.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_spawn_cutscene_process reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x08083989 in cutscenescript_8083975. 3 pointers lead to it;
+    every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_8082DF4
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,30 +1,43 @@
 name: unk_8558418
 address: '0x08558418'
 kind: data
-status: hypothesis
-summary: Unidentified 32-byte data block (1 x .word) read by bn6f/maps/GreenTown/warps_gfx_anims.s
+status: probable
+summary: 'Proposed name: palAnimFrameGreenTown_8558418. Palette animation frame 1 of 4 of the script byte_805DE78
+  in GreenTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8558418 sits at 0x08558418 in bn6f/data/dat38_59.s, 32 bytes up to unk_8558438; 1 x .word. Neighbours:
-    byte_85573B4 before, unk_8558438 after.'
+  detail: 'unk_8558418 sits at 0x08558418 in bn6f/data/dat38_59.s, 32 bytes up to unk_8558438; 1 x .word.
+    Neighbours: byte_85573B4 before, unk_8558438 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8558418::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8558418:: / .word 0x4E6A7C1F, 0x45E64A28, 0x7C1F41C4, 0x1C5A249F, 0x1B95
-    /  / unk_8558438:: / .word 0x41C47C1F, 0x4A284E6A, 0x7C1F45E6, 0x1C5A1C5A, 0x2FFF'
+  result: 'definition and first lines: unk_8558418:: / .word 0x4E6A7C1F, 0x45E64A28, 0x7C1F41C4, 0x1C5A249F,
+    0x1B95 /  / unk_8558438:: / .word 0x41C47C1F, 0x4A284E6A, 0x7C1F45E6, 0x1C5A1C5A, 0x2FFF'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_8558418' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
-open_questions:
-- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805DE84 in byte_805DE78. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8558418
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

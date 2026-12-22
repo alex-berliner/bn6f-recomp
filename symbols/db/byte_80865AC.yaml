@@ -1,33 +1,47 @@
 name: byte_80865AC
 address: '0x080865AC'
 kind: data
-status: hypothesis
-summary: Unidentified 26-byte data block (1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0, 1 x macro cs_nop_80377d0,
-  1 x macro cs_set_event_flag) read by bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s
+status: probable
+summary: 'Proposed name: cutsceneScript_80865AC. Cutscene script, started by the map script mapscript_8067EA6.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, set_event_flag, call_native_with_return_value,
+  jump_if_var_equal, run_text_script_from_mem, wait_chatbox, pause.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80865AC sits at 0x080865AC in bn6f/data/dat21.s, 26 bytes up to cutscenescript_80865C6; 1 x macro
-    cs_lock_player_for_non_npc_dialogue_809e0b0, 1 x macro cs_nop_80377d0, 1 x macro cs_set_event_flag. Neighbours:
-    battleObjSetupTable_8086584 (Proposed name: battleObjSetupTable_8086584. Table of 20 byte entries t) before,
-    cutscenescript_80865C6 after.'
+  detail: 'byte_80865AC sits at 0x080865AC in bn6f/data/dat21.s, 26 bytes up to cutscenescript_80865C6;
+    1 x macro cs_lock_player_for_non_npc_dialogue_809e0b0, 1 x macro cs_nop_80377d0, 1 x macro cs_set_event_flag.
+    Neighbours: battleObjSetupTable_8086584 (Proposed name: battleObjSetupTable_8086584. Table of 20 byte
+    entries t) before, cutscenescript_80865C6 after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^byte_80865AC::' bn6f/data/dat21.s
-  result: 'definition and first lines: byte_80865AC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_call_native_with_return_value ptr1=sub_8086600+1'
+  result: 'definition and first lines: byte_80865AC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_set_event_flag byte1=0xFF event16_2=EVENT_1731 / cs_call_native_with_return_value
+    ptr1=sub_8086600+1'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 8 reference lines name it, from bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80865AC' bn6f | grep -v '// symdb:'
   result: '9 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s'
-open_questions:
-- What bn6f/maps/AquariumComp/data.s, bn6f/maps/SeasideTown/data.s do with it (element size and count, what each
-  field means); reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x08067EB3 in mapscript_8067EA6. 8 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80865AC
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

@@ -1,32 +1,41 @@
 name: off_812148C
 address: '0x0812148C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: sub8121198TableB_812148C. Second of four pointers in the pointer table pt_8121200, which
-  sub_8121198 reads. Points at a list of parameter record pointers.'
+status: probable
+summary: 'Proposed name: naviEffectTablePtr_navi01_812148C. Holder of the effect table pointer of PET
+  navi 0x1.'
+details: 'Earlier reading by a model, not checked: Second of four pointers in the pointer table pt_8121200,
+  which sub_8121198 reads. Points at a list of parameter record pointers.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8121198 uses pt_8121200, a four-entry pointer table whose second entry is off_812148C. The label is
-    the only reference to off_812148C, so its role comes from that slot in the table.
+  detail: sub_8121198 uses pt_8121200, a four-entry pointer table whose second entry is off_812148C. The
+    label is the only reference to off_812148C, so its role comes from that slot in the table.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812148C|sub8121198TableB_812148C' bn6f | grep -v
-    '// symdb:'
-  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812148C|sub8121198TableB_812148C' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s; referenced from sub_8121198; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: off_812148C is a single word pointing to off_8121490, so it is a pointer to a sub-table rather than data
-    itself.
+  detail: off_812148C is a single word pointing to off_8121490, so it is a pointer to a sub-table rather
+    than data itself.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_812148C|sub8121198TableB_812148C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_812148C:: / .word off_8121490 / off_8121490:: / .word byte_81214CC /
-    .word byte_81214E0'
-open_questions:
-- What game subsystem sub_8121198 serves, and what the selected parameter records control.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: off_812148C:: / .word off_8121490 / off_8121490:: / .word byte_81214CC
+    / .word byte_81214E0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table pointer.
+    The walk of the navi_effects format gets here from the pointer at 0x08121204 in pt_8121200. It is
+    the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_812148C
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -36,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What game subsystem sub_8121198 serves, and what the selected parameter records control.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

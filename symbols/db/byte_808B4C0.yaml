@@ -1,8 +1,9 @@
 name: byte_808B4C0
 address: '0x0808B4C0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneWarpTargetData_808B4C0. Sixteen bytes of warp destination data used by a cutscene
+status: probable
+summary: 'Proposed name: cutsceneWarp_808B4C0. Warp record, the warp destination record of a warp in byte_808B458.'
+details: 'Earlier reading by a model, not checked: Sixteen bytes of warp destination data used by a cutscene
   warp command.'
 evidence:
 - method: caller-analysis
@@ -11,24 +12,37 @@ evidence:
     the same pattern as the other warp block.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B4C0|cutsceneWarpTargetData_808B4C0' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808B4C0|cutsceneWarpTargetData_808B4C0'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from byte_808B458; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It is four words (0x07000180, 0x002C0000, 0xFF280000, 0) that look like position and parameter fields
-    for a warp.
+  detail: It is four words (0x07000180, 0x002C0000, 0xFF280000, 0) that look like position and parameter
+    fields for a warp.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808B4C0|cutsceneWarpTargetData_808B4C0)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808B4C0:: / .word 0x07000180, 0x002C0000, 0xFF280000, 0x00000000 /  /
-    ccs_808B4D0: / ccs_set_camera_pos hword1=0xFE80 hword3=0x0C40 hword5=0x0000'
-open_questions:
-- The meaning of each word field is not known from the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_808B4C0:: / .word 0x07000180, 0x002C0000, 0xFF280000, 0x00000000
+    /  / ccs_808B4D0: / ccs_set_camera_pos hword1=0xFE80 hword3=0x0C40 hword5=0x0000'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
+    here from the pointer at 0x0808B494 in byte_808B458. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808B4C0
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of each word field is not known from the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

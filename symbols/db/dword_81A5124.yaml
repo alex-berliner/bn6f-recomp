@@ -1,34 +1,49 @@
 name: dword_81A5124
 address: '0x081A5124'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundMusicSongHeader_81A5124. Song header for one music track set, holding a header word
-  followed by pointers to the track data of the song.'
+status: probable
+summary: 'Proposed name: musicSong1DHeader_81A5124. m4a song header of song 0x1D: 6 tracks, priority 20,
+  reverb 178, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, not checked: Song header for one music track set, holding a header
+  word followed by pointers to the track data of the song.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sound_MusicTable uses this label as one of its entries, with the song entry at index 0xF0, so it is a
-    per-song data block selected by that table.
+  detail: sound_MusicTable uses this label as one of its entries, with the song entry at index 0xF0, so
+    it is a per-song data block selected by that table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81A5124|soundMusicSongHeader_81A5124' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81A5124|soundMusicSongHeader_81A5124'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: It starts with a header word and then holds a list of word pointers to music track blocks, which matches
-    a song header.
+  detail: It starts with a header word and then holds a list of word pointers to music track blocks, which
+    matches a song header.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81A5124|soundMusicSongHeader_81A5124)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81A5124:: / .word 0xB2140006 / .word dword_81568BC / .word byte_81A2954
-    / .word byte_81A34BF'
-open_questions:
-- The meaning of the header word 0xB2140006 is not confirmed, and the song's in-game name is not shown.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_81A5124:: / .word 0xB2140006 / .word dword_81568BC / .word
+    byte_81A2954 / .word byte_81A34BF'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
+    here from the pointer at 0x081584E0 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81A5124
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the header word 0xB2140006 is not confirmed, and the song's in-game name is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

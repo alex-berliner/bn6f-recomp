@@ -1,34 +1,50 @@
 name: off_812174C
 address: '0x0812174C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: effectParamSetTable_812174C. Table of pointers to five parameter records, each holding
+status: probable
+summary: 'Proposed name: naviEffectTable_navi02_812174C. Effect table of PET navi 0x2: 15 pointers to
+  effect lists, indexed by the navi''s current value minus its base (byte_81211B4).'
+details: 'Earlier reading by a model, not checked: Table of pointers to five parameter records, each holding
   one set of timing and value fields for an effect.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only reference is a word in off_8121748, which lists this table right after a short header. No calling
-    function is shown, so the caller is a data label, not code.
+  detail: The only reference is a word in off_8121748, which lists this table right after a short header.
+    No calling function is shown, so the caller is a data label, not code.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812174C|effectParamSetTable_812174C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_812174C|effectParamSetTable_812174C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121748; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The table holds pointers to small fixed-size records. The records are read as a sequence of parameter
-    sets, which suggests a lookup table of effect settings.
+  detail: The table holds pointers to small fixed-size records. The records are read as a sequence of
+    parameter sets, which suggests a lookup table of effect settings.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(off_812174C|effectParamSetTable_812174C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: off_812174C:: / .word byte_8121788 / .word byte_812179C / .word byte_81217B0
-    / .word byte_81217D4'
-open_questions:
-- Which function indexes this table, and what the effect is, is not in the context.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: off_812174C:: / .word byte_8121788 / .word byte_812179C / .word
+    byte_81217B0 / .word byte_81217D4'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table. The
+    walk of the navi_effects format gets here from the pointer at 0x08121748 in off_8121748. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_812174C
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which function indexes this table, and what the effect is, is not in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

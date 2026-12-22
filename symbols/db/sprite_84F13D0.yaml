@@ -1,35 +1,50 @@
 name: sprite_84F13D0
 address: '0x084F13D0'
 kind: data
-status: hypothesis
-summary: 'Mugshot sprite graphics: a header followed by 4bpp packed pixel rows, stored as an entry in the mugshot
-  sprite pointer table.'
+status: probable
+summary: 'Proposed name: mugshotSprite_33_84F13D0. Sprite 0x33 of category offset 0x20 in SpritePointersList
+  (mugshotSpritePtrs): frames, tiles, palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: Mugshot sprite graphics: a header followed by 4bpp
+  packed pixel rows, stored as an entry in the mugshot sprite pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is nibble-packed pixel data (values such as 0xCC, 0x11, 0x22, 0xB1) after a short word header,
-    which is image data.
+  detail: The body is nibble-packed pixel data (values such as 0xCC, 0x11, 0x22, 0xB1) after a short word
+    header, which is image data.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84F13D0::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84F13D0:: / .byte 0x30, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
-    0x / .byte 0x0, 0x0, 0x60, 0x6, 0x0, 0x0, 0xAC, 0x6, 0x0, 0x0, 0x / .byte 0x0, 0x6, 0x0, 0x0, 0xC0, 0xCC, 0xCC,
-    0xCC, 0xCC, 0xCC / .byte 0x22, 0x22, 0xCC, 0x2C, 0x22, 0x11, 0xCC, 0x22, 0x11, '
+  result: 'definition and first lines: sprite_84F13D0:: / .byte 0x30, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x60, 0x6, 0x0, 0x0, 0xAC, 0x6, 0x0, 0x0, 0x / .byte 0x0, 0x6, 0x0,
+    0x0, 0xC0, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC / .byte 0x22, 0x22, 0xCC, 0x2C, 0x22, 0x11, 0xCC, 0x22, 0x11, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is referenced in mugshotSpritePtrs at index 0x33 among other mugshot sprite pointers. The sprite part
-    fits, but the name does not say mugshot.
+  detail: It is referenced in mugshotSpritePtrs at index 0x33 among other mugshot sprite pointers. The
+    sprite part fits, but the name does not say mugshot.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84F13D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The specific mugshot shown is not stated in the context.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x08032664 in mugshotSpritePtrs. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why sprite_84F13D0
+  result: explained by the sprites walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The specific mugshot shown is not stated in the context.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

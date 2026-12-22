@@ -1,33 +1,51 @@
 name: dword_81577D4
 address: '0x081577D4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpriteDescGfxRef_81577D4. Twelve-byte descriptor entry that holds a 0x3C08 value,
+status: probable
+summary: 'Proposed name: musicVoiceGroup_81577D4. m4a voice group of song 0x131: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Twelve-byte descriptor entry that holds a 0x3C08 value,
   a pointer to byte_817A4B4 and a 0xFF00FF mask, used as one record of a sprite descriptor list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label among its five consecutive entries, and dword_81BA820 stores it as a pointer
-    right after a 0xA00001 header word, so it is a record inside a larger descriptor table.
+  detail: byte_8155E8D lists this label among its five consecutive entries, and dword_81BA820 stores it
+    as a pointer right after a 0xA00001 header word, so it is a record inside a larger descriptor table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81577D4|battleSpriteDescGfxRef_81577D4' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA820; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81577D4|battleSpriteDescGfxRef_81577D4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA820; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record contains a pointer to byte_817A4B4 and a 0xFF00FF mask, which suggests a graphics reference
-    plus a mask rather than plain code.
+  detail: The record contains a pointer to byte_817A4B4 and a 0xFF00FF mask, which suggests a graphics
+    reference plus a mask rather than plain code.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81577D4|battleSpriteDescGfxRef_81577D4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81577D4:: / .word 0x3C08 / .word byte_817A4B4 / .word 0xFF00FF / byte_81577E0::'
-open_questions:
-- What byte_817A4B4 points to and what the 0x3C08 and 0xFF00FF fields select is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_81577D4:: / .word 0x3C08 / .word byte_817A4B4 / .word 0xFF00FF
+    / byte_81577E0::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BA824 in musicSongHeader132_81BA820. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81577D4
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What byte_817A4B4 points to and what the 0x3C08 and 0xFF00FF fields select is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

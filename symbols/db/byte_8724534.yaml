@@ -1,37 +1,53 @@
 name: byte_8724534
 address: '0x08724534'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipPaletteData_8724534. Palette data for a chip, referenced as the chip_palette_ptr field
-  of a chip entry in the chip data array.'
+status: probable
+summary: 'Proposed name: chipPalette_080_8724534. Battle chip 0x080: picture palette, ChipData field at
+  +0x28.'
+details: 'Earlier reading by a model, not checked: Palette data for a chip, referenced as the chip_palette_ptr
+  field of a chip entry in the chip data array.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as the chip_palette_ptr field of a chip_data_struct entry, the same
-    role as the chip image and icon pointers next to it.
+  detail: ChipDataArr_8021DA8 uses this label as the chip_palette_ptr field of a chip_data_struct entry,
+    the same role as the chip image and icon pointers next to it.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724534|chipPaletteData_8724534' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8724534|chipPaletteData_8724534' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The label has no directives in the disassembly, so its contents cannot be read here. It sits between unk_8724514
-    and byte_8724554, which are both palette-sized blocks, so the size is probably 0x20 bytes or similar.
+  detail: The label has no directives in the disassembly, so its contents cannot be read here. It sits
+    between unk_8724514 and byte_8724554, which are both palette-sized blocks, so the size is probably
+    0x20 bytes or similar.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8724534|chipPaletteData_8724534)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8724534:: / .byte 0x0, 0x0, 0xE8, 0x18, 0x6E, 0x1D, 0x35, 0x0, 0x5B,
-    0x1 / .byte 0xD7, 0x29, 0xDD, 0x4E, 0x7A, 0x57, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x3C, 0x37, 0xFD, 0x63,
-    0xA8, 0x1D, 0x8C, 0x / .byte 0x14, 0x43'
-open_questions:
-- The bytes at this address are not shown, so the palette length and colour format are unconfirmed. The name is
-  based on the pointer role and the neighbouring blocks.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8724534:: / .byte 0x0, 0x0, 0xE8, 0x18, 0x6E, 0x1D, 0x35,
+    0x0, 0x5B, 0x1 / .byte 0xD7, 0x29, 0xDD, 0x4E, 0x7A, 0x57, 0x0, 0x0, 0x0, 0x0 / .byte 0x0, 0x0, 0x3C,
+    0x37, 0xFD, 0x63, 0xA8, 0x1D, 0x8C, 0x / .byte 0x14, 0x43'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'getChip8021DA8 reads it. Role: chip palette. The walk of the chips format gets here from the
+    pointer at 0x080233D0 in ChipDataArr. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8724534
+  result: explained by the chips walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The bytes at this address are not shown, so the palette length and colour format are unconfirmed. The
+  name is based on the pointer role and the neighbouring blocks.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

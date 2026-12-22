@@ -1,35 +1,51 @@
 name: byte_8156E8C
 address: '0x08156E8C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundMenuCurMoveAnim_8156E8C. 12-byte animation step record used by the sound menu cursor-move
-  routine, one of a run of similar records in a shared table.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8156E8C. m4a voice group of song 0x7F (SOUND_MENU_CUR_MOVE):
+  12-byte instrument records by voice number.'
+details: 'Earlier reading by a model, not checked: 12-byte animation step record used by the sound menu
+  cursor-move routine, one of a run of similar records in a shared table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundMenuCurMove_81B86A4 places byte_8156E8C right after a 0x700001 header word, paired with byte_81B8690
-    and byte_81B86B0. The routine name points to cursor movement in the sound menu.
+  detail: SoundMenuCurMove_81B86A4 places byte_8156E8C right after a 0x700001 header word, paired with
+    byte_81B8690 and byte_81B86B0. The routine name points to cursor movement in the sound menu.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E8C|soundMenuCurMoveAnim_8156E8C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundMenuCurMove_81B86A4, byte_8155E8D; line 1
-    is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E8C|soundMenuCurMoveAnim_8156E8C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundMenuCurMove_81B86A4, byte_8155E8D;
+    line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Record starts 0x1, 0x3C, 0x2 and ends 0xF. Same shape as its neighbours in byte_8155E8D, so it is likely
-    one entry of a frame or step table.
+  detail: Record starts 0x1, 0x3C, 0x2 and ends 0xF. Same shape as its neighbours in byte_8155E8D, so
+    it is likely one entry of a frame or step table.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156E8C|soundMenuCurMoveAnim_8156E8C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156E8C:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / byte_8156E98:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EA4::'
-open_questions:
-- Meaning of the 0x3C and 0x2 fields and the exact frame or step semantics are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8156E8C:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156E98:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EA4::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B86A8 in SoundMenuCurMove_81B86A4. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8156E8C
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Meaning of the 0x3C and 0x2 fields and the exact frame or step semantics are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

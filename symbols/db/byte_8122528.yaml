@@ -1,37 +1,54 @@
 name: byte_8122528
 address: '0x08122528'
 kind: data
-status: hypothesis
-summary: 'Proposed name: scaledParamRecord_8122528. One variable-length parameter record in a list of records that
-  ends each entry with a 0xFF word. Holds 15 words: a leading zero, a key value of 0x28A, then pairs of small counts
-  and offsets.'
+status: probable
+summary: 'Proposed name: naviEffects_navi07_11_8122528. Effect list 11 of PET navi 0x7: 7 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One variable-length parameter record in a list of records
+  that ends each entry with a 0xFF word. Holds 15 words: a leading zero, a key value of 0x28A, then pairs
+  of small counts and offsets.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced as the fourth entry of the pointer table off_8122338, between the records at byte_81224F4 and
-    byte_8122564.
+  detail: Referenced as the fourth entry of the pointer table off_8122338, between the records at byte_81224F4
+    and byte_8122564.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122528|scaledParamRecord_8122528' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122528|scaledParamRecord_8122528' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122338; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record is 15 words, ends with 0xFFFFFFFF, and its key value 0x28A sits 0x32 above the previous record's
-    0x258, the same step as the next record's 0x2BC.
+  detail: The record is 15 words, ends with 0xFFFFFFFF, and its key value 0x28A sits 0x32 above the previous
+    record's 0x258, the same step as the next record's 0x2BC.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122528|scaledParamRecord_8122528)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122528:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8A, 0x2, 0x0, 0x0, 0x4, 0x0,
-    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
-    0x0, 0x24, 0x0, 0x0 / .byte 0x8, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x'
-open_questions:
-- What the key value 0x28A and the count and offset pairs control in the game. The record also contains a trailing
-  0x2 word that is not explained by the context.
-sources:
-- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8122528:: / .byte 0x0, 0x0, 0x0, 0x0, 0x8A, 0x2, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0x24, 0x0, 0x0 / .byte 0x8, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF,
+    0x'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122364 in off_8122338. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122528
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the key value 0x28A and the count and offset pairs control in the game. The record also contains
+  a trailing 0x2 word that is not explained by the context.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

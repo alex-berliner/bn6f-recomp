@@ -1,43 +1,60 @@
 name: byte_8156E68
 address: '0x08156E68'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundTrack7DInstrument_8156E68. Instrument data block used by the music track header for
-  sound ID 0x7D, the first pointer after the 0x700001 marker.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8156E68. m4a voice group of song 0x7C: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Instrument data block used by the music track header
+  for sound ID 0x7D, the first pointer after the 0x700001 marker.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B8644 is the track header for sound/music ID 0x7D. Its first pointer after the 0x700001 marker
-    is byte_8156E68, and the header's own comment says that pointer goes to instrument data, with byte_81B8628 as
-    the track bytes.
+  detail: dword_81B8644 is the track header for sound/music ID 0x7D. Its first pointer after the 0x700001
+    marker is byte_8156E68, and the header's own comment says that pointer goes to instrument data, with
+    byte_81B8628 as the track bytes.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E68|soundTrack7DInstrument_8156E68' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8644; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E68|soundTrack7DInstrument_8156E68'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8644; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12-byte record (0x01, 0x3C, 0x00, 0x00, 0x02, ..., 0x0F) has a 0x3C value, which is the MIDI-style
-    middle C key often used in GBA sound voice entries. This fits an instrument or voice definition, but the field
-    meanings are not confirmed.
+  detail: The 12-byte record (0x01, 0x3C, 0x00, 0x00, 0x02, ..., 0x0F) has a 0x3C value, which is the
+    MIDI-style middle C key often used in GBA sound voice entries. This fits an instrument or voice definition,
+    but the field meanings are not confirmed.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156E68|soundTrack7DInstrument_8156E68)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156E68:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / byte_8156E74:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_8156E80::'
+  result: 'definition and first lines: byte_8156E68:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156E74:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / dword_8156E80::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D also lists byte_8156E68 as one of a run of indexed 12-byte records, which points to a table
-    shared with other data.
+  detail: byte_8155E8D also lists byte_8156E68 as one of a run of indexed 12-byte records, which points
+    to a table shared with other data.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Whether this record is a sound voice or a glyph table entry. The libInfo table use suggests a different reading,
-  and the exact field layout is unknown.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B8648 in dword_81B8644. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8156E68
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this record is a sound voice or a glyph table entry. The libInfo table use suggests a different
+  reading, and the exact field layout is unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

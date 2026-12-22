@@ -1,13 +1,14 @@
 name: dword_81B99DC
 address: '0x081B99DC'
 kind: data
-status: hypothesis
-summary: Unidentified 12-byte data block (3 x .word) read by sound_MusicTable
+status: probable
+summary: 'Proposed name: musicSongEDHeader_81B99DC. m4a song header of song 0xED: 1 tracks, priority 128,
+  reverb 0, then the voice group and the track pointers.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_81B99DC sits at 0x081B99DC in bn6f/data/dat37.s, 12 bytes up to byte_81B99E8; 3 x .word; names
-    byte_8157468, byte_81B99B8. Neighbours: byte_81B99B8 before, byte_81B99E8 after.'
+  detail: 'dword_81B99DC sits at 0x081B99DC in bn6f/data/dat37.s, 12 bytes up to byte_81B99E8; 3 x .word;
+    names byte_8157468, byte_81B99B8. Neighbours: byte_81B99B8 before, byte_81B99E8 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^dword_81B99DC::' bn6f/data/dat37.s
@@ -18,13 +19,24 @@ evidence:
   detail: 1 reference lines name it, from sound_MusicTable.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B99DC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
-open_questions:
-- What sound_MusicTable do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
+    here from the pointer at 0x08158B60 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81B99DC
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

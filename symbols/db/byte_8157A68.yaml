@@ -1,34 +1,51 @@
 name: byte_8157A68
 address: '0x08157A68'
 kind: data
-status: hypothesis
-summary: 'Proposed name: animParamRecord_8157A68. Parameter record in the same sequence table, placed before the
-  dword record at dword_8157A74.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157A68. m4a voice group of song 0x15C: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Parameter record in the same sequence table, placed
+  before the dword record at dword_8157A74.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists it directly before dword_8157A74, and dword_81BB374 wraps it with flag 0x800001 and
-    linked pointers.
+  detail: byte_8155E8D lists it directly before dword_8157A74, and dword_81BB374 wraps it with flag 0x800001
+    and linked pointers.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A68|animParamRecord_8157A68' bn6f | grep -v
-    '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB374; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157A68|animParamRecord_8157A68' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB374; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes repeat the first record's pattern (0xC, 0x3C, then zeros, then 0xF), which suggests a shared
-    record format.
+  detail: The bytes repeat the first record's pattern (0xC, 0x3C, then zeros, then 0xF), which suggests
+    a shared record format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157A68|animParamRecord_8157A68)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157A68:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / dword_8157A74:: / .word 0x3C00 / .word byte_8161670'
-open_questions:
-- The meaning of the first byte value 0xC and of the trailing 0xF is not known from this context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8157A68:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8157A74:: / .word 0x3C00 / .word byte_8161670'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BB378 in musicSongHeaderEntry_81BB374. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157A68
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the first byte value 0xC and of the trailing 0xF is not known from this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

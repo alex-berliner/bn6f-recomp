@@ -1,21 +1,21 @@
 name: byte_8527B48
 address: '0x08527B48'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32-byte palette frame of 16 little-endian 15-bit colors (BGR555 style) for a warp
-  palette animation. The gfx_anim_data_ptr frames that read it are played in a loop during the CyberAcademy warp
-  effect.'
+status: probable
+summary: 'Proposed name: palAnimFrameCyberAcademy_8527B48. Palette animation frame 2 of 4 of the script
+  byte_8052560 in CyberAcademy''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
+  and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8527B48 sits at 0x08527B48 in bn6f/data/dat38_59.s, 32 bytes up to byte_8527B68; 4 x .byte. Neighbours:
-    byte_8527B28 before, byte_8527B68 after.'
+  detail: 'byte_8527B48 sits at 0x08527B48 in bn6f/data/dat38_59.s, 32 bytes up to byte_8527B68; 4 x .byte.
+    Neighbours: byte_8527B28 before, byte_8527B68 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8527B48::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8527B48:: / .byte 0xD6, 0x7F, 0xAC, 0x7F, 0x1F, 0x7C, 0xFE, 0x1E, 0x3A
-    / .byte 0x2A, 0xD9, 0x5, 0x4B, 0x6B, 0xC9, 0x56, 0x47, 0x4A / .byte 0xE5, 0x3D, 0x63, 0x31, 0x82, 0x24, 0x7F,
-    0x76, 0xDB / .byte 0x51, 0x35, 0x31, 0x2C, 0x1D'
+  result: 'definition and first lines: byte_8527B48:: / .byte 0xD6, 0x7F, 0xAC, 0x7F, 0x1F, 0x7C, 0xFE,
+    0x1E, 0x3A / .byte 0x2A, 0xD9, 0x5, 0x4B, 0x6B, 0xC9, 0x56, 0x47, 0x4A / .byte 0xE5, 0x3D, 0x63, 0x31,
+    0x82, 0x24, 0x7F, 0x76, 0xDB / .byte 0x51, 0x35, 0x31, 0x2C, 0x1D'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/CyberAcademy/warps_gfx_anims.s.
@@ -23,26 +23,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CyberAcademy/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes form 16 little-endian 16-bit words in the 0x7Fxx and 0x7Cxx ranges, which fits 15-bit color
-    entries, so each entry is a full palette frame rather than tile pixel data.
+  detail: The 32 bytes form 16 little-endian 16-bit words in the 0x7Fxx and 0x7Cxx ranges, which fits
+    15-bit color entries, so each entry is a full palette frame rather than tile pixel data.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In warps_gfx_anims.s the label is used as a frame pointer after a gfx_anim_pal_copy of size 0x20 into
-    iGfxTransferBuffer, alternating with byte_8527B28 and byte_8527B68 at delays 0x18 and 0x0C, then gfx_anim_loop.
-    This shows it is one step of a looping palette cycle.
+  detail: In warps_gfx_anims.s the label is used as a frame pointer after a gfx_anim_pal_copy of size
+    0x20 into iGfxTransferBuffer, alternating with byte_8527B28 and byte_8527B68 at delays 0x18 and 0x0C,
+    then gfx_anim_loop. This shows it is one step of a looping palette cycle.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- The exact warp effect and the palette slot it targets are not shown in the context. Whether the same frame is
-  shared with other maps is unknown.
-- What bn6f/maps/CyberAcademy/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08052574 in byte_8052560. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8527B48
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

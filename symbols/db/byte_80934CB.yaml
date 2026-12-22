@@ -1,34 +1,51 @@
 name: byte_80934CB
 address: '0x080934CA'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneCameraPosFinal_80934CB. Camera script that sets a fixed camera position near the
-  end of the cutscene, run alongside a second NPC spawn list.'
+status: probable
+summary: 'Proposed name: cameraScript_80934CB. Cutscene camera script, run by the cutscene cutscenescript_80934D4.
+  Commands: set_camera_pos, end.'
+details: 'Earlier reading by a model, not checked: Camera script that sets a fixed camera position near
+  the end of the cutscene, run alongside a second NPC spawn list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_80934D4 waits for the chatbox, sets a variable, runs this camera script, spawns NPC objects
-    from npcscript_list_8056178, then pauses, so it looks like a late staging step.
+  detail: cutscenescript_80934D4 waits for the chatbox, sets a variable, runs this camera script, spawns
+    NPC objects from npcscript_list_8056178, then pauses, so it looks like a late staging step.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80934CB|cutsceneCameraPosFinal_80934CB' bn6f | grep
-    -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80934D4; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80934CB|cutsceneCameraPosFinal_80934CB'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80934D4; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The script is one ccs_set_camera_pos with fixed values (0xF740, 0xFF80) followed by ccs_end.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^(byte_80934CB|cutsceneCameraPosFinal_80934CB)::' bn6f/data/dat26.s
-  result: 'definition and first lines: byte_80934CB:: / ccs_set_camera_pos hword1=0xF740 hword3=0xFF80 hword5=0x0000
-    / ccs_end /  / end_ccs_80934D3:'
-open_questions:
-- Whether this is the last camera move of the scene, and what the fixed values mean, are not established from this
-  context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80934CB:: / ccs_set_camera_pos hword1=0xF740 hword3=0xFF80
+    hword5=0x0000 / ccs_end /  / end_ccs_80934D3:'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x08093668 in cutscenescript_80934D4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80934CB
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is the last camera move of the scene, and what the fixed values mean, are not established
+  from this context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

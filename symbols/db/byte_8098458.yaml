@@ -1,37 +1,55 @@
 name: byte_8098458
 address: '0x08098458'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutscenePaletteFadeAnim_8098458. A graphics animation script for cutscenes that runs a
-  palette transform and then steps the colours through a short fade.'
+status: probable
+summary: 'Proposed name: gfxAnimScript_8098458. Graphics animation script, loaded by CutsceneScriptStory3IrisAttackedByRoboDog.
+  Commands: manual_pal_transform, data, end.'
+details: 'Earlier reading by a model, not checked: A graphics animation script for cutscenes that runs
+  a palette transform and then steps the colours through a short fade.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block starts with a manual palette transform on index 0x0E for 0x0D palettes, then five frames whose
-    values step by 0x421 per frame, which matches a per-channel colour fade in 5-bit RGB.
+  detail: The block starts with a manual palette transform on index 0x0E for 0x0D palettes, then five
+    frames whose values step by 0x421 per frame, which matches a per-channel colour fade in 5-bit RGB.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^(byte_8098458|cutscenePaletteFadeAnim_8098458)::' bn6f/data/dat27.s
   result: 'definition and first lines: byte_8098458:: / gfx_anim_manual_pal_transform transform_type=0x00000004
-    ptr5 / gfx_anim_data data=0x80000842 delay=0x00000002 / gfx_anim_data data=0x80000C63 delay=0x00000002 / gfx_anim_data
-    data=0x80001084 delay=0x00000002'
+    ptr5 / gfx_anim_data data=0x80000842 delay=0x00000002 / gfx_anim_data data=0x80000C63 delay=0x00000002
+    / gfx_anim_data data=0x80001084 delay=0x00000002'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Each cutscene script waits for a chatbox, loads this animation through cs_load_gfx_anim, then waits on
-    a variable, so the animation plays as a timed palette effect during story scenes.
+  detail: Each cutscene script waits for a chatbox, loads this animation through cs_load_gfx_anim, then
+    waits on a variable, so the animation plays as a timed palette effect during story scenes.
   refs:
   - bn6f/data/dat27.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8098458|cutscenePaletteFadeAnim_8098458' bn6f |
-    grep -v '// symdb:'
-  result: '12 lines in 4 files: bn6f/data/dat21.s, bn6f/data/dat23.s, bn6f/data/dat24.s, bn6f/data/dat27.s; referenced
-    from CutsceneScriptStory20BotsBlastingFireOnTeachers_8082BD0, CutsceneScriptStory3IrisAttackedByRoboDog, cutscenescript_8085AA0,
-    cutscenescript_808B8B0, cutscenescript_808E930, cutscenescript_8094EBC, ...; line 1 is the definition'
-open_questions:
-- The specific visual effect (fade, flash, or transform) and the sprite it applies to are not confirmed by the context.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8098458|cutscenePaletteFadeAnim_8098458'
+    bn6f | grep -v '// symdb:'
+  result: '12 lines in 4 files: bn6f/data/dat21.s, bn6f/data/dat23.s, bn6f/data/dat24.s, bn6f/data/dat27.s;
+    referenced from CutsceneScriptStory20BotsBlastingFireOnTeachers_8082BD0, CutsceneScriptStory3IrisAttackedByRoboDog,
+    cutscenescript_8085AA0, cutscenescript_808B8B0, cutscenescript_808E930, cutscenescript_8094EBC, ...;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_load_gfx_anim reads it. Role: graphics animation script. The walk of the
+    scripts format gets here from the pointer at 0x08081834 in CutsceneScriptStory3IrisAttackedByRoboDog.
+    11 pointers lead to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8098458
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The specific visual effect (fade, flash, or transform) and the sprite it applies to are not confirmed
+  by the context.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

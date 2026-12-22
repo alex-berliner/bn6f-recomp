@@ -1,18 +1,20 @@
 name: off_80B79C0
 address: '0x080B79C0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleTerminateStateTable_80B79C0. Pointer table of byte blobs listed with the other BattleTerminate01-related
+status: probable
+summary: 'Proposed name: encounterMapTable_group96_80B79C0. Random encounter tables of map group 0x96:
+  one pointer per map number, each to that map''s list of 0x10-byte battle settings records.'
+details: 'Earlier reading by a model, not checked: Pointer table of byte blobs listed with the other BattleTerminate01-related
   tables, probably selected by battle end state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The table appears in the .word lists at asm01.s:628 and 652, next to off_80B6C20 and off_80B71D4 under
-    eStruct2038160_getBattleTerminate01.
+  detail: The table appears in the .word lists at asm01.s:628 and 652, next to off_80B6C20 and off_80B71D4
+    under eStruct2038160_getBattleTerminate01.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B79C0|battleTerminateStateTable_80B79C0' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B79C0|battleTerminateStateTable_80B79C0'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s; referenced from eStruct2038160_getBattleTerminate01;
     line 1 is the definition'
 - method: data-inspection
@@ -21,14 +23,28 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(off_80B79C0|battleTerminateStateTable_80B79C0)::' bn6f/data/dat30.s
-  result: 'definition and first lines: off_80B79C0:: / .word byte_80B7A00 / .word byte_80B7B14 / .word byte_80B7CE8
-    / .word byte_80B7A00'
-open_questions:
-- The exact index source and the meaning of each byte blob.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: off_80B79C0:: / .word byte_80B7A00 / .word byte_80B7B14 / .word
+    byte_80B7CE8 / .word byte_80B7A00'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter map table. The walk of the encounters
+    format gets here from the pointer at 0x0802023C in off_80201E4. 4 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_80B79C0
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact index source and the meaning of each byte blob.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

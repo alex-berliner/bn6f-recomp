@@ -1,20 +1,20 @@
 name: unk_856E4D8
 address: '0x0856E4D8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Graphics animation data block of 32 bytes (eight words). It is one of three pointers
-  in the Sky Town warp animation list, each played with a delay of 16 and then looped.'
+status: probable
+summary: 'Proposed name: palAnimFrameSkyTown_856E4D8. Palette animation frame 4 of 4 of the script byte_80602FC
+  in SkyTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_856E4D8 sits at 0x0856E4D8 in bn6f/data/dat38_59.s, 32 bytes up to byte_856E4F8; 1 x .word. Neighbours:
-    unk_856E4B8 before, byte_856E4F8 after.'
+  detail: 'unk_856E4D8 sits at 0x0856E4D8 in bn6f/data/dat38_59.s, 32 bytes up to byte_856E4F8; 1 x .word.
+    Neighbours: unk_856E4B8 before, byte_856E4F8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_856E4D8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_856E4D8:: / .word 0x031E023E, 0x031F2F9F, 0x0012023E, 0x16B87F40, 0x6884
-    / byte_856E4F8:: / .byte 0x30, 0x18, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0xC, 0x0, 0x0, 0xE0,
-    0x17, 0x0, 0x0, 0xC0, 0x60, 0x0, '
+  result: 'definition and first lines: unk_856E4D8:: / .word 0x031E023E, 0x031F2F9F, 0x0012023E, 0x16B87F40,
+    0x6884 / byte_856E4F8:: / .byte 0x30, 0x18, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0xC,
+    0x0, 0x0, 0xE0, 0x17, 0x0, 0x0, 0xC0, 0x60, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -23,25 +23,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The only reference is a gfx_anim_data_ptr entry at the top level of bn6f/maps/SkyTown/warps_gfx_anims.s,
-    sitting between two sibling pointers with the same delay and followed by gfx_anim_loop. The use is a gfx animation
-    script, not a named function.
+    sitting between two sibling pointers with the same delay and followed by gfx_anim_loop. The use is
+    a gfx animation script, not a named function.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The eight words hold packed values that could be animation frame or tile index data, but the layout is
-    not clear from this alone.
+  detail: The eight words hold packed values that could be animation frame or tile index data, but the
+    layout is not clear from this alone.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- The exact frame layout and which graphics the frames address are not known. The reading of the words as frame
-  data is a guess.
-- What bn6f/maps/SkyTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading their
-  loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08060320 in byte_80602FC. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_856E4D8
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

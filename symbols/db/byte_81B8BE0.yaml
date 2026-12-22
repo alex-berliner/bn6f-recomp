@@ -1,31 +1,41 @@
 name: byte_81B8BE0
 address: '0x081B8BE0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundSingleTrackB_81B8BE0. Sound sequence data for a second single-track song, used by
-  the song entry at dword_81B8BF8.'
+status: probable
+summary: 'Proposed name: musicSong9FTrack1_81B8BE0. Track 1 of 1 of song 0x9F: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Sound sequence data for a second single-track song,
+  used by the song entry at dword_81B8BF8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81B8BF8 references byte_81B8BE0 as its track pointer, after the header word 0xFA0001 and the instrument
-    pointer byte_8157048.
+  detail: dword_81B8BF8 references byte_81B8BE0 as its track pointer, after the header word 0xFA0001 and
+    the instrument pointer byte_8157048.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8BE0|soundSingleTrackB_81B8BE0' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B8BE0|soundSingleTrackB_81B8BE0' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B8BF8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Short block with the usual command header and 0xB1 end marker followed by zero padding, matching byte_81B8BBC.
+  detail: Short block with the usual command header and 0xB1 end marker followed by zero padding, matching
+    byte_81B8BBC.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B8BE0|soundSingleTrackB_81B8BE0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B8BE0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x60, 0xBF,
-    0x / .byte 0xD2, 0x4A, 0x7F, 0x84, 0x51, 0x84, 0x56, 0x84, 0x53,  / .byte 0xB1, 0x0, 0x0, 0x0 / dword_81B8BF8::'
-open_questions:
-- Whether this is a jingle or a short song, and its role in the game, is not shown.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81B8BE0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x60, 0xBF, 0x / .byte 0xD2, 0x4A, 0x7F, 0x84, 0x51, 0x84, 0x56, 0x84, 0x53,  / .byte 0xB1, 0x0, 0x0,
+    0x0 / dword_81B8BF8::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081B8C00 in soundMusicSongHeader_81B8BF8. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81B8BE0
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -35,3 +45,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this is a jingle or a short song, and its role in the game, is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

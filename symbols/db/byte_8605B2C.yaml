@@ -1,20 +1,21 @@
 name: byte_8605B2C
 address: '0x08605B2C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32-byte BGR555 palette frame (16 colours) in the Undernet warp animation cycle. It
-  is a step in the colour ramp that gfx_anim_pal_copy loads into palette memory.'
+status: probable
+summary: 'Proposed name: palAnimFrameUndernet_8605B2C. Palette animation frame 4 of 8 of the script byte_807CA04
+  in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980 and shown for 18
+  frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8605B2C sits at 0x08605B2C in bn6f/data/dat38_60.s, 32 bytes up to byte_8605B4C; 4 x .byte. Neighbours:
-    byte_8605B0C before, byte_8605B4C after.'
+  detail: 'byte_8605B2C sits at 0x08605B2C in bn6f/data/dat38_60.s, 32 bytes up to byte_8605B4C; 4 x .byte.
+    Neighbours: byte_8605B0C before, byte_8605B4C after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8605B2C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8605B2C:: / .byte 0x0, 0x0, 0x1F, 0x2D, 0xBC, 0x24, 0xB8, 0x34, 0xF4,
-    0x / .byte 0x2F, 0x34, 0x6A, 0x2C, 0x5C, 0x6F, 0xB9, 0x72, 0x38,  / .byte 0xF3, 0x4D, 0x73, 0x39, 0xD, 0x1D,
-    0xFF, 0x78, 0x3D, 0 / .byte 0xDF, 0x52'
+  result: 'definition and first lines: byte_8605B2C:: / .byte 0x0, 0x0, 0x1F, 0x2D, 0xBC, 0x24, 0xB8,
+    0x34, 0xF4, 0x / .byte 0x2F, 0x34, 0x6A, 0x2C, 0x5C, 0x6F, 0xB9, 0x72, 0x38,  / .byte 0xF3, 0x4D,
+    0x73, 0x39, 0xD, 0x1D, 0xFF, 0x78, 0x3D, 0 / .byte 0xDF, 0x52'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 6 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -22,25 +23,36 @@ evidence:
   result: '7 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used as a gfx_anim_data_ptr entry in bn6f/maps/Undernet/warps_gfx_anims.s at lines 69 and 71, with 0x12
-    delays and one 0x28 entry. It appears in the same loop as byte_8605ACC, byte_8605AEC, byte_8605B0C and byte_8605B4C,
-    which the file ends with gfx_anim_loop.
+  detail: Used as a gfx_anim_data_ptr entry in bn6f/maps/Undernet/warps_gfx_anims.s at lines 69 and 71,
+    with 0x12 delays and one 0x28 entry. It appears in the same loop as byte_8605ACC, byte_8605AEC, byte_8605B0C
+    and byte_8605B4C, which the file ends with gfx_anim_loop.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 little-endian 16-bit colour values. Like the neighbouring frames, the start is shared
-    and the tail changes (0x78FF, 0x703D, 0x52DF), so the data is a palette ramp and not graphics.
+  detail: The 32 bytes are 16 little-endian 16-bit colour values. Like the neighbouring frames, the start
+    is shared and the tail changes (0x78FF, 0x703D, 0x52DF), so the data is a palette ramp and not graphics.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The exact effect and the code that starts the animation are not shown in the context.
-- What bn6f/maps/Undernet/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CA28 in byte_807CA04. 6 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8605B2C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

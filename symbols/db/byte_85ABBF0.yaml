@@ -1,21 +1,21 @@
 name: byte_85ABBF0
 address: '0x085ABBF0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 32-byte GFX animation frame record, one of five consecutive frames used as gfx_anim_data_ptr
-  entries with a delay of 10 in the warp animation list of JudgeTreeComp. It holds frame data for a GFX animation,
-  not a named table.'
+status: probable
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABBF0. Palette animation frame 7 of 12 of the script
+  off_8068F30 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABBF0 sits at 0x085ABBF0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABC10; 3 x .byte. Neighbours:
-    byte_85ABBD0 before, byte_85ABC10 after.'
+  detail: 'byte_85ABBF0 sits at 0x085ABBF0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABC10; 3 x .byte.
+    Neighbours: byte_85ABBD0 before, byte_85ABC10 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABBF0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABBF0:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0xD2,
-    0xC, / .byte 0x20, 0x45, 0x3C, 0x21, 0x50, 0xC6, 0x20, 0x88, 0x29,  / .byte 0x23, 0x1F, 0xCF, 0x1F, 0xBF, 0x3,
-    0xFF, 0x7F, 0x4, 0x / byte_85ABC10::'
+  result: 'definition and first lines: byte_85ABBF0:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0xD2, 0xC, / .byte 0x20, 0x45, 0x3C, 0x21, 0x50, 0xC6, 0x20, 0x88, 0x29,  / .byte 0x23, 0x1F, 0xCF,
+    0x1F, 0xBF, 0x3, 0xFF, 0x7F, 0x4, 0x / byte_85ABC10::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -23,26 +23,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced at top level of bn6f/maps/JudgeTreeComp/warps_gfx_anims.s as gfx_anim_data_ptr with delay 0x0A,
-    in a run of five adjacent labels. The file name points to warp graphics animation, but no function using it
-    appears in the context.
+  detail: Referenced at top level of bn6f/maps/JudgeTreeComp/warps_gfx_anims.s as gfx_anim_data_ptr with
+    delay 0x0A, in a run of five adjacent labels. The file name points to warp graphics animation, but
+    no function using it appears in the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes differ from the other records in the series at byte 8 (0xD2 instead of 0xD3) and in the middle
-    bytes, which is consistent with one step of a short frame sequence.
+  detail: The 32 bytes differ from the other records in the series at byte 8 (0xD2 instead of 0xD3) and
+    in the middle bytes, which is consistent with one step of a short frame sequence.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- No using function appears in the context, so the exact warp effect and the purpose of the frame bytes are unknown.
-  A name would be probable once the consuming animation routine is found.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08068F6C in off_8068F30. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85ABBF0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

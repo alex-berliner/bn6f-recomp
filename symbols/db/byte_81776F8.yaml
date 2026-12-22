@@ -1,36 +1,53 @@
 name: byte_81776F8
 address: '0x081776F8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: compressedTileGfx_81776F8. Large binary block with no readable structure, most likely compressed
-  tile graphics, referenced as a data pointer by descriptor entries.'
+status: probable
+summary: 'Proposed name: musicWave_81776F8. m4a wave data (DirectSound sample) of voice 0 of dword_815748C
+  and 4 more voices: 2994 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Large binary block with no readable structure, most
+  likely compressed tile graphics, referenced as a data pointer by descriptor entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Five descriptor entries (dword_815748C, dword_8157498, dword_8158044, dword_8158050, dword_815805C) store
-    this label as a pointer with 0x3C00 or 0x3C08 and 0xFF00FF words, matching the pattern used for the other data
-    blocks.
+  detail: Five descriptor entries (dword_815748C, dword_8157498, dword_8158044, dword_8158050, dword_815805C)
+    store this label as a pointer with 0x3C00 or 0x3C08 and 0xFF00FF words, matching the pattern used
+    for the other data blocks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81776F8|compressedTileGfx_81776F8' bn6f | grep -v
-    '// symdb:'
-  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815748C, dword_8157498, dword_8158044, dword_8158050,
-    dword_815805C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81776F8|compressedTileGfx_81776F8' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815748C, dword_8157498, dword_8158044,
+    dword_8158050, dword_815805C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 3 KB of non-text bytes with the shared 0x40 0xA4 header, consistent with a packed asset format.
+  detail: About 3 KB of non-text bytes with the shared 0x40 0xA4 header, consistent with a packed asset
+    format.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81776F8|compressedTileGfx_81776F8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81776F8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0x0, 0xFB, 0x8, 0x5, 0x10, 0xD, 0xC9, 0xF2,  / .byte 0xEA, 0x23, 0xE5, 0xFD, 0x29, 0xE5,
-    0xC, 0x24, 0xBE, 0 / .byte 0xD7, 0xCB, 0x11, 0x2C, 0x13, 0x1C, 0x1E, 0x3B, 0x25, '
-open_questions:
-- Asset type and compression format are unconfirmed.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81776F8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xFB, 0x8, 0x5, 0x10, 0xD, 0xC9, 0xF2,  / .byte 0xEA, 0x23, 0xE5,
+    0xFD, 0x29, 0xE5, 0xC, 0x24, 0xBE, 0 / .byte 0xD7, 0xCB, 0x11, 0x2C, 0x13, 0x1C, 0x1E, 0x3B, 0x25, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157490 in dword_815748C. 5 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81776F8
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Asset type and compression format are unconfirmed.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

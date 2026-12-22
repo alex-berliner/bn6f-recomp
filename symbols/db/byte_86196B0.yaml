@@ -1,20 +1,21 @@
 name: byte_86196B0
 address: '0x086196B0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte graphics animation data block for the GraveyardImmortalArea warp effect, read
-  as a gfx anim data pointer with a 0x0F frame delay. Its words start with 0x2000 and end with a run of 0x07E0 entries.'
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_86196B0. Palette animation frame 5 of 8 of
+  the script off_807EB18 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to palette_3001960 and shown for 15 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86196B0 sits at 0x086196B0 in bn6f/data/dat38_60.s, 32 bytes up to byte_86196D0; 4 x .byte. Neighbours:
-    byte_8619690 before, byte_86196D0 after.'
+  detail: 'byte_86196B0 sits at 0x086196B0 in bn6f/data/dat38_60.s, 32 bytes up to byte_86196D0; 4 x .byte.
+    Neighbours: byte_8619690 before, byte_86196D0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86196B0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86196B0:: / .byte 0x0, 0x20, 0x40, 0x35, 0xE3, 0x20, 0x83, 0x18, 0xC2
-    / .byte 0x2D, 0x42, 0x3A, 0xA2, 0x4A, 0x42, 0x3A, 0xE3, 0x31 / .byte 0x0, 0x20, 0xE0, 0x7, 0xE0, 0x7, 0xE0,
-    0x7, 0xE0 / .byte 0x7, 0xE0, 0x7, 0xE0, 0x7'
+  result: 'definition and first lines: byte_86196B0:: / .byte 0x0, 0x20, 0x40, 0x35, 0xE3, 0x20, 0x83,
+    0x18, 0xC2 / .byte 0x2D, 0x42, 0x3A, 0xA2, 0x4A, 0x42, 0x3A, 0xE3, 0x31 / .byte 0x0, 0x20, 0xE0, 0x7,
+    0xE0, 0x7, 0xE0, 0x7, 0xE0 / .byte 0x7, 0xE0, 0x7, 0xE0, 0x7'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -22,24 +23,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s as a gfx_anim_data_ptr with delay
-    0x0000000F, alongside four sibling blocks. The using routine is not named in the context.
+  detail: Referenced only from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s as a gfx_anim_data_ptr
+    with delay 0x0000000F, alongside four sibling blocks. The using routine is not named in the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Contains 16-bit words in a fixed layout: a leading 0x2000 word, a varying middle section, then repeated
-    0x07E0 words to the end. The repeated tail suggests a fixed per-frame record list rather than pixel data.'
+  detail: 'Contains 16-bit words in a fixed layout: a leading 0x2000 word, a varying middle section, then
+    repeated 0x07E0 words to the end. The repeated tail suggests a fixed per-frame record list rather
+    than pixel data.'
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which routine reads this block and what the 16-bit middle words control (tile indices, offsets or colors).
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EB44 in off_807EB18. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86196B0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

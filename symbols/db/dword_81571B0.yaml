@@ -1,33 +1,52 @@
 name: dword_81571B0
 address: '0x081571B0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spriteGfxEntryA_81571B0. One 12-byte sprite graphics record: a 0x3C08 value, a pointer
-  to graphics data at byte_816F4BC, and a 0xFF00FF colour key.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_81571B0. m4a voice group of song 0xBB: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: One 12-byte sprite graphics record: a 0x3C08 value,
+  a pointer to graphics data at byte_816F4BC, and a 0xFF00FF colour key.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this record in a sequence of similar records, and dword_81B9040 uses it right after
-    a 0x800001 header word, which suggests a block of graphics entries.
+  detail: byte_8155E8D lists this record in a sequence of similar records, and dword_81B9040 uses it right
+    after a 0x800001 header word, which suggests a block of graphics entries.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81571B0|spriteGfxEntryA_81571B0' bn6f | grep -v
-    '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9040; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81571B0|spriteGfxEntryA_81571B0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9040; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record holds a 0x3C08 value, a pointer to byte_816F4BC and the 0xFF00FF colour key, which fits a graphics
-    or palette-keyed sprite entry.
+  detail: The record holds a 0x3C08 value, a pointer to byte_816F4BC and the 0xFF00FF colour key, which
+    fits a graphics or palette-keyed sprite entry.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81571B0|spriteGfxEntryA_81571B0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81571B0:: / .word 0x3C08 / .word byte_816F4BC / .word 0xFF00FF / dword_81571BC::'
-open_questions:
-- The exact meaning of the 0x3C08 value and which sprite set this block belongs to are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_81571B0:: / .word 0x3C08 / .word byte_816F4BC / .word 0xFF00FF
+    / dword_81571BC::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B9044 in musicSongHeader_81B9040. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81571B0
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact meaning of the 0x3C08 value and which sprite set this block belongs to are not shown in the
+  context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

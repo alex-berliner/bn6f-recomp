@@ -1,35 +1,53 @@
 name: byte_81B065C
 address: '0x081B065C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundInstrumentWaveformB_81B065C. Larger raw sampled waveform for a sound instrument, referenced
-  from the sound bank tables.'
+status: probable
+summary: 'Proposed name: musicWave_81B065C. m4a wave data (DirectSound sample) of voice 21 of dword_81568BC
+  and 1 more voices: 1748 samples, 10512 Hz, looped.'
+details: 'Earlier reading by a model, not checked: Larger raw sampled waveform for a sound instrument,
+  referenced from the sound bank tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both byte_81569A5 and byte_8156C21 point to this label from 8-byte records with 0x3C root-key values,
-    the same instrument-entry layout used for byte_81ABC04.
+  detail: Both byte_81569A5 and byte_8156C21 point to this label from 8-byte records with 0x3C root-key
+    values, the same instrument-entry layout used for byte_81ABC04.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B065C|soundInstrumentWaveformB_81B065C' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156C21; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B065C|soundInstrumentWaveformB_81B065C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156C21; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 1768 bytes of values clustered around 0x80 and 0x7F with gradual changes, the shape
-    of sampled audio.
+  detail: The block is about 1768 bytes of values clustered around 0x80 and 0x7F with gradual changes,
+    the shape of sampled audio.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B065C|soundInstrumentWaveformB_81B065C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B065C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x54, 0x1,  /
-    .byte 0x6, 0x0, 0x0, 0x0, 0x1, 0x7, 0x11, 0x13, 0x7, 0x5, 0x / .byte 0xCF, 0x80, 0x80, 0x94, 0xB8, 0xC6, 0xD6,
-    0xF9, 0x25,  / .byte 0x4F, 0x2D, 0xFD, 0xEB, 0xF7, 0x2, 0xEF, 0xAD, 0x80, 0'
-open_questions:
-- The instrument, its playback length and which sound effect or song use it are not in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81B065C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0x54, 0x1,  / .byte 0x6, 0x0, 0x0, 0x0, 0x1, 0x7, 0x11, 0x13, 0x7, 0x5, 0x / .byte 0xCF, 0x80, 0x80,
+    0x94, 0xB8, 0xC6, 0xD6, 0xF9, 0x25,  / .byte 0x4F, 0x2D, 0xFD, 0xEB, 0xF7, 0x2, 0xEF, 0xAD, 0x80,
+    0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x081569BC in byte_81569A5. 2 pointers lead to it; every one is followed and gives it this
+    role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81B065C
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The instrument, its playback length and which sound effect or song use it are not in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

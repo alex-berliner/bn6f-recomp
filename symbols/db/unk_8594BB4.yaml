@@ -1,19 +1,21 @@
 name: unk_8594BB4
 address: '0x08594BB4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 16-colour BGR555 palette frame in the RobotControlComp palette animation, followed
-  by a trailing word of 0x20 (32).'
+status: probable
+summary: 'Proposed name: palAnimFrameRobotControlComp_8594BB4. Palette animation frame 4 of 6 of the script
+  byte_80662E8 in RobotControlComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40
+  and shown for 18 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8594BB4 sits at 0x08594BB4 in bn6f/data/dat38_60.s, 36 bytes up to unk_8594BD8; 2 x .word. Neighbours:
-    unk_8594B94 (Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 va) before, unk_8594BD8 after.'
+  detail: 'unk_8594BB4 sits at 0x08594BB4 in bn6f/data/dat38_60.s, 36 bytes up to unk_8594BD8; 2 x .word.
+    Neighbours: unk_8594B94 (Unidentified data: Sixteen-colour palette frame (32 bytes of BGR555 va) before,
+    unk_8594BD8 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8594BB4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8594BB4:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC, 0x269F
-    / .word 0x00000020 /  / unk_8594BD8::'
+  result: 'definition and first lines: unk_8594BB4:: / .word 0x20822242, 0x4DC738E4, 0x73975ECF, 0x248E7FFC,
+    0x269F / .word 0x00000020 /  / unk_8594BD8::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/RobotControlComp/warps_gfx_anims.s.
@@ -21,25 +23,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/RobotControlComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The first 32 bytes are BGR555 colour values in the same style as the neighbouring frames. The extra word
-    0x00000020 follows them, making the block 36 bytes.
+  detail: The first 32 bytes are BGR555 colour values in the same style as the neighbouring frames. The
+    extra word 0x00000020 follows them, making the block 36 bytes.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in the top-level table in warps_gfx_anims.s as a gfx_anim_data_ptr entry (delay 0x12) between frames
-    unk_8594B74 and unk_8594B94. No named function uses it.
+  detail: Used in the top-level table in warps_gfx_anims.s as a gfx_anim_data_ptr entry (delay 0x12) between
+    frames unk_8594B74 and unk_8594B94. No named function uses it.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The trailing 0x20 could be a size, a copy length, or part of the next label's data. Its role is not shown in the
-  context.
-- What bn6f/maps/RobotControlComp/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806630C in byte_80662E8. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8594BB4
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

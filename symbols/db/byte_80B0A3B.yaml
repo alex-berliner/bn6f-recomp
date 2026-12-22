@@ -1,34 +1,52 @@
 name: byte_80B0A3B
 address: '0x080B0A3A'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpawnLayout_80B0A3B. Byte script giving the object layout for one battle setup, selected
-  by a pointer in the battle settings list.'
+status: probable
+summary: 'Proposed name: enemySetup_list0_DB_80B0A3B. Battle object setup list of record 0xDB of battleSettingsList0:
+  4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Byte script giving the object layout for one battle
+  setup, selected by a pointer in the battle settings list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced as a .word pointer in a battleSettingsList0 entry, one of a run of sibling entries that point
-    to similar blocks.
+  detail: Referenced as a .word pointer in a battleSettingsList0 entry, one of a run of sibling entries
+    that point to similar blocks.
   refs:
   - bn6f/data/BattleSettings.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0A3B|battleSpawnLayout_80B0A3B' bn6f | grep -v
-    '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B0A3B|battleSpawnLayout_80B0A3B' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Same 0x22 header, 0x11 groups and 0xF0 terminator as its neighbours, with only the object-like bytes changing.
+  detail: Same 0x22 header, 0x11 groups and 0xF0 terminator as its neighbours, with only the object-like
+    bytes changing.
   refs:
   - bn6f/data/BattleSettings.s
   reproduce: grep -n -A8 -E '^(byte_80B0A3B|battleSpawnLayout_80B0A3B)::' bn6f/data/BattleSettings.s
-  result: 'definition and first lines: byte_80B0A3B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x86, 0x0, 0x11,
-    0x35 / .byte 0x0, 0x11, 0x26, 0x6F, 0x0, 0xF0 / byte_80B0A4C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x87,
-    0x0, 0x11, 0x35'
-open_questions:
-- The exact meaning of the 0x11 fields is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B0A3B:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x86, 0x0,
+    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x6F, 0x0, 0xF0 / byte_80B0A4C:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x15, 0x87, 0x0, 0x11, 0x35'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    battle_lists format gets here from the pointer at 0x080AFC2C in BattleSettings. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B0A3B
+  result: explained by the battle_lists walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact meaning of the 0x11 fields is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,41 +1,61 @@
 name: cutscenescript_8094214
 address: '0x08094214'
 kind: data
-status: hypothesis
-summary: A cutscene script made of cs_ commands that sets up the player, NPCs, fades, text and camera, and runs
-  its own sub-scripts.
+status: probable
+summary: 'Cutscene script, started by the map script byte_80630B9. Commands: lock_player_for_non_npc_dialogue_809e0b0,
+  nop_80377d0, decomp_text_archive, pause, run_cutscene_camera_script, spawn_ow_npc_objects_from_list,
+  make_ow_player_invisible, disable_ow_player_wall_collision_809e254, set_screen_fade, wait_screen_fade,
+  set_cutscene_s.... Text: CompText87D05B4.'
+details: 'Earlier reading by a model, not checked: A cutscene script made of cs_ commands that sets up
+  the player, NPCs, fades, text and camera, and runs its own sub-scripts.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a list of cs_ commands such as cs_decomp_text_archive, cs_run_cutscene_camera_script, cs_spawn_ow_npc_objects_from_list,
-    cs_set_screen_fade and cs_wait_chatbox, which is the shape of a cutscene script.
+  detail: The body is a list of cs_ commands such as cs_decomp_text_archive, cs_run_cutscene_camera_script,
+    cs_spawn_ow_npc_objects_from_list, cs_set_screen_fade and cs_wait_chatbox, which is the shape of a
+    cutscene script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^cutscenescript_8094214::?' bn6f/data/dat26.s
-  result: 'definition and first lines: cutscenescript_8094214: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_decomp_text_archive ptr1=CompText87D05B4 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
+  result: 'definition and first lines: cutscenescript_8094214: / cs_lock_player_for_non_npc_dialogue_809e0b0
+    / cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87D05B4 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
 - method: data-inspection
   date: '2026-12-11'
-  detail: It sets a skip script with cs_set_cutscene_skip_script pointing at cutscenescript_80942F3, which also
-    shows it is a full cutscene script.
+  detail: It sets a skip script with cs_set_cutscene_skip_script pointing at cutscenescript_80942F3, which
+    also shows it is a full cutscene script.
   refs:
   - bn6f/data/dat26.s
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The ExpoSite map data starts it with ms_start_cutscene at the top level, so it is a cutscene run by the
-    map script.
+  detail: The ExpoSite map data starts it with ms_start_cutscene at the top level, so it is a cutscene
+    run by the map script.
   refs:
   - bn6f/data/dat26.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8094214' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8094214' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 2 files: bn6f/data/dat26.s, bn6f/maps/ExpoSite/data.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- Only part of the body is shown (44 more lines are hidden), so the full content is not confirmed. It is not known
-  whether it is the only cutscene for this map.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x080630E6 in byte_80630B9. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_8094214
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- Only part of the body is shown (44 more lines are hidden), so the full content is not confirmed. It
+  is not known whether it is the only cutscene for this map.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

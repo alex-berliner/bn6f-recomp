@@ -1,34 +1,52 @@
 name: byte_80B5A8C
 address: '0x080B5A8C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: objRecordSetA_80B5A8C. Repeating 12-byte-plus-pointer records describing object entries,
-  grouped in tables.'
+status: probable
+summary: 'Proposed name: encounterList_shared_80B5A8C. Random encounter list of 14 map slots (first 0x91:0x00,
+  0x91:0x06, 0x91:0x07): 15 battle settings records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Repeating 12-byte-plus-pointer records describing object
+  entries, grouped in tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its address is listed as the first entry in off_80B5A0C and as filler in off_80B5A4C, alongside sibling
-    blobs byte_80B5B80 and byte_80B5C64, so it is one of several record sets.
+  detail: Its address is listed as the first entry in off_80B5A0C and as filler in off_80B5A4C, alongside
+    sibling blobs byte_80B5B80 and byte_80B5C64, so it is one of several record sets.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5A8C|objRecordSetA_80B5A8C' bn6f | grep -v '//
-    symdb:'
-  result: '25 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B5A0C, off_80B5A4C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B5A8C|objRecordSetA_80B5A8C' bn6f |
+    grep -v '// symdb:'
+  result: '25 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B5A0C, off_80B5A4C; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Each record repeats the same fixed header bytes (0x30, 0x15, 0xFF, 0x38, 0xE2, 0x49) and then a word pointer
-    to a further byte block, which suggests a structured record table.
+  detail: Each record repeats the same fixed header bytes (0x30, 0x15, 0xFF, 0x38, 0xE2, 0x49) and then
+    a word pointer to a further byte block, which suggests a structured record table.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B5A8C|objRecordSetA_80B5A8C)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B5A8C:: / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49 / .byte 0x0 / .word byte_80B5ED1 / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
-open_questions:
-- What the header bytes mean and what the object or state these records describe is.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B5A8C:: / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B5ED1 / .byte 0x0, 0x30, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
+    format gets here from the pointer at 0x080B5A0C in off_80B5A0C. 24 pointers lead to it; every one
+    is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B5A8C
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the header bytes mean and what the object or state these records describe is.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

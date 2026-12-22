@@ -1,35 +1,54 @@
 name: byte_8092274
 address: '0x08092274'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneFixedBattleScript_8092274. Cutscene script body that starts a fixed battle (battle
+status: probable
+summary: 'Proposed name: cutsceneBranch_8092274. Cutscene script, a branch target of cutsceneSkipChatboxScript_8092297.
+  Commands: disable_cutscene_skip_script, set_event_flag, change_navi_maybe_80382fe, clear_event_flag,
+  flag_cmd_8038466, set_event_flag, pause, start_fixed_battle, enable_ow_player_wall_collision_809e248,
+  unlock_player_after_non_npc_dialogue_809e122, pause, end_for_map_re....'
+details: 'Earlier reading by a model, not checked: Cutscene script body that starts a fixed battle (battle
   id 0x7B), with event flag changes and a map reload at the end.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutsceneSkipChatboxScript_8092297 sets the chatbox flags and then jumps here, so this is the main body
-    behind that entry point. byte_809229F also jumps here after a screen fade wait.
+  detail: cutsceneSkipChatboxScript_8092297 sets the chatbox flags and then jumps here, so this is the
+    main body behind that entry point. byte_809229F also jumps here after a screen fade wait.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092274|cutsceneFixedBattleScript_8092274' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8092274|cutsceneFixedBattleScript_8092274'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat25.s; referenced from byte_809229F, cutsceneSkipChatboxScript_8092297;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The body runs cs_start_fixed_battle with hword1=0x007B, flips several event flags, and ends with cs_end_for_map_reload_maybe_8037c64,
-    which suggests a battle scene that reloads the map afterwards.
+  detail: The body runs cs_start_fixed_battle with hword1=0x007B, flips several event flags, and ends
+    with cs_end_for_map_reload_maybe_8037c64, which suggests a battle scene that reloads the map afterwards.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^(byte_8092274|cutsceneFixedBattleScript_8092274)::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_8092274:: / cs_disable_cutscene_skip_script / cs_set_event_flag byte1=0xFF
-    event16_2=EVENT_C2B / cs_change_navi_maybe_80382fe byte1=0x00 / cs_clear_event_flag byte1=0xFF event16_2=EVENT_172A'
-open_questions:
-- What the fixed battle with id 0x7B is, and which encounter this cutscene sets up.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8092274:: / cs_disable_cutscene_skip_script / cs_set_event_flag
+    byte1=0xFF event16_2=EVENT_C2B / cs_change_navi_maybe_80382fe byte1=0x00 / cs_clear_event_flag byte1=0xFF
+    event16_2=EVENT_172A'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x0809229B in cutsceneSkipChatboxScript_8092297. 2 pointers lead to it; every
+    one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8092274
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the fixed battle with id 0x7B is, and which encounter this cutscene sets up.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

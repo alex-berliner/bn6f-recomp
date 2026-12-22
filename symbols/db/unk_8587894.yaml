@@ -1,19 +1,19 @@
 name: unk_8587894
 address: '0x08587894'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Sixteen 16-bit palette colours for another frame of the ExpoSite warp colour cycle,
-  sharing many entries with the neighbouring frames. Copied into the same 16-colour sub-palette slot.'
+status: probable
+summary: 'Proposed name: palAnimFrameExpoSite_8587894. Palette animation frame 2 of 4 of the script byte_80629C0
+  in ExpoSite''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8587894 sits at 0x08587894 in bn6f/data/dat38_60.s, 32 bytes up to unk_85878B4; 1 x .word. Neighbours:
-    unk_8587874 before, unk_85878B4 after.'
+  detail: 'unk_8587894 sits at 0x08587894 in bn6f/data/dat38_60.s, 32 bytes up to unk_85878B4; 1 x .word.
+    Neighbours: unk_8587874 before, unk_85878B4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8587894::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8587894:: / .word 0x15D37C1F, 0x6F930D8F, 0x7C1F15D3, 0x7C1F7C1F, 0x117C
-    /  / unk_85878B4:: / .word 0x15D37C1F, 0x0D8F15D3, 0x7C1F6F93, 0x7C1F7C1F, 0x10D5'
+  result: 'definition and first lines: unk_8587894:: / .word 0x15D37C1F, 0x6F930D8F, 0x7C1F15D3, 0x7C1F7C1F,
+    0x117C /  / unk_85878B4:: / .word 0x15D37C1F, 0x0D8F15D3, 0x7C1F6F93, 0x7C1F7C1F, 0x10D5'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,24 +21,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in warps_gfx_anims.s after the same gfx_anim_pal_copy (dest unk_3001AC0, size 0x20, index 0x01) and
-    listed with delay 0x0C between unk_8587874 and unk_85878B4.
+  detail: Used in warps_gfx_anims.s after the same gfx_anim_pal_copy (dest unk_3001AC0, size 0x20, index
+    0x01) and listed with delay 0x0C between unk_8587874 and unk_85878B4.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32-byte block differs from unk_8587874 in a few colour words only, which fits a palette animation
-    where most colours stay fixed.
+  detail: The 32-byte block differs from unk_8587874 in a few colour words only, which fits a palette
+    animation where most colours stay fixed.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which frame position this is in the cycle, and whether the changed entries carry the animation.
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080629D4 in byte_80629C0. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8587894
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

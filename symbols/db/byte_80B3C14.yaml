@@ -1,34 +1,51 @@
 name: byte_80B3C14
 address: '0x080B3C14'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleTerminateDefaultBlock_80B3C14. Entry block in the battle terminate pointer table,
+status: probable
+summary: 'Proposed name: encounterList_map8C_09_80B3C14. Random encounter list of map 0x8C:0x09: 4 battle
+  settings records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Entry block in the battle terminate pointer table,
   likely the shared default block used by most slots.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B3970 lists this block as the third of five pointers, and the surrounding table is described as
-    mostly sharing one default block.
+  detail: off_80B3970 lists this block as the third of five pointers, and the surrounding table is described
+    as mostly sharing one default block.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3C14|battleTerminateDefaultBlock_80B3C14' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3C14|battleTerminateDefaultBlock_80B3C14'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B3970; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block holds four records with the same 0x14, 0x15, 0x38, 0xE2, 0x49 tail, each followed by a word
-    pointer, and ends with 0xFF.
+  detail: The block holds four records with the same 0x14, 0x15, 0x38, 0xE2, 0x49 tail, each followed
+    by a word pointer, and ends with 0xFF.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B3C14|battleTerminateDefaultBlock_80B3C14)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B3C14:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49 / .byte 0x0 / .word byte_80B4005 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
-open_questions:
-- What the record fields control, and why this slot is the default one.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B3C14:: / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B4005 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
+    format gets here from the pointer at 0x080B3994 in off_80B3970. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B3C14
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the record fields control, and why this slot is the default one.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

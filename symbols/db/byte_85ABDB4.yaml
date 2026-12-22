@@ -1,20 +1,21 @@
 name: byte_85ABDB4
 address: '0x085ABDB4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: About 32 bytes of graphics animation script data for the JudgeTreeComp map warp effects.
-  It is one of a run of similar blobs in the same warp table.'
+status: probable
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85ABDB4. Palette animation frame 9 of 12 of the script
+  byte_8068FA0 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AE0 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85ABDB4 sits at 0x085ABDB4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABDD4; 3 x .byte. Neighbours:
-    byte_85ABD94 before, byte_85ABDD4 after.'
+  detail: 'byte_85ABDB4 sits at 0x085ABDB4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABDD4; 3 x .byte.
+    Neighbours: byte_85ABD94 before, byte_85ABDD4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85ABDB4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85ABDB4:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
-    0x5, / .byte 0x12, 0xFF, 0x26, 0x7F, 0x2F, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF, 0x3, 0x23, 0x1F,
-    0xFF, 0x7F, 0x4, 0x / byte_85ABDD4::'
+  result: 'definition and first lines: byte_85ABDB4:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0x59, 0x5, / .byte 0x12, 0xFF, 0x26, 0x7F, 0x2F, 0x1D, 0x12, 0xBE, 0x22,  / .byte 0xCF, 0x1F, 0xBF,
+    0x3, 0x23, 0x1F, 0xFF, 0x7F, 0x4, 0x / byte_85ABDD4::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -28,18 +29,29 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes are nearly identical to byte_85ABD94 and byte_85ABDD4, differing only in a few command bytes,
-    which suggests a sequence of related animation frames.
+  detail: Its bytes are nearly identical to byte_85ABD94 and byte_85ABDD4, differing only in a few command
+    bytes, which suggests a sequence of related animation frames.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which graphics object or effect this script drives, and what the varying command bytes control.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08068FEC in byte_8068FA0. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85ABDB4
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

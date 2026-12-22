@@ -1,20 +1,20 @@
 name: unk_8554140
 address: '0x08554140'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32 byte block of 16 bit colour words (BGR555 style, mostly 0x7C1F), used as one frame
-  of a Green Town warp graphics animation. It is read as a gfx animation frame pointer with a 0x0C delay.'
+status: probable
+summary: 'Proposed name: palAnimFrameGreenTown_8554140. Palette animation frame 3 of 3 of the script byte_805DE50
+  in GreenTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8554140 sits at 0x08554140 in bn6f/data/dat38_59.s, 32 bytes up to byte_8554160; 1 x .word. Neighbours:
-    unk_8554120 before, byte_8554160 after.'
+  detail: 'unk_8554140 sits at 0x08554140 in bn6f/data/dat38_59.s, 32 bytes up to byte_8554160; 1 x .word.
+    Neighbours: unk_8554120 before, byte_8554160 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8554140::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8554140:: / .word 0x1DBC1DBC, 0x7C1F1537, 0x7C1F7C1F, 0x7C1F7C1F, 0x7C1F
-    / byte_8554160:: / .byte 0x70, 0x27, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x2, 0x0, 0x0, 0xB0,
-    0x2D, 0x0, 0x0, 0xC0, 0x9D, 0x0, '
+  result: 'definition and first lines: unk_8554140:: / .word 0x1DBC1DBC, 0x7C1F1537, 0x7C1F7C1F, 0x7C1F7C1F,
+    0x7C1F / byte_8554160:: / .byte 0x70, 0x27, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x2,
+    0x0, 0x0, 0xB0, 0x2D, 0x0, 0x0, 0xC0, 0x9D, 0x0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GreenTown/warps_gfx_anims.s.
@@ -22,25 +22,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/GreenTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced only from the top level of warps_gfx_anims.s as a gfx_anim_data_ptr entry, alternating with
-    unk_8554100 and unk_8554120 with the same delay, then a gfx_anim_loop. This looks like an animation sequence
-    for the Green Town warps.
+  detail: Referenced only from the top level of warps_gfx_anims.s as a gfx_anim_data_ptr entry, alternating
+    with unk_8554100 and unk_8554120 with the same delay, then a gfx_anim_loop. This looks like an animation
+    sequence for the Green Town warps.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Eight words, with a repeated 0x7C1F fill. The values look like 15 bit colour entries, so this is probably
-    palette data for a frame rather than tile graphics.
+  detail: Eight words, with a repeated 0x7C1F fill. The values look like 15 bit colour entries, so this
+    is probably palette data for a frame rather than tile graphics.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- Whether this is a palette frame or a small tile frame, and what the warp effect looks like on screen.
-- What bn6f/maps/GreenTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805DE6C in byte_805DE50. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8554140
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

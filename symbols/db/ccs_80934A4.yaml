@@ -1,13 +1,16 @@
 name: ccs_80934A4
 address: '0x080934A4'
 kind: data
-status: hypothesis
-summary: A camera script made of two simple camera scroll steps followed by an end marker.
+status: probable
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_80934D4. Commands: simple_scroll,
+  end.'
+details: 'Earlier reading by a model, not checked: A camera script made of two simple camera scroll steps
+  followed by an end marker.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_simple_scroll entries with different hword values, closed by ccs_end, which matches the
-    ccs_ prefix for cutscene camera scripts.
+  detail: The body is ccs_simple_scroll entries with different hword values, closed by ccs_end, which
+    matches the ccs_ prefix for cutscene camera scripts.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^ccs_80934A4::?' bn6f/data/dat26.s
@@ -15,20 +18,34 @@ evidence:
     ccs_simple_scroll hword1=0x0054 hword3=0x0080 hword5=0x0080  / ccs_end / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80934D4 runs it with cs_run_cutscene_camera_script ptr1=ccs_80934A4 and then waits for
-    the camera script to finish with cs_wait_camera_script.
+  detail: cutscenescript_80934D4 runs it with cs_run_cutscene_camera_script ptr1=ccs_80934A4 and then
+    waits for the camera script to finish with cs_wait_camera_script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_80934A4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_80934D4'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The name only says camera script. A symdb note in the file proposes cutsceneCameraScrollA_80934B7 as a hypothesis,
-  which is not confirmed here.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x0809352D in cutscenescript_80934D4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why ccs_80934A4
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The name only says camera script. A symdb note in the file proposes cutsceneCameraScrollA_80934B7 as
+  a hypothesis, which is not confirmed here.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

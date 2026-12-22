@@ -1,35 +1,52 @@
 name: byte_80A06D4
 address: '0x080A06D4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpriteRecord_80A06D4. One 12-byte record, likely a battle sprite entry, referenced
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map82_02_2_80A06D4. Weighted placement list of entry 2 (type
+  5, flag 0x1532) of map 0x82:0x02''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: One 12-byte record, likely a battle sprite entry, referenced
   from a tagged pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A0688 holds this record's address as one of its pointers, in a table whose entries are a tag word
-    (0x15320005) followed by pointers to 12-byte records.
+  detail: dword_80A0688 holds this record's address as one of its pointers, in a table whose entries are
+    a tag word (0x15320005) followed by pointers to 12-byte records.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A06D4|battleSpriteRecord_80A06D4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A06D4|battleSpriteRecord_80A06D4' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A0688; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes follow the same layout as byte_80A0840 (a type byte, a 0x20 flag, an 0xFF index, then a word),
-    which is consistent with a shared record format.
+  detail: The 12 bytes follow the same layout as byte_80A0840 (a type byte, a 0x20 flag, an 0xFF index,
+    then a word), which is consistent with a shared record format.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A06D4|battleSpriteRecord_80A06D4)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A06D4:: / .byte 0x1, 0x20, 0x0, 0xFF, 0x30, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0 / byte_80A06E0:: / .byte 0x1, 0x20, 0xE0, 0x0, 0xD0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A06EC::'
-open_questions:
-- Only one reference exists, and dword_80A0688 is not itself identified as a battle sprite table. The meaning of
-  the fields is unknown.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A06D4:: / .byte 0x1, 0x20, 0x0, 0xFF, 0x30, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A06E0:: / .byte 0x1, 0x20, 0xE0, 0x0, 0xD0, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / byte_80A06EC::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A06A4 in dword_80A0688. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A06D4
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Only one reference exists, and dword_80A0688 is not itself identified as a battle sprite table. The
+  meaning of the fields is unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

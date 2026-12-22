@@ -1,14 +1,14 @@
 name: end_ccs_808BA1F
 address: '0x0808BA1E'
 kind: data
-status: hypothesis
-summary: Named end_ccs_808BA1F; the check found no support for the name. A single zero byte placed between generic
-  byte_ labels and the next cutscene script, not after a cutscene script.
+status: probable
+summary: End marker the disassembly puts right after the script byte_808BA15, whose last command is ccs_end.
+  Nothing in the ROM points at it as a script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is one 0x00 byte. The labels before it are byte_808BA08 and byte_808BA15, not ccs labels, so
-    it does not follow a cutscene script block.
+  detail: The body is one 0x00 byte. The labels before it are byte_808BA08 and byte_808BA15, not ccs labels,
+    so it does not follow a cutscene script block.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_ccs_808BA1F::?' bn6f/data/dat23.s
@@ -20,14 +20,24 @@ evidence:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808BA1F' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- Is this zero byte the end of the byte_ data before it, or a terminator for a cutscene script that is not visible
-  here?
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script byte_808BA15 ends with ccs_end in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_808BA1F
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

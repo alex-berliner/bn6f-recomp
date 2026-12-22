@@ -1,34 +1,55 @@
 name: byte_808BC54
 address: '0x0808BC54'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneEndingFadeAndWarp_808BC54. Closing sequence of a cutscene that fades the screen,
-  shakes the camera, sets an event flag, warps the player, restores player control, and ends for a map reload.'
+status: probable
+summary: 'Proposed name: cutsceneBranch_808BC54. Cutscene script, a branch target of cutscenescript_808BC7C.
+  Commands: disable_cutscene_skip_script, set_screen_fade, wait_screen_fade, write_gamestate_byte, do_camera_shake,
+  free_ow_map_object, terminate_gfx_anim, set_event_flag, pause, warp_cmd_8038040_2, enable_ow_player_wall_collision_809e248,
+  unlock_player_after_non_npc_dial....'
+details: 'Earlier reading by a model, not checked: Closing sequence of a cutscene that fades the screen,
+  shakes the camera, sets an event flag, warps the player, restores player control, and ends for a map
+  reload.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: cutscenescript_808BC7C sets chatbox flags and then jumps to this label, so this is the tail of that cutscene.
+  detail: cutscenescript_808BC7C sets chatbox flags and then jumps to this label, so this is the tail
+    of that cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808BC54|cutsceneEndingFadeAndWarp_808BC54' bn6f
-    | grep -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808BC7C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_808BC54|cutsceneEndingFadeAndWarp_808BC54'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808BC7C; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The commands run in order: disable skip, screen fade, camera shake, free an overworld map object, set
-    event flag, pause, warp command with a pointer to unk_808BC90, re-enable wall collision, unlock player after
-    dialogue, and end for map reload.'
+  detail: 'The commands run in order: disable skip, screen fade, camera shake, free an overworld map object,
+    set event flag, pause, warp command with a pointer to unk_808BC90, re-enable wall collision, unlock
+    player after dialogue, and end for map reload.'
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^(byte_808BC54|cutsceneEndingFadeAndWarp_808BC54)::' bn6f/data/dat23.s
-  result: 'definition and first lines: byte_808BC54:: / cs_disable_cutscene_skip_script / cs_set_screen_fade byte1=0xFF
-    byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x07 byte2=0x33'
-open_questions:
-- The exact story beat or map destination is not shown, only the mechanics of the ending.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_808BC54:: / cs_disable_cutscene_skip_script / cs_set_screen_fade
+    byte1=0xFF byte2=0x04 byte3=0x10 / cs_wait_screen_fade / cs_write_gamestate_byte byte1=0x07 byte2=0x33'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x0808BC80 in cutscenescript_808BC7C. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_808BC54
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact story beat or map destination is not shown, only the mechanics of the ending.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

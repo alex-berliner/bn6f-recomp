@@ -1,20 +1,21 @@
 name: byte_85DB120
 address: '0x085DB120'
 kind: data
-status: hypothesis
-summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/CentralArea/warps_gfx_anims.s, bn6f/maps/GreenArea/warps_gfx_anims.s,
-  bn6f/maps/SeasideArea/warps_gfx_anims.s
+status: probable
+summary: 'Proposed name: palAnimFrameCentralArea_85DB120. Palette animation frame 4 of 8 of the script
+  byte_80719C0 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and
+  shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85DB120 sits at 0x085DB120 in bn6f/data/dat38_60.s, 32 bytes up to byte_85DB140; 4 x .byte. Neighbours:
-    byte_85DB100 before, byte_85DB140 after.'
+  detail: 'byte_85DB120 sits at 0x085DB120 in bn6f/data/dat38_60.s, 32 bytes up to byte_85DB140; 4 x .byte.
+    Neighbours: byte_85DB100 before, byte_85DB140 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85DB120::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85DB120:: / .byte 0x80, 0x0, 0xDC, 0x7F, 0x79, 0x7B, 0xF5, 0x66, 0x92
-    / .byte 0x62, 0x2E, 0x4E, 0xAB, 0x39, 0xF, 0x73, 0xC4, 0x7E / .byte 0x9A, 0x59, 0x9B, 0x5D, 0xBE, 0x65, 0xBF,
-    0x3E, 0x5F / .byte 0x4B, 0xFF, 0x63, 0xE0, 0x3'
+  result: 'definition and first lines: byte_85DB120:: / .byte 0x80, 0x0, 0xDC, 0x7F, 0x79, 0x7B, 0xF5,
+    0x66, 0x92 / .byte 0x62, 0x2E, 0x4E, 0xAB, 0x39, 0xF, 0x73, 0xC4, 0x7E / .byte 0x9A, 0x59, 0x9B, 0x5D,
+    0xBE, 0x65, 0xBF, 0x3E, 0x5F / .byte 0x4B, 0xFF, 0x63, 0xE0, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 8 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s, bn6f/maps/GreenArea/warps_gfx_anims.s,
@@ -22,13 +23,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85DB120' bn6f | grep -v '// symdb:'
   result: '9 lines in 5 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s, bn6f/maps/GreenArea/warps_gfx_anims.s,
     bn6f/maps/SeasideArea/warps_gfx_anims.s, and 1 more'
-open_questions:
-- What bn6f/maps/CentralArea/warps_gfx_anims.s, bn6f/maps/GreenArea/warps_gfx_anims.s, bn6f/maps/SeasideArea/warps_gfx_anims.s
-  do with it (element size and count, what each field means); reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080719E4 in byte_80719C0. 8 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85DB120
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

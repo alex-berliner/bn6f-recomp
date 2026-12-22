@@ -1,20 +1,20 @@
 name: text_87DCE1C
 address: '0x087DCE1C'
 kind: data
-status: hypothesis
-summary: Named text_87DCE1C; the check found no support for the name. Probably not text. The project's own note
-  calls it unidentified data in a GUI sprite pointer list, and its size is zero.
+status: probable
+summary: 'Proposed name: compTextArchive_87DCE1C. Compressed text archive, the LZ77 text archive decompressed
+  by unk_8089D58.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition includes TextScript87DCE1C.s, which suggests text. The symdb note says it is a zero-length
-    slot at index 0x33 of the GUI sprite pointer list, and it is only a hypothesis.
+  detail: The definition includes TextScript87DCE1C.s, which suggests text. The symdb note says it is
+    a zero-length slot at index 0x33 of the GUI sprite pointer list, and it is only a hypothesis.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^text_87DCE1C::?' bn6f/data/dat38_87.s
-  result: 'definition and first lines: text_87DCE1C: / .include "data/textscript/TextScript87DCE1C.s" /  / // symdb:
-    Unidentified data: A zero-length label at slot 0x3 / // symdb: hypothesis; evidence and how to reproduce it:
-    reco'
+  result: 'definition and first lines: text_87DCE1C: / .include "data/textscript/TextScript87DCE1C.s"
+    /  / // symdb: Unidentified data: A zero-length label at slot 0x3 / // symdb: hypothesis; evidence
+    and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 'Uses of text_87DCE1C: only its definition and pointer tables name it.'
@@ -22,14 +22,25 @@ evidence:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'text_87DCE1C' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat38_87.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- 'Which is right: the text script include or the sprite pointer list slot? The note''s hypothesis and the include
-  conflict, and no uses are shown to decide it.'
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts
+    format gets here from the pointer at 0x08089D5F in unk_8089D58. 4 pointers lead to it; every one is
+    followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why text_87DCE1C
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

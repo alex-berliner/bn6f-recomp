@@ -1,12 +1,15 @@
 name: CompText87BD064
 address: '0x087BD064'
 kind: data
-status: hypothesis
-summary: A compressed text-script blob (LZ-compressed .incbin) decompressed by a cutscene command in cutscenescript_808D344.
+status: probable
+summary: Compressed text archive, the LZ77 text archive decompressed by cutscenescript_808D344.
+details: 'Earlier reading by a model, not checked: A compressed text-script blob (LZ-compressed .incbin)
+  decompressed by a cutscene command in cutscenescript_808D344.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a compressed .s.lz file, so the label names a compressed text archive.
+  detail: The definition is a single .incbin of a compressed .s.lz file, so the label names a compressed
+    text archive.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87BD064::?' bn6f/data/dat38_87.s
@@ -14,20 +17,35 @@ evidence:
     / CompText87BD4A0:: / .incbin "data/textscript/compressed/CompText87BD4A0.s.lz" / CompText87BD9B0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808D344 runs cs_decomp_text_archive with ptr1=CompText87BD064 + COMPRESSED_PTR_FLAG after
-    a screen fade, so the data is decompressed as text at runtime.
+  detail: cutscenescript_808D344 runs cs_decomp_text_archive with ptr1=CompText87BD064 + COMPRESSED_PTR_FLAG
+    after a screen fade, so the data is decompressed as text at runtime.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87BD064' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat24.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87BD064.s;
     referenced from CompText87BD064, cutscenescript_808D344'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Whether the decompressed content is only dialogue text or also other script data is not shown by the context.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts
+    format gets here from the pointer at 0x0808D350 in cutscenescript_808D344. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText87BD064
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- Whether the decompressed content is only dialogue text or also other script data is not shown by the
+  context.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

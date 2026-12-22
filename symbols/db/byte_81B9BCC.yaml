@@ -1,18 +1,20 @@
 name: byte_81B9BCC
 address: '0x081B9BCC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: musicSongSequenceData_81B9BCC. Byte stream of music track commands (note and control bytes,
-  embedded address bytes) for one song. It ends with 0xB1 0x00.'
+status: probable
+summary: 'Proposed name: musicSongFBTrack1_81B9BCC. Track 1 of 1 of song 0xFB: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Byte stream of music track commands (note and control
+  bytes, embedded address bytes) for one song. It ends with 0xB1 0x00.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B9C18 points at byte_81B9BCC as its second pointer, so this block is the track data for that song
-    header.
+  detail: dword_81B9C18 points at byte_81B9BCC as its second pointer, so this block is the track data
+    for that song header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9BCC|musicSongSequenceData_81B9BCC' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B9BCC|musicSongSequenceData_81B9BCC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81B9C18; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
@@ -21,16 +23,30 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B9BCC|musicSongSequenceData_81B9BCC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B9BCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xC0, 0x40, 0xD3, 0x34, 0x7F, 0x84, 0xD0, 0x36, 0x81,  / .byte 0x60, 0x81, 0x3A, 0x40, 0x81, 0xBD,
-    0x1, 0xC1, 0xC, 0x / .byte 0x47, 0xD7, 0x42, 0x60, 0x81, 0xC0, 0x4F, 0x81, 0x57, '
-open_questions:
-- The exact command set is not known from this context, so the opcode meanings (including the 0xD3 0x42 sequences)
-  are unconfirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_81B9BCC:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC0, 0x40, 0xD3, 0x34, 0x7F, 0x84, 0xD0, 0x36, 0x81,  / .byte 0x60, 0x81,
+    0x3A, 0x40, 0x81, 0xBD, 0x1, 0xC1, 0xC, 0x / .byte 0x47, 0xD7, 0x42, 0x60, 0x81, 0xC0, 0x4F, 0x81,
+    0x57, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081B9C20 in dword_81B9C18. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81B9BCC
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact command set is not known from this context, so the opcode meanings (including the 0xD3 0x42
+  sequences) are unconfirmed.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

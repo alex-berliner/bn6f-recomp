@@ -1,19 +1,22 @@
 name: byte_815793C
 address: '0x0815793C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: libInfoRecordEntry_815793C. One 12-byte indexed record in a long run of similar records,
-  referenced as an entry by a table and by a structure with a 0x800001 header.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_815793C. m4a voice group of song 0x145: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: One 12-byte indexed record in a long run of similar
+  records, referenced as an entry by a table and by a structure with a 0x800001 header.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists this label as one entry in a consecutive run of .word pointers to identical 12-byte
-    records, so it behaves as a table element rather than standalone data.
+  detail: byte_8155E8D lists this label as one entry in a consecutive run of .word pointers to identical
+    12-byte records, so it behaves as a table element rather than standalone data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815793C|libInfoRecordEntry_815793C' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BAF50; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815793C|libInfoRecordEntry_815793C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BAF50; line 1
+    is the definition'
 - method: caller-analysis
   date: '2026-12-09'
   detail: dword_81BAF50 stores this label's address after a 0x800001 value, the same pattern used by dword_81BAF80
@@ -22,20 +25,34 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record is 12 bytes, starting with 0x0C and 0x3C, with 0x0F at offset 10. Neighbouring records share
-    this layout, differing mainly in a few middle bytes.
+  detail: The record is 12 bytes, starting with 0x0C and 0x3C, with 0x0F at offset 10. Neighbouring records
+    share this layout, differing mainly in a few middle bytes.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815793C|libInfoRecordEntry_815793C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815793C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / byte_8157948:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157954::'
-open_questions:
-- The table's overall purpose and the meaning of the 0x800001 header are not shown in this context, so the exact
-  role of each field is unknown.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_815793C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8157948:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8157954::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BAF54 in musicSongHeader_81BAF50. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815793C
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The table's overall purpose and the meaning of the 0x800001 header are not shown in this context, so
+  the exact role of each field is unknown.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

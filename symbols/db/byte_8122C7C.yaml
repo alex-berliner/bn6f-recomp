@@ -1,21 +1,21 @@
 name: byte_8122C7C
 address: '0x08122C7C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 28-byte record in a five-entry table (off_8122BFC) of fixed-layout records ending
-  in FF FF FF FF. The first word after a zero word is 0xFA, and it holds a 0x10 field, a 0x1 field and a 0x24 field,
-  so it is likely a small config or setup entry.'
+status: probable
+summary: 'Proposed name: naviEffects_navi0A_03_8122C7C. Effect list 3 of PET navi 0xA: 3 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8122C7C sits at 0x08122C7C in bn6f/data/dat32.s, 28 bytes up to byte_8122C98; 2 x .byte. Neighbours:
-    byte_8122C60 (Proposed name: battleEffectConfigLarge_8122C60. Largest-value record o) before, byte_8122C98 after.'
+  detail: 'byte_8122C7C sits at 0x08122C7C in bn6f/data/dat32.s, 28 bytes up to byte_8122C98; 2 x .byte.
+    Neighbours: byte_8122C60 (Proposed name: battleEffectConfigLarge_8122C60. Largest-value record o)
+    before, byte_8122C98 after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^byte_8122C7C::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122C7C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xFA, 0x0, 0x0, 0x0, 0x10, 0x0,
-    0x / .byte 0x0, 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0x / byte_8122C98:: / .byte 0x0, 0x0, 0x0, 0x0,
-    0x2C, 0x1, 0x0, 0x0, 0x10, 0x0, 0x'
+  result: 'definition and first lines: byte_8122C7C:: / .byte 0x0, 0x0, 0x0, 0x0, 0xFA, 0x0, 0x0, 0x0,
+    0x10, 0x0, 0x / .byte 0x0, 0x24, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0x / byte_8122C98:: / .byte
+    0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0, 0x10, 0x0, 0x'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from off_8122BFC.
@@ -29,19 +29,29 @@ evidence:
   - bn6f/data/dat32.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only the pointer table off_8122BFC references it. No reading function appears in the context, so the game-level
-    use is unknown.
+  detail: Only the pointer table off_8122BFC references it. No reading function appears in the context,
+    so the game-level use is unknown.
   refs:
   - bn6f/data/dat32.s
-open_questions:
-- Which function reads off_8122BFC and what the first word (0xFA) and the 0x10, 0x1, 0x24 fields mean. The 0xFFFFFFFF
-  tail may be an end marker.
-- What off_8122BFC do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122C08 in off_8122BFC. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122C7C
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

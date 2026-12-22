@@ -1,20 +1,21 @@
 name: byte_85353A4
 address: '0x085353A4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Palette animation frame of 16 BGR555 colors (32 bytes) in the SeasideTown warp gfx
-  animation''s second palette set. It is cycled with a delay of 0x18 alongside the other frames of that set.'
+status: probable
+summary: 'Proposed name: palAnimFrameSeasideTown_85353A4. Palette animation frame 2 of 6 of the script
+  byte_80593F8 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
+  shown for 24 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85353A4 sits at 0x085353A4 in bn6f/data/dat38_59.s, 32 bytes up to byte_85353C4; 4 x .byte. Neighbours:
-    byte_8535384 before, byte_85353C4 after.'
+  detail: 'byte_85353A4 sits at 0x085353A4 in bn6f/data/dat38_59.s, 32 bytes up to byte_85353C4; 4 x .byte.
+    Neighbours: byte_8535384 before, byte_85353C4 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_85353A4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85353A4:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xE4, 0x71, 0xA4
-    / .byte 0x69, 0x64, 0x61, 0x24, 0x59, 0x1F, 0x7C, 0xD6, 0x56 / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0x6C,
-    0x31, 0x30 / .byte 0x7F, 0x45, 0x7E, 0xA4, 0x69'
+  result: 'definition and first lines: byte_85353A4:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xE4,
+    0x71, 0xA4 / .byte 0x69, 0x64, 0x61, 0x24, 0x59, 0x1F, 0x7C, 0xD6, 0x56 / .byte 0x30, 0x7F, 0x45,
+    0x7E, 0xA4, 0x69, 0x6C, 0x31, 0x30 / .byte 0x7F, 0x45, 0x7E, 0xA4, 0x69'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,8 +23,8 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes read as 16-bit little-endian BGR555 color values, and the frame contains a few distinct colors
-    that differ from the first set, so it is a separate palette cycle.
+  detail: The 32 bytes read as 16-bit little-endian BGR555 color values, and the frame contains a few
+    distinct colors that differ from the first set, so it is a separate palette cycle.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
@@ -32,15 +33,25 @@ evidence:
     Both follow a gfx_anim_pal_copy into unk_3001AC0 (size 0x20, index 0x02), and one ends with gfx_anim_loop.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- The using code is top-level data with no named function, so the exact animation owner and playback logic are not
-  confirmed.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805940C in byte_80593F8. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85353A4
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,9 +1,11 @@
 name: byte_819EB41
 address: '0x0819EB40'
 kind: data
-status: hypothesis
-summary: 'Proposed name: bgmTrackLoopSection_819EB41. Music sequence section that loops back to its own start through
-  a jump command.'
+status: probable
+summary: 'Proposed name: musicSong16Track6Loop_819EB41. The point where the track loops: track 6 of song
+  0x16, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Music sequence section that loops back to its own start
+  through a jump command.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,25 +13,40 @@ evidence:
     which is a loop back to the start of the section.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819EB41|bgmTrackLoopSection_819EB41' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819EB41|bgmTrackLoopSection_819EB41' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819EB41; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 283 bytes contain repeated note and rest commands and 0xBF and 0xBD setup values, and the section
-    sits directly after the track data entries in dat37.s.
+  detail: The 283 bytes contain repeated note and rest commands and 0xBF and 0xBD setup values, and the
+    section sits directly after the track data entries in dat37.s.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819EB41|bgmTrackLoopSection_819EB41)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819EB41:: / .byte 0xBD, 0x2E, 0xE7, 0x41, 0x70, 0x98, 0x41, 0x34, 0x98
-    / .byte 0x41, 0x20, 0x9C, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0 / .byte 0xB0, 0xB0, 0xB0, 0x8C, 0xBD, 0x2D, 0xAC,
-    0xB0, 0x8B / .byte 0xBF, 0x64, 0x81, 0xEF, 0x43, 0x5C, 0xA0, 0xE7, 0x41'
-open_questions:
-- Whether this section is a separate track or a repeated part of byte_819E924, and which song it plays in.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_819EB41:: / .byte 0xBD, 0x2E, 0xE7, 0x41, 0x70, 0x98, 0x41,
+    0x34, 0x98 / .byte 0x41, 0x20, 0x9C, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0 / .byte 0xB0, 0xB0, 0xB0,
+    0x8C, 0xBD, 0x2D, 0xAC, 0xB0, 0x8B / .byte 0xBF, 0x64, 0x81, 0xEF, 0x43, 0x5C, 0xA0, 0xE7, 0x41'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0819EC40 in bgmTrackChannelStream_819EB25. It is the only pointer
+    to it in the ROM. The 283 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_819EB41
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether this section is a separate track or a repeated part of byte_819E924, and which song it plays
+  in.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

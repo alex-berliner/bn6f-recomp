@@ -1,35 +1,51 @@
 name: cutscenescript_808E02A
 address: '0x0808E02A'
 kind: data
-status: hypothesis
-summary: 'A short cutscene skip block, not a full command script: one word, a pointer to cutscenescript_808DFEB,
-  and two zero bytes.'
+status: probable
+summary: Cutscene script, the skip script (what runs when the player skips) of cutscenescript_808DF94.
+details: 'Earlier reading by a model, not checked: A short cutscene skip block, not a full command script:
+  one word, a pointer to cutscenescript_808DFEB, and two zero bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is raw .word and .byte data (0x1540003C, cutscenescript_808DFEB, 0x00, 0x00) rather than
-    cs_ macros, so it is a script header or stub, not a script body.
+  detail: The definition is raw .word and .byte data (0x1540003C, cutscenescript_808DFEB, 0x00, 0x00)
+    rather than cs_ macros, so it is a script header or stub, not a script body.
   refs:
   - bn6f/data/dat24.s
   reproduce: grep -n -A8 -E '^cutscenescript_808E02A::?' bn6f/data/dat24.s
-  result: 'definition and first lines: cutscenescript_808E02A: / .word 0x1540003C, cutscenescript_808DFEB / .byte
-    0x00 / .byte 0x00 / '
+  result: 'definition and first lines: cutscenescript_808E02A: / .word 0x1540003C, cutscenescript_808DFEB
+    / .byte 0x00 / .byte 0x00 / '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808DF94 uses it through cs_set_cutscene_skip_script ptr1=cutscenescript_808E02A, so it
-    is the skip script for that cutscene.
+  detail: cutscenescript_808DF94 uses it through cs_set_cutscene_skip_script ptr1=cutscenescript_808E02A,
+    so it is the skip script for that cutscene.
   refs:
   - bn6f/data/dat24.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E02A' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_808E02A' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat24.s; referenced from cutscenescript_808DF94'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The meaning of the 0x1540003C word is not shown. The name fits the skip role, but it may be a skip header rather
-  than a playable cutscene script.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x0808DFBD in cutscenescript_808DF94. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat24.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_808E02A
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The meaning of the 0x1540003C word is not shown. The name fits the skip role, but it may be a skip header
+  rather than a playable cutscene script.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

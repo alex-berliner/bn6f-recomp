@@ -1,31 +1,45 @@
 name: byte_85E0630
 address: '0x085E0630'
 kind: data
-status: hypothesis
-summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/CentralArea/warps_gfx_anims.s
+status: probable
+summary: 'Proposed name: palAnimFrameCentralArea_85E0630. Palette animation frame 4 of 8 of the script
+  byte_8071B00 in CentralArea''s map graphics: 0x20 bytes of 15-bit colours copied to iGfxTransferBuffer
+  and shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85E0630 sits at 0x085E0630 in bn6f/data/dat38_60.s, 32 bytes up to byte_85E0650; 4 x .byte. Neighbours:
-    byte_85E0610 before, byte_85E0650 after.'
+  detail: 'byte_85E0630 sits at 0x085E0630 in bn6f/data/dat38_60.s, 32 bytes up to byte_85E0650; 4 x .byte.
+    Neighbours: byte_85E0610 before, byte_85E0650 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85E0630::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85E0630:: / .byte 0x0, 0x0, 0x79, 0x7D, 0x18, 0x7C, 0x17, 0x78, 0x17,
-    0x / .byte 0x15, 0x70, 0x14, 0x64, 0x15, 0x5C, 0x14, 0x54, 0xE0,  / .byte 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0,
-    0x3, 0xE0, 0x3 / .byte 0xE0, 0x3'
+  result: 'definition and first lines: byte_85E0630:: / .byte 0x0, 0x0, 0x79, 0x7D, 0x18, 0x7C, 0x17,
+    0x78, 0x17, 0x / .byte 0x15, 0x70, 0x14, 0x64, 0x15, 0x5C, 0x14, 0x54, 0xE0,  / .byte 0xE0, 0x3, 0xE0,
+    0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3 / .byte 0xE0, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/CentralArea/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85E0630' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/CentralArea/warps_gfx_anims.s'
-open_questions:
-- What bn6f/maps/CentralArea/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08071B24 in byte_8071B00. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85E0630
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

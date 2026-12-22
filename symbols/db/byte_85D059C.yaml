@@ -1,21 +1,21 @@
 name: byte_85D059C
 address: '0x085D059C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Byte blob of graphics animation data for the Pavilion warp effect. It ends with a 0x20
-  0x00 0x00 0x00 tail, which may be a size or pointer field, and it is read with a 0x14 frame delay followed by
-  gfx_anim_loop.'
+status: probable
+summary: 'Proposed name: palAnimFramePavilionComp_85D059C. Palette animation frame 4 of 4 of the script
+  off_806A870 in PavilionComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001980
+  and shown for 20 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D059C sits at 0x085D059C in bn6f/data/dat38_60.s, 36 bytes up to byte_85D05C0; 4 x .byte. Neighbours:
-    byte_85D057C before, byte_85D05C0 after.'
+  detail: 'byte_85D059C sits at 0x085D059C in bn6f/data/dat38_60.s, 36 bytes up to byte_85D05C0; 4 x .byte.
+    Neighbours: byte_85D057C before, byte_85D05C0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D059C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D059C:: / .byte 0x43, 0x3C, 0x2, 0x2C, 0x68, 0x34, 0xCE, 0x38, 0xD6
-    / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xFA, 0x4E / .byte 0xA, 0x7D, 0xA, 0x7D, 0xDB, 0x6A, 0x22,
-    0x4E, 0xC5 / .byte 0x5E, 0x4B, 0x73, 0x0, 0x1C, 0x20, 0x0, 0x0, 0x0'
+  result: 'definition and first lines: byte_85D059C:: / .byte 0x43, 0x3C, 0x2, 0x2C, 0x68, 0x34, 0xCE,
+    0x38, 0xD6 / .byte 0x45, 0xFA, 0x4E, 0xBD, 0x63, 0xFE, 0x73, 0xFA, 0x4E / .byte 0xA, 0x7D, 0xA, 0x7D,
+    0xDB, 0x6A, 0x22, 0x4E, 0xC5 / .byte 0x5E, 0x4B, 0x73, 0x0, 0x1C, 0x20, 0x0, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
@@ -33,15 +33,25 @@ evidence:
     and ends with the bytes 0x5E, 0x4B, 0x73, 0x0, 0x1C, followed by 0x20 0x0 0x0 0x0.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The purpose of the trailing 0x20 0x00 0x00 0x00 bytes is unknown, and it is not clear whether they are data or
-  padding. The reading function was not in the context.
-- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806A894 in off_806A870. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85D059C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

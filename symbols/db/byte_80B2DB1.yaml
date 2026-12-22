@@ -1,33 +1,42 @@
 name: byte_80B2DB1
 address: '0x080B2DB0'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleObjectScriptRecord_80B2DB1. Short fixed-format record of 0x11 entries ending in 0xF0,
-  pointed to from a word table in byte_80B2AE0. Probably a per-object script or setup block.'
+status: probable
+summary: 'Proposed name: enemySetup_map83_01_80B2DB1. Battle object setup list of record 7 of the random
+  encounter list of map 0x83:0x01: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0
+  kind.'
+details: 'Earlier reading by a model, not checked: Short fixed-format record of 0x11 entries ending in
+  0xF0, pointed to from a word table in byte_80B2AE0. Probably a per-object script or setup block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B2AE0 holds this label as a .word pointer between fixed 11-byte header rows, so it is one entry
-    of a pointer table rather than inline data.
+  detail: byte_80B2AE0 holds this label as a .word pointer between fixed 11-byte header rows, so it is
+    one entry of a pointer table rather than inline data.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2DB1|battleObjectScriptRecord_80B2DB1' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B2DB1|battleObjectScriptRecord_80B2DB1'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2AE0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the 0x22 start, 0x11 groups, and 0xF0 end seen in the other records, with an extra 0x11
-    group.
+  detail: The block has the 0x22 start, 0x11 groups, and 0xF0 end seen in the other records, with an extra
+    0x11 group.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B2DB1|battleObjectScriptRecord_80B2DB1)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B2DB1:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x9E, 0x0, 0x11,
-    0x15 / .byte 0x0, 0x11, 0x26, 0x67, 0x0, 0xF0 / byte_80B2DC2:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x24, 0x8B,
-    0x0, 0x11, 0x16'
-open_questions:
-- The game-level meaning of the 0x11 commands and what the table entries select is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B2DB1:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x9E, 0x0,
+    0x11, 0x15 / .byte 0x0, 0x11, 0x26, 0x67, 0x0, 0xF0 / byte_80B2DC2:: / .byte 0x0, 0x21, 0x0, 0x0,
+    0x11, 0x24, 0x8B, 0x0, 0x11, 0x16'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B2B5C in battleTerminateStateData_80B2AE0. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B2DB1
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -37,3 +46,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9f503bf9
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The game-level meaning of the 0x11 commands and what the table entries select is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

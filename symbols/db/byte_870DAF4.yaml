@@ -1,9 +1,11 @@
 name: byte_870DAF4
 address: '0x0870DAF4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chipImageTileBlock_870DAF4. Chip image pixel data for one chip in the chip table, read
-  through its chip_image_ptr field. Stored as 4bpp tile bytes.'
+status: probable
+summary: 'Proposed name: chipPicture_096_870DAF4. Battle chip 0x096: picture tiles, ChipData field at
+  +0x24.'
+details: 'Earlier reading by a model, not checked: Chip image pixel data for one chip in the chip table,
+  read through its chip_image_ptr field. Stored as 4bpp tile bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -11,26 +13,39 @@ evidence:
     and a chip_palette_ptr.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870DAF4|chipImageTileBlock_870DAF4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_870DAF4|chipImageTileBlock_870DAF4' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are made of two repeated nibble values (0xDD, 0xCC, 0xDC), which fits packed 4bpp tile pixels
-    that use few colours. The length is about 21 bytes, shorter than a full tile.
+  detail: The bytes are made of two repeated nibble values (0xDD, 0xCC, 0xDC), which fits packed 4bpp
+    tile pixels that use few colours. The length is about 21 bytes, shorter than a full tile.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_870DAF4|chipImageTileBlock_870DAF4)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_870DAF4:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F, 0xFF,
-    0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0x1F, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF'
-open_questions:
-- The exact tile size and whether the block is complete. The context does not show the chip's image size.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_870DAF4:: / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0x1F, 0xFF, 0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0x1F, 0x1F, 0xFF, 0xFF, 0xFF, 0xFF'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the
+    pointer at 0x08023794 in ChipDataArr. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_870DAF4
+  result: explained by the chips walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact tile size and whether the block is complete. The context does not show the chip's image size.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

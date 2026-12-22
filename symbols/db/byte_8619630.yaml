@@ -1,22 +1,22 @@
 name: byte_8619630
 address: '0x08619630'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Short animation frame block for the Graveyard Immortal area warps, read through gfx_anim_data_ptr
-  with delay 15. It holds 16-bit colour-style words (for example 0x0000, 0x2000, 0x07E0 repeated), used in a sequence
-  with the following frame blocks and a palette copy.'
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_8619630. Palette animation frame 1 of 8 of
+  the script off_807EB18 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to palette_3001960 and shown for 15 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8619630 sits at 0x08619630 in bn6f/data/dat38_60.s, 32 bytes up to byte_8619650; 4 x .byte. Neighbours:
-    dword_8619474 (Proposed name: battleBackgroundGfxAnimSet_8619474. Set of GFX animatio) before, byte_8619650
-    after.'
+  detail: 'byte_8619630 sits at 0x08619630 in bn6f/data/dat38_60.s, 32 bytes up to byte_8619650; 4 x .byte.
+    Neighbours: dword_8619474 (Proposed name: battleBackgroundGfxAnimSet_8619474. Set of GFX animatio)
+    before, byte_8619650 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8619630::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8619630:: / .byte 0x0, 0x20, 0x60, 0x2D, 0x24, 0x29, 0xE0, 0x24, 0xE3
-    / .byte 0x31, 0x42, 0x3A, 0xC2, 0x56, 0x42, 0x3A, 0xE3, 0x31 / .byte 0x0, 0x20, 0xE0, 0x7, 0xE0, 0x7, 0xE0,
-    0x7, 0xE0 / .byte 0x7, 0xE0, 0x7, 0xE0, 0x7'
+  result: 'definition and first lines: byte_8619630:: / .byte 0x0, 0x20, 0x60, 0x2D, 0x24, 0x29, 0xE0,
+    0x24, 0xE3 / .byte 0x31, 0x42, 0x3A, 0xC2, 0x56, 0x42, 0x3A, 0xE3, 0x31 / .byte 0x0, 0x20, 0xE0, 0x7,
+    0xE0, 0x7, 0xE0, 0x7, 0xE0 / .byte 0x7, 0xE0, 0x7, 0xE0, 0x7'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
@@ -25,8 +25,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: The only reference is inside the off_807EB18 table in the top-level GraveyardImmortalArea warps_gfx_anims.s
-    script. It is the first gfx_anim_data_ptr entry, after a gfx_anim_pal_copy into palette_3001960. No named function
-    uses it.
+    script. It is the first gfx_anim_data_ptr entry, after a gfx_anim_pal_copy into palette_3001960. No
+    named function uses it.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
@@ -34,14 +34,25 @@ evidence:
   detail: The words look like BGR555 colour values, with repeated 0x07E0 entries at the end.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Whether the block is a palette frame or a per-frame timing and colour sequence, and what visual effect it drives.
-- What bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s do with it (element size and count, what each field means);
-  reading their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EB24 in off_807EB18. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8619630
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

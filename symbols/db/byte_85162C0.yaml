@@ -1,8 +1,10 @@
 name: byte_85162C0
 address: '0x085162C0'
 kind: data
-status: hypothesis
-summary: Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/CentralTown/warps_gfx_anims.s
+status: probable
+summary: 'Proposed name: palAnimFrameCentralTown_85162C0. Palette animation frame 3 of 3 of the script
+  byte_804E604 in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and
+  shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -12,21 +14,33 @@ evidence:
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_85162C0::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85162C0:: / .byte 0x1D, 0x70, 0x1D, 0x70, 0x44, 0x5D, 0xBD, 0x1E, 0x44
-    / .byte 0x5D, 0x44, 0x5D, 0x44, 0x5D, 0x94, 0x10, 0x94, 0x10 / .byte 0xDD, 0x7F, 0xB2, 0x7F, 0xB2, 0x7F, 0xE,
-    0x7F, 0xB2 / .byte 0x7F, 0xE, 0x7F, 0x1D, 0x70'
+  result: 'definition and first lines: byte_85162C0:: / .byte 0x1D, 0x70, 0x1D, 0x70, 0x44, 0x5D, 0xBD,
+    0x1E, 0x44 / .byte 0x5D, 0x44, 0x5D, 0x44, 0x5D, 0x94, 0x10, 0x94, 0x10 / .byte 0xDD, 0x7F, 0xB2,
+    0x7F, 0xB2, 0x7F, 0xE, 0x7F, 0xB2 / .byte 0x7F, 0xE, 0x7F, 0x1D, 0x70'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_85162C0' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CentralTown/warps_gfx_anims.s'
-open_questions:
-- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0804E620 in byte_804E604. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85162C0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

@@ -1,20 +1,19 @@
 name: unk_8579260
 address: '0x08579260'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32-byte block of 16 palette colours (15-bit BGR, packed two per word). It is one
-  frame of a warp palette animation in the ExpoSite warp graphics scripts, copied to palette RAM buffer 3001AC0
-  and cycled with a 16-frame delay.'
+status: probable
+summary: 'Proposed name: palAnimFrameExpoSite_8579260. Palette animation frame 2 of 6 of the script byte_8062860
+  in ExpoSite''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8579260 sits at 0x08579260 in bn6f/data/dat38_59.s, 32 bytes up to unk_8579280; 1 x .word. Neighbours:
-    unk_8579240 before, unk_8579280 after.'
+  detail: 'unk_8579260 sits at 0x08579260 in bn6f/data/dat38_59.s, 32 bytes up to unk_8579280; 1 x .word.
+    Neighbours: unk_8579240 before, unk_8579280 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8579260::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8579260:: / .word 0x5D487ECE, 0x69855588, 0x71C85D48, 0x7C1F5D48, 0x7ECE
-    /  / unk_8579280:: / .word 0x5D487ECE, 0x5D485588, 0x5D486985, 0x7C1F71C8, 0x4EF6'
+  result: 'definition and first lines: unk_8579260:: / .word 0x5D487ECE, 0x69855588, 0x71C85D48, 0x7C1F5D48,
+    0x7ECE /  / unk_8579280:: / .word 0x5D487ECE, 0x5D485588, 0x5D486985, 0x7C1F71C8, 0x4EF6'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -22,26 +21,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr frame, after a gfx_anim_pal_copy to
-    unk_3001AC0 with size 0x20 and index 0. It appears in the frame list of the loop that ends with gfx_anim_loop.
-    The enclosing function is only shown as top level.
+  detail: Used in bn6f/maps/ExpoSite/warps_gfx_anims.s as a gfx_anim_data_ptr frame, after a gfx_anim_pal_copy
+    to unk_3001AC0 with size 0x20 and index 0. It appears in the frame list of the loop that ends with
+    gfx_anim_loop. The enclosing function is only shown as top level.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The eight words hold 16 packed 15-bit colour values, a palette-row shape that matches the other warp animation
-    frames in the project.
+  detail: The eight words hold 16 packed 15-bit colour values, a palette-row shape that matches the other
+    warp animation frames in the project.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- Which ExpoSite warp uses the palette slot and what visual effect the frame loop produces are not clear from the
-  context.
-- What bn6f/maps/ExpoSite/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08062874 in byte_8062860. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8579260
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

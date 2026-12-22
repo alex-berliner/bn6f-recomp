@@ -1,34 +1,51 @@
 name: byte_80A1950
 address: '0x080A1950'
 kind: data
-status: hypothesis
-summary: 'Proposed name: objectPartDataRecord_80A1950. A 12-byte object part record paired with an object part id
-  in the object part pointer list.'
+status: probable
+summary: 'Proposed name: mysteryDataContents_map8D_0E_0_80A1950. Weighted contents list of entry 0 (type
+  1, flag 0x163C) of map 0x8D:0x0E''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: A 12-byte object part record paired with an object
+  part id in the object part pointer list.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_80A191C places this label after the 0x163C0001 id word and before the 0x163D0001 id word, and the
-    context describes the list as pairing ids with 12-byte records.
+  detail: dword_80A191C places this label after the 0x163C0001 id word and before the 0x163D0001 id word,
+    and the context describes the list as pairing ids with 12-byte records.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1950|objectPartDataRecord_80A1950' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1950|objectPartDataRecord_80A1950'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A191C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 12 bytes are 0x01, 0x20, 0xFF, 0x1A, 0xAB followed by zeros, which has the same shape as the other
-    12-byte blocks in this file.
+  detail: The 12 bytes are 0x01, 0x20, 0xFF, 0x1A, 0xAB followed by zeros, which has the same shape as
+    the other 12-byte blocks in this file.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1950|objectPartDataRecord_80A1950)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1950:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xAB, 0x0, 0x0, 0x0, 0x0, 0x0,  /
-    byte_80A195C:: / .byte 0x9, 0x20, 0xFF, 0x1, 0x40, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A1968::'
-open_questions:
-- What the 0x1A and 0xAB fields control, and what the 0x163C and 0x163D ids refer to in game.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A1950:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xAB, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A195C:: / .byte 0x9, 0x20, 0xFF, 0x1, 0x40, 0x1, 0x0, 0x0, 0x0, 0x0, 0 / dword_80A1968::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A1924 in dword_80A191C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A1950
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the 0x1A and 0xAB fields control, and what the 0x163C and 0x163D ids refer to in game.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

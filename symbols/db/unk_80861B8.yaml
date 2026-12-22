@@ -1,30 +1,41 @@
 name: unk_80861B8
 address: '0x080861B8'
 kind: data
-status: hypothesis
-summary: Unidentified 16-byte data block (1 x .word) read by byte_808615C
+status: probable
+summary: 'Proposed name: cutsceneWarp_80861B8. Warp record, the warp destination record of a warp in byte_808615C.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: 'unk_80861B8 sits at 0x080861B8 in bn6f/data/dat21.s, 16 bytes up to ccs_80861C8; 1 x .word. Neighbours:
-    cutscenescript_808619C before, ccs_80861C8 after.'
+  detail: 'unk_80861B8 sits at 0x080861B8 in bn6f/data/dat21.s, 16 bytes up to ccs_80861C8; 1 x .word.
+    Neighbours: cutscenescript_808619C before, ccs_80861C8 after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^unk_80861B8::?' bn6f/data/dat21.s
-  result: 'definition and first lines: unk_80861B8: / .word 0x04000001, 0x00000000, 0x00000000, 0x00000000 / ccs_80861C8:
-    / ccs_set_camera_pos hword1=0x0500 hword3=0xFDC0 hword5=0x0000 / ccs_end'
+  result: 'definition and first lines: unk_80861B8: / .word 0x04000001, 0x00000000, 0x00000000, 0x00000000
+    / ccs_80861C8: / ccs_set_camera_pos hword1=0x0500 hword3=0xFDC0 hword5=0x0000 / ccs_end'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from byte_808615C.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_80861B8' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
-open_questions:
-- What byte_808615C do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
+    here from the pointer at 0x0808618A in byte_808615C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_80861B8
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)

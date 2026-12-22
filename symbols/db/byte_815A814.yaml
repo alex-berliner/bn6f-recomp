@@ -1,34 +1,52 @@
 name: byte_815A814
 address: '0x0815A814'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxLoadBlob_815A814. Large graphics data block loaded by two load records, one with flag
-  0x3C08 and one with 0x3C00.'
+status: probable
+summary: 'Proposed name: musicWave_815A814. m4a wave data (DirectSound sample) of voice 0 of dword_8156DA8
+  and 1 more voices: 2045 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Large graphics data block loaded by two load records,
+  one with flag 0x3C08 and one with 0x3C00.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8156DA8 and dword_81580F8 each place this label after a 0x3C0x flag word and before the mask 0xFF00FF,
-    the same record layout used for the other blobs in this group.
+  detail: dword_8156DA8 and dword_81580F8 each place this label after a 0x3C0x flag word and before the
+    mask 0xFF00FF, the same record layout used for the other blobs in this group.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815A814|gfxLoadBlob_815A814' bn6f | grep -v '//
-    symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156DA8, dword_81580F8; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815A814|gfxLoadBlob_815A814' bn6f | grep
+    -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156DA8, dword_81580F8; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: About 2064 bytes with a short zero header, consistent with packed graphics data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815A814|gfxLoadBlob_815A814)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815A814:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0x0, 0x1, 0x3, 0xDD, 0xCC, 0x31, 0x50, 0xE7, / .byte 0xE5, 0xEE, 0xD4, 0x42, 0xD0, 0xD9,
-    0xBB, 0xE, 0x69, 0 / .byte 0x3, 0x45, 0x6C, 0x1C, 0xAC, 0x88, 0xE7, 0x1D, 0xA0, 0'
-open_questions:
-- The exact target (sprite, background or tile set) and what the two flag values select are not shown.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_815A814:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x1, 0x3, 0xDD, 0xCC, 0x31, 0x50, 0xE7, / .byte 0xE5, 0xEE, 0xD4,
+    0x42, 0xD0, 0xD9, 0xBB, 0xE, 0x69, 0 / .byte 0x3, 0x45, 0x6C, 0x1C, 0xAC, 0x88, 0xE7, 0x1D, 0xA0,
+    0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08156DAC in dword_8156DA8. 2 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815A814
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact target (sprite, background or tile set) and what the two flag values select are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

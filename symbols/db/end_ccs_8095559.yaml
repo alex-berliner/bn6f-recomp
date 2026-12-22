@@ -1,18 +1,19 @@
 name: end_ccs_8095559
 address: '0x08095558'
 kind: data
-status: hypothesis
-summary: Named end_ccs_8095559; the check found no support for the name. A 7-byte block holding a word 0x0057D450
-  followed by bytes 0x02, 0x08, 0x00. It is not a zero terminator.
+status: probable
+summary: End marker the disassembly puts right after the script ccs_8095546, whose last command is ccs_end.
+  Nothing in the ROM points at it as a script.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a 4-byte pointer value, which does not look like a script end marker. The three trailing
-    bytes are not a clear terminator either.
+  detail: The body starts with a 4-byte pointer value, which does not look like a script end marker. The
+    three trailing bytes are not a clear terminator either.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^end_ccs_8095559::?' bn6f/data/dat27.s
-  result: 'definition and first lines: end_ccs_8095559: / .word 0x0057D450 / .byte 0x02 / .byte 0x08 / .byte 0x00'
+  result: 'definition and first lines: end_ccs_8095559: / .word 0x0057D450 / .byte 0x02 / .byte 0x08 /
+    .byte 0x00'
 - method: caller-analysis
   date: '2026-12-11'
   detail: There are no references, so nothing shows a cutscene script reading this block as its end.
@@ -20,14 +21,24 @@ evidence:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_8095559' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat27.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- Whether this block is a script terminator, a pointer record, or part of another table. No users are listed to
-  tell.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script ccs_8095546 ends with ccs_end in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_8095559
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

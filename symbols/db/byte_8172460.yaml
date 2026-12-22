@@ -1,35 +1,52 @@
 name: byte_8172460
 address: '0x08172460'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spriteFrameDataA_8172460. Signed byte data, most likely sprite or animation frame offsets,
-  loaded through a descriptor that also holds a 0x3C08 size word and an 0xFF00FF mask word.'
+status: probable
+summary: 'Proposed name: musicWave_8172460. m4a wave data (DirectSound sample) of voice 0 of dword_81572B8:
+  5345 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Signed byte data, most likely sprite or animation frame
+  offsets, loaded through a descriptor that also holds a 0x3C08 size word and an 0xFF00FF mask word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'dword_81572B8 is a four-word record: 0x3C08, a pointer to byte_8172460, 0xFF00FF, then the next record.
-    The same record shape is repeated for the neighbouring data block, so this is one entry in a list of data blocks.'
+  detail: 'dword_81572B8 is a four-word record: 0x3C08, a pointer to byte_8172460, 0xFF00FF, then the
+    next record. The same record shape is repeated for the neighbouring data block, so this is one entry
+    in a list of data blocks.'
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8172460|spriteFrameDataA_8172460' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8172460|spriteFrameDataA_8172460' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81572B8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are mostly small signed values in the range of -32 to +48, with a long run of similar values.
-    That pattern fits coordinate or offset tables rather than pixel graphics or text.
+  detail: The bytes are mostly small signed values in the range of -32 to +48, with a long run of similar
+    values. That pattern fits coordinate or offset tables rather than pixel graphics or text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8172460|spriteFrameDataA_8172460)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8172460:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0xF9, 0xF6, 0x3, 0x14, 0x18, 0x0, 0xF0, 0xE6 / .byte 0xEC, 0xE9, 0xEC, 0xF8, 0x11, 0x19,
-    0x6, 0xFE, 0xE, 0x / .byte 0xE8, 0xF8, 0x4, 0xF, 0x3, 0xD8, 0xCC, 0xDD, 0xF1, 0x1'
-open_questions:
-- The exact game-level use of the data and what the 0x3C08 and 0xFF00FF words mean are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8172460:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xF9, 0xF6, 0x3, 0x14, 0x18, 0x0, 0xF0, 0xE6 / .byte 0xEC, 0xE9, 0xEC,
+    0xF8, 0x11, 0x19, 0x6, 0xFE, 0xE, 0x / .byte 0xE8, 0xF8, 0x4, 0xF, 0x3, 0xD8, 0xCC, 0xDD, 0xF1, 0x1'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x081572BC in dword_81572B8. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8172460
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact game-level use of the data and what the 0x3C08 and 0xFF00FF words mean are not shown in the
+  context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,20 +1,19 @@
 name: unk_8569DBC
 address: '0x08569DBC'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32-byte block of 16 palette colours (15-bit BGR, packed two per word). It is one
-  frame of a warp palette animation in the SkyTown warp graphics scripts, copied to palette RAM buffer 3001A60 and
-  cycled with a 13-frame delay.'
+status: probable
+summary: 'Proposed name: palAnimFrameSkyTown_8569DBC. Palette animation frame 2 of 4 of the script byte_80602CC
+  in SkyTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 13 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8569DBC sits at 0x08569DBC in bn6f/data/dat38_59.s, 32 bytes up to unk_8569DDC; 1 x .word. Neighbours:
-    unk_8569D9C before, unk_8569DDC after.'
+  detail: 'unk_8569DBC sits at 0x08569DBC in bn6f/data/dat38_59.s, 32 bytes up to unk_8569DDC; 1 x .word.
+    Neighbours: unk_8569D9C before, unk_8569DDC after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^unk_8569DBC::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: unk_8569DBC:: / .word 0x0A3D165E, 0x025E05BA, 0x222B0155, 0x035F09C9, 0x09B9
-    /  / unk_8569DDC:: / .word 0x0A3D0A7F, 0x02FF0A3D, 0x222B11B7, 0x222B09C9, 0x09C9'
+  result: 'definition and first lines: unk_8569DBC:: / .word 0x0A3D165E, 0x025E05BA, 0x222B0155, 0x035F09C9,
+    0x09B9 /  / unk_8569DDC:: / .word 0x0A3D0A7F, 0x02FF0A3D, 0x222B11B7, 0x222B09C9, 0x09C9'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyTown/warps_gfx_anims.s.
@@ -22,26 +21,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SkyTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used in bn6f/maps/SkyTown/warps_gfx_anims.s as a gfx_anim_data_ptr frame, after a gfx_anim_pal_copy to
-    unk_3001A60 with size 0x20. Its frames repeat in a loop with gfx_anim_loop, so it is an animation frame. The
-    enclosing function is only shown as top level, so no function name is available.
+  detail: Used in bn6f/maps/SkyTown/warps_gfx_anims.s as a gfx_anim_data_ptr frame, after a gfx_anim_pal_copy
+    to unk_3001A60 with size 0x20. Its frames repeat in a loop with gfx_anim_loop, so it is an animation
+    frame. The enclosing function is only shown as top level, so no function name is available.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The eight words hold 16 colour values, with many repeated entries such as 0x7C1F, which fits a palette
-    row used for a glow or cycling effect.
+  detail: The eight words hold 16 colour values, with many repeated entries such as 0x7C1F, which fits
+    a palette row used for a glow or cycling effect.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- Which warp effect uses it exactly, and whether the animation is a glow or a colour cycle, cannot be confirmed
-  from the top-level references alone.
-- What bn6f/maps/SkyTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading their
-  loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080602E0 in byte_80602CC. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_8569DBC
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

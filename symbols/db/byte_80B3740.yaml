@@ -1,34 +1,51 @@
 name: byte_80B3740
 address: '0x080B3740'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleTerminateEntryList_80B3740. Entry list for one non-default slot of the battle terminate
+status: probable
+summary: 'Proposed name: encounterList_map88_01_80B3740. Random encounter list of map 0x88:0x01: 4 battle
+  settings records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Entry list for one non-default slot of the battle terminate
   state table, with a leading selector byte and a pointer to a further data block.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80B36BC lists this block as its second word pointer. The table is the battle terminate pointer table,
-    so this block is one of its slots.
+  detail: off_80B36BC lists this block as its second word pointer. The table is the battle terminate pointer
+    table, so this block is one of its slots.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3740|battleTerminateEntryList_80B3740' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B3740|battleTerminateEntryList_80B3740'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B36BC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is a run of 11-byte records, each with a varying first byte, a fixed run of config bytes, and
-    a word pointer to another block. The run ends with a 0xFF word.
+  detail: The block is a run of 11-byte records, each with a varying first byte, a fixed run of config
+    bytes, and a word pointer to another block. The run ends with a 0xFF word.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B3740|battleTerminateEntryList_80B3740)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B3740:: / .byte 0x8, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
-    0x49 / .byte 0x0 / .word byte_80B3885 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2, 0x49'
-open_questions:
-- What the leading selector byte means, and what the pointed-to blocks contain.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B3740:: / .byte 0x8, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B3885 / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
+    format gets here from the pointer at 0x080B36C0 in off_80B36BC. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B3740
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the leading selector byte means, and what the pointed-to blocks contain.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

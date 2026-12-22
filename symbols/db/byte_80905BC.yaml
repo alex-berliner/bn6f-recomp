@@ -1,21 +1,24 @@
 name: byte_80905BC
 address: '0x080905BC'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Cutscene script for a CentralTown event with a pet effect step. It is started from
-  the map''s top-level script with ms_start_cutscene, then locks the player, shows a text archive, plays a pet effect,
-  runs a camera script, spawns NPCs, hides the player, and sets a skip script.'
+status: probable
+summary: 'Proposed name: cutsceneScript_80905BC. Cutscene script, started by the map script mapscript_804ED2D.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, decomp_text_archive, pause, do_pet_effect,
+  run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
+  set_cutscene_skip_script, pause, r.... Text: CompText87C23A8.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80905BC sits at 0x080905BC in bn6f/data/dat25.s, 190 bytes up to cutscenescript_809067B; 19 x macro
-    cs_pause, 9 x macro cs_run_text_script_not_from_mem, 9 x macro cs_wait_chatbox. Neighbours: byte_80905B4 (Proposed
-    name: cutsceneCameraPosScript_80905B4. Short camera script th) before, cutscenescript_809067B after.'
+  detail: 'byte_80905BC sits at 0x080905BC in bn6f/data/dat25.s, 190 bytes up to cutscenescript_809067B;
+    19 x macro cs_pause, 9 x macro cs_run_text_script_not_from_mem, 9 x macro cs_wait_chatbox. Neighbours:
+    byte_80905B4 (Proposed name: cutsceneCameraPosScript_80905B4. Short camera script th) before, cutscenescript_809067B
+    after.'
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^byte_80905BC::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_80905BC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_decomp_text_archive ptr1=CompText87C23A8 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
+  result: 'definition and first lines: byte_80905BC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87C23A8 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
@@ -23,24 +26,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat25.s, bn6f/maps/CentralTown/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is in the top-level CentralTown map script (bn6f/maps/CentralTown/data.s:432) through ms_start_cutscene,
-    with a fade setup and a jump after it. No named function is shown as the user.
+  detail: The only use is in the top-level CentralTown map script (bn6f/maps/CentralTown/data.s:432) through
+    ms_start_cutscene, with a fade setup and a jump after it. No named function is shown as the user.
   refs:
   - bn6f/data/dat25.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The script runs cs_do_pet_effect after the text archive and before the camera script, and it uses a different
-    NPC spawn list and text archive CompText87C23A8 than byte_808DEF8.
+  detail: The script runs cs_do_pet_effect after the text archive and before the camera script, and it
+    uses a different NPC spawn list and text archive CompText87C23A8 than byte_808DEF8.
   refs:
   - bn6f/data/dat25.s
-open_questions:
-- The event name and the purpose of the pet effect in this scene are not shown in the context.
-- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading their loops
-  would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0804ED48 in mapscript_804ED2D. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80905BC
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

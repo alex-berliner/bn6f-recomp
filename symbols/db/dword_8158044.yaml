@@ -1,34 +1,52 @@
 name: dword_8158044
 address: '0x08158044'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spritePartDescriptor_8158044. Three-word descriptor for a sprite part: a 0x3C00 word, a
-  pointer to graphics byte_81776F8, and a 0xFF00FF mask word.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8158044. m4a voice group of song 0x1BF: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Three-word descriptor for a sprite part: a 0x3C00 word,
+  a pointer to graphics byte_81776F8, and a 0xFF00FF mask word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8156645 lists dword_8158044 in its run of pointers, between byte_8158038 and dword_8158050. dword_81BCB1C
-    uses it as the data pointer after a 0x800001 header.
+  detail: byte_8156645 lists dword_8158044 in its run of pointers, between byte_8158038 and dword_8158050.
+    dword_81BCB1C uses it as the data pointer after a 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158044|spritePartDescriptor_8158044' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156645, dword_81BCB1C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158044|spritePartDescriptor_8158044'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156645, dword_81BCB1C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The three words match the layout of dword_8158008 and the other descriptors in this group. The graphics
-    pointer is byte_81776F8 rather than byte_818934C.
+  detail: The three words match the layout of dword_8158008 and the other descriptors in this group. The
+    graphics pointer is byte_81776F8 rather than byte_818934C.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8158044|spritePartDescriptor_8158044)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8158044:: / .word 0x3C00 / .word byte_81776F8 / .word 0xFF00FF / dword_8158050::'
-open_questions:
-- Whether byte_81776F8 and byte_818934C are different graphics sheets or variants of the same one, and what the
-  mask word does.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8158044:: / .word 0x3C00 / .word byte_81776F8 / .word 0xFF00FF
+    / dword_8158050::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BCB20 in musicSongHeaderEntry_81BCB1C. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8158044
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Whether byte_81776F8 and byte_818934C are different graphics sheets or variants of the same one, and
+  what the mask word does.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

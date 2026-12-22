@@ -1,37 +1,53 @@
 name: byte_8122F5C
 address: '0x08122F5C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: eventParamRecord_8122F5C. Small event parameter record, third of five in the table off_8122EC0.
-  Its varying word is 400 (0x190), where its neighbours hold 300 and 350.'
+status: probable
+summary: 'Proposed name: naviEffects_navi0B_04_8122F5C. Effect list 4 of PET navi 0xB: 5 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: Small event parameter record, third of five in the
+  table off_8122EC0. Its varying word is 400 (0x190), where its neighbours hold 300 and 350.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8122EC0 lists this record as one of five pointers in a row, so it is one entry of a set of parallel
-    event parameter records.
+  detail: off_8122EC0 lists this record as one of five pointers in a row, so it is one entry of a set
+    of parallel event parameter records.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122F5C|eventParamRecord_8122F5C' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122F5C|eventParamRecord_8122F5C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8122EC0; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 44 bytes are eleven words with the same layout as its siblings. Word 1 is 0x12C (300) in the earlier
-    record and 0x15E (350) in the next, so it is a per-entry value. Word 2 is 4, and the pairs 0x10/1, 0x14/1 and
-    0x28/1 repeat. The record ends with a 0xFFFFFFFF terminator.
+  detail: The 44 bytes are eleven words with the same layout as its siblings. Word 1 is 0x12C (300) in
+    the earlier record and 0x15E (350) in the next, so it is a per-entry value. Word 2 is 4, and the pairs
+    0x10/1, 0x14/1 and 0x28/1 repeat. The record ends with a 0xFFFFFFFF terminator.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122F5C|eventParamRecord_8122F5C)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122F5C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0, 0x4, 0x0,
-    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x28, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
-    0x0, 0xFF, 0xFF, 0 / byte_8122F88::'
-open_questions:
-- What word 1 (300 here) represents in game terms, and what the 0x10, 0x14 and 0x28 pairs index, is not shown in
-  the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8122F5C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x2C, 0x1, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0x28, 0x0, 0x0,
+    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0 / byte_8122F88::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08122ED0 in off_8122EC0. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122F5C
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What word 1 (300 here) represents in game terms, and what the 0x10, 0x14 and 0x28 pairs index, is not
+  shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

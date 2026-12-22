@@ -1,35 +1,52 @@
 name: byte_80A2CF4
 address: '0x080A2CF4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: objectScriptChunkSmall_80A2CF4. Short 12-byte command script, probably one of several small
-  per-object scripts, referenced from a record in dword_80A2C74.'
+status: probable
+summary: 'Proposed name: mysteryDataContents_map95_02_1_80A2CF4. Weighted contents list of entry 1 (type
+  3, flag 0x14B1) of map 0x95:0x02''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Short 12-byte command script, probably one of several
+  small per-object scripts, referenced from a record in dword_80A2C74.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced as the second pointer of a record in dword_80A2C74 whose ID word is 0x14B10103, so it is paired
-    with another script in a record table.
+  detail: Referenced as the second pointer of a record in dword_80A2C74 whose ID word is 0x14B10103, so
+    it is paired with another script in a record table.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2CF4|objectScriptChunkSmall_80A2CF4' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2CF4|objectScriptChunkSmall_80A2CF4'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2C74; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Bytes 0x09 0x20 0xFF 0x06 0xB8 follow a repeated 0x20 0xFF pattern that looks like command opcodes with
-    a parameter byte, not graphics or text.
+  detail: Bytes 0x09 0x20 0xFF 0x06 0xB8 follow a repeated 0x20 0xFF pattern that looks like command opcodes
+    with a parameter byte, not graphics or text.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A2CF4|objectScriptChunkSmall_80A2CF4)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A2CF4:: / .byte 0x9, 0x20, 0xFF, 0x6, 0xB8, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0 / byte_80A2D00:: / .byte 0x6, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0, 0x6, 0x20, / .byte 0x15, 0x5B, 0x0, 0x0,
-    0x0, 0x1, 0x20, 0xFF, 0x7, 0x6E,'
-open_questions:
-- What game object or event this script drives, and what the opcodes 0x09 and 0x06 do.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A2CF4:: / .byte 0x9, 0x20, 0xFF, 0x6, 0xB8, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A2D00:: / .byte 0x6, 0x20, 0xFF, 0x16, 0x4A, 0x0, 0x0, 0x0, 0x6, 0x20, / .byte
+    0x15, 0x5B, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x7, 0x6E,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A2C88 in dword_80A2C74. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A2CF4
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What game object or event this script drives, and what the opcodes 0x09 and 0x06 do.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,20 +1,22 @@
 name: unk_859E60C
 address: '0x0859E60C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 32-byte palette frame of 16 colours, used in the AquariumComp warp graphics palette
-  animation. Its last four words repeat the same colour, which suggests a fade or hold frame.'
+status: probable
+summary: 'Proposed name: palAnimFrameAquariumComp_859E60C. Palette animation frame 1 of 4 of the script
+  off_8067A6C in AquariumComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
+  shown for 60 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_859E60C sits at 0x0859E60C in bn6f/data/dat38_60.s, 32 bytes up to unk_859E62C; 1 x .word. Neighbours:
-    unk_859E5E8 before, unk_859E62C (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium) after.'
+  detail: 'unk_859E60C sits at 0x0859E60C in bn6f/data/dat38_60.s, 32 bytes up to unk_859E62C; 1 x .word.
+    Neighbours: unk_859E5E8 before, unk_859E62C (Unidentified 32-byte data block (1 x .word) read by bn6f/maps/Aquarium)
+    after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_859E60C::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_859E60C:: / .word 0x59655400, 0x5EE85E88, 0x73B06B8C, 0x44D934B4, 0x5DFF
-    /  / // symdb: Unidentified 32-byte data block (1 x .word) read b / // symdb: hypothesis; evidence and how to
-    reproduce it: reco'
+  result: 'definition and first lines: unk_859E60C:: / .word 0x59655400, 0x5EE85E88, 0x73B06B8C, 0x44D934B4,
+    0x5DFF /  / // symdb: Unidentified 32-byte data block (1 x .word) read b / // symdb: hypothesis; evidence
+    and how to reproduce it: reco'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/AquariumComp/warps_gfx_anims.s.
@@ -22,25 +24,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/AquariumComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Used at top level in bn6f/maps/AquariumComp/warps_gfx_anims.s:120 as the first frame (delay 0x3C) of a
-    sequence after gfx_anim_pal_copy into unk_3001AC0 with size 0x20. The next frames are unk_859E62C and unk_859E64C.
+  detail: Used at top level in bn6f/maps/AquariumComp/warps_gfx_anims.s:120 as the first frame (delay
+    0x3C) of a sequence after gfx_anim_pal_copy into unk_3001AC0 with size 0x20. The next frames are unk_859E62C
+    and unk_859E64C.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are 15-bit colour pairs. The repeated value 0x781F in the second half suggests the frame is
-    a colour hold or fade, not a gradient.
+  detail: The words are 15-bit colour pairs. The repeated value 0x781F in the second half suggests the
+    frame is a colour hold or fade, not a gradient.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The sequence belongs to a different palette slot (unk_3001AC0) than the other two frames. The owning routine and
-  the meaning of the long first delay are not in the context.
-- What bn6f/maps/AquariumComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08067A78 in off_8067A6C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_859E60C
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

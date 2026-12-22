@@ -1,23 +1,26 @@
 name: dword_8156D30
 address: '0x08156D30'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundTypeParams_8156D30. Parameter block for a sound type, holding a count, a data pointer
-  and two mask-like words.'
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8156D30. m4a voice group of song 0x65 (SOUND_TYPE): 12-byte instrument
+  records by voice number.'
+details: 'Earlier reading by a model, not checked: Parameter block for a sound type, holding a count,
+  a data pointer and two mask-like words.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: SoundType_81B8244 uses it right after a NumToProcess byte, which indicates it configures how many items
-    a sound type processes.
+  detail: SoundType_81B8244 uses it right after a NumToProcess byte, which indicates it configures how
+    many items a sound type processes.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156D30|soundTypeParams_8156D30' bn6f | grep -v
-    '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundType_81B8244, byte_8155E8D; line 1 is the
-    definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8156D30|soundTypeParams_8156D30' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from SoundType_81B8244, byte_8155E8D; line
+    1 is the definition'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It also appears in byte_8155E8D beside byte_8156D3C and other records, all of the same sound-setup kind.
+  detail: It also appears in byte_8155E8D beside byte_8156D3C and other records, all of the same sound-setup
+    kind.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -26,13 +29,28 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8156D30|soundTypeParams_8156D30)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8156D30:: / .word 0x3C08 / .word byte_81596B0 / .word 0xFF00FF / byte_8156D3C::'
-open_questions:
-- The exact meaning of 0x3C08 and 0xFF00FF, and what byte_81596B0 holds.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8156D30:: / .word 0x3C08 / .word byte_81596B0 / .word 0xFF00FF
+    / byte_8156D3C::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B8248 in SoundType_81B8244. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8156D30
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact meaning of 0x3C08 and 0xFF00FF, and what byte_81596B0 holds.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

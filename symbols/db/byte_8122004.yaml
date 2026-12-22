@@ -1,35 +1,51 @@
 name: byte_8122004
 address: '0x08122004'
 kind: data
-status: hypothesis
-summary: 'Proposed name: timedSequenceRecord_8122004. One entry of a list of timed sequence records, most likely
-  a scripted event step with a timing value and a few small parameters.'
+status: probable
+summary: 'Proposed name: naviEffects_navi05_10_8122004. Effect list 10 of PET navi 0x5: 5 pairs of a handler
+  offset into off_81211D0 and its argument, ended by -1; pet_reloadCurNaviEffects applies them.'
+details: 'Earlier reading by a model, not checked: One entry of a list of timed sequence records, most
+  likely a scripted event step with a timing value and a few small parameters.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_8121EA8 references this label as one of five consecutive record pointers, so it belongs to a single
-    ordered list.
+  detail: off_8121EA8 references this label as one of five consecutive record pointers, so it belongs
+    to a single ordered list.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122004|timedSequenceRecord_8122004' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8122004|timedSequenceRecord_8122004' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_8121EA8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The leading value is 0x294, continuing the steady 0x3C step from the earlier records. The fields that
-    follow match the pattern (4, 2, 0x10, 1, 0x14, 3, 0xC, 2) and the record ends with 0xFFFFFFFF.
+  detail: The leading value is 0x294, continuing the steady 0x3C step from the earlier records. The fields
+    that follow match the pattern (4, 2, 0x10, 1, 0x14, 3, 0xC, 2) and the record ends with 0xFFFFFFFF.
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8122004|timedSequenceRecord_8122004)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8122004:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x2, 0x0, 0x0, 0x4, 0x0,
-    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0,
-    0x0, 0xFF, 0xFF, 0x / byte_8122030::'
-open_questions:
-- The unit of the leading value and the role of the parameters are still unknown.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8122004:: / .byte 0x0, 0x0, 0x0, 0x0, 0x94, 0x2, 0x0, 0x0,
+    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x14, 0x0, 0x / .byte 0xC, 0x0, 0x0,
+    0x0, 0x2, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_8122030::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect list. The
+    walk of the navi_effects format gets here from the pointer at 0x08121ED0 in off_8121EA8. It is the
+    only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8122004
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The unit of the leading value and the role of the parameters are still unknown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

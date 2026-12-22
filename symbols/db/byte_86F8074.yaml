@@ -1,22 +1,22 @@
 name: byte_86F8074
 address: '0x086F8074'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Six bytes of chip image data, pointed to by the chip_image_ptr field of one chip entry
-  in ChipDataArr_8021DA8. The values are mostly 0x11 with some 0x22, which looks like nibble-packed pixel data for
-  a flat or mostly uniform image.'
+status: probable
+summary: 'Proposed name: chipPicture_013_86F8074. Battle chip 0x013: picture tiles, ChipData field at
+  +0x24.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86F8074 sits at 0x086F8074 in bn6f/data/dat38_86.s, 1344 bytes up to chipImageTiles_86F85B4; 1 x
-    .byte. Neighbours: chipImageTiles_86F7B34 (Proposed name: chipImageTiles_86F7B34. Picture graphics for one chip,
-    ) before, chipImageTiles_86F85B4 (Proposed name: chipImageTiles_86F85B4. Picture graphics for one chip, ) after.'
+  detail: 'byte_86F8074 sits at 0x086F8074 in bn6f/data/dat38_86.s, 1344 bytes up to chipImageTiles_86F85B4;
+    1 x .byte. Neighbours: chipImageTiles_86F7B34 (Proposed name: chipImageTiles_86F7B34. Picture graphics
+    for one chip, ) before, chipImageTiles_86F85B4 (Proposed name: chipImageTiles_86F85B4. Picture graphics
+    for one chip, ) after.'
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^byte_86F8074::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_86F8074:: / .byte 0xFF, 0xFF, 0xFF, 0xEF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
-    / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE / .byte 0xFE, 0xFF, 0xFF, 0xEF, 0xEF, 0xEF, 0xFF,
-    0xFF, 0xFF / .byte 0xFE, 0xFF, 0xFF, 0xFF, 0x8F, 0xEE, 0xEE, 0xEE, 0xEE'
+  result: 'definition and first lines: byte_86F8074:: / .byte 0xFF, 0xFF, 0xFF, 0xEF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF / .byte 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE / .byte 0xFE, 0xFF, 0xFF,
+    0xEF, 0xEF, 0xEF, 0xFF, 0xFF, 0xFF / .byte 0xFE, 0xFF, 0xFF, 0xFF, 0x8F, 0xEE, 0xEE, 0xEE, 0xEE'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from ChipDataArr_8021DA8.
@@ -24,25 +24,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Only one reference, a chip_image_ptr field in the ChipDataArr_8021DA8 entry for dark_chip_id 0xFF, next
-    to a chip icon pointer and a palette pointer. This marks it as the image data of a chip record.
+  detail: Only one reference, a chip_image_ptr field in the ChipDataArr_8021DA8 entry for dark_chip_id
+    0xFF, next to a chip icon pointer and a palette pointer. This marks it as the image data of a chip
+    record.
   refs:
   - bn6f/data/dat38_86.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The six bytes 0x11, 0x11, 0x11, 0x22, 0x11, 0x11 hold two 4bpp pixel values per byte, which suggests palette
-    indices 1 and 2 repeated. Six bytes is still much less than a full tile.
+  detail: The six bytes 0x11, 0x11, 0x11, 0x22, 0x11, 0x11 hold two 4bpp pixel values per byte, which
+    suggests palette indices 1 and 2 repeated. Six bytes is still much less than a full tile.
   refs:
   - bn6f/data/dat38_86.s
-open_questions:
-- Whether the image is expanded by a decoder or repeated by a size rule, and whether this pointer is shared between
-  chips.
-- What ChipDataArr_8021DA8 do with it (element size and count, what each field means); reading their loops would
-  settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the
+    pointer at 0x08022110 in ChipDataArr. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86F8074
+  result: explained by the chips walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

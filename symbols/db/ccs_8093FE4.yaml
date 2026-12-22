@@ -1,13 +1,16 @@
 name: ccs_8093FE4
 address: '0x08093FE4'
 kind: data
-status: hypothesis
-summary: 'Camera scroll script: five ccs_simple_scroll steps that move the overworld view, ended by ccs_end.'
+status: probable
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_8094028. Commands: simple_scroll,
+  end.'
+details: 'Earlier reading by a model, not checked: Camera scroll script: five ccs_simple_scroll steps
+  that move the overworld view, ended by ccs_end.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only ccs_simple_scroll entries with different scroll targets and ccs_end, which is the camera
-    script macro set. The ccs prefix matches that type.
+  detail: The body is only ccs_simple_scroll entries with different scroll targets and ccs_end, which
+    is the camera script macro set. The ccs prefix matches that type.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -A8 -E '^ccs_8093FE4::?' bn6f/data/dat26.s
@@ -16,19 +19,33 @@ evidence:
     hword5=0x0100  / ccs_simple_scroll hword1=0x0050 hword3=0x0000 hword5=0x0100 '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8094028 runs it through cs_run_cutscene_camera_script ptr1=ccs_8093FE4, then waits with
-    cs_wait_camera_script. That confirms it is played as a camera script.
+  detail: cutscenescript_8094028 runs it through cs_run_cutscene_camera_script ptr1=ccs_8093FE4, then
+    waits with cs_wait_camera_script. That confirms it is played as a camera script.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8093FE4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat26.s; referenced from cutscenescript_8094028'
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The name is only an address-based prefix, so it does not say what the scroll is for.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_run_or_stop_cutscene_camera_script reads it. Role: cutscene camera script. The
+    walk of the scripts format gets here from the pointer at 0x080940CF in cutscenescript_8094028. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat26.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why ccs_8093FE4
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said yes.'
+- The name is only an address-based prefix, so it does not say what the scroll is for.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

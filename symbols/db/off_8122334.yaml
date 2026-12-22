@@ -1,15 +1,15 @@
 name: off_8122334
 address: '0x08122334'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A single pointer word that points to off_8122338, the start of a parameter record table.
-  It is one of five pointers in a list read by sub_8121198.'
+status: probable
+summary: 'Proposed name: naviEffectTablePtr_navi07_8122334. Holder of the effect table pointer of PET
+  navi 0x7.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'off_8122334 sits at 0x08122334 in bn6f/data/dat32.s, 4 bytes up to off_8122338; 1 x .word; names off_8122338.
-    Neighbours: byte_8122300 before, off_8122338 (Proposed name: scaledParamTable_8122338. Table of pointers to
-    variable) after.'
+  detail: 'off_8122334 sits at 0x08122334 in bn6f/data/dat32.s, 4 bytes up to off_8122338; 1 x .word;
+    names off_8122338. Neighbours: byte_8122300 before, off_8122338 (Proposed name: scaledParamTable_8122338.
+    Table of pointers to variable) after.'
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^off_8122334::' bn6f/data/dat32.s
@@ -22,23 +22,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat32.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sub_8121198 reads a list of five pointers (off_8121EA4, off_81220F8, off_8122334, off_8122618, off_812291C).
-    off_8122334 is the third entry, so it is a pointer slot in that list.
+  detail: sub_8121198 reads a list of five pointers (off_8121EA4, off_81220F8, off_8122334, off_8122618,
+    off_812291C). off_8122334 is the third entry, so it is a pointer slot in that list.
   refs:
   - bn6f/data/dat32.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The definition is a single .word off_8122338, so this label is a pointer to another pointer, not a data
-    block of its own.
+  detail: The definition is a single .word off_8122338, so this label is a pointer to another pointer,
+    not a data block of its own.
   refs:
   - bn6f/data/dat32.s
-open_questions:
-- Whether off_8122334 is a direct table entry or a pointer used for indirection is unclear. The symdb proposal scaledParamTable_8122338
-  applies to the target, not to this slot.
-- What sub_8121198 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pet_reloadCurNaviEffects, battle_getCurNaviTableEntry read it. Role: navi effect table pointer.
+    The walk of the navi_effects format gets here from the pointer at 0x0812121C in pt_8121200. It is
+    the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat32.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_8122334
+  result: explained by the navi_effects walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -48,3 +51,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

@@ -1,8 +1,11 @@
 name: byte_80B78FA
 address: '0x080B78FA'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleTerminateRecord_80B78FA. A second battle end record of the same layout, referenced
+status: probable
+summary: 'Proposed name: enemySetup_map95_03_80B78FA. Battle object setup list of record 1 of the random
+  encounter list of map 0x95:0x03: 5 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x2, spawnRock x2),
+  ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: A second battle end record of the same layout, referenced
   from the same battle end state entry list.'
 evidence:
 - method: caller-analysis
@@ -11,26 +14,40 @@ evidence:
     so it belongs to the same record group.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B78FA|battleTerminateRecord_80B78FA' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B78FA|battleTerminateRecord_80B78FA'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7520; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block has the same 21-byte shape as its neighbours, with a leading 0x0, 0x11 pairs, a 0x30 marker
-    and a closing 0xF0, though the values differ from byte_80B78E5.
+  detail: The block has the same 21-byte shape as its neighbours, with a leading 0x0, 0x11 pairs, a 0x30
+    marker and a closing 0xF0, though the values differ from byte_80B78E5.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B78FA|battleTerminateRecord_80B78FA)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B78FA:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0, 0x11,
-    0x16 / .byte 0x0, 0x30, 0x22, 0x0, 0x0, 0x30, 0x25, 0x0, 0x0, 0xF0 / byte_80B790F:: / .byte 0x0, 0x22, 0x0,
-    0x0, 0x11, 0x15, 0x75, 0x0, 0x11, 0x26'
-open_questions:
-- The meaning of the individual field values and the exact battle end effect this record controls are not shown
-  in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B78FA:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x34, 0x62, 0x0,
+    0x11, 0x16 / .byte 0x0, 0x30, 0x22, 0x0, 0x0, 0x30, 0x25, 0x0, 0x0, 0xF0 / byte_80B790F:: / .byte
+    0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x75, 0x0, 0x11, 0x26'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B753C in byte_80B7520. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B78FA
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of the individual field values and the exact battle end effect this record controls are
+  not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

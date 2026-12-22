@@ -1,35 +1,51 @@
 name: dword_80A1AE8
 address: '0x080A1AE8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: scriptedSeqTableTwo_80A1AE8. A word table of sequence headers and pointer pairs, the second
-  of three tables listed in off_80A1990.'
+status: probable
+summary: 'Proposed name: mysteryDataEntries_map90_01_80A1AE8. Mystery data entries of map 0x90:0x01: 4
+  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: A word table of sequence headers and pointer pairs,
+  the second of three tables listed in off_80A1990.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_80A1990 lists dword_80A19D4, dword_80A1AE8 and dword_80A1BFC in order, so this label is one of three
-    parallel tables in that array.
+  detail: off_80A1990 lists dword_80A19D4, dword_80A1AE8 and dword_80A1BFC in order, so this label is
+    one of three parallel tables in that array.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1AE8|scriptedSeqTableTwo_80A1AE8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A1AE8|scriptedSeqTableTwo_80A1AE8'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A1990; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: 'The table is groups of three words: a 0x1408, 0x1409, 0x140A or 0x140B header followed by two record
-    pointers, ending in a 0x0 word.'
+  detail: 'The table is groups of three words: a 0x1408, 0x1409, 0x140A or 0x140B header followed by two
+    record pointers, ending in a 0x0 word.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(dword_80A1AE8|scriptedSeqTableTwo_80A1AE8)::' bn6f/data/dat28.s
-  result: 'definition and first lines: dword_80A1AE8:: / .word 0x14080001 / .word byte_80A1B1C / .word byte_80A1B5C
-    / .word 0x14090001'
-open_questions:
-- What the 0x14xx headers index, and what off_80A1990 selects these tables for. No function is shown reading the
-  array.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_80A1AE8:: / .word 0x14080001 / .word byte_80A1B1C / .word
+    byte_80A1B5C / .word 0x14090001'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
+    mystery format gets here from the pointer at 0x080A1994 in off_80A1990. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_80A1AE8
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the 0x14xx headers index, and what off_80A1990 selects these tables for. No function is shown reading
+  the array.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

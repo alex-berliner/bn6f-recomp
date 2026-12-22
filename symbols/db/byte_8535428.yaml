@@ -1,21 +1,21 @@
 name: byte_8535428
 address: '0x08535428'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 32-byte frame of a 16-color palette animation for the Seaside Town warp effect.
-  It holds GBA 15-bit BGR colors (for example 0x7E45, 0x7C1F, 0x71E4) that are copied into the palette RAM buffer
-  and cycled as a looping frame.'
+status: probable
+summary: 'Proposed name: palAnimFrameSeasideTown_8535428. Palette animation frame 2 of 4 of the script
+  byte_8059438 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AE0 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8535428 sits at 0x08535428 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535448; 4 x .byte. Neighbours:
-    byte_8535408 before, byte_8535448 after.'
+  detail: 'byte_8535428 sits at 0x08535428 in bn6f/data/dat38_59.s, 32 bytes up to byte_8535448; 4 x .byte.
+    Neighbours: byte_8535408 before, byte_8535448 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_8535428::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8535428:: / .byte 0x45, 0x7E, 0xAA, 0x7E, 0x30, 0x7F, 0x45, 0x7E, 0x1F
-    / .byte 0x7C, 0x45, 0x7E, 0xAA, 0x7E, 0xE4, 0x71, 0x45, 0x7E / .byte 0x1F, 0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F,
-    0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C'
+  result: 'definition and first lines: byte_8535428:: / .byte 0x45, 0x7E, 0xAA, 0x7E, 0x30, 0x7F, 0x45,
+    0x7E, 0x1F / .byte 0x7C, 0x45, 0x7E, 0xAA, 0x7E, 0xE4, 0x71, 0x45, 0x7E / .byte 0x1F, 0x7C, 0x1F,
+    0x7C, 0x1F, 0x7C, 0x1F, 0x7C, 0x1F / .byte 0x7C, 0x1F, 0x7C, 0x1F, 0x7C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -23,26 +23,37 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16-bit halfwords read as BGR555 colors, which fits a 16-color palette (32 bytes). Neighbouring frames
-    share most of the same colors in a shifted order, which suggests a color-cycling animation rather than tile
-    data.
+  detail: The 16-bit halfwords read as BGR555 colors, which fits a 16-color palette (32 bytes). Neighbouring
+    frames share most of the same colors in a shifted order, which suggests a color-cycling animation
+    rather than tile data.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In bn6f/maps/SeasideTown/warps_gfx_anims.s, gfx_anim_pal_copy writes 0x20 bytes to unk_3001AE0, and this
-    label is one of four gfx_anim_data_ptr frames with delay 0x0A that the sequence steps through before gfx_anim_loop.
+  detail: In bn6f/maps/SeasideTown/warps_gfx_anims.s, gfx_anim_pal_copy writes 0x20 bytes to unk_3001AE0,
+    and this label is one of four gfx_anim_data_ptr frames with delay 0x0A that the sequence steps through
+    before gfx_anim_loop.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- The exact effect (warp glow, water shimmer, or similar) and the name of the function that owns this script are
-  not shown in the context.
-- What bn6f/maps/SeasideTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805944C in byte_8059438. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8535428
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

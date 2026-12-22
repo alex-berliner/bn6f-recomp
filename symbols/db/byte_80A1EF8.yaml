@@ -1,9 +1,12 @@
 name: byte_80A1EF8
 address: '0x080A1EF8'
 kind: data
-status: hypothesis
-summary: 'Proposed name: effectScriptPrimaryB_80A1EF8. Command byte stream, likely an effect or animation script,
-  used as the first pointer of the 0x142B record in a tagged table.'
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map91_01_3_80A1EF8. Weighted placement list of entry 3 (type
+  5, flag 0x142B) of map 0x91:0x01''s mystery data: 2 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Command byte stream, likely an effect or animation
+  script, used as the first pointer of the 0x142B record in a tagged table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -11,24 +14,39 @@ evidence:
     The record sits between the 0x142A and 0x142C entries.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1EF8|effectScriptPrimaryB_80A1EF8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A1EF8|effectScriptPrimaryB_80A1EF8'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A1E8C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes use the same 0x01 0x20 header pattern as the neighbouring command streams, about 20 bytes long.
+  detail: The bytes use the same 0x01 0x20 header pattern as the neighbouring command streams, about 20
+    bytes long.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A1EF8|effectScriptPrimaryB_80A1EF8)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A1EF8:: / .byte 0x1, 0x20, 0xA6, 0x1, 0xA, 0xFF, 0x0, 0x0, 0x1, 0x20,  /
-    .byte 0x2C, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A1F0C:: / .byte 0x1, 0x20, 0x6, 0x0, 0x4A, 0x1, 0x0,
-    0x0, 0x0, 0x0, 0x'
-open_questions:
-- What the tag 0x142B stands for, and what the commands in this stream do.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A1EF8:: / .byte 0x1, 0x20, 0xA6, 0x1, 0xA, 0xFF, 0x0, 0x0,
+    0x1, 0x20,  / .byte 0x2C, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 / byte_80A1F0C:: / .byte 0x1, 0x20, 0x6,
+    0x0, 0x4A, 0x1, 0x0, 0x0, 0x0, 0x0, 0x'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A1EB4 in dword_80A1E8C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A1EF8
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the tag 0x142B stands for, and what the commands in this stream do.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

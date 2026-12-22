@@ -1,20 +1,20 @@
 name: byte_80A0B84
 address: '0x080A0B84'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: A 12-byte block of mystery data. It is the second pointer under tag word 0x15800001
-  in the tag table, and its bytes start with the same 0x01 0x20 0xFF header seen in neighbouring blocks, so it is
-  probably a small command or record block.'
+status: probable
+summary: 'Proposed name: mysteryDataContents_map85_00_0_80A0B84. Weighted contents list of entry 0 (type
+  1, flag 0x1580) of map 0x85:0x00''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_80A0B84 sits at 0x080A0B84 in bn6f/data/dat28.s, 12 bytes up to byte_80A0B90; 1 x .byte. Neighbours:
-    byte_80A0B78 before, byte_80A0B90 after.'
+  detail: 'byte_80A0B84 sits at 0x080A0B84 in bn6f/data/dat28.s, 12 bytes up to byte_80A0B90; 1 x .byte.
+    Neighbours: byte_80A0B78 before, byte_80A0B90 after.'
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^byte_80A0B84::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A0B84:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xB, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0 / byte_80A0B90:: / .byte 0x1, 0x20, 0xFF, 0x19, 0xA0, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A0B9C::'
+  result: 'definition and first lines: byte_80A0B84:: / .byte 0x1, 0x20, 0xFF, 0x1A, 0xB, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A0B90:: / .byte 0x1, 0x20, 0xFF, 0x19, 0xA0, 0x0, 0x0, 0x0, 0x0, 0x0,  / byte_80A0B9C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_80A0B20.
@@ -22,24 +22,36 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat28.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_80A0B20 lists byte_80A0B84 as the second pointer after tag word 0x15800001, paired with byte_80A0B54.
-    So it belongs to the first tagged entry of the table.
+  detail: dword_80A0B20 lists byte_80A0B84 as the second pointer after tag word 0x15800001, paired with
+    byte_80A0B54. So it belongs to the first tagged entry of the table.
   refs:
   - bn6f/data/dat28.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 01 20 FF 1A 0B followed by zeros. The 01 20 FF prefix matches the other blocks in this region,
-    which suggests a repeated record format, but the field meanings are not clear from this one block.
+  detail: The block is 01 20 FF 1A 0B followed by zeros. The 01 20 FF prefix matches the other blocks
+    in this region, which suggests a repeated record format, but the field meanings are not clear from
+    this one block.
   refs:
   - bn6f/data/dat28.s
-open_questions:
-- What the 0x1A and 0x0B fields select or control, and what the tag 0x15800001 refers to in game terms.
-- What dword_80A0B20 do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A0B28 in dword_80A0B20. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A0B84
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

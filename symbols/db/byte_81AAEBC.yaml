@@ -1,34 +1,50 @@
 name: byte_81AAEBC
 address: '0x081AAEBC'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundTrackSeqBody_81AAEBC. Large note sequence of about 362 bytes for a sound track, built
-  from pitch bytes, duration bytes and repeat or jump commands.'
+status: probable
+summary: 'Proposed name: musicSong25Track4Loop_81AAEBC. The point where the track loops: track 4 of song
+  0x25 (SONG_EXPO), inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Large note sequence of about 362 bytes for a sound
+  track, built from pitch bytes, duration bytes and repeat or jump commands.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: Dense run of note values (0x26 to 0x3B) with duration bytes such as 0x3C, 0x48, 0x5C and 0x70, plus 0xD2
-    and 0xD5 command bytes, which fits a long music or effect sequence.
+  detail: Dense run of note values (0x26 to 0x3B) with duration bytes such as 0x3C, 0x48, 0x5C and 0x70,
+    plus 0xD2 and 0xD5 command bytes, which fits a long music or effect sequence.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81AAEBC|soundTrackSeqBody_81AAEBC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81AAEBC:: / .byte 0xD5, 0x26, 0x5C, 0xE5, 0x31, 0x48, 0x8C, 0xD5, 0x38
-    / .byte 0x70, 0x86, 0x26, 0x48, 0x86, 0xD2, 0x2A, 0x50, 0xD5 / .byte 0x2D, 0x5C, 0x8C, 0x26, 0xD2, 0x2A, 0x3C,
-    0x86, 0xD2 / .byte 0x86, 0xD5, 0x26, 0x5C, 0xD5, 0x2E, 0x48, 0x86, 0x39'
+  result: 'definition and first lines: byte_81AAEBC:: / .byte 0xD5, 0x26, 0x5C, 0xE5, 0x31, 0x48, 0x8C,
+    0xD5, 0x38 / .byte 0x70, 0x86, 0x26, 0x48, 0x86, 0xD2, 0x2A, 0x50, 0xD5 / .byte 0x2D, 0x5C, 0x8C,
+    0x26, 0xD2, 0x2A, 0x3C, 0x86, 0xD2 / .byte 0x86, 0xD5, 0x26, 0x5C, 0xD5, 0x2E, 0x48, 0x86, 0x39'
 - method: caller-analysis
   date: '2026-12-09'
   detail: Contains a self-referencing .word byte_81AAEBC, which points to a loop inside the sequence.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AAEBC|soundTrackSeqBody_81AAEBC' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AAEBC|soundTrackSeqBody_81AAEBC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81AAEBC; line 1 is the definition'
-open_questions:
-- Which header refers to this sequence and what the 0xD2 and 0xD5 commands do.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081AAFEC in byte_81AAEAE. It is the only pointer to it in the ROM.
+    The 362 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81AAEBC
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- Which header refers to this sequence and what the 0xD2 and 0xD5 commands do.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

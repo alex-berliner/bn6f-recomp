@@ -1,35 +1,54 @@
 name: byte_80A3100
 address: '0x080A3100'
 kind: data
-status: hypothesis
-summary: 'Proposed name: mysteryDataRecordBlock_80A3100. A 12-byte mystery data block that one map''s record list
-  points to, paired with a record id word.'
+status: probable
+summary: 'Proposed name: mysteryDataPlacement_map96_01_4_80A3100. Weighted placement list of entry 4 (type
+  1, flag 0x14CC) of map 0x96:0x01''s mystery data: 1 rows, 8 bytes each: id, weight, three halfwords,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: A 12-byte mystery data block that one map''s record
+  list points to, paired with a record id word.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: mysteryDataMapRecords_80A3060 uses this label as the pointer after the record id word 0x14CD0103 and the
-    earlier 0x14CC0001 entry, so it is a per-record data block in the same list.
+  detail: mysteryDataMapRecords_80A3060 uses this label as the pointer after the record id word 0x14CD0103
+    and the earlier 0x14CC0001 entry, so it is a per-record data block in the same list.
   refs:
   - bn6f/data/dat28.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3100|mysteryDataRecordBlock_80A3100' bn6f | grep
-    -v '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from mysteryDataMapRecords_80A3060; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3100|mysteryDataRecordBlock_80A3100'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from mysteryDataMapRecords_80A3060; line
+    1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes begin 0x01 0x20 0x3E, a short fixed-size record that matches the other mystery data blocks in
-    this list.
+  detail: The bytes begin 0x01 0x20 0x3E, a short fixed-size record that matches the other mystery data
+    blocks in this list.
   refs:
   - bn6f/data/dat28.s
   reproduce: grep -n -A8 -E '^(byte_80A3100|mysteryDataRecordBlock_80A3100)::' bn6f/data/dat28.s
-  result: 'definition and first lines: byte_80A3100:: / .byte 0x1, 0x20, 0x3E, 0x0, 0xA2, 0xFE, 0x40, 0x0, 0x0,
-    0x0, / // symdb: Proposed name: objectRecordBlock_80A310C. A 12-byt / // symdb: hypothesis; evidence and how
-    to reproduce it: reco / byte_80A310C::'
-open_questions:
-- The meaning of each byte and whether this block is object data or event data is not established by the context.
-sources:
-- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80A3100:: / .byte 0x1, 0x20, 0x3E, 0x0, 0xA2, 0xFE, 0x40,
+    0x0, 0x0, 0x0, / // symdb: Proposed name: objectRecordBlock_80A310C. A 12-byt / // symdb: hypothesis;
+    evidence and how to reproduce it: reco / byte_80A310C::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data placements. The walk
+    of the mystery format gets here from the pointer at 0x080A3094 in mysteryDataMapRecords_80A3060. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A3100
+  result: explained by the mystery walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The meaning of each byte and whether this block is object data or event data is not established by the
+  context.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

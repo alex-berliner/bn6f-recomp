@@ -1,19 +1,19 @@
 name: dword_81B9B7C
 address: '0x081B9B7C'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Song header record for a background music track. It holds a 0x800001 flag word and
-  pointers to a sound setup table (dword_81574EC) and to the track data at byte_81B9B6C.'
+status: probable
+summary: 'Proposed name: musicSongF8Header_81B9B7C. m4a song header of song 0xF8: 1 tracks, priority 128,
+  reverb 0, then the voice group and the track pointers.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_81B9B7C sits at 0x081B9B7C in bn6f/data/dat37.s, 12 bytes up to byte_81B9B88; 3 x .word; names
-    dword_81574EC, byte_81B9B6C. Neighbours: byte_81B9B6C before, byte_81B9B88 after.'
+  detail: 'dword_81B9B7C sits at 0x081B9B7C in bn6f/data/dat37.s, 12 bytes up to byte_81B9B88; 3 x .word;
+    names dword_81574EC, byte_81B9B6C. Neighbours: byte_81B9B6C before, byte_81B9B88 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^dword_81B9B7C::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81B9B7C:: / .word 0x800001 / .word dword_81574EC / .word byte_81B9B6C
-    / byte_81B9B88::'
+  result: 'definition and first lines: dword_81B9B7C:: / .word 0x800001 / .word dword_81574EC / .word
+    byte_81B9B6C / byte_81B9B88::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from sound_MusicTable.
@@ -21,23 +21,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists this label as an entry under table index 0x7C8 (0xF9) with paired values 0x00080008,
-    so it is one song header selected by ID.
+  detail: sound_MusicTable lists this label as an entry under table index 0x7C8 (0xF9) with paired values
+    0x00080008, so it is one song header selected by ID.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12-byte layout is 0x800001, a pointer to dword_81574EC, and a pointer to byte_81B9B6C. It matches
-    the header shape of dword_81B9B60.
+  detail: The 12-byte layout is 0x800001, a pointer to dword_81574EC, and a pointer to byte_81B9B6C. It
+    matches the header shape of dword_81B9B60.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- A clear name is not given because the context shows only one using table and the song's game meaning is not known.
-  The name musicSongHeader with an address suffix would fit the same pattern as dword_81B9B60.
-- What sound_MusicTable do with it (element size and count, what each field means); reading their loops would settle
-  it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
+    here from the pointer at 0x08158BB8 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81B9B7C
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -47,3 +49,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b10f9fca
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

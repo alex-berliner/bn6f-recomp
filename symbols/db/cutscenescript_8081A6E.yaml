@@ -1,34 +1,52 @@
 name: cutscenescript_8081A6E
 address: '0x08081A6E'
 kind: data
-status: hypothesis
-summary: A cutscene skip script that sets chatbox flag 0x40 and then jumps to cutscenescript_8081A16.
+status: probable
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80819ED.
+  Commands: set_chatbox_flags, jump.'
+details: 'Earlier reading by a model, not checked: A cutscene skip script that sets chatbox flag 0x40
+  and then jumps to cutscenescript_8081A16.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_set_chatbox_flags followed by cs_jump, which is cutscene-script data. The name's generic
-    prefix fits that.
+  detail: The body is cs_set_chatbox_flags followed by cs_jump, which is cutscene-script data. The name's
+    generic prefix fits that.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8081A6E::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8081A6E: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_8081A16
-    /  / // symdb: Proposed name: cutsceneSkipToFixedBattle_8081A76. '
+  result: 'definition and first lines: cutscenescript_8081A6E: / cs_set_chatbox_flags byte2=0x40 / cs_jump
+    destination1=cutscenescript_8081A16 /  / // symdb: Proposed name: cutsceneSkipToFixedBattle_8081A76. '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80819ED passes this label to cs_set_cutscene_skip_script, so it runs as the skip script
-    for that cutscene. This supports skip role, not the fixed battle part.
+  detail: cutscenescript_80819ED passes this label to cs_set_cutscene_skip_script, so it runs as the skip
+    script for that cutscene. This supports skip role, not the fixed battle part.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081A6E' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081A6E' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80819ED'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x08081A07 in cutscenescript_80819ED. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why cutscenescript_8081A6E
+  result: explained by the scripts walk
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The body jumps to cutscenescript_8081A16, not to a fixed battle path. The proposed name cutsceneSkipToFixedBattle_8081A76
   refers to a different address, so the fixed battle claim is not shown for this label.
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
-changes:
-- date: '2026-12-11'
-  what: doc comment (symdb block) at the definition
-  where: bn6f 8622f93e
-  tool: tools/symdoc.py

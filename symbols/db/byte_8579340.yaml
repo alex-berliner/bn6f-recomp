@@ -1,37 +1,53 @@
 name: byte_8579340
 address: '0x08579340'
 kind: data
-status: hypothesis
-summary: 'Proposed name: expoSiteMapTileset_8579340. Tileset data for one Expo Site map. The map BG descriptor for
-  this map points here, and the data is a large byte block of about 8.8 KB.'
+status: probable
+summary: 'Proposed name: mapTileset_06_01_8579340. Background tileset of map 0x06:0x01, from the map''s
+  background descriptor.'
+details: 'Earlier reading by a model, not checked: Tileset data for one Expo Site map. The map BG descriptor
+  for this map points here, and the data is a large byte block of about 8.8 KB.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The map BG descriptor list at off_8032BA0 stores this label as tileset_ptr, next to palette_ptr byte_857B5E4
-    and tilemap_ptr byte_857B788. That makes it the tile graphics for the map.
+  detail: The map BG descriptor list at off_8032BA0 stores this label as tileset_ptr, next to palette_ptr
+    byte_857B5E4 and tilemap_ptr byte_857B788. That makes it the tile graphics for the map.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8579340|expoSiteMapTileset_8579340' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8579340|expoSiteMapTileset_8579340' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from off_8032BA0;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is about 8868 bytes, which is consistent with tile graphics or tile data for a map. The byte
-    pattern is not clearly tile pixels, so the exact format is still unconfirmed.
+  detail: The block is about 8868 bytes, which is consistent with tile graphics or tile data for a map.
+    The byte pattern is not clearly tile pixels, so the exact format is still unconfirmed.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_8579340|expoSiteMapTileset_8579340)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8579340:: / .byte 0x70, 0x22, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0 / .byte 0x0, 0x0, 0xA0, 0x22, 0x0, 0x0, 0xC0, 0x89, 0x0, 0x0,  / .byte 0x3F, 0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1,
-    0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0xF, 0xF, 0x30, 0x5, 0x97, 0x97, 0x30, 0x5,'
-open_questions:
-- The byte layout is unclear, and it is not confirmed whether this is raw 4bpp tile pixels or a tile-index layout.
-  The map name comes from the proposed list name and is not verified.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8579340:: / .byte 0x70, 0x22, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / .byte 0x0, 0x0, 0xA0, 0x22, 0x0, 0x0, 0xC0, 0x89, 0x0, 0x0,  / .byte 0x3F, 0x0, 0x0,
+    0xF0, 0x1, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0x1, 0x24, 0xF, 0xF, 0x30, 0x5, 0x97, 0x97, 0x30, 0x5,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format
+    gets here from the pointer at 0x08032BAC in expoSiteMapBgDescriptors_8032BA0. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8579340
+  result: explained by the map_backgrounds walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The byte layout is unclear, and it is not confirmed whether this is raw 4bpp tile pixels or a tile-index
+  layout. The map name comes from the proposed list name and is not verified.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

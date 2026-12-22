@@ -1,18 +1,20 @@
 name: dword_81BCE1C
 address: '0x081BCE1C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: soundMusicTrackDescriptor_81BCE1C. Music table entry that starts with a 0x800002 flag word,
-  a pointer to a shared header, and two pointers to per-track command data.'
+status: probable
+summary: 'Proposed name: musicSong1CCHeader_81BCE1C. m4a song header of song 0x1CC: 2 tracks, priority
+  128, reverb 0, then the voice group and the track pointers.'
+details: 'Earlier reading by a model, not checked: Music table entry that starts with a 0x800002 flag
+  word, a pointer to a shared header, and two pointers to per-track command data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable uses dword_81BCE1C as one entry, followed by a 0x001C001C value and the 0x1CD index,
-    so it is a per-song or per-track record in the music table.
+  detail: sound_MusicTable uses dword_81BCE1C as one entry, followed by a 0x001C001C value and the 0x1CD
+    index, so it is a per-song or per-track record in the music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCE1C|soundMusicTrackDescriptor_81BCE1C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BCE1C|soundMusicTrackDescriptor_81BCE1C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
@@ -21,14 +23,27 @@ evidence:
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BCE1C|soundMusicTrackDescriptor_81BCE1C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_81BCE1C:: / .word 0x800002 / .word dword_8158104 / .word byte_81BCE00
-    / .word byte_81BCE0F'
-open_questions:
-- The exact meaning of the 0x800002 flag and the 0x001C001C value is not known from this context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_81BCE1C:: / .word 0x800002 / .word dword_8158104 / .word
+    byte_81BCE00 / .word byte_81BCE0F'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
+    here from the pointer at 0x08159258 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81BCE1C
+  result: explained by the music walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- The exact meaning of the 0x800002 flag and the 0x001C001C value is not known from this context.
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

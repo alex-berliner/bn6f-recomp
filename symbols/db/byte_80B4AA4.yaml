@@ -1,35 +1,52 @@
 name: byte_80B4AA4
 address: '0x080B4AA4'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpawnListCentralAreaC_80B4AA4. Small list of battle spawn entries for a Central Area
+status: probable
+summary: 'Proposed name: enemySetup_map8D_0F_80B4AA4. Battle object setup list of record 3 of the random
+  encounter list of map 0x8D:0x0F: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0
+  kind.'
+details: 'Earlier reading by a model, not checked: Small list of battle spawn entries for a Central Area
   stage, ended by a 0xF0 terminator.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B4660 references this label through a word entry right after its own record bytes, so it is a sub-list
-    belonging to that Central Area table.
+  detail: byte_80B4660 references this label through a word entry right after its own record bytes, so
+    it is a sub-list belonging to that Central Area table.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4AA4|battleSpawnListCentralAreaC_80B4AA4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B4AA4|battleSpawnListCentralAreaC_80B4AA4'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4660; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are repeated 0x11 entries with small IDs followed by 0xF0 at the end, the same shape as byte_80B52F9
-    and byte_80B5306 which are used as battle setting sub-lists.
+  detail: The bytes are repeated 0x11 entries with small IDs followed by 0xF0 at the end, the same shape
+    as byte_80B52F9 and byte_80B5306 which are used as battle setting sub-lists.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B4AA4|battleSpawnListCentralAreaC_80B4AA4)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B4AA4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0, 0x11, 0x35,
-    / .byte 0x11, 0x16, 0xA9, 0x0, 0xF0, 0x0, 0x0, 0x0 / // in Central Area / off_80B4AB8: // [*const FFStop32<[BattleSettings]>;
-    16]'
-open_questions:
-- What the 0x11 entry fields and the 0xA9 value mean, and which stage uses this list.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B4AA4:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x2, 0x0,
+    0x11, 0x35, / .byte 0x11, 0x16, 0xA9, 0x0, 0xF0, 0x0, 0x0, 0x0 / // in Central Area / off_80B4AB8:
+    // [*const FFStop32<[BattleSettings]>; 16]'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B469C in byte_80B4660. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B4AA4
+  result: explained by the encounters walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What the 0x11 entry fields and the 0xA9 value mean, and which stage uses this list.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

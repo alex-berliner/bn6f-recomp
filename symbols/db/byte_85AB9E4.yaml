@@ -1,20 +1,21 @@
 name: byte_85AB9E4
 address: '0x085AB9E4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Graphics animation script data for the JudgeTreeComp warp effect. Read through gfx_anim_data_ptr
-  with a delay of 12, as one frame of a sequence of five. Ends with the 0x7FFF terminator and a 0x0004 tail.'
+status: probable
+summary: 'Proposed name: palAnimFrameJudgeTreeComp_85AB9E4. Palette animation frame 4 of 7 of the script
+  off_8068E88 in JudgeTreeComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and
+  shown for 12 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85AB9E4 sits at 0x085AB9E4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA04; 3 x .byte. Neighbours:
-    byte_85AB9C4 before, byte_85ABA04 after.'
+  detail: 'byte_85AB9E4 sits at 0x085AB9E4 in bn6f/data/dat38_60.s, 32 bytes up to byte_85ABA04; 3 x .byte.
+    Neighbours: byte_85AB9C4 before, byte_85ABA04 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85AB9E4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85AB9E4:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0, 0x59,
-    0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0xD4, 0x0, 0xD4, 0x0, 0x / .byte 0xE0, 0x25, 0x80, 0x26, 0x3, 0x27,
-    0xFF, 0x7F, 0x4, 0x / byte_85ABA04::'
+  result: 'definition and first lines: byte_85AB9E4:: / .byte 0xBD, 0x37, 0x8, 0x0, 0x4E, 0x0, 0xD4, 0x0,
+    0x59, 0x5, / .byte 0x12, 0xBE, 0x22, 0x5F, 0x2F, 0xD4, 0x0, 0xD4, 0x0, 0x / .byte 0xE0, 0x25, 0x80,
+    0x26, 0x3, 0x27, 0xFF, 0x7F, 0x4, 0x / byte_85ABA04::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/JudgeTreeComp/warps_gfx_anims.s.
@@ -22,24 +23,35 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/JudgeTreeComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed at the top level of bn6f/maps/JudgeTreeComp/warps_gfx_anims.s as one of five consecutive gfx_anim_data_ptr
-    entries, all with delay 0x0C. The using code is not a named function here.
+  detail: Listed at the top level of bn6f/maps/JudgeTreeComp/warps_gfx_anims.s as one of five consecutive
+    gfx_anim_data_ptr entries, all with delay 0x0C. The using code is not a named function here.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: About 32 bytes of 16-bit words that end in 0x7FFF and 0x0004, a pattern that looks like an animation command
-    stream rather than pixel data.
+  detail: About 32 bytes of 16-bit words that end in 0x7FFF and 0x0004, a pattern that looks like an animation
+    command stream rather than pixel data.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which graphics the frames move or swap, and the exact meaning of the command words, are not shown in the context.
-- What bn6f/maps/JudgeTreeComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08068EAC in off_8068E88. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85AB9E4
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

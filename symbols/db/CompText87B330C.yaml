@@ -1,14 +1,15 @@
 name: CompText87B330C
 address: '0x087B330C'
 kind: data
-status: hypothesis
-summary: A compressed text archive blob (.lz) that is one entry in a run of consecutive compressed text blobs in
-  dat38_87.s.
+status: probable
+summary: Compressed text archive, the LZ77 text archive decompressed by cutscenescript_8088CB4.
+details: 'Earlier reading by a model, not checked: A compressed text archive blob (.lz) that is one entry
+  in a run of consecutive compressed text blobs in dat38_87.s.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of CompText87B330C.s.lz, a compressed binary file, among other consecutive
-    compressed text entries.
+  detail: The definition is a single .incbin of CompText87B330C.s.lz, a compressed binary file, among
+    other consecutive compressed text entries.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87B330C::?' bn6f/data/dat38_87.s
@@ -16,20 +17,34 @@ evidence:
     / CompText87B36EC:: / .incbin "data/textscript/compressed/CompText87B36EC.s.lz" / CompText87B3A04::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8088CA0 passes this label as ptr1 to cs_decomp_text_archive with COMPRESSED_PTR_FLAG, after a screen
-    fade and before spawning NPC objects. The label is used as a compressed text archive.
+  detail: sub_8088CA0 passes this label as ptr1 to cs_decomp_text_archive with COMPRESSED_PTR_FLAG, after
+    a screen fade and before spawning NPC objects. The label is used as a compressed text archive.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87B330C' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm23.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87B330C.s;
     referenced from CompText87B330C, sub_8088CA0'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The name only says compressed text. The decompressed content and its exact role are not shown.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'CutsceneCmd_decomp_text_archive reads it. Role: compressed text archive. The walk of the scripts
+    format gets here from the pointer at 0x08088CC0 in cutscenescript_8088CB4. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why CompText87B330C
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The name only says compressed text. The decompressed content and its exact role are not shown.
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

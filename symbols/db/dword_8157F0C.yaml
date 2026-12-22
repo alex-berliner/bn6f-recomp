@@ -1,32 +1,50 @@
 name: dword_8157F0C
 address: '0x08157F0C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: spriteAnimPointerRecordTwo_8157F0C. Second three-word pointer record with the 0x3C00 value,
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157F0C. m4a voice group of song 0x1AA: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Second three-word pointer record with the 0x3C00 value,
   a pointer to another data block, and the 0xFF00FF mask.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565F5 lists dword_8157F0C as the first pointer in its record that starts with 0x7F, 0x15, 0x8.
-    dword_81BC5D4 uses it as the first entry after a 0x800001 header.
+  detail: byte_81565F5 lists dword_8157F0C as the first pointer in its record that starts with 0x7F, 0x15,
+    0x8. dword_81BC5D4 uses it as the first entry after a 0x800001 header.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F0C|spriteAnimPointerRecordTwo_8157F0C' bn6f
-    | grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC5D4; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157F0C|spriteAnimPointerRecordTwo_8157F0C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565F5, dword_81BC5D4; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
   detail: The record is identical in layout to dword_8157EDC, with a different target block (byte_8171DBC).
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_8157F0C|spriteAnimPointerRecordTwo_8157F0C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157F0C:: / .word 0x3C00 / .word byte_8171DBC / .word 0xFF00FF / byte_8157F18::'
-open_questions:
-- What byte_8171DBC contains and why this record appears in a second table.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: dword_8157F0C:: / .word 0x3C00 / .word byte_8171DBC / .word 0xFF00FF
+    / byte_8157F18::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BC5D8 in musicSongHeader_81BC5D4. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8157F0C
+  result: explained by the music walk
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- What byte_8171DBC contains and why this record appears in a second table.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

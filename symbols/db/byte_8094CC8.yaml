@@ -1,21 +1,23 @@
 name: byte_8094CC8
 address: '0x08094CC8'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Second cutscene command script for the CyberAcademy map. It is started once when event
-  E24 is unset. It locks the player, plays a sound, fades, shows a text archive, sets and clears story flags, runs
-  a camera script, spawns NPCs and hides the player.'
+status: probable
+summary: 'Proposed name: cutsceneScript_8094CC8. Cutscene script, started by the map script mapscript_8053F17.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause, sound_cmd_803810e, set_screen_fade,
+  wait_screen_fade, decomp_text_archive, clear_event_flag, set_event_flag, run_cutscene_camera_script,
+  spawn_ow_npc_objects_from_list, make_ow_player_invisible, dis.... Text: CompText87D17DC.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8094CC8 sits at 0x08094CC8 in bn6f/data/dat27.s, 122 bytes up to byte_8094D43; 8 x macro cs_pause,
-    3 x macro cs_run_cutscene_camera_script, 3 x macro cs_run_text_script_not_from_mem. Neighbours: ccs_8094CC6
-    before, byte_8094D43 (Proposed name: cutsceneEndPlayerRestore_8094D43. Closing part of a cut) after.'
+  detail: 'byte_8094CC8 sits at 0x08094CC8 in bn6f/data/dat27.s, 122 bytes up to byte_8094D43; 8 x macro
+    cs_pause, 3 x macro cs_run_cutscene_camera_script, 3 x macro cs_run_text_script_not_from_mem. Neighbours:
+    ccs_8094CC6 before, byte_8094D43 (Proposed name: cutsceneEndPlayerRestore_8094D43. Closing part of
+    a cut) after.'
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^byte_8094CC8::' bn6f/data/dat27.s
-  result: 'definition and first lines: byte_8094CC8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_pause byte1=0xFF byte2=0x1E / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F'
+  result: 'definition and first lines: byte_8094CC8:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_pause byte1=0xFF byte2=0x1E / cs_sound_cmd_803810e byte1=0x08 byte2=0x1F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CyberAcademy/data.s.
@@ -23,25 +25,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat27.s, bn6f/maps/CyberAcademy/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is in the top-level CyberAcademy map script (bn6f/maps/CyberAcademy/data.s:1605). It checks
-    flag E24, sets it, then calls ms_start_cutscene on this label before jumping to mapscript_8053F41.
+  detail: The only use is in the top-level CyberAcademy map script (bn6f/maps/CyberAcademy/data.s:1605).
+    It checks flag E24, sets it, then calls ms_start_cutscene on this label before jumping to mapscript_8053F41.
   refs:
   - bn6f/data/dat27.s
 - method: data-inspection
   date: '2026-12-10'
   detail: 'The body runs cs_ commands: player lock, pause, a sound command, fade, decompress text CompText87D17DC,
-    clear EVENT_8A, set EVENT_8B, camera script ccs_8094CC0, spawn NPC list npcscript_list_8058FC4, hide player,
-    then a pause and skip script setup.'
+    clear EVENT_8A, set EVENT_8B, camera script ccs_8094CC0, spawn NPC list npcscript_list_8058FC4, hide
+    player, then a pause and skip script setup.'
   refs:
   - bn6f/data/dat27.s
-open_questions:
-- Which story scene this is, and what the flags EVENT_8A and EVENT_8B track, since the context does not show them.
-- What bn6f/maps/CyberAcademy/data.s do with it (element size and count, what each field means); reading their loops
-  would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x08053F34 in mapscript_8053F17. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8094CC8
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

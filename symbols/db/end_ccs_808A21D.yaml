@@ -1,23 +1,26 @@
 name: end_ccs_808A21D
 address: '0x0808A21C'
 kind: data
-status: hypothesis
-summary: Three zero bytes of padding after a block that the symdb note describes as an unidentified 340-byte data
-  block of cs_pause and cs_run_text_script_not_from_mem macros, starting at byte_808A220.
+status: probable
+summary: End marker the disassembly puts right after the script byte_808A213, whose last command is ccs_end.
+  Nothing in the ROM points at it as a script.
+details: 'Earlier reading by a model, not checked: Three zero bytes of padding after a block that the
+  symdb note describes as an unidentified 340-byte data block of cs_pause and cs_run_text_script_not_from_mem
+  macros, starting at byte_808A220.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is three .byte 0x00 directives, about 3 bytes, with no references. This is padding, not
-    script data.
+  detail: The definition is three .byte 0x00 directives, about 3 bytes, with no references. This is padding,
+    not script data.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^end_ccs_808A21D::?' bn6f/data/dat23.s
-  result: 'definition and first lines: end_ccs_808A21D: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb: Unidentified
-    340-byte data block (32 x macro cs_pa'
+  result: 'definition and first lines: end_ccs_808A21D: / .byte 0x00 / .byte 0x00 / .byte 0x00 / // symdb:
+    Unidentified 340-byte data block (32 x macro cs_pa'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The symdb note says the following block (byte_808A220) is 340 bytes of cutscene-script macros (cs_pause
-    and cs_run_text_script_not_from_mem), which fits a cutscene script. The note is only a hypothesis.
+  detail: The symdb note says the following block (byte_808A220) is 340 bytes of cutscene-script macros
+    (cs_pause and cs_run_text_script_not_from_mem), which fits a cutscene script. The note is only a hypothesis.
   refs:
   - bn6f/data/dat23.s
 - method: caller-analysis
@@ -27,15 +30,28 @@ evidence:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'end_ccs_808A21D' bn6f | grep -v '// symdb:'
   result: '1 lines in 1 files: bn6f/data/dat23.s; line 1 is the definition'
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The 'ccs' prefix probably means cutscene script, which fits the following macro block. Whether this label is really
-  the end of a ccs block or just padding before byte_808A220 is not confirmed, and the symdb note is marked as a
-  hypothesis.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: The script byte_808A213 ends with ccs_end in the line before this label, and no pointer in the
+    ROM leads here as a script of its own.
+  refs:
+  - bn6f/data/dat23.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why end_ccs_808A21D
+  result: explained by the script_ends walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions:
+- 'Whether the name fits: the check said partly.'
+- The 'ccs' prefix probably means cutscene script, which fits the following macro block. Whether this
+  label is really the end of a ccs block or just padding before byte_808A220 is not confirmed, and the
+  symdb note is marked as a hypothesis.
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

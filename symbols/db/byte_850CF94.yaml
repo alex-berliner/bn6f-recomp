@@ -1,20 +1,21 @@
 name: byte_850CF94
 address: '0x0850CF94'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: One 32-byte palette frame (16 BGR555 colors) for a looping warp palette animation in
-  CentralTown. It is fed to gfx_anim_data_ptr with a 10-frame delay, so it is one step of a color cycle.'
+status: probable
+summary: 'Proposed name: palAnimFrameCentralTown_850CF94. Palette animation frame 2 of 3 of the script
+  off_804E450 in CentralTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown
+  for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_850CF94 sits at 0x0850CF94 in bn6f/data/dat38_59.s, 32 bytes up to byte_850CFB4; 4 x .byte. Neighbours:
-    byte_850CF74 before, byte_850CFB4 after.'
+  detail: 'byte_850CF94 sits at 0x0850CF94 in bn6f/data/dat38_59.s, 32 bytes up to byte_850CFB4; 4 x .byte.
+    Neighbours: byte_850CF74 before, byte_850CFB4 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_850CF94::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_850CF94:: / .byte 0xB1, 0x7E, 0xB1, 0x7E, 0x58, 0x6F, 0xB1, 0x7E, 0xB1
-    / .byte 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E / .byte 0x93, 0x19, 0x9D, 0x2A, 0x93, 0x19, 0xB1,
-    0x7E, 0xB1 / .byte 0x7E, 0xB1, 0x7E, 0xDB, 0x5F'
+  result: 'definition and first lines: byte_850CF94:: / .byte 0xB1, 0x7E, 0xB1, 0x7E, 0x58, 0x6F, 0xB1,
+    0x7E, 0xB1 / .byte 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E, 0xB1, 0x7E / .byte 0x93, 0x19, 0x9D,
+    0x2A, 0x93, 0x19, 0xB1, 0x7E, 0xB1 / .byte 0x7E, 0xB1, 0x7E, 0xDB, 0x5F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/warps_gfx_anims.s.
@@ -22,26 +23,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/CentralTown/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Referenced once from the top-level gfx_anim sequence in bn6f/maps/CentralTown/warps_gfx_anims.s, between
-    byte_850CF74 and byte_850CFB4, all with delay 0x0A and ending in gfx_anim_loop. The block is one of a run of
-    palette frames for that looping effect.
+  detail: Referenced once from the top-level gfx_anim sequence in bn6f/maps/CentralTown/warps_gfx_anims.s,
+    between byte_850CF74 and byte_850CFB4, all with delay 0x0A and ending in gfx_anim_loop. The block
+    is one of a run of palette frames for that looping effect.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 16 entries alternate between a few fixed colors (0x7EB1, 0x2A9D, 0x1993, 0x5F DB, 0x6F58), which suggests
-    a small cycling palette set rather than a full image palette.
+  detail: The 16 entries alternate between a few fixed colors (0x7EB1, 0x2A9D, 0x1993, 0x5F DB, 0x6F58),
+    which suggests a small cycling palette set rather than a full image palette.
   refs:
   - bn6f/data/dat38_59.s
-open_questions:
-- The using code is top level with no function name in the context, so the exact in-game effect (which warp, which
-  object) is unknown.
-- What bn6f/maps/CentralTown/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0804E464 in off_804E450. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_850CF94
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 670c0fd7
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,38 +1,49 @@
 name: sprite_84F4324
 address: '0x084F4324'
 kind: data
-status: hypothesis
-summary: Named sprite_84F4324; the check found no support for the name. Raw binary graphics data (4bpp tile pixels,
-  nibbles like 0xEE, 0x33, 0x88) of about 1348 bytes, used as a mugshot sprite.
+status: probable
+summary: 'Proposed name: mugshotSprite_3E_84F4324. Sprite 0x3E of category offset 0x20 in SpritePointersList
+  (mugshotSpritePtrs): frames, tiles, palettes and object layouts that sprite_load reads.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a list of .byte values with packed pixel nibbles (0x33, 0xEE, 0x66, 0x88) and no sprite header
-    structure, so it looks like tile pixel data. The name says sprite, which is a reasonable term for it, but nothing
-    shows the name was chosen for this content.
+  detail: The body is a list of .byte values with packed pixel nibbles (0x33, 0xEE, 0x66, 0x88) and no
+    sprite header structure, so it looks like tile pixel data. The name says sprite, which is a reasonable
+    term for it, but nothing shows the name was chosen for this content.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84F4324::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84F4324:: / .byte 0x1E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
-    0x / .byte 0x0, 0x0, 0x60, 0x4, 0x0, 0x0, 0xAC, 0x4, 0x0, 0x0, 0x / .byte 0xC0, 0x3, 0x0, 0x0, 0xE0, 0xEE, 0xEE,
-    0xEE, 0xEE, 0xE / .byte 0x8E, 0x88, 0xEE, 0xEE, 0x88, 0x45, 0xEE, 0x8E, 0x55, '
+  result: 'definition and first lines: sprite_84F4324:: / .byte 0x1E, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x60, 0x4, 0x0, 0x0, 0xAC, 0x4, 0x0, 0x0, 0x / .byte 0xC0, 0x3, 0x0,
+    0x0, 0xE0, 0xEE, 0xEE, 0xEE, 0xEE, 0xE / .byte 0x8E, 0x88, 0xEE, 0xEE, 0x88, 0x45, 0xEE, 0x8E, 0x55, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is only referenced from mugshotSpritePtrs in SpritePointersList.s, in entries 0x3e to 0x40. That table
-    is named after mugshots, so the label is used as a sprite pointer. The name itself is generic and the context
-    does not contradict it.
+  detail: It is only referenced from mugshotSpritePtrs in SpritePointersList.s, in entries 0x3e to 0x40.
+    That table is named after mugshots, so the label is used as a sprite pointer. The name itself is generic
+    and the context does not contradict it.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84F4324' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
-open_questions:
-- 'Whether the name fits: the check said no.'
-- Whether the bytes are a sprite header with tile data or raw tiles. The label name may be fine as a sprite, but
-  the context does not show what the mugshot format is.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x08032690 in mugshotSpritePtrs. 4 pointers lead to it; every one is followed and gives it this
+    role.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why sprite_84F4324
+  result: explained by the sprites walk
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

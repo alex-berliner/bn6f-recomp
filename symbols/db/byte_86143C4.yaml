@@ -1,20 +1,21 @@
 name: byte_86143C4
 address: '0x086143C4'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: 32-byte graphics animation data block used by the Mr. Weather compound warp animations
-  through gfx_anim_data_ptr with delay 8. Its values are close to byte_86143E4 and differ mainly in the last 8 bytes.'
+status: probable
+summary: 'Proposed name: palAnimFrameMrWeatherComp_86143C4. Palette animation frame 33 of 48 of the script
+  off_8069C80 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
+  and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86143C4 sits at 0x086143C4 in bn6f/data/dat38_60.s, 32 bytes up to byte_86143E4; 4 x .byte. Neighbours:
-    byte_86143A4 before, byte_86143E4 after.'
+  detail: 'byte_86143C4 sits at 0x086143C4 in bn6f/data/dat38_60.s, 32 bytes up to byte_86143E4; 4 x .byte.
+    Neighbours: byte_86143A4 before, byte_86143E4 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86143C4::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86143C4:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9, 0x7C, 0x4A
-    / .byte 0x4D, 0xB0, 0x52, 0x94, 0x53, 0x30, 0x51, 0x32, 0x3E / .byte 0x6E, 0x55, 0x34, 0x5E, 0x3F, 0x22, 0x9F,
-    0x22, 0xFF / .byte 0x22, 0x1F, 0x2B, 0x66, 0x48'
+  result: 'definition and first lines: byte_86143C4:: / .byte 0x1F, 0x7C, 0x47, 0x54, 0x28, 0x64, 0x9,
+    0x7C, 0x4A / .byte 0x4D, 0xB0, 0x52, 0x94, 0x53, 0x30, 0x51, 0x32, 0x3E / .byte 0x6E, 0x55, 0x34,
+    0x5E, 0x3F, 0x22, 0x9F, 0x22, 0xFF / .byte 0x22, 0x1F, 0x2B, 0x66, 0x48'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -28,18 +29,29 @@ evidence:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32-byte block is nearly identical to byte_86143E4, with the same opening bytes (0x1F, 0x7C, 0x47,
-    0x54) and the same middle section, so the two are probably animation frames of one sequence.
+  detail: The 32-byte block is nearly identical to byte_86143E4, with the same opening bytes (0x1F, 0x7C,
+    0x47, 0x54) and the same middle section, so the two are probably animation frames of one sequence.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which frame of the warp sequence this is, and what the differing final bytes change in the animation.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08069D8C in off_8069C80. 4 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86143C4
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

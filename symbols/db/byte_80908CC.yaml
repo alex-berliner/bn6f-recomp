@@ -1,22 +1,25 @@
 name: byte_80908CC
 address: '0x080908CC'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Cutscene script for a CentralTown event with a pet effect step. It is started from
-  the map''s top-level script after an event flag is set, and it runs the same kind of setup: player lock, text
-  archive, camera script, NPC spawn, player hidden, and skip script.'
+status: probable
+summary: 'Proposed name: cutsceneScript_80908CC. Cutscene script, started by the map script mapscript_804ED55.
+  Commands: lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, decomp_text_archive, pause, do_pet_effect,
+  run_cutscene_camera_script, spawn_ow_npc_objects_from_list, make_ow_player_invisible, disable_ow_player_wall_collision_809e254,
+  set_cutscene_skip_script, pause, r.... Text: CompText87C3210.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
   detail: 'byte_80908CC sits at 0x080908CC in bn6f/data/dat25.s, 126 bytes up to cutsceneSkipEndStateItems_809094A;
-    11 x macro cs_pause, 5 x macro cs_run_text_script_not_from_mem, 5 x macro cs_wait_chatbox. Neighbours: cutsceneCameraSetScript_80908C4
-    (Proposed name: cutsceneCameraSetScript_80908C4. Single camera script t) before, cutsceneSkipEndStateItems_809094A
-    (Proposed name: cutsceneSkipEndStateItems_809094A. End state for a skip) after.'
+    11 x macro cs_pause, 5 x macro cs_run_text_script_not_from_mem, 5 x macro cs_wait_chatbox. Neighbours:
+    cutsceneCameraSetScript_80908C4 (Proposed name: cutsceneCameraSetScript_80908C4. Single camera script
+    t) before, cutsceneSkipEndStateItems_809094A (Proposed name: cutsceneSkipEndStateItems_809094A. End
+    state for a skip) after.'
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^byte_80908CC::' bn6f/data/dat25.s
-  result: 'definition and first lines: byte_80908CC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 / cs_nop_80377d0
-    / cs_decomp_text_archive ptr1=CompText87C3210 + COMPRESSED_PTR / cs_pause byte1=0xFF byte2=0x01'
+  result: 'definition and first lines: byte_80908CC:: / cs_lock_player_for_non_npc_dialogue_809e0b0 /
+    cs_nop_80377d0 / cs_decomp_text_archive ptr1=CompText87C3210 + COMPRESSED_PTR / cs_pause byte1=0xFF
+    byte2=0x01'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/CentralTown/data.s.
@@ -24,25 +27,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat25.s, bn6f/maps/CentralTown/data.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The only use is in the top-level CentralTown map script (bn6f/maps/CentralTown/data.s:450). Before ms_start_cutscene,
-    the script writes a word and sets event flag EVENT_16F4, so this cutscene is tied to that progress state. No
-    named function is shown as the user.
+  detail: The only use is in the top-level CentralTown map script (bn6f/maps/CentralTown/data.s:450).
+    Before ms_start_cutscene, the script writes a word and sets event flag EVENT_16F4, so this cutscene
+    is tied to that progress state. No named function is shown as the user.
   refs:
   - bn6f/data/dat25.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'The body mirrors byte_80905BC: it includes cs_do_pet_effect, uses text archive CompText87C3210, and points
-    to its own camera script and skip script, with a different NPC spawn list.'
+  detail: 'The body mirrors byte_80905BC: it includes cs_do_pet_effect, uses text archive CompText87C3210,
+    and points to its own camera script and skip script, with a different NPC spawn list.'
   refs:
   - bn6f/data/dat25.s
-open_questions:
-- Which story point EVENT_16F4 marks, and the event this cutscene shows, are not given in the context.
-- What bn6f/maps/CentralTown/data.s do with it (element size and count, what each field means); reading their loops
-  would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MapScriptCmd_start_cutscene reads it. Role: cutscene script. The walk of the scripts format
+    gets here from the pointer at 0x0804EDAC in mapscript_804ED55. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat25.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80908CC
+  result: explained by the scripts walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f fd31da39
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

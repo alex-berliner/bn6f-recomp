@@ -1,21 +1,21 @@
 name: byte_85D05E0
 address: '0x085D05E0'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: About 32 bytes of animation frame data with a different layout from the JudgeTreeComp
-  blocks. It is referenced as a gfx_anim_data_ptr entry, with frame delay 0x0E, in the PavilionComp warp animation
-  lists.'
+status: probable
+summary: 'Proposed name: palAnimFramePavilionComp_85D05E0. Palette animation frame 2 of 4 of the script
+  off_806A8A0 in PavilionComp''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019A0 and
+  shown for 14 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85D05E0 sits at 0x085D05E0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D0600; 4 x .byte. Neighbours:
-    byte_85D05C0 before, byte_85D0600 after.'
+  detail: 'byte_85D05E0 sits at 0x085D05E0 in bn6f/data/dat38_60.s, 32 bytes up to byte_85D0600; 4 x .byte.
+    Neighbours: byte_85D05C0 before, byte_85D0600 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85D05E0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85D05E0:: / .byte 0x43, 0x3C, 0x2, 0x2C, 0x68, 0x34, 0xCE, 0x38, 0xD6
-    / .byte 0x45, 0x2C, 0x38, 0x90, 0x54, 0xF7, 0x71, 0x2C, 0x38 / .byte 0x90, 0x54, 0xF7, 0x71, 0x1F, 0x7C, 0x8,
-    0x3D, 0x2B / .byte 0x56, 0x6E, 0x6F, 0x0, 0x1C'
+  result: 'definition and first lines: byte_85D05E0:: / .byte 0x43, 0x3C, 0x2, 0x2C, 0x68, 0x34, 0xCE,
+    0x38, 0xD6 / .byte 0x45, 0x2C, 0x38, 0x90, 0x54, 0xF7, 0x71, 0x2C, 0x38 / .byte 0x90, 0x54, 0xF7,
+    0x71, 0x1F, 0x7C, 0x8, 0x3D, 0x2B / .byte 0x56, 0x6E, 0x6F, 0x0, 0x1C'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/PavilionComp/warps_gfx_anims.s.
@@ -23,25 +23,36 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It appears in bn6f/maps/PavilionComp/warps_gfx_anims.s (lines 53 and 55) as a gfx_anim_data_ptr entry
-    with delay 0x0E, alongside a gfx_anim_pal_copy and a gfx_anim_loop. The uses are top-level, so no enclosing
-    function is named.
+  detail: It appears in bn6f/maps/PavilionComp/warps_gfx_anims.s (lines 53 and 55) as a gfx_anim_data_ptr
+    entry with delay 0x0E, alongside a gfx_anim_pal_copy and a gfx_anim_loop. The uses are top-level,
+    so no enclosing function is named.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: Its bytes (0x43, 0x3C, 0x02, 0x2C, ...) do not share the 0xBD, 0x37 header of the JudgeTreeComp blocks,
-    so it is a separate animation set for a different map.
+  detail: Its bytes (0x43, 0x3C, 0x02, 0x2C, ...) do not share the 0xBD, 0x37 header of the JudgeTreeComp
+    blocks, so it is a separate animation set for a different map.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- How the bytes are organised into frames and what the 0x6E, 0x6F, 0x1C tail encodes.
-- What bn6f/maps/PavilionComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806A8B4 in off_806A8A0. 2 pointers lead to
+    it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_85D05E0
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

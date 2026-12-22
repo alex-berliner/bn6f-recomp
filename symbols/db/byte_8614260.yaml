@@ -1,20 +1,21 @@
 name: byte_8614260
 address: '0x08614260'
 kind: data
-status: hypothesis
-summary: 'Unidentified data: Sixteen 15-bit colour words (32 bytes), read as frame data through gfx_anim_data_ptr
-  for a graphics animation on the MrWeatherComp map. Probably a palette for that animation, a close variant of byte_8614240.'
+status: probable
+summary: 'Proposed name: palAnimFrameMrWeatherComp_8614260. Palette animation frame 34 of 48 of the script
+  byte_8069AF0 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
+  and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614260 sits at 0x08614260 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614280; 4 x .byte. Neighbours:
-    byte_8614240 before, byte_8614280 after.'
+  detail: 'byte_8614260 sits at 0x08614260 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614280; 4 x .byte.
+    Neighbours: byte_8614240 before, byte_8614280 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614260::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614260:: / .byte 0x1F, 0x7C, 0xDC, 0x23, 0xD7, 0x3B, 0xCC, 0x6F, 0xFF
-    / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x3B, 0x3B, 0x75, 0x62, 0xFF, 0x3F, 0xDF,
-    0x22, 0x3F / .byte 0x2B, 0x9F, 0x33, 0xBF, 0x17'
+  result: 'definition and first lines: byte_8614260:: / .byte 0x1F, 0x7C, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
+    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDF, 0x6F / .byte 0x3B, 0x3B, 0x75,
+    0x62, 0xFF, 0x3F, 0xDF, 0x22, 0x3F / .byte 0x2B, 0x9F, 0x33, 0xBF, 0x17'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,24 +23,35 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is passed as gfx_anim_data_ptr with delay 8 in top-level lists at warps_gfx_anims.s lines 111 and 115.
-    The list is not inside a named function, so no consumer is known.
+  detail: It is passed as gfx_anim_data_ptr with delay 8 in top-level lists at warps_gfx_anims.s lines
+    111 and 115. The list is not inside a named function, so no consumer is known.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes form 16 little-endian halfwords with high bytes in the 0x00 to 0x7F range, consistent with
-    GBA BGR555 colours. It matches byte_8614240 for the first 24 bytes and differs at the end.
+  detail: The 32 bytes form 16 little-endian halfwords with high bytes in the 0x00 to 0x7F range, consistent
+    with GBA BGR555 colours. It matches byte_8614240 for the first 24 bytes and differs at the end.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- Which function consumes gfx_anim_data_ptr, and whether the data is a palette or animation frames.
-- What bn6f/maps/MrWeatherComp/warps_gfx_anims.s do with it (element size and count, what each field means); reading
-  their loops would settle it.
-sources:
-- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08069C04 in byte_8069AF0. 4 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8614260
+  result: explained by the gfx_anims walk
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
   where: bn6f 5baa6728
   tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
