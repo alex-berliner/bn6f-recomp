@@ -1,0 +1,29 @@
+name: oS2008450_PosY
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: 'Y position, or the current value of an animated number.'
+struct: S2008450
+offset: '0x14'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_PosY is a 2-byte field at offset 0x14 of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''s16[[:space:]]+PosY[[:space:]].*loc=0x14$'' bn6f/include/structs/S2008450.inc'
+  result: '41:	s16 PosY // loc=0x14'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: OFS_CURRENT, XFORM_SPRITE_POS1.'
+  reproduce: 'git grep -nE ''OFS_CURRENT|XFORM_SPRITE_POS1'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '9 lines of readable C name a member PosY; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)PosY\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:7288:    u32 value = obj->PosY;             /* signed halfword, sign-extended */'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

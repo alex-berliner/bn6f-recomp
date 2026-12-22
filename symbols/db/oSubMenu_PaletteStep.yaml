@@ -1,0 +1,29 @@
+name: oSubMenu_PaletteStep
+address: '0xe'
+kind: struct-field
+status: hypothesis
+summary: 'Small index byte: a palette step or sub-index of the screen.'
+struct: SubMenu
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_PaletteStep is a 1-byte field at offset 0xe of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+PaletteStep[[:space:]].*loc=0xe$'' bn6f/include/structs/SubMenu.inc'
+  result: '16:  u8 PaletteStep // loc=0xe'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: palette, sub_index, MENU_STATE_INDEX, mode.'
+  reproduce: 'git grep -nE ''palette|sub_index|MENU_STATE_INDEX'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '26 lines of readable C name a member PaletteStep; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)PaletteStep\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1793:    menu->PaletteStep = menu->YesNoCursor;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

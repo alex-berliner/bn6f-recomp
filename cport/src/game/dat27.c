@@ -176,15 +176,14 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_8095C58 call_ge
 
 /* Look up table entry 0x1C and store the result in the object.
  * Returns 0, whose N/Z flags the callers test. r1 and r2 are left as the lookup set them. */
-static u32 set_object_table_entry(u32 object) {
-    ST32(object + OBJECT_TABLE_ENTRY_OFFSET_sub_8095C58,
-         call_getIndexed20ByteTableEntry_80355DE_sub_8095C58(OBJECT_TABLE_ENTRY_INDEX).r0);
+static u32 set_object_table_entry(CutsceneState *object) {
+    object->DefaultScriptTable = call_getIndexed20ByteTableEntry_80355DE_sub_8095C58(OBJECT_TABLE_ENTRY_INDEX).r0;
     return 0;
 }
 
 /* sub_8095C58(r5 = object) -> flags N/Z; r1, r2 from the table lookup */
 Next sub_8095C58(void) {
-    u32 result = set_object_table_entry(R5);
+    u32 result = set_object_table_entry(G(CutsceneState, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -254,16 +253,16 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80968B0 call_ge
 
 /* Look up entry 0x1D of the 20-byte-entry table and store the result in the work
  * structure. Always returns 0. */
-static u32 load_table_entry_1d(u32 work) {
+static u32 load_table_entry_1d(CutsceneState *work) {
     u32 entry = call_getIndexed20ByteTableEntry_80355DE_sub_80968B0(TABLE_ENTRY_INDEX_sub_80968B0).r0;
 
-    ST32(work + WORK_TABLE_ENTRY_OFFSET, entry);
+    work->DefaultScriptTable = entry;
     return 0;
 }
 
 /* cutscene_loadObjectTableEntry1D_80968B0(r5 = work structure) -> Z set; r1, r2 as left by the table lookup */
 Next cutscene_loadObjectTableEntry1D_80968B0(void) {
-    R0 = load_table_entry_1d(R5);
+    R0 = load_table_entry_1d(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -282,17 +281,17 @@ static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(v
 
 /* Sets byte 4 of the caller's work area to 1 if all key title-screen icons are
  * earned, else 0. Returns the earned key-icon bits. */
-static u32 check_all_key_icons_earned(u32 work) {
+static u32 check_all_key_icons_earned(CutsceneState *work) {
     u32 key_icons = call_GetTitleScreenIconCount().r1 & KEY_ICONS_MASK;
     bool all_earned = key_icons == KEY_ICONS_MASK;
 
-    ST8(work + 4, all_earned);
+    work->CutsceneParam32 = all_earned;
     return key_icons;
 }
 
 /* get_areAllKeyIconsEarned(r5 = work area) -> r1 = earned key-icon bits, r0 = 0, Z set */
 Next get_areAllKeyIconsEarned(void) {
-    R1 = check_all_key_icons_earned(R5);
+    R1 = check_all_key_icons_earned(G(CutsceneState, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -408,8 +407,8 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
 
 /* Start the text script in the eTextScript2033404 archive whose index is stored
  * at offset 4 of the object. Returns 0, which callers see as the Z flag set. */
-static u32 run_object_text_script(u32 object) {
-    u32 scriptIndex = LD8(object + 4);
+static u32 run_object_text_script(CutsceneState *object) {
+    u32 scriptIndex = object->CutsceneParam32;
 
     call_chatbox_runScript(A_eTextScript2033404, scriptIndex);
     return 0;
@@ -417,7 +416,7 @@ static u32 run_object_text_script(u32 object) {
 
 /* cutscene_runObjectTextScript_8098370(r5 = object) -> flags nz; r1-r3 are left as chatbox_runScript set them */
 Next cutscene_runObjectTextScript_8098370(void) {
-    u32 result = run_object_text_script(R5);
+    u32 result = run_object_text_script(G(CutsceneState, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -438,19 +437,19 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
  * (+4 of 8 directions) and store it.
  * Returns the value r1 holds afterwards: 7 (the direction mask) if the
  * direction was set, otherwise r1 unchanged. */
-static u32 face_toward_player_if_unset(u32 object, u32 r1_in) {
-    if (LD8(object + OW_OBJECT_FACING_DIR) != FACING_DIR_UNSET)
+static u32 face_toward_player_if_unset(CutsceneState *object, u32 r1_in) {
+    if (object->Unk_06 != FACING_DIR_UNSET)
         return r1_in;
 
     u32 player_dir = call_GetOWPlayerFacingDirection();
     u32 opposite_dir = (player_dir + 4) & 7;
-    ST8(object + OW_OBJECT_FACING_DIR, opposite_dir);
+    object->Unk_06 = opposite_dir;
     return 7;
 }
 
 /* ow_faceObjectTowardPlayerIfUnset_8098440(r5 = overworld object) -> r1, flags from r0 = 0 */
 Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
-    R1 = face_toward_player_if_unset(R5, R1);
+    R1 = face_toward_player_if_unset(G(CutsceneState, R5), R1);
     R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -472,23 +471,23 @@ typedef struct {
 } RecordSetup;
 
 /* Point the object at its table record and cache the record's byte at +0x10. */
-static RecordSetup attach_object_record(u32 object) {
+static RecordSetup attach_object_record(CutsceneState *object) {
     RecordSetup setup;
-    u32 index = LD8(object + OBJECT_RECORD_INDEX);
+    u32 index = object->CutsceneParam32;
     const u8 *record;
 
     setup.record_offset = index * RECORD_SIZE;
     record = &overworldObjectRecordTable_80984C8[setup.record_offset];
-    ST32(object + OBJECT_RECORD_PTR, (u32)(uintptr_t)record);
+    object->DefaultScriptTable = (u32)(uintptr_t)record;
 
     setup.copied_byte = record[16];
-    ST8(object + OBJECT_RECORD_BYTE, setup.copied_byte);
+    object->Unk_05 = setup.copied_byte;
     return setup;
 }
 
 /* ow_attachObjectRecordTableEntry_80988CC(r5 = object) -> r1, r2, flags of `mov r0, #0` */
 Next ow_attachObjectRecordTableEntry_80988CC(void) {
-    RecordSetup setup = attach_object_record(R5);
+    RecordSetup setup = attach_object_record(G(CutsceneState, R5));
     R1 = setup.copied_byte;
     R2 = setup.record_offset;
     SET_FLAGS_NZ(0);
@@ -498,15 +497,15 @@ Next ow_attachObjectRecordTableEntry_80988CC(void) {
 /* ── cutsceneScript_copyLinkedStateToObject_8098950 ── */
 /* Copy byte 9 of the struct the toolkit holds at offset 0x3C into byte 4 of the
  * object at r5. Returns that struct pointer; the original leaves it in r3. */
-static u32 copy_toolkit_byte_to_object(u32 object, u32 toolkit) {
-    u32 source = LD32(toolkit + 0x3C);
-    ST8(object + 4, LD8(source + 9));
-    return source;
+static u32 copy_toolkit_byte_to_object(CutsceneState *object, Toolkit *toolkit) {
+    GameState *source = toolkit->GameStatePtr;
+    object->CutsceneParam32 = source->JackOutLockState;
+    return (u32)(uintptr_t)source;
 }
 
 /* cutsceneScript_copyLinkedStateToObject_8098950(r5 = object, r10 = toolkit) -> r3 = source struct; flags as after "mov r0, #0" */
 Next cutsceneScript_copyLinkedStateToObject_8098950(void) {
-    R3 = copy_toolkit_byte_to_object(R5, R10);
+    R3 = copy_toolkit_byte_to_object(G(CutsceneState, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -548,13 +547,13 @@ static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirec
 
 /* Place the overworld player at the selected spawn entry and turn them to
  * face the direction that entry specifies. */
-static void place_player_at_spawn(u32 toolkit) {
-    u32 state = LD32(toolkit + TOOLKIT_OW_STATE_PTR);
+static void place_player_at_spawn(Toolkit *toolkit) {
+    Warp2011bb0 *state = toolkit->Warp2011bb0_Ptr;
 
-    ST8(state + OW_STATE_PENDING_FLAG, 0);
+    state->WarpState = 0;
 
-    u32 spawn_number = LD8(state + OW_STATE_SPAWN_NUMBER);
-    u32 spawn_list = LD32(state + OW_STATE_SPAWN_LIST);
+    u32 spawn_number = state->WarpIndex;
+    u32 spawn_list = state->WarpDataPtr;
     u32 spawn = spawn_list + (spawn_number - 1) * SPAWN_ENTRY_SIZE;
 
     u32 x = LD32(spawn + SPAWN_ENTRY_X);
@@ -567,7 +566,7 @@ static void place_player_at_spawn(u32 toolkit) {
 
 /* ow_setPlayerPosAndFacing(r10 = toolkit); returns with Z set */
 Next ow_setPlayerPosAndFacing(void) {
-    place_player_at_spawn(R10);
+    place_player_at_spawn(G(Toolkit, R10));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

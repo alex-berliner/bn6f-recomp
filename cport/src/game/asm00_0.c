@@ -2094,9 +2094,9 @@ Next GetCurPETNavi(void) {
  * The toolkit is always at A_eToolkit, and the game state pointer is read from it.
  * Returns the game state pointer (the original leaves it in r3). */
 static u32 set_cur_pet_navi(u8 navi) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_CurPETNavi, navi);
-    return game_state;
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->CurPETNavi = navi;
+    return (u32)(uintptr_t)game_state;
 }
 
 /* SetCurPETNavi: r0 = navi index -> r3 = game state pointer */
@@ -2116,8 +2116,7 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 
 /* Store the current PET navi id into the S2001c04 block of the toolkit.
  * The toolkit pointer is passed in r10; GetCurPETNavi leaves r10 unchanged. */
-static void write_cur_pet_navi_to_s2001c04(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void write_cur_pet_navi_to_s2001c04(Toolkit *toolkit) {
     u8 navi_id = call_GetCurPETNavi().r0;
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     s2001c04->CurPETNaviId = navi_id;
@@ -2125,7 +2124,7 @@ static void write_cur_pet_navi_to_s2001c04(u32 toolkit_addr) {
 
 /* writeCurPETNaviToS2001c04_Unk07_80010c6(r10 = toolkit) -> no results */
 Next writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    write_cur_pet_navi_to_s2001c04(R10);
+    write_cur_pet_navi_to_s2001c04(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2249,9 +2248,9 @@ Next scriptListRun_8001158(void) {
 /* Store the jack-out lock state in the game state that the toolkit points to.
  * Returns the game state pointer. */
 static u32 set_jack_out_lock_state(u8 lock_state) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST8(game_state + oGameState_JackOutLockState, lock_state);
-    return game_state;
+    GameState *game_state = eToolkit.GameStatePtr;
+    game_state->JackOutLockState = lock_state;
+    return (u32)(uintptr_t)game_state;
 }
 
 /* gameState_setUnk09_8001172: lock state in R0, toolkit is A_eToolkit; game state returned in R3 */
@@ -2596,7 +2595,7 @@ Next math_getThrowSpeeds(void) {
 /* Set bits in the battle state's alliance permission flags.
  * bits: flag bits to OR in. */
 void or_alliance_permission_flags(u32 bits) {
-    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 flags_addr = (uintptr_t)battle_state + oBattleState_AlliancePermissionFlags;
     u32 flags = LD32(flags_addr);
     ST32(flags_addr, flags | bits);
@@ -2614,7 +2613,7 @@ Next battle_orStateFlags5c_8001382(void) {
  * files still pass it; drop it once those callers are updated. */
 u32 read_alliance_permission_flags(u32 unused_arg) {
     (void)unused_arg;
-    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     return battle_state->AlliancePermissionFlags;
 }
 
@@ -2628,7 +2627,7 @@ Next battle_getStateUnk5c_800139A(void) {
 /* Store the alliance permission flags into the current battle state.
  * Returns the battle state pointer. */
 u32 set_alliance_permission_flags(u32 flags) {
-    BattleState *battle_state = G(BattleState, eToolkit.BattleStatePtr);
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     battle_state->AlliancePermissionFlags = flags;
     return (uintptr_t)battle_state;
 }
@@ -2922,10 +2921,10 @@ static inline call_ZeroFillByEightWords_result call_ZeroFillByEightWords(u32 des
     return (call_ZeroFillByEightWords_result){ R2, R3 };
 }
 
-void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(A_eToolkit);
+    zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
 void copy_init_data_blocks(void);
@@ -3084,11 +3083,11 @@ static u32 render_display_registers(Toolkit *tk) {
     call_copy_words((uintptr_t)ri + 4, A_BG0Control, 0x38);
 
     /* Window0 horizontal dimensions: 12 halfwords from toolkit's window table */
-    call_copy_halfwords(tk->Unk200f3a0_Ptr,
+    call_copy_halfwords((uintptr_t)tk->Unk200f3a0_Ptr,
                         A_Window0HorizontalDimensions, 0xc);
 
     /* Color-special-effects selection: word + halfword fade coefficient */
-    S2009740 *fx = G(S2009740, tk->Unk2009740_Ptr);
+    S2009740 *fx = tk->Unk2009740_Ptr;
     ST32(A_ColorSpecialEffectsSelection,     LD32(fx));
     REG_BLDY = LD16((uintptr_t)fx + 4);
 
@@ -3172,15 +3171,14 @@ Next renderInfo_8001788(void) {
 /* ── renderInfo_80017A0 ── */
 /* Clear the mosaic size in the render info block that the toolkit points to.
  * Leaves the rest of the render info untouched. */
-void clear_render_mosaic_size(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void clear_render_mosaic_size(Toolkit *toolkit) {
     RenderInfo *render_info = toolkit->RenderInfoPtr;
     render_info->MosaicSize = 0;
 }
 
 /* renderInfo_80017A0(r10 = toolkit) -> () */
 Next renderInfo_80017A0(void) {
-    clear_render_mosaic_size(R10);
+    clear_render_mosaic_size(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3314,16 +3312,15 @@ static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_z
 /* zeroFill_e2009740: clears the 8-byte buffer at toolkit->Unk2009740_Ptr.
  * Calls ZeroFillByWord(buffer, 8 bytes). The original leaves r2 holding the
  * toolkit pointer it copied from r10, so the adapter restores that value after the call. */
-u32 zero_fill_toolkit_buffer(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    S2009740 *buffer = G(S2009740, toolkit->Unk2009740_Ptr);
+u32 zero_fill_toolkit_buffer(Toolkit *toolkit) {
+    S2009740 *buffer = toolkit->Unk2009740_Ptr;
     call_ZeroFillByWord_zeroFill_e2009740((uintptr_t)buffer, 8);
-    return toolkit_addr;
+    return (u32)(uintptr_t)toolkit;
 }
 
 /* zeroFill_e2009740(r10 = toolkit) -> returns to lr; r2 = toolkit */
 Next zeroFill_e2009740(void) {
-    R2 = zero_fill_toolkit_buffer(R10);
+    R2 = zero_fill_toolkit_buffer(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3340,15 +3337,14 @@ static inline call_ZeroFillByWord_result_zeroFill_e200F3A0 call_ZeroFillByWord_z
 
 /* Zero the 12-byte block whose pointer is stored in the toolkit's
  * Unk200f3a0 slot. The caller passes the toolkit pointer in r10. */
-void zero_fill_unk200f3a0_block(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
-    S200F3A0 *block = G(S200F3A0, toolkit->Unk200f3a0_Ptr);
+void zero_fill_unk200f3a0_block(Toolkit *toolkit) {
+    S200F3A0 *block = toolkit->Unk200f3a0_Ptr;
     call_ZeroFillByWord_zeroFill_e200F3A0((uintptr_t)block, 0xC);
 }
 
 /* zeroFill_e200F3A0(r10 = toolkit). r2 and r3 are left as ZeroFillByWord returns them. */
 Next zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(R10);
+    zero_fill_unk200f3a0_block(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3365,8 +3361,7 @@ static inline call_ZeroFillByEightWords_result_ZeroFillGFX30025c0 call_ZeroFillB
 
 /* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
  * Takes the toolkit pointer (the original's r10). */
-void zero_fill_bg_tile_id_blocks(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit) {
     u32 blocks = toolkit->iBGTileIdBlocks_Ptr;
     call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, 0x2000);
 }
@@ -3374,7 +3369,7 @@ void zero_fill_bg_tile_id_blocks(u32 toolkit_addr) {
 /* ZeroFillGFX30025c0: r10 = toolkit -> clears the BG tile ID blocks.
  * The callee leaves r1-r3 as they are, so nothing is written here. */
 Next ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(R10);
+    zero_fill_bg_tile_id_blocks(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4295,9 +4290,8 @@ static void call_tile_handler(u32 handler, u32 entry_byte_off, u32 type_x4,
  * slot's EWRAM scratch buffer, then queue a word-aligned copy of the whole
  * scratch sheet to the state's destination region.
  * anim_data = *GFXAnimDataNext, state = *GFXAnimState. */
-static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_addr,
+static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, GFXAnimState *state,
                                                      u32 entry_r4, u32 entry_r7) {
-    GFXAnimState *state = G(GFXAnimState, state_addr);
     /* u16 tile descriptors of the frame to draw */
     u32 entry_list = LD32(anim_data);
 
@@ -4321,7 +4315,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_ad
 
         call_tile_handler(off_8001CEC[type_x4 / sizeof(*off_8001CEC)], byte_off, type_x4,
                           tile_off, tile_base + tile_off, scratch,
-                          entry_list, state_addr);
+                          entry_list, (u32)(uintptr_t)state);
 
         scratch += 0x20;    /* one tile (32 bytes) of scratch per entry */
         byte_off += 2;
@@ -4347,7 +4341,7 @@ static struct gfx_anim_result render_anim_tile_sheet(u32 anim_data, u32 state_ad
 /* gfx_renderAnimTileSheet_8001C94(r0 = *GFXAnimDataNext, r7 = *GFXAnimState)
  * -> c, v from the queued DMA transfer; r4/r7 preserved. */
 Next gfx_renderAnimTileSheet_8001C94(void) {
-    struct gfx_anim_result res = render_anim_tile_sheet(R0, R7, R4, R7);
+    struct gfx_anim_result res = render_anim_tile_sheet(R0, G(GFXAnimState, R7), R4, R7);
     R4 = res.saved_r4;
     R7 = res.saved_r7;
     cpu.c = res.c;

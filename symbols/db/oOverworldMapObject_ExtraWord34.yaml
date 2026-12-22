@@ -1,0 +1,29 @@
+name: oOverworldMapObject_ExtraWord34
+address: '0x34'
+kind: struct-field
+status: probable
+summary: 'Word at 0x34 that each object type uses for a variable of its own (a step, a target, a saved position).'
+struct: OverworldMapObject
+offset: '0x34'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_ExtraWord34 is a 4-byte field at offset 0x34 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord34[[:space:]].*loc=0x34$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '291:	u32 ExtraWord34 // loc=0x34'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a OverworldMapObject pointer under these names: oRise_BackupY.'
+  reproduce: 'git grep -nE ''oRise_BackupY'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member ExtraWord34; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraWord34\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm29.c:2638:        obj->ExtraWord34 = value;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

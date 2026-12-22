@@ -1,0 +1,29 @@
+name: oSubMenu_NextIndex
+address: '0x1e'
+kind: struct-field
+status: hypothesis
+summary: 'Next script or list index as a byte.'
+struct: SubMenu
+offset: '0x1e'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_NextIndex is a 1-byte field at offset 0x1e of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+NextIndex[[:space:]].*loc=0x1e$'' bn6f/include/structs/SubMenu.inc'
+  result: '55:  u8 NextIndex // loc=0x1e'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: next_index, script_idx, index.'
+  reproduce: 'git grep -nE ''next_index|script_idx|index'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '8 lines of readable C name a member NextIndex; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)NextIndex\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:9524:        menu->NextIndex = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

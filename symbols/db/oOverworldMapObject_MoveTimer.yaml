@@ -1,0 +1,24 @@
+name: oOverworldMapObject_MoveTimer
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: 'Tornado object: frames left of the current move.'
+struct: OverworldMapObject
+offset: '0x24'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_MoveTimer is a 1-byte field at offset 0x24 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+MoveTimer[[:space:]].*loc=0x24$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '283:	u8 MoveTimer // loc=0x24'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: TORNADO_MOVE_TIMER, timer.'
+  reproduce: 'git grep -nE ''TORNADO_MOVE_TIMER|timer'' 25df3e73d -- cport/src/game | head -5'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

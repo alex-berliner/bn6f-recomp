@@ -1,0 +1,29 @@
+name: oS2008450_ItemCount
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: 'Number of items the object draws.'
+struct: S2008450
+offset: '0xc'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_ItemCount is a 2-byte field at offset 0xc of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ItemCount[[:space:]].*loc=0xc$'' bn6f/include/structs/S2008450.inc'
+  result: '25:	u16 ItemCount // loc=0xc'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: MENU_ITEM_COUNT_OFS, count.'
+  reproduce: 'git grep -nE ''MENU_ITEM_COUNT_OFS|count'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member ItemCount; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ItemCount\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:5774:    u8 state = (object->ItemCount == 0x80) ? SPRITE_STATE_DONE : SPRITE_STATE_ACTIVE;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

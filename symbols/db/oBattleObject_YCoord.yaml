@@ -1,0 +1,30 @@
+name: oBattleObject_YCoord
+address: '0x38'
+kind: struct-field
+status: probable
+summary: 'Y position as one 16.16 fixed-point word: Y is its fraction, Y16 the whole pixels.'
+struct: BattleObject
+offset: '0x38'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_YCoord is a 4-byte field at offset 0x38 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+YCoord[[:space:]].*loc=0x38$'' bn6f/include/structs/BattleObject.inc'
+  result: '216:	u32 YCoord // loc=0x38'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_Y (ldr|str): 353 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_Y\]'' bn6f/asm | wc -l'
+  result: '353'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '296 lines of readable C name a member YCoord; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)YCoord\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:1534:    u32 y = G(BattleObject, target)->YCoord;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

@@ -1,0 +1,25 @@
+name: oBattleObject_ExtraHalf72
+address: '0x72'
+kind: struct-field
+status: hypothesis
+summary: 'Per-type scratch variable of a battle object: the halfword at 0x72 of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x72'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraHalf72 is a 2-byte field at offset 0x72 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ExtraHalf72[[:space:]].*loc=0x72$'' bn6f/include/structs/BattleObject.inc'
+  result: '76:	u16 ExtraHalf72 // loc=0x72'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?12 (ldrh|strh): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrh|strh) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?12\]'' bn6f/asm | wc -l'
+  result: '0'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

@@ -814,7 +814,7 @@ static void chatbox_runScript_impl(Toolkit *toolkit, u32 archive, u32 script_idx
     chatbox->Visible = 1;
     chatbox->TextScriptPrintSpeed = 2;
     chatbox->TextScriptSourcePtr = A_unk_200B2B0;
-    ST8((uintptr_t)chatbox + oChatbox_BoxYX, 1);
+    chatbox->BoxY = 1;
     chatbox->ScriptFlags = 1;
     chatbox->JumpTableOffset_11 = 1;
     chatbox->PrintDelay = 4;
@@ -1175,9 +1175,9 @@ static inline call_chatbox_clear_eFlags2009F38_result call_chatbox_clear_eFlags2
 
 /* Hide the chatbox and clear its effects. Returns the callee's flags as a
  * value for SET_FLAGS_NZ: 0 sets Z, a value with the top bit set sets N. */
-static u32 hide_chatbox_visible(u32 toolkit) {
-    u32 chatbox = LD32(toolkit + oToolkit_ChatboxPtr);
-    ST8(chatbox + oChatbox_Visible, 0);
+static u32 hide_chatbox_visible(Toolkit *toolkit) {
+    Chatbox *chatbox = toolkit->ChatboxPtr;
+    chatbox->Visible = 0;
 
     call_chatbox_clear_eFlags2009F38_result cleared = call_chatbox_clear_eFlags2009F38(0xC8);
     if (cleared.z)
@@ -1187,7 +1187,7 @@ static u32 hide_chatbox_visible(u32 toolkit) {
 
 /* chatbox_8040818: inputs r10 lr; outputs nz r0 r1 r2 r5 lr; preserved r1 r2 r5 */
 Next chatbox_8040818(void) {
-    u32 flags_value = hide_chatbox_visible(R10);
+    u32 flags_value = hide_chatbox_visible(G(Toolkit, R10));
     SET_FLAGS_NZ(flags_value);
     RETURN_TO_CALLER();
 }
@@ -2366,20 +2366,20 @@ static inline call_chatbox_clearFlags_3e_result call_chatbox_clearFlags_3e(u32 r
 /* chatbox_8041090: per-frame step that hides the chatbox.
  * Returns 1 once the box is fully hidden, else 0.
  * chatbox is the box at chatbox_addr; the address is still needed for the flag helpers. */
-static u32 chatbox_hide_step(Chatbox *chatbox, u32 chatbox_addr) {
+static u32 chatbox_hide_step(Chatbox *chatbox, Chatbox *chatbox_addr) {
     u8 boxY;
     u8 openState;
 
     /* Nothing to do unless the chatbox is flagged to hide */
-    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox_addr).z)
+    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, (u32)(uintptr_t)chatbox_addr).z)
         return 0;
 
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_resetAndClearBuffers_8045F60(G(Chatbox, chatbox_addr));
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox_addr);
+    call_chatbox_resetAndClearBuffers_8045F60(chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_UNK_0008, (u32)(uintptr_t)chatbox_addr);
 
     /* Wait for the mugshot-active flag test to pass before closing */
-    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_MUGSHOT_ACTIVE, chatbox_addr).z)
+    if (!call_chatbox_maskFlags_3e_chatbox_8041090(FLAGS_3E_MUGSHOT_ACTIVE, (u32)(uintptr_t)chatbox_addr).z)
         return 0;
 
     /* Close the box: first shrink BoxY, then step OpenState down */
@@ -2400,13 +2400,13 @@ static u32 chatbox_hide_step(Chatbox *chatbox, u32 chatbox_addr) {
 
     /* Fully closed: clear the transition flags and re-arm the hide flag */
     chatbox->BoxY = 0;
-    call_chatbox_clearFlags_3e(FLAGS_3E_UNK_0008 | FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, chatbox_addr);
+    call_chatbox_clearFlags_3e(FLAGS_3E_UNK_0008 | FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_8041090(FLAGS_3E_HIDE_CHATBOX, (u32)(uintptr_t)chatbox_addr);
     return 1;
 }
 
 Next chatbox_8041090(void) {
-    R0 = chatbox_hide_step(G(Chatbox, R5), R5);
+    R0 = chatbox_hide_step(G(Chatbox, R5), G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2474,22 +2474,22 @@ static inline call_chatbox_clearFlags_3e_result_chatbox_804110C call_chatbox_cle
  * and leave it flagged as hidden. Always returns 1.
  * The chatbox is passed both as a typed pointer and as the guest address the
  * generated wrappers need. */
-static u32 reset_and_hide_chatbox(Chatbox *chatbox, u32 chatbox_addr) {
-    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_UNK_0001, chatbox_addr);
-    call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(G(Chatbox, chatbox_addr));
+static u32 reset_and_hide_chatbox(Chatbox *chatbox, Chatbox *chatbox_addr) {
+    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox_addr);
+    call_chatbox_resetAndClearBuffers_8045F60_chatbox_804110C(chatbox_addr);
 
     chatbox->BoxY = 0;
     chatbox->OpenState_10 = 0;
 
-    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_HIDE_CHATBOX, chatbox_addr);
-    call_chatbox_clearFlags_3e_chatbox_804110C(FLAGS_3E_UNK_0008, chatbox_addr);
+    call_chatbox_setflags_3e_chatbox_804110C(FLAGS_3E_HIDE_CHATBOX, (u32)(uintptr_t)chatbox_addr);
+    call_chatbox_clearFlags_3e_chatbox_804110C(FLAGS_3E_UNK_0008, (u32)(uintptr_t)chatbox_addr);
     return 1;
 }
 
 /* chatbox_804110C(chatbox address in R5) -> result in R0.
  * R2 and R3 are left as the buffer reset leaves them. */
 Next chatbox_804110C(void) {
-    R0 = reset_and_hide_chatbox(G(Chatbox, R5), R5);
+    R0 = reset_and_hide_chatbox(G(Chatbox, R5), G(Chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2842,31 +2842,31 @@ static ChatboxPauseResult pause_lock_eflags(u32 script, u32 chatbox) {
 }
 
 /* Command 2: finish once the event flag is set, otherwise keep waiting. */
-static ChatboxPauseResult pause_wait_flag_set(u32 script, u32 chatbox, u32 r2) {
+static ChatboxPauseResult pause_wait_flag_set(u32 script, Chatbox *chatbox, u32 r2) {
     call_TestEventFlag_result_chatbox_EE_pause test = call_TestEventFlag_chatbox_EE_pause(pause_operand_u16(script));
     if (!test.z)   /* Z clear: flag is set */
-        return pause_finish(script, G(Chatbox, chatbox), r2);
-    return pause_hold(script, chatbox, r2);
+        return pause_finish(script, chatbox, r2);
+    return pause_hold(script, (u32)(uintptr_t)chatbox, r2);
 }
 
 /* Command 4: finish once the event flag is clear, otherwise keep waiting. */
-static ChatboxPauseResult pause_wait_flag_clear(u32 script, u32 chatbox, u32 r2) {
+static ChatboxPauseResult pause_wait_flag_clear(u32 script, Chatbox *chatbox, u32 r2) {
     call_TestEventFlag_result_chatbox_EE_pause test = call_TestEventFlag_chatbox_EE_pause(pause_operand_u16(script));
     if (test.z)    /* Z set: flag is clear */
-        return pause_finish(script, G(Chatbox, chatbox), r2);
-    return pause_hold(script, chatbox, r2);
+        return pause_finish(script, chatbox, r2);
+    return pause_hold(script, (u32)(uintptr_t)chatbox, r2);
 }
 
 /* Command 3: finish once cutscene var [script+2] equals [script+3], otherwise keep waiting.
  * r2 ends up holding the address of that cutscene var. */
-static ChatboxPauseResult pause_wait_script_var(u32 script, u32 chatbox, Toolkit *toolkit) {
+static ChatboxPauseResult pause_wait_script_var(u32 script, Chatbox *chatbox, Toolkit *toolkit) {
     u32 var_addr = (u32)(uintptr_t)toolkit->CutsceneStatePtr
                  + oCutsceneState_CutsceneScriptVars
                  + LD8(script + 2);
     u8 expected = LD8(script + 3);
     if (LD8(var_addr) == expected)
-        return pause_finish(script, G(Chatbox, chatbox), var_addr);
-    return pause_hold(script, chatbox, var_addr);
+        return pause_finish(script, chatbox, var_addr);
+    return pause_hold(script, (u32)(uintptr_t)chatbox, var_addr);
 }
 
 /* Countdown: on the first pass, load the counter from the operand and mark the state as
@@ -2894,11 +2894,11 @@ static ChatboxPauseResult chatbox_pause_step(u32 script, Chatbox *chatbox, Toolk
     if (command == PAUSE_CMD_LOCK_EFLAGS)
         return pause_lock_eflags(script, (u32)(uintptr_t)chatbox);
     if (command == PAUSE_CMD_WAIT_FLAG_SET)
-        return pause_wait_flag_set(script, (u32)(uintptr_t)chatbox, r2);
+        return pause_wait_flag_set(script, chatbox, r2);
     if (command == PAUSE_CMD_WAIT_SCRIPT_VAR)
-        return pause_wait_script_var(script, (u32)(uintptr_t)chatbox, toolkit);
+        return pause_wait_script_var(script, chatbox, toolkit);
     if (command == PAUSE_CMD_WAIT_FLAG_CLEAR)
-        return pause_wait_flag_clear(script, (u32)(uintptr_t)chatbox, r2);
+        return pause_wait_flag_clear(script, chatbox, r2);
 
     /* Other commands: run the countdown when JumpTableOffset_11 is set or the
      * command is 0. Otherwise finish immediately. */
@@ -4513,16 +4513,16 @@ static void request_fixed_animation(u32 animation, u32 player) {
 
 /* Text script command: put the overworld player into a fixed animation.
  * The animation number is the command's third byte. */
-static PlayerFixedAnimResult cmd_player_fixed_anim(u32 script, u32 chatbox, Toolkit *toolkit) {
+static PlayerFixedAnimResult cmd_player_fixed_anim(u32 script, Chatbox *chatbox, Toolkit *toolkit) {
     PlayerFixedAnimResult result;
 
-    call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(FLAGS_3E_UNK_0001, chatbox);
+    call_chatbox_setflags_3e_chatbox_cmd_playerFixedAnim_8041EE8(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
 
     GameState *game_state = toolkit->GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     result.saved_state = player->AnimationSelect;
-    ST8(chatbox + CHATBOX_SAVED_PLAYER_STATE, result.saved_state);
+    chatbox->Und_3C = result.saved_state;
 
     request_fixed_animation(LD8(script + 2), (uintptr_t)player);
 
@@ -4533,7 +4533,7 @@ static PlayerFixedAnimResult cmd_player_fixed_anim(u32 script, u32 chatbox, Tool
 
 /* chatbox_cmd_playerFixedAnim_8041EE8(r4 = script, r5 = chatbox, r10 = toolkit) -> r0, r2, r4 */
 Next chatbox_cmd_playerFixedAnim_8041EE8(void) {
-    PlayerFixedAnimResult result = cmd_player_fixed_anim(R4, R5, G(Toolkit, R10));
+    PlayerFixedAnimResult result = cmd_player_fixed_anim(R4, G(Chatbox, R5), G(Toolkit, R10));
     R0 = result.status;
     R2 = result.saved_state;
     R4 = result.next_script;
@@ -4651,10 +4651,10 @@ static void keep_player_object_in_r7(u32 player) {
 /* Chatbox script step: copy the chatbox's player state to the overworld player (if in range),
  * request the matching fixed animation and advance past this command.
  * Returns the new script position. */
-static u32 sync_player_text_state(u32 chatbox, Toolkit *toolkit) {
-    call_chatbox_setflags_3e_chatbox_scriptStepSyncPlayerTextState_8041F44(FLAGS_3E_UNK_0001, chatbox);
+static u32 sync_player_text_state(Chatbox *chatbox, Toolkit *toolkit) {
+    call_chatbox_setflags_3e_chatbox_scriptStepSyncPlayerTextState_8041F44(FLAGS_3E_UNK_0001, (u32)(uintptr_t)chatbox);
 
-    u32 state = LD8(chatbox + PLAYER_STATE_OFFSET);
+    u32 state = chatbox->Und_3C;
     if (state <= PLAYER_STATE_LIMIT) {
         GameState *game_state = toolkit->GameStatePtr;
         OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
@@ -4670,7 +4670,7 @@ static u32 sync_player_text_state(u32 chatbox, Toolkit *toolkit) {
 /* chatbox_scriptStepSyncPlayerTextState_8041F44(r5 = chatbox, r10 = toolkit, r4 = script)
  * -> r0 = 0, r4 = next script position */
 Next chatbox_scriptStepSyncPlayerTextState_8041F44(void) {
-    R4 = sync_player_text_state(R5, G(Toolkit, R10));
+    R4 = sync_player_text_state(G(Chatbox, R5), G(Toolkit, R10));
     R0 = 0;
     RETURN_TO_CALLER();
 }
@@ -6510,8 +6510,7 @@ struct chatbox_center_text_result {
  * the cell offset for the active line, halves, optionally shifts by char index,
  * then writes the x-position byte and advances the script record pointer. */
 static struct chatbox_center_text_result chatbox_center_text_x(u32 text_script_ptr,
-                                                               u32 chatbox_ptr_addr) {
-    Chatbox *chatbox_ptr = G(Chatbox, chatbox_ptr_addr);
+                                                               Chatbox *chatbox_ptr) {
     const u32 body_width = 0xF0;
     const u32 reduced_width = 0xB0;
 
@@ -6520,14 +6519,14 @@ static struct chatbox_center_text_result chatbox_center_text_x(u32 text_script_p
     u32 cell_offset = 11 * line_index + 8;
 
     /* First mask check: Z set → full body width; Z clear → reduced width */
-    call_chatbox_maskFlags_3e_result_chatbox_centerTextX mask1 = call_chatbox_maskFlags_3e_chatbox_centerTextX(2, chatbox_ptr_addr);
+    call_chatbox_maskFlags_3e_result_chatbox_centerTextX mask1 = call_chatbox_maskFlags_3e_chatbox_centerTextX(2, (u32)(uintptr_t)chatbox_ptr);
     u32 base = mask1.z ? body_width : reduced_width;
 
     /* Half the remaining horizontal space after the cell offset */
     u32 offset = (base - cell_offset) >> 1;
 
     /* Second mask check: Z set → shift left by the active character index */
-    call_chatbox_maskFlags_3e_result_chatbox_centerTextX mask2 = call_chatbox_maskFlags_3e_chatbox_centerTextX(2, chatbox_ptr_addr);
+    call_chatbox_maskFlags_3e_result_chatbox_centerTextX mask2 = call_chatbox_maskFlags_3e_chatbox_centerTextX(2, (u32)(uintptr_t)chatbox_ptr);
     u32 text_char_idx = chatbox_ptr->TextScriptCharIdx;
     if (mask2.z)
         offset = offset - text_char_idx;
@@ -6551,7 +6550,7 @@ static struct chatbox_center_text_result chatbox_center_text_x(u32 text_script_p
 
 /* chatbox_centerTextX: r4=r5=inputs → r0=1, r2=byte-step, r3=x-offset byte, r4=next entry */
 Next chatbox_centerTextX(void) {
-    struct chatbox_center_text_result res = chatbox_center_text_x(R4, R5);
+    struct chatbox_center_text_result res = chatbox_center_text_x(R4, G(Chatbox, R5));
     R0 = res.r0;
     R2 = res.r2;
     R3 = res.r3;
@@ -7007,20 +7006,20 @@ static ChatboxRegs_chatbox_8042B38 compare_zenny_command(u32 script, u32 chatbox
     return finish_entry(next_byte, offset + 6, saved_r3, zen.r4, zen.r5);
 }
 
-static ChatboxRegs_chatbox_8042B38 run_chatbox_command(u32 script, u32 chatbox) {
+static ChatboxRegs_chatbox_8042B38 run_chatbox_command(u32 script, Chatbox *chatbox) {
     u32 opcode = LD8(script + 1);
     if (opcode == 0x0E)
-        return give_zenny_command(script, G(Chatbox, chatbox));
+        return give_zenny_command(script, chatbox);
     if (opcode == 0x0F)
-        return take_zenny_command(script, chatbox);
+        return take_zenny_command(script, (u32)(uintptr_t)chatbox);
     if (opcode == 0x10)
-        return protect_zenny_command(script, chatbox);
-    return compare_zenny_command(script, chatbox);
+        return protect_zenny_command(script, (u32)(uintptr_t)chatbox);
+    return compare_zenny_command(script, (u32)(uintptr_t)chatbox);
 }
 
 /* Thin adapter: r4 = script entry, r5 = chatbox state, r0 = 1 on return. */
 Next chatbox_8042B38(void) {
-    ChatboxRegs_chatbox_8042B38 regs = run_chatbox_command(R4, R5);
+    ChatboxRegs_chatbox_8042B38 regs = run_chatbox_command(R4, G(Chatbox, R5));
     R0 = regs.r0;
     R2 = regs.r2;
     R3 = regs.r3;

@@ -1,0 +1,29 @@
+name: oS20364C0_DiscardCount
+address: '0x5f'
+kind: struct-field
+status: hypothesis
+summary: 'Number of chips on the discard pile that go back into the folder.'
+struct: S20364C0
+offset: '0x5f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_DiscardCount is a 1-byte field at offset 0x5f of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+DiscardCount[[:space:]].*loc=0x5f$'' bn6f/include/structs/S20364C0.inc'
+  result: '71:	u8 DiscardCount // loc=0x5f'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S20364C0 pointer under these names: DISCARD_COUNT_OFFSET, consumedCount, remaining.'
+  reproduce: 'git grep -nE ''DISCARD_COUNT_OFFSET|consumedCount|remaining'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member DiscardCount; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)DiscardCount\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0.c:3376:    work->DiscardCount = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

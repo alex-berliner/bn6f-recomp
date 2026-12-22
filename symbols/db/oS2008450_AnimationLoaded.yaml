@@ -1,0 +1,29 @@
+name: oS2008450_AnimationLoaded
+address: '0xd'
+kind: struct-field
+status: probable
+summary: 'Animation that is loaded now, or an animation counter.'
+struct: S2008450
+offset: '0xd'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_AnimationLoaded is a 1-byte field at offset 0xd of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+AnimationLoaded[[:space:]].*loc=0xd$'' bn6f/include/structs/S2008450.inc'
+  result: '22:	u8 AnimationLoaded // loc=0xd'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S2008450 pointer under these names: OBJ_ANIM_LOADED, ROW_SPRITE_ANIM_OFS, CHIP_ANIM_COUNTER.'
+  reproduce: 'git grep -nE ''OBJ_ANIM_LOADED|ROW_SPRITE_ANIM_OFS|CHIP_ANIM_COUNTER'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '10 lines of readable C name a member AnimationLoaded; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)AnimationLoaded\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32.c:30584:    obj->AnimationLoaded = anim_id;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

@@ -17,9 +17,9 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_806B828 call_ReadOWPlayer
     return (call_ReadOWPlayerObjectCoords_result_sub_806B828){ R0, R1, R2, R3 };
 }
 
-u32 clear_npc_byte_19(u32 npc);
+u32 clear_npc_byte_19(OverworldNPCObject *npc);
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline void call_sub_809F904(u32 npc) {
+static inline void call_sub_809F904(OverworldNPCObject *npc) {
     clear_npc_byte_19(npc);
 }
 
@@ -30,20 +30,20 @@ static inline void call_sub_809F904(u32 npc) {
 
 /* Move an overworld object to the player's position, then run sub_809F904 on it.
  * Returns the object pointer, which the original keeps in r5 across both calls. */
-static u32 snap_object_to_player(u32 object) {
+static u32 snap_object_to_player(OverworldNPCObject *object) {
     call_ReadOWPlayerObjectCoords_result_sub_806B828 player = call_ReadOWPlayerObjectCoords_sub_806B828();
 
-    ST32(object + OW_OBJECT_X, player.r0);
-    ST32(object + OW_OBJECT_Y, player.r1);
-    ST32(object + OW_OBJECT_Z, player.r2);
+    ST32((u32)(uintptr_t)object + OW_OBJECT_X, player.r0);
+    ST32((u32)(uintptr_t)object + OW_OBJECT_Y, player.r1);
+    ST32((u32)(uintptr_t)object + OW_OBJECT_Z, player.r2);
 
     call_sub_809F904(object);
-    return object;
+    return (u32)(uintptr_t)object;
 }
 
 /* ow_snapObjectToPlayerPos_806B828(r5 = overworld object) */
 Next ow_snapObjectToPlayerPos_806B828(void) {
-    R5 = snap_object_to_player(R5);
+    R5 = snap_object_to_player(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 

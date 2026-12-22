@@ -483,9 +483,8 @@ static void camera_save_position(void) {
  * the camera update chain. Returns the saved high registers unchanged, since
  * the original pops them back before returning. */
 static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number,
-                                        u32 toolkit_addr, CameraSavedRegisters saved)
+                                        Toolkit *toolkit, CameraSavedRegisters saved)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     Camera *camera = toolkit->CameraPtr;
 
     /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
@@ -546,7 +545,7 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
  * Leaves c/v and r1/r3/r4 as camera_SavePosition_803011A left them, and
  * restores r5-r9/r12 exactly as the original's epilogue does. */
 Next camera_init_802FF4C(void) {
-    CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4, R10,
+    CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4, G(Toolkit, R10),
         (CameraSavedRegisters){ R5, R6, R7, R8, R9, R12 });
     R5 = saved.r5; R6 = saved.r6; R7 = saved.r7;
     R8 = saved.r8; R9 = saved.r9; R12 = saved.r12;

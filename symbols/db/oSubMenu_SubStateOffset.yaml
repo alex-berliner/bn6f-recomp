@@ -1,0 +1,29 @@
+name: oSubMenu_SubStateOffset
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: 'Sub-state byte: an index or jump-table offset of the screen''s helper (some screens keep the navi index here).'
+struct: SubMenu
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_SubStateOffset is a 1-byte field at offset 0xc of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+SubStateOffset[[:space:]].*loc=0xc$'' bn6f/include/structs/SubMenu.inc'
+  result: '14:  u8 SubStateOffset // loc=0xc'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: SUB_STATE_OFFSET, ACTIVE_HANDLER_INDEX_OFFSET, OBJECT_STATE_OFFSET, oMenu_NaviIndex.'
+  reproduce: 'git grep -nE ''SUB_STATE_OFFSET|ACTIVE_HANDLER_INDEX_OFFSET|OBJECT_STATE_OFFSET'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '22 lines of readable C name a member SubStateOffset; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)SubStateOffset\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1500:    scene->SubStateOffset = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

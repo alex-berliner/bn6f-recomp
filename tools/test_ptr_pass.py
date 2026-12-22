@@ -82,3 +82,40 @@ def test_header_sync_reads_typed_fields():
             "    u32 Other;                               /* 0x40 -> void */\n")
     assert header_sync.typed_fields(text) == {"JoypadPtr"}
     assert header_sync.known_pointee_fields(text) == {"JoypadPtr", "GameStatePtr"}
+
+
+FLIP = """/* ── f ── */
+static void f(BattleObject *obj, BattleObject *other, u32 value) {
+    obj->RelatedObject1Ptr = (uintptr_t)other;
+    obj->RelatedObject2Ptr = value;
+    obj->AIDataPtr = other->AIDataPtr;
+    obj->CollisionDataPtr = 0;
+    use(obj->RelatedObject1Ptr);
+    G(BattleObject, obj->RelatedObject1Ptr)->Flags = 1;
+}
+"""
+
+
+def test_flip_rewrites_every_use(tmp_path, monkeypatch):
+    (tmp_path / "f.c").write_text(FLIP)
+    fields = {"RelatedObject1Ptr": "BattleObject", "RelatedObject2Ptr": "BattleObject", "AIDataPtr": "AIData", "CollisionDataPtr": "CollisionData"}
+    monkeypatch.setattr(ptr_pass, "target_fields", lambda header=None: fields)
+    monkeypatch.setattr(gs, "source_files", lambda game=None: [str(tmp_path / "f.c")])
+    monkeypatch.setattr(header_sync, "generate", lambda *a, **k: None)
+    done, edits, left = ptr_pass.flip(tmp_path)
+    out = (tmp_path / "f.c").read_text()
+    assert done == fields and not left
+    assert "obj->RelatedObject1Ptr = other;" in out
+    assert "obj->RelatedObject2Ptr = G(BattleObject, value);" in out
+    assert "obj->AIDataPtr = other->AIDataPtr;" in out
+    assert "obj->CollisionDataPtr = NULL;" in out
+    assert "use((uintptr_t)obj->RelatedObject1Ptr);" in out
+    assert "G(BattleObject, obj->RelatedObject1Ptr)->Flags = 1;" in out
+
+
+def test_flip_leaves_a_field_with_a_compound_assignment(tmp_path, monkeypatch):
+    (tmp_path / "f.c").write_text("static void f(BattleObject *obj) {\n    obj->AIDataPtr += 4;\n}\n")
+    monkeypatch.setattr(ptr_pass, "target_fields", lambda header=None: {"AIDataPtr": "AIData"})
+    monkeypatch.setattr(gs, "source_files", lambda game=None: [str(tmp_path / "f.c")])
+    done, edits, left = ptr_pass.flip(tmp_path)
+    assert not done and "compound" in left["AIDataPtr"]

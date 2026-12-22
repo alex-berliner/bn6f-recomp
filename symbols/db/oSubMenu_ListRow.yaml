@@ -1,0 +1,29 @@
+name: oSubMenu_ListRow
+address: '0x2a'
+kind: struct-field
+status: hypothesis
+summary: 'Cursor row of a list.'
+struct: SubMenu
+offset: '0x2a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_ListRow is a 2-byte field at offset 0x2a of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ListRow[[:space:]].*loc=0x2a$'' bn6f/include/structs/SubMenu.inc'
+  result: '67:  u16 ListRow // loc=0x2a'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: LIST_CURSOR_ROW, OBJ_CURSOR_OFS, entryIdx.'
+  reproduce: 'git grep -nE ''LIST_CURSOR_ROW|OBJ_CURSOR_OFS|entryIdx'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '7 lines of readable C name a member ListRow; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ListRow\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1508:    scene->ListRow = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

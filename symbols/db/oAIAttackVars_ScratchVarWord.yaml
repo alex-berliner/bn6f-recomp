@@ -1,0 +1,30 @@
+name: oAIAttackVars_ScratchVarWord
+address: '0x30'
+kind: struct-field
+status: probable
+summary: 'ScratchVar as a word: an address or value the attack''s code keeps between steps.'
+struct: AIAttackVars
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oAIAttackVars_ScratchVarWord is a 4-byte field at offset 0x30 of struct AIAttackVars.'
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ScratchVarWord[[:space:]].*loc=0x30$'' bn6f/include/structs/AIData.inc'
+  result: '159:	u32 ScratchVarWord // loc=0x30'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oAIAttackVars_ScratchVar (ldr|str): 261 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oAIAttackVars_ScratchVar\]'' bn6f/asm | wc -l'
+  result: '261'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '182 lines of readable C name a member ScratchVarWord; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ScratchVarWord\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:50302:            u32 scratch = G(AIAttackVars, vars)->ScratchVarWord;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct AIAttackVars'
+  where: bn6f/include/structs/AIData.inc

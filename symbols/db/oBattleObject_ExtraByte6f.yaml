@@ -1,0 +1,25 @@
+name: oBattleObject_ExtraByte6f
+address: '0x6f'
+kind: struct-field
+status: hypothesis
+summary: 'Per-type scratch variable of a battle object: the byte at 0x6f of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x6f'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraByte6f is a 1-byte field at offset 0x6f of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+ExtraByte6f[[:space:]].*loc=0x6f$'' bn6f/include/structs/BattleObject.inc'
+  result: '51:	u8 ExtraByte6f // loc=0x6f'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 1 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?f (ldrb|strb): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrb|strb) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?f\]'' bn6f/asm | wc -l'
+  result: '0'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

@@ -1,0 +1,29 @@
+name: oSubMenu_TileFlags
+address: '0x7c'
+kind: struct-field
+status: hypothesis
+summary: 'Flag word added to the tile entries the screen writes.'
+struct: SubMenu
+offset: '0x7c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_TileFlags is a 4-byte field at offset 0x7c of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+TileFlags[[:space:]].*loc=0x7c$'' bn6f/include/structs/SubMenu.inc'
+  result: '121:  u32 TileFlags // loc=0x7c'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a SubMenu pointer under these names: TILE_CTX_FLAGS_OFFSET, flags.'
+  reproduce: 'git grep -nE ''TILE_CTX_FLAGS_OFFSET|flags'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member TileFlags; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)TileFlags\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:89:    u32 flags = ctx->TileFlags;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

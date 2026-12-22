@@ -21,6 +21,8 @@ Direct sources (a slot needs at least one):
      pointer field read (`LD32(x + oS_F)`, `p->F`) whose header comment names the pointee (`/* -> RenderInfo */`)
   b  call result: a callee whose `return` is one T * (a typed pointer variable, G(T, ..), a global address)
   c  load: the slot is assigned `LD32(base + oX_F)` where field F names its pointee; or `G(T, ..)` / a global address
+  e  captured calls (2026-12-21): in every captured call of the entry (build-snapshots/NAME) the register holds the
+     address of a typed global, and all of them have one struct type (entry_registers()): what r5 is when the game runs
 The type travels along the edges (a local assigned from a parameter, a parameter from a caller's slot) until it
 reaches the slot. The offsets that the struct pass would name (`p + oX_F`) type a slot too, for the callers that pass it
 on, never for the slot alone.
@@ -36,7 +38,9 @@ import argparse
 import bisect
 import hashlib
 import json
+import os
 import re
+import struct
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -122,6 +126,11 @@ def load(game: Path) -> list[Fn]:
     return fns
 
 
+def global_addresses() -> dict[str, int]:
+    """Typed RAM global -> its GBA address (cport/bn6f_globals.ld)."""
+    return {n: int(a, 16) for n, a in re.findall(r"^(\w+) = (0x[0-9A-Fa-f]+);", (ROOT / "cport" / "bn6f_globals.ld").read_text(), re.M)}
+
+
 def asm_tables() -> dict[str, list[str]]:
     """Label -> the names its run of `.word X` lines holds (function pointers drop the +1), in bn6f/asm and bn6f/data."""
     out: dict[str, list[str]] = {}
@@ -147,6 +156,54 @@ def asm_tables() -> dict[str, list[str]]:
     return out
 
 
+# structs that lie inside another one (bn6f/include/structs/AIData.inc: r6 and r7 of the AI code point at them)
+NESTED = {"AIData": (("AIState", 0x80, "AIState"), ("AttackVars", 0xA0, "AIAttackVars"))}
+SNAPSHOTS = ROOT / "build-snapshots"
+ENTRY_CACHE = ROOT / "build-claude-convert" / "_infer" / "entry_regs.json"
+
+
+def entry_registers(names: list[str], snapshots: Path = SNAPSHOTS, cache: Path = ENTRY_CACHE) -> dict[str, dict]:
+    """Entry -> {"calls": n, "values": [the distinct values of r0..r12 over its captured calls, None past 64]}. The header
+    of a capture is 19 words: magic, version, r0..r14, pc, cpsr (tools/verify/oracle.py). Cached per directory."""
+    try:
+        old = json.loads(cache.read_text())
+    except (OSError, ValueError):
+        old = {}
+    out, fresh = {}, False
+    for n in names:
+        d = snapshots / n
+        try:
+            stamp = os.stat(d).st_mtime_ns
+        except OSError:
+            continue
+        rec = old.get(n)
+        if not rec or rec["stamp"] != stamp:
+            seen: list[set[int] | None] = [set() for _ in range(13)]
+            calls = 0
+            for f in os.listdir(d):
+                if not f.endswith(".bin") or f.endswith(".exit.bin"):
+                    continue
+                with open(d / f, "rb") as h:
+                    head = h.read(76)
+                if len(head) < 76:
+                    continue
+                calls += 1
+                for i, v in enumerate(struct.unpack("<13I", head[8:60])):
+                    if seen[i] is not None:
+                        seen[i].add(v)
+                        if len(seen[i]) > 64:
+                            seen[i] = None
+            rec = {"stamp": stamp, "calls": calls, "values": [sorted(v) if v is not None else None for v in seen]}
+            fresh = True
+        out[n] = rec
+    if fresh:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(old | out))
+        tmp.replace(cache)
+    return out
+
+
 class Inference:
     def __init__(self, fns: list[Fn]):
         self.m = sp.model()
@@ -167,6 +224,28 @@ class Inference:
         header = sp.HEADER.read_text()
         gaddr = {int(a, 16): n for n, a in re.findall(r"^extern \w+ (\w+);\s*/\* 0x([0-9A-Fa-f]+) \*/", header[header.index("#ifdef TARGET_GBA"):], re.M)}
         self.global_at = {n: gaddr[a] for n, a in addr.items() if a in gaddr and gaddr[a] in self.m.globals}   # A_name -> eName at that address
+
+    def captured(self, snapshots: Path = SNAPSHOTS) -> None:
+        """Source e: the entry registers whose captured values are all addresses of typed globals of one struct."""
+        m = self.m
+        nexts = {f.name: f for f in self.fns if f.kind == "next" and len(self.by_name[f.name]) == 1}
+        at: dict[int, tuple[str, str]] = {}                 # address -> (its name, struct)
+        for n, a in global_addresses().items():
+            if n in m.globals:
+                t = m.globals[n]
+                # an object's register points to objects of any type: the common BattleObject, not one of its subtypes
+                at[a] = (n, "BattleObject" if m.compatible("BattleObject", t) and m.struct(t).name.endswith("BattleObject") else t)
+        for n, a in global_addresses().items():             # a struct inside a global that the header has as bytes
+            for member, off, t in NESTED.get(m.globals.get(n, ""), ()):
+                at.setdefault(a + off, (f"{n}.{member}", t))
+        for name, rec in entry_registers(sorted(nexts), snapshots).items():
+            for r, values in enumerate(rec["values"]):
+                if not values or any(v not in at for v in values):
+                    continue
+                t = sp.pick_type(m, {at[v][1] for v in values})
+                if t:
+                    self.direct[self.reg_slot(nexts[name], f"r{r}")][t].append(
+                        ("e", f"r{r} of {name} is {', '.join(at[v][0] for v in values[:3])} in all {rec['calls']} captured calls"))
 
     # -- name resolution -------------------------------------------------------------------------------
 
@@ -467,7 +546,7 @@ def solve(inf: Inference) -> dict[tuple, dict[str, list[tuple[str, str]]]]:
                 for t, ev in list(types.get(src, {}).items()):
                     if t not in types[s]:
                         lab, w = ev[0]
-                        types[s][t].append((label if label != "c" else lab, f"{why} <- {w}"))
+                        types[s][t].append((label if label != "c" and lab != "e" else lab, f"{why} <- {w}"))
                         changed = True
     return types
 
@@ -490,6 +569,8 @@ def infer(game: Path = GAME) -> tuple[list[dict], Counter]:
     fns = load(game)
     inf = Inference(fns)
     inf.build()
+    if game == GAME:
+        inf.captured()
     # a register that the function writes before the typed call is not its entry value: drop those edges
     named_types(inf)
     types = solve(inf)
@@ -575,7 +656,7 @@ def main() -> None:
     each = Counter(s for e in entries for s in e["sources"])
     print(f"{len(entries)} bases typed in {len({(e['file'], e['function']) for e in entries})} functions "
           f"({sum(1 for e in entries if e['kind'] == 'param')} parameters, {sum(1 for e in entries if e['kind'] == 'local')} locals)")
-    print("by source (a caller, b call result, c load/cast, d offsets only never alone): " + ", ".join(f"{k} {v}" for k, v in sorted(each.items())))
+    print("by source (a caller, b call result, c load/cast, e captured calls, d offsets only never alone): " + ", ".join(f"{k} {v}" for k, v in sorted(each.items())))
     print("by combination: " + ", ".join(f"{k} {v}" for k, v in by_src.most_common()))
     print("rejected: " + ", ".join(f"{k} {v}" for k, v in rejects.most_common(8)))
 

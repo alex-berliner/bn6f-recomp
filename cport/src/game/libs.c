@@ -3972,11 +3972,10 @@ typedef struct {
 /* If the object carries the expected tag, store the 16-bit value into its MaxHP and HP fields,
  * set its NameID field to the active state, and clear bit 31 of its Params word. Otherwise leave the object untouched.
  * On the tagged path the reported value is the CLEAR_SIGN_BIT_MASK value.
- * The tag is a 32-bit read that starts at the 16-bit Coords member, so it is read through a
- * u32 view of that member (the same 4-byte access the original's LD32 makes). */
+ * The tag is the whole word of the X coordinate. */
 static TaggedStepResult reset_tagged_sequence_step(BattleObject *object, u32 object_addr, u32 value) {
     TaggedStepResult result;
-    u32 tag = *(volatile u32 *)&object->Coords;   /* object type tag, 32-bit read */
+    u32 tag = object->XCoord;   /* object type tag */
     u16 value16 = value;
 
     result.reported_value = value16;

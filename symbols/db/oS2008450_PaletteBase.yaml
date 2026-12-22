@@ -1,0 +1,29 @@
+name: oS2008450_PaletteBase
+address: '0xe'
+kind: struct-field
+status: hypothesis
+summary: 'Palette base of a chip sprite.'
+struct: S2008450
+offset: '0xe'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_PaletteBase is a 1-byte field at offset 0xe of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+PaletteBase[[:space:]].*loc=0xe$'' bn6f/include/structs/S2008450.inc'
+  result: '23:	u8 PaletteBase // loc=0xe'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S2008450 pointer under these names: CHIP_PALETTE_BASE.'
+  reproduce: 'git grep -nE ''CHIP_PALETTE_BASE'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '5 lines of readable C name a member PaletteBase; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)PaletteBase\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32.c:34803:    entry->PaletteBase = kind;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

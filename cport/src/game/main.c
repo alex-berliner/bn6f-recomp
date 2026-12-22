@@ -42,8 +42,7 @@ typedef struct {
  *   +6      previous frame's pressed mask
  *   +8..+17 per-button hold counters (10 buttons)
  *   +0x13   low-sensitivity timer */
-static JoypadStateOutputs update_joypad_state(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static JoypadStateOutputs update_joypad_state(Toolkit *toolkit) {
     JoypadStateOutputs out;
     Joypad *joypad = toolkit->JoypadPtr;
 
@@ -104,7 +103,7 @@ static JoypadStateOutputs update_joypad_state(u32 toolkit_addr) {
 
 /* main_updateJoypad_80003E4: r10 = toolkit; outputs r2 r4 r5 r6 r7 */
 Next main_updateJoypad_80003E4(void) {
-    JoypadStateOutputs out = update_joypad_state(R10);
+    JoypadStateOutputs out = update_joypad_state(G(Toolkit, R10));
     R2 = out.last_counter;
     R4 = out.just_pressed;
     R5 = out.not_pressed_before;

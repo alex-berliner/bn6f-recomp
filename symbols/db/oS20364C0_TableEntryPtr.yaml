@@ -1,0 +1,29 @@
+name: oS20364C0_TableEntryPtr
+address: '0x18'
+kind: struct-field
+status: hypothesis
+summary: 'The word at 0x18 as an address: the table entry the custom screen works on.'
+struct: S20364C0
+offset: '0x18'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_TableEntryPtr is a 4-byte field at offset 0x18 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+TableEntryPtr[[:space:]].*loc=0x18$'' bn6f/include/structs/S20364C0.inc'
+  result: '48:	u32 TableEntryPtr // loc=0x18'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S20364C0 pointer under these names: oChipSelect_TableEntry, HEAL_EFFECT_SPRITE.'
+  reproduce: 'git grep -nE ''oChipSelect_TableEntry|HEAL_EFFECT_SPRITE'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member TableEntryPtr; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)TableEntryPtr\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0_80299B6.c:6668:        regs.r7 = effect->TableEntryPtr + 8;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

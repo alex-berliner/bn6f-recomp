@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraByte66
+address: '0x66'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the byte at 0x66 of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x66'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraByte66 is a 1-byte field at offset 0x66 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+ExtraByte66[[:space:]].*loc=0x66$'' bn6f/include/structs/BattleObject.inc'
+  result: '42:	u8 ExtraByte66 // loc=0x66'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 1 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?6 (ldrb|strb): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrb|strb) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?6\]'' bn6f/asm | wc -l'
+  result: '0'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '19 lines of readable C name a member ExtraByte66; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraByte66\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31.c:44470:    u32 speed = object->ExtraByte66;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

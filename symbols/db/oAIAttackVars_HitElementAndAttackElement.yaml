@@ -1,0 +1,30 @@
+name: oAIAttackVars_HitElementAndAttackElement
+address: '0x0'
+kind: struct-field
+status: probable
+summary: 'HitElement and AttackElement written as one halfword when an attack step starts or ends.'
+struct: AIAttackVars
+offset: '0x0'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oAIAttackVars_HitElementAndAttackElement is a 2-byte field at offset 0x0 of struct AIAttackVars.'
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+HitElementAndAttackElement[[:space:]].*loc=0x0$'' bn6f/include/structs/AIData.inc'
+  result: '120:	u16 HitElementAndAttackElement // loc=0x0'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oAIAttackVars_HitElement (ldrh|strh): 858 instructions.'
+  reproduce: 'grep -rhE ''(ldrh|strh) r[0-7], ?\[r[0-7],#oAIAttackVars_HitElement\]'' bn6f/asm | wc -l'
+  result: '858'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '503 lines of readable C name a member HitElementAndAttackElement; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)HitElementAndAttackElement\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:50362:        G(AIAttackVars, vars)->HitElementAndAttackElement = AI_ATTACK_STEP_START;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct AIAttackVars'
+  where: bn6f/include/structs/AIData.inc

@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraHalf60
+address: '0x60'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the halfword at 0x60 of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x60'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraHalf60 is a 2-byte field at offset 0x60 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ExtraHalf60[[:space:]].*loc=0x60$'' bn6f/include/structs/BattleObject.inc'
+  result: '67:	u16 ExtraHalf60 // loc=0x60'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oBattleObject_ExtraVars (ldrh|strh): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrh|strh) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars\]'' bn6f/asm | wc -l'
+  result: '0'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '5 lines of readable C name a member ExtraHalf60; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraHalf60\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:47138:    object->ExtraHalf60 = 0x1F;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

@@ -1,0 +1,30 @@
+name: oAIAttackVars_DamageAndExtraDamage
+address: '0x8'
+kind: struct-field
+status: probable
+summary: 'Damage and ExtraDamage copied as one word into the spawned attack object.'
+struct: AIAttackVars
+offset: '0x8'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oAIAttackVars_DamageAndExtraDamage is a 4-byte field at offset 0x8 of struct AIAttackVars.'
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+DamageAndExtraDamage[[:space:]].*loc=0x8$'' bn6f/include/structs/AIData.inc'
+  result: '131:	u32 DamageAndExtraDamage // loc=0x8'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oAIAttackVars_Damage (ldr|str): 240 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oAIAttackVars_Damage\]'' bn6f/asm | wc -l'
+  result: '240'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '145 lines of readable C name a member DamageAndExtraDamage; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)DamageAndExtraDamage\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:50301:            u32 damage = G(AIAttackVars, vars)->DamageAndExtraDamage;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct AIAttackVars'
+  where: bn6f/include/structs/AIData.inc

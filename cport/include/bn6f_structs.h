@@ -75,6 +75,7 @@ typedef struct S2000210 S2000210;
 typedef struct S2000AC0 S2000AC0;
 typedef struct S2000aa0 S2000aa0;
 typedef struct S2001c04 S2001c04;
+typedef struct S2008450 S2008450;
 typedef struct S2009740 S2009740;
 typedef struct S200A220 S200A220;
 typedef struct S200A290 S200A290;
@@ -96,7 +97,6 @@ typedef struct SubMenu SubMenu;
 typedef struct Toolkit Toolkit;
 typedef struct Warp2011bb0 Warp2011bb0;
 typedef struct BattleObject BattleObject;
-typedef struct T1BattleObject T1BattleObject;
 typedef struct T4BattleObject T4BattleObject;
 
 /* Fields the assembler placed off their natural alignment: byte/halfword access. */
@@ -1435,20 +1435,20 @@ struct AIData {
     u16 ActionRerollFrameCounter;            /* 0x3A */
     u16 SavedZ16;                            /* 0x3C */
     u8 pad_3E[0x2];
-    u32 TargetObjectPtr;                     /* 0x40 */
+    BattleObject *TargetObjectPtr;           /* 0x40 -> BattleObject */
     u32 AIFlags;                             /* 0x44 */
     u32 Flags;                               /* 0x48 */
     u32 AIScriptCounter;                     /* 0x4C */
     u32 SubordinateObjectUnk;                /* 0x50 */
     u32 BubbleSourceObjectPtr;               /* 0x54 */
-    u32 SubordinateAIObjectPtr;              /* 0x58 */
+    BattleObject *SubordinateAIObjectPtr;          /* 0x58 -> BattleObject */
     u32 AIScriptOffset;                      /* 0x5C -> void */
-    u32 SubordinateObjectPtr;                /* 0x60 */
+    BattleObject *SubordinateObjectPtr;          /* 0x60 -> BattleObject */
     u8 pad_64[0x4];
-    u32 TempAttackObjectPtr;                 /* 0x68 */
+    BattleObject *TempAttackObjectPtr;          /* 0x68 -> BattleObject */
     u32 Unk_6c;                              /* 0x6C */
     u32 Unk_70;                              /* 0x70 */
-    u32 SpawnedSourceObjectPtr;              /* 0x74 */
+    BattleObject *SpawnedSourceObjectPtr;          /* 0x74 -> BattleObject */
     BattleObject *BattleObjectPtr;           /* 0x78 -> BattleObject */
     u32 Unk_7c;                              /* 0x7C */
     u8 pad_80[0x20];
@@ -1553,19 +1553,34 @@ _Static_assert(sizeof(AIState) == 0x20, "sizeof AIState");
 
 /* oAIAttackVars: ai_attack_vars_struct (bn6f/include/structs/AIData.inc) */
 struct AIAttackVars {
-    u8 HitElement;                           /* 0x00 */
-    u8 AttackElement;                        /* 0x01 */
+    union {
+        struct {
+            u8 HitElement;                   /* 0x00 */
+            u8 AttackElement;                /* 0x01 */
+        };
+        u16 HitElementAndAttackElement;      /* 0x00 */
+    };
     u8 InitFlag;                             /* 0x02 */
     u8 AiDifficultyTier;                     /* 0x03 */
     u8 ChargeReadyFlag;                      /* 0x04 */
     u8 ChipUseDelay;                         /* 0x05 */
     u16 AttackBoost;                         /* 0x06 */
-    u16 Damage;                              /* 0x08 */
-    u16 ExtraDamage;                         /* 0x0A */
-    u8 AttackBoost2;                         /* 0x0C */
-    u8 TimerOrCycles;                        /* 0x0D */
-    u8 SubStepIndex;                         /* 0x0E */
-    u8 AttackStepIndex;                      /* 0x0F */
+    union {
+        struct {
+            u16 Damage;                      /* 0x08 */
+            u16 ExtraDamage;                 /* 0x0A */
+        };
+        u32 DamageAndExtraDamage;            /* 0x08 */
+    };
+    union {
+        struct {
+            u8 AttackBoost2;                 /* 0x0C */
+            u8 TimerOrCycles;                /* 0x0D */
+            u8 SubStepIndex;                 /* 0x0E */
+            u8 AttackStepIndex;              /* 0x0F */
+        };
+        u32 BoostTimerAndStepIndexes;        /* 0x0C */
+    };
     u16 StepTimer;                           /* 0x10 */
     u16 ChargeCycles;                        /* 0x12 */
     u16 ChipID;                              /* 0x14 */
@@ -1579,11 +1594,21 @@ struct AIAttackVars {
     u8 Unk_1e;                               /* 0x1E */
     u8 pad_1F[0x9];
     u32 PanelChooseCallback;                 /* 0x28 */
-    u32 TargetObjectPtr;                     /* 0x2C */
-    u16 ScratchVar;                          /* 0x30 */
-    u16 Unk_32;                              /* 0x32 */
-    u16 AiAttackParam;                       /* 0x34 */
-    u16 Unk_36;                              /* 0x36 */
+    BattleObject *TargetObjectPtr;           /* 0x2C -> BattleObject */
+    union {
+        struct {
+            u16 ScratchVar;                  /* 0x30 */
+            u16 Unk_32;                      /* 0x32 */
+        };
+        u32 ScratchVarWord;                  /* 0x30 */
+    };
+    union {
+        struct {
+            u16 AiAttackParam;               /* 0x34 */
+            u16 Unk_36;                      /* 0x36 */
+        };
+        u32 AiAttackParamWord;               /* 0x34 */
+    };
     u32 PanelParamFlags2;                    /* 0x38 */
     u32 ScratchPointerOrPanel;               /* 0x3C */
     u32 Unk_40;                              /* 0x40 */
@@ -1592,6 +1617,7 @@ struct AIAttackVars {
 };
 _Static_assert(offsetof(AIAttackVars, HitElement) == 0x0, "AIAttackVars.HitElement");
 _Static_assert(offsetof(AIAttackVars, AttackElement) == 0x1, "AIAttackVars.AttackElement");
+_Static_assert(offsetof(AIAttackVars, HitElementAndAttackElement) == 0x0, "AIAttackVars.HitElementAndAttackElement");
 _Static_assert(offsetof(AIAttackVars, InitFlag) == 0x2, "AIAttackVars.InitFlag");
 _Static_assert(offsetof(AIAttackVars, AiDifficultyTier) == 0x3, "AIAttackVars.AiDifficultyTier");
 _Static_assert(offsetof(AIAttackVars, ChargeReadyFlag) == 0x4, "AIAttackVars.ChargeReadyFlag");
@@ -1599,10 +1625,12 @@ _Static_assert(offsetof(AIAttackVars, ChipUseDelay) == 0x5, "AIAttackVars.ChipUs
 _Static_assert(offsetof(AIAttackVars, AttackBoost) == 0x6, "AIAttackVars.AttackBoost");
 _Static_assert(offsetof(AIAttackVars, Damage) == 0x8, "AIAttackVars.Damage");
 _Static_assert(offsetof(AIAttackVars, ExtraDamage) == 0xA, "AIAttackVars.ExtraDamage");
+_Static_assert(offsetof(AIAttackVars, DamageAndExtraDamage) == 0x8, "AIAttackVars.DamageAndExtraDamage");
 _Static_assert(offsetof(AIAttackVars, AttackBoost2) == 0xC, "AIAttackVars.AttackBoost2");
 _Static_assert(offsetof(AIAttackVars, TimerOrCycles) == 0xD, "AIAttackVars.TimerOrCycles");
 _Static_assert(offsetof(AIAttackVars, SubStepIndex) == 0xE, "AIAttackVars.SubStepIndex");
 _Static_assert(offsetof(AIAttackVars, AttackStepIndex) == 0xF, "AIAttackVars.AttackStepIndex");
+_Static_assert(offsetof(AIAttackVars, BoostTimerAndStepIndexes) == 0xC, "AIAttackVars.BoostTimerAndStepIndexes");
 _Static_assert(offsetof(AIAttackVars, StepTimer) == 0x10, "AIAttackVars.StepTimer");
 _Static_assert(offsetof(AIAttackVars, ChargeCycles) == 0x12, "AIAttackVars.ChargeCycles");
 _Static_assert(offsetof(AIAttackVars, ChipID) == 0x14, "AIAttackVars.ChipID");
@@ -1618,8 +1646,10 @@ _Static_assert(offsetof(AIAttackVars, PanelChooseCallback) == 0x28, "AIAttackVar
 _Static_assert(offsetof(AIAttackVars, TargetObjectPtr) == 0x2C, "AIAttackVars.TargetObjectPtr");
 _Static_assert(offsetof(AIAttackVars, ScratchVar) == 0x30, "AIAttackVars.ScratchVar");
 _Static_assert(offsetof(AIAttackVars, Unk_32) == 0x32, "AIAttackVars.Unk_32");
+_Static_assert(offsetof(AIAttackVars, ScratchVarWord) == 0x30, "AIAttackVars.ScratchVarWord");
 _Static_assert(offsetof(AIAttackVars, AiAttackParam) == 0x34, "AIAttackVars.AiAttackParam");
 _Static_assert(offsetof(AIAttackVars, Unk_36) == 0x36, "AIAttackVars.Unk_36");
+_Static_assert(offsetof(AIAttackVars, AiAttackParamWord) == 0x34, "AIAttackVars.AiAttackParamWord");
 _Static_assert(offsetof(AIAttackVars, PanelParamFlags2) == 0x38, "AIAttackVars.PanelParamFlags2");
 _Static_assert(offsetof(AIAttackVars, ScratchPointerOrPanel) == 0x3C, "AIAttackVars.ScratchPointerOrPanel");
 _Static_assert(offsetof(AIAttackVars, Unk_40) == 0x40, "AIAttackVars.Unk_40");
@@ -1648,8 +1678,8 @@ _Static_assert(sizeof(BGScrollCallbacks) == 0xC, "sizeof BGScrollCallbacks");
 
 /* oBattleObjectsLinkedListSentinel: battle_object_linked_list_struct (bn6f/include/structs/BattleObject.inc) */
 struct BattleObjectsLinkedListSentinel {
-    u32 Prev;                                       /* 0x00 -> BattleObjectsLinkedListSentinel */
-    u32 Next;                                       /* 0x04 -> BattleObjectsLinkedListSentinel */
+    BattleObjectsLinkedListSentinel *Prev;          /* 0x00 -> BattleObjectsLinkedListSentinel */
+    BattleObjectsLinkedListSentinel *Next;          /* 0x04 -> BattleObjectsLinkedListSentinel */
     u8 pad_08[0x8];
 };
 _Static_assert(offsetof(BattleObjectsLinkedListSentinel, Prev) == 0x0, "BattleObjectsLinkedListSentinel.Prev");
@@ -2049,7 +2079,7 @@ struct CollisionData {
     u16 SelfDamage;                          /* 0x2E */
     u32 SelfCollisionTypeFlags;              /* 0x30 */
     u32 TargetCollisionTypeFlags;            /* 0x34 */
-    u32 ParentObjectPtr;                     /* 0x38 */
+    BattleObject *ParentObjectPtr;           /* 0x38 -> BattleObject */
     u32 ObjectFlags1;                        /* 0x3C */
     u32 ObjectFlags2;                        /* 0x40 */
     u32 CollisionIndexBit;                   /* 0x44 */
@@ -2779,15 +2809,48 @@ struct OverworldMapObject {
         u8 Type;                             /* 0x02: alias */
     };
     u8 ListIndex;                            /* 0x03 */
-    u32 ObjectID;                            /* 0x04 */
-    u32 ObjectPtr;                           /* 0x08 */
+    union {
+        u32 ObjectID;                        /* 0x04 */
+        struct {
+            u8 Param1;                       /* 0x04 */
+            u8 Param2;                       /* 0x05 */
+            u8 Param3;                       /* 0x06 */
+            u8 Param4;                       /* 0x07 */
+        };
+    };
+    union {
+        u32 ObjectPtr;                       /* 0x08 */
+        struct {
+            u8 CurState;                     /* 0x08 */
+            u8 CurAction;                    /* 0x09 */
+            u8 CurPhase;                     /* 0x0A */
+        };
+    };
     union {
         s32 X;                               /* 0x0C */
         s32 Coords;                          /* 0x0C: alias */
     };
     s32 Y;                                   /* 0x10 */
     s32 Z;                                   /* 0x14 */
-    u8 pad_18[0x28];
+    s32 TargetX;                             /* 0x18 */
+    s32 TargetY;                             /* 0x1C */
+    s32 TargetZ;                             /* 0x20 */
+    union {
+        u32 Timer;                           /* 0x24 */
+        u16 Timer16;                         /* 0x24 */
+        struct {
+            u8 MoveTimer;                    /* 0x24 */
+            u8 PauseTimer;                   /* 0x25 */
+            u8 MoveTimerInit;                /* 0x26 */
+            u8 PauseTimerInit;               /* 0x27 */
+        };
+    };
+    u32 ExtraWord28;                         /* 0x28 */
+    u32 ExtraWord2c;                         /* 0x2C */
+    u32 ExtraWord30;                         /* 0x30 */
+    u32 ExtraWord34;                         /* 0x34 */
+    u32 ExtraWord38;                         /* 0x38 */
+    u8 pad_3C[0x4];
     ObjectSprite SpriteData;                 /* 0x40 */
 };
 _Static_assert(offsetof(OverworldMapObject, ObjectHeader) == 0x0, "OverworldMapObject.ObjectHeader");
@@ -2798,11 +2861,32 @@ _Static_assert(offsetof(OverworldMapObject, Type) == 0x2, "OverworldMapObject.Ty
 _Static_assert(offsetof(OverworldMapObject, SpriteOffset) == 0x2, "OverworldMapObject.SpriteOffset");
 _Static_assert(offsetof(OverworldMapObject, ListIndex) == 0x3, "OverworldMapObject.ListIndex");
 _Static_assert(offsetof(OverworldMapObject, ObjectID) == 0x4, "OverworldMapObject.ObjectID");
+_Static_assert(offsetof(OverworldMapObject, Param1) == 0x4, "OverworldMapObject.Param1");
+_Static_assert(offsetof(OverworldMapObject, Param2) == 0x5, "OverworldMapObject.Param2");
+_Static_assert(offsetof(OverworldMapObject, Param3) == 0x6, "OverworldMapObject.Param3");
+_Static_assert(offsetof(OverworldMapObject, Param4) == 0x7, "OverworldMapObject.Param4");
 _Static_assert(offsetof(OverworldMapObject, ObjectPtr) == 0x8, "OverworldMapObject.ObjectPtr");
+_Static_assert(offsetof(OverworldMapObject, CurState) == 0x8, "OverworldMapObject.CurState");
+_Static_assert(offsetof(OverworldMapObject, CurAction) == 0x9, "OverworldMapObject.CurAction");
+_Static_assert(offsetof(OverworldMapObject, CurPhase) == 0xA, "OverworldMapObject.CurPhase");
 _Static_assert(offsetof(OverworldMapObject, Coords) == 0xC, "OverworldMapObject.Coords");
 _Static_assert(offsetof(OverworldMapObject, X) == 0xC, "OverworldMapObject.X");
 _Static_assert(offsetof(OverworldMapObject, Y) == 0x10, "OverworldMapObject.Y");
 _Static_assert(offsetof(OverworldMapObject, Z) == 0x14, "OverworldMapObject.Z");
+_Static_assert(offsetof(OverworldMapObject, TargetX) == 0x18, "OverworldMapObject.TargetX");
+_Static_assert(offsetof(OverworldMapObject, TargetY) == 0x1C, "OverworldMapObject.TargetY");
+_Static_assert(offsetof(OverworldMapObject, TargetZ) == 0x20, "OverworldMapObject.TargetZ");
+_Static_assert(offsetof(OverworldMapObject, Timer) == 0x24, "OverworldMapObject.Timer");
+_Static_assert(offsetof(OverworldMapObject, Timer16) == 0x24, "OverworldMapObject.Timer16");
+_Static_assert(offsetof(OverworldMapObject, MoveTimer) == 0x24, "OverworldMapObject.MoveTimer");
+_Static_assert(offsetof(OverworldMapObject, PauseTimer) == 0x25, "OverworldMapObject.PauseTimer");
+_Static_assert(offsetof(OverworldMapObject, MoveTimerInit) == 0x26, "OverworldMapObject.MoveTimerInit");
+_Static_assert(offsetof(OverworldMapObject, PauseTimerInit) == 0x27, "OverworldMapObject.PauseTimerInit");
+_Static_assert(offsetof(OverworldMapObject, ExtraWord28) == 0x28, "OverworldMapObject.ExtraWord28");
+_Static_assert(offsetof(OverworldMapObject, ExtraWord2c) == 0x2C, "OverworldMapObject.ExtraWord2c");
+_Static_assert(offsetof(OverworldMapObject, ExtraWord30) == 0x30, "OverworldMapObject.ExtraWord30");
+_Static_assert(offsetof(OverworldMapObject, ExtraWord34) == 0x34, "OverworldMapObject.ExtraWord34");
+_Static_assert(offsetof(OverworldMapObject, ExtraWord38) == 0x38, "OverworldMapObject.ExtraWord38");
 _Static_assert(offsetof(OverworldMapObject, SpriteData) == 0x40, "OverworldMapObject.SpriteData");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.AnimationIndex) == 0x40, "OverworldMapObject.SpriteData.AnimationIndex");
 _Static_assert(offsetof(OverworldMapObject, SpriteData.AnimFrameDuration) == 0x41, "OverworldMapObject.SpriteData.AnimFrameDuration");
@@ -3436,6 +3520,135 @@ _Static_assert(offsetof(S2001c04, OptCurBattleDataPtr) == 0x2C, "S2001c04.OptCur
 _Static_assert(offsetof(S2001c04, BuildString) == 0x6C, "S2001c04.BuildString");
 _Static_assert(sizeof(S2001c04) == 0x84, "sizeof S2001c04");
 
+/* oS2008450: s_2008450_struct (bn6f/include/structs/S2008450.inc) */
+struct S2008450 {
+    union {
+        u8 Flags;                            /* 0x00 */
+        u8 ObjectHeader;                     /* 0x00: alias */
+    };
+    u8 Index;                                /* 0x01 */
+    union {
+        u8 SpriteOffset;                     /* 0x02 */
+        u8 TypeAndSpriteOffset;              /* 0x02: alias */
+        u8 Type;                             /* 0x02: alias */
+    };
+    u8 ListIndex;                            /* 0x03 */
+    union {
+        struct {
+            u8 Param1;                       /* 0x04 */
+            u8 Param2;                       /* 0x05 */
+            u8 Param3;                       /* 0x06 */
+            u8 Param4;                       /* 0x07 */
+        };
+        u32 Params;                          /* 0x04 */
+    };
+    u8 CurState;                             /* 0x08 */
+    u8 CurAction;                            /* 0x09 */
+    u8 CurPhase;                             /* 0x0A */
+    u8 pad_0B[0x1];
+    union {
+        struct {
+            u8 Animation;                    /* 0x0C */
+            u8 AnimationLoaded;              /* 0x0D */
+            u8 PaletteBase;                  /* 0x0E */
+        };
+        struct {
+            u16 ItemCount;                   /* 0x0C */
+            u16 ChipIndex;                   /* 0x0E */
+        };
+        u32 AnimationWord;                   /* 0x0C */
+    };
+    union {
+        u32 FrameTimer;                      /* 0x10 */
+        struct {
+            s16 PosX;                        /* 0x10 */
+            u16 StepTimer;                   /* 0x12 */
+        };
+        struct {
+            u16 Unk_10;                      /* 0x10 */
+            u8 Scale;                        /* 0x12 */
+            u8 Unk_13;                       /* 0x13 */
+        };
+    };
+    union {
+        struct {
+            s16 PosY;                        /* 0x14 */
+            s16 TargetPos;                   /* 0x16 */
+        };
+        u32 FlagsPtr;                        /* 0x14 */
+    };
+    union {
+        struct {
+            u16 SpeedStep;                   /* 0x18 */
+            u16 Radius;                      /* 0x1A */
+        };
+        u32 TickCount;                       /* 0x18 */
+    };
+    u16 RadiusStep;                          /* 0x1C */
+    u16 RadiusStepAccel;                     /* 0x1E */
+    ObjectSprite SpriteData;                 /* 0x20 */
+};
+_Static_assert(offsetof(S2008450, ObjectHeader) == 0x0, "S2008450.ObjectHeader");
+_Static_assert(offsetof(S2008450, Flags) == 0x0, "S2008450.Flags");
+_Static_assert(offsetof(S2008450, Index) == 0x1, "S2008450.Index");
+_Static_assert(offsetof(S2008450, TypeAndSpriteOffset) == 0x2, "S2008450.TypeAndSpriteOffset");
+_Static_assert(offsetof(S2008450, Type) == 0x2, "S2008450.Type");
+_Static_assert(offsetof(S2008450, SpriteOffset) == 0x2, "S2008450.SpriteOffset");
+_Static_assert(offsetof(S2008450, ListIndex) == 0x3, "S2008450.ListIndex");
+_Static_assert(offsetof(S2008450, Param1) == 0x4, "S2008450.Param1");
+_Static_assert(offsetof(S2008450, Param2) == 0x5, "S2008450.Param2");
+_Static_assert(offsetof(S2008450, Param3) == 0x6, "S2008450.Param3");
+_Static_assert(offsetof(S2008450, Param4) == 0x7, "S2008450.Param4");
+_Static_assert(offsetof(S2008450, Params) == 0x4, "S2008450.Params");
+_Static_assert(offsetof(S2008450, CurState) == 0x8, "S2008450.CurState");
+_Static_assert(offsetof(S2008450, CurAction) == 0x9, "S2008450.CurAction");
+_Static_assert(offsetof(S2008450, CurPhase) == 0xA, "S2008450.CurPhase");
+_Static_assert(offsetof(S2008450, Animation) == 0xC, "S2008450.Animation");
+_Static_assert(offsetof(S2008450, AnimationLoaded) == 0xD, "S2008450.AnimationLoaded");
+_Static_assert(offsetof(S2008450, PaletteBase) == 0xE, "S2008450.PaletteBase");
+_Static_assert(offsetof(S2008450, ItemCount) == 0xC, "S2008450.ItemCount");
+_Static_assert(offsetof(S2008450, ChipIndex) == 0xE, "S2008450.ChipIndex");
+_Static_assert(offsetof(S2008450, AnimationWord) == 0xC, "S2008450.AnimationWord");
+_Static_assert(offsetof(S2008450, FrameTimer) == 0x10, "S2008450.FrameTimer");
+_Static_assert(offsetof(S2008450, PosX) == 0x10, "S2008450.PosX");
+_Static_assert(offsetof(S2008450, StepTimer) == 0x12, "S2008450.StepTimer");
+_Static_assert(offsetof(S2008450, Unk_10) == 0x10, "S2008450.Unk_10");
+_Static_assert(offsetof(S2008450, Scale) == 0x12, "S2008450.Scale");
+_Static_assert(offsetof(S2008450, Unk_13) == 0x13, "S2008450.Unk_13");
+_Static_assert(offsetof(S2008450, PosY) == 0x14, "S2008450.PosY");
+_Static_assert(offsetof(S2008450, TargetPos) == 0x16, "S2008450.TargetPos");
+_Static_assert(offsetof(S2008450, FlagsPtr) == 0x14, "S2008450.FlagsPtr");
+_Static_assert(offsetof(S2008450, SpeedStep) == 0x18, "S2008450.SpeedStep");
+_Static_assert(offsetof(S2008450, Radius) == 0x1A, "S2008450.Radius");
+_Static_assert(offsetof(S2008450, TickCount) == 0x18, "S2008450.TickCount");
+_Static_assert(offsetof(S2008450, RadiusStep) == 0x1C, "S2008450.RadiusStep");
+_Static_assert(offsetof(S2008450, RadiusStepAccel) == 0x1E, "S2008450.RadiusStepAccel");
+_Static_assert(offsetof(S2008450, SpriteData) == 0x20, "S2008450.SpriteData");
+_Static_assert(offsetof(S2008450, SpriteData.AnimationIndex) == 0x20, "S2008450.SpriteData.AnimationIndex");
+_Static_assert(offsetof(S2008450, SpriteData.AnimFrameDuration) == 0x21, "S2008450.SpriteData.AnimFrameDuration");
+_Static_assert(offsetof(S2008450, SpriteData.AttributeFlags) == 0x22, "S2008450.SpriteData.AttributeFlags");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteFlags2) == 0x23, "S2008450.SpriteData.SpriteFlags2");
+_Static_assert(offsetof(S2008450, SpriteData.PaletteIndex) == 0x24, "S2008450.SpriteData.PaletteIndex");
+_Static_assert(offsetof(S2008450, SpriteData.PaletteRowIndex) == 0x25, "S2008450.SpriteData.PaletteRowIndex");
+_Static_assert(offsetof(S2008450, SpriteData.ColorShader) == 0x26, "S2008450.SpriteData.ColorShader");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteExtraBytes) == 0x2A, "S2008450.SpriteData.SpriteExtraBytes");
+_Static_assert(offsetof(S2008450, SpriteData.ScratchHalfword) == 0x30, "S2008450.SpriteData.ScratchHalfword");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteFlags) == 0x31, "S2008450.SpriteData.SpriteFlags");
+_Static_assert(offsetof(S2008450, SpriteData.FrameCounter) == 0x32, "S2008450.SpriteData.FrameCounter");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteFlags3) == 0x33, "S2008450.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(S2008450, SpriteData.InitFlag) == 0x34, "S2008450.SpriteData.InitFlag");
+_Static_assert(offsetof(S2008450, SpriteData.OamAttributes) == 0x35, "S2008450.SpriteData.OamAttributes");
+_Static_assert(offsetof(S2008450, SpriteData.CurFrame) == 0x36, "S2008450.SpriteData.CurFrame");
+_Static_assert(offsetof(S2008450, SpriteData.AnimationResourcePtr) == 0x38, "S2008450.SpriteData.AnimationResourcePtr");
+_Static_assert(offsetof(S2008450, SpriteData.AnimationSubFramePtr) == 0x3C, "S2008450.SpriteData.AnimationSubFramePtr");
+_Static_assert(offsetof(S2008450, SpriteData.AnimFrameDataPtr) == 0x40, "S2008450.SpriteData.AnimFrameDataPtr");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteRenderDataPtr) == 0x44, "S2008450.SpriteData.SpriteRenderDataPtr");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteAttrs2Ptr) == 0x48, "S2008450.SpriteData.SpriteAttrs2Ptr");
+_Static_assert(offsetof(S2008450, SpriteData.ScriptParam) == 0x4C, "S2008450.SpriteData.ScriptParam");
+_Static_assert(offsetof(S2008450, SpriteData.SpriteFlags4Ptr) == 0x50, "S2008450.SpriteData.SpriteFlags4Ptr");
+_Static_assert(offsetof(S2008450, SpriteData.ScratchByte) == 0x54, "S2008450.SpriteData.ScratchByte");
+_Static_assert(sizeof(S2008450) == 0x58, "sizeof S2008450");
+
 /* oS2009740: s_2009740_struct (bn6f/include/structs/S2009740.inc) */
 struct S2009740 {
     u8 Unk_00;                               /* 0x00 */
@@ -3639,8 +3852,13 @@ _Static_assert(sizeof(S2034018) == 0x8, "sizeof S2034018");
 struct S20364C0 {
     u8 JumpOffset00;                         /* 0x00 */
     u8 JumpOffset01;                         /* 0x01 */
-    u8 StateHandled;                         /* 0x02 */
-    u8 CustMenuStep;                         /* 0x03 */
+    union {
+        struct {
+            u8 StateHandled;                 /* 0x02 */
+            u8 CustMenuStep;                 /* 0x03 */
+        };
+        u16 StateHandledAndCustMenuStep;     /* 0x02 */
+    };
     u8 Unk_04;                               /* 0x04 */
     u8 Unk_05;                               /* 0x05 */
     u8 Unk_06;                               /* 0x06 */
@@ -3653,28 +3871,55 @@ struct S20364C0 {
     u8 Unk_0d;                               /* 0x0D */
     u8 ActorIndex;                           /* 0x0E */
     u8 PulsePhase;                           /* 0x0F */
-    u16 ChipSelectScrollTimer;               /* 0x10 */
+    union {
+        u16 ChipSelectScrollTimer;           /* 0x10 */
+        struct {
+            u8 ScrollPending;                /* 0x10 */
+            u8 TargetTableIndex;             /* 0x11 */
+        };
+    };
     u8 JumpOffset12;                         /* 0x12 */
     u8 FadeSeqIndex;                         /* 0x13 */
     u8 TickCounter;                          /* 0x14 */
     u8 Unk_15;                               /* 0x15 */
     u8 Unk_16;                               /* 0x16 */
     u8 ChipSelectReady;                      /* 0x17 */
-    u8 BattleInitFlag;                       /* 0x18 */
-    u8 HasPendingAction;                     /* 0x19 */
-    u8 EmotionSpriteVariant;                 /* 0x1A */
-    u8 pad_1B[0x1];
+    union {
+        struct {
+            u8 BattleInitFlag;               /* 0x18 */
+            u8 HasPendingAction;             /* 0x19 */
+            u8 EmotionSpriteVariant;         /* 0x1A */
+            u8 SelectedColumn;               /* 0x1B */
+        };
+        u32 TableEntryPtr;                   /* 0x18 */
+    };
     u32 Unk_1c;                              /* 0x1C */
     u16 Unk_20;                              /* 0x20 */
-    u8 pad_22[0x16];
-    u16 PuppeteerSwitchElement;              /* 0x38 */
-    u16 CursorAnimPhase;                     /* 0x3A */
-    u8 pad_3C[0x4];
+    u8 pad_22[0x2];
+    u16 ScrollTop;                           /* 0x24 */
+    u8 pad_26[0xA];
+    u32 ConfirmCount;                        /* 0x30 */
+    u8 pad_34[0x4];
+    union {
+        struct {
+            u16 PuppeteerSwitchElement;      /* 0x38 */
+            u16 CursorAnimPhase;             /* 0x3A */
+        };
+        u32 BackgroundScrollX;               /* 0x38 */
+    };
+    u32 WaitTimer;                           /* 0x3C */
+    u32 StepTimer;                           /* 0x40 */
+    u32 StepTimer2;                          /* 0x44 */
+    u8 Unk_48;                               /* 0x48 */
+    u8 pad_49[0x16];
+    u8 DiscardCount;                         /* 0x5F */
+    u8 pad_60[0x10];
 };
 _Static_assert(offsetof(S20364C0, JumpOffset00) == 0x0, "S20364C0.JumpOffset00");
 _Static_assert(offsetof(S20364C0, JumpOffset01) == 0x1, "S20364C0.JumpOffset01");
 _Static_assert(offsetof(S20364C0, StateHandled) == 0x2, "S20364C0.StateHandled");
 _Static_assert(offsetof(S20364C0, CustMenuStep) == 0x3, "S20364C0.CustMenuStep");
+_Static_assert(offsetof(S20364C0, StateHandledAndCustMenuStep) == 0x2, "S20364C0.StateHandledAndCustMenuStep");
 _Static_assert(offsetof(S20364C0, Unk_04) == 0x4, "S20364C0.Unk_04");
 _Static_assert(offsetof(S20364C0, Unk_05) == 0x5, "S20364C0.Unk_05");
 _Static_assert(offsetof(S20364C0, Unk_06) == 0x6, "S20364C0.Unk_06");
@@ -3688,6 +3933,8 @@ _Static_assert(offsetof(S20364C0, Unk_0d) == 0xD, "S20364C0.Unk_0d");
 _Static_assert(offsetof(S20364C0, ActorIndex) == 0xE, "S20364C0.ActorIndex");
 _Static_assert(offsetof(S20364C0, PulsePhase) == 0xF, "S20364C0.PulsePhase");
 _Static_assert(offsetof(S20364C0, ChipSelectScrollTimer) == 0x10, "S20364C0.ChipSelectScrollTimer");
+_Static_assert(offsetof(S20364C0, ScrollPending) == 0x10, "S20364C0.ScrollPending");
+_Static_assert(offsetof(S20364C0, TargetTableIndex) == 0x11, "S20364C0.TargetTableIndex");
 _Static_assert(offsetof(S20364C0, JumpOffset12) == 0x12, "S20364C0.JumpOffset12");
 _Static_assert(offsetof(S20364C0, FadeSeqIndex) == 0x13, "S20364C0.FadeSeqIndex");
 _Static_assert(offsetof(S20364C0, TickCounter) == 0x14, "S20364C0.TickCounter");
@@ -3697,11 +3944,21 @@ _Static_assert(offsetof(S20364C0, ChipSelectReady) == 0x17, "S20364C0.ChipSelect
 _Static_assert(offsetof(S20364C0, BattleInitFlag) == 0x18, "S20364C0.BattleInitFlag");
 _Static_assert(offsetof(S20364C0, HasPendingAction) == 0x19, "S20364C0.HasPendingAction");
 _Static_assert(offsetof(S20364C0, EmotionSpriteVariant) == 0x1A, "S20364C0.EmotionSpriteVariant");
+_Static_assert(offsetof(S20364C0, SelectedColumn) == 0x1B, "S20364C0.SelectedColumn");
+_Static_assert(offsetof(S20364C0, TableEntryPtr) == 0x18, "S20364C0.TableEntryPtr");
 _Static_assert(offsetof(S20364C0, Unk_1c) == 0x1C, "S20364C0.Unk_1c");
 _Static_assert(offsetof(S20364C0, Unk_20) == 0x20, "S20364C0.Unk_20");
+_Static_assert(offsetof(S20364C0, ScrollTop) == 0x24, "S20364C0.ScrollTop");
+_Static_assert(offsetof(S20364C0, ConfirmCount) == 0x30, "S20364C0.ConfirmCount");
 _Static_assert(offsetof(S20364C0, PuppeteerSwitchElement) == 0x38, "S20364C0.PuppeteerSwitchElement");
 _Static_assert(offsetof(S20364C0, CursorAnimPhase) == 0x3A, "S20364C0.CursorAnimPhase");
-_Static_assert(sizeof(S20364C0) == 0x40, "sizeof S20364C0");
+_Static_assert(offsetof(S20364C0, BackgroundScrollX) == 0x38, "S20364C0.BackgroundScrollX");
+_Static_assert(offsetof(S20364C0, WaitTimer) == 0x3C, "S20364C0.WaitTimer");
+_Static_assert(offsetof(S20364C0, StepTimer) == 0x40, "S20364C0.StepTimer");
+_Static_assert(offsetof(S20364C0, StepTimer2) == 0x44, "S20364C0.StepTimer2");
+_Static_assert(offsetof(S20364C0, Unk_48) == 0x48, "S20364C0.Unk_48");
+_Static_assert(offsetof(S20364C0, DiscardCount) == 0x5F, "S20364C0.DiscardCount");
+_Static_assert(sizeof(S20364C0) == 0x70, "sizeof S20364C0");
 
 /* oS2036720: s_2036720_struct (bn6f/include/structs/S2036720.inc) */
 struct S2036720 {
@@ -3859,10 +4116,200 @@ _Static_assert(sizeof(Struct203F7D8) == 0x4, "sizeof Struct203F7D8");
 /* oSubMenu: sub_menu_struct (bn6f/include/structs/SubMenu.inc) */
 struct SubMenu {
     u8 idx_00;                               /* 0x00 */
-    u8 pad_01[0x4F];
+    u8 JumpOffset01;                         /* 0x01 */
+    u8 JumpOffset02;                         /* 0x02 */
+    u8 JumpOffset03;                         /* 0x03 */
+    u8 pad_04[0x8];
+    u8 SubStateOffset;                       /* 0x0C */
+    u8 YesNoCursor;                          /* 0x0D */
+    u8 PaletteStep;                          /* 0x0E */
+    u8 FrameCounter;                         /* 0x0F */
+    u8 TextParam;                            /* 0x10 */
+    u8 ExitFlags;                            /* 0x11 */
+    union {
+        struct {
+            u8 RowIndex;                     /* 0x12 */
+            u8 RowIndexPrev;                 /* 0x13 */
+        };
+        u16 TileAttr12;                      /* 0x12 */
+    };
+    union {
+        struct {
+            u8 PetSlot;                      /* 0x14 */
+            u8 ByteTimer;                    /* 0x15 */
+        };
+        u16 SelectedIndex;                   /* 0x14 */
+    };
+    union {
+        struct {
+            u8 Unk_16;                       /* 0x16 */
+            u8 Unk_17;                       /* 0x17 */
+        };
+        u16 HealAmountLeft;                  /* 0x16 */
+    };
+    s16 ScrollX;                             /* 0x18 */
+    union {
+        s16 ScrollXPrev;                     /* 0x1A */
+        struct {
+            u8 Unk_1a;                       /* 0x1A */
+            u8 MenuFlags;                    /* 0x1B */
+        };
+    };
+    union {
+        u16 SavedIndex;                      /* 0x1C */
+        struct {
+            u8 Unk_1c;                       /* 0x1C */
+            u8 AnimArg;                      /* 0x1D */
+        };
+    };
+    union {
+        u16 EntryCount;                      /* 0x1E */
+        u8 NextIndex;                        /* 0x1E */
+    };
+    union {
+        u16 CursorA;                         /* 0x20 */
+        struct {
+            u8 RowLimit;                     /* 0x20 */
+            u8 YesNoCursorCopy;              /* 0x21 */
+        };
+    };
+    u16 CursorAPrev;                         /* 0x22 */
+    u16 CursorB;                             /* 0x24 */
+    u16 CursorBPrev;                         /* 0x26 */
+    u16 PieceXOrCount;                       /* 0x28 */
+    u16 ListRow;                             /* 0x2A */
+    u16 PieceY;                              /* 0x2C */
+    u16 ListTop;                             /* 0x2E */
+    u16 PageScroll;                          /* 0x30 */
+    u16 PageScrollPrev;                      /* 0x32 */
+    union {
+        struct {
+            u16 CursorRow;                   /* 0x34 */
+            u16 Unk_36;                      /* 0x36 */
+        };
+        u32 CodeLimit;                       /* 0x34 */
+    };
+    union {
+        struct {
+            u16 TileIndexLow;                /* 0x38 */
+            u16 TileIndexHigh;               /* 0x3A */
+        };
+        u32 Unk_38_3b;                       /* 0x38 */
+    };
+    union {
+        struct {
+            u16 StagedX;                     /* 0x3C */
+            u16 StagedY;                     /* 0x3E */
+        };
+        u32 CodeIndex;                       /* 0x3C */
+    };
+    union {
+        u32 TransferPosition;                /* 0x40 */
+        struct {
+            u16 Unk_40;                      /* 0x40 */
+            u16 Unk_42;                      /* 0x42 */
+        };
+    };
+    union {
+        u32 PieceShapePtr;                   /* 0x44 */
+        struct {
+            u8 FolderSlotA;                  /* 0x44 */
+            u8 FolderSlotAPrev;              /* 0x45 */
+            u16 PairFirst;                   /* 0x46 */
+        };
+    };
+    union {
+        u32 TileAttr48;                      /* 0x48 */
+        struct {
+            u8 FolderSlotB;                  /* 0x48 */
+            u8 FolderSlotBPrev;              /* 0x49 */
+            u16 PairSecond;                  /* 0x4A */
+        };
+    };
+    u32 StateFlags;                          /* 0x4C */
+    u8 pad_50[0x8];
+    u32 SpriteSource;                        /* 0x58 */
+    u32 PendingOperation;                    /* 0x5C */
+    u32 HistoryCursor;                       /* 0x60 */
+    u32 AltFlag;                             /* 0x64 */
+    u32 SpawnState;                          /* 0x68 */
+    u8 pad_6C[0x4];
+    u32 CursorMoved;                         /* 0x70 */
+    u32 FrameTimer;                          /* 0x74 */
+    u32 Unk_78;                              /* 0x78 */
+    u32 TileFlags;                           /* 0x7C */
 };
 _Static_assert(offsetof(SubMenu, idx_00) == 0x0, "SubMenu.idx_00");
-_Static_assert(sizeof(SubMenu) == 0x50, "sizeof SubMenu");
+_Static_assert(offsetof(SubMenu, JumpOffset01) == 0x1, "SubMenu.JumpOffset01");
+_Static_assert(offsetof(SubMenu, JumpOffset02) == 0x2, "SubMenu.JumpOffset02");
+_Static_assert(offsetof(SubMenu, JumpOffset03) == 0x3, "SubMenu.JumpOffset03");
+_Static_assert(offsetof(SubMenu, SubStateOffset) == 0xC, "SubMenu.SubStateOffset");
+_Static_assert(offsetof(SubMenu, YesNoCursor) == 0xD, "SubMenu.YesNoCursor");
+_Static_assert(offsetof(SubMenu, PaletteStep) == 0xE, "SubMenu.PaletteStep");
+_Static_assert(offsetof(SubMenu, FrameCounter) == 0xF, "SubMenu.FrameCounter");
+_Static_assert(offsetof(SubMenu, TextParam) == 0x10, "SubMenu.TextParam");
+_Static_assert(offsetof(SubMenu, ExitFlags) == 0x11, "SubMenu.ExitFlags");
+_Static_assert(offsetof(SubMenu, RowIndex) == 0x12, "SubMenu.RowIndex");
+_Static_assert(offsetof(SubMenu, RowIndexPrev) == 0x13, "SubMenu.RowIndexPrev");
+_Static_assert(offsetof(SubMenu, TileAttr12) == 0x12, "SubMenu.TileAttr12");
+_Static_assert(offsetof(SubMenu, PetSlot) == 0x14, "SubMenu.PetSlot");
+_Static_assert(offsetof(SubMenu, ByteTimer) == 0x15, "SubMenu.ByteTimer");
+_Static_assert(offsetof(SubMenu, SelectedIndex) == 0x14, "SubMenu.SelectedIndex");
+_Static_assert(offsetof(SubMenu, Unk_16) == 0x16, "SubMenu.Unk_16");
+_Static_assert(offsetof(SubMenu, Unk_17) == 0x17, "SubMenu.Unk_17");
+_Static_assert(offsetof(SubMenu, HealAmountLeft) == 0x16, "SubMenu.HealAmountLeft");
+_Static_assert(offsetof(SubMenu, ScrollX) == 0x18, "SubMenu.ScrollX");
+_Static_assert(offsetof(SubMenu, ScrollXPrev) == 0x1A, "SubMenu.ScrollXPrev");
+_Static_assert(offsetof(SubMenu, Unk_1a) == 0x1A, "SubMenu.Unk_1a");
+_Static_assert(offsetof(SubMenu, MenuFlags) == 0x1B, "SubMenu.MenuFlags");
+_Static_assert(offsetof(SubMenu, SavedIndex) == 0x1C, "SubMenu.SavedIndex");
+_Static_assert(offsetof(SubMenu, Unk_1c) == 0x1C, "SubMenu.Unk_1c");
+_Static_assert(offsetof(SubMenu, AnimArg) == 0x1D, "SubMenu.AnimArg");
+_Static_assert(offsetof(SubMenu, EntryCount) == 0x1E, "SubMenu.EntryCount");
+_Static_assert(offsetof(SubMenu, NextIndex) == 0x1E, "SubMenu.NextIndex");
+_Static_assert(offsetof(SubMenu, CursorA) == 0x20, "SubMenu.CursorA");
+_Static_assert(offsetof(SubMenu, RowLimit) == 0x20, "SubMenu.RowLimit");
+_Static_assert(offsetof(SubMenu, YesNoCursorCopy) == 0x21, "SubMenu.YesNoCursorCopy");
+_Static_assert(offsetof(SubMenu, CursorAPrev) == 0x22, "SubMenu.CursorAPrev");
+_Static_assert(offsetof(SubMenu, CursorB) == 0x24, "SubMenu.CursorB");
+_Static_assert(offsetof(SubMenu, CursorBPrev) == 0x26, "SubMenu.CursorBPrev");
+_Static_assert(offsetof(SubMenu, PieceXOrCount) == 0x28, "SubMenu.PieceXOrCount");
+_Static_assert(offsetof(SubMenu, ListRow) == 0x2A, "SubMenu.ListRow");
+_Static_assert(offsetof(SubMenu, PieceY) == 0x2C, "SubMenu.PieceY");
+_Static_assert(offsetof(SubMenu, ListTop) == 0x2E, "SubMenu.ListTop");
+_Static_assert(offsetof(SubMenu, PageScroll) == 0x30, "SubMenu.PageScroll");
+_Static_assert(offsetof(SubMenu, PageScrollPrev) == 0x32, "SubMenu.PageScrollPrev");
+_Static_assert(offsetof(SubMenu, CursorRow) == 0x34, "SubMenu.CursorRow");
+_Static_assert(offsetof(SubMenu, Unk_36) == 0x36, "SubMenu.Unk_36");
+_Static_assert(offsetof(SubMenu, CodeLimit) == 0x34, "SubMenu.CodeLimit");
+_Static_assert(offsetof(SubMenu, TileIndexLow) == 0x38, "SubMenu.TileIndexLow");
+_Static_assert(offsetof(SubMenu, TileIndexHigh) == 0x3A, "SubMenu.TileIndexHigh");
+_Static_assert(offsetof(SubMenu, Unk_38_3b) == 0x38, "SubMenu.Unk_38_3b");
+_Static_assert(offsetof(SubMenu, StagedX) == 0x3C, "SubMenu.StagedX");
+_Static_assert(offsetof(SubMenu, StagedY) == 0x3E, "SubMenu.StagedY");
+_Static_assert(offsetof(SubMenu, CodeIndex) == 0x3C, "SubMenu.CodeIndex");
+_Static_assert(offsetof(SubMenu, TransferPosition) == 0x40, "SubMenu.TransferPosition");
+_Static_assert(offsetof(SubMenu, Unk_40) == 0x40, "SubMenu.Unk_40");
+_Static_assert(offsetof(SubMenu, Unk_42) == 0x42, "SubMenu.Unk_42");
+_Static_assert(offsetof(SubMenu, PieceShapePtr) == 0x44, "SubMenu.PieceShapePtr");
+_Static_assert(offsetof(SubMenu, FolderSlotA) == 0x44, "SubMenu.FolderSlotA");
+_Static_assert(offsetof(SubMenu, FolderSlotAPrev) == 0x45, "SubMenu.FolderSlotAPrev");
+_Static_assert(offsetof(SubMenu, PairFirst) == 0x46, "SubMenu.PairFirst");
+_Static_assert(offsetof(SubMenu, TileAttr48) == 0x48, "SubMenu.TileAttr48");
+_Static_assert(offsetof(SubMenu, FolderSlotB) == 0x48, "SubMenu.FolderSlotB");
+_Static_assert(offsetof(SubMenu, FolderSlotBPrev) == 0x49, "SubMenu.FolderSlotBPrev");
+_Static_assert(offsetof(SubMenu, PairSecond) == 0x4A, "SubMenu.PairSecond");
+_Static_assert(offsetof(SubMenu, StateFlags) == 0x4C, "SubMenu.StateFlags");
+_Static_assert(offsetof(SubMenu, SpriteSource) == 0x58, "SubMenu.SpriteSource");
+_Static_assert(offsetof(SubMenu, PendingOperation) == 0x5C, "SubMenu.PendingOperation");
+_Static_assert(offsetof(SubMenu, HistoryCursor) == 0x60, "SubMenu.HistoryCursor");
+_Static_assert(offsetof(SubMenu, AltFlag) == 0x64, "SubMenu.AltFlag");
+_Static_assert(offsetof(SubMenu, SpawnState) == 0x68, "SubMenu.SpawnState");
+_Static_assert(offsetof(SubMenu, CursorMoved) == 0x70, "SubMenu.CursorMoved");
+_Static_assert(offsetof(SubMenu, FrameTimer) == 0x74, "SubMenu.FrameTimer");
+_Static_assert(offsetof(SubMenu, Unk_78) == 0x78, "SubMenu.Unk_78");
+_Static_assert(offsetof(SubMenu, TileFlags) == 0x7C, "SubMenu.TileFlags");
+_Static_assert(sizeof(SubMenu) == 0x80, "sizeof SubMenu");
 
 /* oToolkit: toolkit_struct (bn6f/include/structs/Toolkit.inc) */
 struct Toolkit {
@@ -3872,13 +4319,13 @@ struct Toolkit {
     Camera *CameraPtr;                       /* 0x0C -> Camera */
     CutsceneState *CutsceneStatePtr;          /* 0x10 -> CutsceneState */
     Warp2011bb0 *Warp2011bb0_Ptr;            /* 0x14 -> Warp2011bb0 */
-    u32 BattleStatePtr;                      /* 0x18 -> BattleState */
-    u32 Unk200f3a0_Ptr;                      /* 0x1C -> S200F3A0 */
-    u32 Unk2009740_Ptr;                      /* 0x20 -> S2009740 */
+    BattleState *BattleStatePtr;             /* 0x18 -> BattleState */
+    S200F3A0 *Unk200f3a0_Ptr;                /* 0x1C -> S200F3A0 */
+    S2009740 *Unk2009740_Ptr;                /* 0x20 -> S2009740 */
     u32 CurFramePtr;                         /* 0x24 -> void */
     u32 iBGTileIdBlocks_Ptr;                        /* 0x28 -> void */
     Chatbox *ChatboxPtr;                     /* 0x2C -> Chatbox */
-    u32 CollisionDataPtr;                     /* 0x30 -> CollisionData */
+    CollisionData *CollisionDataPtr;          /* 0x30 -> CollisionData */
     SubMenu *SubmenuPtr;                     /* 0x34 -> SubMenu */
     S200A220 *Unk200a220_Ptr;                /* 0x38 -> S200A220 */
     GameState *GameStatePtr;                 /* 0x3C -> GameState */
@@ -4082,30 +4529,106 @@ struct BattleObject {
         };
         u32 DamageAndStaminaDamageCounterDisabler; /* 0x2C */
     };
-    u16 ChipID;                              /* 0x30 */
-    u16 Z16Save;                             /* 0x32 */
     union {
-        u16 X;                               /* 0x34 */
-        u16 Coords;                          /* 0x34: alias */
+        struct {
+            u16 ChipID;                      /* 0x30 */
+            u16 Z16Save;                     /* 0x32 */
+        };
+        u32 ChipIDAndZ16Save;                /* 0x30 */
     };
-    u16 X16;                                 /* 0x36 */
-    u16 Y;                                   /* 0x38 */
-    u16 Y16;                                 /* 0x3A */
     union {
-        u16 Z;                               /* 0x3C */
-        u16 Z_3c;                            /* 0x3C: alias */
+        struct {
+            u16 X;                           /* 0x34 */
+            u16 X16;                         /* 0x36 */
+        };
+        u32 XCoord;                          /* 0x34 */
     };
-    u16 Z16;                                 /* 0x3E */
+    union {
+        struct {
+            u16 Y;                           /* 0x38 */
+            u16 Y16;                         /* 0x3A */
+        };
+        u32 YCoord;                          /* 0x38 */
+    };
+    union {
+        struct {
+            u16 Z;                           /* 0x3C */
+            u16 Z16;                         /* 0x3E */
+        };
+        u32 ZCoord;                          /* 0x3C */
+    };
     u32 XVelocity;                           /* 0x40 */
     u32 YVelocity;                           /* 0x44 */
     u32 ZVelocity;                           /* 0x48 */
-    u32 RelatedObject1Ptr;                    /* 0x4C -> BattleObject */
-    u32 RelatedObject2Ptr;                    /* 0x50 -> BattleObject */
-    u32 CollisionDataPtr;                     /* 0x54 -> CollisionData */
-    u32 AIDataPtr;                           /* 0x58 -> AIData */
+    BattleObject *RelatedObject1Ptr;          /* 0x4C -> BattleObject */
+    BattleObject *RelatedObject2Ptr;          /* 0x50 -> BattleObject */
+    CollisionData *CollisionDataPtr;          /* 0x54 -> CollisionData */
+    AIData *AIDataPtr;                       /* 0x58 -> AIData */
     u32 PendingStateAction;                  /* 0x5C */
-    u8 pad_60[0x4];
-    ObjectSprite SpriteData;                 /* 0x64 */
+    union {
+        u8 ExtraVars[44];                    /* 0x60 */
+        struct {
+            u32 ExtraWord60;                 /* 0x60 */
+            u32 ExtraWord64;                 /* 0x64 */
+            u32 ExtraWord68;                 /* 0x68 */
+            u32 ExtraWord6c;                 /* 0x6C */
+            u32 ExtraWord70;                 /* 0x70 */
+            u32 ExtraWord74;                 /* 0x74 */
+            u32 ExtraWord78;                 /* 0x78 */
+            u32 ExtraWord7c;                 /* 0x7C */
+            u32 ExtraWord80;                 /* 0x80 */
+            u32 ExtraWord84;                 /* 0x84 */
+            u32 ExtraWord88;                 /* 0x88 */
+        };
+        struct {
+            u16 ExtraHalf60;                 /* 0x60 */
+            u16 ExtraHalf62;                 /* 0x62 */
+            u16 ExtraHalf64;                 /* 0x64 */
+            u16 ExtraHalf66;                 /* 0x66 */
+            u16 ExtraHalf68;                 /* 0x68 */
+            u16 ExtraHalf6a;                 /* 0x6A */
+            u16 ExtraHalf6c;                 /* 0x6C */
+            u16 ExtraHalf6e;                 /* 0x6E */
+            u16 ExtraHalf70;                 /* 0x70 */
+            u16 ExtraHalf72;                 /* 0x72 */
+            u16 ExtraHalf74;                 /* 0x74 */
+            u16 ExtraHalf76;                 /* 0x76 */
+            u16 ExtraHalf78;                 /* 0x78 */
+            u16 ExtraHalf7a;                 /* 0x7A */
+        };
+        struct {
+            u8 ExtraByte60;                  /* 0x60 */
+            u8 ExtraByte61;                  /* 0x61 */
+            u8 ExtraByte62;                  /* 0x62 */
+            u8 ExtraByte63;                  /* 0x63 */
+            u8 ExtraByte64;                  /* 0x64 */
+            u8 ExtraByte65;                  /* 0x65 */
+            u8 ExtraByte66;                  /* 0x66 */
+            u8 ExtraByte67;                  /* 0x67 */
+            u8 ExtraByte68;                  /* 0x68 */
+            u8 ExtraByte69;                  /* 0x69 */
+            u8 ExtraByte6a;                  /* 0x6A */
+            u8 ExtraByte6b;                  /* 0x6B */
+            u8 ExtraByte6c;                  /* 0x6C */
+            u8 ExtraByte6d;                  /* 0x6D */
+            u8 ExtraByte6e;                  /* 0x6E */
+            u8 ExtraByte6f;                  /* 0x6F */
+            u8 ExtraByte70;                  /* 0x70 */
+            u8 ExtraByte71;                  /* 0x71 */
+            u8 ExtraByte72;                  /* 0x72 */
+            u8 ExtraByte73;                  /* 0x73 */
+            u8 ExtraByte74;                  /* 0x74 */
+            u8 ExtraByte75;                  /* 0x75 */
+            u8 ExtraByte76;                  /* 0x76 */
+            u8 ExtraByte77;                  /* 0x77 */
+            u8 ExtraByte78;                  /* 0x78 */
+            u8 ExtraByte79;                  /* 0x79 */
+            u8 ExtraByte7a;                  /* 0x7A */
+            u8 ExtraByte7b;                  /* 0x7B */
+        };
+    };
+    u8 pad_8C[0x4];
+    ObjectSprite SpriteData;                 /* 0x90 */
 };
 _Static_assert(offsetof(BattleObject, ObjectHeader) == 0x0, "BattleObject.ObjectHeader");
 _Static_assert(offsetof(BattleObject, Flags) == 0x0, "BattleObject.Flags");
@@ -4164,14 +4687,16 @@ _Static_assert(offsetof(BattleObject, StaminaDamageCounterDisabler) == 0x2E, "Ba
 _Static_assert(offsetof(BattleObject, DamageAndStaminaDamageCounterDisabler) == 0x2C, "BattleObject.DamageAndStaminaDamageCounterDisabler");
 _Static_assert(offsetof(BattleObject, ChipID) == 0x30, "BattleObject.ChipID");
 _Static_assert(offsetof(BattleObject, Z16Save) == 0x32, "BattleObject.Z16Save");
-_Static_assert(offsetof(BattleObject, Coords) == 0x34, "BattleObject.Coords");
+_Static_assert(offsetof(BattleObject, ChipIDAndZ16Save) == 0x30, "BattleObject.ChipIDAndZ16Save");
 _Static_assert(offsetof(BattleObject, X) == 0x34, "BattleObject.X");
 _Static_assert(offsetof(BattleObject, X16) == 0x36, "BattleObject.X16");
+_Static_assert(offsetof(BattleObject, XCoord) == 0x34, "BattleObject.XCoord");
 _Static_assert(offsetof(BattleObject, Y) == 0x38, "BattleObject.Y");
 _Static_assert(offsetof(BattleObject, Y16) == 0x3A, "BattleObject.Y16");
-_Static_assert(offsetof(BattleObject, Z_3c) == 0x3C, "BattleObject.Z_3c");
+_Static_assert(offsetof(BattleObject, YCoord) == 0x38, "BattleObject.YCoord");
 _Static_assert(offsetof(BattleObject, Z) == 0x3C, "BattleObject.Z");
 _Static_assert(offsetof(BattleObject, Z16) == 0x3E, "BattleObject.Z16");
+_Static_assert(offsetof(BattleObject, ZCoord) == 0x3C, "BattleObject.ZCoord");
 _Static_assert(offsetof(BattleObject, XVelocity) == 0x40, "BattleObject.XVelocity");
 _Static_assert(offsetof(BattleObject, YVelocity) == 0x44, "BattleObject.YVelocity");
 _Static_assert(offsetof(BattleObject, ZVelocity) == 0x48, "BattleObject.ZVelocity");
@@ -4180,259 +4705,84 @@ _Static_assert(offsetof(BattleObject, RelatedObject2Ptr) == 0x50, "BattleObject.
 _Static_assert(offsetof(BattleObject, CollisionDataPtr) == 0x54, "BattleObject.CollisionDataPtr");
 _Static_assert(offsetof(BattleObject, AIDataPtr) == 0x58, "BattleObject.AIDataPtr");
 _Static_assert(offsetof(BattleObject, PendingStateAction) == 0x5C, "BattleObject.PendingStateAction");
-_Static_assert(offsetof(BattleObject, SpriteData) == 0x64, "BattleObject.SpriteData");
-_Static_assert(offsetof(BattleObject, SpriteData.AnimationIndex) == 0x64, "BattleObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(BattleObject, SpriteData.AnimFrameDuration) == 0x65, "BattleObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(BattleObject, SpriteData.AttributeFlags) == 0x66, "BattleObject.SpriteData.AttributeFlags");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags2) == 0x67, "BattleObject.SpriteData.SpriteFlags2");
-_Static_assert(offsetof(BattleObject, SpriteData.PaletteIndex) == 0x68, "BattleObject.SpriteData.PaletteIndex");
-_Static_assert(offsetof(BattleObject, SpriteData.PaletteRowIndex) == 0x69, "BattleObject.SpriteData.PaletteRowIndex");
-_Static_assert(offsetof(BattleObject, SpriteData.ColorShader) == 0x6A, "BattleObject.SpriteData.ColorShader");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteExtraBytes) == 0x6E, "BattleObject.SpriteData.SpriteExtraBytes");
-_Static_assert(offsetof(BattleObject, SpriteData.ScratchHalfword) == 0x74, "BattleObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags) == 0x75, "BattleObject.SpriteData.SpriteFlags");
-_Static_assert(offsetof(BattleObject, SpriteData.FrameCounter) == 0x76, "BattleObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags3) == 0x77, "BattleObject.SpriteData.SpriteFlags3");
-_Static_assert(offsetof(BattleObject, SpriteData.InitFlag) == 0x78, "BattleObject.SpriteData.InitFlag");
-_Static_assert(offsetof(BattleObject, SpriteData.OamAttributes) == 0x79, "BattleObject.SpriteData.OamAttributes");
-_Static_assert(offsetof(BattleObject, SpriteData.CurFrame) == 0x7A, "BattleObject.SpriteData.CurFrame");
-_Static_assert(offsetof(BattleObject, SpriteData.AnimationResourcePtr) == 0x7C, "BattleObject.SpriteData.AnimationResourcePtr");
-_Static_assert(offsetof(BattleObject, SpriteData.AnimationSubFramePtr) == 0x80, "BattleObject.SpriteData.AnimationSubFramePtr");
-_Static_assert(offsetof(BattleObject, SpriteData.AnimFrameDataPtr) == 0x84, "BattleObject.SpriteData.AnimFrameDataPtr");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteRenderDataPtr) == 0x88, "BattleObject.SpriteData.SpriteRenderDataPtr");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteAttrs2Ptr) == 0x8C, "BattleObject.SpriteData.SpriteAttrs2Ptr");
-_Static_assert(offsetof(BattleObject, SpriteData.ScriptParam) == 0x90, "BattleObject.SpriteData.ScriptParam");
-_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags4Ptr) == 0x94, "BattleObject.SpriteData.SpriteFlags4Ptr");
-_Static_assert(offsetof(BattleObject, SpriteData.ScratchByte) == 0x98, "BattleObject.SpriteData.ScratchByte");
-
-/* oT1BattleObject: battle_object_struct (bn6f/include/structs/BattleObject.inc) */
-struct T1BattleObject {
-    /* oT1BattleObject_LinkedList: a battle_object_linked_list_struct that restarts at offset 0 (it lives before the struct): not a member */
-    union {
-        u8 Flags;                            /* 0x00 */
-        u8 ObjectHeader;                     /* 0x00: alias */
-    };
-    u8 Index;                                /* 0x01 */
-    union {
-        u8 SpriteOffset;                     /* 0x02 */
-        u8 TypeAndSpriteOffset;              /* 0x02: alias */
-        u8 Type;                             /* 0x02: alias */
-    };
-    u8 ListIndex;                            /* 0x03 */
-    union {
-        u32 Params;                          /* 0x04 */
-        struct {
-            u8 Param1;                       /* 0x04 */
-            u8 Param2;                       /* 0x05 */
-            u8 Param3;                       /* 0x06 */
-            u8 Param4;                       /* 0x07 */
-        };
-    };
-    union {
-        struct {
-            u8 CurState;                     /* 0x08 */
-            u8 CurAction;                    /* 0x09 */
-            u8 CurPhase;                     /* 0x0A */
-            u8 PhaseInitialized;             /* 0x0B */
-        };
-        struct {
-            u16 CurState_CurAction;          /* 0x08 */
-            u16 CurPhaseAndPhaseInitialized; /* 0x0A */
-        };
-        u32 CurStateActionPhaseAndPhaseInitialized; /* 0x08 */
-    };
-    u8 DirectionAngle;                       /* 0x0C */
-    u8 MoveSubState;                         /* 0x0D */
-    u8 Element;                              /* 0x0E */
-    u8 ContactState;                         /* 0x0F */
-    union {
-        struct {
-            u8 CurAnim;                      /* 0x10 */
-            u8 CurAnimCopy;                  /* 0x11 */
-        };
-        u16 CurAnimAndCurAnimCopy;           /* 0x10 */
-    };
-    union {
-        struct {
-            u8 PanelX;                       /* 0x12 */
-            u8 PanelY;                       /* 0x13 */
-        };
-        u16 PanelXY;                         /* 0x12 */
-    };
-    union {
-        struct {
-            u8 FuturePanelX;                 /* 0x14 */
-            u8 FuturePanelY;                 /* 0x15 */
-        };
-        u16 FuturePanelXY;                   /* 0x14 */
-    };
-    union {
-        struct {
-            u8 Alliance;                     /* 0x16 */
-            u8 DirectionFlip;                /* 0x17 */
-        };
-        u16 AllianceAndDirectionFlip;        /* 0x16 */
-    };
-    u8 PreventAnim;                          /* 0x18 */
-    u8 WobbleOrEffectTimer;                  /* 0x19 */
-    u8 ChipsHeld;                            /* 0x1A */
-    u8 PanelShiftCounter;                    /* 0x1B */
-    u8 ContactPanelOffsetX;                  /* 0x1C */
-    u8 ContactOffsetY;                       /* 0x1D */
-    union {
-        struct {
-            u8 MoveToFuturePanelStepTimer;   /* 0x1E */
-            u8 AIType;                       /* 0x1F */
-        };
-        u16 Unk_1e_Unk_1f;                   /* 0x1E */
-    };
-    union {
-        struct {
-            u16 Timer;                       /* 0x20 */
-            u16 Timer2;                      /* 0x22 */
-        };
-        u32 TimerAndTimer2;                  /* 0x20 */
-    };
-    u16 HP;                                  /* 0x24 */
-    u16 MaxHP;                               /* 0x26 */
-    union {
-        struct {
-            u16 NameID;                      /* 0x28 */
-            u16 Chip;                        /* 0x2A */
-        };
-        u32 NameIDAndChip;                   /* 0x28 */
-    };
-    union {
-        struct {
-            u16 Damage;                      /* 0x2C */
-            u16 StaminaDamageCounterDisabler; /* 0x2E */
-        };
-        u32 DamageAndStaminaDamageCounterDisabler; /* 0x2C */
-    };
-    u16 ChipID;                              /* 0x30 */
-    u16 Z16Save;                             /* 0x32 */
-    union {
-        u16 X;                               /* 0x34 */
-        u16 Coords;                          /* 0x34: alias */
-    };
-    u16 X16;                                 /* 0x36 */
-    u16 Y;                                   /* 0x38 */
-    u16 Y16;                                 /* 0x3A */
-    union {
-        u16 Z;                               /* 0x3C */
-        u16 Z_3c;                            /* 0x3C: alias */
-    };
-    u16 Z16;                                 /* 0x3E */
-    u32 XVelocity;                           /* 0x40 */
-    u32 YVelocity;                           /* 0x44 */
-    u32 ZVelocity;                           /* 0x48 */
-    u32 RelatedObject1Ptr;                    /* 0x4C -> BattleObject */
-    u32 RelatedObject2Ptr;                    /* 0x50 -> BattleObject */
-    u32 CollisionDataPtr;                     /* 0x54 -> CollisionData */
-    u32 AIDataPtr;                           /* 0x58 -> AIData */
-    u32 PendingStateAction;                  /* 0x5C */
-    u8 ExtraVars[44];                        /* 0x60 */
-    u8 pad_8C[0x4];
-    ObjectSprite SpriteData;                 /* 0x90 */
-};
-_Static_assert(offsetof(T1BattleObject, ObjectHeader) == 0x0, "T1BattleObject.ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, Flags) == 0x0, "T1BattleObject.Flags");
-_Static_assert(offsetof(T1BattleObject, Index) == 0x1, "T1BattleObject.Index");
-_Static_assert(offsetof(T1BattleObject, TypeAndSpriteOffset) == 0x2, "T1BattleObject.TypeAndSpriteOffset");
-_Static_assert(offsetof(T1BattleObject, Type) == 0x2, "T1BattleObject.Type");
-_Static_assert(offsetof(T1BattleObject, SpriteOffset) == 0x2, "T1BattleObject.SpriteOffset");
-_Static_assert(offsetof(T1BattleObject, ListIndex) == 0x3, "T1BattleObject.ListIndex");
-_Static_assert(offsetof(T1BattleObject, Params) == 0x4, "T1BattleObject.Params");
-_Static_assert(offsetof(T1BattleObject, Param1) == 0x4, "T1BattleObject.Param1");
-_Static_assert(offsetof(T1BattleObject, Param2) == 0x5, "T1BattleObject.Param2");
-_Static_assert(offsetof(T1BattleObject, Param3) == 0x6, "T1BattleObject.Param3");
-_Static_assert(offsetof(T1BattleObject, Param4) == 0x7, "T1BattleObject.Param4");
-_Static_assert(offsetof(T1BattleObject, CurState) == 0x8, "T1BattleObject.CurState");
-_Static_assert(offsetof(T1BattleObject, CurAction) == 0x9, "T1BattleObject.CurAction");
-_Static_assert(offsetof(T1BattleObject, CurPhase) == 0xA, "T1BattleObject.CurPhase");
-_Static_assert(offsetof(T1BattleObject, PhaseInitialized) == 0xB, "T1BattleObject.PhaseInitialized");
-_Static_assert(offsetof(T1BattleObject, CurState_CurAction) == 0x8, "T1BattleObject.CurState_CurAction");
-_Static_assert(offsetof(T1BattleObject, CurPhaseAndPhaseInitialized) == 0xA, "T1BattleObject.CurPhaseAndPhaseInitialized");
-_Static_assert(offsetof(T1BattleObject, CurStateActionPhaseAndPhaseInitialized) == 0x8, "T1BattleObject.CurStateActionPhaseAndPhaseInitialized");
-_Static_assert(offsetof(T1BattleObject, DirectionAngle) == 0xC, "T1BattleObject.DirectionAngle");
-_Static_assert(offsetof(T1BattleObject, MoveSubState) == 0xD, "T1BattleObject.MoveSubState");
-_Static_assert(offsetof(T1BattleObject, Element) == 0xE, "T1BattleObject.Element");
-_Static_assert(offsetof(T1BattleObject, ContactState) == 0xF, "T1BattleObject.ContactState");
-_Static_assert(offsetof(T1BattleObject, CurAnim) == 0x10, "T1BattleObject.CurAnim");
-_Static_assert(offsetof(T1BattleObject, CurAnimCopy) == 0x11, "T1BattleObject.CurAnimCopy");
-_Static_assert(offsetof(T1BattleObject, CurAnimAndCurAnimCopy) == 0x10, "T1BattleObject.CurAnimAndCurAnimCopy");
-_Static_assert(offsetof(T1BattleObject, PanelX) == 0x12, "T1BattleObject.PanelX");
-_Static_assert(offsetof(T1BattleObject, PanelY) == 0x13, "T1BattleObject.PanelY");
-_Static_assert(offsetof(T1BattleObject, PanelXY) == 0x12, "T1BattleObject.PanelXY");
-_Static_assert(offsetof(T1BattleObject, FuturePanelX) == 0x14, "T1BattleObject.FuturePanelX");
-_Static_assert(offsetof(T1BattleObject, FuturePanelY) == 0x15, "T1BattleObject.FuturePanelY");
-_Static_assert(offsetof(T1BattleObject, FuturePanelXY) == 0x14, "T1BattleObject.FuturePanelXY");
-_Static_assert(offsetof(T1BattleObject, Alliance) == 0x16, "T1BattleObject.Alliance");
-_Static_assert(offsetof(T1BattleObject, DirectionFlip) == 0x17, "T1BattleObject.DirectionFlip");
-_Static_assert(offsetof(T1BattleObject, AllianceAndDirectionFlip) == 0x16, "T1BattleObject.AllianceAndDirectionFlip");
-_Static_assert(offsetof(T1BattleObject, PreventAnim) == 0x18, "T1BattleObject.PreventAnim");
-_Static_assert(offsetof(T1BattleObject, WobbleOrEffectTimer) == 0x19, "T1BattleObject.WobbleOrEffectTimer");
-_Static_assert(offsetof(T1BattleObject, ChipsHeld) == 0x1A, "T1BattleObject.ChipsHeld");
-_Static_assert(offsetof(T1BattleObject, PanelShiftCounter) == 0x1B, "T1BattleObject.PanelShiftCounter");
-_Static_assert(offsetof(T1BattleObject, ContactPanelOffsetX) == 0x1C, "T1BattleObject.ContactPanelOffsetX");
-_Static_assert(offsetof(T1BattleObject, ContactOffsetY) == 0x1D, "T1BattleObject.ContactOffsetY");
-_Static_assert(offsetof(T1BattleObject, MoveToFuturePanelStepTimer) == 0x1E, "T1BattleObject.MoveToFuturePanelStepTimer");
-_Static_assert(offsetof(T1BattleObject, AIType) == 0x1F, "T1BattleObject.AIType");
-_Static_assert(offsetof(T1BattleObject, Unk_1e_Unk_1f) == 0x1E, "T1BattleObject.Unk_1e_Unk_1f");
-_Static_assert(offsetof(T1BattleObject, Timer) == 0x20, "T1BattleObject.Timer");
-_Static_assert(offsetof(T1BattleObject, Timer2) == 0x22, "T1BattleObject.Timer2");
-_Static_assert(offsetof(T1BattleObject, TimerAndTimer2) == 0x20, "T1BattleObject.TimerAndTimer2");
-_Static_assert(offsetof(T1BattleObject, HP) == 0x24, "T1BattleObject.HP");
-_Static_assert(offsetof(T1BattleObject, MaxHP) == 0x26, "T1BattleObject.MaxHP");
-_Static_assert(offsetof(T1BattleObject, NameID) == 0x28, "T1BattleObject.NameID");
-_Static_assert(offsetof(T1BattleObject, Chip) == 0x2A, "T1BattleObject.Chip");
-_Static_assert(offsetof(T1BattleObject, NameIDAndChip) == 0x28, "T1BattleObject.NameIDAndChip");
-_Static_assert(offsetof(T1BattleObject, Damage) == 0x2C, "T1BattleObject.Damage");
-_Static_assert(offsetof(T1BattleObject, StaminaDamageCounterDisabler) == 0x2E, "T1BattleObject.StaminaDamageCounterDisabler");
-_Static_assert(offsetof(T1BattleObject, DamageAndStaminaDamageCounterDisabler) == 0x2C, "T1BattleObject.DamageAndStaminaDamageCounterDisabler");
-_Static_assert(offsetof(T1BattleObject, ChipID) == 0x30, "T1BattleObject.ChipID");
-_Static_assert(offsetof(T1BattleObject, Z16Save) == 0x32, "T1BattleObject.Z16Save");
-_Static_assert(offsetof(T1BattleObject, Coords) == 0x34, "T1BattleObject.Coords");
-_Static_assert(offsetof(T1BattleObject, X) == 0x34, "T1BattleObject.X");
-_Static_assert(offsetof(T1BattleObject, X16) == 0x36, "T1BattleObject.X16");
-_Static_assert(offsetof(T1BattleObject, Y) == 0x38, "T1BattleObject.Y");
-_Static_assert(offsetof(T1BattleObject, Y16) == 0x3A, "T1BattleObject.Y16");
-_Static_assert(offsetof(T1BattleObject, Z_3c) == 0x3C, "T1BattleObject.Z_3c");
-_Static_assert(offsetof(T1BattleObject, Z) == 0x3C, "T1BattleObject.Z");
-_Static_assert(offsetof(T1BattleObject, Z16) == 0x3E, "T1BattleObject.Z16");
-_Static_assert(offsetof(T1BattleObject, XVelocity) == 0x40, "T1BattleObject.XVelocity");
-_Static_assert(offsetof(T1BattleObject, YVelocity) == 0x44, "T1BattleObject.YVelocity");
-_Static_assert(offsetof(T1BattleObject, ZVelocity) == 0x48, "T1BattleObject.ZVelocity");
-_Static_assert(offsetof(T1BattleObject, RelatedObject1Ptr) == 0x4C, "T1BattleObject.RelatedObject1Ptr");
-_Static_assert(offsetof(T1BattleObject, RelatedObject2Ptr) == 0x50, "T1BattleObject.RelatedObject2Ptr");
-_Static_assert(offsetof(T1BattleObject, CollisionDataPtr) == 0x54, "T1BattleObject.CollisionDataPtr");
-_Static_assert(offsetof(T1BattleObject, AIDataPtr) == 0x58, "T1BattleObject.AIDataPtr");
-_Static_assert(offsetof(T1BattleObject, PendingStateAction) == 0x5C, "T1BattleObject.PendingStateAction");
-_Static_assert(offsetof(T1BattleObject, ExtraVars) == 0x60, "T1BattleObject.ExtraVars");
-_Static_assert(offsetof(T1BattleObject, SpriteData) == 0x90, "T1BattleObject.SpriteData");
-_Static_assert(offsetof(T1BattleObject, SpriteData.AnimationIndex) == 0x90, "T1BattleObject.SpriteData.AnimationIndex");
-_Static_assert(offsetof(T1BattleObject, SpriteData.AnimFrameDuration) == 0x91, "T1BattleObject.SpriteData.AnimFrameDuration");
-_Static_assert(offsetof(T1BattleObject, SpriteData.AttributeFlags) == 0x92, "T1BattleObject.SpriteData.AttributeFlags");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteFlags2) == 0x93, "T1BattleObject.SpriteData.SpriteFlags2");
-_Static_assert(offsetof(T1BattleObject, SpriteData.PaletteIndex) == 0x94, "T1BattleObject.SpriteData.PaletteIndex");
-_Static_assert(offsetof(T1BattleObject, SpriteData.PaletteRowIndex) == 0x95, "T1BattleObject.SpriteData.PaletteRowIndex");
-_Static_assert(offsetof(T1BattleObject, SpriteData.ColorShader) == 0x96, "T1BattleObject.SpriteData.ColorShader");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteExtraBytes) == 0x9A, "T1BattleObject.SpriteData.SpriteExtraBytes");
-_Static_assert(offsetof(T1BattleObject, SpriteData.ScratchHalfword) == 0xA0, "T1BattleObject.SpriteData.ScratchHalfword");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteFlags) == 0xA1, "T1BattleObject.SpriteData.SpriteFlags");
-_Static_assert(offsetof(T1BattleObject, SpriteData.FrameCounter) == 0xA2, "T1BattleObject.SpriteData.FrameCounter");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteFlags3) == 0xA3, "T1BattleObject.SpriteData.SpriteFlags3");
-_Static_assert(offsetof(T1BattleObject, SpriteData.InitFlag) == 0xA4, "T1BattleObject.SpriteData.InitFlag");
-_Static_assert(offsetof(T1BattleObject, SpriteData.OamAttributes) == 0xA5, "T1BattleObject.SpriteData.OamAttributes");
-_Static_assert(offsetof(T1BattleObject, SpriteData.CurFrame) == 0xA6, "T1BattleObject.SpriteData.CurFrame");
-_Static_assert(offsetof(T1BattleObject, SpriteData.AnimationResourcePtr) == 0xA8, "T1BattleObject.SpriteData.AnimationResourcePtr");
-_Static_assert(offsetof(T1BattleObject, SpriteData.AnimationSubFramePtr) == 0xAC, "T1BattleObject.SpriteData.AnimationSubFramePtr");
-_Static_assert(offsetof(T1BattleObject, SpriteData.AnimFrameDataPtr) == 0xB0, "T1BattleObject.SpriteData.AnimFrameDataPtr");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteRenderDataPtr) == 0xB4, "T1BattleObject.SpriteData.SpriteRenderDataPtr");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteAttrs2Ptr) == 0xB8, "T1BattleObject.SpriteData.SpriteAttrs2Ptr");
-_Static_assert(offsetof(T1BattleObject, SpriteData.ScriptParam) == 0xBC, "T1BattleObject.SpriteData.ScriptParam");
-_Static_assert(offsetof(T1BattleObject, SpriteData.SpriteFlags4Ptr) == 0xC0, "T1BattleObject.SpriteData.SpriteFlags4Ptr");
-_Static_assert(offsetof(T1BattleObject, SpriteData.ScratchByte) == 0xC4, "T1BattleObject.SpriteData.ScratchByte");
+_Static_assert(offsetof(BattleObject, ExtraVars) == 0x60, "BattleObject.ExtraVars");
+_Static_assert(offsetof(BattleObject, ExtraWord60) == 0x60, "BattleObject.ExtraWord60");
+_Static_assert(offsetof(BattleObject, ExtraWord64) == 0x64, "BattleObject.ExtraWord64");
+_Static_assert(offsetof(BattleObject, ExtraWord68) == 0x68, "BattleObject.ExtraWord68");
+_Static_assert(offsetof(BattleObject, ExtraWord6c) == 0x6C, "BattleObject.ExtraWord6c");
+_Static_assert(offsetof(BattleObject, ExtraWord70) == 0x70, "BattleObject.ExtraWord70");
+_Static_assert(offsetof(BattleObject, ExtraWord74) == 0x74, "BattleObject.ExtraWord74");
+_Static_assert(offsetof(BattleObject, ExtraWord78) == 0x78, "BattleObject.ExtraWord78");
+_Static_assert(offsetof(BattleObject, ExtraWord7c) == 0x7C, "BattleObject.ExtraWord7c");
+_Static_assert(offsetof(BattleObject, ExtraWord80) == 0x80, "BattleObject.ExtraWord80");
+_Static_assert(offsetof(BattleObject, ExtraWord84) == 0x84, "BattleObject.ExtraWord84");
+_Static_assert(offsetof(BattleObject, ExtraWord88) == 0x88, "BattleObject.ExtraWord88");
+_Static_assert(offsetof(BattleObject, ExtraHalf60) == 0x60, "BattleObject.ExtraHalf60");
+_Static_assert(offsetof(BattleObject, ExtraHalf62) == 0x62, "BattleObject.ExtraHalf62");
+_Static_assert(offsetof(BattleObject, ExtraHalf64) == 0x64, "BattleObject.ExtraHalf64");
+_Static_assert(offsetof(BattleObject, ExtraHalf66) == 0x66, "BattleObject.ExtraHalf66");
+_Static_assert(offsetof(BattleObject, ExtraHalf68) == 0x68, "BattleObject.ExtraHalf68");
+_Static_assert(offsetof(BattleObject, ExtraHalf6a) == 0x6A, "BattleObject.ExtraHalf6a");
+_Static_assert(offsetof(BattleObject, ExtraHalf6c) == 0x6C, "BattleObject.ExtraHalf6c");
+_Static_assert(offsetof(BattleObject, ExtraHalf6e) == 0x6E, "BattleObject.ExtraHalf6e");
+_Static_assert(offsetof(BattleObject, ExtraHalf70) == 0x70, "BattleObject.ExtraHalf70");
+_Static_assert(offsetof(BattleObject, ExtraHalf72) == 0x72, "BattleObject.ExtraHalf72");
+_Static_assert(offsetof(BattleObject, ExtraHalf74) == 0x74, "BattleObject.ExtraHalf74");
+_Static_assert(offsetof(BattleObject, ExtraHalf76) == 0x76, "BattleObject.ExtraHalf76");
+_Static_assert(offsetof(BattleObject, ExtraHalf78) == 0x78, "BattleObject.ExtraHalf78");
+_Static_assert(offsetof(BattleObject, ExtraHalf7a) == 0x7A, "BattleObject.ExtraHalf7a");
+_Static_assert(offsetof(BattleObject, ExtraByte60) == 0x60, "BattleObject.ExtraByte60");
+_Static_assert(offsetof(BattleObject, ExtraByte61) == 0x61, "BattleObject.ExtraByte61");
+_Static_assert(offsetof(BattleObject, ExtraByte62) == 0x62, "BattleObject.ExtraByte62");
+_Static_assert(offsetof(BattleObject, ExtraByte63) == 0x63, "BattleObject.ExtraByte63");
+_Static_assert(offsetof(BattleObject, ExtraByte64) == 0x64, "BattleObject.ExtraByte64");
+_Static_assert(offsetof(BattleObject, ExtraByte65) == 0x65, "BattleObject.ExtraByte65");
+_Static_assert(offsetof(BattleObject, ExtraByte66) == 0x66, "BattleObject.ExtraByte66");
+_Static_assert(offsetof(BattleObject, ExtraByte67) == 0x67, "BattleObject.ExtraByte67");
+_Static_assert(offsetof(BattleObject, ExtraByte68) == 0x68, "BattleObject.ExtraByte68");
+_Static_assert(offsetof(BattleObject, ExtraByte69) == 0x69, "BattleObject.ExtraByte69");
+_Static_assert(offsetof(BattleObject, ExtraByte6a) == 0x6A, "BattleObject.ExtraByte6a");
+_Static_assert(offsetof(BattleObject, ExtraByte6b) == 0x6B, "BattleObject.ExtraByte6b");
+_Static_assert(offsetof(BattleObject, ExtraByte6c) == 0x6C, "BattleObject.ExtraByte6c");
+_Static_assert(offsetof(BattleObject, ExtraByte6d) == 0x6D, "BattleObject.ExtraByte6d");
+_Static_assert(offsetof(BattleObject, ExtraByte6e) == 0x6E, "BattleObject.ExtraByte6e");
+_Static_assert(offsetof(BattleObject, ExtraByte6f) == 0x6F, "BattleObject.ExtraByte6f");
+_Static_assert(offsetof(BattleObject, ExtraByte70) == 0x70, "BattleObject.ExtraByte70");
+_Static_assert(offsetof(BattleObject, ExtraByte71) == 0x71, "BattleObject.ExtraByte71");
+_Static_assert(offsetof(BattleObject, ExtraByte72) == 0x72, "BattleObject.ExtraByte72");
+_Static_assert(offsetof(BattleObject, ExtraByte73) == 0x73, "BattleObject.ExtraByte73");
+_Static_assert(offsetof(BattleObject, ExtraByte74) == 0x74, "BattleObject.ExtraByte74");
+_Static_assert(offsetof(BattleObject, ExtraByte75) == 0x75, "BattleObject.ExtraByte75");
+_Static_assert(offsetof(BattleObject, ExtraByte76) == 0x76, "BattleObject.ExtraByte76");
+_Static_assert(offsetof(BattleObject, ExtraByte77) == 0x77, "BattleObject.ExtraByte77");
+_Static_assert(offsetof(BattleObject, ExtraByte78) == 0x78, "BattleObject.ExtraByte78");
+_Static_assert(offsetof(BattleObject, ExtraByte79) == 0x79, "BattleObject.ExtraByte79");
+_Static_assert(offsetof(BattleObject, ExtraByte7a) == 0x7A, "BattleObject.ExtraByte7a");
+_Static_assert(offsetof(BattleObject, ExtraByte7b) == 0x7B, "BattleObject.ExtraByte7b");
+_Static_assert(offsetof(BattleObject, SpriteData) == 0x90, "BattleObject.SpriteData");
+_Static_assert(offsetof(BattleObject, SpriteData.AnimationIndex) == 0x90, "BattleObject.SpriteData.AnimationIndex");
+_Static_assert(offsetof(BattleObject, SpriteData.AnimFrameDuration) == 0x91, "BattleObject.SpriteData.AnimFrameDuration");
+_Static_assert(offsetof(BattleObject, SpriteData.AttributeFlags) == 0x92, "BattleObject.SpriteData.AttributeFlags");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags2) == 0x93, "BattleObject.SpriteData.SpriteFlags2");
+_Static_assert(offsetof(BattleObject, SpriteData.PaletteIndex) == 0x94, "BattleObject.SpriteData.PaletteIndex");
+_Static_assert(offsetof(BattleObject, SpriteData.PaletteRowIndex) == 0x95, "BattleObject.SpriteData.PaletteRowIndex");
+_Static_assert(offsetof(BattleObject, SpriteData.ColorShader) == 0x96, "BattleObject.SpriteData.ColorShader");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteExtraBytes) == 0x9A, "BattleObject.SpriteData.SpriteExtraBytes");
+_Static_assert(offsetof(BattleObject, SpriteData.ScratchHalfword) == 0xA0, "BattleObject.SpriteData.ScratchHalfword");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags) == 0xA1, "BattleObject.SpriteData.SpriteFlags");
+_Static_assert(offsetof(BattleObject, SpriteData.FrameCounter) == 0xA2, "BattleObject.SpriteData.FrameCounter");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags3) == 0xA3, "BattleObject.SpriteData.SpriteFlags3");
+_Static_assert(offsetof(BattleObject, SpriteData.InitFlag) == 0xA4, "BattleObject.SpriteData.InitFlag");
+_Static_assert(offsetof(BattleObject, SpriteData.OamAttributes) == 0xA5, "BattleObject.SpriteData.OamAttributes");
+_Static_assert(offsetof(BattleObject, SpriteData.CurFrame) == 0xA6, "BattleObject.SpriteData.CurFrame");
+_Static_assert(offsetof(BattleObject, SpriteData.AnimationResourcePtr) == 0xA8, "BattleObject.SpriteData.AnimationResourcePtr");
+_Static_assert(offsetof(BattleObject, SpriteData.AnimationSubFramePtr) == 0xAC, "BattleObject.SpriteData.AnimationSubFramePtr");
+_Static_assert(offsetof(BattleObject, SpriteData.AnimFrameDataPtr) == 0xB0, "BattleObject.SpriteData.AnimFrameDataPtr");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteRenderDataPtr) == 0xB4, "BattleObject.SpriteData.SpriteRenderDataPtr");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteAttrs2Ptr) == 0xB8, "BattleObject.SpriteData.SpriteAttrs2Ptr");
+_Static_assert(offsetof(BattleObject, SpriteData.ScriptParam) == 0xBC, "BattleObject.SpriteData.ScriptParam");
+_Static_assert(offsetof(BattleObject, SpriteData.SpriteFlags4Ptr) == 0xC0, "BattleObject.SpriteData.SpriteFlags4Ptr");
+_Static_assert(offsetof(BattleObject, SpriteData.ScratchByte) == 0xC4, "BattleObject.SpriteData.ScratchByte");
 
 /* oT4BattleObject: battle_object_struct (bn6f/include/structs/BattleObject.inc) */
 struct T4BattleObject {
@@ -4538,29 +4888,100 @@ struct T4BattleObject {
         };
         u32 DamageAndStaminaDamageCounterDisabler; /* 0x2C */
     };
-    u16 ChipID;                              /* 0x30 */
-    u16 Z16Save;                             /* 0x32 */
     union {
-        u16 X;                               /* 0x34 */
-        u16 Coords;                          /* 0x34: alias */
+        struct {
+            u16 ChipID;                      /* 0x30 */
+            u16 Z16Save;                     /* 0x32 */
+        };
+        u32 ChipIDAndZ16Save;                /* 0x30 */
     };
-    u16 X16;                                 /* 0x36 */
-    u16 Y;                                   /* 0x38 */
-    u16 Y16;                                 /* 0x3A */
     union {
-        u16 Z;                               /* 0x3C */
-        u16 Z_3c;                            /* 0x3C: alias */
+        struct {
+            u16 X;                           /* 0x34 */
+            u16 X16;                         /* 0x36 */
+        };
+        u32 XCoord;                          /* 0x34 */
     };
-    u16 Z16;                                 /* 0x3E */
+    union {
+        struct {
+            u16 Y;                           /* 0x38 */
+            u16 Y16;                         /* 0x3A */
+        };
+        u32 YCoord;                          /* 0x38 */
+    };
+    union {
+        struct {
+            u16 Z;                           /* 0x3C */
+            u16 Z16;                         /* 0x3E */
+        };
+        u32 ZCoord;                          /* 0x3C */
+    };
     u32 XVelocity;                           /* 0x40 */
     u32 YVelocity;                           /* 0x44 */
     u32 ZVelocity;                           /* 0x48 */
-    u32 RelatedObject1Ptr;                    /* 0x4C -> BattleObject */
-    u32 RelatedObject2Ptr;                    /* 0x50 -> BattleObject */
-    u32 CollisionDataPtr;                     /* 0x54 -> CollisionData */
-    u32 AIDataPtr;                           /* 0x58 -> AIData */
+    BattleObject *RelatedObject1Ptr;          /* 0x4C -> BattleObject */
+    BattleObject *RelatedObject2Ptr;          /* 0x50 -> BattleObject */
+    CollisionData *CollisionDataPtr;          /* 0x54 -> CollisionData */
+    AIData *AIDataPtr;                       /* 0x58 -> AIData */
     u32 PendingStateAction;                  /* 0x5C */
-    u8 ExtraVars[28];                        /* 0x60 */
+    union {
+        u8 ExtraVars[28];                    /* 0x60 */
+        struct {
+            u32 ExtraWord60;                 /* 0x60 */
+            u32 ExtraWord64;                 /* 0x64 */
+            u32 ExtraWord68;                 /* 0x68 */
+            u32 ExtraWord6c;                 /* 0x6C */
+            u32 ExtraWord70;                 /* 0x70 */
+            u32 ExtraWord74;                 /* 0x74 */
+            u32 ExtraWord78;                 /* 0x78 */
+        };
+        struct {
+            u16 ExtraHalf60;                 /* 0x60 */
+            u16 ExtraHalf62;                 /* 0x62 */
+            u16 ExtraHalf64;                 /* 0x64 */
+            u16 ExtraHalf66;                 /* 0x66 */
+            u16 ExtraHalf68;                 /* 0x68 */
+            u16 ExtraHalf6a;                 /* 0x6A */
+            u16 ExtraHalf6c;                 /* 0x6C */
+            u16 ExtraHalf6e;                 /* 0x6E */
+            u16 ExtraHalf70;                 /* 0x70 */
+            u16 ExtraHalf72;                 /* 0x72 */
+            u16 ExtraHalf74;                 /* 0x74 */
+            u16 ExtraHalf76;                 /* 0x76 */
+            u16 ExtraHalf78;                 /* 0x78 */
+            u16 ExtraHalf7a;                 /* 0x7A */
+        };
+        struct {
+            u8 ExtraByte60;                  /* 0x60 */
+            u8 ExtraByte61;                  /* 0x61 */
+            u8 ExtraByte62;                  /* 0x62 */
+            u8 ExtraByte63;                  /* 0x63 */
+            u8 ExtraByte64;                  /* 0x64 */
+            u8 ExtraByte65;                  /* 0x65 */
+            u8 ExtraByte66;                  /* 0x66 */
+            u8 ExtraByte67;                  /* 0x67 */
+            u8 ExtraByte68;                  /* 0x68 */
+            u8 ExtraByte69;                  /* 0x69 */
+            u8 ExtraByte6a;                  /* 0x6A */
+            u8 ExtraByte6b;                  /* 0x6B */
+            u8 ExtraByte6c;                  /* 0x6C */
+            u8 ExtraByte6d;                  /* 0x6D */
+            u8 ExtraByte6e;                  /* 0x6E */
+            u8 ExtraByte6f;                  /* 0x6F */
+            u8 ExtraByte70;                  /* 0x70 */
+            u8 ExtraByte71;                  /* 0x71 */
+            u8 ExtraByte72;                  /* 0x72 */
+            u8 ExtraByte73;                  /* 0x73 */
+            u8 ExtraByte74;                  /* 0x74 */
+            u8 ExtraByte75;                  /* 0x75 */
+            u8 ExtraByte76;                  /* 0x76 */
+            u8 ExtraByte77;                  /* 0x77 */
+            u8 ExtraByte78;                  /* 0x78 */
+            u8 ExtraByte79;                  /* 0x79 */
+            u8 ExtraByte7a;                  /* 0x7A */
+            u8 ExtraByte7b;                  /* 0x7B */
+        };
+    };
     u8 pad_7C[0x4];
     ObjectSprite SpriteData;                 /* 0x80 */
 };
@@ -4621,14 +5042,16 @@ _Static_assert(offsetof(T4BattleObject, StaminaDamageCounterDisabler) == 0x2E, "
 _Static_assert(offsetof(T4BattleObject, DamageAndStaminaDamageCounterDisabler) == 0x2C, "T4BattleObject.DamageAndStaminaDamageCounterDisabler");
 _Static_assert(offsetof(T4BattleObject, ChipID) == 0x30, "T4BattleObject.ChipID");
 _Static_assert(offsetof(T4BattleObject, Z16Save) == 0x32, "T4BattleObject.Z16Save");
-_Static_assert(offsetof(T4BattleObject, Coords) == 0x34, "T4BattleObject.Coords");
+_Static_assert(offsetof(T4BattleObject, ChipIDAndZ16Save) == 0x30, "T4BattleObject.ChipIDAndZ16Save");
 _Static_assert(offsetof(T4BattleObject, X) == 0x34, "T4BattleObject.X");
 _Static_assert(offsetof(T4BattleObject, X16) == 0x36, "T4BattleObject.X16");
+_Static_assert(offsetof(T4BattleObject, XCoord) == 0x34, "T4BattleObject.XCoord");
 _Static_assert(offsetof(T4BattleObject, Y) == 0x38, "T4BattleObject.Y");
 _Static_assert(offsetof(T4BattleObject, Y16) == 0x3A, "T4BattleObject.Y16");
-_Static_assert(offsetof(T4BattleObject, Z_3c) == 0x3C, "T4BattleObject.Z_3c");
+_Static_assert(offsetof(T4BattleObject, YCoord) == 0x38, "T4BattleObject.YCoord");
 _Static_assert(offsetof(T4BattleObject, Z) == 0x3C, "T4BattleObject.Z");
 _Static_assert(offsetof(T4BattleObject, Z16) == 0x3E, "T4BattleObject.Z16");
+_Static_assert(offsetof(T4BattleObject, ZCoord) == 0x3C, "T4BattleObject.ZCoord");
 _Static_assert(offsetof(T4BattleObject, XVelocity) == 0x40, "T4BattleObject.XVelocity");
 _Static_assert(offsetof(T4BattleObject, YVelocity) == 0x44, "T4BattleObject.YVelocity");
 _Static_assert(offsetof(T4BattleObject, ZVelocity) == 0x48, "T4BattleObject.ZVelocity");
@@ -4638,6 +5061,55 @@ _Static_assert(offsetof(T4BattleObject, CollisionDataPtr) == 0x54, "T4BattleObje
 _Static_assert(offsetof(T4BattleObject, AIDataPtr) == 0x58, "T4BattleObject.AIDataPtr");
 _Static_assert(offsetof(T4BattleObject, PendingStateAction) == 0x5C, "T4BattleObject.PendingStateAction");
 _Static_assert(offsetof(T4BattleObject, ExtraVars) == 0x60, "T4BattleObject.ExtraVars");
+_Static_assert(offsetof(T4BattleObject, ExtraWord60) == 0x60, "T4BattleObject.ExtraWord60");
+_Static_assert(offsetof(T4BattleObject, ExtraWord64) == 0x64, "T4BattleObject.ExtraWord64");
+_Static_assert(offsetof(T4BattleObject, ExtraWord68) == 0x68, "T4BattleObject.ExtraWord68");
+_Static_assert(offsetof(T4BattleObject, ExtraWord6c) == 0x6C, "T4BattleObject.ExtraWord6c");
+_Static_assert(offsetof(T4BattleObject, ExtraWord70) == 0x70, "T4BattleObject.ExtraWord70");
+_Static_assert(offsetof(T4BattleObject, ExtraWord74) == 0x74, "T4BattleObject.ExtraWord74");
+_Static_assert(offsetof(T4BattleObject, ExtraWord78) == 0x78, "T4BattleObject.ExtraWord78");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf60) == 0x60, "T4BattleObject.ExtraHalf60");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf62) == 0x62, "T4BattleObject.ExtraHalf62");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf64) == 0x64, "T4BattleObject.ExtraHalf64");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf66) == 0x66, "T4BattleObject.ExtraHalf66");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf68) == 0x68, "T4BattleObject.ExtraHalf68");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf6a) == 0x6A, "T4BattleObject.ExtraHalf6a");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf6c) == 0x6C, "T4BattleObject.ExtraHalf6c");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf6e) == 0x6E, "T4BattleObject.ExtraHalf6e");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf70) == 0x70, "T4BattleObject.ExtraHalf70");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf72) == 0x72, "T4BattleObject.ExtraHalf72");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf74) == 0x74, "T4BattleObject.ExtraHalf74");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf76) == 0x76, "T4BattleObject.ExtraHalf76");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf78) == 0x78, "T4BattleObject.ExtraHalf78");
+_Static_assert(offsetof(T4BattleObject, ExtraHalf7a) == 0x7A, "T4BattleObject.ExtraHalf7a");
+_Static_assert(offsetof(T4BattleObject, ExtraByte60) == 0x60, "T4BattleObject.ExtraByte60");
+_Static_assert(offsetof(T4BattleObject, ExtraByte61) == 0x61, "T4BattleObject.ExtraByte61");
+_Static_assert(offsetof(T4BattleObject, ExtraByte62) == 0x62, "T4BattleObject.ExtraByte62");
+_Static_assert(offsetof(T4BattleObject, ExtraByte63) == 0x63, "T4BattleObject.ExtraByte63");
+_Static_assert(offsetof(T4BattleObject, ExtraByte64) == 0x64, "T4BattleObject.ExtraByte64");
+_Static_assert(offsetof(T4BattleObject, ExtraByte65) == 0x65, "T4BattleObject.ExtraByte65");
+_Static_assert(offsetof(T4BattleObject, ExtraByte66) == 0x66, "T4BattleObject.ExtraByte66");
+_Static_assert(offsetof(T4BattleObject, ExtraByte67) == 0x67, "T4BattleObject.ExtraByte67");
+_Static_assert(offsetof(T4BattleObject, ExtraByte68) == 0x68, "T4BattleObject.ExtraByte68");
+_Static_assert(offsetof(T4BattleObject, ExtraByte69) == 0x69, "T4BattleObject.ExtraByte69");
+_Static_assert(offsetof(T4BattleObject, ExtraByte6a) == 0x6A, "T4BattleObject.ExtraByte6a");
+_Static_assert(offsetof(T4BattleObject, ExtraByte6b) == 0x6B, "T4BattleObject.ExtraByte6b");
+_Static_assert(offsetof(T4BattleObject, ExtraByte6c) == 0x6C, "T4BattleObject.ExtraByte6c");
+_Static_assert(offsetof(T4BattleObject, ExtraByte6d) == 0x6D, "T4BattleObject.ExtraByte6d");
+_Static_assert(offsetof(T4BattleObject, ExtraByte6e) == 0x6E, "T4BattleObject.ExtraByte6e");
+_Static_assert(offsetof(T4BattleObject, ExtraByte6f) == 0x6F, "T4BattleObject.ExtraByte6f");
+_Static_assert(offsetof(T4BattleObject, ExtraByte70) == 0x70, "T4BattleObject.ExtraByte70");
+_Static_assert(offsetof(T4BattleObject, ExtraByte71) == 0x71, "T4BattleObject.ExtraByte71");
+_Static_assert(offsetof(T4BattleObject, ExtraByte72) == 0x72, "T4BattleObject.ExtraByte72");
+_Static_assert(offsetof(T4BattleObject, ExtraByte73) == 0x73, "T4BattleObject.ExtraByte73");
+_Static_assert(offsetof(T4BattleObject, ExtraByte74) == 0x74, "T4BattleObject.ExtraByte74");
+_Static_assert(offsetof(T4BattleObject, ExtraByte75) == 0x75, "T4BattleObject.ExtraByte75");
+_Static_assert(offsetof(T4BattleObject, ExtraByte76) == 0x76, "T4BattleObject.ExtraByte76");
+_Static_assert(offsetof(T4BattleObject, ExtraByte77) == 0x77, "T4BattleObject.ExtraByte77");
+_Static_assert(offsetof(T4BattleObject, ExtraByte78) == 0x78, "T4BattleObject.ExtraByte78");
+_Static_assert(offsetof(T4BattleObject, ExtraByte79) == 0x79, "T4BattleObject.ExtraByte79");
+_Static_assert(offsetof(T4BattleObject, ExtraByte7a) == 0x7A, "T4BattleObject.ExtraByte7a");
+_Static_assert(offsetof(T4BattleObject, ExtraByte7b) == 0x7B, "T4BattleObject.ExtraByte7b");
 _Static_assert(offsetof(T4BattleObject, SpriteData) == 0x80, "T4BattleObject.SpriteData");
 _Static_assert(offsetof(T4BattleObject, SpriteData.AnimationIndex) == 0x80, "T4BattleObject.SpriteData.AnimationIndex");
 _Static_assert(offsetof(T4BattleObject, SpriteData.AnimFrameDuration) == 0x81, "T4BattleObject.SpriteData.AnimFrameDuration");
@@ -4665,8 +5137,10 @@ _Static_assert(offsetof(T4BattleObject, SpriteData.ScratchByte) == 0xB4, "T4Batt
 
 /* BattleObjectsLinkedListStart: same layout as BattleObjectsLinkedListSentinel (battle_object_linked_list_struct) */
 typedef BattleObjectsLinkedListSentinel BattleObjectsLinkedListStart;
-/* T3BattleObject: same layout as T1BattleObject (battle_object_struct) */
-typedef T1BattleObject T3BattleObject;
+/* T1BattleObject: same layout as BattleObject (battle_object_struct) */
+typedef BattleObject T1BattleObject;
+/* T3BattleObject: same layout as BattleObject (battle_object_struct) */
+typedef BattleObject T3BattleObject;
 /* UnkBattleObjectLinkedList: same layout as BattleObjectsLinkedListSentinel (battle_object_linked_list_struct) */
 typedef BattleObjectsLinkedListSentinel UnkBattleObjectLinkedList;
 
@@ -4692,6 +5166,13 @@ _Static_assert(offsetof(OWPlayerObject, TypeAndSpriteOffset) == offsetof(ObjectH
 _Static_assert(offsetof(OWPlayerObject, Type) == offsetof(ObjectHeader, Type), "OWPlayerObject starts with an ObjectHeader");
 _Static_assert(offsetof(OWPlayerObject, SpriteOffset) == offsetof(ObjectHeader, SpriteOffset), "OWPlayerObject starts with an ObjectHeader");
 _Static_assert(offsetof(OWPlayerObject, ListIndex) == offsetof(ObjectHeader, ListIndex), "OWPlayerObject starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, ObjectHeader) == offsetof(ObjectHeader, ObjectHeader), "S2008450 starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, Flags) == offsetof(ObjectHeader, Flags), "S2008450 starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, Index) == offsetof(ObjectHeader, Index), "S2008450 starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, TypeAndSpriteOffset) == offsetof(ObjectHeader, TypeAndSpriteOffset), "S2008450 starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, Type) == offsetof(ObjectHeader, Type), "S2008450 starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, SpriteOffset) == offsetof(ObjectHeader, SpriteOffset), "S2008450 starts with an ObjectHeader");
+_Static_assert(offsetof(S2008450, ListIndex) == offsetof(ObjectHeader, ListIndex), "S2008450 starts with an ObjectHeader");
 _Static_assert(offsetof(BattleObject, ObjectHeader) == offsetof(ObjectHeader, ObjectHeader), "BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(BattleObject, Flags) == offsetof(ObjectHeader, Flags), "BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(BattleObject, Index) == offsetof(ObjectHeader, Index), "BattleObject starts with an ObjectHeader");
@@ -4699,13 +5180,6 @@ _Static_assert(offsetof(BattleObject, TypeAndSpriteOffset) == offsetof(ObjectHea
 _Static_assert(offsetof(BattleObject, Type) == offsetof(ObjectHeader, Type), "BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(BattleObject, SpriteOffset) == offsetof(ObjectHeader, SpriteOffset), "BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(BattleObject, ListIndex) == offsetof(ObjectHeader, ListIndex), "BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, ObjectHeader) == offsetof(ObjectHeader, ObjectHeader), "T1BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, Flags) == offsetof(ObjectHeader, Flags), "T1BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, Index) == offsetof(ObjectHeader, Index), "T1BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, TypeAndSpriteOffset) == offsetof(ObjectHeader, TypeAndSpriteOffset), "T1BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, Type) == offsetof(ObjectHeader, Type), "T1BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, SpriteOffset) == offsetof(ObjectHeader, SpriteOffset), "T1BattleObject starts with an ObjectHeader");
-_Static_assert(offsetof(T1BattleObject, ListIndex) == offsetof(ObjectHeader, ListIndex), "T1BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(T4BattleObject, ObjectHeader) == offsetof(ObjectHeader, ObjectHeader), "T4BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(T4BattleObject, Flags) == offsetof(ObjectHeader, Flags), "T4BattleObject starts with an ObjectHeader");
 _Static_assert(offsetof(T4BattleObject, Index) == offsetof(ObjectHeader, Index), "T4BattleObject starts with an ObjectHeader");
@@ -4773,6 +5247,21 @@ extern OWObjectInteractionArea eOWObjectInteractionArea_28;   /* 0x02008400 */
 extern OWObjectInteractionArea eOWObjectInteractionArea_29;   /* 0x02008414 */
 extern OWObjectInteractionArea eOWObjectInteractionArea_30;   /* 0x02008428 */
 extern OWObjectInteractionArea eOWObjectInteractionArea_31;   /* 0x0200843C */
+extern S2008450 eS2008450_0;   /* 0x02008450 */
+extern S2008450 eS2008450_1;   /* 0x020084A8 */
+extern S2008450 eS2008450_2;   /* 0x02008500 */
+extern S2008450 eS2008450_3;   /* 0x02008558 */
+extern S2008450 eS2008450_4;   /* 0x020085B0 */
+extern S2008450 eS2008450_5;   /* 0x02008608 */
+extern S2008450 eS2008450_6;   /* 0x02008660 */
+extern S2008450 eS2008450_7;   /* 0x020086B8 */
+extern S2008450 eS2008450_8;   /* 0x02008710 */
+extern S2008450 eS2008450_9;   /* 0x02008768 */
+extern S2008450 eS2008450_10;   /* 0x020087C0 */
+extern S2008450 eS2008450_11;   /* 0x02008818 */
+extern S2008450 eS2008450_12;   /* 0x02008870 */
+extern S2008450 eS2008450_13;   /* 0x020088C8 */
+extern S2008450 eS2008450_14;   /* 0x02008920 */
 extern BattleObjectsLinkedListSentinel eBattleObjectsLinkedListStart;   /* 0x02009380 */
 extern Toolkit eToolkit;   /* 0x020093B0 */
 extern GFXAnimState eGFXAnimState0;   /* 0x020094C0 */
@@ -5017,38 +5506,38 @@ extern PanelData ePanelData4_4;   /* 0x02039F60 */
 extern PanelData ePanelData5_4;   /* 0x02039F80 */
 extern PanelData ePanelData6_4;   /* 0x02039FA0 */
 extern PanelData ePanelData7_4;   /* 0x02039FC0 */
-extern T1BattleObject eT1BattleObject0;   /* 0x0203A9B0 */
-extern T1BattleObject eT1BattleObject1;   /* 0x0203AA88 */
-extern T1BattleObject eT1BattleObject2;   /* 0x0203AB60 */
-extern T1BattleObject eT1BattleObject3;   /* 0x0203AC38 */
-extern T1BattleObject eT1BattleObject4;   /* 0x0203AD10 */
-extern T1BattleObject eT1BattleObject5;   /* 0x0203ADE8 */
-extern T1BattleObject eT1BattleObject6;   /* 0x0203AEC0 */
-extern T1BattleObject eT1BattleObject7;   /* 0x0203AF98 */
-extern T1BattleObject eT1BattleObject8;   /* 0x0203B070 */
-extern T1BattleObject eT1BattleObject9;   /* 0x0203B148 */
-extern T1BattleObject eT1BattleObject10;   /* 0x0203B220 */
-extern T1BattleObject eT1BattleObject11;   /* 0x0203B2F8 */
-extern T1BattleObject eT1BattleObject12;   /* 0x0203B3D0 */
-extern T1BattleObject eT1BattleObject13;   /* 0x0203B4A8 */
-extern T1BattleObject eT1BattleObject14;   /* 0x0203B580 */
-extern T1BattleObject eT1BattleObject15;   /* 0x0203B658 */
-extern T1BattleObject eT1BattleObject16;   /* 0x0203B730 */
-extern T1BattleObject eT1BattleObject17;   /* 0x0203B808 */
-extern T1BattleObject eT1BattleObject18;   /* 0x0203B8E0 */
-extern T1BattleObject eT1BattleObject19;   /* 0x0203B9B8 */
-extern T1BattleObject eT1BattleObject20;   /* 0x0203BA90 */
-extern T1BattleObject eT1BattleObject21;   /* 0x0203BB68 */
-extern T1BattleObject eT1BattleObject22;   /* 0x0203BC40 */
-extern T1BattleObject eT1BattleObject23;   /* 0x0203BD18 */
-extern T1BattleObject eT1BattleObject24;   /* 0x0203BDF0 */
-extern T1BattleObject eT1BattleObject25;   /* 0x0203BEC8 */
-extern T1BattleObject eT1BattleObject26;   /* 0x0203BFA0 */
-extern T1BattleObject eT1BattleObject27;   /* 0x0203C078 */
-extern T1BattleObject eT1BattleObject28;   /* 0x0203C150 */
-extern T1BattleObject eT1BattleObject29;   /* 0x0203C228 */
-extern T1BattleObject eT1BattleObject30;   /* 0x0203C300 */
-extern T1BattleObject eT1BattleObject31;   /* 0x0203C3D8 */
+extern BattleObject eT1BattleObject0;   /* 0x0203A9B0 */
+extern BattleObject eT1BattleObject1;   /* 0x0203AA88 */
+extern BattleObject eT1BattleObject2;   /* 0x0203AB60 */
+extern BattleObject eT1BattleObject3;   /* 0x0203AC38 */
+extern BattleObject eT1BattleObject4;   /* 0x0203AD10 */
+extern BattleObject eT1BattleObject5;   /* 0x0203ADE8 */
+extern BattleObject eT1BattleObject6;   /* 0x0203AEC0 */
+extern BattleObject eT1BattleObject7;   /* 0x0203AF98 */
+extern BattleObject eT1BattleObject8;   /* 0x0203B070 */
+extern BattleObject eT1BattleObject9;   /* 0x0203B148 */
+extern BattleObject eT1BattleObject10;   /* 0x0203B220 */
+extern BattleObject eT1BattleObject11;   /* 0x0203B2F8 */
+extern BattleObject eT1BattleObject12;   /* 0x0203B3D0 */
+extern BattleObject eT1BattleObject13;   /* 0x0203B4A8 */
+extern BattleObject eT1BattleObject14;   /* 0x0203B580 */
+extern BattleObject eT1BattleObject15;   /* 0x0203B658 */
+extern BattleObject eT1BattleObject16;   /* 0x0203B730 */
+extern BattleObject eT1BattleObject17;   /* 0x0203B808 */
+extern BattleObject eT1BattleObject18;   /* 0x0203B8E0 */
+extern BattleObject eT1BattleObject19;   /* 0x0203B9B8 */
+extern BattleObject eT1BattleObject20;   /* 0x0203BA90 */
+extern BattleObject eT1BattleObject21;   /* 0x0203BB68 */
+extern BattleObject eT1BattleObject22;   /* 0x0203BC40 */
+extern BattleObject eT1BattleObject23;   /* 0x0203BD18 */
+extern BattleObject eT1BattleObject24;   /* 0x0203BDF0 */
+extern BattleObject eT1BattleObject25;   /* 0x0203BEC8 */
+extern BattleObject eT1BattleObject26;   /* 0x0203BFA0 */
+extern BattleObject eT1BattleObject27;   /* 0x0203C078 */
+extern BattleObject eT1BattleObject28;   /* 0x0203C150 */
+extern BattleObject eT1BattleObject29;   /* 0x0203C228 */
+extern BattleObject eT1BattleObject30;   /* 0x0203C300 */
+extern BattleObject eT1BattleObject31;   /* 0x0203C3D8 */
 extern NaviStats eBattleNaviStats203C980;   /* 0x0203C980 */
 extern NaviStats eBattleNaviStats203C9E4;   /* 0x0203C9E4 */
 extern NaviStats eBattleNaviStats203CB10;   /* 0x0203CB10 */
@@ -5056,38 +5545,38 @@ extern NaviStats eBattleNaviStats203CB74;   /* 0x0203CB74 */
 extern S203CBE0 dword_203CBE0;   /* 0x0203CBE0 */
 extern NaviStats eBattleNaviStats0;   /* 0x0203CE00 */
 extern NaviStats eBattleNaviStats1;   /* 0x0203CE64 */
-extern T1BattleObject eT3BattleObject0;   /* 0x0203CFE0 */
-extern T1BattleObject eT3BattleObject1;   /* 0x0203D0B8 */
-extern T1BattleObject eT3BattleObject2;   /* 0x0203D190 */
-extern T1BattleObject eT3BattleObject3;   /* 0x0203D268 */
-extern T1BattleObject eT3BattleObject4;   /* 0x0203D340 */
-extern T1BattleObject eT3BattleObject5;   /* 0x0203D418 */
-extern T1BattleObject eT3BattleObject6;   /* 0x0203D4F0 */
-extern T1BattleObject eT3BattleObject7;   /* 0x0203D5C8 */
-extern T1BattleObject eT3BattleObject8;   /* 0x0203D6A0 */
-extern T1BattleObject eT3BattleObject9;   /* 0x0203D778 */
-extern T1BattleObject eT3BattleObject10;   /* 0x0203D850 */
-extern T1BattleObject eT3BattleObject11;   /* 0x0203D928 */
-extern T1BattleObject eT3BattleObject12;   /* 0x0203DA00 */
-extern T1BattleObject eT3BattleObject13;   /* 0x0203DAD8 */
-extern T1BattleObject eT3BattleObject14;   /* 0x0203DBB0 */
-extern T1BattleObject eT3BattleObject15;   /* 0x0203DC88 */
-extern T1BattleObject eT3BattleObject16;   /* 0x0203DD60 */
-extern T1BattleObject eT3BattleObject17;   /* 0x0203DE38 */
-extern T1BattleObject eT3BattleObject18;   /* 0x0203DF10 */
-extern T1BattleObject eT3BattleObject19;   /* 0x0203DFE8 */
-extern T1BattleObject eT3BattleObject20;   /* 0x0203E0C0 */
-extern T1BattleObject eT3BattleObject21;   /* 0x0203E198 */
-extern T1BattleObject eT3BattleObject22;   /* 0x0203E270 */
-extern T1BattleObject eT3BattleObject23;   /* 0x0203E348 */
-extern T1BattleObject eT3BattleObject24;   /* 0x0203E420 */
-extern T1BattleObject eT3BattleObject25;   /* 0x0203E4F8 */
-extern T1BattleObject eT3BattleObject26;   /* 0x0203E5D0 */
-extern T1BattleObject eT3BattleObject27;   /* 0x0203E6A8 */
-extern T1BattleObject eT3BattleObject28;   /* 0x0203E780 */
-extern T1BattleObject eT3BattleObject29;   /* 0x0203E858 */
-extern T1BattleObject eT3BattleObject30;   /* 0x0203E930 */
-extern T1BattleObject eT3BattleObject31;   /* 0x0203EA08 */
+extern BattleObject eT3BattleObject0;   /* 0x0203CFE0 */
+extern BattleObject eT3BattleObject1;   /* 0x0203D0B8 */
+extern BattleObject eT3BattleObject2;   /* 0x0203D190 */
+extern BattleObject eT3BattleObject3;   /* 0x0203D268 */
+extern BattleObject eT3BattleObject4;   /* 0x0203D340 */
+extern BattleObject eT3BattleObject5;   /* 0x0203D418 */
+extern BattleObject eT3BattleObject6;   /* 0x0203D4F0 */
+extern BattleObject eT3BattleObject7;   /* 0x0203D5C8 */
+extern BattleObject eT3BattleObject8;   /* 0x0203D6A0 */
+extern BattleObject eT3BattleObject9;   /* 0x0203D778 */
+extern BattleObject eT3BattleObject10;   /* 0x0203D850 */
+extern BattleObject eT3BattleObject11;   /* 0x0203D928 */
+extern BattleObject eT3BattleObject12;   /* 0x0203DA00 */
+extern BattleObject eT3BattleObject13;   /* 0x0203DAD8 */
+extern BattleObject eT3BattleObject14;   /* 0x0203DBB0 */
+extern BattleObject eT3BattleObject15;   /* 0x0203DC88 */
+extern BattleObject eT3BattleObject16;   /* 0x0203DD60 */
+extern BattleObject eT3BattleObject17;   /* 0x0203DE38 */
+extern BattleObject eT3BattleObject18;   /* 0x0203DF10 */
+extern BattleObject eT3BattleObject19;   /* 0x0203DFE8 */
+extern BattleObject eT3BattleObject20;   /* 0x0203E0C0 */
+extern BattleObject eT3BattleObject21;   /* 0x0203E198 */
+extern BattleObject eT3BattleObject22;   /* 0x0203E270 */
+extern BattleObject eT3BattleObject23;   /* 0x0203E348 */
+extern BattleObject eT3BattleObject24;   /* 0x0203E420 */
+extern BattleObject eT3BattleObject25;   /* 0x0203E4F8 */
+extern BattleObject eT3BattleObject26;   /* 0x0203E5D0 */
+extern BattleObject eT3BattleObject27;   /* 0x0203E6A8 */
+extern BattleObject eT3BattleObject28;   /* 0x0203E780 */
+extern BattleObject eT3BattleObject29;   /* 0x0203E858 */
+extern BattleObject eT3BattleObject30;   /* 0x0203E930 */
+extern BattleObject eT3BattleObject31;   /* 0x0203EA08 */
 extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #else
 #define byte_2000210 (*G(S2000210, 0x02000210u))
@@ -5147,6 +5636,21 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #define eOWObjectInteractionArea_29 (*G(OWObjectInteractionArea, 0x02008414u))
 #define eOWObjectInteractionArea_30 (*G(OWObjectInteractionArea, 0x02008428u))
 #define eOWObjectInteractionArea_31 (*G(OWObjectInteractionArea, 0x0200843Cu))
+#define eS2008450_0 (*G(S2008450, 0x02008450u))
+#define eS2008450_1 (*G(S2008450, 0x020084A8u))
+#define eS2008450_2 (*G(S2008450, 0x02008500u))
+#define eS2008450_3 (*G(S2008450, 0x02008558u))
+#define eS2008450_4 (*G(S2008450, 0x020085B0u))
+#define eS2008450_5 (*G(S2008450, 0x02008608u))
+#define eS2008450_6 (*G(S2008450, 0x02008660u))
+#define eS2008450_7 (*G(S2008450, 0x020086B8u))
+#define eS2008450_8 (*G(S2008450, 0x02008710u))
+#define eS2008450_9 (*G(S2008450, 0x02008768u))
+#define eS2008450_10 (*G(S2008450, 0x020087C0u))
+#define eS2008450_11 (*G(S2008450, 0x02008818u))
+#define eS2008450_12 (*G(S2008450, 0x02008870u))
+#define eS2008450_13 (*G(S2008450, 0x020088C8u))
+#define eS2008450_14 (*G(S2008450, 0x02008920u))
 #define eBattleObjectsLinkedListStart (*G(BattleObjectsLinkedListSentinel, 0x02009380u))
 #define eToolkit (*G(Toolkit, 0x020093B0u))
 #define eGFXAnimState0 (*G(GFXAnimState, 0x020094C0u))
@@ -5391,38 +5895,38 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #define ePanelData5_4 (*G(PanelData, 0x02039F80u))
 #define ePanelData6_4 (*G(PanelData, 0x02039FA0u))
 #define ePanelData7_4 (*G(PanelData, 0x02039FC0u))
-#define eT1BattleObject0 (*G(T1BattleObject, 0x0203A9B0u))
-#define eT1BattleObject1 (*G(T1BattleObject, 0x0203AA88u))
-#define eT1BattleObject2 (*G(T1BattleObject, 0x0203AB60u))
-#define eT1BattleObject3 (*G(T1BattleObject, 0x0203AC38u))
-#define eT1BattleObject4 (*G(T1BattleObject, 0x0203AD10u))
-#define eT1BattleObject5 (*G(T1BattleObject, 0x0203ADE8u))
-#define eT1BattleObject6 (*G(T1BattleObject, 0x0203AEC0u))
-#define eT1BattleObject7 (*G(T1BattleObject, 0x0203AF98u))
-#define eT1BattleObject8 (*G(T1BattleObject, 0x0203B070u))
-#define eT1BattleObject9 (*G(T1BattleObject, 0x0203B148u))
-#define eT1BattleObject10 (*G(T1BattleObject, 0x0203B220u))
-#define eT1BattleObject11 (*G(T1BattleObject, 0x0203B2F8u))
-#define eT1BattleObject12 (*G(T1BattleObject, 0x0203B3D0u))
-#define eT1BattleObject13 (*G(T1BattleObject, 0x0203B4A8u))
-#define eT1BattleObject14 (*G(T1BattleObject, 0x0203B580u))
-#define eT1BattleObject15 (*G(T1BattleObject, 0x0203B658u))
-#define eT1BattleObject16 (*G(T1BattleObject, 0x0203B730u))
-#define eT1BattleObject17 (*G(T1BattleObject, 0x0203B808u))
-#define eT1BattleObject18 (*G(T1BattleObject, 0x0203B8E0u))
-#define eT1BattleObject19 (*G(T1BattleObject, 0x0203B9B8u))
-#define eT1BattleObject20 (*G(T1BattleObject, 0x0203BA90u))
-#define eT1BattleObject21 (*G(T1BattleObject, 0x0203BB68u))
-#define eT1BattleObject22 (*G(T1BattleObject, 0x0203BC40u))
-#define eT1BattleObject23 (*G(T1BattleObject, 0x0203BD18u))
-#define eT1BattleObject24 (*G(T1BattleObject, 0x0203BDF0u))
-#define eT1BattleObject25 (*G(T1BattleObject, 0x0203BEC8u))
-#define eT1BattleObject26 (*G(T1BattleObject, 0x0203BFA0u))
-#define eT1BattleObject27 (*G(T1BattleObject, 0x0203C078u))
-#define eT1BattleObject28 (*G(T1BattleObject, 0x0203C150u))
-#define eT1BattleObject29 (*G(T1BattleObject, 0x0203C228u))
-#define eT1BattleObject30 (*G(T1BattleObject, 0x0203C300u))
-#define eT1BattleObject31 (*G(T1BattleObject, 0x0203C3D8u))
+#define eT1BattleObject0 (*G(BattleObject, 0x0203A9B0u))
+#define eT1BattleObject1 (*G(BattleObject, 0x0203AA88u))
+#define eT1BattleObject2 (*G(BattleObject, 0x0203AB60u))
+#define eT1BattleObject3 (*G(BattleObject, 0x0203AC38u))
+#define eT1BattleObject4 (*G(BattleObject, 0x0203AD10u))
+#define eT1BattleObject5 (*G(BattleObject, 0x0203ADE8u))
+#define eT1BattleObject6 (*G(BattleObject, 0x0203AEC0u))
+#define eT1BattleObject7 (*G(BattleObject, 0x0203AF98u))
+#define eT1BattleObject8 (*G(BattleObject, 0x0203B070u))
+#define eT1BattleObject9 (*G(BattleObject, 0x0203B148u))
+#define eT1BattleObject10 (*G(BattleObject, 0x0203B220u))
+#define eT1BattleObject11 (*G(BattleObject, 0x0203B2F8u))
+#define eT1BattleObject12 (*G(BattleObject, 0x0203B3D0u))
+#define eT1BattleObject13 (*G(BattleObject, 0x0203B4A8u))
+#define eT1BattleObject14 (*G(BattleObject, 0x0203B580u))
+#define eT1BattleObject15 (*G(BattleObject, 0x0203B658u))
+#define eT1BattleObject16 (*G(BattleObject, 0x0203B730u))
+#define eT1BattleObject17 (*G(BattleObject, 0x0203B808u))
+#define eT1BattleObject18 (*G(BattleObject, 0x0203B8E0u))
+#define eT1BattleObject19 (*G(BattleObject, 0x0203B9B8u))
+#define eT1BattleObject20 (*G(BattleObject, 0x0203BA90u))
+#define eT1BattleObject21 (*G(BattleObject, 0x0203BB68u))
+#define eT1BattleObject22 (*G(BattleObject, 0x0203BC40u))
+#define eT1BattleObject23 (*G(BattleObject, 0x0203BD18u))
+#define eT1BattleObject24 (*G(BattleObject, 0x0203BDF0u))
+#define eT1BattleObject25 (*G(BattleObject, 0x0203BEC8u))
+#define eT1BattleObject26 (*G(BattleObject, 0x0203BFA0u))
+#define eT1BattleObject27 (*G(BattleObject, 0x0203C078u))
+#define eT1BattleObject28 (*G(BattleObject, 0x0203C150u))
+#define eT1BattleObject29 (*G(BattleObject, 0x0203C228u))
+#define eT1BattleObject30 (*G(BattleObject, 0x0203C300u))
+#define eT1BattleObject31 (*G(BattleObject, 0x0203C3D8u))
 #define eBattleNaviStats203C980 (*G(NaviStats, 0x0203C980u))
 #define eBattleNaviStats203C9E4 (*G(NaviStats, 0x0203C9E4u))
 #define eBattleNaviStats203CB10 (*G(NaviStats, 0x0203CB10u))
@@ -5430,38 +5934,38 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #define dword_203CBE0 (*G(S203CBE0, 0x0203CBE0u))
 #define eBattleNaviStats0 (*G(NaviStats, 0x0203CE00u))
 #define eBattleNaviStats1 (*G(NaviStats, 0x0203CE64u))
-#define eT3BattleObject0 (*G(T1BattleObject, 0x0203CFE0u))
-#define eT3BattleObject1 (*G(T1BattleObject, 0x0203D0B8u))
-#define eT3BattleObject2 (*G(T1BattleObject, 0x0203D190u))
-#define eT3BattleObject3 (*G(T1BattleObject, 0x0203D268u))
-#define eT3BattleObject4 (*G(T1BattleObject, 0x0203D340u))
-#define eT3BattleObject5 (*G(T1BattleObject, 0x0203D418u))
-#define eT3BattleObject6 (*G(T1BattleObject, 0x0203D4F0u))
-#define eT3BattleObject7 (*G(T1BattleObject, 0x0203D5C8u))
-#define eT3BattleObject8 (*G(T1BattleObject, 0x0203D6A0u))
-#define eT3BattleObject9 (*G(T1BattleObject, 0x0203D778u))
-#define eT3BattleObject10 (*G(T1BattleObject, 0x0203D850u))
-#define eT3BattleObject11 (*G(T1BattleObject, 0x0203D928u))
-#define eT3BattleObject12 (*G(T1BattleObject, 0x0203DA00u))
-#define eT3BattleObject13 (*G(T1BattleObject, 0x0203DAD8u))
-#define eT3BattleObject14 (*G(T1BattleObject, 0x0203DBB0u))
-#define eT3BattleObject15 (*G(T1BattleObject, 0x0203DC88u))
-#define eT3BattleObject16 (*G(T1BattleObject, 0x0203DD60u))
-#define eT3BattleObject17 (*G(T1BattleObject, 0x0203DE38u))
-#define eT3BattleObject18 (*G(T1BattleObject, 0x0203DF10u))
-#define eT3BattleObject19 (*G(T1BattleObject, 0x0203DFE8u))
-#define eT3BattleObject20 (*G(T1BattleObject, 0x0203E0C0u))
-#define eT3BattleObject21 (*G(T1BattleObject, 0x0203E198u))
-#define eT3BattleObject22 (*G(T1BattleObject, 0x0203E270u))
-#define eT3BattleObject23 (*G(T1BattleObject, 0x0203E348u))
-#define eT3BattleObject24 (*G(T1BattleObject, 0x0203E420u))
-#define eT3BattleObject25 (*G(T1BattleObject, 0x0203E4F8u))
-#define eT3BattleObject26 (*G(T1BattleObject, 0x0203E5D0u))
-#define eT3BattleObject27 (*G(T1BattleObject, 0x0203E6A8u))
-#define eT3BattleObject28 (*G(T1BattleObject, 0x0203E780u))
-#define eT3BattleObject29 (*G(T1BattleObject, 0x0203E858u))
-#define eT3BattleObject30 (*G(T1BattleObject, 0x0203E930u))
-#define eT3BattleObject31 (*G(T1BattleObject, 0x0203EA08u))
+#define eT3BattleObject0 (*G(BattleObject, 0x0203CFE0u))
+#define eT3BattleObject1 (*G(BattleObject, 0x0203D0B8u))
+#define eT3BattleObject2 (*G(BattleObject, 0x0203D190u))
+#define eT3BattleObject3 (*G(BattleObject, 0x0203D268u))
+#define eT3BattleObject4 (*G(BattleObject, 0x0203D340u))
+#define eT3BattleObject5 (*G(BattleObject, 0x0203D418u))
+#define eT3BattleObject6 (*G(BattleObject, 0x0203D4F0u))
+#define eT3BattleObject7 (*G(BattleObject, 0x0203D5C8u))
+#define eT3BattleObject8 (*G(BattleObject, 0x0203D6A0u))
+#define eT3BattleObject9 (*G(BattleObject, 0x0203D778u))
+#define eT3BattleObject10 (*G(BattleObject, 0x0203D850u))
+#define eT3BattleObject11 (*G(BattleObject, 0x0203D928u))
+#define eT3BattleObject12 (*G(BattleObject, 0x0203DA00u))
+#define eT3BattleObject13 (*G(BattleObject, 0x0203DAD8u))
+#define eT3BattleObject14 (*G(BattleObject, 0x0203DBB0u))
+#define eT3BattleObject15 (*G(BattleObject, 0x0203DC88u))
+#define eT3BattleObject16 (*G(BattleObject, 0x0203DD60u))
+#define eT3BattleObject17 (*G(BattleObject, 0x0203DE38u))
+#define eT3BattleObject18 (*G(BattleObject, 0x0203DF10u))
+#define eT3BattleObject19 (*G(BattleObject, 0x0203DFE8u))
+#define eT3BattleObject20 (*G(BattleObject, 0x0203E0C0u))
+#define eT3BattleObject21 (*G(BattleObject, 0x0203E198u))
+#define eT3BattleObject22 (*G(BattleObject, 0x0203E270u))
+#define eT3BattleObject23 (*G(BattleObject, 0x0203E348u))
+#define eT3BattleObject24 (*G(BattleObject, 0x0203E420u))
+#define eT3BattleObject25 (*G(BattleObject, 0x0203E4F8u))
+#define eT3BattleObject26 (*G(BattleObject, 0x0203E5D0u))
+#define eT3BattleObject27 (*G(BattleObject, 0x0203E6A8u))
+#define eT3BattleObject28 (*G(BattleObject, 0x0203E780u))
+#define eT3BattleObject29 (*G(BattleObject, 0x0203E858u))
+#define eT3BattleObject30 (*G(BattleObject, 0x0203E930u))
+#define eT3BattleObject31 (*G(BattleObject, 0x0203EA08u))
 #define eStruct203F7D8 (*G(Struct203F7D8, 0x0203F7D8u))
 #endif
 

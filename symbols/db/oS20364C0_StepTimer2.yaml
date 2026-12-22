@@ -1,0 +1,29 @@
+name: oS20364C0_StepTimer2
+address: '0x44'
+kind: struct-field
+status: probable
+summary: 'Second timer or index word of the running custom-screen step.'
+struct: S20364C0
+offset: '0x44'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_StepTimer2 is a 4-byte field at offset 0x44 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+StepTimer2[[:space:]].*loc=0x44$'' bn6f/include/structs/S20364C0.inc'
+  result: '68:	u32 StepTimer2 // loc=0x44'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S20364C0 pointer under these names: CS_ANIM_STEP, oScriptStep_WaitTimer, TUTORIAL_TIMER_OFF, frames_left.'
+  reproduce: 'git grep -nE ''CS_ANIM_STEP|oScriptStep_WaitTimer|TUTORIAL_TIMER_OFF'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '7 lines of readable C name a member StepTimer2; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)StepTimer2\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0.c:3148:    u32 frames_left = owner->StepTimer2 - 1;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

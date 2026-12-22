@@ -1,0 +1,29 @@
+name: oOverworldMapObject_Param3
+address: '0x6'
+kind: struct-field
+status: hypothesis
+summary: 'Third spawn parameter byte: a phase or flag of the object type.'
+struct: OverworldMapObject
+offset: '0x6'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_Param3 is a 1-byte field at offset 0x6 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+Param3[[:space:]].*loc=0x6$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '260:	u8 Param3 // loc=0x6'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: BOBBING_PHASE_OFS, oEventObj_AnimFlags, OBJ_FLAGS.'
+  reproduce: 'git grep -nE ''BOBBING_PHASE_OFS|oEventObj_AnimFlags|OBJ_FLAGS'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '249 lines of readable C name a member Param3 (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)Param3\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:649:    if (object->Param3 & WHITE_FLASH_IGNORES_PAUSE)'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

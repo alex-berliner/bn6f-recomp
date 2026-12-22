@@ -318,6 +318,9 @@ PTR_OVERRIDES = {
     "Prev": "BattleObjectsLinkedListSentinel", "Next": "BattleObjectsLinkedListSentinel",
     "CurBattleDataPtr": "BattleState", "SubmenuPtr": "SubMenu", "S2001c04_Ptr": "S2001c04",
     "Warp2011bb0_Ptr": "Warp2011bb0",
+    # captured calls hold battle-object addresses or 0 there (symbols/db)
+    "TargetObjectPtr": "BattleObject", "SubordinateAIObjectPtr": "BattleObject", "SubordinateObjectPtr": "BattleObject",
+    "TempAttackObjectPtr": "BattleObject", "SpawnedSourceObjectPtr": "BattleObject", "ParentObjectPtr": "BattleObject",
     "Unk2009740_Ptr": "S2009740", "Unk200f3a0_Ptr": "S200F3A0", "Unk200a220_Ptr": "S200A220",
 }
 

@@ -14,10 +14,10 @@
  * sentinel points back to the head. Each node's link is its LinkedList_Next field. */
 void clear_battle_object_linked_lists(void) {
 
-    eUnkBattleObjectLinkedList.Prev = 0;                                          /* unk list: empty */
-    eBattleObjectsLinkedListStart.Prev = 0;                                              /* head: no previous node */
-    eBattleObjectsLinkedListStart.Next = A_eBattleObjectsLinkedListSentinel;  /* head -> sentinel */
-    eBattleObjectsLinkedListSentinel.Prev = A_eBattleObjectsLinkedListStart;                                       /* sentinel -> head */
+    eUnkBattleObjectLinkedList.Prev = NULL;                                          /* unk list: empty */
+    eBattleObjectsLinkedListStart.Prev = NULL;                                              /* head: no previous node */
+    eBattleObjectsLinkedListStart.Next = &eBattleObjectsLinkedListSentinel;  /* head -> sentinel */
+    eBattleObjectsLinkedListSentinel.Prev = &eBattleObjectsLinkedListStart;                                       /* sentinel -> head */
     ST32(A_eBattleObjectsLinkedListSentinel + oBattleObject_LinkedList_Next, 0);               /* sentinel: no next node */
 }
 
@@ -89,8 +89,7 @@ static void call_object_update_routine(u32 updateRoutine, u32 indexTimes4,
  * the battle is paused (menu open) only objects flagged PAUSE_UPDATE keep updating; while
  * time is stopped only objects flagged UPDATE_WHILE_TIME_STOPPED do. The original zeroes a
  * never-read stack slot each frame, which is omitted. */
-void run_battle_object_logic(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void run_battle_object_logic(Toolkit *toolkit) {
     clear_object_scratch_bytes();
 
     BattleObject *node = G(BattleObject, LD32(A_eBattleObjectsLinkedListStart + oBattleObject_LinkedList_Next));
@@ -98,7 +97,7 @@ void run_battle_object_logic(u32 toolkit_addr) {
         if (node == A_eBattleObjectsLinkedListSentinel_Prev)
             break;
 
-        eUnkBattleObjectLinkedList.Prev = (uintptr_t)node;
+        eUnkBattleObjectLinkedList.Prev = G(BattleObjectsLinkedListSentinel, (uintptr_t)node);
 
         BattleObject *objectCore = G(BattleObject, (uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
         u8 flags = objectCore->Flags;
@@ -131,12 +130,12 @@ void run_battle_object_logic(u32 toolkit_addr) {
         node = G(BattleObject, LD32((uintptr_t)node + oBattleObject_LinkedList_Next));
     }
 
-    eUnkBattleObjectLinkedList.Prev = 0;
+    eUnkBattleObjectLinkedList.Prev = NULL;
 }
 
 /* RunBattleObjectLogic() -> () */
 Next RunBattleObjectLogic(void) {
-    run_battle_object_logic(R10); /* r10 = toolkit pointer on entry */
+    run_battle_object_logic(G(Toolkit, R10)); /* r10 = toolkit pointer on entry */
     RETURN_TO_CALLER();
 }
 
@@ -228,9 +227,9 @@ static SpawnResult spawn_battle_object(u32 obj_type, u32 ctx_stack) {
     u32 init4 = LD32(ctx_stack + 16);
 
     G(BattleObject, cursor)->Index = init0;
-    ST32(cursor + oBattleObject_X,     init1);
-    ST32(cursor + oBattleObject_Y,     init2);
-    ST32(cursor + oBattleObject_Z,     init3);
+    G(BattleObject, cursor)->XCoord = init1;
+    G(BattleObject, cursor)->YCoord = init2;
+    G(BattleObject, cursor)->ZCoord = init3;
     G(BattleObject, cursor)->Params = init4;
 
     res.r0 = init0;
@@ -919,10 +918,10 @@ Next UpdateBattleObjectLinkedList(void) {
  * object itself in memory. */
 static void push_battle_object_front(u32 battleObject) {
     BattleObject *node = G(BattleObject, battleObject - oBattleObject_LinkedList_Size);
-    u32 oldFirst = eBattleObjectsLinkedListStart.Next;
+    u32 oldFirst = (uintptr_t)eBattleObjectsLinkedListStart.Next;
 
     /* head -> node -> old first */
-    eBattleObjectsLinkedListStart.Next = (uintptr_t)node;
+    eBattleObjectsLinkedListStart.Next = G(BattleObjectsLinkedListSentinel, (uintptr_t)node);
     ST32((uintptr_t)node + oBattleObject_LinkedList_Next, oldFirst);
 
     /* head <- node <- old first */
@@ -1500,9 +1499,9 @@ static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_chec
 typedef struct { u32 r4; u32 r6; } OWPairResult;
 
 static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
-    u32 num = LD32(A_eNumOWObjectInteractionAreas);
+    u32 num = eNumOWObjectInteractionAreas;
     if ((s32)num <= 1) {
-        ST32(A_eNumOWObjectInteractionAreas, 0);
+        eNumOWObjectInteractionAreas = 0;
         OWPairResult passthrough = { r4_in, r6_in };
         return passthrough;
     }
@@ -1513,18 +1512,18 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
 
     /* Outer loop: i = 0 .. num-1 */
     for (u32 i = 0; i < num; i++) {
-        u32 outer = base + i * oOWObjectInteractionArea_Size;
+        OWObjectInteractionArea *outer = G(OWObjectInteractionArea, base + i * (u32)sizeof(OWObjectInteractionArea));
 
         /* Inner loop: j = 0 .. num-1, skip j == i */
         for (u32 j = 0; j < num; j++) {
             if (i == j)
                 continue;
-            u32 inner = base + j * oOWObjectInteractionArea_Size;
-            r4 = inner;
+            OWObjectInteractionArea *inner = G(OWObjectInteractionArea, base + j * (u32)sizeof(OWObjectInteractionArea));
+            r4 = (u32)(uintptr_t)inner;
 
             /* Quick reject: shared bits between outer Unk_0c and inner Unk_08 */
-            u32 outer_mask = LD32(outer + oOWObjectInteractionArea_InteractionFlagMask);
-            u32 inner_mask = LD32(inner + oOWObjectInteractionArea_Flags);
+            u32 outer_mask = outer->InteractionFlagMask;
+            u32 inner_mask = inner->Flags;
             if ((outer_mask & inner_mask) == 0)
                 continue;
 
@@ -1532,38 +1531,34 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in) {
             OWPairResult dummy; /* not used, just for type; actual call below */
             (void)dummy;
             call_checkOWObjectInteractionAreasOverlap_8003894_result ov =
-                call_checkOWObjectInteractionAreasOverlap_8003894(outer, inner);
+                call_checkOWObjectInteractionAreasOverlap_8003894((u32)(uintptr_t)outer, (u32)(uintptr_t)inner);
             if (ov.r0 == 0)
                 continue;
 
             /* OR combined mask into outer area's event-flag word (*Unk_10) */
             u32 combined = outer_mask & inner_mask;
-            u32 outer_evt = LD32(outer + oOWObjectInteractionArea_InteractionFlags);
+            u32 outer_evt = outer->InteractionFlags;
             ST32(outer_evt, combined | LD32(outer_evt));
 
             /* If outer has the snap-player flag, copy inner coords to player */
-            u32 outer_unk08 = LD32(outer + oOWObjectInteractionArea_Flags);
+            u32 outer_unk08 = outer->Flags;
             if (outer_unk08 & OW_OBJECT_INTERACTION_AREA_FLAG_0x200000) {
-                u32 player = A_eOWPlayerObject;
-                ST16(player + oOWPlayerObject_Unk_72,
-                     LD16(inner + oOWObjectInteractionArea_X));
-                ST16(player + oOWPlayerObject_Unk_74,
-                     LD16(inner + oOWObjectInteractionArea_Y));
-                ST16(player + oOWPlayerObject_Unk_76,
-                     LD16(inner + oOWObjectInteractionArea_Z));
+                eOWPlayerObject.Unk_72 = inner->X;
+                eOWPlayerObject.Unk_74 = inner->Y;
+                eOWPlayerObject.Unk_76 = inner->Z;
             }
 
             /* OR (outer Unk_08) & (inner Unk_0c) into inner area's event word */
-            u32 inner_mask2 = LD32(inner + oOWObjectInteractionArea_InteractionFlagMask);
+            u32 inner_mask2 = inner->InteractionFlagMask;
             u32 combined2 = outer_unk08 & inner_mask2;
-            u32 inner_evt = LD32(inner + oOWObjectInteractionArea_InteractionFlags);
+            u32 inner_evt = inner->InteractionFlags;
             ST32(inner_evt, combined2 | LD32(inner_evt));
         }
 
         r6 = i + 1;
     }
 
-    ST32(A_eNumOWObjectInteractionAreas, 0);
+    eNumOWObjectInteractionAreas = 0;
     OWPairResult out = { r4, r6 };
     return out;
 }
@@ -2059,7 +2054,7 @@ static void end_minigame_effect(void) {
     u32 slot = LD8(A_eStruct2001010 + (A_byte_2001011 - A_eStruct2001010));
     const Rec_off_80039F8 *table_entry = &off_80039F8[slot];
     u32 end_handler = table_entry->unk_04;
-    Struct2001010 *clear_base = G(Struct2001010, A_eStruct2001010);
+    Struct2001010 *clear_base = &eStruct2001010;
 
     if (end_handler != 0)
         clear_base = G(Struct2001010, call_custom_end_handler(end_handler, A_eStruct2001010, (u32)(uintptr_t)table_entry));
@@ -3307,7 +3302,7 @@ static u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
 
             object->Flags = 9;
             object->Index = object_index;
-            ST32((uintptr_t)object + oBattleObject_Param1, param);
+            object->Params = param;
             object->CurStateActionPhaseAndPhaseInitialized = 0;
             ST32((uintptr_t)object + oBattleObject_DirectionAngle, pos_x); /* map x position */
             ST32((uintptr_t)object + oBattleObject_CurAnim, pos_y);        /* map y position */
@@ -5395,7 +5390,7 @@ static void init_new_game_data(Toolkit *toolkit) {
     call_clear_work_2000dc0();
 
     /* Set initial map / location / facing */
-    ST16((uintptr_t)gs + oGameState_MapGroup, INITIAL_MAP_GROUP);
+    gs->MapId = INITIAL_MAP_GROUP;
     gs->SavedRealWorldMapId = INITIAL_MAP_GROUP;
     gs->SavedInternetMapId = INITIAL_MAP_GROUP;
     gs->GameProgress = 0;
@@ -5733,8 +5728,7 @@ static void set_screen_fade_EnterMap(u32 param1, u32 param2) {
 
 /* Body of EnterMap. `toolkit` is the r10 toolkit base the caller provides;
  * the game state pointer is read from it. */
-static struct EnterMapExit enter_map(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static struct EnterMapExit enter_map(Toolkit *toolkit) {
     struct EnterMapExit out;
 
     /* While a screen fade is running, leave everything alone: the caller sees
@@ -5843,7 +5837,7 @@ static struct EnterMapExit enter_map(u32 toolkit_addr) {
  * r2/r3 and r4–r12 are whatever the last callee left behind, which the guest
  * calls already placed in the registers, so the adapter leaves them alone. */
 Next EnterMap(void) {
-    struct EnterMapExit out = enter_map(R10);
+    struct EnterMapExit out = enter_map(G(Toolkit, R10));
     R0 = out.r0;
     R1 = out.r1;
     SET_FLAGS_NZ(out.nz_value);
@@ -6639,23 +6633,23 @@ static inline void call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462(v
     copy_init_data_blocks();
 }
 
-u32 zero_fill_toolkit_buffer(u32 toolkit);
+u32 zero_fill_toolkit_buffer(Toolkit *toolkit);
 /* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
 static inline void call_zeroFill_e2009740(void) {
-    zero_fill_toolkit_buffer(A_eToolkit);
+    zero_fill_toolkit_buffer(&eToolkit);
 }
 
-void zero_fill_unk200f3a0_block(u32 toolkit);
+void zero_fill_unk200f3a0_block(Toolkit *toolkit);
 /* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
 static inline void call_zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(A_eToolkit);
+    zero_fill_unk200f3a0_block(&eToolkit);
 }
 
 typedef struct { u32 r4, r5; } call_pet_prepareMenuOnReturn_811F6C0_result;
-void prepare_menu_on_return(u32 toolkit);
+void prepare_menu_on_return(Toolkit *toolkit);
 /* register form: generated wrapper: pet_prepareMenuOnReturn_811F6C0 runs its typed function prepare_menu_on_return directly (the adapter's statements, no GUEST_CALL) */
 static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOnReturn_811F6C0(void) {
-    prepare_menu_on_return(R10);
+    prepare_menu_on_return(G(Toolkit, R10));
     return (call_pet_prepareMenuOnReturn_811F6C0_result){ R4, R5 };
 }
 
@@ -7583,8 +7577,7 @@ static void reload_cur_navi_stat_boosts_sub_8005642(u32 arg) {
  * check says to hold off, tear the scenario down and step the main jumptable to
  * state 0x2C. r5_in/r7_in are returned unchanged on the early-exit path, where
  * the original never writes them. */
-static struct ScenarioRestartResult restart_scenario(u32 toolkit_addr, u32 r5_in, u32 r7_in) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static struct ScenarioRestartResult restart_scenario(Toolkit *toolkit, u32 r5_in, u32 r7_in) {
     struct ScenarioRestartResult res;
 
     /* end pending effects and draw the scene one final time */
@@ -7634,14 +7627,14 @@ static struct ScenarioRestartResult restart_scenario(u32 toolkit_addr, u32 r5_in
     res.r0 = main_jumptable_index;
     res.r1 = MAIN_STATE_SCENARIO_RESTART;
     res.r5 = (uintptr_t)game_state;
-    res.r7 = toolkit_addr;
+    res.r7 = (u32)(uintptr_t)toolkit;
     res.nz_operand = MAIN_STATE_SCENARIO_RESTART; /* mov r1,#0x2C leaves N clear, Z clear */
     return res;
 }
 
 /* scenario_finalizeFrameOrRestart_8005642: (r10 = toolkit, r5/r7 = live across the call) -> r0 r1 r5 r7, nz */
 Next scenario_finalizeFrameOrRestart_8005642(void) {
-    struct ScenarioRestartResult res = restart_scenario(R10, R5, R7);
+    struct ScenarioRestartResult res = restart_scenario(G(Toolkit, R10), R5, R7);
     R0 = res.r0;
     R1 = res.r1;
     R5 = res.r5;
@@ -8845,12 +8838,10 @@ static inline void call_scenario_initEffectState_8003962_gamestate_openPetMenuOn
     init_effect_state();
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4;
 void init_struct_2001010(void);
-/* register form: generated wrapper: zeroFill_8003AB2 runs its typed function init_struct_2001010 directly (the adapter's statements, no GUEST_CALL) */
-static inline call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4 call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4(void) {
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_gamestate_openPetMenuOnStartPress_8005AF4(void) {
     init_struct_2001010();
-    return (call_zeroFill_8003AB2_result_gamestate_openPetMenuOnStartPress_8005AF4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Event flag bank passed as r0 to TestEventFlagFromImmediate for every flag checked here. */
@@ -9102,7 +9093,7 @@ static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_pl
         s2001c04->Unk_1c = (uintptr_t)game_state->CurBattleDataPtr;
 
     ST16((uintptr_t)game_state + oGameState_LastMapGroup,
-         LD16((uintptr_t)game_state + oGameState_MapGroup));
+         game_state->MapId);
 
     if (update_player_state != 0)
         call_updatePlayerGameState_800107A();

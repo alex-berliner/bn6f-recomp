@@ -1,0 +1,29 @@
+name: oS20364C0_BackgroundScrollX
+address: '0x38'
+kind: struct-field
+status: hypothesis
+summary: 'Horizontal background scroll while the custom screen slides in, as one word over PuppeteerSwitchElement and CursorAnimPhase.'
+struct: S20364C0
+offset: '0x38'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_BackgroundScrollX is a 4-byte field at offset 0x38 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+BackgroundScrollX[[:space:]].*loc=0x38$'' bn6f/include/structs/S20364C0.inc'
+  result: '63:	u32 BackgroundScrollX // loc=0x38'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S20364C0 pointer under these names: BG2_SCROLL_START, scrollX.'
+  reproduce: 'git grep -nE ''BG2_SCROLL_START|scrollX'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member BackgroundScrollX; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)BackgroundScrollX\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0_80299B6.c:4018:        state->BackgroundScrollX = BG2_SCROLL_START;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

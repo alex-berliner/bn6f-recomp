@@ -1,0 +1,29 @@
+name: oSubMenu_SelectedIndex
+address: '0x14'
+kind: struct-field
+status: hypothesis
+summary: 'Selected entry index as a halfword.'
+struct: SubMenu
+offset: '0x14'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_SelectedIndex is a 2-byte field at offset 0x14 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+SelectedIndex[[:space:]].*loc=0x14$'' bn6f/include/structs/SubMenu.inc'
+  result: '30:  u16 SelectedIndex // loc=0x14'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: cursor, current, script_id.'
+  reproduce: 'git grep -nE ''cursor|current|script_id'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member SelectedIndex; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)SelectedIndex\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:2747:        u16 cursor = state->SelectedIndex;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

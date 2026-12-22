@@ -25,14 +25,14 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_808EA78 call_ge
 
 /* Look up entry 0x15 of the 20-byte table and store the result in the
  * object at offset 0x34. The lookup also leaves r1/r2 behind; callers use them. */
-static void store_table_entry_0x15(u32 object) {
+static void store_table_entry_0x15(CutsceneState *object) {
     u32 entry = call_getIndexed20ByteTableEntry_80355DE_sub_808EA78(TABLE_ENTRY_INDEX).r0;
-    ST32(object + OBJ_TABLE_ENTRY_PTR, entry);
+    object->DefaultScriptTable = entry;
 }
 
 /* cutscene_storeIndexedTableEntryPtr_808EA78(r5 = object) -> r1, r2 (left by the lookup), flags from "mov r0, #0" */
 Next cutscene_storeIndexedTableEntryPtr_808EA78(void) {
-    store_table_entry_0x15(R5);
+    store_table_entry_0x15(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

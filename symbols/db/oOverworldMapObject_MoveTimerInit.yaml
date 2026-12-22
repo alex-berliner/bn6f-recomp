@@ -1,0 +1,29 @@
+name: oOverworldMapObject_MoveTimerInit
+address: '0x26'
+kind: struct-field
+status: hypothesis
+summary: 'Tornado object: value MoveTimer restarts from.'
+struct: OverworldMapObject
+offset: '0x26'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_MoveTimerInit is a 1-byte field at offset 0x26 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+MoveTimerInit[[:space:]].*loc=0x26$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '285:	u8 MoveTimerInit // loc=0x26'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: TORNADO_MOVE_INIT.'
+  reproduce: 'git grep -nE ''TORNADO_MOVE_INIT'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member MoveTimerInit; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)MoveTimerInit\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm29.c:12461:    obj->MoveTimerInit = LD16(params + 4);'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

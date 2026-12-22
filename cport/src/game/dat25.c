@@ -19,14 +19,14 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 
 /* Record which navi is currently in the PET in byte 4 of the caller's work area.
  * Always returns 0 (callers branch on the resulting Z flag). */
-static u32 record_cur_pet_navi(u32 work) {
-    ST8(work + 4, call_GetCurPETNavi().r0);
+static u32 record_cur_pet_navi(CutsceneState *work) {
+    work->CutsceneParam32 = call_GetCurPETNavi().r0;
     return 0;
 }
 
 /* sub_80922D4(r5 = work area) -> r0 = 0, Z set; r3 is left as GetCurPETNavi leaves it */
 Next sub_80922D4(void) {
-    R0 = record_cur_pet_navi(R5);
+    R0 = record_cur_pet_navi(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

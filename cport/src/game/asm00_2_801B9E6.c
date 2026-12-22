@@ -64,11 +64,10 @@ static AIAttackRegs call_attack_handler(u32 handler, u32 tableOffset, u32 r2Valu
     return (AIAttackRegs){ R1, R3, R5, R8, R9, R10, R11, R12 };
 }
 
-static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
+static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, BattleObject *battle,
                                   u32 r8, u32 r9, u32 r11, u32 r12,
                                   u32 savedR4, u32 savedR6, u32 savedR7) {
-    BattleObject *battle = G(BattleObject, battle_addr);
-    AIData *aiData = G(AIData, battle->AIDataPtr);
+    AIData *aiData = battle->AIDataPtr;
     u32 aiState = (uintptr_t)aiData + oAIData_AIState;
     AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + oAIData_AttackVars);
     u32 curAction = battle->CurAction;
@@ -83,7 +82,7 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
         if (pwrAtkState == 1) {
             /* Power attack in progress: run its step instead */
             call_battle_runPwrAtkStep_result step = call_battle_runPwrAtkStep(
-                pwrAtkState, (uintptr_t)aiData, battle_addr, aiState, (uintptr_t)attackVars, r8, r9, r11, r12);
+                pwrAtkState, (uintptr_t)aiData, (u32)(uintptr_t)battle, aiState, (uintptr_t)attackVars, r8, r9, r11, r12);
             restore_pointer_regs(savedR4, savedR6, savedR7);
             return (AIAttackRegs){ step.r1, step.r3, step.r5, step.r8,
                                    step.r9, step.r10, step.r11, step.r12 };
@@ -102,7 +101,7 @@ static AIAttackRegs run_ai_attack(u32 entryR0, u32 entryR2, u32 battle_addr,
 
 /* RunAIAttack entry point: thin adapter over run_ai_attack */
 Next RunAIAttack(void) {
-    AIAttackRegs out = run_ai_attack(R0, R2, R5, R8, R9, R11, R12, R4, R6, R7);
+    AIAttackRegs out = run_ai_attack(R0, R2, G(BattleObject, R5), R8, R9, R11, R12, R4, R6, R7);
     R1 = out.r1, R3 = out.r3, R5 = out.r5, R8 = out.r8,
     R9 = out.r9, R10 = out.r10, R11 = out.r11, R12 = out.r12;
     RETURN_TO_CALLER();
@@ -110,15 +109,15 @@ Next RunAIAttack(void) {
 
 /* ── applyDamageToPlayer_801ba12 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void add_total_damage_taken(u32 battleObject_addr, u32 damage);
+void add_total_damage_taken(BattleObject *battleObject_addr, u32 damage);
 /* generated wrapper: battle_aiAddTotalDamageTaken_8010548 calls its typed function add_total_damage_taken directly (C values, no guest registers) */
-static inline void call_battle_aiAddTotalDamageTaken_8010548(u32 damage, u32 battleObject_addr) {
+static inline void call_battle_aiAddTotalDamageTaken_8010548(u32 damage, BattleObject *battleObject_addr) {
     add_total_damage_taken(battleObject_addr, damage);
 }
 
-u32 object_read_flags(u32 object_addr);
+u32 object_read_flags(BattleObject *object_addr);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_applyDamageToPlayer_801ba12(u32 object_addr) {
+static inline u32 call_object_getFlag_applyDamageToPlayer_801ba12(BattleObject *object_addr) {
     return object_read_flags(object_addr);
 }
 
@@ -200,7 +199,7 @@ static inline call_sub_801A200_result call_sub_801A200(u32 r5) {
  * the undershirt (shield) flag, subtract HP, play the hurt SFX (or its dark-network
  * variant), flash the sprite white if still alive, then always subtract the collision
  * HP-bar value and handle death flags. */
-static void apply_damage_to_player(u32 player, u32 collision, u32 r10_val) {
+static void apply_damage_to_player(BattleObject *player, u32 collision, u32 r10_val) {
     u16 damage = LD16(collision + oCollisionData_FinalDamage);
 
     if (damage != 0) {
@@ -210,11 +209,11 @@ static void apply_damage_to_player(u32 player, u32 collision, u32 r10_val) {
         /* Undershirt / navi-shield protection: if the object has the
          * shield flag (bit 0x40000) and the incoming damage would
          * kill it outright, clamp damage so HP stays at 1. */
-        u16 hp = LD16(player + oBattleObject_HP);
+        u16 hp = LD16((u32)(uintptr_t)player + oBattleObject_HP);
         if ((s32)hp > 1) {
             u32 obj_flags = call_object_getFlag_applyDamageToPlayer_801ba12(player);
             if ((obj_flags & 0x40000) != 0) {
-                hp = LD16(player + oBattleObject_HP);
+                hp = LD16((u32)(uintptr_t)player + oBattleObject_HP);
                 if ((s32)hp <= (s32)damage) {
                     damage = hp - 1;
                 }
@@ -223,16 +222,16 @@ static void apply_damage_to_player(u32 player, u32 collision, u32 r10_val) {
 
         /* Subtract the (possibly clamped) damage from the player object. */
         call_object_subtractHP_result subtract_res =
-            call_object_subtractHP(damage, player);
+            call_object_subtractHP(damage, (u32)(uintptr_t)player);
         u32 hp_remaining = subtract_res.r1;
 
         /* Pick the hurt sound: default 0x6D, or 0x6B for a dark-network navi. */
-        u16 name_id = LD16(player + oBattleObject_NameID);
+        u16 name_id = LD16((u32)(uintptr_t)player + oBattleObject_NameID);
         call_unpackVerActorTyAndAIIdx_800F29C_result unpack_res =
             call_unpackVerActorTyAndAIIdx_800F29C(name_id);
 
         if (unpack_res.r0 == 2) {
-            u8 alliance = LD8(player + oBattleObject_Alliance);
+            u8 alliance = LD8((u32)(uintptr_t)player + oBattleObject_Alliance);
             call_battle_networkInvert_result invert_res =
                 call_battle_networkInvert(alliance);
             if (invert_res.z) {
@@ -257,12 +256,12 @@ static void apply_damage_to_player(u32 player, u32 collision, u32 r10_val) {
         if (hp_remaining != 0) {
             /* Flash the sprite white, then fall through to the
              * collision-HP-bar subtraction. */
-            call_sprite_forceWhitePalette(player);
+            call_sprite_forceWhitePalette((u32)(uintptr_t)player);
             u16 col_val = LD16(collision + 0x8C);
-            call_object_subtractHP(col_val, player);
+            call_object_subtractHP(col_val, (u32)(uintptr_t)player);
 
-            if (LD16(player + oBattleObject_HP) != 0) {
-                call_sub_801A200(player);
+            if (LD16((u32)(uintptr_t)player + oBattleObject_HP) != 0) {
+                call_sub_801A200((u32)(uintptr_t)player);
                 return;
             }
         } else {
@@ -273,58 +272,58 @@ static void apply_damage_to_player(u32 player, u32 collision, u32 r10_val) {
         /* Death handling (reached from both paths when HP reaches zero). */
         {
             call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A_result ai_res =
-                call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(player);
+                call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A((u32)(uintptr_t)player);
             if (ai_res.r0 != 0) {
                 /* AI side active: flag 0x8000000 in AI data. */
-                call_SetAIData_Unk_44_Flag(A__text, player);
+                call_SetAIData_Unk_44_Flag(A__text, (u32)(uintptr_t)player);
             } else {
                 /* Normal object: set death flag. */
-                call_object_setFlag2(1, player);
+                call_object_setFlag2(1, (u32)(uintptr_t)player);
             }
         }
 
-        call_sub_801A200(player);
+        call_sub_801A200((u32)(uintptr_t)player);
         return;
     }
 
     /* damage == 0: skip directly to the collision HP-bar subtraction. */
     {
         u16 col_val = LD16(collision + 0x8C);
-        call_object_subtractHP(col_val, player);
+        call_object_subtractHP(col_val, (u32)(uintptr_t)player);
 
-        if (LD16(player + oBattleObject_HP) != 0) {
-            call_sub_801A200(player);
+        if (LD16((u32)(uintptr_t)player + oBattleObject_HP) != 0) {
+            call_sub_801A200((u32)(uintptr_t)player);
             return;
         }
 
         call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A_result ai_res =
-            call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(player);
+            call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A((u32)(uintptr_t)player);
         if (ai_res.r0 != 0) {
-            call_SetAIData_Unk_44_Flag(A__text, player);
+            call_SetAIData_Unk_44_Flag(A__text, (u32)(uintptr_t)player);
         } else {
-            call_object_setFlag2(1, player);
+            call_object_setFlag2(1, (u32)(uintptr_t)player);
         }
 
-        call_sub_801A200(player);
+        call_sub_801A200((u32)(uintptr_t)player);
     }
 }
 
 Next applyDamageToPlayer_801ba12(void) {
-    apply_damage_to_player(R5, R6, R10);
+    apply_damage_to_player(G(BattleObject, R5), R6, R10);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_object_postAction4CheckClearFlags_801BA92 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_object_flags2(u32 object);
+u32 get_object_flags2(BattleObject *object);
 /* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
-static inline u32 call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(u32 object) {
+static inline u32 call_object_getFlag2_battle_object_postAction4CheckClearFlags_801BA92(BattleObject *object) {
     return get_object_flags2(object);
 }
 
-u32 clear_flags_and_reset_status_timer(u32 battleObject_addr);
+u32 clear_flags_and_reset_status_timer(BattleObject *battleObject_addr);
 /* generated wrapper: battle_object_clearFlagsAndCollisionCounter_801A284 calls its typed function clear_flags_and_reset_status_timer directly (C values, no guest registers) */
-static inline u32 call_battle_object_clearFlagsAndCollisionCounter_801A284(u32 battleObject_addr) {
+static inline u32 call_battle_object_clearFlagsAndCollisionCounter_801A284(BattleObject *battleObject_addr) {
     return clear_flags_and_reset_status_timer(battleObject_addr);
 }
 
@@ -348,9 +347,9 @@ enum {
  * ready flag is set and the hold flag is not.
  * object_ref is the address of obj, handed to the callees and back to the caller
  * through object_out. leftover_value is replaced only when the clear runs. */
-static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, u32 object_ref,
+static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, BattleObject *object_ref,
                                                     u32 *object_out, u32 *leftover_value) {
-    *object_out = object_ref;
+    *object_out = (u32)(uintptr_t)object_ref;
 
     if (obj->CurAction != POST_ACTION4_CHECKED_ACTION)
         return POST_ACTION4_NOT_IN_ACTION;
@@ -371,16 +370,16 @@ static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, u32 objec
 Next battle_object_postAction4CheckClearFlags_801BA92(void) {
     u32 object;
     u32 leftover_value = R3;
-    R0 = battle_object_postAction4CheckClearFlags(G(BattleObject, R5), R5, &object, &leftover_value);
+    R0 = battle_object_postAction4CheckClearFlags(G(BattleObject, R5), G(BattleObject, R5), &object, &leftover_value);
     R5 = object;
     R3 = leftover_value;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_checkObjectAction6Flag_801BABE ── */
-u32 get_object_flags2(u32 object);
+u32 get_object_flags2(BattleObject *object);
 /* generated wrapper: object_getFlag2 calls its typed function get_object_flags2 directly (C values, no guest registers) */
-static inline u32 call_object_getFlag2(u32 object) {
+static inline u32 call_object_getFlag2(BattleObject *object) {
     return get_object_flags2(object);
 }
 
@@ -404,9 +403,9 @@ enum {
 };
 
 /* Clear the object's hit state when action 6 has the required collision flag. */
-static u32 check_object_action6_flag(BattleObject *object, u32 objectAddress,
+static u32 check_object_action6_flag(BattleObject *object, BattleObject *objectAddress,
                                      u32 *returnedObject) {
-    *returnedObject = objectAddress;
+    *returnedObject = (u32)(uintptr_t)objectAddress;
 
     if (object->CurAction != HIT_CLEAR_REQUIRED_ACTION)
         return ACTION6_INACTIVE;
@@ -415,13 +414,13 @@ static u32 check_object_action6_flag(BattleObject *object, u32 objectAddress,
     if ((flags & ACTION6_CLEAR_HIT_MASK) == 0)
         return ACTION6_FLAG_CLEAR;
 
-    call_battleObject_clearHitFlags_801A29A(objectAddress);
+    call_battleObject_clearHitFlags_801A29A((u32)(uintptr_t)objectAddress);
     return ACTION6_HIT_CLEARED;
 }
 
 Next battle_checkObjectAction6Flag_801BABE(void) {
     u32 returnedObject;
-    R0 = check_object_action6_flag(G(BattleObject, R5), R5, &returnedObject);
+    R0 = check_object_action6_flag(G(BattleObject, R5), G(BattleObject, R5), &returnedObject);
     R5 = returnedObject;
     RETURN_TO_CALLER();
 }
@@ -430,8 +429,8 @@ Next battle_checkObjectAction6Flag_801BABE(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void battleObject_resetCollisionState(BattleObject *object_addr);
 /* generated wrapper: battleObject_resetCollisionState_801A2B0 calls its typed function battleObject_resetCollisionState directly (C values, no guest registers) */
-static inline void call_battleObject_resetCollisionState_801A2B0(u32 object_addr) {
-    battleObject_resetCollisionState(G(BattleObject, object_addr));
+static inline void call_battleObject_resetCollisionState_801A2B0(BattleObject *object_addr) {
+    battleObject_resetCollisionState(object_addr);
 }
 
 /* Clears collision state for a battle object whose current action is 7 when its
@@ -452,7 +451,7 @@ static u32 battleObject_clearCollisionIfHitAction(BattleObject *battleObject, co
         return 0;
 
     *objectAddr = (uintptr_t)battleObject;
-    call_battleObject_resetCollisionState_801A2B0(*objectAddr);
+    call_battleObject_resetCollisionState_801A2B0(G(BattleObject, *objectAddr));
     return 1;
 }
 
@@ -716,7 +715,7 @@ static inline call_object_removePanelReserve_result call_object_removePanelReser
 #define LAST_PANEL_Y 4
 
 /* Release every panel on the battle field that is reserved by this object. */
-static void remove_battle_object_panel_reserves(ObjectHeader *object) {
+void remove_battle_object_panel_reserves(ObjectHeader *object) {
     if (!(object->Flags & OBJECT_FLAG_UNK_20))
         return;
 
@@ -800,8 +799,7 @@ struct updateSprite_out {
 
 /* Tick one battle object's sprite: reload its animation if it changed, then
  * advance it, unless the battle state forbids updates this frame. */
-static struct updateSprite_out update_object_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static struct updateSprite_out update_object_sprite(BattleObject *obj) {
     struct updateSprite_out out;
 
     call_battle_isPaused_result paused = call_battle_isPaused();
@@ -857,13 +855,13 @@ static struct updateSprite_out update_object_sprite(u32 obj_addr) {
     /* Restart the animation only when the loaded one is not the current one. */
     u32 curAnim = obj->CurAnim;
     if (curAnim != obj->CurAnimCopy) {
-        call_sprite_setAnimation(curAnim, obj_addr);
-        call_sprite_loadAnimationData(obj_addr);
+        call_sprite_setAnimation(curAnim, (u32)(uintptr_t)obj);
+        call_sprite_loadAnimationData((u32)(uintptr_t)obj);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
     /* Advance the sprite; the callee defines r0-r5 and all four flags. */
-    call_sprite_update_result_object_updateSprite tick = call_sprite_update_object_updateSprite(obj_addr);
+    call_sprite_update_result_object_updateSprite tick = call_sprite_update_object_updateSprite((u32)(uintptr_t)obj);
     out.r0 = tick.r0;
     out.r1 = tick.r1;
     out.zn_operand = zn_operand(tick.z, tick.n);
@@ -874,7 +872,7 @@ static struct updateSprite_out update_object_sprite(u32 obj_addr) {
  * r0 r1 r2 r3 r4 r5 nz c v. r2-r5 and C/V are not written: like the original,
  * they are simply what the last executed callee left behind. */
 Next object_updateSprite(void) {
-    struct updateSprite_out out = update_object_sprite(R5);
+    struct updateSprite_out out = update_object_sprite(G(BattleObject, R5));
     R0 = out.r0;
     R1 = out.r1;
     SET_FLAGS_NZ(out.zn_operand);
@@ -1139,8 +1137,7 @@ static void return_early_without_update(u32 r0, u32 r1, u32 tst_result) {
  * is caught by an active time stop (unless flagged to keep updating through it),
  * or has collision data with its animation locked (PreventAnim set). A changed
  * CurAnim is applied and cached in CurAnimCopy before the sprite is advanced. */
-static void update_battle_object_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static void update_battle_object_sprite(BattleObject *obj) {
     u8 flags = obj->Flags;
 
     if (!(flags & OBJECT_FLAG_ACTIVE)) {
@@ -1183,7 +1180,7 @@ static void update_battle_object_sprite(u32 obj_addr) {
 
 /* UpdateBattleObjectSprite(r5 = battle object) */
 Next UpdateBattleObjectSprite(void) {
-    update_battle_object_sprite(R5);
+    update_battle_object_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1234,8 +1231,7 @@ static void set_skip_result(u8 flags) {
 /* Step the sprite of a battle object whose logic is paused: adopt a newly selected
  * animation, then advance the sprite one frame. Unflagged objects, and the whole
  * battle while a time-stop is active, leave memory and the register file untouched. */
-void update_paused_object_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+void update_paused_object_sprite(BattleObject *obj) {
     u8 flags = obj->Flags;
     if (!(flags & OBJ_FLAG_SPRITE_UPDATES)) {
         set_skip_result(flags);
@@ -1257,7 +1253,7 @@ void update_paused_object_sprite(u32 obj_addr) {
 }
 
 Next object_updateSpritePaused(void) {
-    update_paused_object_sprite(R5);
+    update_paused_object_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1393,23 +1389,22 @@ static void update_sprite_sub_801BCF4(void) {
  * for objects without an animated sprite or with updates frozen, and for
  * collidable objects whose current animation is locked.
  * Returns obj unchanged, as the original preserves r5. */
-static u32 battle_object_update_sprite(u32 obj_addr) {
-    BattleObject *obj = G(BattleObject, obj_addr);
+static u32 battle_object_update_sprite(BattleObject *obj) {
     if (battle_is_paused())
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
 
     u8 flags = obj->Flags;
     if (!(flags & OBJF_HAS_SPRITE))
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
     if (flags & OBJF_FROZEN)
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
     if (!(flags & OBJF_IGNORE_TIMESTOP) && time_is_stopped())
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
 
     /* Only objects with collision data can lock their animation. */
     if (obj->CollisionDataPtr != 0
         && obj->PreventAnim != 0)
-        return obj_addr;
+        return (u32)(uintptr_t)obj;
 
     u8 anim = obj->CurAnim;
     if (anim != obj->CurAnimCopy) {
@@ -1420,12 +1415,12 @@ static u32 battle_object_update_sprite(u32 obj_addr) {
     }
 
     update_sprite_sub_801BCF4();
-    return obj_addr;
+    return (u32)(uintptr_t)obj;
 }
 
 /* battleObject_animationAndSpriteUpdate_801BCF4(r5 = battle object) -> r5 (unchanged) */
 Next battleObject_animationAndSpriteUpdate_801BCF4(void) {
-    R5 = battle_object_update_sprite(R5);
+    R5 = battle_object_update_sprite(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2260,7 +2255,7 @@ static void draw_chip_counts_oam(u32 side) {
         if (count == 0)
             continue;
 
-        BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+        BattleState *battleState = eToolkit.BattleStatePtr;
         u32 direction = call_object_getAllianceDirection_battle_drawChipCountsOAM_801C082(
             battleState->PlayerSide).r0;
 
@@ -2383,11 +2378,11 @@ Next battleObject_updateHPMeters_801C168(void) {
 /* Snap a value toward a target by 1/8 of the remaining distance (plus 2),
  * and record "state 2, counter 10" in the battle object.
  * Returns the adjusted value, clamped so it never passes the target. */
-static u32 step_toward_target(u32 value, u32 target, u32 object) {
+static u32 step_toward_target(u32 value, u32 target, BattleObject *object) {
     /* The struct is inferred from the summary (a battle object with a state
      * byte and a counter byte). The counter byte is at the CurAction offset. */
-    ST8(object + oBattleObject_CurState, BATTLE_OBJECT_CUR_STATE_EASING_TOWARD_TARGET);   /* state = 2 */
-    ST8(object + oBattleObject_CurAction, CUR_ACTION_STEP_TOWARD); /* counter = 10 */
+    object->CurState = BATTLE_OBJECT_CUR_STATE_EASING_TOWARD_TARGET;   /* state = 2 */
+    object->CurAction = CUR_ACTION_STEP_TOWARD; /* counter = 10 */
 
     s32 diff = target - value;
     u32 result = value + ((diff >> 3) + 2);
@@ -2399,7 +2394,7 @@ static u32 step_toward_target(u32 value, u32 target, u32 object) {
 
 /* easeStepTowardTarget_801C1D0(value, target, object) -> adjusted value */
 Next easeStepTowardTarget_801C1D0(void) {
-    R0 = step_toward_target(R0, R1, R4);
+    R0 = step_toward_target(R0, R1, G(BattleObject, R4));
     RETURN_TO_CALLER();
 }
 
@@ -3744,7 +3739,7 @@ static void tick_low_hp_warning(u32 hpDisplay) {
     u32 actor = LD32(hpDisplay + 0x48);
 
     if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == 6) {
-        BattleState *battleState = G(BattleState, eToolkit.BattleStatePtr);
+        BattleState *battleState = eToolkit.BattleStatePtr;
         actor = LD32((uintptr_t)battleState + oBattleState_AlivePlayerActors);
         if (!actor)
             return;
@@ -4400,7 +4395,7 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
 
     /* No form requested: fall back to the player navi's stats byte. */
     if (form_id == 0xFF) {
-        BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+        BattleState *battle_state = toolkit->BattleStatePtr;
         call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC nav =
             call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(battle_state->PlayerSide, 0x29);
         form_id = nav.r0;
@@ -6374,7 +6369,7 @@ typedef struct {
 static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
                                                   u32 r1, u32 r2, u32 r3) {
     HpReadoutResult res;
-    BattleState *battleState = G(BattleState, toolkit->BattleStatePtr);
+    BattleState *battleState = toolkit->BattleStatePtr;
     BattleObject *opponent = G(BattleObject, LD32((uintptr_t)battleState + oBattleState_AliveOpponentActors));
 
     res.r1 = r1;
@@ -8207,10 +8202,10 @@ Next battle_setEnemyCountFromNaviStats_801DF8C(void) {
 
 /* ── ClearCustGauge ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_clear_flags(u32 flags_to_clear, u32 toolkit);
+u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, A_eToolkit);
+    battle_clear_flags(flags_to_clear, &eToolkit);
 }
 
 /* ClearCustGauge: zero the 16-bit custom-gauge field at eStruct2035280+0x20,
@@ -8813,8 +8808,8 @@ Next battle_eStruct2035280_postEvent_801E0A0(void) {
 
 /* Snap the HUD's displayed HP to the tracked battle object's current HP. */
 void sync_hud_shown_hp(void) {
-    u32 object = LD32(A_eStruct2035280 + HUD_TRACKED_OBJECT);
-    u16 hp = LD16(object + oBattleObject_HP);
+    BattleObject *object = G(BattleObject, LD32(A_eStruct2035280 + HUD_TRACKED_OBJECT));
+    u16 hp = object->HP;
 
     ST16(A_eStruct2035280 + HUD_SHOWN_HP, hp);
 }

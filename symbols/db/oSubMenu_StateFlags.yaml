@@ -1,0 +1,29 @@
+name: oSubMenu_StateFlags
+address: '0x4c'
+kind: struct-field
+status: hypothesis
+summary: 'Flag word of the screen, tested as a gate before a step runs.'
+struct: SubMenu
+offset: '0x4c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_StateFlags is a 4-byte field at offset 0x4c of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+StateFlags[[:space:]].*loc=0x4c$'' bn6f/include/structs/SubMenu.inc'
+  result: '110:  u32 StateFlags // loc=0x4c'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a SubMenu pointer under these names: BATTLE_OBJ_FLAGS, flags, gate, status.'
+  reproduce: 'git grep -nE ''BATTLE_OBJ_FLAGS|flags|gate'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '6 lines of readable C name a member StateFlags; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)StateFlags\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:1275:    obj->StateFlags = battle_state_ptr;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

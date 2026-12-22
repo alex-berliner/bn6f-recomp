@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraHalf7a
+address: '0x7a'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the halfword at 0x7a of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x7a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraHalf7a is a 2-byte field at offset 0x7a of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ExtraHalf7a[[:space:]].*loc=0x7a$'' bn6f/include/structs/BattleObject.inc'
+  result: '80:	u16 ExtraHalf7a // loc=0x7a'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?1a (ldrh|strh): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrh|strh) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?1a\]'' bn6f/asm | wc -l'
+  result: '0'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member ExtraHalf7a; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraHalf7a\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80C6CE4.c:115252:    arm->ExtraHalf7a = params->unk_02;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

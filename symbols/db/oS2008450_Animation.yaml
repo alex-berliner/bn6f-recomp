@@ -1,0 +1,29 @@
+name: oS2008450_Animation
+address: '0xc'
+kind: struct-field
+status: probable
+summary: 'Animation the sprite should show; the update code loads it when it differs from AnimationLoaded.'
+struct: S2008450
+offset: '0xc'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_Animation is a 1-byte field at offset 0xc of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+Animation[[:space:]].*loc=0xc$'' bn6f/include/structs/S2008450.inc'
+  result: '21:	u8 Animation // loc=0xc'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S2008450 pointer under these names: SPRITE_ANIM_REQ_OFF, ANIM_SPRITE_CURRENT_OFS, CHIP_ANIM_INDEX.'
+  reproduce: 'git grep -nE ''SPRITE_ANIM_REQ_OFF|ANIM_SPRITE_CURRENT_OFS|CHIP_ANIM_INDEX'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '45 lines of readable C name a member Animation (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)Animation\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:160:    u8 attr_idx = panel->Animation;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

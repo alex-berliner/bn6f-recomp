@@ -1106,8 +1106,7 @@ typedef struct {
     u32 r3;   /* last r3 value left by the original */
 } SpriteUpdateResult;
 
-static SpriteUpdateResult update_sprite_animation(u32 sprite_addr, u32 r3_in) {
-    ObjectSprite *sprite = G(ObjectSprite, sprite_addr);
+static SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     u32 r3 = r3_in;
 
     /* Count the current frame down; advance the animation whenever it runs out. */
@@ -1149,7 +1148,7 @@ static SpriteUpdateResult update_sprite_animation(u32 sprite_addr, u32 r3_in) {
 
         /* End marker: reload the animation data if asked, else hold one tick. */
         if (flags & FRAME_FLAG_RELOAD)
-            r3 = call__sprite_loadAnimationData(sprite_addr).r3;
+            r3 = call__sprite_loadAnimationData((u32)(uintptr_t)sprite).r3;
         else
             sprite->AnimFrameDuration = 1;
     }
@@ -1172,7 +1171,7 @@ static SpriteUpdateResult update_sprite_animation(u32 sprite_addr, u32 r3_in) {
 Next _sprite_update(void) {
     /* Carry (LSR bit 3) and overflow (ADD of record base) are not set here:
      * the flag macros available can only express NZ for this result. */
-    SpriteUpdateResult res = update_sprite_animation(R5, R3);
+    SpriteUpdateResult res = update_sprite_animation(G(ObjectSprite, R5), R3);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -1926,8 +1925,7 @@ static u32 shift_right(u32 value, u32 amount) {
 
 /* Draw glyph `character` into the chatbox text buffer at pixel position `position`
  * (column within a 32-bit word in the low 5 bits), and advance the text cursor. */
-static void blit_glyph(u32 character, u32 chatbox_addr, u32 position) {
-    Chatbox *chatbox = G(Chatbox, chatbox_addr);
+static void blit_glyph(u32 character, Chatbox *chatbox, u32 position) {
     u32 *dest = &unk_200BEA0[(position >> 5)];
     u32 shift = position & 31;
     u32 glyph = A_byte_86ACD60 + GLYPH_BYTES * character;
@@ -1939,7 +1937,7 @@ static void blit_glyph(u32 character, u32 chatbox_addr, u32 position) {
 
     /* bits of the second glyph word that lie beyond the glyph's width */
     right_trim = 0x40 - width * 4;
-    color = LD32(IWRAM_ROM(A_dword_3006B84) + LD16(chatbox_addr + CHATBOX_TEXT_COLOR) * 4);
+    color = LD32(IWRAM_ROM(A_dword_3006B84) + LD16((u32)(uintptr_t)chatbox + CHATBOX_TEXT_COLOR) * 4);
 
     for (row = 0; row < GLYPH_ROWS; row++) {
         u32 left = LD32(glyph) + color;
@@ -1963,7 +1961,7 @@ static void blit_glyph(u32 character, u32 chatbox_addr, u32 position) {
 
 /* chatbox_blitGlyph(r1 = character, r5 = chatbox, r6 = pixel position) */
 Next chatbox_blitGlyph(void) {
-    blit_glyph(R1, R5, R6);
+    blit_glyph(R1, G(Chatbox, R5), R6);
     R0 = TEXT_ROW_STRIDE;          /* left over from the last row advance */
     R2 = R9;                       /* the original leaves its saved copies of r9 and r10 here */
     R3 = A_eToolkit;
@@ -2074,32 +2072,32 @@ static inline call__object_setPanelType_result_sub_3007460 call__object_setPanel
 /* Turns a panel into type 2 when a primary-element-2 collision hits an object
  * standing on a type-7 panel, provided no blocking flags are set. On success,
  * writes 0x50 to the object's +0x11 field. */
-static void convert_panel_on_collision(CollisionData *collision, u32 object) {
+static void convert_panel_on_collision(CollisionData *collision, CollisionData *object) {
     if (collision->PrimaryElement != 2)
         return;
-    if ((LD32(object + 0x30) & 0xC000000) == 0)
+    if ((object->SelfCollisionTypeFlags & 0xC000000) == 0)
         return;
     if ((collision->SelfCollisionTypeFlags & 0xC000000) != 0)
         return;
-    if (LD16(object + 0x28) != 0)
+    if (object->InvulnerabilityTimer != 0)
         return;
     if (collision->FlagsFromCollision & 1)
         return;
 
     /* Look up the panel under the object (panel column at +0xA, row at +0xB). */
-    u32 panel = call__object_getPanelDataOffset_sub_3007460(LD8(object + 0xA), LD8(object + 0xB)).r0;
+    u32 panel = call__object_getPanelDataOffset_sub_3007460(object->PanelX, object->PanelY).r0;
     if (G(PanelData, panel)->Type != 7)
         return;
 
     /* Change the panel to type 2, then mark the object. */
     call__object_setPanelType_result_sub_3007460 set =
-        call__object_setPanelType_sub_3007460(LD8(object + 0xA), LD8(object + 0xB), 2, object);
+        call__object_setPanelType_sub_3007460(object->PanelX, object->PanelY, 2, (u32)(uintptr_t)object);
     ST8(set.r7 + 0x11, 0x50);
 }
 
 /* sub_3007460(r6 = collision, r7 = object) */
 Next sub_3007460(void) {
-    convert_panel_on_collision(G(CollisionData, R6), R7);
+    convert_panel_on_collision(G(CollisionData, R6), G(CollisionData, R7));
     RETURN_TO_CALLER();
 }
 
@@ -2144,17 +2142,17 @@ static void call_clearHitFlags_801A29A(u32 parent) { /* register form: calls thr
 /* End the hit state of collision object `obj` against `other`. If the hit state is active
  * and either the collision registered a hit or the other object is in its hit state,
  * clear the hit flags on the parent object. Returns 1 if the hit state was ended, else 0. */
-static u32 end_hit_state_and_clear_parent(CollisionData *obj, u32 other) {
+static u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *other) {
     if ((obj->ObjectFlags1 & COLLISION_FLAG_HIT_STATE) == 0)
         return 0;
 
     bool collided = (obj->FlagsFromCollision & COLLISION_FLAG_COLLIDED) != 0;
     /* Only look at the other object when the collision did not register a hit, as the original does. */
-    if (!collided && LD8(other + OTHER_OBJECT_STATE_OFFSET) != OTHER_OBJECT_STATE_HIT)
+    if (!collided && other->SecondaryElement != OTHER_OBJECT_STATE_HIT)
         return 0;
 
-    u32 parent = obj->ParentObjectPtr;
-    call_clearHitFlags_801A29A(parent);
+    BattleObject *parent = obj->ParentObjectPtr;
+    call_clearHitFlags_801A29A((u32)(uintptr_t)parent);
     return 1;
 }
 
@@ -2164,7 +2162,7 @@ static u32 end_hit_state_and_clear_parent(CollisionData *obj, u32 other) {
 Next battleObject_endHitStateAndClearParent(void) {
     u32 savedR4 = R4;
     u32 savedR5 = R5;
-    R0 = end_hit_state_and_clear_parent(G(CollisionData, R6), R7);
+    R0 = end_hit_state_and_clear_parent(G(CollisionData, R6), G(CollisionData, R7));
     R4 = savedR4;
     R5 = savedR5;
     RETURN_TO_CALLER();
@@ -2330,10 +2328,9 @@ static RemoveCollisionExit clear_shape_panels(u32 region, u32 collision_addr, u3
 }
 
 /* Remove the battle object's collision data from every panel it touches. */
-static RemoveCollisionExit remove_collision_data(u32 battleObject_addr, u32 entryR4,
+static RemoveCollisionExit remove_collision_data(BattleObject *battleObject, u32 entryR4,
                                                  u32 entryR6, u32 entryR7) {
-    BattleObject *battleObject = G(BattleObject, battleObject_addr);
-    CollisionData *collision = G(CollisionData, battleObject->CollisionDataPtr);
+    CollisionData *collision = battleObject->CollisionDataPtr;
     u32 region = collision->Region;
     RemoveCollisionExit exit;
 
@@ -2344,7 +2341,7 @@ static RemoveCollisionExit remove_collision_data(u32 battleObject_addr, u32 entr
 
     /* The original pops r4-r7 back to their entry values before returning. */
     exit.r4 = entryR4;
-    exit.r5 = battleObject_addr;
+    exit.r5 = (u32)(uintptr_t)battleObject;
     exit.r6 = entryR6;
     exit.r7 = entryR7;
     return exit;
@@ -2352,7 +2349,7 @@ static RemoveCollisionExit remove_collision_data(u32 battleObject_addr, u32 entr
 
 /* _object_removeCollisionData: r5 = battle object; r4, r6, r7 are restored on return. */
 Next _object_removeCollisionData(void) {
-    RemoveCollisionExit exit = remove_collision_data(R5, R4, R6, R7);
+    RemoveCollisionExit exit = remove_collision_data(G(BattleObject, R5), R4, R6, R7);
     R0 = exit.r0;
     R4 = exit.r4;
     R5 = exit.r5;
@@ -2761,19 +2758,18 @@ static CompareOperands update_fixed_block_panels(u32 object, u32 entry_r4, u32 e
 }
 
 /* Typed core. Registers the original restores on exit are passed in and returned. */
-static CollisionUpdateExit update_collision_panels(u32 object_addr, u32 entry_r4, u32 entry_r5,
+static CollisionUpdateExit update_collision_panels(CollisionData *object, u32 entry_r4, u32 entry_r5,
                                                    u32 entry_r6, u32 entry_r7, u32 entry_r8) {
-    CollisionData *object = G(CollisionData, object_addr);
     CollisionUpdateExit out;
     CompareOperands last;
     u32 region = object->Region;
 
     if (region & 0x80)
-        last = update_fixed_block_panels(object_addr, entry_r4, entry_r8);
+        last = update_fixed_block_panels((u32)(uintptr_t)object, entry_r4, entry_r8);
     else
-        last = update_offset_list_panels(G(CollisionData, object_addr), entry_r8);
+        last = update_offset_list_panels(object, entry_r8);
 
-    out.object = object_addr;
+    out.object = (u32)(uintptr_t)object;
     out.r4 = entry_r4;
     out.r5 = entry_r5;
     out.r6 = entry_r6;
@@ -2784,7 +2780,7 @@ static CollisionUpdateExit update_collision_panels(u32 object_addr, u32 entry_r4
 }
 
 Next object_updateCollisionPanels_300777C(void) {
-    CollisionUpdateExit out = update_collision_panels(R0, R4, R5, R6, R7, R8);
+    CollisionUpdateExit out = update_collision_panels(G(CollisionData, R0), R4, R5, R6, R7, R8);
     R0 = R8 = out.object;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
     SET_FLAGS_CMP(out.flag_lhs, out.flag_rhs);
@@ -2998,7 +2994,7 @@ static CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 inde
     u32 index = index_in + offset;
     u32 mask = unk_2034F60[index];
 
-    u32 collisionData = eToolkit.CollisionDataPtr;
+    u32 collisionData = (uintptr_t)eToolkit.CollisionDataPtr;
     u32 flagsOr = 0;
     u32 lastFlags = r3_in;
     bool overflow = add_overflows_s32(index_in, offset); /* V from the initial add */

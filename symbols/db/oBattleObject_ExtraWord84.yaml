@@ -1,0 +1,25 @@
+name: oBattleObject_ExtraWord84
+address: '0x84'
+kind: struct-field
+status: hypothesis
+summary: 'Per-type scratch variable of a battle object: the word at 0x84 of its extra variables. Each object type keeps a value of its own there (a timer, a step, a child object).'
+struct: BattleObject
+offset: '0x84'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraWord84 is a 4-byte field at offset 0x84 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord84[[:space:]].*loc=0x84$'' bn6f/include/structs/BattleObject.inc'
+  result: '31:	u32 ExtraWord84 // loc=0x84'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?24 (ldr|str): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?24\]'' bn6f/asm | wc -l'
+  result: '0'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

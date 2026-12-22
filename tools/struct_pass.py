@@ -588,6 +588,12 @@ class FunctionRewriter:
                 continue
             if i != len(consts) - 1:
                 raise Fail("offsets after a field")
+            if not idx and mem.width != width:
+                # the same bytes under another width: `LD32(obj + oBattleObject_X)` is XCoord, `ST32(obj + oBattleObject_ExtraVars
+                # + 4, v)` is ExtraWord64 (2026-12-21); without such a member the access stays and names the width
+                other = [lf for lf in m.at_offset(cur.name, mem.offset + literal, width) if not lf.alias]
+                if len({lf.path for lf in other}) == 1:
+                    return self.finish(other[0], prefix, 0, idx, width, base, br, btype, mem.offset + literal - other[0].offset)
             return self.finish(mem, prefix, literal, idx, width, base, br, btype)
         found = m.at_offset(cur.name, literal, width)
         primary = [lf for lf in found if not lf.alias]
@@ -1001,6 +1007,8 @@ class FunctionRewriter:
                 if lv.leaf.typed:
                     raise Fail(f"store of a number into the typed pointer field {lv.leaf.path}")
                 value = self.rewrite(*args[1]).strip()
+                if IDENT.fullmatch(value) and value in self.vars and not lv.leaf.typed:
+                    value = f"(u32)(uintptr_t){value}"       # ST8(p + 0xB, q) of a pointer q: the macro cast it, a field does not
                 self.rep.converted[lv.kind] += 1
                 return f"{lv.text} = {value};"
             lv = Lv(reg, Leaf(reg, 0, f"u{width}", 0, None, False), "register") if reg else self.resolve(*args[0], width)
@@ -1137,6 +1145,11 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
         if name in decls or name in params or not ok:
             dup.add(name)
         decls[name] = (at, b0 + dm.end(), init_end)
+    for lm in re.finditer(r"(?<![\w.])(?:u8|u16|u32|s8|s16|s32|int|bool)\s+(\w+(?:\s*,\s*\w+)+)\s*;", b[b0:b1]):
+        for n in re.split(r"\s*,\s*", lm[1]):       # `u32 dx, target;` in another block than a `T *target`: two meanings
+            if n in fw.vars:
+                raise Fail("a name with two declarations")
+            dup.add(n)
     cand = {n for n in set(params) | set(decls) if n not in dup and not (n.endswith("_addr") and n[:-5] in fw.vars)}
     # how each candidate is used
     bad: set[str] = set()
@@ -1336,8 +1349,16 @@ def drop_pointer_casts(text: str, lo: int, hi: int, rep: Report) -> tuple[str, i
         if g.start() < at:
             continue
         end = match_paren(b, g.start() + 1)
-        arg = re.sub(r"^\(u32\)\(uintptr_t\)", "", text[g.end():end].strip())    # the number form of the same field
+        arg = re.sub(r"^(?:\(u32\))?\(uintptr_t\)", "", text[g.end():end].strip())    # the number form of the same field
         last = LAST_FIELD.search(arg)
+        whole = re.fullmatch(r"A_(e\w+)", arg)
+        if whole and m.globals.get(whole[1]) and m.canon(m.globals[whole[1]]) == m.canon(g[1]):    # G(Toolkit, A_eToolkit)
+            out.append(text[at:g.start()])
+            member = re.match(r"->", b[end + 1:])
+            out.append(whole[1] + "." if member else "&" + whole[1])
+            at = end + 1 + (2 if member else 0)
+            dropped += 1
+            continue
         if (FIELD_PATH.fullmatch(arg) and last and pointees.get(last[1]) == {m.canon(g[1])}):
             out.append(text[at:g.start()])
             out.append(arg)

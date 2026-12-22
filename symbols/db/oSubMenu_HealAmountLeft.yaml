@@ -1,0 +1,29 @@
+name: oSubMenu_HealAmountLeft
+address: '0x16'
+kind: struct-field
+status: hypothesis
+summary: 'HP still to add while a healing sub-chip counts up.'
+struct: SubMenu
+offset: '0x16'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_HealAmountLeft is a 2-byte field at offset 0x16 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+HealAmountLeft[[:space:]].*loc=0x16$'' bn6f/include/structs/SubMenu.inc'
+  result: '36:  u16 HealAmountLeft // loc=0x16'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: MENU_HEAL_LEFT, step.'
+  reproduce: 'git grep -nE ''MENU_HEAL_LEFT|step'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '4 lines of readable C name a member HealAmountLeft; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)HealAmountLeft\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:2957:        step = menu->HealAmountLeft;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

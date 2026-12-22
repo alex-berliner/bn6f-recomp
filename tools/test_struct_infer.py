@@ -158,3 +158,27 @@ def test_the_pass_uses_the_inferred_type(tmp_path):
         sp.INFER.clear()
     assert "info->DisplayControlBits" in out and "RenderInfo *info = G(RenderInfo, info_addr);" in out
     assert rep.n_converted() == 1
+
+
+def test_captured_calls_type_an_entry_register(tmp_path):
+    """Source e: every captured r5 of the entry is a battle object, so the parameter its adapter fills is one."""
+    import struct
+    addresses = si.global_addresses()
+    objects = [addresses["eT1BattleObject0"], addresses["eT4BattleObject0"]]
+    game, snaps = tmp_path / "game", tmp_path / "snaps"
+    game.mkdir()
+    (snaps / "entry").mkdir(parents=True)
+    for i, a in enumerate(objects):
+        regs = [0, 0, 0, 0, 0, a] + [0] * 9
+        (snaps / "entry" / f"snap_x_{i}.bin").write_bytes(struct.pack("<19I", 0x53364E42, 1, *regs, 0x08000001, 0))
+    (game / "t.c").write_text("static u32 reader(u32 obj) {\n    return LD8(obj + 0x12);\n}\nNext entry(void) {\n    R0 = reader(R5);\n    RETURN_TO_CALLER();\n}\n")
+    inf = si.Inference(si.load(game))
+    inf.build()
+    regs = si.entry_registers(["entry"], snaps, tmp_path / "cache.json")
+    assert regs["entry"]["calls"] == 2 and regs["entry"]["values"][5] == sorted(objects)
+    cache, si.ENTRY_CACHE = si.ENTRY_CACHE, tmp_path / "cache.json"
+    try:
+        inf.captured(snaps)
+    finally:
+        si.ENTRY_CACHE = cache
+    assert set(si.solve(inf)[("var", "t.c", "reader", "obj")]) == {"BattleObject"}       # one type for every object family

@@ -1,0 +1,29 @@
+name: oS2008450_TargetPos
+address: '0x16'
+kind: struct-field
+status: hypothesis
+summary: 'Value PosY moves to.'
+struct: S2008450
+offset: '0x16'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_TargetPos is a 2-byte field at offset 0x16 of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''s16[[:space:]]+TargetPos[[:space:]].*loc=0x16$'' bn6f/include/structs/S2008450.inc'
+  result: '42:	s16 TargetPos // loc=0x16'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: OFS_TARGET, target.'
+  reproduce: 'git grep -nE ''OFS_TARGET|target'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '4 lines of readable C name a member TargetPos; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)TargetPos\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:7794:            sprite->TargetPos = sum;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

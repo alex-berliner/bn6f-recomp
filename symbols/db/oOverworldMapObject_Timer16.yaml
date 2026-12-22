@@ -1,0 +1,29 @@
+name: oOverworldMapObject_Timer16
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: 'The timer as a halfword.'
+struct: OverworldMapObject
+offset: '0x24'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_Timer16 is a 2-byte field at offset 0x24 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+Timer16[[:space:]].*loc=0x24$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '281:	u16 Timer16 // loc=0x24'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a OverworldMapObject pointer under these names: oRise_Timer, timer, tick.'
+  reproduce: 'git grep -nE ''oRise_Timer|timer|tick'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member Timer16; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)Timer16\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm29.c:15092:    u32 timer = (u32)obj->Timer16 + 1;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

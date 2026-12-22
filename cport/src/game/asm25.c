@@ -1175,11 +1175,11 @@ static inline call_PlaySoundEffect_result_ow_startBeastOutHit call_PlaySoundEffe
 #define PLAYER_HIT_TIMER   0x17   /* dword_2000324+3: countdown, 15 frames */
 
 static u32 start_beast_out_hit(u32 soundArg2, u32 savedR5) {
-    u32 player = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 player = owPlayerStatePtr_808F5D4;
 
     /* byte_808FD14 maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
     u32 facing = call_GetOWPlayerFacingDirection();
-    u32 hitDir = LD8(A_byte_808FD14 + facing);
+    u32 hitDir = byte_808FD14[facing];
 
     ST8(player + PLAYER_HIT_DIR, hitDir);
     ST8(player + PLAYER_HIT_TIMER, 0xF);
@@ -1707,10 +1707,9 @@ struct CyberFrameRegs {
     u32 r8, r9, r10, r11, r12;
 };
 
-static struct CyberFrameRegs runCyberWorldFrame(u32 toolkit_addr, u32 r8, u32 r9,
+static struct CyberFrameRegs runCyberWorldFrame(Toolkit *toolkit, u32 r8, u32 r9,
                                                 u32 r10, u32 r11, u32 r12)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     struct CyberFrameRegs out;
     out.r8 = r8;
     out.r9 = r9;
@@ -1755,7 +1754,7 @@ Next battle_runBattleFrameForCyberWorld_808FEA4(void) {
     u32 saveR4 = R4, saveR5 = R5, saveR6 = R6, saveR7 = R7;
 
     struct CyberFrameRegs out =
-        runCyberWorldFrame(R10, R8, R9, R10, R11, R12);
+        runCyberWorldFrame(G(Toolkit, R10), R8, R9, R10, R11, R12);
 
     R4 = saveR4, R5 = saveR5, R6 = saveR6, R7 = saveR7;
 
@@ -1959,7 +1958,7 @@ Next spawnSevenOverworldMapObjects(void) {
 /* Tests whether the object's timer field (oBattleObject_Timer) is zero.
  * Returns true when it is zero, so the adapter sets Z clear in that case. */
 static bool field_is_zero(BattleObject *object_ptr) {
-    return LD32((uintptr_t)object_ptr + oBattleObject_Timer) == 0;
+    return object_ptr->TimerAndTimer2 == 0;
 }
 
 /* checkObjectField20Zero_808FF8C(object pointer in the R5 register) -> nz */

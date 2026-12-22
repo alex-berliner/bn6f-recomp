@@ -1,0 +1,30 @@
+name: oBattleObject_ZCoord
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: 'Z position (height) as one 16.16 fixed-point word: Z is its fraction, Z16 the whole pixels.'
+struct: BattleObject
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ZCoord is a 4-byte field at offset 0x3c of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ZCoord[[:space:]].*loc=0x3c$'' bn6f/include/structs/BattleObject.inc'
+  result: '224:	u32 ZCoord // loc=0x3c'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_Z (ldr|str): 483 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_Z\]'' bn6f/asm | wc -l'
+  result: '483'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '379 lines of readable C name a member ZCoord; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ZCoord\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:1535:    u32 z = G(BattleObject, target)->ZCoord;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

@@ -985,14 +985,14 @@ Next NPCCommand_clear_event_flag(void) {
 /* ── NPCCommand_set_active_and_visible ── */
 /* NPC script command: mark the object active and visible, then step past
  * the one-byte command. Returns the advanced script pointer. */
-static u32 npc_set_active_and_visible(u32 object, u32 script) {
-    ST8(object + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
+static u32 npc_set_active_and_visible(ObjectHeader *object, u32 script) {
+    object->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE;
     return script + 1;
 }
 
 /* NPCCommand_set_active_and_visible(r5 = object, r6 = script pointer) -> r6 */
 Next NPCCommand_set_active_and_visible(void) {
-    R6 = npc_set_active_and_visible(R5, R6);
+    R6 = npc_set_active_and_visible(G(ObjectHeader, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -3024,14 +3024,14 @@ Next npc_clearAllBusyFlags_809F68C(void) {
 #define NPC_BYTE_19 0x19
 
 /* Clear the NPC's byte at +0x19. Returns 0, which is also what callers see in the N/Z flags. */
-u32 clear_npc_byte_19(u32 npc) {
-    ST8(npc + NPC_BYTE_19, 0);
+u32 clear_npc_byte_19(OverworldNPCObject *npc) {
+    npc->TerminateScript_19 = 0;
     return 0;
 }
 
 /* sub_809F904(r5 = NPC object) -> r0 = 0, nz */
 Next sub_809F904(void) {
-    R0 = clear_npc_byte_19(R5);
+    R0 = clear_npc_byte_19(G(OverworldNPCObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3131,7 +3131,7 @@ static u32 check_npc_collision(Toolkit *toolkit) {
         return evt.r3;
 
     /* Resolve the player's overworld object: toolkit → gameState → player. */
-    OWPlayerObject *player_obj = G(OWPlayerObject, toolkit->GameStatePtr->OverworldPlayerObjectPtr);
+    OWPlayerObject *player_obj = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
 
     s32  remaining = byte_2000210.Unk_00;
     u32  list_ptr  = A_byte_2000210 + 0x10;

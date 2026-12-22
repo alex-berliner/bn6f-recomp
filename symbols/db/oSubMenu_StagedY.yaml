@@ -1,0 +1,29 @@
+name: oSubMenu_StagedY
+address: '0x3e'
+kind: struct-field
+status: hypothesis
+summary: 'Row staged for the piece that is being moved.'
+struct: SubMenu
+offset: '0x3e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_StagedY is a 2-byte field at offset 0x3e of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+StagedY[[:space:]].*loc=0x3e$'' bn6f/include/structs/SubMenu.inc'
+  result: '86:  u16 StagedY // loc=0x3e'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: OBJ_SAVED_SECOND, staged_y.'
+  reproduce: 'git grep -nE ''OBJ_SAVED_SECOND|staged_y'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member StagedY; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)StagedY\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:5529:    obj->StagedY = obj->StagedX;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

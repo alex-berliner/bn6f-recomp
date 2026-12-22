@@ -1,0 +1,29 @@
+name: oSubMenu_PageScrollPrev
+address: '0x32'
+kind: struct-field
+status: hypothesis
+summary: 'Page scroll offset before the move.'
+struct: SubMenu
+offset: '0x32'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_PageScrollPrev is a 2-byte field at offset 0x32 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+PageScrollPrev[[:space:]].*loc=0x32$'' bn6f/include/structs/SubMenu.inc'
+  result: '71:  u16 PageScrollPrev // loc=0x32'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: offset, newOffset.'
+  reproduce: 'git grep -nE ''offset|newOffset'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '5 lines of readable C name a member PageScrollPrev; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)PageScrollPrev\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1517:    scene->PageScrollPrev = 0x1DA;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

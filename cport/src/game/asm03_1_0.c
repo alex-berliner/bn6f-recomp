@@ -856,12 +856,12 @@ typedef struct {
 } TimerTickResult;
 
 /* Returns the r2 and r5 values to leave behind. */
-static TimerTickResult tick_alert_sound_timer(u32 r2, u32 r5) {
-    u32 timer = LD8(r5 + OFS_TIMER);
-    TimerTickResult out = { r2, r5 };
+static TimerTickResult tick_alert_sound_timer(u32 r2, S2011E30 *r5) {
+    u32 timer = r5->EffectPending;
+    TimerTickResult out = { r2, (u32)(uintptr_t)r5 };
 
     if (timer > 1) {
-        ST8(r5 + OFS_TIMER, timer - 1);
+        r5->EffectPending = timer - 1;
         return out;
     }
 
@@ -875,7 +875,7 @@ static TimerTickResult tick_alert_sound_timer(u32 r2, u32 r5) {
 
 /* internet_tickAlertSoundTimer(r2, r5) -> r2 r5 (r4 r6 r7 r10 come from the sound call) */
 Next internet_tickAlertSoundTimer(void) {
-    TimerTickResult t = tick_alert_sound_timer(R2, R5);
+    TimerTickResult t = tick_alert_sound_timer(R2, G(S2011E30, R5));
     R2 = t.r2;
     R5 = t.r5;
     RETURN_TO_CALLER();
@@ -1744,10 +1744,9 @@ static void call_begin_enter_map_on_warp_step4(u32 stepByte, u32 gameState, u32 
 
 /* Run the handler for the current jack-in step and return the caller's r4-r7,
  * which the original restores with pop {r4-r7,pc} after the handler returns. */
-static JackInSavedRegs run_jack_in_step(u32 toolkit_addr, u32 callerR4, u32 callerR5,
+static JackInSavedRegs run_jack_in_step(Toolkit *toolkit, u32 callerR4, u32 callerR5,
                                         u32 callerR6, u32 callerR7)
 {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
     JackInSavedRegs restored = { callerR4, callerR5, callerR6, callerR7 };
     GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup  = gameState->MapGroup;
@@ -1775,7 +1774,7 @@ static JackInSavedRegs run_jack_in_step(u32 toolkit_addr, u32 callerR4, u32 call
 }
 
 Next ho_jackIn_80341B6(void) {
-    JackInSavedRegs restored = run_jack_in_step(R10, R4, R5, R6, R7);
+    JackInSavedRegs restored = run_jack_in_step(G(Toolkit, R10), R4, R5, R6, R7);
     R4 = restored.r4;
     R5 = restored.r5;
     R6 = restored.r6;
@@ -1796,10 +1795,10 @@ static inline void call_renderInfo_8001788(void) {
     GUEST_CALL(renderInfo_8001788);
 }
 
-void clear_render_mosaic_size(u32 toolkit_addr);
+void clear_render_mosaic_size(Toolkit *toolkit_addr);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(A_eToolkit);
+    clear_render_mosaic_size(&eToolkit);
 }
 
 typedef struct {
@@ -1884,10 +1883,10 @@ static inline call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C call_z
     return (call_zeroFillVRAM_result_map_setupEnterMapAfterWarp_803423C){ R2, R3 };
 }
 
-void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(void) {
-    zero_fill_bg_tile_id_blocks(A_eToolkit);
+    zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
 /* register form: generated wrapper: sub_8006910 has no typed C interface yet */
@@ -1935,8 +1934,7 @@ static inline call_musicGameState_8000784_result call_musicGameState_8000784(u32
  * the map fade parameter, then run the warp-entry, pet-navi and music setup.
  * r4, r6: pass-through values from the caller.
  * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
-static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
     /* Select the enter-map state in the main jump table. */
     u32 main_index_ptr = toolkit->MainJumptableIndexPtr;
     ST8(main_index_ptr, MAIN_JUMPTABLE_INDEX_ENTER_MAP);
@@ -1951,7 +1949,7 @@ static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit_addr) {
 
     /* Run the warp-entry setup, then the pet-navi setup with its results. */
     call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C warp =
-        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, toolkit_addr);
+        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, (u32)(uintptr_t)toolkit);
     call_resetPetNaviSetup_8033FDC_result navi =
         call_resetPetNaviSetup_8033FDC(warp.r4, warp.r5, warp.r6, warp.r7,
                                        warp.r9, warp.r11, warp.r12);
@@ -1962,7 +1960,7 @@ static void setup_enter_map_after_warp(u32 r4, u32 r6, u32 toolkit_addr) {
 
 /* map_setupEnterMapAfterWarp_803423C: r4 r6 r10 in, no results (r8-r12 left by the callees). */
 Next map_setupEnterMapAfterWarp_803423C(void) {
-    setup_enter_map_after_warp(R4, R6, R10);
+    setup_enter_map_after_warp(R4, R6, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1983,10 +1981,10 @@ static inline call_zeroFillVRAM_result call_zeroFillVRAM(void) {
     return (call_zeroFillVRAM_result){ R2, R3 };
 }
 
-void zero_fill_bg_tile_id_blocks(u32 toolkit);
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(A_eToolkit);
+    zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
 void jack_in_animation_gfx(u32 obj);
@@ -2150,13 +2148,13 @@ Next sub_80342DC(void) {
 /* ── sub_80342E4 ── */
 /* Store 8 into the byte at addr. Called with the target address in r5.
  * The original also clobbers r0 and the flags; callers do not use them. */
-static void store_byte_eight(u32 addr) {
-    ST8(addr, 8);
+static void store_byte_eight(S20364C0 *addr) {
+    addr->JumpOffset00 = 8;
 }
 
 /* sub_80342E4(r5 = byte address) -> nothing (clobbers r0 and flags) */
 Next sub_80342E4(void) {
-    store_byte_eight(R5);
+    store_byte_eight(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2169,10 +2167,10 @@ static inline call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC call
     return (call_zeroFillVRAM_result_map_beginEnterMapOnWarpStep4_80342EC){ R2, R3 };
 }
 
-void zero_fill_bg_tile_id_blocks(u32 toolkit_addr);
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC(void) {
-    zero_fill_bg_tile_id_blocks(A_eToolkit);
+    zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_map_triggerEnterMapOnWarp_8005C04_result;
@@ -2209,8 +2207,7 @@ typedef struct {
     u32 r8, r9, r10, r11, r12;
 } MapEnterRegs;
 
-static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit_addr, u32 r4, u32 r6) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
     /* Advance the main jumptable to step 4 */
     u32 jumptableIndexPtr = toolkit->MainJumptableIndexPtr;
     ST8(jumptableIndexPtr, 4);
@@ -2226,7 +2223,7 @@ static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit_addr, u32 r4, u32 r6) {
 
     /* Trigger the warp, then run the section setup with its results */
     call_map_triggerEnterMapOnWarp_8005C04_result warp =
-        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, toolkit_addr);
+        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, (u32)(uintptr_t)toolkit);
     call_endOfSection_NaviSetup_80340F6_result navi =
         call_endOfSection_NaviSetup_80340F6(warp.r4, warp.r5, warp.r6, warp.r7,
                                             warp.r8, warp.r9, warp.r11, warp.r12);
@@ -2237,7 +2234,7 @@ static MapEnterRegs beginEnterMapOnWarpStep4(u32 toolkit_addr, u32 r4, u32 r6) {
 
 /* Thin adapter: r10 holds the toolkit pointer, r4 and r6 are the warp arguments. */
 Next map_beginEnterMapOnWarpStep4_80342EC(void) {
-    MapEnterRegs regs = beginEnterMapOnWarpStep4(R10, R4, R6);
+    MapEnterRegs regs = beginEnterMapOnWarpStep4(G(Toolkit, R10), R4, R6);
     R8 = regs.r8;
     R9 = regs.r9;
     R10 = regs.r10;
@@ -2471,10 +2468,10 @@ static inline call_npc_spawnOverworldNPCObjectsForMap_result call_npc_spawnOverw
     return (call_npc_spawnOverworldNPCObjectsForMap_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void apply_autoinc_event_28(u32 tool);
+void apply_autoinc_event_28(Toolkit *tool);
 /* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_sub_803537C(void) {
-    apply_autoinc_event_28(A_eToolkit);
+    apply_autoinc_event_28(&eToolkit);
 }
 
 typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80353DA_result;
@@ -2493,10 +2490,10 @@ static inline call_StoreMapScriptsThenRunOnInitMapScript_result call_StoreMapScr
     return (call_StoreMapScriptsThenRunOnInitMapScript_result){ R2, R10, R11 };
 }
 
-void play_map_music(u32 pass_through_r2, u32 toolkit);
+void play_map_music(u32 pass_through_r2, Toolkit *toolkit);
 /* generated wrapper: PlayMapMusic calls its typed function play_map_music directly (C values, no guest registers) */
 static inline void call_PlayMapMusic(u32 pass_through_r2) {
-    play_map_music(pass_through_r2, A_eToolkit);
+    play_map_music(pass_through_r2, &eToolkit);
 }
 
 // Typed wrappers are generated for the game functions listed below; call them, don't define them.
@@ -2646,10 +2643,10 @@ static inline u32 call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_ghostNaviCheck_8035274_result;
-void ghost_navi_check(u32 toolkit);
+void ghost_navi_check(Toolkit *toolkit);
 /* register form: generated wrapper: ghostNaviCheck_8035274 runs its typed function ghost_navi_check directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ghostNaviCheck_8035274_result call_ghostNaviCheck_8035274(void) {
-    ghost_navi_check(R10);
+    ghost_navi_check(G(Toolkit, R10));
     return (call_ghostNaviCheck_8035274_result){ R2, R8, R9, R10, R11 };
 }
 
@@ -3058,8 +3055,7 @@ static jack_in_result refuse_jack_in(u32 r2) {
     return (jack_in_result){ 1, r2_after_sound };
 }
 
-static jack_in_result try_jack_in_or_jack_out(u32 toolkit_addr, u32 r2_entry) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     /* Nothing happens while a slip is running or a cutscene is playing. */
     if (call_IsNotSlipRunningAndNotInCutscene().z)
         return (jack_in_result){ 1, r2_entry };
@@ -3076,7 +3072,7 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit_addr, u32 r2_entry) {
         return (jack_in_result){ 1, buttons };
 
     GameState *game_state = toolkit->GameStatePtr;
-    u16 map_key = LD16((u32)(uintptr_t)game_state + oGameState_MapGroup);
+    u16 map_key = game_state->MapId;
     u8 map_group = game_state->MapGroup;
 
     /* High map groups (0x80 and up) offer a jack-out instead.
@@ -3120,7 +3116,7 @@ static jack_in_result try_jack_in_or_jack_out(u32 toolkit_addr, u32 r2_entry) {
 
 /* Thin adapter: r10 is the toolkit pointer, r2 is passed in so it can be returned unchanged. */
 Next cutscene_tryJackInOrJackOut_8034CB6(void) {
-    jack_in_result result = try_jack_in_or_jack_out(R10, R2);
+    jack_in_result result = try_jack_in_or_jack_out(G(Toolkit, R10), R2);
     R0 = result.r0;
     R2 = result.r2;
     RETURN_TO_CALLER();
@@ -3204,10 +3200,10 @@ typedef struct {
 
 /* Scan the list selected by table_index for the u16 at record+4.
  * The list is a sequence of u16 values ending with 0xFFFF. */
-static SearchResult find_list_entry(u32 table_index, u32 record) {
+static SearchResult find_list_entry(u32 table_index, GameState *record) {
     /* Pointer table of lists, one word per index. */
     u32 list = off_8034E64[table_index];
-    u16 wanted = LD16(record + 4);
+    u16 wanted = record->MapId;
     u32 offset = 0;
 
     for (;;) {
@@ -3229,7 +3225,7 @@ static SearchResult find_list_entry(u32 table_index, u32 record) {
  * entry value (the terminator flag only lives in a local there).
  * Flags: the original's tst r4, r4 sets Z when no terminator was hit. */
 Next cutscene_findTriggerListEntryOffset_8034E3C(void) {
-    SearchResult result = find_list_entry(R1, R7);
+    SearchResult result = find_list_entry(R1, G(GameState, R7));
     R0 = result.offset;
     R2 = result.offset;
     SET_FLAGS_NZ(result.hit_terminator);
@@ -3489,8 +3485,7 @@ static bool map_changed_since_last(u32 game_state_addr) {
 
 /* Starts the on-map-enter cutscene after a jack-in, if conditions allow.
  * The three jack-in flags are cleared on every path. */
-void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void try_start_cutscene_on_map_enter_after_jack_in(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
 
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
@@ -3521,7 +3516,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(u32 toolkit_addr) {
 
 /* cutscene_TryStartOnMapEnterAfterJackIn_8034FB8: r10 = toolkit -> (no outputs) */
 Next cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
-    try_start_cutscene_on_map_enter_after_jack_in(R10);
+    try_start_cutscene_on_map_enter_after_jack_in(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4133,8 +4128,7 @@ static void start_cutscene(u32 script, u32 param) {
 /* If the player stands on a ghost Navi coordinate trigger in a high map
  * group (>= 0x80), that ghost's encounter flag is set and its "already
  * beaten" flag is clear, start the ghost Navi cutscene for that map. */
-void ghost_navi_check(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void ghost_navi_check(Toolkit *toolkit) {
     /* Only act while the player has normal overworld control. */
     if (!no_slip_or_cutscene_running())
         return;
@@ -4172,7 +4166,7 @@ void ghost_navi_check(u32 toolkit_addr) {
 /* ghostNaviCheck_8035274: no results in registers; r2/r4-r12 are left as
  * they arrived, and callers do not branch on the flags. */
 Next ghostNaviCheck_8035274(void) {
-    ghost_navi_check(R10);
+    ghost_navi_check(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4270,10 +4264,9 @@ static void set_event_flag_immediate(u32 flag) {
 /* Scan the EVENT_28 auto-increment table: if the current map group has an entry whose
  * event flag is set, re-arm EVENT_28 (which we cleared first so this routine can also
  * be the trigger). tool is the value the caller had in r10 (toolkit pointer). */
-void apply_autoinc_event_28(u32 tool_addr) {
-    Toolkit *tool = G(Toolkit, tool_addr);
+void apply_autoinc_event_28(Toolkit *tool) {
     GameState *game_state = tool->GameStatePtr;
-    u16 map_group = LD16((uintptr_t)game_state + oGameState_MapGroup);
+    u16 map_group = game_state->MapId;
 
     clear_event_flag_immediate(0x28);
 
@@ -4290,7 +4283,7 @@ void apply_autoinc_event_28(u32 tool_addr) {
 }
 
 Next map_rearmEvent28ByMapGroup_803537C(void) {
-    apply_autoinc_event_28(R10);
+    apply_autoinc_event_28(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -4548,7 +4541,7 @@ static inline void call_SetNaviStatsByte(u32 r0, u32 r1, u32 r2) {
 static void update_navi_stats_real_world(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u8 map_group_byte = game_state->MapGroup;
-    u32 map_id = LD16((uintptr_t)game_state + oGameState_MapGroup);
+    u32 map_id = game_state->MapId;
 
     /* High-byte of MapGroup >= 0x80 means we are in a real-world map;
      * use the saved real-world map ID instead of the live halfword. */
@@ -4602,12 +4595,12 @@ static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
  * terminated by a zero key. Find the entry whose key matches the u16 at
  * offset 4 of the object's info block (object + 0x3C). If that entry's
  * event flag is set, load the GFX anims from off_8035688. */
-static void load_gfx_anims_for_object(u32 object) {
-    u32 info = LD32(object + 0x3C);
+static void load_gfx_anims_for_object(Toolkit *object) {
+    GameState *info = object->GameStatePtr;
     const Rec_byte_8035670 *entry = byte_8035670;
     u16 key = entry->unk_00;
 
-    while (key != 0 && key != LD16(info + 4)) {
+    while (key != 0 && key != info->MapId) {
         entry += 1;
         key = entry->unk_00;
     }
@@ -4621,7 +4614,7 @@ static void load_gfx_anims_for_object(u32 object) {
 
 /* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> nothing; callees' results are left in registers by their wrappers */
 Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
-    load_gfx_anims_for_object(R10);
+    load_gfx_anims_for_object(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

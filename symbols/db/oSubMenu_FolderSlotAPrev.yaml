@@ -1,0 +1,24 @@
+name: oSubMenu_FolderSlotAPrev
+address: '0x45'
+kind: struct-field
+status: hypothesis
+summary: 'Second byte of the first folder slot.'
+struct: SubMenu
+offset: '0x45'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_FolderSlotAPrev is a 1-byte field at offset 0x45 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+FolderSlotAPrev[[:space:]].*loc=0x45$'' bn6f/include/structs/SubMenu.inc'
+  result: '100:  u8 FolderSlotAPrev // loc=0x45'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: FOLDER_SLOT_A.'
+  reproduce: 'git grep -nE ''FOLDER_SLOT_A'' 25df3e73d -- cport/src/game | head -5'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

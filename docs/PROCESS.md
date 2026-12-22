@@ -788,6 +788,14 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   AIDataPtr 1. Struct pass over the scratch copy with its header: `G(T, field)` casts it can drop 81 -> 533, parts it makes
   idiomatic 8 -> 32 (+24 unlocked). The route suite on the spare is the proof for the GBA code of the flipped fields (a typed
   pointer is scheduled differently by LTO in a few functions, see above).
+  **Flip** (2026-12-21; `python3 tools/ptr_pass.py flip`): a field that code stores into cannot be typed one part at a time
+  (`p->F = q;` needs the typed field), so `flip` types the fields in the header and rewrites every use in the tree in one step
+  (pointer stores, `&eName`, `G(T, number)`, `(uintptr_t)p->F` for reads); header_sync keeps them typed afterwards. All fields
+  with a known pointee are typed since (`python3 tools/ptr_pass.py stats` lists none): the last nine and the seven object
+  pointers of AIData, AIAttackVars and CollisionData, which captured calls hold battle-object addresses or 0 in.
+  **Two widths** (2026-12-21): a struct file gives the bytes that the game also reads as a word or halfword a second name in a
+  `union` (`XCoord` over X and X16, `ExtraWord64` over the extra variables, `HitElementAndAttackElement`), and the struct pass
+  takes the member that has the width of the access: `LD32(obj + oBattleObject_X)` is `obj->XCoord`.
 - **Struct pass** (2026-12-11; `tools/struct_pass.py`, `batch --structs N`; no model): rewrites the typed functions of
   a part from `LDn(A_eX + oX_F)`, `STn(p + oX_F, v)` and `LD16(A_<io label>)` to `eX.F`, `p->F = v;`, `REG_DISPCNT`,
   and a pointer field chain to `G(GameState, eToolkit.GameStatePtr)->MapGroup`. It reads the header
@@ -881,8 +889,10 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   (at least one direct, never offsets alone): a caller passes a `T *` variable, `G(T, ..)`, a typed global's address or a
   pointer field read (`/* -> T */`), also through a `call_` wrapper and through the `R5 = x;` before a `GUEST_CALL`
   or `GUEST_CALL_ADDR` (the handlers of the asm tables the dispatcher names); b callee whose every `return` is one
-  `T *`; c load of a pointer field, or a `G(T, ..)` or global address. A register entry value (`R5` of a Next
-  function) has a type only when a caller passes one, and not when the function wrote it first. Check d: every access
+  `T *`; c load of a pointer field, or a `G(T, ..)` or global address; e (2026-12-21) captured calls: every captured value
+  of an entry register (`build-snapshots/NAME`, `entry_registers()`) is the address of a typed global of one struct (any battle
+  object counts as `BattleObject`). A register entry value (`R5` of a Next function) has a type only when a caller passes one or
+  the captured calls show it, and not when the function wrote it first. Check d: every access
   on the base is one field of T (offset and width); conflicting sources reject it. Commands: `python3 tools/struct_infer.py
   stats|show NAME|run`; `python3 -m pytest tools/test_struct_infer.py -q`. Counts on a snapshot of cport/src/game
   (2026-12-11, `struct_pass.py stats --game DIR` with `STRUCT_INFER=0` and without): 152 bases in 136 functions (25
@@ -952,6 +962,9 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   `T *p = G(T, w)`, names two structs, the name is defined twice (two static functions), its address is taken or it is in
   a macro, or a caller passes another struct than T. Return values that are object addresses (27 functions return
   `(u32)(uintptr_t)p`) are not retyped yet.
+  2026-12-21: a static function is retyped in its own file, so a name that several files define no longer blocks it; a use of
+  the parameter as a number no longer needs the prologue line; functions that return a `struct X` are read; `f(obj->F)` passes a
+  typed field and `f(&eName)` a typed global without a cast; unwrap.py takes callees with struct-pointer parameters.
   **ObjectHeader decision**: a function that only touches the header takes `ObjectHeader *` and a caller holding a
   `BattleObject *` (or another struct that starts with the header, asserted per struct in the header) passes
   `(ObjectHeader *)obj`: the cast the header file documents. No helper or macro; any other pair of structs is not

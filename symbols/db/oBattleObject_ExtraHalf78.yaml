@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraHalf78
+address: '0x78'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the halfword at 0x78 of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x78'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraHalf78 is a 2-byte field at offset 0x78 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ExtraHalf78[[:space:]].*loc=0x78$'' bn6f/include/structs/BattleObject.inc'
+  result: '79:	u16 ExtraHalf78 // loc=0x78'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?18 (ldrh|strh): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrh|strh) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?18\]'' bn6f/asm | wc -l'
+  result: '0'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '4 lines of readable C name a member ExtraHalf78; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraHalf78\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80C6CE4.c:114970:    s32 release_timer = (s32)self->ExtraHalf78 - 1;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

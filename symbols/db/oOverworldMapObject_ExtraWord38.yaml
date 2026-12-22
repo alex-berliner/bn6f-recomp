@@ -1,0 +1,24 @@
+name: oOverworldMapObject_ExtraWord38
+address: '0x38'
+kind: struct-field
+status: hypothesis
+summary: 'Word at 0x38 that each object type uses for a variable of its own (a step, a target, a saved position).'
+struct: OverworldMapObject
+offset: '0x38'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_ExtraWord38 is a 4-byte field at offset 0x38 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord38[[:space:]].*loc=0x38$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '292:	u32 ExtraWord38 // loc=0x38'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a OverworldMapObject pointer under these names: oRise_BackupZ, step.'
+  reproduce: 'git grep -nE ''oRise_BackupZ|step'' 25df3e73d -- cport/src/game | head -5'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

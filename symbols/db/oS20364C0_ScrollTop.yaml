@@ -1,0 +1,24 @@
+name: oS20364C0_ScrollTop
+address: '0x24'
+kind: struct-field
+status: hypothesis
+summary: 'First visible entry of the list.'
+struct: S20364C0
+offset: '0x24'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_ScrollTop is a 2-byte field at offset 0x24 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ScrollTop[[:space:]].*loc=0x24$'' bn6f/include/structs/S20364C0.inc'
+  result: '54:	u16 ScrollTop // loc=0x24'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S20364C0 pointer under these names: oList_ScrollTop, scrollTop.'
+  reproduce: 'git grep -nE ''oList_ScrollTop|scrollTop'' 25df3e73d -- cport/src/game | head -5'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

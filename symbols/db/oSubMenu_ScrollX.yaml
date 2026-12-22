@@ -1,0 +1,29 @@
+name: oSubMenu_ScrollX
+address: '0x18'
+kind: struct-field
+status: probable
+summary: 'Horizontal slide of the page in pixels (signed). The sub-chip screen keeps the current HP here.'
+struct: SubMenu
+offset: '0x18'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_ScrollX is a 2-byte field at offset 0x18 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''s16[[:space:]]+ScrollX[[:space:]].*loc=0x18$'' bn6f/include/structs/SubMenu.inc'
+  result: '39:  s16 ScrollX // loc=0x18'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: SUBMENU_SLIDE, FOLDER_SCROLL_X, slide, scroll, cur_x, MENU_CUR_HP.'
+  reproduce: 'git grep -nE ''SUBMENU_SLIDE|FOLDER_SCROLL_X|slide'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '25 lines of readable C name a member ScrollX; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ScrollX\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:1278:    obj->ScrollX = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

@@ -1,0 +1,30 @@
+name: oAIAttackVars_BoostTimerAndStepIndexes
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: 'AttackBoost2, TimerOrCycles, SubStepIndex and AttackStepIndex cleared or copied as one word.'
+struct: AIAttackVars
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oAIAttackVars_BoostTimerAndStepIndexes is a 4-byte field at offset 0xc of struct AIAttackVars.'
+  refs:
+  - bn6f/include/structs/AIData.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+BoostTimerAndStepIndexes[[:space:]].*loc=0xc$'' bn6f/include/structs/AIData.inc'
+  result: '139:	u32 BoostTimerAndStepIndexes // loc=0xc'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oAIAttackVars_AttackBoost2 (ldr|str): 87 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oAIAttackVars_AttackBoost2\]'' bn6f/asm | wc -l'
+  result: '87'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '36 lines of readable C name a member BoostTimerAndStepIndexes; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)BoostTimerAndStepIndexes\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:50799:        u32 boost2 = attack->BoostTimerAndStepIndexes;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct AIAttackVars'
+  where: bn6f/include/structs/AIData.inc

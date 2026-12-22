@@ -1,0 +1,29 @@
+name: oSubMenu_RowLimit
+address: '0x20'
+kind: struct-field
+status: hypothesis
+summary: 'Row or entry limit as a byte.'
+struct: SubMenu
+offset: '0x20'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_RowLimit is a 1-byte field at offset 0x20 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+RowLimit[[:space:]].*loc=0x20$'' bn6f/include/structs/SubMenu.inc'
+  result: '60:  u8 RowLimit // loc=0x20'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: limit, count, remaining.'
+  reproduce: 'git grep -nE ''limit|count|remaining'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '4 lines of readable C name a member RowLimit; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)RowLimit\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:11409:    u32 limit = (u32)obj->RowLimit << 2;   /* slot count * 4 bytes */'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

@@ -1,0 +1,29 @@
+name: oS20364C0_TargetTableIndex
+address: '0x11'
+kind: struct-field
+status: hypothesis
+summary: 'Index into the target table of the custom screen''s targeting step.'
+struct: S20364C0
+offset: '0x11'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_TargetTableIndex is a 1-byte field at offset 0x11 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+TargetTableIndex[[:space:]].*loc=0x11$'' bn6f/include/structs/S20364C0.inc'
+  result: '33:	u8 TargetTableIndex // loc=0x11'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a S20364C0 pointer under these names: TARGETING_TABLE_INDEX, index.'
+  reproduce: 'git grep -nE ''TARGETING_TABLE_INDEX|index'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member TargetTableIndex; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)TargetTableIndex\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0_80299B6.c:3357:                index = menu->TargetTableIndex;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

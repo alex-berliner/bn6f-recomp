@@ -1,0 +1,29 @@
+name: oSubMenu_TileAttr48
+address: '0x48'
+kind: struct-field
+status: hypothesis
+summary: 'Tile attribute word.'
+struct: SubMenu
+offset: '0x48'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_TileAttr48 is a 4-byte field at offset 0x48 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+TileAttr48[[:space:]].*loc=0x48$'' bn6f/include/structs/SubMenu.inc'
+  result: '104:  u32 TileAttr48 // loc=0x48'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a SubMenu pointer under these names: tile_attr.'
+  reproduce: 'git grep -nE ''tile_attr'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member TileAttr48; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)TileAttr48\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1525:    scene->TileAttr48 = tile_attr;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

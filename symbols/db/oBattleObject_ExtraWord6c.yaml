@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraWord6c
+address: '0x6c'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the word at 0x6c of its extra variables. Each object type keeps a value of its own there (a timer, a step, a child object).'
+struct: BattleObject
+offset: '0x6c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraWord6c is a 4-byte field at offset 0x6c of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord6c[[:space:]].*loc=0x6c$'' bn6f/include/structs/BattleObject.inc'
+  result: '21:	u32 ExtraWord6c // loc=0x6c'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?c (ldr|str): 135 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?c\]'' bn6f/asm | wc -l'
+  result: '135'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '88 lines of readable C name a member ExtraWord6c; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraWord6c\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:136:    u32 old_state = G(BattleObject, obj)->ExtraWord6c;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

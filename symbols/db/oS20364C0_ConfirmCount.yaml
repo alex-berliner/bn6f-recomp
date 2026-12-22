@@ -1,0 +1,29 @@
+name: oS20364C0_ConfirmCount
+address: '0x30'
+kind: struct-field
+status: hypothesis
+summary: 'Counts the confirms on the custom screen.'
+struct: S20364C0
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_ConfirmCount is a 4-byte field at offset 0x30 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ConfirmCount[[:space:]].*loc=0x30$'' bn6f/include/structs/S20364C0.inc'
+  result: '56:	u32 ConfirmCount // loc=0x30'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S20364C0 pointer under these names: CUSTOM_SCREEN_CONFIRMS.'
+  reproduce: 'git grep -nE ''CUSTOM_SCREEN_CONFIRMS'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member ConfirmCount; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ConfirmCount\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0.c:3602:    screen->ConfirmCount = screen->ConfirmCount + 1;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

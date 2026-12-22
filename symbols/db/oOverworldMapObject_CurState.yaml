@@ -1,0 +1,29 @@
+name: oOverworldMapObject_CurState
+address: '0x8'
+kind: struct-field
+status: probable
+summary: 'Current state of the object: the jump-table offset of its update code (0 while it initialises).'
+struct: OverworldMapObject
+offset: '0x8'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_CurState is a 1-byte field at offset 0x8 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+CurState[[:space:]].*loc=0x8$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '266:	u8 CurState // loc=0x8'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: OBJ_STATE_OFF, BOBBING_STATE_OFS, WEATHER_OBJECT_STATE, state, stateOffset.'
+  reproduce: 'git grep -nE ''OBJ_STATE_OFF|BOBBING_STATE_OFS|WEATHER_OBJECT_STATE'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '524 lines of readable C name a member CurState (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)CurState\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:246:    u8 state = obj->CurState;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

@@ -23,10 +23,10 @@ only the register adapters convert (docs/PROCESS.md, "Struct signatures"):
 
 Parameters only: a function that returns an object address as `u32` keeps its return type (counted by `stats`).
 
-Which parameters: `u32 w` where every use of w in the body is `G(T, w)` (one struct T), or the body starts with
-`T *p = G(T, w);` and w is read nowhere before it (other uses of w read as numbers). Left as they are, with the
-reason (`stats` counts them): w is assigned; w is used as a number and there is no `T *p = G(T, w)`; two struct types;
-the name is defined more than once in the game (two static functions); the function's address is taken or the
+Which parameters: `u32 w` with a use `G(T, w)` (one struct T), or the body starts with `T *p = G(T, w);` and w is read
+nowhere before it. Other uses of w read as numbers. A static function is retyped in its own file, so two files may
+define the same name. Left as they are, with the reason (`stats` counts them): w is assigned; two struct types; the
+name has two definitions in its file, or two exported ones; the function's address is taken or the
 name appears in a macro; a caller passes an address of a different struct than T (ObjectHeader * <-> BattleObject * is
 allowed, see below) or a pointer expression this tool cannot type.
 
@@ -77,6 +77,7 @@ class Fn:
     start: int
     params: list[tuple[int, int]]     # absolute ranges of each parameter's text
     body: tuple[int, int]             # absolute offsets of `{` and `}`
+    static: bool = False
 
 
 class Left(Exception):
@@ -120,7 +121,10 @@ class Tree:
             b = self.blank(owner)
             out = []
             for m in FN.finditer(b):
-                if m["name"] in KEYWORDS or m["ret"].split()[0] in SKIP_RET or m["pre"].strip().startswith("extern"):
+                ret = m["ret"].split()
+                if ret[0] == "struct" and len(ret) == 2:     # `static struct target_result find_target(...) {`
+                    ret = ret[1:]
+                if m["name"] in KEYWORDS or ret[0] in SKIP_RET or m["pre"].strip().startswith("extern"):
                     continue
                 op = m.end() - 1
                 cl = sp.match_paren(b, op)
@@ -128,7 +132,7 @@ class Tree:
                     continue
                 po = m.start("params")
                 ranges = [(lo, hi) for lo, hi in sp.split_top(b, po, m.end("params")) if b[lo:hi].strip() not in ("", "void")]
-                out.append(Fn(owner, m["name"], m.start(), ranges, (op, cl)))
+                out.append(Fn(owner, m["name"], m.start(), ranges, (op, cl), "static" in m["pre"].split()))
             self._fns[owner] = out
         return self._fns[owner]
 
@@ -137,6 +141,24 @@ class Tree:
 
     def owners(self) -> list[str]:
         return list(self.text)
+
+    def scope(self, fn: Fn) -> set[str] | None:
+        """The parts where the name of FN means FN: the parts of its file for a static function, every part outside
+        the files that define a static function of that name for an exported one. None when FN is not the only
+        definition there (or the files are not known and the name has two definitions)."""
+        defs = self.definitions(fn.name)
+        file = self.file.get(fn.owner, "")
+        same = [d for d in defs if self.file.get(d.owner, "") == file]
+        if len(same) != 1:
+            return None
+        if len(defs) == 1:
+            return set(self.text)
+        if fn.static:
+            return {o for o in self.text if self.file.get(o, "") == file}
+        others = {self.file.get(d.owner, "") for d in defs if d is not same[0] and d.static}
+        if any(not d.static for d in defs if (d.owner, d.start) != (fn.owner, fn.start)):
+            return None
+        return {o for o in self.text if self.file.get(o, "") not in others}
 
 
 # ── the struct types of a function's variables ──────────────────────────────────────────────────────────
@@ -198,6 +220,8 @@ def analyse(tree: Tree, fn: Fn, index: int) -> Param:
         raise Left("no G(T, p) use")
     if re.search(rf"(?<![\w.>]){w}\s*(?:=(?!=)|[-+*/|&^]=|<<=|>>=|\+\+|--)|(?:\+\+|--)\s*{w}(?!\w)", body):
         raise Left("assigned")
+    if re.search(rf"(?<!&)&\s*{w}(?!\w)(?!\s*(?:\.|->|\[))", re.sub(rf"[\w)\]]\s*&\s*{w}(?!\w)", "", body)):
+        raise Left("its address is taken")
     types = {x[2] for x in wraps}
     decl = None
     dm = re.search(rf"^[ \t]*(\w+) \*(\w+) = G\(\1, {w}\);[ \t]*\n", t[b0 + 1:b1], re.M)
@@ -214,8 +238,6 @@ def analyse(tree: Tree, fn: Fn, index: int) -> Param:
     gwraps = [(a, c) for a, c, _ in wraps if not (decl and decl[0] <= a < decl[1])]
     inside = [(a, c) for a, c in gwraps] + ([(decl[0], decl[1])] if decl else [])
     plain = [(a, c) for a, c in uses if not any(x <= a and c <= y for x, y in inside)]
-    if plain and not decl:
-        raise Left("used as a number")
     if decl:
         rest = body.replace(b[decl[0]:decl[1]], "", 1)
         if re.search(rf"(?<![\w.>]){decl[2]}\s*(?:=(?!=)|[-+*/|&^]=|\+\+|--)|(?:\+\+|--)\s*{decl[2]}(?!\w)", rest):
@@ -232,6 +254,19 @@ def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Cou
     """(kind, new text) of one argument ARG of a call whose parameter becomes `T *`; Left when it cannot."""
     m = sp.model()
     a = arg.strip()
+    field = re.fullmatch(r"(?:\(u32\))?(?:\(uintptr_t\))?((?:G\(\w+, \w+\)|[A-Za-z_]\w*)(?:(?:\.|->)[A-Za-z_]\w*)+)", a)
+    if field:       # a pointer field of the header: `f(obj->CollisionDataPtr)`
+        have = sp.pointer_pointees().get(re.split(r"\.|->", field[1])[-1])
+        if have and len(have) == 1:
+            h = next(iter(have))
+            if h == m.canon(T):
+                return "typed pointer passed", field[1]
+            if m.compatible(T, h):
+                return "ObjectHeader cast", f"({T} *){field[1]}"
+            raise Left(f"caller holds a {h} *, the parameter is {T} *")
+    whole = re.fullmatch(r"A_(e\w+)", a)
+    if whole and m.globals.get(whole[1]) and m.canon(m.globals[whole[1]]) == m.canon(T):
+        return "typed pointer passed", "&" + whole[1]
     if "&" in a.replace("&&", "") or "uintptr_t" in a and not re.fullmatch(r"\(u32\)\(uintptr_t\)\(?\w+\)?", a):
         raise Left("pointer expression of unknown type")
     env_p = pointer_vars(tree.text[owner], tree.blank(owner), at) if at else {}
@@ -258,10 +293,13 @@ def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Cou
     return kind, f"G({T}, {a})"
 
 
-def call_sites(tree: Tree, name: str):
-    """(owner, position of the name, definition?, prototype?) of each mention of NAME; Left on any other use."""
+def call_sites(tree: Tree, name: str, scope: set[str] | None = None):
+    """(owner, position of the name, definition?, prototype?) of each mention of NAME in the parts of SCOPE (all of
+    them without one); Left on any other use."""
     out = []
     for o in sorted(tree.index.get(name, ())):
+        if scope is not None and o not in scope:
+            continue
         b = tree.blank(o)
         proto = {m.start("n"): m for m in re.finditer(
             rf"^(?:(?:static|extern)\s+)*[A-Za-z_][\w ]*?[\s*]+(?P<n>{name})\s*\((?P<p>[^;{{}}]*)\)\s*;", b, re.M)}
@@ -285,9 +323,10 @@ def retype(tree: Tree, fn: Fn, index: int) -> dict:
     """Retype parameter INDEX of FN to `T *` and update every use site; Left (and no change) when impossible."""
     param = analyse(tree, fn, index)
     name, T = fn.name, param.struct
-    if len(tree.definitions(name)) != 1:
+    scope = tree.scope(fn)
+    if scope is None:
         raise Left("the name is defined more than once")
-    sites = call_sites(tree, name)
+    sites = call_sites(tree, name, scope)
     edits: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
     kinds: Counter = Counter()
     for owner, pos, what in sites:
@@ -321,7 +360,7 @@ def retype(tree: Tree, fn: Fn, index: int) -> dict:
     for a, c in param.gwraps:
         edits[do].append((a, c, param.decl[2] if param.decl else param.name))
     for a, c in param.plain:
-        edits[do].append((a, c, f"(u32)(uintptr_t){param.decl[2]}"))
+        edits[do].append((a, c, f"(u32)(uintptr_t){param.decl[2] if param.decl else param.name}"))
     new_text = {}
     for owner, es in edits.items():
         t = tree.text[owner]

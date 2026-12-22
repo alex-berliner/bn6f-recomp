@@ -1,0 +1,29 @@
+name: oS2008450_FrameTimer
+address: '0x10'
+kind: struct-field
+status: hypothesis
+summary: 'Frame timer of the object.'
+struct: S2008450
+offset: '0x10'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_FrameTimer is a 4-byte field at offset 0x10 of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+FrameTimer[[:space:]].*loc=0x10$'' bn6f/include/structs/S2008450.inc'
+  result: '31:	u32 FrameTimer // loc=0x10'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S2008450 pointer under these names: FLOAT_ANIM_TIMER, TIMER_COUNT_OFFSET.'
+  reproduce: 'git grep -nE ''FLOAT_ANIM_TIMER|TIMER_COUNT_OFFSET'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '33 lines of readable C name a member FrameTimer (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)FrameTimer\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:672:        u32 coord = battle->FrameTimer;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

@@ -182,9 +182,9 @@ static inline call_sub_803BA74_result_sub_803A7B8 call_sub_803BA74_sub_803A7B8(u
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
 typedef struct { u32 result; u32 obj_addr; } call_sub_803BAE2_result;
 /* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
-static inline call_sub_803BAE2_result call_sub_803BAE2(u32 table_index, u32 obj_addr) {
-    u32 result = sub_803BAE2_logic(table_index, G(BattleObject, obj_addr));
-    return (call_sub_803BAE2_result){ result, obj_addr };
+static inline call_sub_803BAE2_result call_sub_803BAE2(u32 table_index, BattleObject *obj_addr) {
+    u32 result = sub_803BAE2_logic(table_index, obj_addr);
+    return (call_sub_803BAE2_result){ result, (u32)(uintptr_t)obj_addr };
 }
 
 typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_sub_803B522_result_sub_803A7B8;
@@ -234,7 +234,7 @@ static void battle_setup_sequence(u32 r5) {
     s74 = call_sub_803BA74_sub_803A7B8(r5);
     r5 = s74.r5;
 
-    sAe2 = call_sub_803BAE2(0, r5);
+    sAe2 = call_sub_803BAE2(0, G(BattleObject, r5));
     r5 = sAe2.obj_addr;
 
     call_sub_803B522_sub_803A7B8(0xA, sAe2.result, s74.r2, s74.r3);
@@ -287,9 +287,9 @@ static inline call_sub_803BA74_result_sub_803A7EC call_sub_803BA74_sub_803A7EC(u
 u32 sub_803BAE2_logic(u32 table_index, BattleObject *obj_addr);
 typedef struct { u32 animPhase; u32 state; } call_sub_803BAE2_result_sub_803A7EC;
 /* generated wrapper: sub_803BAE2 calls its typed function sub_803BAE2_logic directly (C values, no guest registers) */
-static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 table_index, u32 obj_addr) {
-    u32 result = sub_803BAE2_logic(table_index, G(BattleObject, obj_addr));
-    return (call_sub_803BAE2_result_sub_803A7EC){ result, obj_addr };
+static inline call_sub_803BAE2_result_sub_803A7EC call_sub_803BAE2_sub_803A7EC(u32 table_index, BattleObject *obj_addr) {
+    u32 result = sub_803BAE2_logic(table_index, obj_addr);
+    return (call_sub_803BAE2_result_sub_803A7EC){ result, (u32)(uintptr_t)obj_addr };
 }
 
 typedef struct { u32 scriptPos, scriptState, scriptA, scriptB, scriptC, scriptD, scriptE; } call_sub_803B522_result_sub_803A7EC;
@@ -346,7 +346,7 @@ static sub_803A7EC_result run_sub_803A7EC(u32 state) {
     endMarkers = call_sub_803BA74_sub_803A7EC(state);   /* also yields the marker position for the next call */
     state = endMarkers.state;
 
-    animStep = call_sub_803BAE2_sub_803A7EC(1, state);  /* yields the anim phase for the next call */
+    animStep = call_sub_803BAE2_sub_803A7EC(1, G(BattleObject, state));  /* yields the anim phase for the next call */
     state = animStep.state;
 
     call_sub_803B522_sub_803A7EC(TUTORIAL_STEP_FIRST, animStep.animPhase,
@@ -491,7 +491,7 @@ Next battlerFinishAction_803A84E(void) {
 /* Reset a battle object: enable it, clear its pending state byte, and set its anim step to 4.
  * Returns 4, which is also the value the original leaves in r0 (nonzero, so nz is set from it). */
 u32 reset_battle_object(BattleObject *battle_object) {
-    ST8((uintptr_t)battle_object + oBattleObject_Unk_1e_Unk_1f, 1);     /* enable flag */
+    battle_object->MoveToFuturePanelStepTimer = 1;     /* enable flag */
     battle_object->ContactPanelOffsetX = 0; /* pending state byte: cleared */
     battle_object->Type = 4;              /* anim step 4 */
     return 4;
@@ -3233,8 +3233,7 @@ typedef struct {
     u32 r1;
 } CheckKeyItemResult;
 
-static CheckKeyItemResult check_key_item(u32 keyIndex, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static CheckKeyItemResult check_key_item(u32 keyIndex, Toolkit *toolkit) {
     call_encryption_navicustMaybe_8006e50_result check =
         call_encryption_navicustMaybe_8006e50(keyIndex);
     CheckKeyItemResult out;
@@ -3257,7 +3256,7 @@ static CheckKeyItemResult check_key_item(u32 keyIndex, u32 toolkit_addr) {
 
 /* CheckKeyItem(r0 = key index, r10 = toolkit) -> r0 = flag byte or 0; Z/N from r0 */
 Next CheckKeyItem(void) {
-    CheckKeyItemResult result = check_key_item(R0, R10);
+    CheckKeyItemResult result = check_key_item(R0, G(Toolkit, R10));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);
@@ -5246,8 +5245,8 @@ static void call_handler(u32 handler, u32 table, u32 offset, u32 add_a, u32 add_
 
 /* Run the handler for the object's type byte (+2).
  * The table holds six entries: types 0 and 5 use sub_803E198, types 1-4 use sub_803E1AC. */
-static void run_type_handler(u32 object, bool overflow) {
-    u32 offset = LD8(object + 2) * 4;
+static void run_type_handler(SubMenu *object, bool overflow) {
+    u32 offset = (u32)object->JumpOffset02 * 4;
     u32 handler = off_803E180[offset / sizeof(*off_803E180)];
     FlagOperands flags = carry_clear_operands(overflow);
 
@@ -5256,7 +5255,7 @@ static void run_type_handler(u32 object, bool overflow) {
 
 /* sub_803E16C(r7 = object, V flag); outputs are whatever the handler leaves */
 Next sub_803E16C(void) {
-    run_type_handler(R7, OVERFLOW_FLAG());
+    run_type_handler(G(SubMenu, R7), OVERFLOW_FLAG());
     RETURN_TO_CALLER();
 }
 
@@ -5271,11 +5270,11 @@ typedef struct {
     u32 last_halfword;  /* r3 after the copy: last halfword read */
 } BlockCopy;
 
-static BlockCopy copy_block_16(u32 dst, u32 obj) {
+static BlockCopy copy_block_16(u32 dst, LinkState *obj) {
     BlockCopy result;
     u32 offset;
 
-    result.source = LD32(obj + 0x34);
+    result.source = obj->Unk_34;
     result.last_halfword = 0;
     for (offset = 0; offset < BLOCK_COPY_BYTES; offset += 2) {
         result.last_halfword = LD16(result.source + offset);
@@ -5286,7 +5285,7 @@ static BlockCopy copy_block_16(u32 dst, u32 obj) {
 
 /* sub_803E198(r5 = dst, r7 = object) -> r0, r2, r3, r4 and flags from the final cmp r2, r4 */
 Next sub_803E198(void) {
-    BlockCopy result = copy_block_16(R5, R7);
+    BlockCopy result = copy_block_16(R5, G(LinkState, R7));
     R0 = result.source;
     R2 = BLOCK_COPY_BYTES;
     R3 = result.last_halfword;
@@ -5305,9 +5304,9 @@ typedef struct {
     u32 length;     /* r4: copy length, 0x10 */
 } CopyResult;
 
-static CopyResult copy_eight_halfwords(u32 base, u32 dst) {
+static CopyResult copy_eight_halfwords(LinkState *base, u32 dst) {
     CopyResult res;
-    u32 src = LD32(base + 0x34);
+    u32 src = base->Unk_34;
     u32 offset = 0;
     u32 last = 0;
 
@@ -5327,7 +5326,7 @@ static CopyResult copy_eight_halfwords(u32 base, u32 dst) {
 
 /* sub_803E1AC(r5 = dst, r7 = base) -> r0, r2, r3, r4; flags from the final CMP r2, r4 */
 Next sub_803E1AC(void) {
-    CopyResult res = copy_eight_halfwords(R7, R5);
+    CopyResult res = copy_eight_halfwords(G(LinkState, R7), R5);
     R0 = res.src;
     R2 = res.offset;
     R3 = res.last;

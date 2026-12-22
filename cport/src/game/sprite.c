@@ -30,13 +30,13 @@ static void call_animation_loader(u32 spriteData) {
 }
 
 /* Load the animation data for an object, using the sprite data at its computed address. */
-static void load_sprite_animation_data(u32 object) {
-    call_animation_loader(sprite_data_address(G(ObjectHeader, object)));
+static void load_sprite_animation_data(ObjectHeader *object) {
+    call_animation_loader(sprite_data_address(object));
 }
 
 /* sprite_loadAnimationData(r5 = object) -> r0..r5, lr as left by the loader; r4 and r5 preserved */
 Next sprite_loadAnimationData(void) {
-    load_sprite_animation_data(R5);
+    load_sprite_animation_data(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -92,13 +92,12 @@ static inline void call_sprite_initialize(u32 resource_base, ObjectSprite *sprit
 /* Load a sprite into an object's sprite data.
  * category is a byte offset into SpritePointersList and index selects the sprite
  * within that category. flags2 is stored in the sprite's SpriteFlags2 and returned. */
-static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static u32 load_object_sprite(u32 flags2, u32 category, u32 index, ObjectHeader *object) {
     u32 objectFlags = object->Flags;
     object->Flags = objectFlags & ~SPRITE_LOAD_CLEARED_OBJECT_FLAG;
 
     /* The high nibble of this header byte is the offset of the sprite data in the object */
-    ObjectSprite *sprite = G(ObjectSprite, object_addr + (object->TypeAndSpriteOffset & 0xF0));
+    ObjectSprite *sprite = G(ObjectSprite, (u32)(uintptr_t)object + (object->TypeAndSpriteOffset & 0xF0));
 
     /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
     u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index);
@@ -118,7 +117,7 @@ static u32 load_object_sprite(u32 flags2, u32 category, u32 index, u32 object_ad
 /* sprite_load(r0 = SpriteFlags2, r1 = category, r2 = index, r5 = object) -> r1 = SpriteFlags2 */
 Next sprite_load(void) {
     u32 object = R5;
-    R1 = load_object_sprite(R0, R1, R2, object);
+    R1 = load_object_sprite(R0, R1, R2, G(ObjectHeader, object));
     R5 = object;    /* r5 is preserved, though sprite_initialize was given the sprite pointer */
     RETURN_TO_CALLER();
 }
@@ -906,7 +905,7 @@ static SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteB
 
     /* Alpha block in the toolkit. Byte 0 is written twice: first with bits 6-7 cleared, then zeroed
      * below. The first write is kept so the write sequence matches the original. */
-    block = toolkit->Unk2009740_Ptr;
+    block = (uintptr_t)toolkit->Unk2009740_Ptr;
     byte0 = LD8(block) & 0x3F;
     ST8(block, byte0);
     ST8(block + 2, alpha);
@@ -993,7 +992,7 @@ static MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object) {
     /* The scaling table pointer lives in the toolkit. The scaling parameter is the byte
      * at offset 2 of that table. The table's struct has no named fields here, so the
      * offset stays a number and the address is named for what it points to. */
-    S2009740 *scalingTable = G(S2009740, eToolkit.Unk2009740_Ptr);
+    S2009740 *scalingTable = eToolkit.Unk2009740_Ptr;
     u32 scalingParamByte = (u32)(uintptr_t)scalingTable + 2;
     result.scalingParam = LD8(scalingParamByte);
 
@@ -1164,15 +1163,14 @@ Next sprite_makeUnscalable(void) {
 /* Palette index of a sprite object. The sprite offset is stored in the high nibble
  * of the type byte, so the low nibble is masked off before adding the object base.
  * Returns the palette index byte (the original leaves nz, c, v and r3 clobbered). */
-u32 sprite_palette_of_object(u32 object_addr) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+u32 sprite_palette_of_object(ObjectHeader *object) {
     ObjectSprite *sprite_base = object_sprite(object);
     return sprite_base->PaletteIndex;
 }
 
 /* sprite_getPalette(r0 = object) -> r0 = palette index */
 Next sprite_getPalette(void) {
-    R0 = sprite_palette_of_object(R0);
+    R0 = sprite_palette_of_object(G(ObjectHeader, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1180,15 +1178,14 @@ Next sprite_getPalette(void) {
 /* Sets the animation index of an object's sprite. The high nibble of the
  * object's header byte gives the offset of its sprite block, and the animation
  * index is stored in that block. Leaves r0 unchanged and sets no flags. */
-static void set_sprite_animation(u32 object_addr, u8 animationIndex) {
-    ObjectHeader *object = G(ObjectHeader, object_addr);
+static void set_sprite_animation(ObjectHeader *object, u8 animationIndex) {
     ObjectSprite *spriteBlock = object_sprite(object);
     spriteBlock->AnimationIndex = animationIndex;
 }
 
 /* sprite_setAnimation(r0 = animation index, r5 = object) -> no outputs */
 Next sprite_setAnimation(void) {
-    set_sprite_animation(R5, (u8)R0);
+    set_sprite_animation(G(ObjectHeader, R5), (u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -1427,7 +1424,7 @@ enum { SPRITE_CUR_FRAME_FLAG = 0x02 };
  * The sprite is found from the object header's sprite offset.
  * The header types CurFrame as u16, so the store writes the high byte back
  * with its own value; the original stored only the low byte. */
-static void set_sprite_cur_frame_flag(ObjectHeader *object) {
+void set_sprite_cur_frame_flag(ObjectHeader *object) {
     ObjectSprite *sprite = object_sprite(object);
 
     sprite->CurFrame |= SPRITE_CUR_FRAME_FLAG;

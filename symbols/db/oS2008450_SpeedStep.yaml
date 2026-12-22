@@ -1,0 +1,29 @@
+name: oS2008450_SpeedStep
+address: '0x18'
+kind: struct-field
+status: hypothesis
+summary: 'Change of the speed per frame.'
+struct: S2008450
+offset: '0x18'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_SpeedStep is a 2-byte field at offset 0x18 of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+SpeedStep[[:space:]].*loc=0x18$'' bn6f/include/structs/S2008450.inc'
+  result: '47:	u16 SpeedStep // loc=0x18'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: FLOAT_ANIM_SPEED_ACCEL.'
+  reproduce: 'git grep -nE ''FLOAT_ANIM_SPEED_ACCEL'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member SpeedStep; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)SpeedStep\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_811CAEC.c:91:    obj->SpeedStep = LD16(cfg + FLOAT_CFG_SPEED_ACCEL);'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

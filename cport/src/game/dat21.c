@@ -90,15 +90,15 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8 call_ge
 /* Fetch entry 0 of the 20-byte table and store the returned pointer in
  * field 0x34 of the object in r5. Returns 0; the original ends with
  * `mov r0, #0`, and that value sets the N/Z flags. */
-static u32 store_table_entry0(u32 object) {
+static u32 store_table_entry0(CutsceneState *object) {
     u32 entry = call_getIndexed20ByteTableEntry_80355DE_sub_80818C8(0).r0;
-    ST32(object + 0x34, entry);
+    object->DefaultScriptTable = entry;
     return 0;
 }
 
 /* cutscene_storeTableEntry0Ptr_80818C8(r5 = object) -> nz from 0; r1/r2 are left by the callee */
 Next cutscene_storeTableEntry0Ptr_80818C8(void) {
-    u32 status = store_table_entry0(R5);
+    u32 status = store_table_entry0(G(CutsceneState, R5));
     SET_FLAGS_NZ(status);
     RETURN_TO_CALLER();
 }
@@ -118,13 +118,13 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8 call_ge
 
 /* Look up entry 2 of the 20-byte table and keep its first word in the work struct.
  * The entry's other two values stay in r1 and r2 for the caller. */
-static void load_table_entry_2(u32 work) {
-    ST32(work + WORK_TABLE_VALUE_OFFSET, call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(2).r0);
+static void load_table_entry_2(CutsceneState *work) {
+    work->DefaultScriptTable = call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(2).r0;
 }
 
 /* cutscene_storeTableEntry2Ptr_80822B8(r5 = work struct) -> r1, r2 from the table lookup; Z set */
 Next cutscene_storeTableEntry2Ptr_80822B8(void) {
-    load_table_entry_2(R5);
+    load_table_entry_2(G(CutsceneState, R5));
     SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
 }
@@ -160,7 +160,7 @@ static FixedCallResult run_fixed_save_real_world_pos(u32 value_to_restore) {
     u32 z = 0;
     u32 facing = FIXED_FACING;
 
-    save_real_world_position(0, y, z, facing, FIXED_MAP_ID, G(Toolkit, A_eToolkit));
+    save_real_world_position(0, y, z, facing, FIXED_MAP_ID, &eToolkit);
 
     result.y_after_call = y;
     result.z_after_call = z;
@@ -198,14 +198,14 @@ enum { TABLE_ENTRY_INDEX = 3 };
 
 /* Point the object's +0x34 field at entry 3 of the 20-byte table.
  * Always returns 0, which callers see as the Z flag set. */
-static u32 set_object_table_entry_3(u32 object) {
-    ST32(object + 0x34, call_getIndexed20ByteTableEntry_80355DE_sub_8082D38(TABLE_ENTRY_INDEX).r0);
+static u32 set_object_table_entry_3(CutsceneState *object) {
+    object->DefaultScriptTable = call_getIndexed20ByteTableEntry_80355DE_sub_8082D38(TABLE_ENTRY_INDEX).r0;
     return 0;
 }
 
 /* cutsceneObject_setTableEntry3_8082D38(r5 = object) -> Z set; r1, r2 as left by the table lookup */
 Next cutsceneObject_setTableEntry3_8082D38(void) {
-    R0 = set_object_table_entry_3(R5);
+    R0 = set_object_table_entry_3(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -228,9 +228,9 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
  * object's type byte is 0x85, otherwise 11.  Each spawn gets its index in r4,
  * and the batch size is written to byte 5 of every object just spawned.
  * r1-r3 are left as the last spawn call leaves them. */
-static void spawn_map_object_batch(u32 toolkit) {
-    u32 controller = LD32(toolkit + 0x3C);
-    s32 count = (LD8(controller + 4) == 0x85) ? 8 : 11;
+static void spawn_map_object_batch(Toolkit *toolkit) {
+    GameState *controller = toolkit->GameStatePtr;
+    s32 count = (controller->MapGroup == 0x85) ? 8 : 11;
 
     for (s32 index = 0; index < count; index++) {
         call_SpawnOverworldMapObject_result spawned =
@@ -246,7 +246,7 @@ Next sub_8083C3C(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    spawn_map_object_batch(R10);
+    spawn_map_object_batch(G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -389,10 +389,10 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_c
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit);
+u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit);
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos(R10);
+    R2 = cutscene_checkOriginalCutsceneScriptPos(G(Toolkit, R10));
     SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -405,11 +405,11 @@ static inline call_owPlayer_isBusyOrCutsceneActive_809E462_result call_owPlayer_
 }
 
 typedef struct { u32 r1; } call_struct_copy_80840C4_result;
-u32 copy_record_to_staging(u32 src);
+u32 copy_record_to_staging(BattleObject *src);
 /* register form: generated wrapper: struct_copy_80840C4 runs its typed function copy_record_to_staging directly (the adapter's statements, no GUEST_CALL) */
 static inline call_struct_copy_80840C4_result call_struct_copy_80840C4(u32 r5) {
     R5 = r5;
-    R1 = copy_record_to_staging(R5);
+    R1 = copy_record_to_staging(G(BattleObject, R5));
     return (call_struct_copy_80840C4_result){ R1 };
 }
 
@@ -438,10 +438,10 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachi
     return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void load_object_table_values(u32 object, u32 toolkit);
+void load_object_table_values(u32 object, Toolkit *toolkit);
 /* generated wrapper: battleObject_loadKindTableValues_80842D8 calls its typed function load_object_table_values directly (C values, no guest registers) */
 static inline void call_sub_80842D8(u32 object) {
-    load_object_table_values(object, A_eToolkit);
+    load_object_table_values(object, &eToolkit);
 }
 
 typedef struct { u32 r2, r4, r7; } call_sub_8084180_result;
@@ -1059,37 +1059,36 @@ Next sub_8084080(void) {
  * bytes 0x0F/0x10 go to 0x1E/0x1F; halfwords 0x12/0x14/0x16 go to 0x20/0x22/0x24;
  * words 0x18/0x1C go to 0x28/0x2C.
  * Returns the last word copied. */
-u32 copy_record_to_staging(u32 src_addr) {
-    BattleObject *src = G(BattleObject, src_addr);
+u32 copy_record_to_staging(BattleObject *src) {
     const u32 dst = A_unk_2000AC0;
     u32 offset;
 
     for (offset = 0x00; offset <= 0x05; offset++)
-        ST8(dst + offset, LD8(src_addr + offset));
+        ST8(dst + offset, LD8((u32)(uintptr_t)src + offset));
     for (offset = 0x07; offset <= 0x0E; offset++)
-        ST8(dst + offset, LD8(src_addr + offset));
+        ST8(dst + offset, LD8((u32)(uintptr_t)src + offset));
 
     /* Bytes 0x0F/0x10 of the record go to staging 0x1E/0x1F. */
     G(BattleObject, dst)->MoveToFuturePanelStepTimer = src->ContactState;
     G(BattleObject, dst)->AIType = src->CurAnim;
 
     /* Halfwords 0x12/0x14/0x16 of the record go to staging 0x20/0x22/0x24. */
-    G(BattleObject, dst)->Timer = LD16(src_addr + oBattleObject_PanelX);
-    G(BattleObject, dst)->Timer2 = LD16(src_addr + oBattleObject_FuturePanelX);
-    G(BattleObject, dst)->HP = LD16(src_addr + oBattleObject_Alliance);
+    G(BattleObject, dst)->Timer = src->PanelXY;
+    G(BattleObject, dst)->Timer2 = src->FuturePanelXY;
+    G(BattleObject, dst)->HP = src->AllianceAndDirectionFlip;
 
     /* Word 0x18 of the record goes to staging 0x28. */
-    ST32(dst + oBattleObject_NameID, LD32(src_addr + oBattleObject_PreventAnim));
+    G(BattleObject, dst)->NameIDAndChip = LD32((u32)(uintptr_t)src + oBattleObject_PreventAnim);
 
     /* Word 0x1C of the record is the last word copied; it goes to staging 0x2C. */
-    u32 last_word = LD32(src_addr + oBattleObject_ContactPanelOffsetX);
-    ST32(dst + oBattleObject_Damage, last_word);
+    u32 last_word = LD32((u32)(uintptr_t)src + oBattleObject_ContactPanelOffsetX);
+    G(BattleObject, dst)->DamageAndStaminaDamageCounterDisabler = last_word;
     return last_word;
 }
 
 /* struct_copy_80840C4(source record) -> last word copied */
 Next struct_copy_80840C4(void) {
-    R1 = copy_record_to_staging(R5);
+    R1 = copy_record_to_staging(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1372,13 +1371,13 @@ static inline call_sub_80010EC_result call_sub_80010EC(u32 r0, u32 r1) {
  * 100 HP in map group 0x85, 10 HP anywhere else.
  * If the navi has no more HP than the drain amount, its HP is set to 1 instead.
  * sound_arg is the caller's r2, which PlaySoundEffect also reads. */
-static void drain_navi_hp(u32 sound_arg, u32 toolkit) {
+static void drain_navi_hp(u32 sound_arg, Toolkit *toolkit) {
     call_PlaySoundEffect_sub_808429C(SFX_HP_DRAIN, sound_arg);
 
     s32 cur_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
 
-    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
-    s32 drain = (LD8(game_state + GAME_STATE_MAP_GROUP) == MAP_GROUP_HEAVY_DRAIN) ? 100 : 10;
+    GameState *game_state = toolkit->GameStatePtr;
+    s32 drain = (game_state->MapGroup == MAP_GROUP_HEAVY_DRAIN) ? 100 : 10;
 
     u32 new_hp = (cur_hp > drain) ? (cur_hp - drain) : 1;
     call_sub_80010EC(0, new_hp);   /* set current HP */
@@ -1386,7 +1385,7 @@ static void drain_navi_hp(u32 sound_arg, u32 toolkit) {
 
 /* battle_drainPetNaviHp_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
 Next battle_drainPetNaviHp_808429C(void) {
-    drain_navi_hp(R2, R10);
+    drain_navi_hp(R2, G(Toolkit, R10));
     R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -1403,8 +1402,7 @@ Next battle_drainPetNaviHp_808429C(void) {
 
 /* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
  * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
-void load_object_table_values(u32 object, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void load_object_table_values(u32 object, Toolkit *toolkit) {
     u32 row = LD8(object + OBJECT_KIND);
     u32 variant = toolkit->GameStatePtr->MapNumber;
 
@@ -1423,7 +1421,7 @@ void load_object_table_values(u32 object, u32 toolkit_addr) {
 
 /* battleObject_loadKindTableValues_80842D8(r5 = object, r10 = toolkit) */
 Next battleObject_loadKindTableValues_80842D8(void) {
-    load_object_table_values(R5, R10);
+    load_object_table_values(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1501,32 +1499,32 @@ typedef struct {
  * entry pointer at +0x34 and copy three of its bytes into bytes 5..7.
  * If the entry's byte 0x12 is not 0xFF, store it at +0x16 of the structure
  * that [toolkit + 0x3C] points to, and store 0x10 at +0x17 next to it. */
-static EntrySetupResult setup_from_table_entry(u32 object, u32 toolkit) {
+static EntrySetupResult setup_from_table_entry(CutsceneState *object, Toolkit *toolkit) {
     EntrySetupResult result;
-    u32 index = LD8(object + 4);
+    u32 index = object->CutsceneParam32;
     const Rec_battleObjSetupTable_8086584 *entry = &battleObjSetupTable_8086584[index];
 
-    ST32(object + 0x34, (u32)(uintptr_t)entry);
-    ST8(object + 5, entry->unk_13);
-    ST8(object + 6, entry->unk_10);
-    ST8(object + 7, entry->unk_11);
+    object->DefaultScriptTable = (u32)(uintptr_t)entry;
+    object->Unk_05 = entry->unk_13;
+    object->Unk_06 = entry->unk_10;
+    object->Unk_07 = entry->unk_11;
 
-    u32 target = LD32(toolkit + 0x3C);
+    GameState *target = toolkit->GameStatePtr;
     u32 value = entry->unk_12;
     if (value != NO_VALUE) {
-        ST8(target + 0x16, value);
+        target->EnterMapFadeParam1 = value;
         value = 0x10;
-        ST8(target + 0x17, value);
+        target->EnterMapFadeParam2 = value;
     }
 
     result.r1 = value;
-    result.r2 = target;
+    result.r2 = (u32)(uintptr_t)target;
     return result;
 }
 
 /* battleObject_setupFromSetupTableEntry_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
 Next battleObject_setupFromSetupTableEntry_8086600(void) {
-    EntrySetupResult result = setup_from_table_entry(R5, R10);
+    EntrySetupResult result = setup_from_table_entry(G(CutsceneState, R5), G(Toolkit, R10));
     R1 = result.r1;
     R2 = result.r2;
     SET_FLAGS_NZ(0);
@@ -1747,9 +1745,9 @@ static void queue_sfx_with_r1(u32 sfx, u32 r1, u32 r2) {
  * the volume-aware SFX queue; every other map group sends sound 0x1F, with
  * argument 0x100, to the smash handler. r2 is passed through to either sound
  * routine. The registers they leave behind are the function's outputs. */
-static void play_map_dependent_sfx(u32 toolkit, u32 r2) {
-    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR_OFFSET);
-    u32 map_group = LD8(game_state + GAME_STATE_MAP_GROUP_OFFSET);
+static void play_map_dependent_sfx(Toolkit *toolkit, u32 r2) {
+    GameState *game_state = toolkit->GameStatePtr;
+    u32 map_group = game_state->MapGroup;
 
     if (map_group == QUEUED_SFX_MAP_GROUP)
         queue_sfx_with_r1(0x11, map_group, r2);   /* r1 still holds the map group */
@@ -1759,7 +1757,7 @@ static void play_map_dependent_sfx(u32 toolkit, u32 r2) {
 
 /* dead_8086CF4(r2, r10 = toolkit) -> Z set */
 Next dead_8086CF4(void) {
-    play_map_dependent_sfx(R10, R2);
+    play_map_dependent_sfx(G(Toolkit, R10), R2);
     SET_FLAGS_NZ(0);    /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
 }

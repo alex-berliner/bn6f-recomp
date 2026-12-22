@@ -135,13 +135,33 @@ static void go(GameState *s) {
 def test_left_as_they_are():
     cases = {
         "assigned": "u32 f(u32 p_addr) {\n    BattleObject *p = G(BattleObject, p_addr);\n    p_addr = 3;\n    return p->Index;\n}\n",
-        "used as a number": "u32 f(u32 p) {\n    G(BattleObject, p)->Index = 1;\n    return p + 1;\n}\n",
+        "its address is taken": "u32 f(u32 p) {\n    G(BattleObject, p)->Index = 1;\n    return g(&p);\n}\n",
         "two struct types": "u32 f(u32 p) {\n    G(BattleObject, p)->Index = 1;\n    return G(GameState, p)->MapGroup;\n}\n",
     }
     for why, code in cases.items():
         t = tree(a="/* ── a ── */\n" + code)
         assert t.text["a"] == t.old["a"], why
         assert t.left[why] == 1, (why, t.left)
+
+
+def test_a_use_as_a_number_is_written_as_one():
+    t = tree(a="/* ── a ── */\nu32 f(u32 p) {\n    G(BattleObject, p)->Index = 1;\n    return p + 1;\n}\n")
+    assert "u32 f(BattleObject *p) {\n    p->Index = 1;\n    return (u32)(uintptr_t)p + 1;" in t.text["a"]
+
+
+def test_a_static_name_in_two_files_is_retyped_in_each():
+    part = "/* ── {0} ── */\nstatic u32 f(u32 p) {{\n    return G({1}, p)->{2};\n}}\nNext n_{0}(void) {{\n    R0 = f(R5);\n}}\n"
+    t = ss.run(ss.Tree({"a": part.format("a", "BattleObject", "Index"), "b": part.format("b", "GameState", "MapGroup")},
+                       {"a": "a.c", "b": "b.c"}))
+    assert "f(BattleObject *p)" in t.text["a"] and "R0 = f(G(BattleObject, R5));" in t.text["a"]
+    assert "f(GameState *p)" in t.text["b"] and "R0 = f(G(GameState, R5));" in t.text["b"]
+
+
+def test_a_function_that_returns_a_struct_and_a_field_argument():
+    t = tree(a="/* ── a ── */\nstatic struct pair f(u32 p) {\n    struct pair r = { G(CollisionData, p)->CounterTimer, 0 };\n    return r;\n}\n"
+               "static struct pair g(BattleObject *o) {\n    return f((uintptr_t)o->CollisionDataPtr);\n}\n")
+    assert "static struct pair f(CollisionData *p)" in t.text["a"]
+    assert "f(o->CollisionDataPtr)" in t.text["a"]
 
 
 def test_a_name_defined_twice_and_an_address_taken_stay():

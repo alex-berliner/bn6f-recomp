@@ -609,3 +609,33 @@ def test_a_member_access_in_an_index_is_not_a_minus():
     b = "A_x + (u32)obj->Param1 * 2"
     assert len(sp.sum_terms(b, 0, len(b))) == 2
     assert sp.sum_terms("a - b", 0, 5) is None
+
+
+def test_the_address_of_a_typed_global_needs_no_cast():
+    out = body("u32 f(void) {\n    u32 x = G(Toolkit, A_eToolkit)->UnusedGarbage;\n    g(G(Toolkit, A_eToolkit));\n    return x;\n}\n")
+    assert "u32 x = eToolkit.UnusedGarbage;" in out and "g(&eToolkit);" in out
+
+
+def test_a_name_with_two_declarations_is_left():
+    code = "u32 f(u32 v) {\n    if (v) {\n        BattleObject *t = G(BattleObject, v);\n        return LD8(t + 1);\n    }\n    {\n        u32 a, t;\n        t = LD8(v);\n        a = t;\n        return a;\n    }\n}\n"
+    out, rep = run(code)
+    assert "u32 a, t;" in out and any("two declarations" in r for _, r, _ in rep.left)
+
+
+def test_a_byte_index_into_an_array_is_left():
+    """2026-12-21: `LD32(A_off_81190F4 + index)` with an index that is no multiple of 4 is a rotated load; `[index / 4]` is not
+    (beastsp_r1 failed: a palette read). Only a jump table's index is known to be a whole entry."""
+    code = "u32 f(u32 index) {\n    return LD32(A_off_81190F4 + index);\n}\n"
+    out, rep = run(code)
+    assert "LD32(A_off_81190F4 + index)" in out and any("byte offset" in r for _, r, _ in rep.left)
+    assert "off_810EDAC[state / sizeof(*off_810EDAC)]" in body("u32 f(u32 state) {\n    return LD32(A_off_810EDAC + state);\n}\n")
+
+
+def test_a_named_offset_read_with_another_width():
+    out = body("""u32 f(BattleObject *obj) {
+    ST32(obj + oBattleObject_ExtraVars + 4, 0);
+    ST16((uintptr_t)obj + oBattleObject_ExtraVars + 8, 1);
+    return LD32((u32)(uintptr_t)obj + oBattleObject_X);
+}
+""")
+    assert "obj->ExtraWord64 = 0;" in out and "obj->ExtraHalf68 = 1;" in out and "return obj->XCoord;" in out

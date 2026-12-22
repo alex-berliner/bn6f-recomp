@@ -15,9 +15,9 @@ return stay, so the callers in the part are not touched.
 What can be unwrapped (everything else is left as it is, the part stays at level 2/3 until its callee changes):
   - the wrapper is a generated one (any result: void, R0 as u32, or a result struct built from the registers,
     which the callee's adapter leaves exactly as GUEST_CALL did);
-  - the callee's adapter holds only `[R0 =] typed(R0, R1 ...);` and SET_FLAGS_NZ/CMP statements;
+  - the callee's adapter holds only `[R0 =] typed(R0, G(T, R5) ...);` and SET_FLAGS_NZ/CMP statements;
   - the typed function is the only function of its name in the game files, and its prototype uses only
-    void, u8 u16 u32 s8 s16 s32 bool and pointers to them (a prototype is put into the caller's part and the
+    void, u8 u16 u32 s8 s16 s32 bool, pointers to them and struct pointers of bn6f_structs.h (a prototype is put into the caller's part and the
     function's `static` is dropped; the callee's own rewrites must keep it: exports_of());
   The prototype line (`u32 f(u32 a);` at file scope, in the caller's part) is what tools/layout.py reads as "this
     part declares f": it does not count as using a name a neighbour part defines.
@@ -69,11 +69,11 @@ WRAPPER = re.compile(
     r"static inline (?P<ret>[\w ]+?) (?P<wrapper>call_\w+)\((?P<params>[^)]*)\) \{\n"
     r"(?P<body>(?:    [^\n]*\n)*?)\}\n")
 SET = re.compile(r"R(\d+) = (\w+);")    # the value is one of the wrapper's parameters (checked)
-ADAPTER_STATEMENT = re.compile(r"(?:R\d+ = )?(?P<typed>\w+)\((?:R\d+(?:, R\d+)*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
-# The same with struct-pointer arguments (`G(AIAttackVars, R7)`): tools/dispatch_tables.py calls such a typed function
-# itself (a jump-table handler); a call_ wrapper here still needs the plain form.
+# An argument is a register or, for a struct pointer parameter (tools/struct_sig.py), `G(AIAttackVars, R7)`: the wrapper
+# then does the conversion, `typed(G(AIAttackVars, vars))`, until struct_sig types its own parameter (2026-12-21; before,
+# such a callee kept every wrapper of it in the register form).
 _ARG = r"(?:R\d+|G\(\w+, R\d+\))"
-ADAPTER_STATEMENT_POINTERS = re.compile(rf"(?:R\d+ = )?(?P<typed>\w+)\((?:{_ARG}(?:, {_ARG})*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
+ADAPTER_STATEMENT = re.compile(rf"(?:R\d+ = )?(?P<typed>\w+)\((?:{_ARG}(?:, {_ARG})*)?\);|SET_FLAGS_(?:NZ|CMP)\(R\d+(?:, R\d+)?\);")
 TOOLKIT = "A_eToolkit"
 PRIMITIVE = r"(?:void|u8|u16|u32|s8|s16|s32|bool)"
 STRUCT_POINTER = r"[A-Z]\w* \*"       # `BattleObject *p`: a struct pointer parameter (tools/struct_sig.py)
@@ -121,10 +121,8 @@ def parts_by_file(game: Path):
     return {f: layout.parts_of(f, t) for f, t in layout.read_game(game_dir=str(game)).items() if layout.PART.search(t)}
 
 
-def callees(game: Path, pointer_args: bool = False) -> dict[str, Callee]:
-    """Register entry -> Callee, for every callee that can be called directly (see the module docstring).
-    POINTER_ARGS: also adapters that pass a struct pointer (`f(G(T, R7), R5)`; tools/dispatch_tables.py)."""
-    statement = ADAPTER_STATEMENT_POINTERS if pointer_args else ADAPTER_STATEMENT
+def callees(game: Path) -> dict[str, Callee]:
+    """Register entry -> Callee, for every callee that can be called directly (see the module docstring)."""
     import lint
     fns = lint.lint([str(game)])
     count: dict[str, int] = {}
@@ -147,7 +145,7 @@ def callees(game: Path, pointer_args: bool = False) -> dict[str, Callee]:
             continue
         names = []
         for s in stmts:
-            m = statement.fullmatch(s)
+            m = ADAPTER_STATEMENT.fullmatch(s)
             if not m:
                 names = []
                 break
@@ -565,7 +563,7 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
         if sm:       # a struct pointer parameter: the guest value becomes the pointer here
             args.append(f"G({sm[1]}, {name(src)})")
         else:
-            args.append(f"({pt.rsplit(' ', 1)[0].strip()})(uintptr_t){name(src)}" if "*" in pt else name(src))
+            args.append(f"({pt[:pt.rindex('*') + 1]})(uintptr_t){name(src)}" if "*" in pt else name(src))
     call = f"{typed}({', '.join(args)})"
     if uses is not None:
         if "result" in {name(n) for n in wnames}:

@@ -2364,8 +2364,7 @@ static inline call_PlayMusic_result_PlayMapMusic call_PlayMusic_PlayMapMusic(u32
 /* Play the map's background music. The song id is stored in the S2001c04
  * block, which the toolkit pointer (r10) leads to. r2 is passed through to
  * PlayMusic unchanged. */
-void play_map_music(u32 pass_through_r2, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void play_map_music(u32 pass_through_r2, Toolkit *toolkit) {
     S2001c04 *script_block = toolkit->S2001c04_Ptr;
     u8 map_song = script_block->MapMusic;
     call_PlayMusic_PlayMapMusic(map_song, pass_through_r2);
@@ -2373,7 +2372,7 @@ void play_map_music(u32 pass_through_r2, u32 toolkit_addr) {
 
 /* PlayMapMusic: () -> (); r10 = toolkit pointer, r2 passed through to PlayMusic */
 Next PlayMapMusic(void) {
-    play_map_music(R2, R10);
+    play_map_music(R2, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -2381,8 +2380,8 @@ Next PlayMapMusic(void) {
 /* Store the map music id (low byte of the argument) into the overworld
  * toolkit's S2001c04 block. The toolkit is the global A_eToolkit. */
 static void set_map_music(u8 music_id) {
-    u32 state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    ST8(state + oS2001c04_MapMusic, music_id);
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
+    state->MapMusic = music_id;
 }
 
 /* ow_setMapMusic(r0 = music id) -> no outputs */
@@ -2402,8 +2401,7 @@ static void zero_fill_by_word(u32 dest, u32 num_bytes) {
 /* Start a cutscene from the top of `script`, passing it `param`.
  * `toolkit` is the Toolkit (kept in r10) that owns the cutscene state.
  * Returns the default Unk_34 table -- the value the original leaves in r0. */
-static u32 start_cutscene(u32 toolkit_addr, u32 script, u32 param) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 start_cutscene(Toolkit *toolkit, u32 script, u32 param) {
     CutsceneState *state = toolkit->CutsceneStatePtr;
 
     /* Wipe the whole cutscene state, then lay in the new script. */
@@ -2432,7 +2430,7 @@ static u32 start_cutscene(u32 toolkit_addr, u32 script, u32 param) {
 Next StartCutscene(void) {
     u32 script = R0;
     u32 param = R1;
-    R0 = start_cutscene(R10, script, param);
+    R0 = start_cutscene(G(Toolkit, R10), script, param);
     R1 = param;
     RETURN_TO_CALLER();
 }
@@ -2577,8 +2575,7 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
 /* Returns TRUE if the toolkit's cutscene is still at the AskJackOut script
  * position (the original script position matches CutsceneScriptAskJackOut),
  * else FALSE. */
-u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit) {
     CutsceneState *cutsceneState = toolkit->CutsceneStatePtr;
     u32 originalScriptPos = cutsceneState->originalCutsceneScriptPos_40;
 
@@ -2589,7 +2586,7 @@ u32 cutscene_checkOriginalCutsceneScriptPos(u32 toolkit_addr) {
 
 /* cutscene_checkOriginalCutsceneScriptPos_8036F58(r10 = toolkit) -> r2, sets N/Z from r2 */
 Next cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos(R10);
+    R2 = cutscene_checkOriginalCutsceneScriptPos(G(Toolkit, R10));
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
@@ -3045,7 +3042,7 @@ static AutoScrollResult run_auto_scroll_to_player(u32 counter, u32 cmd_state, To
 
     AutoScrollResult out;
     Camera *camera = toolkit->CameraPtr;
-    OWPlayerObject *player = G(OWPlayerObject, toolkit->GameStatePtr->OverworldPlayerObjectPtr);
+    OWPlayerObject *player = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
     u32 cam_coord[3], player_coord[3];
     int axis;
 
@@ -3511,9 +3508,8 @@ struct PauseCmdResult {
  * immediate - and stored as the pause timer. Every tick (the first included) counts
  * that timer down; when it runs past zero the flag is cleared and the read pointer
  * skips the 3-byte command so interpretation continues with the next one. */
-static struct PauseCmdResult cutscene_cmd_pause(u32 cutscene_addr, u32 command_ptr, u32 duration)
+static struct PauseCmdResult cutscene_cmd_pause(CutsceneState *cutscene, u32 command_ptr, u32 duration)
 {
-    CutsceneState *cutscene = G(CutsceneState, cutscene_addr);
     struct PauseCmdResult result;
 
     /* Which of the two script slots this state runs offsets both its flag and its timer. */
@@ -3527,16 +3523,16 @@ static struct PauseCmdResult cutscene_cmd_pause(u32 cutscene_addr, u32 command_p
 
         u32 operand = read_map_script_byte_CutsceneCmd_pause(1);
         if (operand != PAUSE_OPERAND_IMMEDIATE)
-            duration = LD8(cutscene_addr + operand);   /* indexed length held in the state */
+            duration = LD8((u32)(uintptr_t)cutscene + operand);   /* indexed length held in the state */
         else
             duration = read_map_script_byte_CutsceneCmd_pause(2);   /* escaped: the length byte follows */
 
-        ST8(cutscene_addr + timer_offset, duration);
+        ST8((u32)(uintptr_t)cutscene + timer_offset, duration);
     }
 
     /* Every tick, including the one that armed it, decrements the timer. */
-    u8 timer = LD8(cutscene_addr + timer_offset);
-    ST8(cutscene_addr + timer_offset, timer - 1);
+    u8 timer = LD8((u32)(uintptr_t)cutscene + timer_offset);
+    ST8((u32)(uintptr_t)cutscene + timer_offset, timer - 1);
 
     bool expired = (timer == 0);   /* 0 - 1 underflows: the pause has run out */
 
@@ -3557,7 +3553,7 @@ static struct PauseCmdResult cutscene_cmd_pause(u32 cutscene_addr, u32 command_p
 /* CutsceneCmd_pause(r5 = cutscene state, r7 = script read pointer, r4 = carried pause
  * length) -> nz, r1, r4, r7 */
 Next CutsceneCmd_pause(void) {
-    struct PauseCmdResult r = cutscene_cmd_pause(R5, R7, R4);
+    struct PauseCmdResult r = cutscene_cmd_pause(G(CutsceneState, R5), R7, R4);
     R1 = r.timer_offset;
     R4 = r.duration;
     R7 = r.command_ptr;
@@ -6527,8 +6523,7 @@ static void set_screen_fade_CutsceneCmd_start_fixed_battle(u32 fadeTarget, u32 f
 }
 
 /* Body of the command; returns the advanced script position (r7). */
-static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, Toolkit *toolkit) {
     struct StartFixedBattleResult res;
 
     /* Outside the Internet map block, reset the Beast Out counter and the
@@ -6561,7 +6556,7 @@ static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, u32 toolk
  * r1/r2/r3/r4/r6 are left as the callees left them. */
 Next CutsceneCmd_start_fixed_battle(void) {
     u32 scriptPos = R7;
-    struct StartFixedBattleResult res = start_fixed_battle(scriptPos, R10);
+    struct StartFixedBattleResult res = start_fixed_battle(scriptPos, G(Toolkit, R10));
     R0 = res.returnValue;
     R7 = res.scriptPos;
     SET_FLAGS_ADD(scriptPos, 3);    /* c/v from `adds r7, #3` */

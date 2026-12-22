@@ -1,0 +1,29 @@
+name: oSubMenu_YesNoCursorCopy
+address: '0x21'
+kind: struct-field
+status: hypothesis
+summary: 'Copy of YesNoCursor kept for the change test.'
+struct: SubMenu
+offset: '0x21'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_YesNoCursorCopy is a 1-byte field at offset 0x21 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+YesNoCursorCopy[[:space:]].*loc=0x21$'' bn6f/include/structs/SubMenu.inc'
+  result: '61:  u8 YesNoCursorCopy // loc=0x21'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: YESNO_CURSOR_COPY.'
+  reproduce: 'git grep -nE ''YESNO_CURSOR_COPY'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member YesNoCursorCopy; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)YesNoCursorCopy\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:8550:                state_ptr->YesNoCursorCopy = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

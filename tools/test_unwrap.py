@@ -251,3 +251,13 @@ def test_a_raw_guest_call_in_the_part_keeps_its_wrappers():
         out = unwrap.rewrite_part(raw, "a.c", {"X": callee}, None, limits := [])
         assert out == raw and len(limits) == 1 and "guest call outside a generated wrapper" in limits[0]
     assert unwrap.raw_guest_call("/* GUEST_CALL_ADDR(h) in a comment */\n") is False
+
+
+def test_a_struct_pointer_parameter_is_converted_in_the_wrapper():
+    """2026-12-21: tools/struct_sig.py types a callee's parameters; its wrappers can still go."""
+    callee = unwrap.Callee(name="X", typed="x_typed", statements=["x_typed(G(BattleObject, R5));"], file="b.c", static=False,
+                           prototype="void x_typed(BattleObject *obj)", writes=False)
+    text = part("u32 r5", "    R5 = r5;\n", "    call_X(obj);\n")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, [])
+    assert "void x_typed(BattleObject *obj);" in out
+    assert "static inline void call_X(u32 obj) {\n    x_typed(G(BattleObject, obj));\n}" in out

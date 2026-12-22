@@ -1,0 +1,29 @@
+name: oSubMenu_ByteTimer
+address: '0x15'
+kind: struct-field
+status: hypothesis
+summary: 'Countdown byte.'
+struct: SubMenu
+offset: '0x15'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_ByteTimer is a 1-byte field at offset 0x15 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+ByteTimer[[:space:]].*loc=0x15$'' bn6f/include/structs/SubMenu.inc'
+  result: '28:  u8 ByteTimer // loc=0x15'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: OBJ_TIMER_15, cur_low.'
+  reproduce: 'git grep -nE ''OBJ_TIMER_15|cur_low'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member ByteTimer; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ByteTimer\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1536:    scene->ByteTimer = call_get_navi_stat_byte(navi, 0xB);'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

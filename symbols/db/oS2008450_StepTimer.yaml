@@ -1,0 +1,29 @@
+name: oS2008450_StepTimer
+address: '0x12'
+kind: struct-field
+status: hypothesis
+summary: 'Frames left of the step.'
+struct: S2008450
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_StepTimer is a 2-byte field at offset 0x12 of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+StepTimer[[:space:]].*loc=0x12$'' bn6f/include/structs/S2008450.inc'
+  result: '34:	u16 StepTimer // loc=0x12'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: OFS_TIMER, remaining.'
+  reproduce: 'git grep -nE ''OFS_TIMER|remaining'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2096 lines of readable C name a member StepTimer (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)StepTimer\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:48927:    vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

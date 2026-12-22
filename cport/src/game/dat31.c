@@ -27,17 +27,16 @@ static void call_hit_element_handler(u32 handler, u32 hitElement, u32 attackVars
 
 /* Picks the handler for the attack's hit element, calls it, and returns the
  * caller's return address so the adapter can restore lr. */
-static u32 dispatch_hit_element(u32 attackVars_addr, u32 returnAddress) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static u32 dispatch_hit_element(AIAttackVars *attackVars, u32 returnAddress) {
     u32 hitElement = attackVars->HitElement;
     u32 handler = off_810C45C[hitElement / sizeof(*off_810C45C)];
-    call_hit_element_handler(handler, hitElement, attackVars_addr);
+    call_hit_element_handler(handler, hitElement, (u32)(uintptr_t)attackVars);
     return returnAddress;
 }
 
 /* aiAttack_dispatchHitElementHandler_810C448(r5, r6, r7 = attack vars, r10 = toolkit, lr = return address) */
 Next aiAttack_dispatchHitElementHandler_810C448(void) {
-    LR = dispatch_hit_element(R7, LR);
+    LR = dispatch_hit_element(G(AIAttackVars, R7), LR);
     RETURN_TO_CALLER();
 }
 
@@ -103,7 +102,7 @@ static void spawn_attack_effect_and_hit(BattleObject *actor) {
     /* Hit object, spawned on the same panel with the attack's damage. */
     u32 panelX = G(BattleObject, hitActor)->PanelX;
     u32 panelY = G(BattleObject, hitActor)->PanelY;
-    u32 damage = LD32(hitAttackVars + oAIAttackVars_Damage);
+    u32 damage = G(AIAttackVars, hitAttackVars)->DamageAndExtraDamage;
     call_battle_spawnObject3COnPanel_result hit = call_battle_spawnObject3COnPanel(
         panelX, panelY, 0, 0x10u << 16, 0x10000, hitActor, damage);
 
@@ -160,18 +159,18 @@ static inline void call_battle_ResetObjectActionState_80165B8(u32 r5) {
 
 /* Disable the object's stamina damage counter, then reset its action state.
  * Returns the value written, which the original leaves in r1 for its caller. */
-static u32 disable_stamina_counter_and_reset_action(u32 object) {
-    u32 collision = LD32(object + oBattleObject_CollisionDataPtr);
+static u32 disable_stamina_counter_and_reset_action(BattleObject *object) {
+    CollisionData *collision = object->CollisionDataPtr;
     u32 value = STAMINA_COUNTER_DISABLE_VALUE;
 
-    ST8(collision + oCollisionData_StaminaDamageCounterDisabler, value);
-    call_battle_ResetObjectActionState_80165B8(object);
+    collision->StaminaDamageCounterDisabler = value;
+    call_battle_ResetObjectActionState_80165B8((u32)(uintptr_t)object);
     return value;
 }
 
 /* sub_810C720(r5 = battle object) -> r1 */
 Next sub_810C720(void) {
-    R1 = disable_stamina_counter_and_reset_action(R5);
+    R1 = disable_stamina_counter_and_reset_action(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -199,7 +198,7 @@ static void call_attack_init_handler(u32 handler, u32 script_id, u32 object,
 }
 
 static void run_attack_script_init(BattleObject *object) {
-    AIData *ai_data = G(AIData, object->AIDataPtr);
+    AIData *ai_data = object->AIDataPtr;
     AIState *ai_state = G(AIState, (uintptr_t)ai_data + 0x80);
     u32 script_id = ai_state->ScriptId;
     /* The literal pool word at aiAttackScriptInitTablePtr_810C744 is the
@@ -272,8 +271,7 @@ static void call_attack_step_handler(u32 stepOffset, u32 handler) {
 }
 
 /* Run the current step of this AI attack state machine. */
-static void run_attack_step(u32 attackVars_addr) {
-    AIAttackVars *attackVars = G(AIAttackVars, attackVars_addr);
+static void run_attack_step(AIAttackVars *attackVars) {
     u32 stepOffset = attackVars->HitElement;
     u32 handler = LD32(AI_ATTACK_STEP_TABLE + stepOffset);
     call_attack_step_handler(stepOffset, handler);
@@ -281,7 +279,7 @@ static void run_attack_step(u32 attackVars_addr) {
 
 /* aiAttack_runCurrentStepHandler_810C9B8(r7 = AI attack vars; r4/r5/r6/r10 pass through to the step handler) */
 Next aiAttack_runCurrentStepHandler_810C9B8(void) {
-    run_attack_step(R7);
+    run_attack_step(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
 
@@ -317,25 +315,23 @@ static inline call_object_spawnCollisionRegion_result call_object_spawnCollision
 
 /* Spawn a collision region on the panel directly in front of the attacker,
  * carrying the attack's damage. region_arg is forwarded to the region as is. */
-static void spawn_front_panel_region(u32 region_arg, u32 object_addr, u32 attack_vars_addr) {
-    BattleObject *object = G(BattleObject, object_addr);
-    AIAttackVars *attack_vars = G(AIAttackVars, attack_vars_addr);
-    u32 damage = LD32(attack_vars_addr + oAIAttackVars_Damage);
+static void spawn_front_panel_region(u32 region_arg, BattleObject *object, AIAttackVars *attack_vars) {
+    u32 damage = attack_vars->DamageAndExtraDamage;
 
     /* one column ahead of the attacker, in the same row */
-    u32 panel_x = call_object_getFrontDirection(object_addr).r0;
+    u32 panel_x = call_object_getFrontDirection((u32)(uintptr_t)object).r0;
     panel_x += object->PanelX;
     u32 panel_y = object->PanelY;
 
     call_object_spawnCollisionRegion(panel_x, panel_y, FRONT_REGION_R2, FRONT_REGION_R3,
-                                     FRONT_REGION_PARAMS, object_addr, damage, region_arg);
+                                     FRONT_REGION_PARAMS, (u32)(uintptr_t)object, damage, region_arg);
 }
 
 /* aiAttack_spawnFrontPanelRegion_810CD38(r0 = region argument, r5 = attacking object, r7 = AI attack vars) */
 Next aiAttack_spawnFrontPanelRegion_810CD38(void) {
     /* r4, r6 and r7 carry arguments to the callee but must come back unchanged */
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_front_panel_region(R0, R5, R7);
+    spawn_front_panel_region(R0, G(BattleObject, R5), G(AIAttackVars, R7));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -388,7 +384,7 @@ static void call_state_handler(u32 handler, u32 script_id, u32 ai_data) {
 /* Run the handler for the object's current AI script:
  * object_initType41State or aiScript_emptyStateHandler_810D168. The script ID is a byte offset into the table. */
 static void run_ai_script_state(BattleObject *object) {
-    u32 ai_data = object->AIDataPtr;
+    u32 ai_data = (uintptr_t)object->AIDataPtr;
     u32 script_id = LD8(ai_data + AI_STATE_OFFSET + oAIState_ScriptId);
     u32 handler = aiScriptStateHandlerTable_810D148[script_id / sizeof(*aiScriptStateHandlerTable_810D148)];
 
@@ -420,7 +416,7 @@ static void init_type41_state(u32 helperArg, AIData *aiData, BattleObject *objec
     u32 variant = aiData->Version_16 & 1;
     u32 linkedHelper = call_object_spawnLinkedType41Helper(helperArg, variant, (uintptr_t)object).r0;
 
-    ST32((uintptr_t)object + oBattleObject_ExtraVars, linkedHelper);
+    object->ExtraWord60 = linkedHelper;
     aiState->ScriptId = AI_SCRIPT_WAIT;
     ST16((uintptr_t)aiState + oAIState_SubState, 0);
 }
@@ -607,10 +603,10 @@ static VersionExtraVars init_extra_vars_from_version(u32 object) {
     result.version = aiData->Version_16;
     result.table = A_battleAiVersionExtraVarTable_810D964;
 
-    ST32(battleObject + oBattleObject_ExtraVars, LD8(result.table + result.version));
+    G(BattleObject, battleObject)->ExtraWord60 = LD8(result.table + result.version);
 
     result.secondValue = LD8(result.table + result.version + VERSION_TABLE_STRIDE);
-    ST32(battleObject + (oBattleObject_ExtraVars + 4), result.secondValue);
+    G(BattleObject, battleObject)->ExtraWord64 = result.secondValue;
 
     return result;
 }

@@ -1,0 +1,29 @@
+name: oSubMenu_CursorBPrev
+address: '0x26'
+kind: struct-field
+status: probable
+summary: 'CursorB one frame before.'
+struct: SubMenu
+offset: '0x26'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_CursorBPrev is a 2-byte field at offset 0x26 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+CursorBPrev[[:space:]].*loc=0x26$'' bn6f/include/structs/SubMenu.inc'
+  result: '65:  u16 CursorBPrev // loc=0x26'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: CS_CURSOR_B_PREV.'
+  reproduce: 'git grep -nE ''CS_CURSOR_B_PREV'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '13 lines of readable C name a member CursorBPrev; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)CursorBPrev\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1516:    scene->CursorBPrev = 0xFF;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

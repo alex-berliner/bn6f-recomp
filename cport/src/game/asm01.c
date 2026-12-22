@@ -337,7 +337,7 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
 
     linkState = A_eStruct203F7D8;
     recvBase = A_unk_20399F0;
-    battleState = toolkit->BattleStatePtr;
+    battleState = (uintptr_t)toolkit->BattleStatePtr;
     transferBuf = A_battleLinkTransferBuffer;
 
     /* Packet from player 0 */
@@ -370,7 +370,7 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     Rec_eStruct2036780 *out = &eStruct2036780;
     held = toolkit->JoypadPtr->Held;
     out->unk_02 = held;
-    out->unk_06 = G(BattleState, toolkit->BattleStatePtr)->StateFlags;
+    out->unk_06 = toolkit->BattleStatePtr->StateFlags;
     {
         call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4, left_r2);
         out->unk_0C = slot.r0;

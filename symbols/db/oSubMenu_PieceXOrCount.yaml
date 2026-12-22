@@ -1,0 +1,29 @@
+name: oSubMenu_PieceXOrCount
+address: '0x28'
+kind: struct-field
+status: probable
+summary: 'Two meanings: the column of the NaviCust piece being placed, or the number of list entries.'
+struct: SubMenu
+offset: '0x28'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_PieceXOrCount is a 2-byte field at offset 0x28 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+PieceXOrCount[[:space:]].*loc=0x28$'' bn6f/include/structs/SubMenu.inc'
+  result: '66:  u16 PieceXOrCount // loc=0x28'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: NAVICUST_PIECE_X_OFF, DROP_PIECE_X, LIST_ENTRY_COUNT, column, count.'
+  reproduce: 'git grep -nE ''NAVICUST_PIECE_X_OFF|DROP_PIECE_X|LIST_ENTRY_COUNT'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '34 lines of readable C name a member PieceXOrCount; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)PieceXOrCount\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1519:    scene->PieceXOrCount = 3;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

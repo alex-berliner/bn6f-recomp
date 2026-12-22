@@ -735,35 +735,35 @@ static u32 nz_source(bool z, bool n) {
  *   aux  = r2 on entry, passed on to PlaySoundEffect
  *   menu = r5 on entry, menu state pointer; mode byte at +2
  * Returns the flag source for the final NZ flags. */
-static u32 submenu_toggle_nz(u32 aux, u32 menu) {
+static u32 submenu_toggle_nz(u32 aux, SubMenu *menu) {
     u32 work = call_submenu_getWork_submenu_toggle();
     bool start_pressed = !call_IsButtonPressed_submenu_toggle(JOYPAD_START).z;
 
     if (!start_pressed) {
-        if (LD8(menu + 2) != 0x20)
+        if (menu->JumpOffset02 != 0x20)
             return 0;                       /* not in submenu mode: result is 0 (Z set) */
         call_IsButtonPressed_result_submenu_toggle b = call_IsButtonPressed_submenu_toggle(JOYPAD_B);
         if (b.z)                            /* B not pressed: leave with the B test's flags */
             return nz_source(b.z, b.n);
     }
 
-    if (LD8(menu + 2) == 0x20) {
+    if (menu->JumpOffset02 == 0x20) {
         /* Leave submenu: restore the mode saved in the work block */
-        ST8(menu + 2, LD8(work + 0xD));
+        menu->JumpOffset02 = LD8(work + 0xD);
         call_PlaySoundEffect_result_submenu_toggle exit_sfx = call_PlaySoundEffect_submenu_toggle(SOUND_EXIT_SUBMENU, aux);
         return nz_source(exit_sfx.z, exit_sfx.n);
     }
 
     /* Enter submenu: save the current mode, switch to submenu mode, reset the timer */
-    ST8(work + 0xD, LD8(menu + 2));
-    ST8(menu + 2, 0x20);
+    ST8(work + 0xD, menu->JumpOffset02);
+    menu->JumpOffset02 = 0x20;
     ST16(work + 0x34, 0);
     call_PlaySoundEffect_result_submenu_toggle enter_sfx = call_PlaySoundEffect_submenu_toggle(SOUND_MENU_SELECT, aux);
     return nz_source(enter_sfx.z, enter_sfx.n);
 }
 
 Next submenu_toggle(void) {
-    u32 nz_src = submenu_toggle_nz(R2, R5);
+    u32 nz_src = submenu_toggle_nz(R2, G(SubMenu, R5));
     SET_FLAGS_NZ(nz_src);
     RETURN_TO_CALLER();
 }
@@ -1067,7 +1067,7 @@ enum {
 /* Redraw one of the 8x2 background tile strips: clear its home rectangle,
  * then copy its tile map. Strips other than the first are copied shifted
  * horizontally by the slide value at state + 0x30. */
-static void draw_tile_strip(u32 strip, u32 state) {
+static void draw_tile_strip(u32 strip, SubMenu *state) {
     u32 offset = strip * 4;
     u32 tile_ids = off_812D9D4[offset / sizeof(*off_812D9D4)];
     u32 home_x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
@@ -1075,7 +1075,7 @@ static void draw_tile_strip(u32 strip, u32 state) {
     u32 y;
 
     if (offset != 0)
-        draw_x = home_x + (STRIP_SLIDE_BASE - LD16(state + 0x30));
+        draw_x = home_x + (STRIP_SLIDE_BASE - (u32)state->PageScroll);
 
     y = byte_812D9E0[offset / sizeof(*byte_812D9E0) + 2];
 
@@ -1092,7 +1092,7 @@ static void draw_tile_strip(u32 strip, u32 state) {
 Next sub_812D954(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    draw_tile_strip(R0, saved_r5);
+    draw_tile_strip(R0, G(SubMenu, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();

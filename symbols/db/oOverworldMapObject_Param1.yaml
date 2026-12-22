@@ -1,0 +1,29 @@
+name: oOverworldMapObject_Param1
+address: '0x4'
+kind: struct-field
+status: probable
+summary: 'First spawn parameter byte: which variant, animation or flag index the object uses.'
+struct: OverworldMapObject
+offset: '0x4'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_Param1 is a 1-byte field at offset 0x4 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+Param1[[:space:]].*loc=0x4$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '258:	u8 Param1 // loc=0x4'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: OBJECT_CUR_ANIM, oActor_AnimId, OBJ_EVENT_FLAG_INDEX, slot, kind, index.'
+  reproduce: 'git grep -nE ''OBJECT_CUR_ANIM|oActor_AnimId|OBJ_EVENT_FLAG_INDEX'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '497 lines of readable C name a member Param1 (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)Param1\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:2612:    u32 param1 = obj->Param1;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

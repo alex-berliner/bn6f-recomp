@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraByte65
+address: '0x65'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the byte at 0x65 of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x65'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraByte65 is a 1-byte field at offset 0x65 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+ExtraByte65[[:space:]].*loc=0x65$'' bn6f/include/structs/BattleObject.inc'
+  result: '41:	u8 ExtraByte65 // loc=0x65'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 1 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?5 (ldrb|strb): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrb|strb) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?5\]'' bn6f/asm | wc -l'
+  result: '0'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '15 lines of readable C name a member ExtraByte65; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraByte65\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32.c:1896:    } else if (obj->ExtraByte65 != 0) {'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

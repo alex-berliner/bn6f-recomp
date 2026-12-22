@@ -749,8 +749,7 @@ static u32 scan_gold_cyclic(u32 base, u32 remaining_count) {
 /* Look up mystery-data output for the given Navi ID.
  * toolkit_ptr is the caller's r10 (game toolkit struct).
  * Returns four 0xFF values with C=1 if the ID is absent. */
-static MysteryDataResult lookup_mystery_data(u32 navi_id, u32 toolkit_ptr_addr) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) {
     /* Check whether the current PET Navi has stat byte 0x33 == 1 ("special"). */
     u32 pet_id = get_cur_pet_navi();
     u32 special = (get_navi_stats_byte(pet_id, 0x33) == 1) ? 1 : 0;
@@ -811,7 +810,7 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, u32 toolkit_ptr_addr) 
 
 /* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
 Next mysteryData_lookupForNavi_809FC96(void) {
-    MysteryDataResult res = lookup_mystery_data(R0, R10);
+    MysteryDataResult res = lookup_mystery_data(R0, G(Toolkit, R10));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

@@ -1,0 +1,29 @@
+name: oS2008450_AnimationWord
+address: '0xc'
+kind: struct-field
+status: hypothesis
+summary: 'Animation, AnimationLoaded and PaletteBase as one word.'
+struct: S2008450
+offset: '0xc'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_AnimationWord is a 4-byte field at offset 0xc of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+AnimationWord[[:space:]].*loc=0xc$'' bn6f/include/structs/S2008450.inc'
+  result: '28:	u32 AnimationWord // loc=0xc'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S2008450 pointer under these names: BATTLE_OBJECT_UNK_0C_PTR.'
+  reproduce: 'git grep -nE ''BATTLE_OBJECT_UNK_0C_PTR'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '9 lines of readable C name a member AnimationWord; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)AnimationWord\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:1024:    obj->AnimationWord = 0;            /* clear charge fields */'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

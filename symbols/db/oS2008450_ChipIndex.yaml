@@ -1,0 +1,29 @@
+name: oS2008450_ChipIndex
+address: '0xe'
+kind: struct-field
+status: probable
+summary: 'Index of the chip the panel shows.'
+struct: S2008450
+offset: '0xe'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_ChipIndex is a 2-byte field at offset 0xe of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ChipIndex[[:space:]].*loc=0xe$'' bn6f/include/structs/S2008450.inc'
+  result: '26:	u16 ChipIndex // loc=0xe'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: oChipPanel_ChipId, oChipIndex, chip_idx.'
+  reproduce: 'git grep -nE ''oChipPanel_ChipId|oChipIndex|chip_idx'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '5 lines of readable C name a member ChipIndex; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ChipIndex\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:124:    u16 chip_id = panel->ChipIndex;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

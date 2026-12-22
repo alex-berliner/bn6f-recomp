@@ -1,0 +1,29 @@
+name: oSubMenu_SpriteSource
+address: '0x58'
+kind: struct-field
+status: hypothesis
+summary: 'Address of the sprite data the screen copies from.'
+struct: SubMenu
+offset: '0x58'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_SpriteSource is a 4-byte field at offset 0x58 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+SpriteSource[[:space:]].*loc=0x58$'' bn6f/include/structs/SubMenu.inc'
+  result: '112:  u32 SpriteSource // loc=0x58'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a SubMenu pointer under these names: OBJ_SPRITE_PTR, CF_SPRITE_ARG, spriteSource.'
+  reproduce: 'git grep -nE ''OBJ_SPRITE_PTR|CF_SPRITE_ARG|spriteSource'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '4 lines of readable C name a member SpriteSource; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)SpriteSource\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:4563:    battle_data->SpriteSource = call_sub_81207F8(0);'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

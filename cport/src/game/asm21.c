@@ -33,10 +33,10 @@ Next bgScroll_ResetScrollCBCounters_8080D90(void) {
 
 /* ── battle_initBGScrollAndAnimForPuzzleField_8080DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 weather_comp_status(u32 toolkit);
+u32 weather_comp_status(Toolkit *toolkit);
 /* generated wrapper: getWeatherCompStatus_8081308 calls its typed function weather_comp_status directly (C values, no guest registers) */
 static inline u32 call_sub_8081308(void) {
-    return weather_comp_status(A_eToolkit);
+    return weather_comp_status(&eToolkit);
 }
 
 typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result;
@@ -83,10 +83,10 @@ static inline u32 call_GetBattleMode(void) {
     return R0;
 }
 
-void apply_autoinc_event_28(u32 tool);
+void apply_autoinc_event_28(Toolkit *tool);
 /* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_sub_803537C(void) {
-    apply_autoinc_event_28(A_eToolkit);
+    apply_autoinc_event_28(&eToolkit);
 }
 
 void gate_load_death_gfx_anims(void);
@@ -143,11 +143,10 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
 /* Determine the weather-computron puzzle status for the current map.
  * Returns: 7 (not a qualifying map), the battle-settings byte (non-battle path),
  * 0x10 (puzzle solved / not found), or 0x15 (puzzle event flag still unset). */
-u32 weather_comp_status(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 weather_comp_status(Toolkit *toolkit) {
     /* If the battle-settings byte at +4 isn't 0xFF we're in a non-standard
      * battle; return that byte unchanged. */
-    BattleState *battle_state = G(BattleState, toolkit->BattleStatePtr);
+    BattleState *battle_state = toolkit->BattleStatePtr;
     u32 battle_settings = battle_state->BattleSettings;
     u32 settings_byte = LD8(battle_settings + 4);
     if (settings_byte != 0xFF)
@@ -193,6 +192,6 @@ u32 weather_comp_status(u32 toolkit_addr) {
 
 /* getWeatherCompStatus_8081308(r10 = toolkit) → r0 */
 Next getWeatherCompStatus_8081308(void) {
-    R0 = weather_comp_status(R10);
+    R0 = weather_comp_status(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }

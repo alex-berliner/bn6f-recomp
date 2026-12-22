@@ -6,6 +6,7 @@
   tools/ptr_pass.py show NAME... [--game DIR]     the diff of those parts
   tools/ptr_pass.py check NAME... [--game DIR]    farm.test each changed part (all must pass)
   tools/ptr_pass.py apply NAME... [--game DIR]    write those parts in place (no test)
+  tools/ptr_pass.py flip [FIELD...] [--game DIR]  the whole tree and the header at once: see "Flip"
 
 No model. `python3 tools/abi/gen_structs.py --ptr-uses` lists, for the 16 pointer fields that have a known pointee
 and are still `u32` in cport/include/bn6f_structs.h, the uses that keep them so. The generator types a field when
@@ -34,6 +35,20 @@ changes the code is not ready ("differs"). Parts of ready fields that share a pa
 all at once (`batch --ptr-pass N`), then the batch runs tools/header_sync.py, which writes the flipped header from the
 tree it is going to build, and the suite proves the rest. Results in build-claude-convert/_ptrs/NAME, reused by input
 hash as the other mechanical steps; docs/PROCESS.md, "Pointer pass".
+
+Flip (2026-12-21). A field that code stores into cannot get there one part at a time: `p->F = q;` with a `T *q` only
+compiles once F is a `T *`. `flip` types the fields and rewrites every use in the same step, in every source file:
+
+  store   `p->F = (uintptr_t)q;`, q a `T *`    ->  `p->F = q;`       (ObjectHeader * <-> a struct it is the prefix of: a cast)
+          `p->F = o->F2;`, F2 a field to a T   ->  as it is
+          `p->F = A_eName;`, eName a T         ->  `p->F = &eName;`
+          `p->F = v;`, v a number              ->  `p->F = G(T, v);`  (a callee or parameter that is not typed yet)
+          `p->F = 0;`                          ->  `p->F = NULL;`
+  read    `f(p->F)`, `u32 x = p->F;`, `p->F + 4` ->  `(uintptr_t)p->F`   (struct_pass and struct_sig then type the reader)
+
+A field with a compound assignment or its address taken is left out. Then the header is written with the fields held
+typed (gen_structs --hold-typed) and every file is compiled for both targets; the GBA object code and the route suite
+prove the rest. tools/header_sync.py keeps such a field typed afterwards, because going back to u32 does not compile.
 """
 from __future__ import annotations
 
@@ -368,6 +383,100 @@ def blocked_report(a: Analysis) -> dict[str, dict]:
     return out
 
 
+# ── flip: the fields and every use of them in one step ──────────────────────────────────────────────────────
+
+def path_type(tree, owner: str, fn, expr: str, fields: dict[str, str]) -> str | None:
+    """The struct EXPR points to when it is a `T *` variable or a path that ends in a typed pointer field (one of FIELDS,
+    or one the header types already)."""
+    import struct_pass
+    import struct_sig
+    m = struct_pass.model()
+    e = expr.strip()
+    if re.fullmatch(r"[A-Za-z_]\w*", e):
+        return struct_sig.pointer_vars(tree.text[owner], tree.blank(owner), fn).get(e) if fn else None
+    last = re.search(r"(?:\.|->)(\w+)$", e)
+    if last and re.fullmatch(r"[\w.>\[\]() ,-]+", e):
+        if last[1] in fields:
+            return m.canon(fields[last[1]])
+        known = struct_pass.pointer_pointees().get(last[1])
+        if known and len(known) == 1:
+            return next(iter(known))
+    return None
+
+
+def stored(tree, owner: str, fn, rhs: str, T: str, fields: dict[str, str]) -> tuple[str, str]:
+    """(kind, text) of the value RHS stored into a field that becomes `T *`."""
+    import struct_pass
+    m = struct_pass.model()
+    r = rhs.strip()
+    if r in ("0", "NULL", "(0)"):
+        return "null", "NULL"
+    bare = re.sub(r"^(?:\(\s*u32\s*\)\s*)?(?:\(\s*uintptr_t\s*\)\s*)?", "", r)
+    have = path_type(tree, owner, fn, bare, fields)
+    if have:
+        if have == m.canon(T):
+            return "pointer", bare
+        if m.compatible(T, have):
+            return "pointer cast", f"({T} *){bare}"
+    if r.startswith("A_") and m.canon(m.globals.get(r[2:], "")) == m.canon(T):
+        return "global", "&" + r[2:]
+    if re.match(r"G\(\s*" + T + r"\s*,", r):
+        return "pointer", r
+    return "number", f"G({T}, {r})"
+
+
+def flip(game: Path = GAME, only: set[str] | None = None, write: bool = True) -> tuple[dict[str, str], Counter, dict[str, str]]:
+    """({field: pointee} that flip, the edits by kind, {field: why not}); writes every file that changes and the header."""
+    import header_sync
+    import struct_sig
+    fields = {f: t for f, t in target_fields().items() if not only or f in only}
+    paths = {f: Path(f) for f in gs.source_files(str(game))}
+    tree = struct_sig.Tree({f: p.read_text(errors="replace") for f, p in paths.items()}, {f: f for f in paths})
+    left: dict[str, str] = {}
+    for f in tree.text:
+        b = tree.blank(f)
+        for name, start, _, end in gs.field_uses(b, set(fields)):
+            if COMPOUND.match(b[end:end + 40]):
+                left[name] = f"compound assignment in {Path(f).name}"
+            elif re.search(r"(?<!&)&\s*$", b[max(0, start - 40):start]) and not re.search(r"[\w)\]]\s*&\s*$", b[max(0, start - 40):start]):
+                left[name] = f"address taken in {Path(f).name}"
+    fields = {f: t for f, t in fields.items() if f not in left}
+    done: Counter = Counter()
+    for f in tree.text:
+        b, t = tree.blank(f), tree.text[f]
+        fns = tree.fns(f)
+        starts = [x.start for x in fns]
+        edits: list[tuple[int, int, str]] = []
+        import bisect
+        for name, start, _, end in gs.field_uses(b, set(fields)):
+            i = bisect.bisect_right(starts, start) - 1
+            fn = fns[i] if i >= 0 and start <= fns[i].body[1] else None
+            before, after = b[max(0, start - 60):start], b[end:end + 60]
+            st = STORE.match(after)
+            if st:
+                lo = end + st.end()
+                hi = b.find(";", lo)
+                kind, new = stored(tree, f, fn, t[lo:hi], fields[name], fields)
+                done[f"store: {kind}"] += 1
+                edits.append((lo, hi, " " + new))        # unchanged text too: it keeps the reads inside it as they are
+            elif not gs.safe_use(before, after):
+                if re.search(r"(?:\w|\))\s*\*+\s*\w+\s*=\s*$", before):      # already a pointer declaration
+                    continue
+                done["read"] += 1
+                edits.append((start, start, WRAP))
+        # a read inside the value of a store: the store's edit replaces the text, so its reads are dropped
+        whole = [(lo, hi) for lo, hi, _ in edits if hi > lo]
+        edits = [e for e in edits if e[1] > e[0] or not any(lo <= e[0] < hi for lo, hi in whole)]
+        for lo, hi, new in sorted(edits, reverse=True):
+            t = t[:lo] + new + t[hi:]
+        if write and t != paths[f].read_text(errors="replace"):
+            paths[f].write_text(t)
+    if write and fields:
+        typed = header_sync.typed_fields(HEADER.read_text())
+        header_sync.generate(HEADER, header_sync.LINKER, str(game), typed | set(fields), set(left))
+    return fields, done, left
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -376,8 +485,18 @@ def main() -> None:
         p.add_argument("--game", default=str(GAME))
         if n in ("show", "check", "apply"):
             p.add_argument("names", nargs="+")
+    p = sub.add_parser("flip")
+    p.add_argument("--game", default=str(GAME))
+    p.add_argument("names", nargs="*", help="fields (default: all with a known pointee)")
     a = ap.parse_args()
     game = Path(a.game)
+    if a.cmd == "flip":
+        fields, done, left = flip(game, set(a.names) or None)
+        print("typed: " + (", ".join(f"{f} -> {t} *" for f, t in sorted(fields.items())) or "-"))
+        print("edits: " + ", ".join(f"{k} {v}" for k, v in done.most_common()))
+        for f, why in left.items():
+            print(f"left: {f}: {why}")
+        return
     if a.cmd == "stats":
         an = analyse(game)
         rep = blocked_report(an)

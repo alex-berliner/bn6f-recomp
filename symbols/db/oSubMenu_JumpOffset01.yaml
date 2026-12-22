@@ -1,0 +1,29 @@
+name: oSubMenu_JumpOffset01
+address: '0x1'
+kind: struct-field
+status: probable
+summary: 'Second state byte of a menu screen: a jump-table offset that says which step of the screen runs.'
+struct: SubMenu
+offset: '0x1'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_JumpOffset01 is a 1-byte field at offset 0x1 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+JumpOffset01[[:space:]].*loc=0x1$'' bn6f/include/structs/SubMenu.inc'
+  result: '10:  u8 JumpOffset01 // loc=0x1'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a SubMenu pointer under these names: oFolderMenu_State, SUBMENU_STEP_OFFSET, SCENE_STATE_OFFSET, menu_state, state_offset.'
+  reproduce: 'git grep -nE ''oFolderMenu_State|SUBMENU_STEP_OFFSET|SCENE_STATE_OFFSET'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '54 lines of readable C name a member JumpOffset01; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)JumpOffset01\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1491:    scene->JumpOffset01 = 4;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

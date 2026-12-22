@@ -57,14 +57,14 @@ static u32 call_handler_at(u32 handler_addr, u32 index, u32 struct_ptr) {
 }
 
 /* Look up the handler for this struct and run it. */
-static u32 dispatch_active_handler(u32 struct_ptr) {
-    u32 index = LD8(struct_ptr + ACTIVE_HANDLER_INDEX_OFFSET);
+static u32 dispatch_active_handler(SubMenu *struct_ptr) {
+    u32 index = struct_ptr->SubStateOffset;
     u32 handler_addr = off_812CD9C[index / sizeof(*off_812CD9C)];
-    return call_handler_at(handler_addr, index, struct_ptr);
+    return call_handler_at(handler_addr, index, (u32)(uintptr_t)struct_ptr);
 }
 
 /* sub_812CD88(r5 = struct pointer) -> r0 (handler's result); the handler's other registers pass through. */
 Next sub_812CD88(void) {
-    R0 = dispatch_active_handler(R5);
+    R0 = dispatch_active_handler(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }

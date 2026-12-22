@@ -40,20 +40,20 @@ static u32 call_state_handler(u32 handler, u32 table, u32 controller,
 
 /* Run the handler for the controller's current state (its first byte) and
  * return the handler's result. */
-static u32 run_controller_state(u32 controller, u32 toolkit) {
+static u32 run_controller_state(u32 controller, Toolkit *toolkit) {
     u32 context = LD32(controller + 4);
-    u32 game_state = LD32(toolkit + TOOLKIT_GAME_STATE_PTR);
-    u32 player_object = LD32(game_state + GAME_STATE_PLAYER_OBJ_PTR);
+    GameState *game_state = toolkit->GameStatePtr;
+    OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
     u32 state = LD8(controller);
     u32 handler = cutsceneControllerStateHandlers_8089EB0[state];
 
     return call_state_handler(handler, A_cutsceneControllerStateHandlers_8089EB0, controller,
-                              player_object, context);
+                              (u32)(uintptr_t)player_object, context);
 }
 
 /* dispatch_8089E90(r5 = controller, r10 = toolkit) -> Z/N from the handler's result */
 Next dispatch_8089E90(void) {
-    u32 result = run_controller_state(R5, R10);
+    u32 result = run_controller_state(R5, G(Toolkit, R10));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -134,10 +134,10 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * object: the overworld object (r5).
  * target: the struct holding the reference coordinates (r7, x at +0xC, y at +0x10).
  * Returns 1. */
-static u32 start_bbs_encounter(u32 object, u32 target) {
+static u32 start_bbs_encounter(u32 object, OverworldMapObject *target) {
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
-    u32 dx = player.r0 - LD32(target + 0xC);
-    u32 dy = player.r1 - LD32(target + 0x10);
+    u32 dx = player.r0 - (u32)(u32)target->X;
+    u32 dy = player.r1 - (u32)(u32)target->Y;
 
     /* Facing angle toward the player */
     ST8(object + 1, call_calcAngle_800117C(dx, dy).r0);
@@ -167,7 +167,7 @@ static u32 start_bbs_encounter(u32 object, u32 target) {
 
 /* ow_faceBbsEncounterStartBattle_8089EBC(r5 = object, r7 = target) -> r0 = 1 */
 Next ow_faceBbsEncounterStartBattle_8089EBC(void) {
-    R0 = start_bbs_encounter(R5, R7);
+    R0 = start_bbs_encounter(R5, G(OverworldMapObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -233,11 +233,11 @@ static inline call_ow_setWarpTrigger_result call_ow_setWarpTrigger(u32 r0, u32 r
 /* Register the warp trigger described by this overworld script/object entry.
  * The entry holds the trigger's parameters at +0x0C, +0x10 and +0x14, and a
  * fourth parameter at +0x04. Always returns 0. */
-static u32 set_warp_trigger_from_entry(u32 entry) {
-    u32 param0 = LD32(entry + 0xC);
-    u32 param1 = LD32(entry + 0x10);
-    u32 param2 = LD32(entry + 0x14);
-    u32 param3 = LD32(entry + 0x4);
+static u32 set_warp_trigger_from_entry(OverworldMapObject *entry) {
+    u32 param0 = (u32)entry->X;
+    u32 param1 = (u32)entry->Y;
+    u32 param2 = (u32)entry->Z;
+    u32 param3 = entry->ObjectID;
 
     call_ow_setWarpTrigger(param0, param1, param2, param3);
     return 0;
@@ -245,7 +245,7 @@ static u32 set_warp_trigger_from_entry(u32 entry) {
 
 /* cutscene_setWarpTriggerFromEntry_8089F5E(r7 = entry) -> r0 = 0. r1-r3 are left as ow_setWarpTrigger leaves them. */
 Next cutscene_setWarpTriggerFromEntry_8089F5E(void) {
-    R0 = set_warp_trigger_from_entry(R7);
+    R0 = set_warp_trigger_from_entry(G(OverworldMapObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -297,7 +297,7 @@ static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirec
 /* One frame of the overworld player spiralling around a center point while rising:
  * place the player on the circle, advance the angle and turn them to match.
  * Returns the player's new Z coordinate. */
-static u32 spin_player_around_center(u32 spin, u32 center) {
+static u32 spin_player_around_center(u32 spin, OverworldMapObject *center) {
     u32 z = call_ReadOWPlayerObjectCoords_sub_8089F70().r2;
 
     u32 angle = LD8(spin + SPIN_ANGLE);
@@ -309,8 +309,8 @@ static u32 spin_player_around_center(u32 spin, u32 center) {
     s32 cosine = math_cosTable[angle];
     u32 y_offset = (LD16(spin + SPIN_RADIUS) >> 3) * cosine;
 
-    u32 x = (x_offset << 8) + LD32(center + CENTER_X);
-    u32 y = (y_offset << 8) + LD32(center + CENTER_Y);
+    u32 x = (x_offset << 8) + (u32)(u32)center->X;
+    u32 y = (y_offset << 8) + (u32)(u32)center->Y;
     z += SPIN_RISE_PER_FRAME;
     call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(x, y, z);
 
@@ -325,7 +325,7 @@ static u32 spin_player_around_center(u32 spin, u32 center) {
 
 /* cutscene_spinPlayerAroundCenterStep_8089F70(r5 = spin state, r7 = center point) -> r0 = new player Z */
 Next cutscene_spinPlayerAroundCenterStep_8089F70(void) {
-    R0 = spin_player_around_center(R5, R7);
+    R0 = spin_player_around_center(R5, G(OverworldMapObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -356,9 +356,9 @@ static u32 run_state_handler(u32 handler, u32 table, u32 object,
  * the object). The handler gets the object's data pointer (offset 4) in r7
  * and the pointer at [[toolkit + 0x3C] + 0x18] in r6.
  * Returns the handler's result; the caller tests it for zero. */
-static u32 dispatch_object_state(u32 object, u32 toolkit) {
+static u32 dispatch_object_state(u32 object, Toolkit *toolkit) {
     u32 object_data     = LD32(object + 4);
-    u32 game_state_data = LD32(LD32(toolkit + 0x3C) + 0x18);
+    u32 game_state_data = (u32)(uintptr_t)toolkit->GameStatePtr->OverworldPlayerObjectPtr;
     u8  state           = LD8(object);
     u32 handler         = off_808A048[state];
 
@@ -368,7 +368,7 @@ static u32 dispatch_object_state(u32 object, u32 toolkit) {
 
 /* dispatch_808A028(r5 = object, r10 = toolkit) -> NZ from the handler's r0 */
 Next dispatch_808A028(void) {
-    u32 result = dispatch_object_state(R5, R10);
+    u32 result = dispatch_object_state(R5, G(Toolkit, R10));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -471,10 +471,10 @@ typedef struct {
 /* Run the step routine, count down the halfword timer at +0x18 (stopping at 0),
  * and once the step result reaches the target at [r7+0x14] with the timer
  * expired, switch the object's state byte to 2. Always reports 1. */
-static update_result update_countdown_state(u32 object, u32 params) {
+static update_result update_countdown_state(u32 object, OverworldMapObject *params) {
     update_result result;
-    u32 target = LD32(params + 0x14);
-    u32 step_value = call_sub_808A0BE(object, params).r0;
+    u32 target = (u32)params->Z;
+    u32 step_value = call_sub_808A0BE(object, (u32)(uintptr_t)params).r0;
 
     u32 timer = LD16(object + 0x18);
     u32 decremented = timer - 1;
@@ -491,7 +491,7 @@ static update_result update_countdown_state(u32 object, u32 params) {
 
 /* cutsceneObject_tickStepAndCountdown_808A084(r5 = object, r7 = params) -> r0 = 1, r1 = timer - 1 */
 Next cutsceneObject_tickStepAndCountdown_808A084(void) {
-    update_result res = update_countdown_state(R5, R7);
+    update_result res = update_countdown_state(R5, G(OverworldMapObject, R7));
     R0 = res.status;
     R1 = res.timer_minus_one;
     RETURN_TO_CALLER();
@@ -586,7 +586,7 @@ static inline call_SetOWPlayerFacingDirection_result_sub_808A0BE call_SetOWPlaye
  * the anchor struct), sink the player by 0x8000 when above the anchor height,
  * and turn the player to face along the orbit.
  * Returns the player's new Z coordinate. */
-static u32 orbit_player_around_anchor(u32 orbitObj, u32 anchor) {
+static u32 orbit_player_around_anchor(u32 orbitObj, OverworldMapObject *anchor) {
     u32 playerZ = call_ReadOWPlayerObjectCoords_sub_808A0BE().r2;
 
     /* Step the orbit angle backwards by 4 each frame */
@@ -597,12 +597,12 @@ static u32 orbit_player_around_anchor(u32 orbitObj, u32 anchor) {
     s32 cosValue = math_cosTable[angle];
     u32 radius = LD16(orbitObj + 0x18) >> 3;
 
-    u32 x = ((radius * sinValue) << 8) + LD32(anchor + 0xC);
-    u32 y = ((radius * cosValue) << 8) + LD32(anchor + 0x10);
+    u32 x = ((radius * sinValue) << 8) + (u32)(u32)anchor->X;
+    u32 y = ((radius * cosValue) << 8) + (u32)(u32)anchor->Y;
 
     /* Drift down toward the anchor height when the player is above it */
     u32 z = playerZ;
-    if ((s32)LD32(anchor + 0x14) < (s32)playerZ)
+    if ((s32)(u32)anchor->Z < (s32)playerZ)
         z = playerZ - 0x8000;
 
     call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_sub_808A0BE(x, y, z);
@@ -617,7 +617,7 @@ static u32 orbit_player_around_anchor(u32 orbitObj, u32 anchor) {
 
 /* owPlayer_orbitAroundAnchor_808A0BE(r5 = orbit object, r7 = anchor struct, r10 = toolkit) -> r0 = new Z */
 Next owPlayer_orbitAroundAnchor_808A0BE(void) {
-    R0 = orbit_player_around_anchor(R5, R7);
+    R0 = orbit_player_around_anchor(R5, G(OverworldMapObject, R7));
     RETURN_TO_CALLER();
 }
 
@@ -638,15 +638,15 @@ static inline call_getIndexed20ByteTableEntry_80355DE_result call_getIndexed20By
 
 /* Look up the table entry and remember it in the object.
  * Always returns 0, which callers test through the flags. */
-static u32 select_table_entry(u32 object) {
+static u32 select_table_entry(CutsceneState *object) {
     u32 entry = call_getIndexed20ByteTableEntry_80355DE(SELECTED_ENTRY_INDEX).r0;
-    ST32(object + OBJECT_ENTRY_FIELD, entry);
+    object->DefaultScriptTable = entry;
     return 0;
 }
 
 /* cutscene_storeTableEntryInObject_808B9A0(r5 = object) -> flags of 0; r1, r2 are left as the lookup set them */
 Next cutscene_storeTableEntryInObject_808B9A0(void) {
-    u32 result = select_table_entry(R5);
+    u32 result = select_table_entry(G(CutsceneState, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }

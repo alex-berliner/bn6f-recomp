@@ -1,0 +1,30 @@
+name: oBattleObject_XCoord
+address: '0x34'
+kind: struct-field
+status: probable
+summary: 'X position as one 16.16 fixed-point word: X is its fraction, X16 the whole pixels.'
+struct: BattleObject
+offset: '0x34'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_XCoord is a 4-byte field at offset 0x34 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+XCoord[[:space:]].*loc=0x34$'' bn6f/include/structs/BattleObject.inc'
+  result: '209:	u32 XCoord // loc=0x34'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_X (ldr|str): 605 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_X\]'' bn6f/asm | wc -l'
+  result: '605'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '435 lines of readable C name a member XCoord; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)XCoord\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:1533:    u32 x = G(BattleObject, target)->XCoord;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

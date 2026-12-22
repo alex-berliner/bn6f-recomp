@@ -1,0 +1,29 @@
+name: oS20364C0_StepTimer
+address: '0x40'
+kind: struct-field
+status: probable
+summary: 'First timer or progress word of the running custom-screen step.'
+struct: S20364C0
+offset: '0x40'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_StepTimer is a 4-byte field at offset 0x40 of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+StepTimer[[:space:]].*loc=0x40$'' bn6f/include/structs/S20364C0.inc'
+  result: '67:	u32 StepTimer // loc=0x40'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S20364C0 pointer under these names: CS_TIMER, OBJ_TIMER_A, frame, frames, progress, scroll_pos.'
+  reproduce: 'git grep -nE ''CS_TIMER|OBJ_TIMER_A|frame'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2096 lines of readable C name a member StepTimer (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)StepTimer\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:48927:    vars->StepTimer = AI_ATTACK_STEP_TIMER_BRIEF_PAUSE;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

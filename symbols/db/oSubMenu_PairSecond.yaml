@@ -1,0 +1,24 @@
+name: oSubMenu_PairSecond
+address: '0x4a'
+kind: struct-field
+status: hypothesis
+summary: 'Second halfword of a slot pair.'
+struct: SubMenu
+offset: '0x4a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_PairSecond is a 2-byte field at offset 0x4a of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+PairSecond[[:space:]].*loc=0x4a$'' bn6f/include/structs/SubMenu.inc'
+  result: '108:  u16 PairSecond // loc=0x4a'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: slot_b.'
+  reproduce: 'git grep -nE ''slot_b'' 25df3e73d -- cport/src/game | head -5'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

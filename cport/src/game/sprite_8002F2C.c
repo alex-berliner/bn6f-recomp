@@ -422,8 +422,7 @@ struct ShadowOffset { s32 x; s32 y; };
 
 /* Walk the per-frame shadow offset table for the given sprite object
  * and return the (X,Y) shadow at target_frame, or (0,0) at the sentinel. */
-static struct ShadowOffset get_shadow_offset(u32 sprite_object_addr, u32 target_frame) {
-    ObjectHeader *sprite_object = G(ObjectHeader, sprite_object_addr);
+static struct ShadowOffset get_shadow_offset(ObjectHeader *sprite_object, u32 target_frame) {
     ObjectSprite *sprite_data = object_sprite(sprite_object);
 
     /* Index into the animation-resource table by current anim frame. */
@@ -448,7 +447,7 @@ static struct ShadowOffset get_shadow_offset(u32 sprite_object_addr, u32 target_
 
 /* sprite_getShadowOffsetForFrame_80030BA(r0 = sprite object, r1 = frame index) -> r0, r1 */
 Next sprite_getShadowOffsetForFrame_80030BA(void) {
-    struct ShadowOffset res = get_shadow_offset(R0, R1);
+    struct ShadowOffset res = get_shadow_offset(G(ObjectHeader, R0), R1);
     R0 = (u32)res.x;
     R1 = (u32)res.y;
     RETURN_TO_CALLER();

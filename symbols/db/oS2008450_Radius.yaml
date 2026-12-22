@@ -1,0 +1,29 @@
+name: oS2008450_Radius
+address: '0x1a'
+kind: struct-field
+status: hypothesis
+summary: 'Radius of the floating motion, or a timer.'
+struct: S2008450
+offset: '0x1a'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS2008450_Radius is a 2-byte field at offset 0x1a of struct S2008450.'
+  refs:
+  - bn6f/include/structs/S2008450.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+Radius[[:space:]].*loc=0x1a$'' bn6f/include/structs/S2008450.inc'
+  result: '48:	u16 Radius // loc=0x1a'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a S2008450 pointer under these names: FLOAT_ANIM_RADIUS, OBJ_TIMER.'
+  reproduce: 'git grep -nE ''FLOAT_ANIM_RADIUS|OBJ_TIMER'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member Radius; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)Radius\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32_8119438.c:11263:    if ((u32)obj->Radius >= OBJ_TIMER_LIMIT)'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S2008450'
+  where: bn6f/include/structs/S2008450.inc

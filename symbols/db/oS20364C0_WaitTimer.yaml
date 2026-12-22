@@ -1,0 +1,29 @@
+name: oS20364C0_WaitTimer
+address: '0x3c'
+kind: struct-field
+status: probable
+summary: 'Frames left before the next step of the custom screen.'
+struct: S20364C0
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oS20364C0_WaitTimer is a 4-byte field at offset 0x3c of struct S20364C0.'
+  refs:
+  - bn6f/include/structs/S20364C0.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+WaitTimer[[:space:]].*loc=0x3c$'' bn6f/include/structs/S20364C0.inc'
+  result: '65:	u32 WaitTimer // loc=0x3c'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a S20364C0 pointer under these names: WAIT_TIMER_OFFSET, framesBefore, framesLeft.'
+  reproduce: 'git grep -nE ''WAIT_TIMER_OFFSET|framesBefore|framesLeft'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '3 lines of readable C name a member WaitTimer; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)WaitTimer\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm03_0_80299B6.c:4017:        state->WaitTimer = BG2_FIRST_COLUMN;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct S20364C0'
+  where: bn6f/include/structs/S20364C0.inc

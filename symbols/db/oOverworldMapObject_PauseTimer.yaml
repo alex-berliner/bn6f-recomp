@@ -1,0 +1,29 @@
+name: oOverworldMapObject_PauseTimer
+address: '0x25'
+kind: struct-field
+status: hypothesis
+summary: 'Tornado object: frames left of the pause between moves.'
+struct: OverworldMapObject
+offset: '0x25'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_PauseTimer is a 1-byte field at offset 0x25 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+PauseTimer[[:space:]].*loc=0x25$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '284:	u8 PauseTimer // loc=0x25'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: TORNADO_PAUSE_TIMER, remaining.'
+  reproduce: 'git grep -nE ''TORNADO_PAUSE_TIMER|remaining'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member PauseTimer; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)PauseTimer\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm29.c:12120:    u32 remaining = (u32)obj->PauseTimer - 1;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

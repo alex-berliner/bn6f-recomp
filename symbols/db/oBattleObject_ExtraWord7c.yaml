@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraWord7c
+address: '0x7c'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the word at 0x7c of its extra variables. Each object type keeps a value of its own there (a timer, a step, a child object).'
+struct: BattleObject
+offset: '0x7c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraWord7c is a 4-byte field at offset 0x7c of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord7c[[:space:]].*loc=0x7c$'' bn6f/include/structs/BattleObject.inc'
+  result: '29:	u32 ExtraWord7c // loc=0x7c'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?1c (ldr|str): 31 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?1c\]'' bn6f/asm | wc -l'
+  result: '31'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '19 lines of readable C name a member ExtraWord7c; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraWord7c\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31.c:16023:        G(BattleObject, self)->ExtraWord7c = G(BattleObject, self)->PhaseInitialized;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

@@ -1,0 +1,30 @@
+name: oBattleObject_ExtraHalf6e
+address: '0x6e'
+kind: struct-field
+status: probable
+summary: 'Per-type scratch variable of a battle object: the halfword at 0x6e of its extra variables. Each object type keeps a value of its own there.'
+struct: BattleObject
+offset: '0x6e'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ExtraHalf6e is a 2-byte field at offset 0x6e of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+ExtraHalf6e[[:space:]].*loc=0x6e$'' bn6f/include/structs/BattleObject.inc'
+  result: '74:	u16 ExtraHalf6e // loc=0x6e'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 2 bytes at once at oBattleObject_ExtraVars ?\+ ?(0x)?0?e (ldrh|strh): 0 instructions.'
+  reproduce: 'grep -rhE ''(ldrh|strh) r[0-7], ?\[r[0-7],#oBattleObject_ExtraVars ?\+ ?(0x)?0?e\]'' bn6f/asm | wc -l'
+  result: '0'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '1 lines of readable C name a member ExtraHalf6e; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraHalf6e\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm32.c:23698:        G(BattleObject, obj)->ExtraHalf6e = 0;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

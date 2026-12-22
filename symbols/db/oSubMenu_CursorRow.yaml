@@ -1,0 +1,29 @@
+name: oSubMenu_CursorRow
+address: '0x34'
+kind: struct-field
+status: hypothesis
+summary: 'Cursor row of the screen.'
+struct: SubMenu
+offset: '0x34'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_CursorRow is a 2-byte field at offset 0x34 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+CursorRow[[:space:]].*loc=0x34$'' bn6f/include/structs/SubMenu.inc'
+  result: '73:  u16 CursorRow // loc=0x34'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: cursorRow, nav, MENU_SUBMENU_FIELD_OFFSET.'
+  reproduce: 'git grep -nE ''cursorRow|nav|MENU_SUBMENU_FIELD_OFFSET'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '6 lines of readable C name a member CursorRow; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)CursorRow\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33_81263D0.c:1529:    scene->CursorRow = call_get_navi_stat_hword(navi, oNaviStats_CurHP);'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

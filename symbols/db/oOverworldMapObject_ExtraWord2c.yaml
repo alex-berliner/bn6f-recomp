@@ -1,0 +1,29 @@
+name: oOverworldMapObject_ExtraWord2c
+address: '0x2c'
+kind: struct-field
+status: probable
+summary: 'Word at 0x2c that each object type uses for a variable of its own (a step, a target, a saved position).'
+struct: OverworldMapObject
+offset: '0x2c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_ExtraWord2c is a 4-byte field at offset 0x2c of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord2c[[:space:]].*loc=0x2c$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '289:	u32 ExtraWord2c // loc=0x2c'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a OverworldMapObject pointer under these names: BOBBING_TIMER_OFS, oTornado_Step, oRise_Decel.'
+  reproduce: 'git grep -nE ''BOBBING_TIMER_OFS|oTornado_Step|oRise_Decel'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '7 lines of readable C name a member ExtraWord2c; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraWord2c\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm29.c:2538:    dest->ExtraWord2c = v.c;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

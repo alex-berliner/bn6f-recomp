@@ -1,0 +1,29 @@
+name: oOverworldMapObject_ExtraWord28
+address: '0x28'
+kind: struct-field
+status: probable
+summary: 'Word at 0x28 that each object type uses for a variable of its own (a step, a target, a saved position).'
+struct: OverworldMapObject
+offset: '0x28'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_ExtraWord28 is a 4-byte field at offset 0x28 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ExtraWord28[[:space:]].*loc=0x28$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '288:	u32 ExtraWord28 // loc=0x28'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a OverworldMapObject pointer under these names: oRise_VelZ, SEQ_STEP, BOBBING_TARGET_Y_OFS.'
+  reproduce: 'git grep -nE ''oRise_VelZ|SEQ_STEP|BOBBING_TARGET_Y_OFS'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '10 lines of readable C name a member ExtraWord28; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ExtraWord28\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm29.c:417:    obj->ExtraWord28 = obj->Param3;      /* copy tile Y byte into a 32-bit field */'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc

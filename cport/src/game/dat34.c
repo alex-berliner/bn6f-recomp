@@ -32,15 +32,15 @@ static u32 call_handler(u32 target, u32 index) {
 }
 
 /* Calls the handler selected by object+3, then yields the registers the original restores. */
-static HandlerReturn dispatch_handler(u32 saved_r4, u32 object, u32 saved_r6,
+static HandlerReturn dispatch_handler(u32 saved_r4, SubMenu *object, u32 saved_r6,
                                       u32 saved_r7, u32 saved_lr) {
-    u32 index = LD8(object + 3);
+    u32 index = object->JumpOffset03;
     u32 target = off_812DD1C[index / sizeof(*off_812DD1C)];
     HandlerReturn out;
 
     out.r0 = call_handler(target, index);
     out.r4 = saved_r4;   /* entry values, as the pop restores them */
-    out.r5 = object;
+    out.r5 = (u32)(uintptr_t)object;
     out.r6 = saved_r6;
     out.r7 = saved_r7;
     out.lr = saved_lr;   /* the return address the pop jumps to */
@@ -49,7 +49,7 @@ static HandlerReturn dispatch_handler(u32 saved_r4, u32 object, u32 saved_r6,
 
 /* sub_812DD08(r4-r7, lr, r5 = object) -> r0; other registers are left as the handler leaves them. */
 Next sub_812DD08(void) {
-    HandlerReturn ret = dispatch_handler(R4, R5, R6, R7, LR);
+    HandlerReturn ret = dispatch_handler(R4, G(SubMenu, R5), R6, R7, LR);
     R0 = ret.r0;
     R4 = ret.r4;
     R5 = ret.r5;

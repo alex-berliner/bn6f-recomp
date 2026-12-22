@@ -606,8 +606,7 @@ static inline call_CopyWords_result call_CopyWords(u32 r0, u32 r1, u32 r2) {
 }
 
 /* Copy the two toolkit staging buffers into their fixed work RAM areas. */
-void copy_toolkit_buffers(u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+void copy_toolkit_buffers(Toolkit *toolkit) {
     u32 first_src = toolkit->Unk200414c_Ptr;
     call_CopyWords(first_src, A_byte_201BC40, 0x40);
 
@@ -617,7 +616,7 @@ void copy_toolkit_buffers(u32 toolkit_addr) {
 
 /* sub_813BAA8(r10 = toolkit) -> (no outputs) */
 Next sub_813BAA8(void) {
-    copy_toolkit_buffers(R10);
+    copy_toolkit_buffers(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -930,8 +929,7 @@ static void call_sub_813C584(u32 p) {
 
 /* Initialize the toolkit's battle-related state: zero several buffers, then run the
  * sub-init routines in sequence on the pointer pulled from the toolkit struct. */
-static void init_battle_state(u32 toolkit_ptr_addr) {
-    Toolkit *toolkit_ptr = G(Toolkit, toolkit_ptr_addr);
+static void init_battle_state(Toolkit *toolkit_ptr) {
     u32 state_ptr = toolkit_ptr->Unk200431c_Ptr;
     zero_fill(state_ptr, 0x10);
     zero_fill(A_unk_2006CF8, 0x31);
@@ -947,7 +945,7 @@ static void init_battle_state(u32 toolkit_ptr_addr) {
 
 /* battle_initState_813BBD4(r10 -> toolkit_ptr) -> r0..r12 unchanged */
 Next battle_initState_813BBD4(void) {
-    init_battle_state(R10);
+    init_battle_state(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1185,13 +1183,10 @@ static inline call_battleObject_collectTargetsInRegion_813BD90_result call_battl
     return (call_battleObject_collectTargetsInRegion_813BD90_result){ R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r6; } call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38_result;
-/* register form: generated wrapper: battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 has no typed C interface yet */
-static inline call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38_result call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 r0, u32 r6) {
-    R0 = r0;
-    R6 = r6;
-    GUEST_CALL(battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38);
-    return (call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38_result){ R6 };
+void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, Toolkit *tool_ptr);
+/* generated wrapper: battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38 calls its typed function increment_counters_for_matching_objects directly (C values, no guest registers) */
+static inline void call_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(u32 obj_index, u32 caller_entry) {
+    increment_counters_for_matching_objects(obj_index, caller_entry, G(Toolkit, A_eToolkit));
 }
 
 static void update_target_panels_all_rows(void) {
@@ -1248,13 +1243,10 @@ static inline call_battleObject_runAIDispatchTable_813B7A0_result call_battleObj
     return (call_battleObject_runAIDispatchTable_813B7A0_result){ R0, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_beastAi_getAttackTypeAffinity_813C624_result;
-/* register form: generated wrapper: beastAi_getAttackTypeAffinity_813C624 has no typed C interface yet */
-static inline call_beastAi_getAttackTypeAffinity_813C624_result call_beastAi_getAttackTypeAffinity_813C624(u32 r1, u32 r2) {
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(beastAi_getAttackTypeAffinity_813C624);
-    return (call_beastAi_getAttackTypeAffinity_813C624_result){ R0, R1, R2 };
+u8 attack_type_affinity(u32 row, u32 column);
+/* generated wrapper: beastAi_getAttackTypeAffinity_813C624 calls its typed function attack_type_affinity directly (C values, no guest registers) */
+static inline u32 call_beastAi_getAttackTypeAffinity_813C624(u32 column, u32 row) {
+    return attack_type_affinity(row, column);
 }
 
 #define GRID_SIZE        7    /* the search window and the grid are 7x7 */
@@ -1296,7 +1288,7 @@ static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 r
                 if (id == 0 || id == excludedId || is_in_seen_list(id))
                     continue;
 
-                if (call_beastAi_getAttackTypeAffinity_813C624(x, y).r1 == 0) {
+                if (call_beastAi_getAttackTypeAffinity_813C624(x, y) == 0) {
                     ST8(out, id);
                     out++;
                 }
@@ -1341,7 +1333,7 @@ static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battleObject_inc
  * the Unk2004190 toolkit, look up the battle object it references, and if
  * that object's "type" byte (offset 3) matches the one we were given, bump
  * the per-kind counter stored in the Unk200431c array. */
-static void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, Toolkit *tool_ptr) {
+void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, Toolkit *tool_ptr) {
     /* Remember the type byte of the object whose callers want the count */
     u32 self_obj_ptr = call_battleObject_getByIndex_813B780_battleObject_incrementUnk200431cCounterForMatchingObjects_813BE38(obj_index).r0;
     u32 self_type = LD8(self_obj_ptr + 3);
@@ -1819,8 +1811,7 @@ static inline u32 call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
  * toolkit: the r10 base pointer
  * Returns the buffer address used by the last cell (the original leaves it in r2).
  * The original pops r4-r7 on exit, so the caller sees them unchanged. */
-u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+u32 draw_board_tilemap(u32 arg, Toolkit *toolkit) {
     u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
     u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
     u32 owner_table = toolkit->Unk200414c_Ptr;
@@ -1879,7 +1870,7 @@ u32 draw_board_tilemap(u32 arg, u32 toolkit_addr) {
 /* navicust_drawBoardTilemap(r0 = row selector, r10 = toolkit base) -> r2 = last buffer address.
  * r5-r7 are restored by the original on exit, so the adapter leaves them untouched. */
 Next navicust_drawBoardTilemap(void) {
-    R2 = draw_board_tilemap(R0, R10);
+    R2 = draw_board_tilemap(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

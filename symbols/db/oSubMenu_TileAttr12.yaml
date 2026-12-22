@@ -1,0 +1,29 @@
+name: oSubMenu_TileAttr12
+address: '0x12'
+kind: struct-field
+status: hypothesis
+summary: 'Halfword passed on as a sprite or tile attribute.'
+struct: SubMenu
+offset: '0x12'
+size: 2
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_TileAttr12 is a 2-byte field at offset 0x12 of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u16[[:space:]]+TileAttr12[[:space:]].*loc=0x12$'' bn6f/include/structs/SubMenu.inc'
+  result: '24:  u16 TileAttr12 // loc=0x12'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (16 bits) of a SubMenu pointer under these names: OBJ_SPRITE_HALF, spriteHalf.'
+  reproduce: 'git grep -nE ''OBJ_SPRITE_HALF|spriteHalf'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '5 lines of readable C name a member TileAttr12; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)TileAttr12\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm33.c:4576:    battle_data->TileAttr12 = call_sub_81258F8();'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

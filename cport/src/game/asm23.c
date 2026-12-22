@@ -200,10 +200,10 @@ typedef struct {
  * that the callee returns in r5). Otherwise leave everything as it is.
  * The r1..r3 values are the callee's results when the step runs, and the
  * inputs when it does not. */
-static RegTriple update_object_if_idle(u32 r1, u32 r2, u32 r3, u32 obj, u32 r7) {
+static RegTriple update_object_if_idle(u32 r1, u32 r2, u32 r3, CutsceneState *obj, u32 r7) {
     RegTriple out = { r1, r2, r3 };
 
-    if (LD8(obj + 0x13) == 0) {
+    if (obj->CutsceneCameraScriptActive == 0) {
         call_sub_8089CF8_result step = call_sub_8089CF8(r1, r2, r3, r7);
         ST8(step.r5, 0xC);
         out.r1 = step.r1;
@@ -215,7 +215,7 @@ static RegTriple update_object_if_idle(u32 r1, u32 r2, u32 r3, u32 obj, u32 r7) 
 
 /* sub_80896B0(r1, r2, r3, r5, r7) -> r0 = 1, r1..r3 as described above */
 Next sub_80896B0(void) {
-    RegTriple out = update_object_if_idle(R1, R2, R3, R5, R7);
+    RegTriple out = update_object_if_idle(R1, R2, R3, G(CutsceneState, R5), R7);
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
@@ -235,9 +235,9 @@ static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_b
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
+void start_cutscene_script(CutsceneState *cameraState, u32 mapObjectTrio);
 /* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
-static inline void call_camera_startCutsceneScript(u32 cameraState, u32 mapObjectTrio) {
+static inline void call_camera_startCutsceneScript(CutsceneState *cameraState, u32 mapObjectTrio) {
     start_cutscene_script(cameraState, mapObjectTrio);
 }
 
@@ -284,7 +284,7 @@ static void scenario_effect_input_step(u32 buttonInput) {
         return;
     }
 
-    call_camera_startCutsceneScript(handler.stateObject, handler.mapObjectTrio);
+    call_camera_startCutsceneScript(G(CutsceneState, handler.stateObject), handler.mapObjectTrio);
     call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep cleared =
         call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(1);
     ST8(cleared.stateObject, 0x18);
@@ -959,25 +959,25 @@ static inline call_ow_countEntriesAdjacentToPlayer_8142ADA_result call_ow_countE
     return (call_ow_countEntriesAdjacentToPlayer_8142ADA_result){ R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void start_cutscene_script(u32 cameraState, u32 mapObjectTrio);
+void start_cutscene_script(CutsceneState *cameraState, u32 mapObjectTrio);
 /* generated wrapper: camera_startCutsceneScript calls its typed function start_cutscene_script directly (C values, no guest registers) */
-static inline void call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(u32 cameraState, u32 mapObjectTrio) {
+static inline void call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(CutsceneState *cameraState, u32 mapObjectTrio) {
     start_cutscene_script(cameraState, mapObjectTrio);
 }
 
-static u32 init_beast_mode_ai_phase(u32 aiData, u32 context) {
+static u32 init_beast_mode_ai_phase(CutsceneState *aiData, u32 context) {
     /* Leave the current phase alone while the chatbox gate is set. */
     if (!call_chatbox_mask_eFlags2009F38_battleObject_beastModeAiPhaseInit_80898B2(0x80))
         return 1;
 
     if (call_battleScenarioEffect_isActive_814216E_battleObject_beastModeAiPhaseInit_80898B2()) {
-        call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(30, aiData);
-        ST8(aiData, 0x5C);
+        call_ai_setAIDataUnk18_8089CB0_battleObject_beastModeAiPhaseInit_80898B2(30, (u32)(uintptr_t)aiData);
+        ST8((u32)(uintptr_t)aiData, 0x5C);
     } else if (!call_ow_countEntriesAdjacentToPlayer_8142ADA().z) {
-        ST8(aiData, 0x3C);
+        ST8((u32)(uintptr_t)aiData, 0x3C);
     } else {
         call_camera_startCutsceneScript_battleObject_beastModeAiPhaseInit_80898B2(aiData, context);
-        ST8(aiData, 0x18);
+        ST8((u32)(uintptr_t)aiData, 0x18);
     }
 
     return 1;
@@ -985,7 +985,7 @@ static u32 init_beast_mode_ai_phase(u32 aiData, u32 context) {
 
 Next battleObject_beastModeAiPhaseInit_80898B2(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    R0 = init_beast_mode_ai_phase(R5, R7);
+    R0 = init_beast_mode_ai_phase(G(CutsceneState, R5), R7);
     R4 = savedR4;
     R5 = savedR5;
     R7 = savedR7;
@@ -1002,10 +1002,10 @@ static inline call_battle_tickChipLockout_8089CB4_result_battleObject_beastOutAc
     return (call_battle_tickChipLockout_8089CB4_result_battleObject_beastOutActivate_8089A10){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 get_soul_weapons_map_index(u32 toolkit_addr);
+u32 get_soul_weapons_map_index(Toolkit *toolkit_addr);
 /* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
 static inline u32 call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10(void) {
-    return get_soul_weapons_map_index(A_eToolkit);
+    return get_soul_weapons_map_index(&eToolkit);
 }
 
 typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10;
@@ -1114,10 +1114,10 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 }
 
 typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result;
-u32 get_soul_weapons_map_index(u32 toolkit);
+u32 get_soul_weapons_map_index(Toolkit *toolkit);
 /* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
-    R0 = get_soul_weapons_map_index(R10);
+    R0 = get_soul_weapons_map_index(G(Toolkit, R10));
     return (call_GetSoulWeaponsMapIndex_result){ R0, R4, R5, R6 };
 }
 
@@ -1167,8 +1167,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransi
  * animations, the sound effect and the map music. Then it resets the AI data and
  * writes 0x64 to the byte at state_ptr.
  * Returns 1 (the original's r0 on exit). state_ptr is the caller's r5. */
-static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit_addr) {
-    Toolkit *toolkit = G(Toolkit, toolkit_addr);
+static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
     /* Lockout still running: leave everything alone. */
     call_battle_tickChipLockout_8089CB4_result_battle_handleChipLockoutTransition_8089A60 tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(state_ptr);
     if (tick.z)
@@ -1224,7 +1223,7 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, u32 toolkit_addr) {
 }
 
 Next battle_handleChipLockoutTransition_8089A60(void) {
-    R0 = handle_chip_lockout_transition(R5, R10);
+    R0 = handle_chip_lockout_transition(R5, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1658,14 +1657,14 @@ typedef struct {
 
 /* Clears the object's flag at +0x13 and points +0x34 at the soul weapon's map entry.
  * If the lockout check reports Z set, returns 1 and touches nothing else. */
-static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(u32 battleObject) {
+static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(CutsceneState *battleObject) {
     ChipLockoutResult_sub_8089C78 out;
     call_battle_tickChipLockout_8089CB4_result_sub_8089C78 lockout;
     call_GetSoulWeaponsMapIndex_result_sub_8089C78 map;
     u32 entryOffset;
     u32 entryAddr;
 
-    lockout = call_battle_tickChipLockout_8089CB4_sub_8089C78(battleObject);
+    lockout = call_battle_tickChipLockout_8089CB4_sub_8089C78((u32)(uintptr_t)battleObject);
     if (lockout.z) {
         out.r0 = 1;
         out.r1 = 0;
@@ -1675,7 +1674,7 @@ static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(u32 battleOb
     }
 
     call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78();
-    ST8(battleObject + 0x13, 0);
+    battleObject->CutsceneCameraScriptActive = 0;
 
     map = call_GetSoulWeaponsMapIndex_sub_8089C78();
     entryOffset = 0x10 * map.r0;
@@ -1691,7 +1690,7 @@ static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(u32 battleOb
 
 /* battleObject_clearLockoutSetSoulMapEntry_8089C78(r5 = battle object) -> r0 r1 r2 */
 Next battleObject_clearLockoutSetSoulMapEntry_8089C78(void) {
-    ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(R5);
+    ChipLockoutResult_sub_8089C78 res = tick_lockout_and_set_map_entry(G(CutsceneState, R5));
     R0 = res.r0;
     /* Select without branching: computed value where mask is set, else the
      * register value left by the last guest call. */
@@ -1712,23 +1711,23 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
 }
 
 /* Run a chat script from the AI's text archive. */
-static void run_ai_chat_script(u32 ai, u32 script_index) {
-    u32 archive = LD32(ai + 0x30);
+static void run_ai_chat_script(CutsceneState *ai, u32 script_index) {
+    u32 archive = ai->TextArchivePtr;
     call_chatbox_runScript(archive, script_index);
 }
 
 Next ai_runChatScript(void) {
-    run_ai_chat_script(R5, R0);
+    run_ai_chat_script(G(CutsceneState, R5), R0);
     RETURN_TO_CALLER();
 }
 
 /* ── ai_setAIDataUnk18_8089CB0 ── */
-static void set_ai_data_unk18(u32 aiData, u16 value) {
-    ST16(aiData + 0x18, value);
+static void set_ai_data_unk18(CutsceneState *aiData, u16 value) {
+    aiData->CutsceneScript3LongPauseTimer = value;
 }
 
 Next ai_setAIDataUnk18_8089CB0(void) {
-    set_ai_data_unk18(R5, (u16)R0);
+    set_ai_data_unk18(G(CutsceneState, R5), (u16)R0);
     RETURN_TO_CALLER();
 }
 
@@ -1736,11 +1735,11 @@ Next ai_setAIDataUnk18_8089CB0(void) {
 /* Counts down the 16-bit chip lockout timer at obj+0x18 while it is nonzero.
  * Returns 0 if the timer was running (it is decremented and stored),
  * or 1 if it had already expired (nothing is written). */
-static u32 tick_chip_lockout(u32 obj) {
-    u16 lockout = LD16(obj + 0x18);
+static u32 tick_chip_lockout(CutsceneState *obj) {
+    u16 lockout = obj->CutsceneScript3LongPauseTimer;
     if (lockout == 0)
         return 1;
-    ST16(obj + 0x18, lockout - 1);
+    obj->CutsceneScript3LongPauseTimer = lockout - 1;
     return 0;
 }
 
@@ -1748,7 +1747,7 @@ static u32 tick_chip_lockout(u32 obj) {
  * C is set when the timer was running (the original's 0 - 1 borrow),
  * and N/Z follow the returned r0. */
 Next battle_tickChipLockout_8089CB4(void) {
-    R0 = tick_chip_lockout(R5);
+    R0 = tick_chip_lockout(G(CutsceneState, R5));
     SET_FLAGS_CMP(0, R0);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1829,17 +1828,17 @@ static inline call_battle_initAIChipQueueSlot3_result_camera_startCutsceneScript
 
 /* Point the camera state at the cutscene script, mark it active, free the
  * map object trio, and reset the AI chip queue. */
-void start_cutscene_script(u32 cameraState, u32 mapObjectTrio) {
-    ST32(cameraState + 0x3C, A_byte_808948A);   /* script pointer */
+void start_cutscene_script(CutsceneState *cameraState, u32 mapObjectTrio) {
+    cameraState->CutsceneCameraScriptPtr = A_byte_808948A;   /* script pointer */
     call_SetCutsceneCameraScript(A_byte_808948A);
-    ST8(cameraState + 0x13, 1);                 /* cutscene active flag */
+    cameraState->CutsceneCameraScriptActive = 1;                 /* cutscene active flag */
     call_ow_freeMapObjectTrio(mapObjectTrio);
     call_battle_initAIChipQueueSlot3_camera_startCutsceneScript();
 }
 
 /* Thin adapter: r5 = camera state, r7 = map object trio. */
 Next camera_startCutsceneScript(void) {
-    start_cutscene_script(R5, R7);
+    start_cutscene_script(G(CutsceneState, R5), R7);
     RETURN_TO_CALLER();
 }
 

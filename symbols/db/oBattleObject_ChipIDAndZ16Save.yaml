@@ -1,0 +1,30 @@
+name: oBattleObject_ChipIDAndZ16Save
+address: '0x30'
+kind: struct-field
+status: probable
+summary: 'ChipID and Z16Save read or written as one word (spawn code stores a word parameter here).'
+struct: BattleObject
+offset: '0x30'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oBattleObject_ChipIDAndZ16Save is a 4-byte field at offset 0x30 of struct BattleObject.'
+  refs:
+  - bn6f/include/structs/BattleObject.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+ChipIDAndZ16Save[[:space:]].*loc=0x30$'' bn6f/include/structs/BattleObject.inc'
+  result: '200:	u32 ChipIDAndZ16Save // loc=0x30'
+- method: assembly-reading
+  date: '2026-12-21'
+  detail: 'The assembly reads and writes 4 bytes at once at oBattleObject_ChipID (ldr|str): 49 instructions.'
+  reproduce: 'grep -rhE ''(ldr|str) r[0-7], ?\[r[0-7],#oBattleObject_ChipID\]'' bn6f/asm | wc -l'
+  result: '49'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '39 lines of readable C name a member ChipIDAndZ16Save; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)ChipIDAndZ16Save\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:2540:        G(BattleObject, obj)->ChipIDAndZ16Save = spawned.r7;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct BattleObject'
+  where: bn6f/include/structs/BattleObject.inc

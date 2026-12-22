@@ -223,7 +223,7 @@ class Context:
             if f.kind != "file":
                 self.by_file[(f.file, f.name)].append(f)
                 self.by_name[f.name].append(f)
-        self.callees = unwrap.callees(game, pointer_args=True)
+        self.callees = unwrap.callees(game)
         self.tables = tables()
         self.pointers = table_pointers(self.tables)
         self.parts = unwrap.parts_by_file(game)

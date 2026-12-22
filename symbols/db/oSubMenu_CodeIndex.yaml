@@ -1,0 +1,29 @@
+name: oSubMenu_CodeIndex
+address: '0x3c'
+kind: struct-field
+status: hypothesis
+summary: 'Index of the code entry being processed.'
+struct: SubMenu
+offset: '0x3c'
+size: 4
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oSubMenu_CodeIndex is a 4-byte field at offset 0x3c of struct SubMenu.'
+  refs:
+  - bn6f/include/structs/SubMenu.inc
+  reproduce: 'grep -n -E ''u32[[:space:]]+CodeIndex[[:space:]].*loc=0x3c$'' bn6f/include/structs/SubMenu.inc'
+  result: '88:  u32 CodeIndex // loc=0x3c'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (32 bits) of a SubMenu pointer under these names: CODE_INDEX_OFF, index, received.'
+  reproduce: 'git grep -nE ''CODE_INDEX_OFF|index|received'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '2 lines of readable C name a member CodeIndex; that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)CodeIndex\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm36.c:1137:    u32 index = obj->CodeIndex;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct SubMenu'
+  where: bn6f/include/structs/SubMenu.inc

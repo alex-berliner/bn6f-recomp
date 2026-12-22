@@ -594,7 +594,7 @@ typedef struct { u32 r2, r3, r10, r11; } EncounterStepResult;
  * r5/r9/r12 are preserved by the original's push/pop, so they are not returned. */
 static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
     /* Local data-pointer slot (caller's r5 is restored by pop; this is the working copy) */
-    u32 dataPtr = LD32(A_dword_808CA44);
+    u32 dataPtr = dword_808CA44;
     /* The original does `ldr r5, [dword_808CA44]` and keeps it in r5 for the whole routine;
      * callees that take r5 implicitly (jackIn_attemptJackInCheck, battle_pickBattleStateInitPtr,
      * which tests [r5+4] == 2) must see it, not the caller's r5. */
@@ -623,8 +623,8 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
             }
 
             /* Skip encounter on the dedicated no-encounter map */
-            u32 gameStatePtr = LD32(r10 + oToolkit_GameStatePtr);
-            u8 mapGroup = LD8(gameStatePtr + oGameState_MapGroup);
+            GameState *gameStatePtr = G(GameState, (u32)(uintptr_t)G(Toolkit, r10)->GameStatePtr);
+            u8 mapGroup = gameStatePtr->MapGroup;
             if (mapGroup != MAP_GROUP_OVERWORLD) {
                 call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C snd =
                     call_sound_8000672_pet_tryStartRandomEncounterStep_808CB0C(SOUND_ENCOUNTER_ATTEMPT,

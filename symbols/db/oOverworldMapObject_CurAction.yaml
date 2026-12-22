@@ -1,0 +1,29 @@
+name: oOverworldMapObject_CurAction
+address: '0x9'
+kind: struct-field
+status: probable
+summary: 'Second state byte: the step inside CurState.'
+struct: OverworldMapObject
+offset: '0x9'
+size: 1
+evidence:
+- method: data-inspection
+  date: '2026-12-21'
+  detail: 'oOverworldMapObject_CurAction is a 1-byte field at offset 0x9 of struct OverworldMapObject.'
+  refs:
+  - bn6f/include/structs/OverworldMapObject.inc
+  reproduce: 'grep -n -E ''u8[[:space:]]+CurAction[[:space:]].*loc=0x9$'' bn6f/include/structs/OverworldMapObject.inc'
+  result: '267:	u8 CurAction // loc=0x9'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: 'Before the member existed, the readable C read this offset (8 bits) of a OverworldMapObject pointer under these names: TORNADO_PHASE, oRise_State, stage, phase, counter.'
+  reproduce: 'git grep -nE ''TORNADO_PHASE|oRise_State|stage'' 25df3e73d -- cport/src/game | head -5'
+- method: caller-analysis
+  date: '2026-12-21'
+  detail: '807 lines of readable C name a member CurAction (the name is shared with other object structs); that C passed the full route suite.'
+  reproduce: 'grep -rnE ''(->|\.)CurAction\b'' cport/src/game --include=''*.c'' | head -5'
+  result: 'first: cport/src/game/asm31_80E0F02.c:401:    u32 action = object->CurAction;'
+changes:
+- date: '2026-12-21'
+  what: 'field added to struct OverworldMapObject'
+  where: bn6f/include/structs/OverworldMapObject.inc
