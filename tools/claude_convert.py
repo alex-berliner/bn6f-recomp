@@ -350,9 +350,14 @@ def entry_frame(lifted: str, label: str) -> list[str] | None:
     m = re.search(r"^Next " + re.escape(label) + r"\(void\) \{ return U_\w+\(0x([0-9A-Fa-f]+)\)", lifted, re.M)
     if not m:
         return None
-    head = lifted.split(f"\nL_{int(m[1], 16):08X}:", 1)[0]
+    at = f"L_{int(m[1], 16):08X}"
+    head = lifted.split(f"\n{at}:", 1)[0]
+    above = re.findall(r"/\* [0-9A-F]{8}: ([^*]*?) \*/", head)
+    jumps = len(re.findall(rf"goto {at};", lifted)) - len(re.findall(rf"case 0x[0-9A-Fa-f]+: goto {at};", lifted))
+    if above and not jumps and re.match(r"(b\s|bx\s|pop\s.*pc|mov pc)", above[-1]):
+        return []        # a head of its own (`f: push ..; b body; g: push ..; body:`): nothing runs into it
     stack: list[str] = []
-    for text in re.findall(r"/\* [0-9A-F]{8}: ([^*]*?) \*/", head):
+    for text in above:
         op = text.split()[0]
         if op == "push":
             regs: list[str] = []
