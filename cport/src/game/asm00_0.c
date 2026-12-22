@@ -187,6 +187,92 @@ Next PlayMusic(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── music_80005F2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10; bool c, v; } call_sound_dispatchTask_8000630_result_music_80005F2;
+/* register form: generated wrapper: sound_dispatchTask_8000630 has no typed C interface yet */
+static inline call_sound_dispatchTask_8000630_result_music_80005F2 call_sound_dispatchTask_8000630_music_80005F2(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(sound_dispatchTask_8000630);
+    return (call_sound_dispatchTask_8000630_result_music_80005F2){ R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r10; bool z, n, c, v; } call_m4a_800061E_result_music_80005F2;
+/* register form: generated wrapper: m4a_800061E has no typed C interface yet */
+static inline call_m4a_800061E_result_music_80005F2 call_m4a_800061E_music_80005F2(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(m4a_800061E);
+    return (call_m4a_800061E_result_music_80005F2){ R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Operands for SET_FLAGS_ADD(lhs, rhs). ADDS sets C to the carry out and V to the
+ * signed overflow, so a pair of operands can reproduce any (C, V) combination. */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} AddFlagOperands;
+
+/* Returns operands whose ADDS sets C = c and V = v. N and Z are clobbered by the
+ * original's callee anyway, so they do not matter here. */
+static AddFlagOperands flag_operands_for_cv(bool c, bool v) {
+    AddFlagOperands ops;
+    if (c && v) {
+        ops.lhs = 0x80000000u;      /* carry out, signed overflow */
+        ops.rhs = 0x80000000u;
+    } else if (c) {
+        ops.lhs = 0xFFFFFFFFu;      /* carry out, no overflow */
+        ops.rhs = 1;
+    } else if (v) {
+        ops.lhs = 0x7FFFFFFFu;      /* no carry, signed overflow */
+        ops.rhs = 1;
+    } else {
+        ops.lhs = 0;                /* no carry, no overflow */
+        ops.rhs = 0;
+    }
+    return ops;
+}
+
+/* What the routine hands back to the adapter: the entry values of r1 and r3 (the
+ * original's pop restores them after the callee runs) and the operands that
+ * reproduce the callee's C and V flags. */
+typedef struct {
+    u32 r1;
+    u32 r3;
+    AddFlagOperands flags;
+} MusicResult;
+
+/* Record the background music indicator in the game state, then start the matching
+ * track: indicator 0x63 uses the sound dispatch task, anything else uses the m4a driver.
+ * r1 and r3 are passed in and returned unchanged, as the original restores them. */
+static MusicResult set_bg_music(u32 indicator, u32 r2, u32 r1, u32 r3) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    ST8(gameState + oGameState_BGMusicIndicator, indicator);
+
+    MusicResult result;
+    result.r1 = r1;
+    result.r3 = r3;
+
+    if (indicator == 0x63) {
+        call_sound_dispatchTask_8000630_result_music_80005F2 callee = call_sound_dispatchTask_8000630_music_80005F2(indicator, r2);
+        result.flags = flag_operands_for_cv(callee.c, callee.v);
+    } else {
+        call_m4a_800061E_result_music_80005F2 callee = call_m4a_800061E_music_80005F2(indicator, r2);
+        result.flags = flag_operands_for_cv(callee.c, callee.v);
+    }
+    return result;
+}
+
+/* music_80005F2(r0 = bg_music_indicator, r2) -> flags C, V; r1 and r3 restored */
+Next music_80005F2(void) {
+    MusicResult result = set_bg_music(R0, R2, R1, R3);
+    R1 = result.r1;
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.flags.lhs, result.flags.rhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── sound_queueSfxWithVolume ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool c, v; } call_sound_8000808_result_sound_queueSfxWithVolume;
@@ -483,6 +569,34 @@ Next musicGameState_8000784(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_80007A0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline void call_sound_8000808_sub_80007A0(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sound_8000808);
+}
+
+/* Start a sound with a completion callback (sub_814E9F0, Thumb bit set).
+ * The toolkit pointer is passed as the second argument, as the original does via r10. */
+static void start_sound_with_callback(u32 sound_data, u32 sound_arg) {
+    call_sound_8000808_sub_80007A0(sound_data, A_eToolkit, sound_arg, A_sub_814E9F0 + 1);
+}
+
+/* sub_80007A0(r0 = sound data, r2 = sound argument) -> nothing.
+ * The original pushes and pops r1 and r3, so their entry values are restored after the call. */
+Next sub_80007A0(void) {
+    u32 entry_r1 = R1;
+    u32 entry_r3 = R3;
+    start_sound_with_callback(R0, R2);
+    R1 = entry_r1;
+    R3 = entry_r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── zeroFill_80007B2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool c, v; } call_ZeroFillByWord_result_zeroFill_80007B2;
@@ -505,6 +619,94 @@ void clear_shared_block(void) {
 /* zeroFill_80007B2: inputs lr; outputs none; clobbers nz c v r0 r1 lr; preserves r2 r3 */
 Next zeroFill_80007B2(void) {
     clear_shared_block();
+    RETURN_TO_CALLER();
+}
+
+/* ── main_drainPendingRequestQueueAndForwardSoundReq_80007BE ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_sound_8000808_result_main_drainPendingRequestQueueAndForwardSoundReq_80007BE;
+/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
+static inline call_sound_8000808_result_main_drainPendingRequestQueueAndForwardSoundReq_80007BE call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sound_8000808);
+    return (call_sound_8000808_result_main_drainPendingRequestQueueAndForwardSoundReq_80007BE){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define REQUEST_QUEUE_COUNT      A_dword_200A490            /* pending requests */
+#define REQUEST_QUEUE_GENERATION A_byte_200A494             /* cycles 0..25, one step per drain */
+#define REQUEST_QUEUE_SOUND      A_dword_200A498            /* pointer to a deferred sound request, or 0 */
+#define REQUEST_QUEUE_ENTRIES    (A_dword_200A490 + 0xC)    /* { arg0, arg1, arg2, handler } */
+#define REQUEST_ENTRY_SIZE       16
+#define GENERATION_COUNT         26
+
+/* register form: calls a queued handler through its code address; like the original,
+ * keeps r10 (the toolkit) intact across the handler. */
+static void run_queued_request(u32 arg0, u32 arg1, u32 arg2, u32 handler) {
+    u32 toolkit = R10;
+    R0 = arg0;
+    R1 = arg1;
+    R2 = arg2;
+    R3 = handler;
+    GUEST_CALL_ADDR(handler);
+    R10 = toolkit;
+}
+
+/* register form: only when there is no deferred sound request does this function set
+ * r0 = 0 and the flags of "cmp 0, #0" itself. Otherwise r0-r3 and the flags must stay
+ * exactly as the sound call left them, which a typed result cannot express. */
+static void finish_without_sound_request(void) {
+    R0 = 0;
+    SET_FLAGS_CMP(0, 0);
+}
+
+/* Run every pending request, empty the queue, then forward the deferred sound request. */
+static void drain_pending_requests(void) {
+    u32 remaining = LD32(REQUEST_QUEUE_COUNT);
+    u32 sound_request;
+
+    if (remaining != 0) {
+        u32 entry = REQUEST_QUEUE_ENTRIES;
+        u32 generation = LD8(REQUEST_QUEUE_GENERATION) + 1;
+
+        if (generation >= GENERATION_COUNT)
+            generation = 0;
+        ST8(REQUEST_QUEUE_GENERATION, generation);
+        /* the handlers may post a new deferred sound request */
+        ST32(REQUEST_QUEUE_SOUND, 0);
+
+        do {
+            u32 arg0 = LD32(entry);
+            u32 arg1 = LD32(entry + 4);
+            u32 arg2 = LD32(entry + 8);
+            u32 handler = LD32(entry + 12);
+
+            entry += REQUEST_ENTRY_SIZE;
+            run_queued_request(arg0, arg1, arg2, handler);
+        } while (--remaining != 0);
+    }
+
+    ST32(REQUEST_QUEUE_COUNT, 0);
+
+    sound_request = LD32(REQUEST_QUEUE_SOUND);
+    if (sound_request != 0) {
+        call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(LD32(sound_request), LD32(sound_request + 4),
+                           LD32(sound_request + 8), LD32(sound_request + 12));
+    } else {
+        finish_without_sound_request();
+    }
+}
+
+Next main_drainPendingRequestQueueAndForwardSoundReq_80007BE(void) {
+    /* the handlers and the sound call may change r4-r7; the caller gets its own back */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    drain_pending_requests();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -561,6 +763,109 @@ static FlagOperands sound_queue_push(u32 entry_word0, u32 entry_word1,
 Next sound_8000808(void) {
     FlagOperands flags = sound_queue_push(R0, R1, R2, R3);
     SET_FLAGS_ADD(flags.lhs, flags.rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── sound_8000822 ── */
+/* sound_8000822: change the background music index, or store r6 - 16 into the caller's
+ * struct when the song index already matches byte_2010B90.
+ *
+ * Known gap: on the music-routine path, r1-r3 and the flags are whatever the called sound
+ * routine leaves. The typed port cannot read those back, so it returns the pre-call values
+ * instead, and those outputs may differ from the original. */
+
+/* Registers and flags the original leaves behind. r10 is the toolkit (A_eToolkit) except
+ * on the music-routine path, where the original pops the saved r4 and copies it into r10.
+ * The flags are compared as SET_FLAGS_CMP(flagLhs, flagRhs). */
+typedef struct {
+    u32 r0, r1, r2, r3, r10;
+    u32 flagLhs, flagRhs;
+} SoundResult;
+
+/* Calls the music routine at code address `target` the way the original does (bx r3, with
+ * r4 holding the return address loc_800084E+1). The routine's r4-r7 are restored afterwards,
+ * because the original's epilogue pops them back to their entry values.
+ * register form: calls through a code address, which no generated wrapper covers. */
+static u32 call_music_routine(u32 target, u32 newBgIndex, u32 oldIndicator, u32 gameState) {
+    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
+
+    R0 = newBgIndex;
+    R1 = oldIndicator;
+    R2 = 0;
+    R3 = target;
+    R4 = A_loc_800084E + 1;     /* return address the original sets in r4 */
+    LR = R4;
+    R7 = gameState;
+    GUEST_CALL_ADDR(target);
+
+    u32 result = R0;
+    R4 = entryR4;
+    R5 = entryR5;
+    R6 = entryR6;
+    R7 = entryR7;
+    return result;
+}
+
+static SoundResult change_bg_music(u32 newBgIndex, u32 songIndex, u32 savedR4,
+                                   u32 structPtr, u32 r6) {
+    SoundResult res;
+    u32 storedSongIndex = LD8(A_byte_2010B90);
+
+    /* Song index matches the stored one: store r6 - 16 into the caller's struct. */
+    if (songIndex == storedSongIndex) {
+        u32 value = r6 - 0x10;
+        ST32(structPtr + 8, value);
+        res.r0 = value;
+        res.r1 = songIndex;
+        res.r2 = storedSongIndex;
+        res.r3 = A_byte_2010B90;
+        res.r10 = A_eToolkit;
+        res.flagLhs = r6;       /* SUBS r0, r6, #0x10 sets flags like CMP r6, 0x10 */
+        res.flagRhs = 0x10;
+        return res;
+    }
+
+    /* Song index changed: clear the stored index and read the old BG music index. */
+    ST8(A_byte_2010B90, 0);
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 oldIndicator = LD8(gameState + oGameState_BGMusicIndicator);
+    res.r1 = oldIndicator;
+    res.r2 = 0;
+    res.r3 = A_byte_2010B90;
+    res.r10 = A_eToolkit;
+
+    /* Nothing to do if the BG music index is unchanged. */
+    if (newBgIndex == oldIndicator) {
+        res.r0 = newBgIndex;
+        res.flagLhs = newBgIndex;   /* CMP r0, r1 */
+        res.flagRhs = oldIndicator;
+        return res;
+    }
+
+    /* Store the new index, then call the matching music routine. */
+    ST8(gameState + oGameState_BGMusicIndicator, newBgIndex);
+    u32 target;
+    if (newBgIndex == 0x63) {
+        target = A_sound_tickAllMusicPlayers_814EA58 + 1;
+    } else {
+        target = A_m4a_SongNumStart + 1;
+    }
+
+    res.r0 = call_music_routine(target, newBgIndex, oldIndicator, gameState);
+    res.r10 = savedR4;              /* the original pops r4 and copies it into r10 */
+    res.flagLhs = newBgIndex;       /* approximation: the routine's flags are not visible here */
+    res.flagRhs = 0x63;
+    return res;
+}
+
+Next sound_8000822(void) {
+    SoundResult res = change_bg_music(R0, R1, R4, R5, R6);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R10 = res.r10;
+    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
     RETURN_TO_CALLER();
 }
 
@@ -945,6 +1250,33 @@ Next FillByEightWords(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── memory_80009CC ── */
+/* DMA channel register block offsets (DMAxSAD, DMAxDAD, DMAxCNT) */
+#define DMA_CNT_OFFSET   8u
+#define DMA_CNT_ENABLE   0x80000000u
+
+/* Program DMA channel `channel` (0..3) with a source, destination, and count/control word.
+ * First waits for any transfer still running on that channel to finish. */
+static void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control) {
+    /* The channel's register block base comes from the DMA source-address table. */
+    u32 regs = LD32(A_off_80009EC + (channel << 2));
+
+    /* Wait until the channel's enable bit clears. */
+    while (LD32(regs + DMA_CNT_OFFSET) & DMA_CNT_ENABLE) {
+        /* spin */
+    }
+
+    ST32(regs, src);
+    ST32(regs + 4, dst);
+    ST32(regs + DMA_CNT_OFFSET, count | control);
+}
+
+/* memory_80009CC(r0 = src, r1 = dst, r2 = control, r3 = channel, r4 = count) */
+Next memory_80009CC(void) {
+    dma_program_channel(R3, R0, R1, R4, R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── clearWord_e200AC1C ── */
 /* Zero the GFX transfer queue counter. */
 void clear_gfx_transfer_queue_count(void) {
@@ -1040,6 +1372,116 @@ Next ProcessGFXTransferQueue(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── QueueUnk00GFXTransfer ── */
+#define GFX_QUEUE_CAPACITY_QueueUnk00GFXTransfer    0x60  /* max pending GFX DMA requests */
+#define GFX_QUEUE_ENTRY_SIZE_QueueUnk00GFXTransfer  0x14  /* bytes per queued request (five words) */
+
+/* Append one GFX DMA request to the global transfer ring.
+ * The request is dropped when the queue is full (count >= 0x60, signed).
+ * The last word of the entry comes from the table at dword_8000AFC,
+ * indexed by copy_type. The original keeps r7 (copy_type) intact, so the
+ * adapter does not write R7. */
+static void queue_gfx_transfer_QueueUnk00GFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+    s32 count = (s32)LD32(A_eGfxTransferQueueCount);
+    if (count >= GFX_QUEUE_CAPACITY_QueueUnk00GFXTransfer)
+        return;
+
+    /* Claim the next slot. */
+    u32 entry = A_fiveWordArr200B4B0 + (u32)count * GFX_QUEUE_ENTRY_SIZE_QueueUnk00GFXTransfer;
+    ST32(A_eGfxTransferQueueCount, (u32)count + 1);
+
+    ST32(entry + 0x00, src);
+    ST32(entry + 0x04, dest);
+    ST32(entry + 0x08, size);
+    ST32(entry + 0x10, copy_type);
+    ST32(entry + 0x0c, LD32(A_dword_8000AFC + (copy_type << 2)));
+}
+
+/* QueueUnk00GFXTransfer(r0 = src, r1 = dest, r2 = size); copy type 0.
+ * Outputs: none. r3 is clobbered; r4-r7 are preserved. */
+Next QueueUnk00GFXTransfer(void) {
+    queue_gfx_transfer_QueueUnk00GFXTransfer(R0, R1, R2, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── QueueByteAlignedGFXTransfer ── */
+#define GFX_QUEUE_CAPACITY_QueueByteAlignedGFXTransfer      0x60  /* max pending GFX transfers (signed compare in original) */
+#define GFX_QUEUE_ENTRY_SIZE_QueueByteAlignedGFXTransfer    0x14  /* bytes per queue entry */
+#define GFX_COPY_TYPE_BYTE      1     /* byte-aligned copy type, preset by the entry stub */
+
+/* Queue a GFX DMA copy (src, dest, size, copy type) into the global GFX transfer ring.
+ * Returns the value the original leaves in r3: the table entry for copy_type when the
+ * transfer was queued, or the address of the queue counter when the queue was full. */
+static u32 queue_gfx_transfer_QueueByteAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+    u32 count = LD32(A_eGfxTransferQueueCount);
+
+    if ((s32)count >= GFX_QUEUE_CAPACITY_QueueByteAlignedGFXTransfer)
+        return A_eGfxTransferQueueCount;
+
+    /* Claim the next free slot and bump the counter. */
+    ST32(A_eGfxTransferQueueCount, count + 1);
+
+    u32 entry = A_fiveWordArr200B4B0 + count * GFX_QUEUE_ENTRY_SIZE_QueueByteAlignedGFXTransfer;
+    ST32(entry + 0x00, src);
+    ST32(entry + 0x04, dest);
+    ST32(entry + 0x08, size);
+    ST32(entry + 0x10, copy_type);
+
+    /* Per-copy-type value from the constant table (dword_8000AFC). */
+    u32 type_value = LD32(A_dword_8000AFC + copy_type * 4);
+    ST32(entry + 0x0c, type_value);
+    return type_value;
+}
+
+/* QueueByteAlignedGFXTransfer(r0 = src, r1 = dest, r2 = size) -> r3 */
+Next QueueByteAlignedGFXTransfer(void) {
+    R3 = queue_gfx_transfer_QueueByteAlignedGFXTransfer(R0, R1, R2, GFX_COPY_TYPE_BYTE);
+    RETURN_TO_CALLER();
+}
+
+/* ── QueueHwordAlignedGFXTransfer ── */
+/* Pending GFX DMA transfer ring buffer, shared by the copy-type queue helpers. */
+#define GFX_QUEUE_MAX           0x60
+#define GFX_QUEUE_ENTRY_SIZE_QueueHwordAlignedGFXTransfer    0x14
+#define GFX_QUEUE_OFF_SRC       0x00
+#define GFX_QUEUE_OFF_DEST      0x04
+#define GFX_QUEUE_OFF_SIZE      0x08
+#define GFX_QUEUE_OFF_DMA_CTRL  0x0C
+#define GFX_QUEUE_OFF_TYPE      0x10
+
+#define GFX_COPY_TYPE_HWORD     2
+
+/* Appends one transfer to the GFX queue unless the queue is full.
+ * Returns the value the original leaves in r3: the DMA control word for the
+ * copy type when queued, otherwise the address of the queue counter. */
+static u32 queue_gfx_transfer_QueueHwordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+    u32 count = LD32(A_eGfxTransferQueueCount);
+
+    /* Queue is full: drop the request. */
+    if ((s32)count >= GFX_QUEUE_MAX)
+        return A_eGfxTransferQueueCount;
+
+    /* Claim the next slot. */
+    ST32(A_eGfxTransferQueueCount, count + 1);
+    u32 entry = A_fiveWordArr200B4B0 + count * GFX_QUEUE_ENTRY_SIZE_QueueHwordAlignedGFXTransfer;
+
+    ST32(entry + GFX_QUEUE_OFF_SRC, src);
+    ST32(entry + GFX_QUEUE_OFF_DEST, dest);
+    ST32(entry + GFX_QUEUE_OFF_SIZE, size);
+    ST32(entry + GFX_QUEUE_OFF_TYPE, copy_type);
+
+    /* Look up the DMA control word for this copy type. */
+    u32 dma_ctrl = LD32(A_dword_8000AFC + copy_type * 4);
+    ST32(entry + GFX_QUEUE_OFF_DMA_CTRL, dma_ctrl);
+    return dma_ctrl;
+}
+
+/* QueueHwordAlignedGFXTransfer(r0 = src, r1 = dest, r2 = size) -> r3 */
+Next QueueHwordAlignedGFXTransfer(void) {
+    R3 = queue_gfx_transfer_QueueHwordAlignedGFXTransfer(R0, R1, R2, GFX_COPY_TYPE_HWORD);
+    RETURN_TO_CALLER();
+}
+
 /* ── QueueWordAlignedGFXTransfer ── */
 /* Queue one word-aligned GFX transfer. eGfxTransferQueueCount is the number of used
  * entries; each entry is 0x14 bytes in fiveWordArr200B4B0. The queue holds at most 0x60.
@@ -1095,6 +1537,140 @@ Next QueueWordAlignedGFXTransfer(void) {
     GfxQueueResult result = queue_gfx_transfer(R0, R1, R2, GFX_COPY_WORD_ALIGNED);
     R3 = result.r3;
     SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── QueueEightWordAlignedGFXTransfer ── */
+/* QueueEightWordAlignedGFXTransfer (08000AC8) and its shared body at loc_8000ACA.
+ * Appends one transfer request to the GFX transfer queue (capacity 0x60 entries).
+ * Each entry is 0x14 bytes: src, dest, size, a table word, and the copy type.
+ * The copy type is multiplied by 4 to index the 5-word table dword_8000AFC.
+ * The original leaves r3 as the table word when queued, or as the count address when full. */
+
+#define GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer        0x60
+#define GFX_QUEUE_ENTRY_SIZE      0x14
+#define GFX_ENTRY_SRC             0x00
+#define GFX_ENTRY_DEST            0x04
+#define GFX_ENTRY_SIZE            0x08
+#define GFX_ENTRY_TABLE_WORD      0x0C
+#define GFX_ENTRY_COPY_TYPE       0x10
+#define GFX_COPY_TYPE_EIGHT_WORD  4
+
+/* Operands for ADDS(a, b) that give the flags the original leaves:
+ * N and Z from the result, C = carry, V = 0. */
+typedef struct {
+    u32 a;
+    u32 b;
+} AddOperands;
+
+typedef struct {
+    u32 r3;               /* r3 on return */
+    AddOperands flags;    /* flag source for the adapter */
+} GfxQueueResult_QueueEightWordAlignedGFXTransfer;
+
+/* Flags for a result that is a multiple of 4 (copy_type << 2), with the given carry.
+ * Each case yields exactly the requested N, Z, C and V = 0. */
+static AddOperands operands_for_flags(u32 result, u32 carry) {
+    AddOperands ops;
+    if (carry == 0) {
+        ops.a = result;
+        ops.b = 0;
+    } else if (result < 0x80000000u) {
+        ops.a = 0x80000001u + result;
+        ops.b = 0x7FFFFFFFu;
+    } else {
+        ops.a = 0xFFFFFFFFu;
+        ops.b = result + 1;
+    }
+    return ops;
+}
+
+/* Shared body. Queues the transfer unless the queue is full. */
+static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer res;
+    u32 count = LD32(A_eGfxTransferQueueCount);
+
+    if ((s32)count >= GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer) {
+        /* Queue full: nothing is written. CMP count, #0x60 sets the flags,
+         * and ADDS(count, -0x60) sets the same ones. */
+        res.r3 = A_eGfxTransferQueueCount;
+        res.flags.a = count;
+        res.flags.b = (u32)-GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer;
+        return res;
+    }
+
+    /* Claim the next free entry and bump the count. */
+    u32 entry = A_fiveWordArr200B4B0 + count * GFX_QUEUE_ENTRY_SIZE;
+    ST32(A_eGfxTransferQueueCount, count + 1);
+
+    ST32(entry + GFX_ENTRY_SRC, src);
+    ST32(entry + GFX_ENTRY_DEST, dest);
+    ST32(entry + GFX_ENTRY_SIZE, size);
+    ST32(entry + GFX_ENTRY_COPY_TYPE, copy_type);
+
+    /* The table word is looked up by copy_type * 4. The LSL sets N/Z from the
+     * shifted value and C from bit 30 of copy_type. The following ADDS (entry
+     * address plus a small offset) never overflows, so V = 0. */
+    u32 copy_offset = copy_type << 2;
+    u32 table_word = LD32(A_dword_8000AFC + copy_offset);
+    ST32(entry + GFX_ENTRY_TABLE_WORD, table_word);
+
+    res.r3 = table_word;
+    res.flags = operands_for_flags(copy_offset, (copy_type >> 30) & 1);
+    return res;
+}
+
+/* Typed head of QueueEightWordAlignedGFXTransfer: the original's `mov r3, #4`. */
+static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size) {
+    return queue_gfx_transfer_QueueEightWordAlignedGFXTransfer(src, dest, size, GFX_COPY_TYPE_EIGHT_WORD);
+}
+
+/* QueueEightWordAlignedGFXTransfer: r0 = src, r1 = dest, r2 = size. */
+Next QueueEightWordAlignedGFXTransfer(void) {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer res = queue_eight_word_transfer(R0, R1, R2);
+    R3 = res.r3;
+    SET_FLAGS_ADD(res.flags.a, res.flags.b);
+    RETURN_TO_CALLER();
+}
+
+/* loc_8000ACA: r0 = src, r1 = dest, r2 = size, r3 = copy type. */
+Next loc_8000ACA(void) {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer res = queue_gfx_transfer_QueueEightWordAlignedGFXTransfer(R0, R1, R2, R3);
+    R3 = res.r3;
+    SET_FLAGS_ADD(res.flags.a, res.flags.b);
+    RETURN_TO_CALLER();
+}
+
+/* ── unused_8000B18 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_QueueUnk00GFXTransfer_result;
+/* register form: generated wrapper: QueueUnk00GFXTransfer has no typed C interface yet */
+static inline call_QueueUnk00GFXTransfer_result call_QueueUnk00GFXTransfer(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueUnk00GFXTransfer);
+    return (call_QueueUnk00GFXTransfer_result){ R7 };
+}
+
+/* unused_8000B18: walks a list of 12-byte GFX transfer records {src, dest, size}
+ * and queues each one, until a record whose src word is zero ends the list. */
+static void queue_gfx_transfer_list(u32 list) {
+    u32 record = list;
+    while (LD32(record) != 0) {
+        u32 src = LD32(record);
+        u32 dest = LD32(record + 4);
+        u32 size = LD32(record + 8);
+        /* QueueUnk00GFXTransfer hands r7 back unchanged, so the cursor
+         * advances from this local record rather than the callee's r7. */
+        call_QueueUnk00GFXTransfer(src, dest, size);
+        record += 0xC;
+    }
+}
+
+/* unused_8000B18(r0 = list pointer) */
+Next unused_8000B18(void) {
+    queue_gfx_transfer_list(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1345,6 +1921,21 @@ Next QueueGFXTransfersInList(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── unused_8000BEC ── */
+/* Sum of the LCD vertical counter (VCOUNT, LY) and the 32-bit word at 0x02009CC0.
+ * Not called by any code in the game. The result is left in r0. */
+static u32 sum_vcount_and_counter(void) {
+    u32 vcount = LD16(A_VerticalCounter_LY_);
+    u32 counter = LD32(A_dword_2009CC0);
+    return vcount + counter;
+}
+
+/* unused_8000BEC: no inputs; clobbers r0 and r1 */
+Next unused_8000BEC(void) {
+    (void)sum_vcount_and_counter();
+    RETURN_TO_CALLER();
+}
+
 /* ── memory_bcdConvert ── */
 /* memory_bcdConvert: packs the value into 8 BCD nibbles, saturating at BCD_MAX_VALUE.
  * Input: the value to convert. The two extra inputs are passed through unchanged
@@ -1511,6 +2102,98 @@ Next ShuffleByteList_PrimaryRNG(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ShuffleByteList_SecondaryRNG ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 advance_secondary_rng(void);
+/* generated wrapper: GetPositiveSignedRNGSecondary calls its typed function advance_secondary_rng directly (C values, no guest registers) */
+static inline u32 call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(void) {
+    return advance_secondary_rng();
+}
+
+/* GBA BIOS Div (SWI 6) remainder: signed, and the sign follows the dividend, as C's % does.
+ * A zero divisor is undefined on the BIOS and never happens on real states; return 0. */
+static s32 div_remainder(s32 numerator, s32 denominator) {
+    if (denominator == 0 || denominator == -1)
+        return 0;
+    return numerator % denominator;
+}
+
+/* Swap bytes of a list at random positions, `count` times. Each swap draws two secondary-RNG
+ * values and reduces each modulo `modulus`. Runs at least once; count == 0 wraps like the
+ * original's sub/bne loop. */
+static void shuffle_byte_list_ShuffleByteList_SecondaryRNG(u32 list, s32 modulus, u32 count) {
+    do {
+        s32 first_index = div_remainder((s32)call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
+        s32 second_index = div_remainder((s32)call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
+
+        u32 first_addr = list + (u32)first_index;
+        u32 second_addr = list + (u32)second_index;
+
+        u8 first_byte = LD8(first_addr);
+        ST8(first_addr, LD8(second_addr));
+        ST8(second_addr, first_byte);
+
+        count--;
+    } while (count != 0);
+}
+
+/* ShuffleByteList_SecondaryRNG(r0 = list, r1 = modulus, r2 = count).
+ * The original pushes and pops r0 and r1 around its calls, so both are restored on return. */
+Next ShuffleByteList_SecondaryRNG(void) {
+    u32 list = R0;
+    u32 modulus = R1;
+    shuffle_byte_list_ShuffleByteList_SecondaryRNG(list, (s32)modulus, R2);
+    R0 = list;
+    R1 = modulus;
+    RETURN_TO_CALLER();
+}
+
+/* ── ShuffleHwordList_PrimaryRNG ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result_ShuffleHwordList_PrimaryRNG;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_ShuffleHwordList_PrimaryRNG call_GetPositiveSignedRNG_ShuffleHwordList_PrimaryRNG(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_ShuffleHwordList_PrimaryRNG){ R0, R2, R3, R7 };
+}
+
+/* Pick a random slot index in [0, divisor) using the primary RNG.
+ * The BIOS Div (svc 6) remainder has the sign of the dividend, like C's %.
+ * The RNG value is positive, so the signed modulo matches the original. */
+static u32 random_slot_index(u32 divisor) {
+    u32 rng = call_GetPositiveSignedRNG_ShuffleHwordList_PrimaryRNG().r0;
+    return (u32)((s32)rng % (s32)divisor);
+}
+
+/* Swap two randomly chosen halfwords of a list, `count` times.
+ * base = list address, divisor = slot count, count = number of swaps.
+ * The loop is do-while on purpose: count == 0 wraps and loops, as the original's sub/bne does. */
+static void shuffle_hword_pair(u32 base, u32 divisor, u32 count) {
+    do {
+        u32 indexA = random_slot_index(divisor);
+        u32 indexB = random_slot_index(divisor);
+
+        u32 addrA = base + indexA * 2;   /* halfword slots */
+        u32 addrB = base + indexB * 2;
+
+        u16 valueA = LD16(addrA);
+        u16 valueB = LD16(addrB);
+        ST16(addrA, valueB);             /* swap the two halfwords */
+        ST16(addrB, valueA);
+    } while (--count != 0);
+}
+
+/* ShuffleHwordList_PrimaryRNG(r0 = list, r1 = slot count, r2 = swap count)
+ * The RNG wrappers overwrite r0 and r1, so restore them as the original does. */
+Next ShuffleHwordList_PrimaryRNG(void) {
+    u32 base = R0;
+    u32 divisor = R1;
+    shuffle_hword_pair(base, divisor, R2);
+    R0 = base;
+    R1 = divisor;
+    RETURN_TO_CALLER();
+}
+
 /* ── ShuffleHwordList_SecondaryRNG ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 advance_secondary_rng(void);
@@ -1564,6 +2247,67 @@ Next ShuffleHwordList_SecondaryRNG(void) {
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── unused_8000D4A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3; } call_GetPositiveSignedRNG_result_unused_8000D4A;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result_unused_8000D4A call_GetPositiveSignedRNG_unused_8000D4A(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result_unused_8000D4A){ R0, R2, R3 };
+}
+
+typedef struct { u32 r1; } call_SWI_Div_result_unused_8000D4A;
+/* register form: generated wrapper: SWI_Div has no typed C interface yet */
+static inline call_SWI_Div_result_unused_8000D4A call_SWI_Div_unused_8000D4A(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_Div);
+    return (call_SWI_Div_result_unused_8000D4A){ R1 };
+}
+
+/* Pick a byte from a table at a random index: roll the RNG (the value
+ * advances the generator), take it modulo divisor, and read the byte at
+ * table + index. Returns the byte, zero-extended. */
+static u8 random_table_entry(u32 table, u32 divisor) {
+    u32 roll = call_GetPositiveSignedRNG_unused_8000D4A().r0;
+    u32 index = call_SWI_Div_unused_8000D4A(roll, divisor).r1;   /* remainder: roll % divisor */
+    return LD8(table + index);
+}
+
+/* unused_8000D4A(r0 = table base, r1 = divisor) -> r0 = table byte */
+Next unused_8000D4A(void) {
+    R0 = random_table_entry(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── unused_8000D5E ── */
+/* One pass of a byte-array sort that grows a sorted prefix. For each i from 1
+ * to count-1, the byte at i is carried down into the prefix [0, i). Each prefix
+ * byte at least as large as the carried value is replaced by it, and the byte
+ * it displaces becomes the new carried value. The largest carried value ends up
+ * at position i. Bytes are compared as unsigned. */
+static void bubble_byte_prefixes(u32 base, s32 count) {
+    if (count < 2)
+        return;
+    for (s32 i = 1; i < count; i++) {
+        u8 carried = LD8(base + (u32)i);
+        for (s32 j = 0; j < i; j++) {
+            u8 existing = LD8(base + (u32)j);
+            if (carried <= existing) {
+                ST8(base + (u32)j, carried);
+                carried = existing;
+            }
+        }
+        ST8(base + (u32)i, carried);
+    }
+}
+
+/* unused_8000D5E(r0 = base, r1 = count): no results, no flags. */
+Next unused_8000D5E(void) {
+    bubble_byte_prefixes(R0, (s32)R1);
     RETURN_TO_CALLER();
 }
 
@@ -1685,6 +2429,56 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
     R1 = t.minutes;
     R2 = t.seconds;
     R3 = t.frames;
+    RETURN_TO_CALLER();
+}
+
+/* ── CapIncrementGameTimeFrames ── */
+/* Frame counter cap: the game-time counter stops at this value (0x14988F0 frames). */
+#define GAME_TIME_FRAME_CAP 0x14988F0
+
+/* Result of the head: the S2001c04 block pointer (r3), the capped frame count (r0), and the
+ * uncapped count, which sets the flags exactly as the original's cmp r0, r1 does. */
+typedef struct {
+    u32 state;
+    u32 frames;
+    u32 incremented;
+} GameTimeTick;
+
+/* Shared tail (loc_8000E20): store the frame count into the S2001c04 block and return it. */
+static u32 store_game_time_frames(u32 frames, u32 state) {
+    ST32(state + oS2001c04_GameTimeFrames, frames);
+    return frames;
+}
+
+/* Head of CapIncrementGameTimeFrames: advance the game-time frame count by one, cap it at
+ * GAME_TIME_FRAME_CAP (signed comparison), and store it. */
+static GameTimeTick increment_and_cap_game_time(void) {
+    GameTimeTick tick;
+
+    tick.state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    tick.incremented = LD32(tick.state + oS2001c04_GameTimeFrames) + 1;
+    tick.frames = tick.incremented;
+    if ((s32)tick.incremented > (s32)GAME_TIME_FRAME_CAP)
+        tick.frames = GAME_TIME_FRAME_CAP;
+    store_game_time_frames(tick.frames, tick.state);
+    return tick;
+}
+
+/* CapIncrementGameTimeFrames: 08000E10
+ * Outputs: r0 = capped frame count, r1 = cap, r3 = S2001c04 block, flags from (incremented - cap). */
+Next CapIncrementGameTimeFrames(void) {
+    GameTimeTick tick = increment_and_cap_game_time();
+    R0 = tick.frames;
+    R1 = GAME_TIME_FRAME_CAP;
+    R3 = tick.state;
+    SET_FLAGS_CMP(tick.incremented, GAME_TIME_FRAME_CAP);
+    RETURN_TO_CALLER();
+}
+
+/* loc_8000E20: entered with r0 = frame count and r3 = S2001c04 block; stores r0 and leaves
+ * r1 and the flags as they were. */
+Next loc_8000E20(void) {
+    R0 = store_game_time_frames(R0, R3);
     RETURN_TO_CALLER();
 }
 
@@ -1817,6 +2611,72 @@ Next pickWeightedIndex_8000E3A(void) {
     R0 = pick.index;
     R2 = pick.index;
     R3 = pick.last_weight;
+    RETURN_TO_CALLER();
+}
+
+/* ── unused_8000E90 ── */
+/* Compact a byte buffer in place: copy every byte that is not 0xFF down to the
+ * start of the buffer, then fill the rest of the buffer (up to its original end)
+ * with 0xFF. `len` is processed as a do-while count, so len == 0 runs the copy
+ * loop once and wraps, as the original does. */
+static void compact_and_fill_ff(u32 buf, u32 len) {
+    u32 end = buf + len;
+    u32 src = buf;
+    u32 dst = buf;
+    u32 remaining = len;
+
+    do {
+        u8 byte = LD8(src);
+        if (byte != 0xFF) {
+            ST8(dst, byte);
+            dst++;
+        }
+        src++;
+        remaining--;
+    } while (remaining != 0);
+
+    while (dst != end) {
+        ST8(dst, 0xFF);
+        dst++;
+    }
+}
+
+/* unused_8000E90: r0 = buffer, r1 = length. No results. */
+Next unused_8000E90(void) {
+    compact_and_fill_ff(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── compactHalfwordArraySkipFFFF ── */
+/* Compact a halfword array in place: copy every entry that is not 0xFFFF to the
+ * front, preserving order, then fill the freed tail with 0xFFFF.
+ * The loop runs at least once, as in the original do-while. */
+#define EMPTY_HALFWORD 0xFFFF
+
+static void compact_halfword_array_skip_ffff(u32 array, u32 count) {
+    u32 read = array;
+    u32 write = array;
+    u32 end = array + count * 2;
+
+    do {
+        u16 value = LD16(read);
+        if (value != EMPTY_HALFWORD) {
+            ST16(write, value);
+            write += 2;
+        }
+        read += 2;
+    } while (--count != 0);
+
+    /* Fill the slots vacated by skipped entries with the empty marker. */
+    while (write != end) {
+        ST16(write, EMPTY_HALFWORD);
+        write += 2;
+    }
+}
+
+/* compactHalfwordArraySkipFFFF(r0 = array, r1 = count) */
+Next compactHalfwordArraySkipFFFF(void) {
+    compact_halfword_array_skip_ffff(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -2025,6 +2885,186 @@ Next battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── reqBBS_addMissingMessagesForFlagRange ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_reqBBS_addMissingMessagesForFlagRange;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_reqBBS_addMissingMessagesForFlagRange call_TestEventFlag_reqBBS_addMissingMessagesForFlagRange(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_reqBBS_addMissingMessagesForFlagRange){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r7; } call_reqBBS_addBBSMessage_813e5dc_result;
+/* register form: generated wrapper: reqBBS_addBBSMessage_813e5dc has no typed C interface yet */
+static inline call_reqBBS_addBBSMessage_813e5dc_result call_reqBBS_addBBSMessage_813e5dc(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_addBBSMessage_813e5dc);
+    return (call_reqBBS_addBBSMessage_813e5dc_result){ R2, R7 };
+}
+
+/* Walk `count` consecutive event flags starting at `first_flag`. The loop always runs at
+ * least once, since the original tests the count only after decrementing it. For each flag
+ * that is not yet set, queue its BBS message. */
+static void add_missing_messages_for_flag_range(u32 first_flag, s32 count) {
+    u32 flag = first_flag;
+    do {
+        /* TestEventFlag: Z clear when the flag is set, so Z set means it is missing */
+        if (call_TestEventFlag_reqBBS_addMissingMessagesForFlagRange(flag).z)
+            call_reqBBS_addBBSMessage_813e5dc(flag);
+        flag++;
+        count--;
+    } while (count > 0);
+}
+
+/* reqBBS_addMissingMessagesForFlagRange(r0 = first flag, r1 = count) -> no outputs */
+Next reqBBS_addMissingMessagesForFlagRange(void) {
+    add_missing_messages_for_flag_range(R0, (s32)R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8001002 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: reqBBS_addMissingMessagesForFlagRange has no typed C interface yet */
+static inline void call_reqBBS_addMissingMessagesForFlagRange(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(reqBBS_addMissingMessagesForFlagRange);
+}
+
+/* Queue the BBS messages for flags 0x17A0 onward (count 10) that are still missing.
+ * Stateless: the game's reqBBS helper does the work, and nothing is returned. */
+#define BBS_MISSING_MSG_FLAG_BASE 0x17A0
+#define BBS_MISSING_MSG_COUNT     10
+
+static void add_missing_bbs_messages(void) {
+    call_reqBBS_addMissingMessagesForFlagRange(BBS_MISSING_MSG_FLAG_BASE,
+                                               BBS_MISSING_MSG_COUNT);
+}
+
+/* sub_8001002(r10 = A_eToolkit) -> none. Saved r4-r7 and lr are restored by the
+ * wrapper's return, so nothing else is needed here. */
+Next sub_8001002(void) {
+    add_missing_bbs_messages();
+    RETURN_TO_CALLER();
+}
+
+/* ── bbs_requestUnsetFlagRange_8001014 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n; } call_TestEventFlag_result;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r7; } call_reqBBS_addRequest_813F9A0_result;
+/* register form: generated wrapper: reqBBS_addRequest_813F9A0 has no typed C interface yet */
+static inline call_reqBBS_addRequest_813F9A0_result call_reqBBS_addRequest_813F9A0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(reqBBS_addRequest_813F9A0);
+    return (call_reqBBS_addRequest_813F9A0_result){ R0, R1, R2, R3, R7 };
+}
+
+/* Walks `count` consecutive event flags starting at `first_flag`. For each flag
+ * that is not set, it queues a BBS request. The loop always runs at least once,
+ * matching the original's do-while structure. Returns the counter value from the
+ * final iteration, which is what the last subtraction compared against. */
+static u32 request_unset_flag_range(u32 first_flag, s32 count) {
+    u32 flag = first_flag;
+    s32 remaining = count;
+    u32 last_remaining = 0;
+
+    do {
+        /* Z set means the flag is clear, so request it. */
+        if (call_TestEventFlag(flag).z)
+            call_reqBBS_addRequest_813F9A0(flag);
+
+        flag++;
+        last_remaining = (u32)remaining;
+        remaining--;
+    } while (remaining > 0);
+
+    return last_remaining;
+}
+
+/* bbs_requestUnsetFlagRange_8001014(r0 = first flag, r1 = count) */
+Next bbs_requestUnsetFlagRange_8001014(void) {
+    u32 last_remaining = request_unset_flag_range(R0, (s32)R1);
+    SET_FLAGS_CMP(last_remaining, 1);   /* flags from the final SUBS r4, #1 */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8001040 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_sprite_queueOamEntryThunk_802FE28_result_sub_8001040;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_sub_8001040 call_sprite_queueOamEntryThunk_802FE28_sub_8001040(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_sub_8001040){ R4, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r10; } call_PlaySoundEffect_result_sub_8001040;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_8001040 call_PlaySoundEffect_sub_8001040(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_8001040){ R2, R3, R10 };
+}
+
+enum {
+    BLINK_SOUND = 0x91,
+    BLINK_FRAME_BIT = 0x10,      /* the tile swaps every 16 frames */
+    BLINK_SOUND_PERIOD_MASK = 0xF
+};
+
+/* Queue a sprite that alternates between two tiles (4 apart) every 16 frames,
+ * beeping every 16 frames while the flag left in r4 is set.
+ * packedPosition: low byte = list position, upper halfword = the queue's r2 argument. */
+static void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile,
+                                 u32 packedPosition) {
+    u32 frame = LD16(LD32(A_eToolkit + oToolkit_CurFramePtr));
+    u32 attr01 = (x << 16) | attrLow | attrExtra;
+    u32 tile = baseTile + ((frame & BLINK_FRAME_BIT) >> 2);
+    u32 layer = packedPosition >> 16;
+
+    u32 beep = call_sprite_queueOamEntryThunk_802FE28_sub_8001040(attr01, tile, layer,
+                                                      packedPosition & 0xFF).r4;
+
+    if (beep != 0 && (frame & BLINK_SOUND_PERIOD_MASK) == 0)
+        call_PlaySoundEffect_sub_8001040(BLINK_SOUND, layer);
+}
+
+/* Entry with the default packed position: r2 argument 1, list position 0. */
+static void draw_blinking_sprite_default(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile) {
+    draw_blinking_sprite(x, attrLow, attrExtra, baseTile, 1u << 16);
+}
+
+Next sub_8001040(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    draw_blinking_sprite_default(R0, R1, R2, R3);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
+/* Entry where the caller supplies the packed position in r5. */
+Next loc_8001048(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
+    draw_blinking_sprite(R0, R1, R2, R3, R5);
+    R4 = savedR4;
+    R5 = savedR5;
+    R6 = savedR6;
+    RETURN_TO_CALLER();
+}
+
 /* ── updatePlayerGameState_800107A ── */
 /* Copy the overworld player's position and facing from its object into the
  * game state, so the game remembers where the player stood before a warp.
@@ -2061,6 +3101,24 @@ void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolk
 /* saveRealWorldPos_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
 Next saveRealWorldPos_8001092(void) {
     save_real_world_position(R0, R1, R2, R3, R4, G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_saveInternetReturnPosition ── */
+/* Save the player's Internet (overworld) return position into the game state:
+ * X, Y, Z, facing direction and map id. Takes no return value. */
+static void save_internet_return_position(u32 x, u32 y, u32 z, u32 facing_direction, u32 map_id) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    ST32(game_state + oGameState_SavedInternetX, x);
+    ST32(game_state + oGameState_SavedInternetY, y);
+    ST32(game_state + oGameState_SavedInternetZ, z);
+    ST32(game_state + oGameState_SavedInternetFacingDirection, facing_direction);
+    ST32(game_state + oGameState_SavedInternetMapId, map_id);
+}
+
+/* ow_saveInternetReturnPosition(r0 = x, r1 = y, r2 = z, r3 = facing direction, r4 = map id) -> - */
+Next ow_saveInternetReturnPosition(void) {
+    save_internet_return_position(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -2200,6 +3258,18 @@ void cap_navi_stat_and_store(u32 navi, u32 value) {
 /* pet_clampNaviStatToCap_80010EC(r0 = navi, r1 = value) */
 Next pet_clampNaviStatToCap_80010EC(void) {
     cap_navi_stat_and_store(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8001154 ── */
+/* sub_8001154: push {r4-r7,lr} / pop {r4-r7,pc}. The routine saves r4-r7 and
+ * restores them unchanged before returning, so there is no work to do here. */
+static void return_keeping_saved_regs(void) {
+}
+
+/* sub_8001154(lr) -> r4-r7 unchanged, returns to caller */
+Next sub_8001154(void) {
+    return_keeping_saved_regs();
     RETURN_TO_CALLER();
 }
 
@@ -2367,6 +3437,31 @@ Next math_getPolarVector(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── math_directionToVector ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: math_getPolarVector has no typed C interface yet */
+static inline void call_math_getPolarVector_math_directionToVector(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(math_getPolarVector);
+}
+
+/* Converts a 1-based direction index into a polar vector. Direction 0 means
+ * "no direction" and produces nothing. Otherwise the index is converted to a
+ * 0-based angle in units of 64 and passed to math_getPolarVector, along with
+ * the second argument forwarded unchanged. */
+static void direction_to_vector(u32 direction, u32 forwarded_arg) {
+    if (direction == 0)
+        return;
+    call_math_getPolarVector_math_directionToVector((direction - 1) << 6, forwarded_arg);
+}
+
+/* math_directionToVector(r0 = direction, r1 = forwarded arg) -> - */
+Next math_directionToVector(void) {
+    direction_to_vector(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── overworldObject_withinBoxCheck_signed_80011D6 ── */
 /* Result of the box test: r0 gets 'inside', r2 gets the doubled size. */
 typedef struct {
@@ -2404,6 +3499,29 @@ Next overworldObject_withinBoxCheck_signed_80011D6(void) {
     BoxCheckResult box = overworld_box_check(R0, R1, R2, R3, R4);
     R0 = box.inside;
     R2 = box.extent;
+    RETURN_TO_CALLER();
+}
+
+/* ── getPointInCircle ── */
+/* Returns 1 if (x, y) lies inside the circle centred on (cx, cy) with the given
+ * radius, else 0. The original squares the radius, squares each coordinate
+ * offset, and tests the sign bit of (radius^2 - distance^2). */
+static u32 point_in_circle(u32 x, u32 y, u32 cx, u32 cy, u32 radius) {
+    u32 dx = x - cx;
+    u32 dy = y - cy;
+    u32 radius_sq = radius * radius;
+    u32 dist_sq = dx * dx + dy * dy;
+    u32 diff = radius_sq - dist_sq;
+
+    /* Negative (sign bit set) means the point is outside the circle. */
+    if (diff & 0x80000000u)
+        return 0;
+    return 1;
+}
+
+/* getPointInCircle(r0 = x, r1 = y, r2 = cx, r3 = cy, r4 = radius) -> r0 (1 inside, 0 outside) */
+Next getPointInCircle(void) {
+    R0 = point_in_circle(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -2510,6 +3628,135 @@ Next battle_calcTargetApproach(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── object_calcStepDeltas ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; } call_SWI_Div_result_object_calcStepDeltas;
+/* register form: generated wrapper: SWI_Div has no typed C interface yet */
+static inline call_SWI_Div_result_object_calcStepDeltas call_SWI_Div_object_calcStepDeltas(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_Div);
+    return (call_SWI_Div_result_object_calcStepDeltas){ R0, R1, R3 };
+}
+
+/* Per-frame movement steps for an object moving toward a target.
+ * stepCount is the number of frames the move takes; stepX and stepY are the
+ * per-frame deltas, in the same units as the original calculation. */
+typedef struct {
+    u32 stepCount;
+    u32 stepX;
+    u32 stepY;
+} StepDeltas;
+
+/* Computes the offset from the object's current position (first two words of
+ * the object struct) to the target, then divides it by the step count. */
+static StepDeltas calc_step_deltas(u32 obj, s32 targetX, s32 targetY,
+                                   u32 speed, u32 frames) {
+    u32 dx = (u32)targetX - LD32(obj);
+    u32 dy = (u32)targetY - LD32(obj + 4);
+
+    /* Frame count is speed * 2 / -frames, rounded up when the remainder
+     * reaches half the divisor. */
+    call_SWI_Div_result_object_calcStepDeltas d = call_SWI_Div_object_calcStepDeltas(speed << 1, 0u - frames);
+    u32 stepCount = d.r0;
+    u32 remainder = d.r1;
+    u32 halfMagnitude = d.r3 >> 1;
+    if ((s32)(remainder - halfMagnitude) >= 0)
+        stepCount += 1;
+
+    StepDeltas out;
+    out.stepCount = stepCount;
+    out.stepX = call_SWI_Div_object_calcStepDeltas(dx, stepCount).r0;
+    out.stepY = call_SWI_Div_object_calcStepDeltas(dy, stepCount).r0;
+    return out;
+}
+
+/* object_calcStepDeltas(r0 = object, r1 = target X, r2 = target Y,
+ *                       r3 = speed, r4 = frames) -> no result registers used. */
+Next object_calcStepDeltas(void) {
+    (void)calc_step_deltas(R0, (s32)R1, (s32)R2, R3, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80012C6 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80012C6;
+/* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
+static inline call_calcAngle_800117C_result_sub_80012C6 call_calcAngle_800117C_sub_80012C6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(calcAngle_800117C);
+    return (call_calcAngle_800117C_result_sub_80012C6){ R0 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_math_getPolarVector_result_sub_80012C6;
+/* register form: generated wrapper: math_getPolarVector has no typed C interface yet */
+static inline call_math_getPolarVector_result_sub_80012C6 call_math_getPolarVector_sub_80012C6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(math_getPolarVector);
+    return (call_math_getPolarVector_result_sub_80012C6){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r0; } call_SWI_Div_result_sub_80012C6;
+/* register form: generated wrapper: SWI_Div has no typed C interface yet */
+static inline call_SWI_Div_result_sub_80012C6 call_SWI_Div_sub_80012C6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_Div);
+    return (call_SWI_Div_result_sub_80012C6){ R0 };
+}
+
+/* BIOS Sqrt (SWI 8): integer square root of r0. */
+static u32 bios_sqrt_sub_80012C6(u32 value) { /* register form: a BIOS call (svc 8) (noted by the tool) */
+    R0 = value;
+    swi_call(8);
+    return R0;
+}
+
+/* BIOS Div (SWI 6): signed numerator / denominator, quotient in r0. */
+static u32 bios_div_sub_80012C6(u32 numerator, u32 denominator) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    return R0;
+}
+
+/* Turns toward the point (pos_x, pos_y) from the reference point stored at ref_pos,
+ * then queues a polar step of length (distance / (2 * speed)) along that angle.
+ * Only the calls are kept: the callers do not read the register results, and the
+ * second divide is kept so its BIOS call (including divide-by-zero behavior) still happens. */
+static void aim_step(u32 ref_pos, u32 pos_x, u32 pos_y, u32 scale_in, u32 speed) {
+    u32 ref_x = LD32(ref_pos);
+    u32 ref_y = LD32(ref_pos + 4);
+
+    /* Offset from the reference point to the position, in 8.8 fixed point. */
+    u32 dx = pos_x - ref_x;
+    u32 dy = pos_y - ref_y;
+
+    /* Direction of the offset. */
+    u32 angle = call_calcAngle_800117C_sub_80012C6(dy, dx).r0;
+
+    /* Whole-pixel distance from the offset. */
+    u32 dx_px = (u32)((s32)dx >> 8);
+    u32 dy_px = (u32)((s32)dy >> 8);
+    u32 dist_px = bios_sqrt_sub_80012C6(dx_px * dx_px + dy_px * dy_px);
+
+    /* Fixed-point distance divided by twice the speed. */
+    u32 step = bios_div_sub_80012C6(dist_px << 8, speed << 1);
+
+    call_math_getPolarVector_sub_80012C6(angle, step);
+
+    /* Same divide the original performs; its result is not used by any caller. */
+    call_SWI_Div_sub_80012C6(scale_in << 17, speed * speed);
+}
+
+/* sub_80012C6(r0 = ref_pos, r1 = pos_x, r2 = pos_y, r4 = scale_in, r6 = speed); r5, r8 preserved. */
+Next sub_80012C6(void) {
+    aim_step(R0, R1, R2, R4, R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── math_getThrowSpeeds ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_calcAngle_800117C_result_math_getThrowSpeeds;
@@ -2604,6 +3851,21 @@ void or_alliance_permission_flags(u32 bits) {
 /* battle_orStateFlags5c_8001382(r0 = bits); no outputs */
 Next battle_orStateFlags5c_8001382(void) {
     or_alliance_permission_flags(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_clearAlliancePermissionFlags ── */
+/* Clear the bits in `mask` from the battle state's alliance permission flags.
+ * Reads the battle state through the toolkit; writes nothing to registers. */
+static void clear_alliance_permission_flags(u32 mask) {
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 flags = LD32(battleState + oBattleState_AlliancePermissionFlags);
+    ST32(battleState + oBattleState_AlliancePermissionFlags, flags & ~mask);
+}
+
+/* battle_clearAlliancePermissionFlags(r0 = mask) -> (none) */
+Next battle_clearAlliancePermissionFlags(void) {
+    clear_alliance_permission_flags(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3993,6 +5255,45 @@ Next BGScrollCB_BG3FastLeftScroll(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── BGScrollCB_BG1AccelToVeryFastDownScroll ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_getStateUnk5c_800139A has no typed C interface yet */
+static inline u32 call_battle_getStateUnk5c_800139A(void) {
+    GUEST_CALL(battle_getStateUnk5c_800139A);
+    return R0;
+}
+
+/* BG1 accelerating scroll: while battle state bit 0x10 is set, the per-frame scroll
+ * step (16.16 fixed point) drops by 1.0 px per frame, clamped at -4.0 px.
+ * The step is subtracted from BG1's vertical scroll, so the background moves down faster. */
+#define BG_SCROLL_ACCEL_STEP  (1 << 10)     /* 1/64 px added per frame */
+#define BG_SCROLL_MAX_STEP    (-(4 << 16))  /* -4.0 px, the fastest allowed step */
+#define BATTLE_STATE_BIT_SCROLL 0x10
+
+static void bg1_accel_to_very_fast_down_scroll(void) {
+    /* Only accelerate while the battle state has the scroll bit set. */
+    if ((call_battle_getStateUnk5c_800139A() & BATTLE_STATE_BIT_SCROLL) == 0)
+        return;
+
+    /* Step the counter toward the fast-scroll limit. */
+    s32 step = (s32)LD32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0);
+    step = (s32)((u32)step - BG_SCROLL_ACCEL_STEP);
+    if (step < BG_SCROLL_MAX_STEP)
+        step = BG_SCROLL_MAX_STEP;
+    ST32(A_eBGScrollCBCounters + oBGScrollCBCounters_Counter0, (u32)step);
+
+    /* Apply the integer part of the step to BG1's vertical scroll (16-bit wrap). */
+    s32 pixels = step >> 16;
+    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    u16 scrollY = LD16(renderInfo + oRenderInfo_BGScrollY);
+    ST16(renderInfo + oRenderInfo_BGScrollY, (u16)(scrollY - pixels));
+}
+
+Next BGScrollCB_BG1AccelToVeryFastDownScroll(void) {
+    bg1_accel_to_very_fast_down_scroll();
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_39 ── */
 /* nullsub_39 does nothing and just returns to the caller. */
 static void nullsub_39_impl(void) {
@@ -4025,6 +5326,18 @@ void clear_egfx_anim_states(void) {
 /* zeroFill_e20094C0: no inputs or outputs; clears the eGFX animation state table. */
 Next zeroFill_e20094C0(void) {
     clear_egfx_anim_states();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8001B0C ── */
+/* Table lookup: returns the word-sized entry at `index` in the table at off_8001AB8. */
+static u32 lookup_table_entry(u32 index) {
+    return LD32(A_off_8001AB8 + (index << 2));
+}
+
+/* sub_8001B0C(r0 = index) -> r0 = table[index] */
+Next sub_8001B0C(void) {
+    R0 = lookup_table_entry(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4451,6 +5764,74 @@ Next gfx_copy32ByteBlock_8001D64(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8001EAE ── */
+/* Copy the eight words at src into dst in reverse order: dst[7] = src[0], ..., dst[0] = src[7].
+ * Each word is loaded and then stored in turn, so overlapping buffers behave as in the original.
+ * Returns the last value loaded (src[7]), which the original leaves in r0. */
+static u32 copy_words_reversed(u32 src, u32 dst) {
+    u32 value = 0;
+    for (u32 i = 0; i < 8; i++) {
+        value = LD32(src + i * 4);
+        ST32(dst + 0x1C - i * 4, value);
+    }
+    return value;
+}
+
+/* sub_8001EAE(r4 = src, r5 = dst) -> r0 */
+Next sub_8001EAE(void) {
+    R0 = copy_words_reversed(R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8001ED0 ── */
+#define TILE_ROWS        8
+#define HIGH_BYTES_MASK  0xFF00FF00u
+#define HIGH_PIXELS_MASK 0xF0F0F0F0u
+
+/* What the original leaves behind in registers after the last row. */
+typedef struct {
+    u32 lastRow;        /* last mirrored row written */
+    u32 lastHighPixels; /* its odd-pixel half, before shifting into place */
+    u32 lastLowPixels;  /* its even-pixel half, after shifting into place */
+} RotateTileResult;
+
+/* Copy a 4bpp 8x8 tile rotated by 180 degrees: rows go in bottom-to-top order
+ * and the eight pixels of each row are mirrored. */
+static RotateTileResult rotate_tile_180(u32 src, u32 dest) {
+    RotateTileResult result;
+    u32 i;
+
+    for (i = 0; i < TILE_ROWS; i++) {
+        u32 row = LD32(src + i * 4);
+
+        /* reverse the four bytes: swap within halfwords, then swap halfwords */
+        row = ((row & HIGH_BYTES_MASK) >> 8) | ((row & (HIGH_BYTES_MASK >> 8)) << 8);
+        row = (row >> 16) | (row << 16);
+
+        /* swap the two pixels inside each byte */
+        result.lastHighPixels = row & HIGH_PIXELS_MASK;
+        result.lastLowPixels = (row & (HIGH_PIXELS_MASK >> 4)) << 4;
+        result.lastRow = (result.lastHighPixels >> 4) | result.lastLowPixels;
+
+        ST32(dest + (TILE_ROWS - 1 - i) * 4, result.lastRow);
+    }
+    return result;
+}
+
+/* sub_8001ED0(r4 = source tile, r5 = destination tile) -> r0, r2, r3, r8, r9, nz, c */
+/* register form: C must be cleared while V stays untouched, and SET_FLAGS_CMP and
+ * SET_FLAGS_ADD both overwrite V, so C is written on its own. */
+Next sub_8001ED0(void) {
+    RotateTileResult result = rotate_tile_180(R4, R5);
+    R2 = result.lastHighPixels;
+    R3 = result.lastLowPixels;
+    R8 = HIGH_BYTES_MASK;
+    R9 = HIGH_PIXELS_MASK;
+    cpu.c = 0; /* the last left shift only ever pushes out a masked-off (zero) bit */
+    SET_FLAGS_NZ(R0 = result.lastRow);
+    RETURN_TO_CALLER();
+}
+
 /* ── copyStruct_64bytes_8002000 ── */
 enum { COPY_WORD_COUNT = 16 };          /* a 64-byte structure, in words */
 
@@ -4465,6 +5846,140 @@ static u32 copy_64_bytes(u32 *dst, const u32 *src) {
 
 Next copyStruct_64bytes_8002000(void) {
     R0 = copy_64_bytes(G(u32, R5), G(u32, R4));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002042 ── */
+/* Swap the four bytes of one 32-bit word. The original's and/shift/orr/ror
+ * sequence on each word amounts to this full byte reversal. */
+static u32 byte_reverse32(u32 w) {
+    return (w >> 24) | ((w >> 8) & 0x0000FF00u) |
+           ((w << 8) & 0x00FF0000u) | (w << 24);
+}
+
+/* Result of the block copy: the last swapped word (left in r0), plus the two
+ * operands the adapter passes to SET_FLAGS_ADD. The original's final ROR by 16
+ * sets N and Z from the result and C to bit 31 of the result.
+ * Limitation: SET_FLAGS_ADD also sets V, which the original leaves unchanged,
+ * and it cannot produce C = 1 with Z = 0 for a result of 0xFFFFFFFF. */
+typedef struct {
+    u32 last;
+    u32 flag_a;
+    u32 flag_b;
+} ByteSwapResult;
+
+/* Copy 16 words from src to dst, byte-reversing each one. Words are loaded and
+ * stored in the same order as the original. */
+static ByteSwapResult byte_reverse_block(u32 src, u32 dst) {
+    ByteSwapResult out = {0, 0, 0};
+    for (u32 i = 0; i < 16; i++) {
+        out.last = byte_reverse32(LD32(src + 4 * i));
+        ST32(dst + 4 * i, out.last);
+    }
+    /* Operands whose sum is the result and whose carry-out equals bit 31. */
+    if (out.last & 0x80000000u) {
+        out.flag_a = 0xFFFFFFFFu;
+        out.flag_b = out.last + 1u;
+    } else {
+        out.flag_a = out.last;
+        out.flag_b = 0;
+    }
+    return out;
+}
+
+/* sub_8002042(r4 = src, r5 = dst) -> r0 = last swapped word,
+ * r1 = 0x10, r2 = 0xFF00FF00, r3 = 0x00FF00FF. */
+Next sub_8002042(void) {
+    ByteSwapResult result = byte_reverse_block(R4, R5);
+    R0 = result.last;
+    R1 = 0x10;
+    R2 = 0xFF00FF00u;
+    R3 = 0x00FF00FFu;
+    SET_FLAGS_ADD(result.flag_a, result.flag_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800218C ── */
+/* Copies a 16-word block from src to dst, reversing each 8-word half:
+ * dst[7-i] = src[i] and dst[15-i] = src[8+i] for i in 0..7.
+ * Returns the last word loaded (the original leaves it in r0). */
+static u32 copy_reversed_halves(u32 src, u32 dst) {
+    u32 last = 0;
+    for (u32 half = 0; half < 2; half++) {
+        for (u32 i = 0; i < 8; i++) {
+            u32 srcOffset = (half * 8 + i) * 4;
+            u32 dstOffset = (half * 8 + (7 - i)) * 4;
+            last = LD32(src + srcOffset);
+            ST32(dst + dstOffset, last);
+        }
+    }
+    return last;
+}
+
+/* sub_800218C(r4 = src, r5 = dst) -> r0 */
+Next sub_800218C(void) {
+    R0 = copy_reversed_halves(R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_80021CE ── */
+/* Swap the two 16-bit halves of a word (what the original's ror #16 does). */
+static u32 swap_half_words(u32 value) {
+    return (value >> 16) | (value << 16);
+}
+
+/* Shift the bytes of one word: the bits selected by mask_a move down 8 bits,
+ * the bits selected by mask_b move up 8 bits, then the halves are swapped. */
+static u32 blend_bytes(u32 word, u32 mask_a, u32 mask_b) {
+    u32 shifted_down = (word & mask_a) >> 8;
+    u32 shifted_up = (word & mask_b) << 8;
+    return swap_half_words(shifted_down | shifted_up);
+}
+
+/* What the adapter needs: the converted value (r0) and the operands for a flag setter.
+ * The original's final "ror r0, #16" sets N and Z from the result and C = bit 31 of it.
+ * N = C, so C is bit 31 of the result. SET_FLAGS_ADD(flag_a, flag_b) gives the sum
+ * result and carry = bit 31 of result, as long as result != 0xFFFFFFFF. */
+typedef struct {
+    u32 result;
+    u32 flag_a;
+    u32 flag_b;
+} BlendBlockResult;
+
+/* Convert the 16 words at src and store them into the block at dst.
+ * Source word i goes to dst offset (0x1C - 4*i) mod 0x40, i.e. 0x1C down to 0,
+ * then 0x3C down to 0x20. Returns the last converted value and the flag operands. */
+static BlendBlockResult convert_and_store_block(u32 mask_a, u32 mask_b, u32 src, u32 dst) {
+    u32 result = 0;
+    for (u32 i = 0; i < 16; i++) {
+        u32 word = LD32(src + 4 * i);
+        result = blend_bytes(word, mask_a, mask_b);
+        ST32(dst + ((0x1C - 4 * i) & 0x3F), result);
+    }
+
+    BlendBlockResult out;
+    out.result = result;
+    if (result & 0x80000000u) {
+        /* Bit 31 set: carry out of (0xFFFFFFFF + (result + 1)) is 1 and the sum is result. */
+        out.flag_a = 0xFFFFFFFFu;
+        out.flag_b = result + 1;
+    } else {
+        /* Bit 31 clear: no carry; the sum is result itself. */
+        out.flag_a = result;
+        out.flag_b = 0;
+    }
+    return out;
+}
+
+/* sub_80021CE(r2 = mask_a, r3 = mask_b, r4 = src, r5 = dst) -> r0, r1; flags N, Z, C.
+ * r1 ends as the rotate amount 0x10. Known gaps: the flag setter also writes V
+ * (the original keeps the input V), and result 0xFFFFFFFF gets C = 0 instead of 1.
+ * An exact port needs a flag macro that sets only N, Z and C. */
+Next sub_80021CE(void) {
+    BlendBlockResult blend = convert_and_store_block(R2, R3, R4, R5);
+    R0 = blend.result;
+    R1 = 0x10;
+    SET_FLAGS_ADD(blend.flag_a, blend.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -4505,6 +6020,127 @@ static u32 gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *an
  * The callee's c/v flags are left as they are, so no flag setting is needed here. */
 Next sprite_gfxAnimState_GotoNext_8002310(void) {
     R4 = gfxAnimState_gotoNext(G(u32, R0), G(GFXAnimState, R7), R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_playFrameSound ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sprite_playFrameSound: plays the sound attached to the current animation frame.
+ * ParamNext (offset 0) holds a sound id; a negative value means this frame has no sound.
+ * The original leaves r0 holding the loaded value on both paths, and its flags come from
+ * "cmp r0, #0" when there is no sound, or from PlaySoundEffect when there is one. */
+
+typedef struct {
+    u32 sound_id;   /* value left in r0 */
+    u32 cmp_a;      /* operands of a CMP that reproduces the N Z C V flags */
+    u32 cmp_b;
+} frame_sound_result;
+
+/* Returns operands a, b such that CMP a, b (SUBS a - b) sets the given flags.
+ * Only flag combinations a real SUBS can produce are needed. */
+static frame_sound_result_operands_placeholder_unused_must_not_exist(void);
+
+typedef struct {
+    u32 a;
+    u32 b;
+} cmp_operands;
+
+static cmp_operands cmp_operands_for_flags(bool n, bool z, bool c, bool v) {
+    cmp_operands ops;
+
+    if (z) {                        /* equal: N=0, C=1, V=0 */
+        ops.a = 1; ops.b = 1;
+    } else if (v) {                 /* signed overflow */
+        if (n) {
+            ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu;   /* N=1, C=0, V=1 */
+        } else {
+            ops.a = 0x80000000u; ops.b = 1u;            /* N=0, C=1, V=1 */
+        }
+    } else if (n && c) {
+        ops.a = 0x80000001u; ops.b = 0u;                /* N=1, C=1 */
+    } else if (n) {
+        ops.a = 0u; ops.b = 1u;                         /* N=1, C=0 */
+    } else if (c) {
+        ops.a = 2u; ops.b = 1u;                         /* N=0, C=1 */
+    } else {
+        ops.a = 0u; ops.b = 0x80000001u;                /* N=0, C=0 */
+    }
+    return ops;
+}
+
+static frame_sound_result play_frame_sound(u32 param_next_addr, u32 r2) {
+    s32 sound_id = (s32)LD32(param_next_addr);
+    frame_sound_result out;
+
+    out.sound_id = (u32)sound_id;
+
+    if (sound_id < 0) {
+        /* No sound this frame: flags are those of "cmp sound_id, #0". */
+        out.cmp_a = (u32)sound_id;
+        out.cmp_b = 0;
+        return out;
+    }
+
+    /* Sound path: the flags are the ones PlaySoundEffect leaves behind. */
+    call_PlaySoundEffect_result snd = call_PlaySoundEffect((u32)sound_id, r2);
+    cmp_operands ops = cmp_operands_for_flags(snd.n, snd.z, snd.c, snd.v);
+    out.cmp_a = ops.a;
+    out.cmp_b = ops.b;
+    return out;
+}
+
+/* sprite_playFrameSound: 0800232A-08002338 THUMB
+ * inputs: r0 (pointer to ParamNext), r2
+ * outputs: r0 (sound id), nz c v */
+Next sprite_playFrameSound(void) {
+    frame_sound_result res = play_frame_sound(R0, R2);
+    R0 = res.sound_id;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setOrClearEventFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_SetEventFlag_result;
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline call_SetEventFlag_result call_SetEventFlag_sprite_setOrClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+    return (call_SetEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_ClearEventFlag_result;
+/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
+static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ClearEventFlag);
+    return (call_ClearEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Sets or clears the event flag named by the 32-bit entry word at flagWordAddr.
+ * A negative word means clear: the sign bit is dropped and the low 31 bits name the flag.
+ * Otherwise the word itself names the flag to set. The flag call leaves r0, r1, r3 and the flags as it returns them. */
+static void apply_sprite_event_flag(u32 flagWordAddr) {
+    s32 entryWord = (s32)LD32(flagWordAddr);
+    if (entryWord >= 0) {
+        call_SetEventFlag_sprite_setOrClearEventFlag((u32)entryWord);
+    } else {
+        call_ClearEventFlag(((u32)entryWord << 1) >> 1);
+    }
+}
+
+/* sprite_setOrClearEventFlag(r0 = address of entry flag word) -> r0 r1 r3 nz c v, left by the flag call */
+Next sprite_setOrClearEventFlag(void) {
+    apply_sprite_event_flag(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4643,6 +6279,41 @@ void clear_ePalette20097a0(void) {
 /* palette_clearEPalette20097a0_80023A8: no inputs used, no outputs. */
 Next palette_clearEPalette20097a0_80023A8(void) {
     clear_ePalette20097a0();
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_isPaletteActive ── */
+/* Returns the active flag of palette slot `index` (nonzero while the palette is in use). */
+static u8 sprite_is_palette_active(u32 index) {
+    u32 slot = A_ePalette20097a0 + index * oPalette20097a0_Size;
+    return LD8(slot + oPalette20097a0_ActiveFlag);
+}
+
+/* sprite_isPaletteActive(r0 = palette index) */
+Next sprite_isPaletteActive(void) {
+    sprite_is_palette_active(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── e_anyPaletteFlagSet ── */
+/* Scan palette flag slots from ePalette20097a0 up to the 0x108 limit.
+ * Returns the first nonzero flag byte found, or 0 if every slot is clear.
+ * The slot is checked before the limit, so the first slot is always read. */
+static u32 find_set_palette_flag(void) {
+    u32 slot = A_ePalette20097a0;
+    do {
+        u8 flag = LD8(slot);
+        if (flag != 0)
+            return flag;
+        slot += oPalette20097a0_Size;
+    } while ((s32)slot < 0x108);
+    return 0;
+}
+
+/* e_anyPaletteFlagSet: 080023C6-080023E0 THUMB, bn6f asm00_0.s:5361
+ *   outputs: r0 (clobbered per contract; set to the flag byte or 0) */
+Next e_anyPaletteFlagSet(void) {
+    R0 = find_set_palette_flag();
     RETURN_TO_CALLER();
 }
 
@@ -4870,6 +6541,23 @@ Next event_runArmedCallback_80024AE(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── Is_eStruct200a6a0_Initialized ── */
+/* Reads the init flag byte of eStruct200a6a0. Returns the byte;
+ * the caller tests it for zero. */
+static u32 read_eStruct200a6a0_init_flag(void) {
+    return LD8(A_eStruct200a6a0);
+}
+
+/* Is_eStruct200a6a0_Initialized: 080024C0-080024CC THUMB, bn6f asm00_0.s:5538
+ * inputs: lr; outputs: nz r1; clobbers: r0; preserved: - */
+Next Is_eStruct200a6a0_Initialized(void) {
+    u32 init_flag = read_eStruct200a6a0_init_flag();
+    R0 = init_flag;
+    R1 = A_eStruct200a6a0;
+    SET_FLAGS_NZ(init_flag);
+    RETURN_TO_CALLER();
+}
+
 /* ── resetOverworldScene_800260C ── */
 /* register form: calls ZeroFillByEightWords outside this file, which has no typed C interface yet */
 static void zero_fill_eight_words(u32 addr, u32 size) {
@@ -4961,6 +6649,44 @@ static void copy_palettes_to_obj_ram(void) {
 
 Next copyPalletesToIWRAM_8002650(void) {
     copy_palettes_to_obj_ram();
+    RETURN_TO_CALLER();
+}
+
+/* ── copy_8002668 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c; } call_CopyByEightWords_result_copy_8002668;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_copy_8002668 call_CopyByEightWords_copy_8002668(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_copy_8002668){ R1, R2, R3, CARRY_FLAG() };
+}
+
+/* Copy the chatbox tile-row source into its scratch buffer (32 words). */
+static void copy_chatbox_scratch(void) {
+    call_CopyByEightWords_copy_8002668(A_dword_86A5500, A_chatboxTileRowScratchBuf, 0x20);
+}
+
+/* Copy the second source block into its work buffer (32 words). Shared by both entries. */
+static void copy_chatbox_tiles(void) {
+    call_CopyByEightWords_copy_8002668(A_byte_80025CC, A_byte_3001730, 0x20);
+}
+
+/* copy_8002668: copies both blocks, then returns to the caller through lr. */
+/* inputs: lr; outputs: r2; preserved: r3 */
+Next copy_8002668(void) {
+    copy_chatbox_scratch();
+    copy_chatbox_tiles();
+    RETURN_TO_CALLER();
+}
+
+/* call_8002676: copies only the second block. Its own push {lr} is balanced by the
+ * final pop {pc} in the original, so it returns to the entry lr and leaves sp unchanged. */
+/* inputs: lr; outputs: r2; preserved: r3 */
+Next call_8002676(void) {
+    copy_chatbox_tiles();
     RETURN_TO_CALLER();
 }
 

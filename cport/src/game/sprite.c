@@ -173,6 +173,78 @@ Next spriteLoadMugshot_800275A(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── initGuiSprite_8002770 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_initialize has no typed C interface yet */
+static inline void call_sprite_initialize_initGuiSprite_8002770(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_initialize);
+}
+
+/* Set up the GUI sprite embedded at +0x20 in `object`, using entry `spriteId` of
+ * guiSpritePtrs. A table entry with the top bit clear means "use `fallbackSprite`"
+ * is not needed; an entry with the top bit set is used as is, otherwise the
+ * fallback replaces it. `spriteByte3` is stored at byte 3 of the sprite after
+ * initialization. */
+static void init_gui_sprite(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3) {
+    u32 sprite = object + 0x20;
+    u32 spriteData = LD32(A_guiSpritePtrs + spriteId * 4);
+
+    /* negative entries (ROM/RAM pointers with bit 31 set) fall back */
+    if ((s32)spriteData < 0)
+        spriteData = fallbackSprite;
+
+    call_sprite_initialize_initGuiSprite_8002770(spriteData, sprite);
+    ST8(sprite + 3, spriteByte3);
+    ST16(sprite + 0x16, 0x80);
+}
+
+/* initGuiSprite_8002770(r0 = sprite id, r1 = fallback sprite, r5 = object) */
+Next initGuiSprite_8002770(void) {
+    u32 object = R5;
+    init_gui_sprite(R0, R1, object, 0x80);
+    R5 = object; /* the call pointed r5 at the embedded sprite */
+    RETURN_TO_CALLER();
+}
+
+/* loc_8002774(r0 = sprite id, r1 = fallback sprite, r5 = object) */
+Next loc_8002774(void) {
+    u32 object = R5;
+    init_gui_sprite(R0, R1, object, 0);
+    R5 = object; /* the call pointed r5 at the embedded sprite */
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_initMugshot ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void init_sprite_fields(u32 resource_base, ObjectSprite *sprite);
+/* generated wrapper: sprite_initialize calls its typed function init_sprite_fields directly (C values, no guest registers) */
+static inline void call_sprite_initialize_sprite_initMugshot(u32 resource_base, u32 sprite) {
+    init_sprite_fields(resource_base, G(ObjectSprite, sprite));
+}
+
+/* sprite_initMugshot: looks up the mugshot sprite data for an index, initializes
+ * the sprite with it, and sets the sprite's 0x80 flag at offset 0x16 of the
+ * sprite block at offset 0x20 of the object passed in. */
+static void init_mugshot_sprite(u32 mugshot_index, u32 sprite_obj) {
+    u32 mugshot = sprite_obj + 0x20;
+    u32 sprite_data = LD32((mugshot_index << 2) + A_mugshotSpritePtrs);
+
+    call_sprite_initialize_sprite_initMugshot(sprite_data, mugshot);
+    ST16(mugshot + 0x16, 0x80);
+}
+
+/* sprite_initMugshot(r0 = mugshot index, r5 = sprite object); no outputs.
+ * The original pushes and pops r5, so it is restored after the call. */
+Next sprite_initMugshot(void) {
+    u32 saved_r5 = R5;
+
+    init_mugshot_sprite(R0, R5);
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setRenderFlushState_80027B4 ── */
 /* sprite_setRenderFlushState_80027B4: 080027B4-080027C4 THUMB, bn6f sprite.s:222
  * Sets the render flush flag to 1 so the next render-flush pass runs. */
@@ -225,6 +297,32 @@ static void palette_init_transfer_state(void) {
 
 Next palette_InitTransferState_80027D4(void) {
     palette_init_transfer_state();
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_initSpriteProjection ── */
+/* Sprite projection parameter block at A_byte_20098A8:
+ *   +0x0 (u8):  8
+ *   +0x1 (u8):  4
+ *   +0x2 (u16): 0x2FF
+ * The literal pool word at 0x08002810 is 0x2FF. The disassembly comment "=0xff"
+ * is wrong: the game stores 0x2FF, so byte +0x3 becomes 0x02. */
+#define SPRITE_PROJECTION_BLOCK   A_byte_20098A8
+#define SPRITE_PROJECTION_MODE_A  8
+#define SPRITE_PROJECTION_MODE_B  4
+#define SPRITE_PROJECTION_LIMIT   0x2FF
+
+/* Reset the sprite projection parameter block. */
+static void init_sprite_projection(void) {
+    ST8(SPRITE_PROJECTION_BLOCK + 0x1, SPRITE_PROJECTION_MODE_B);
+    ST8(SPRITE_PROJECTION_BLOCK + 0x0, SPRITE_PROJECTION_MODE_A);
+    ST16(SPRITE_PROJECTION_BLOCK + 0x2, SPRITE_PROJECTION_LIMIT);
+}
+
+/* battle_initSpriteProjection: 080027E4-080027F4 THUMB, bn6f sprite.s:270
+ * inputs: lr; outputs: -; clobbers: nz r0 r1; preserved: - */
+Next battle_initSpriteProjection(void) {
+    init_sprite_projection();
     RETURN_TO_CALLER();
 }
 
@@ -620,6 +718,76 @@ Next sprite_decompress(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8002ADE ── */
+/* Sprite-queue pop for sub_8002ADE (bn6f sprite.s:783).
+ * Queue at A_byte_200DCA0: byte count at +0, 16-bit entries from +4,
+ * 32-bit slots from +0x1C, running 32-bit total at +0x4C. */
+#define SPRITE_QUEUE          A_byte_200DCA0
+#define SPRITE_QUEUE_ENTRIES  4                                  /* 16-bit entries start here */
+#define SPRITE_QUEUE_SLOTS    0x1C                               /* 32-bit slots start here */
+#define SPRITE_QUEUE_TOTAL    (A_dword_200DCEC - A_byte_200DCA0) /* running total */
+
+typedef struct {
+    u32 r1, r2, r3, r8;   /* values the original leaves in these registers */
+    u32 flag_a, flag_b;   /* SET_FLAGS_CMP(flag_a, flag_b) gives the original's C and V */
+} SpriteQueuePopResult;
+
+static SpriteQueuePopResult pop_sprite_queue_entry(u32 r1, u32 r2, u32 r8) {
+    SpriteQueuePopResult res;
+    u32 queue = SPRITE_QUEUE;
+    u32 count = LD8(queue);
+    u32 top, entry, bank, value, record, delta;
+
+    /* Early exits leave r1, r2, r8 alone; flags come from a compare with 0 (C=1, V=0). */
+    res.r1 = r1;
+    res.r2 = r2;
+    res.r8 = r8;
+    res.r3 = count;
+    res.flag_a = 1;
+    res.flag_b = 0;
+
+    if (count == 0)                       /* empty queue: nothing to pop */
+        return res;
+
+    /* Look at the newest entry: its high byte selects a sprite bank, its low byte a word offset. */
+    top = count - 1;
+    entry = LD16(queue + SPRITE_QUEUE_ENTRIES + top * 2);
+    bank = LD32(A_SpritePointersList + (entry >> 8));
+    value = LD32(bank + ((entry & 0xFF) << 2));
+    res.r2 = value;
+    res.r3 = bank;
+    if ((s32)value >= 0)                  /* not marked for release: leave the queue alone */
+        return res;
+
+    /* Marked entry: the low 31 bits point at a record whose top 24 bits are
+     * taken off the running total. The entry is then removed from the queue. */
+    record = value & 0x7FFFFFFF;
+    delta = LD32(record) >> 8;
+    ST32(queue + SPRITE_QUEUE_TOTAL, LD32(queue + SPRITE_QUEUE_TOTAL) - delta);
+    ST8(queue, top);
+    ST16(queue + SPRITE_QUEUE_ENTRIES + top * 2, 0x7FFF);
+    ST32(queue + SPRITE_QUEUE_SLOTS + top * 4, 0xFFFFFFFF);
+
+    res.r1 = 0x7F00;
+    res.r2 = delta;
+    res.r3 = top;
+    res.r8 = record;
+    res.flag_a = 0;                       /* last flag op was an add with no carry: C=0, V=0 */
+    res.flag_b = 1;
+    return res;
+}
+
+/* sub_8002ADE: r1, r2, r8 in/out; r3 out; flags C and V out. */
+Next sub_8002ADE(void) {
+    SpriteQueuePopResult res = pop_sprite_queue_entry(R1, R2, R8);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R8 = res.r8;
+    SET_FLAGS_CMP(res.flag_a, res.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_decompressTemp ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r5; } call_sprite_clearSlot_8002BCC_result;
@@ -769,6 +937,20 @@ Next sprite_clearSlot_8002BCC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8002BEA ── */
+/* sub_8002BEA: 08002BEA-08002C24 THUMB, bn6f sprite.s:942
+ * Empty leaf routine: pushes and pops r4-r7 and lr, so every register is left
+ * as it was and the call simply returns to the caller. Nothing to compute. */
+static void return_to_caller_unchanged(void) {
+    /* Nothing to do: the saved registers are restored unchanged on return. */
+}
+
+/* sub_8002BEA(void) -> returns to LR, leaving r4-r7 unchanged */
+Next sub_8002BEA(void) {
+    return_to_caller_unchanged();
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setScaleParameters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 word0, word1, word2, result, word4, word6, word7; bool z, n, c, v; } call_sprite_setAffineTransform_802FE7A_result;
@@ -854,6 +1036,37 @@ Next sprite_setObjWindowMode(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_disableObjWindowMode ── */
+/* Clears the object-window bits (0x0C) in an object's sprite flags.
+ * The sprite data sits at the object base with the low nibble of its
+ * type/sprite-offset byte cleared. Returns the sprite address and the
+ * new flag value (the original leaves both in r3 and r1). */
+#define SPRITE_OBJ_WINDOW_MASK 0x0C
+
+typedef struct {
+    u32 sprite;
+    u32 flags;
+} SpriteFlagsResult;
+
+static SpriteFlagsResult disable_obj_window_mode(u32 object) {
+    u32 type_and_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    u32 sprite = object + (type_and_offset & 0xF0);
+
+    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags) & ~SPRITE_OBJ_WINDOW_MASK;
+    ST8(sprite + oObjectSprite_SpriteFlags, flags);
+
+    SpriteFlagsResult result = { sprite, flags };
+    return result;
+}
+
+/* sprite_disableObjWindowMode(r5 = object) -> r1 (new flags), r3 (sprite) */
+Next sprite_disableObjWindowMode(void) {
+    SpriteFlagsResult result = disable_obj_window_mode(R5);
+    R1 = result.flags;
+    R3 = result.sprite;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setAlpha_8002c7a ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call_sprite_setAlpha_result;
@@ -934,6 +1147,23 @@ Next sprite_setAlpha(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8002CB6 ── */
+/* Update one flag byte of a sprite's owning record.
+ * The record base comes from the high nibble of the byte at slot+2, scaled by 16 (same as & 0xF0).
+ * In that record's byte at +0x11, clear bits 2-3 and set bit 2. */
+static void update_slot_flags(u32 slot) {
+    u32 record = slot + (LD8(slot + 2) & 0xF0);
+    u32 flags = LD8(record + 0x11);
+    flags = (flags & ~0x0C) | 0x04;
+    ST8(record + 0x11, flags);
+}
+
+/* sub_8002CB6(r5 = slot) -> nothing; r5 is preserved. */
+Next sub_8002CB6(void) {
+    update_slot_flags(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_disableAlpha ── */
 /* Sprite flag bits that select the alpha (transparency) mode. */
 #define SPRITE_FLAG_ALPHA_MASK 0x0Cu
@@ -1005,6 +1235,24 @@ Next sprite_getMosaicScalingParameters(void) {
     MosaicScalingResult result = get_mosaic_scaling_params(G(ObjectHeader, R0));
     R0 = result.scalingParam;
     R2 = result.spriteFlags;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002CF6 ── */
+/* sub_8002CF6: 08002CF6-08002D06 THUMB, bn6f sprite.s:1124 */
+
+/* Finds the record at base + 16 * (high nibble of byte +2), then returns
+ * bit 2 of its byte at +0x11 (4 if set, 0 if clear). */
+static u32 sprite_lookup_flag4(u32 base) {
+    u32 index = LD8(base + 2) >> 4;
+    u32 record = base + (index << 4);
+    u32 flags = LD8(record + 0x11);
+    return 4 & flags;
+}
+
+/* sub_8002CF6(r0 = base) -> r0 */
+Next sub_8002CF6(void) {
+    R0 = sprite_lookup_flag4(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1174,6 +1422,24 @@ Next sprite_getPalette(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_setAnimationAlt ── */
+/* sprite_setAnimationAlt: 08002D98-08002DA4 THUMB, bn6f sprite.s:1261
+ * Stores the animation index (r0) into the sprite record that belongs to the
+ * object at r5. The sprite record sits at the object's base address with the
+ * low nibble of the TypeAndSpriteOffset byte cleared, so we mask that nibble
+ * off and add it to the object address. */
+static void set_sprite_animation_index(u32 object, u8 animation_index) {
+    u32 sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+    u32 sprite = object + sprite_offset;
+    ST8(sprite + oObjectSprite_AnimationIndex, animation_index);
+}
+
+/* inputs: r0 = animation index, r5 = object; outputs: none; clobbers r3 */
+Next sprite_setAnimationAlt(void) {
+    set_sprite_animation_index(R5, (u8)R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setAnimation ── */
 /* Sets the animation index of an object's sprite. The high nibble of the
  * object's header byte gives the offset of its sprite block, and the animation
@@ -1186,6 +1452,67 @@ static void set_sprite_animation(ObjectHeader *object, u8 animationIndex) {
 /* sprite_setAnimation(r0 = animation index, r5 = object) -> no outputs */
 Next sprite_setAnimation(void) {
     set_sprite_animation(G(ObjectHeader, R5), (u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_forceWhitePalette ── */
+/* Result of the final-palette step: the values the adapters write back to r0..r3,
+ * plus the operands of the last ADDS, which set the C and V flags. */
+typedef struct {
+    u32 attr;        /* new OamAttributes byte value (r0) */
+    u32 palette;     /* palette bits written into the attribute (r1) */
+    u32 mask;        /* palette field cleared before the write (r2) */
+    u32 sprite;      /* address of the object's sprite data (r3) */
+    u32 sprite_base; /* left operand of the ADDS that formed sprite (C/V come from it) */
+} FinalPaletteResult;
+
+#define SPRITE_PALETTE_MASK 0xF0u
+
+/* Shared body of sprite_setFinalPalette: point the sprite data at this object's
+ * sprite block, replace its palette field with palette_bits, and store it back. */
+static FinalPaletteResult set_final_palette(u32 object, u32 palette_bits) {
+    FinalPaletteResult res;
+    /* The sprite block offset lives in the high nibble; clearing the low nibble
+     * gives the offset, which is then added to the object pointer. */
+    res.sprite_base = LD8(object + oObjectHeader_TypeAndSpriteOffset) & SPRITE_PALETTE_MASK;
+    res.sprite = res.sprite_base + object;
+
+    u32 attr = LD8(res.sprite + oObjectSprite_OamAttributes);
+    attr = (attr & ~SPRITE_PALETTE_MASK) | palette_bits;
+    ST8(res.sprite + oObjectSprite_OamAttributes, attr);
+
+    res.attr = attr;
+    res.palette = palette_bits;
+    res.mask = SPRITE_PALETTE_MASK;
+    return res;
+}
+
+/* sprite_forceWhitePalette head: force the palette field to 0xF0 (white), then the shared body. */
+static FinalPaletteResult force_white_palette(u32 object) {
+    return set_final_palette(object, 0xF0u);
+}
+
+/* sprite_forceWhitePalette(r5 = object) -> r0, r1, r2, r3, nz, c, v */
+Next sprite_forceWhitePalette(void) {
+    FinalPaletteResult res = force_white_palette(R5);
+    R0 = res.attr;
+    R1 = res.palette;
+    R2 = res.mask;
+    R3 = res.sprite;
+    SET_FLAGS_ADD(res.sprite_base, R5);  /* C and V from the ADDS */
+    SET_FLAGS_NZ(R0);                    /* N and Z from the final ORR */
+    RETURN_TO_CALLER();
+}
+
+/* sprite_setFinalPalette(r5 = object, r1 = palette bits) -> r0, r1, r2, r3, nz, c, v */
+Next sprite_setFinalPalette(void) {
+    FinalPaletteResult res = set_final_palette(R5, R1);
+    R0 = res.attr;
+    R1 = res.palette;
+    R2 = res.mask;
+    R3 = res.sprite;
+    SET_FLAGS_ADD(res.sprite_base, R5);  /* C and V from the ADDS */
+    SET_FLAGS_NZ(R0);                    /* N and Z from the final ORR */
     RETURN_TO_CALLER();
 }
 
@@ -1324,6 +1651,21 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8002E2A ── */
+/* Reads a 2-bit field from a sprite sub-record. The high nibble of the byte at
+ * object+2 selects the record offset; the field is bits 2-3 of the byte at
+ * record+0x15. Returns the field in the low two bits. */
+static u32 read_sprite_subrecord_field(u32 object) {
+    u32 record = object + (LD8(object + 2) & 0xF0);
+    return (LD8(record + 0x15) & 0x0C) >> 2;
+}
+
+/* sub_8002E2A(r5 = object) -> r0 = field (r0, r1, r3 are clobbered) */
+Next sub_8002E2A(void) {
+    R0 = read_sprite_subrecord_field(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_hasShadow ── */
 /* sprite_hasShadow: 08002E3C-08002E52 THUMB, bn6f sprite.s:1383
  * Sets the shadow bit (bit 0) and clears bit 2 of the object's sprite SpriteFlags2.
@@ -1416,6 +1758,61 @@ Next sprite_removeShadow(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8002E68 ── */
+/* sub_8002E68(r5 = object) -> r0
+ * Selects the sub-block from the high nibble of byte +2 of the object, follows two
+ * pointers stored in it, and returns the word at the resulting address shifted right by 5.
+ * Read-only: no memory is written. */
+static u32 read_object_field_shifted(u32 object) {
+    u32 sub_block = object + (LD8(object + 2) & 0xF0);
+    u32 table = LD32(LD32(sub_block + 0x1C));
+    u32 field_addr = table + LD32(sub_block + 0x18);
+    return LD32(field_addr) >> 5;
+}
+
+/* sub_8002E68: r5 = object -> r0 = shifted field value */
+Next sub_8002E68(void) {
+    R0 = read_object_field_shifted(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002E7E ── */
+/* Fields read from a sprite entry: the validity result (r0), the 9-bit
+ * value at +0xC (r1), and the 8-bit value at +0xE (r2). */
+typedef struct {
+    u32 valid;
+    u32 value_c;
+    u32 value_e;
+} EntryFields;
+
+#define ENTRY_FIELD_C 0xC
+#define ENTRY_FIELD_E 0xE
+#define ENTRY_VALUE_C_MASK 0x1FF
+#define ENTRY_VALUE_E_MASK 0xFF
+
+/* Entry header byte 0 is the entry type (0 means empty). Byte 2's high nibble
+ * selects a 16-byte-aligned sub-block relative to the entry. */
+static EntryFields read_entry_fields(u32 entry) {
+    EntryFields out = {0, 0, 0};
+    if (LD8(entry) == 0)
+        return out;
+
+    u32 block = entry + ((LD8(entry + 2) >> 4) << 4);
+    out.value_c = (u32)LDS16(block + ENTRY_FIELD_C) & ENTRY_VALUE_C_MASK;
+    out.value_e = (u32)LDS8(block + ENTRY_FIELD_E) & ENTRY_VALUE_E_MASK;
+    out.valid = 1;
+    return out;
+}
+
+/* sub_8002E7E(r5 = entry) -> r0 = valid, r1 = value_c, r2 = value_e */
+Next sub_8002E7E(void) {
+    EntryFields f = read_entry_fields(R5);
+    R0 = f.valid;
+    R1 = f.value_c;
+    R2 = f.value_e;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_setSpriteCurFrameFlag_8002EAC ── */
 /* Flag bit set in an object sprite's CurFrame value. */
 enum { SPRITE_CUR_FRAME_FLAG = 0x02 };
@@ -1433,6 +1830,22 @@ void set_sprite_cur_frame_flag(ObjectHeader *object) {
 /* battleObject_setSpriteCurFrameFlag_8002EAC(r5 = object) */
 Next battleObject_setSpriteCurFrameFlag_8002EAC(void) {
     set_sprite_cur_frame_flag(G(ObjectHeader, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002EBE ── */
+/* Clear bit 1 (value 0x02) of the flags byte at +0x16 of the sub-object at obj.
+ * The sub-object sits at obj + (high nibble of byte +2 of obj), shifted into
+ * place, so its offset is always a multiple of 16. */
+static void clear_sub_object_flag(u32 obj) {
+    u32 sub = obj + (LD8(obj + 2) & 0xF0);
+    u8 flags = LD8(sub + 0x16);
+    ST8(sub + 0x16, (u8)(flags & ~0x02u));
+}
+
+/* sub_8002EBE(r5 = object) -> nothing; flags are not set */
+Next sub_8002EBE(void) {
+    clear_sub_object_flag(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1503,5 +1916,76 @@ Next sprite_zeroColorShader(void) {
     ShaderSlot slot = zero_color_shader_slot(G(ObjectHeader, R5), R5);
     R3 = slot.sum;
     SET_FLAGS_ADD(slot.lhs, slot.rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setMosaicSize ── */
+#define SPRITE_FLAG_MOSAIC 0x10
+#define MOSAIC_OBJ_MASK    0xFF00   /* OBJ half of the mosaic size value */
+
+typedef struct {
+    u32 r0, r1, r2, r3;
+} MosaicRegs;
+
+/* register form: sprite_clearMosaic has no wrapper, and what it leaves in r0-r3
+ * is also this function's result on that path (r3 goes in untouched). */
+static MosaicRegs clear_mosaic(u32 size, u32 sizeY, u32 spriteFlag) {
+    MosaicRegs out;
+
+    R0 = size;
+    R1 = sizeY;
+    R2 = spriteFlag;
+    GUEST_CALL(sprite_clearMosaic);
+    out.r0 = R0;
+    out.r1 = R1;
+    out.r2 = R2;
+    out.r3 = R3;
+    return out;
+}
+
+/* Turn on mosaic for an object's sprite and set the OBJ mosaic size.
+ * A zero size or zero flag turns the sprite's mosaic off instead. */
+static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, u32 object) {
+    if (spriteFlag == 0 || size == 0)
+        return clear_mosaic(size, sizeY, spriteFlag);
+
+    /* the header's high nibble gives the sprite struct's offset within the object */
+    u32 sprite = object + ((LD8(object + oObjectHeader_TypeAndSpriteOffset) >> 4) << 4);
+    u32 spriteFlags = LD8(sprite + oObjectSprite_SpriteFlags);
+    ST8(sprite + oObjectSprite_SpriteFlags, spriteFlags | spriteFlag);
+
+    u32 renderInfo = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    u32 objSize = size << 8;
+    u32 mosaic = (LD16(renderInfo + oRenderInfo_MosaicSize) & ~MOSAIC_OBJ_MASK) | objSize;
+    ST16(renderInfo + oRenderInfo_MosaicSize, mosaic);
+
+    MosaicRegs out = { objSize, mosaic, MOSAIC_OBJ_MASK, renderInfo };
+    return out;
+}
+
+/* Set an object's mosaic from separate horizontal and vertical sizes. */
+static MosaicRegs set_mosaic_size(u32 sizeX, u32 sizeY, u32 object) {
+    u32 shiftedY = sizeY << 4;
+
+    return apply_mosaic(sizeX | shiftedY, shiftedY, SPRITE_FLAG_MOSAIC, object);
+}
+
+/* sprite_setMosaicSize(r0 = x size, r1 = y size, r5 = object) -> r0-r3 */
+Next sprite_setMosaicSize(void) {
+    MosaicRegs out = set_mosaic_size(R0, R1, R5);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    RETURN_TO_CALLER();
+}
+
+/* loc_8002F02(r0 = packed size, r1, r2 = sprite flag, r5 = object) -> r0-r3 */
+Next loc_8002F02(void) {
+    MosaicRegs out = apply_mosaic(R0, R1, R2, R5);
+    R0 = out.r0;
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
     RETURN_TO_CALLER();
 }

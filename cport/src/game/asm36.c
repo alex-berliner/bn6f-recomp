@@ -1027,7 +1027,7 @@ Next battle_packChipEntryRecord(void) {
  * Returns the table index for r3: unchanged when the limit matched, else +2. */
 #define SPRITE_POS_BIAS 0xFED9
 
-static u32 write_sprite_fields(u32 dst, SubMenu *obj) {
+u32 write_sprite_fields(u32 dst, SubMenu *obj) {
     u32 index = obj->TransferPosition;
 
     if (index == obj->CodeLimit) {
@@ -15776,6 +15776,98 @@ Next sub_81366F4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_removeObjectTagFromList ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_checkItemFlagFor_813B9B4_result_battle_removeObjectTagFromList;
+/* register form: generated wrapper: battle_checkItemFlagFor_813B9B4 has no typed C interface yet */
+static inline call_battle_checkItemFlagFor_813B9B4_result_battle_removeObjectTagFromList call_battle_checkItemFlagFor_813B9B4_battle_removeObjectTagFromList(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_checkItemFlagFor_813B9B4);
+    return (call_battle_checkItemFlagFor_813B9B4_result_battle_removeObjectTagFromList){ R0 };
+}
+
+typedef struct { u32 r0; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_removeObjectTagFromList;
+/* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
+static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_removeObjectTagFromList call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_removeObjectTagFromList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result_battle_removeObjectTagFromList){ R0 };
+}
+
+typedef struct { u32 r0; } call_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList;
+/* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
+static inline call_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList call_battleObject_getByIndex_813B780_battle_removeObjectTagFromList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battleObject_getByIndex_813B780);
+    return (call_battleObject_getByIndex_813B780_result_battle_removeObjectTagFromList){ R0 };
+}
+
+enum {
+    TAG_HOLDER_SLOTS = 0x19,    /* entries in the unk_2004190 list */
+    TRACKED_TAG_COUNT = 6
+};
+
+/* Delete the first occurrence of `tag` from the tracked object tag list,
+ * shifting the later entries down and clearing the byte at index 6. */
+static void delete_tracked_tag(u32 tag) {
+    u32 tags = A_eBattleState_TrackedObjectTags;
+
+    for (s32 i = 0; i < TRACKED_TAG_COUNT; i++) {
+        if (LD8(tags + i) != tag)
+            continue;
+        for (s32 j = i; j < TRACKED_TAG_COUNT; j++)
+            ST8(tags + j, LD8(tags + j + 1));
+        ST8(tags + TRACKED_TAG_COUNT, 0);
+        return;
+    }
+}
+
+/* Take the tag of the object at `objectIndex` and remove it from the tracked list,
+ * unless an object in another slot (not `ownSlot`) still carries the same tag. */
+static void remove_tag_if_unused(u32 objectIndex, u32 ownSlot) {
+    u32 tag = LD8(call_battleObject_getByIndex_813B780_battle_removeObjectTagFromList(objectIndex).r0 + 3);
+
+    for (s32 slot = 0; slot < TAG_HOLDER_SLOTS; slot++) {
+        if ((u32)slot == ownSlot)
+            continue;
+        u32 otherIndex = LD16(call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_removeObjectTagFromList(slot).r0);
+        if (otherIndex == 0)
+            continue;
+        if (LD8(call_battleObject_getByIndex_813B780_battle_removeObjectTagFromList(otherIndex).r0 + 3) == tag)
+            return;
+    }
+
+    delete_tracked_tag(tag);
+}
+
+/* Head of the function: find this object's slot in the list, then drop its tag. */
+static void remove_object_tag(u32 object) {
+    u32 ownSlot = call_battle_checkItemFlagFor_813B9B4_battle_removeObjectTagFromList(LD16(object + 0x28),
+                                                       LD16(object + 0x2C)).r0 - 1;
+    u32 objectIndex = LD16(call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_removeObjectTagFromList(ownSlot).r0);
+
+    remove_tag_if_unused(objectIndex, ownSlot);
+}
+
+/* Mid-function entry: the caller's frame already holds the slot to skip in its first word. */
+static void remove_tag_with_saved_slot(u32 objectIndex, u32 frame) {
+    remove_tag_if_unused(objectIndex, LD32(frame));
+}
+
+/* battle_removeObjectTagFromList(r5 = object) */
+Next battle_removeObjectTagFromList(void) {
+    remove_object_tag(R5);
+    RETURN_TO_CALLER();
+}
+
+/* loc_8136712(r0 = object index, [sp] = slot to skip, then saved r4-r7 and lr) */
+Next loc_8136712(void) {
+    remove_tag_with_saved_slot(R0, SP);
+    SP += 4;
+    RETURN_POP_FRAME(0xF0);
+}
+
 /* ── battle_copyWorkBlockToBattleWork_813676C ── */
 /* Size of the work block copied by copy_work_block, in bytes. */
 #define WORK_BLOCK_SIZE 8
@@ -20738,6 +20830,60 @@ static u32 store_script_byte_arg(u32 script, u32 state) {
 /* battle_scriptCmdSetStateByteField_81385AC(r3 = script cursor, r5 = script state) -> r0 */
 Next battle_scriptCmdSetStateByteField_81385AC(void) {
     R0 = store_script_byte_arg(R3, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── game_stepBgScrollYWithTimer_81385BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5, r7; } call_sub_81388EE_result;
+/* register form: generated wrapper: sub_81388EE has no typed C interface yet */
+static inline call_sub_81388EE_result call_sub_81388EE(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_81388EE);
+    return (call_sub_81388EE_result){ R2, R3, R5, R7 };
+}
+
+/* Count the scroll timer at [obj+4] down by one. When it reaches zero, clear the
+ * active flag at [obj+2]. Shared by both entries. Returns the new timer value
+ * (the original leaves it in r0). */
+static u32 tick_scroll_timer(u32 obj) {
+    u32 timer = (u32)LD16(obj + 4) - 1;
+    ST16(obj + 4, timer);
+    if (timer == 0)
+        ST8(obj + 2, 0);
+    return timer;
+}
+
+/* Body of game_stepBgScrollYWithTimer_81385BC. Ticks the timer. Every 4 ticks it
+ * advances the frame counter at [obj+0xC] and publishes it to the render info.
+ * Then, if [obj+8] is 0 and the timer is on a 64-tick boundary, it runs
+ * sub_81388EE. Returns the value for r2 (the callee's r2 when it runs). */
+static u32 bg_scroll_y_with_timer(u32 obj) {
+    u32 timer = tick_scroll_timer(obj);
+
+    if ((timer & 3) == 0) {
+        u32 frame = (u32)LD8(obj + 0xC) + 1;
+        ST8(obj + 0xC, frame);
+        ST16(LD32(A_eToolkit + oToolkit_RenderInfoPtr) + 0x12, frame);
+    }
+
+    u32 pending = LD8(obj + 8);
+    if (pending != 0 || (timer & 0x3F) != 0)
+        return pending;
+
+    return call_sub_81388EE(obj).r2;
+}
+
+/* Entry game_stepBgScrollYWithTimer_81385BC: full step, then maybe the callee. */
+Next game_stepBgScrollYWithTimer_81385BC(void) {
+    R2 = bg_scroll_y_with_timer(R5);
+    RETURN_TO_CALLER();
+}
+
+/* Entry loc_81385F0 (jumped into): only the timer step, no frame update or call.
+ * Its own push/pop of lr balance, so it returns to the caller normally. */
+Next loc_81385F0(void) {
+    tick_scroll_timer(R5);
     RETURN_TO_CALLER();
 }
 

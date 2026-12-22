@@ -3080,6 +3080,62 @@ Next chatbox_renderGlyphViaTable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_renderGlyph_8127580 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_chatbox_renderGlyph_8127580;
+/* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
+static inline call_renderTextGfx_8045F8C_result_chatbox_renderGlyph_8127580 call_renderTextGfx_8045F8C_chatbox_renderGlyph_8127580(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(renderTextGfx_8045F8C);
+    return (call_renderTextGfx_8045F8C_result_chatbox_renderGlyph_8127580){ R1, R2, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Render one chatbox glyph with the given font tile set. Both destination
+ * addresses are advanced by the same offset before drawing. */
+static void render_glyph_with_font(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param,
+                                   u32 dest_b, u32 font_tiles) {
+    call_renderTextGfx_8045F8C_chatbox_renderGlyph_8127580(render_param,
+                               glyph,
+                               dest_b + dest_offset,
+                               dest_a + dest_offset,
+                               0xB,
+                               2,
+                               font_tiles,
+                               0);
+}
+
+/* Render one chatbox glyph using the standard text font. */
+static void render_chatbox_glyph(u32 glyph, u32 dest_offset, u32 dest_a, u32 render_param,
+                                 u32 dest_b) {
+    render_glyph_with_font(glyph, dest_offset, dest_a, render_param, dest_b,
+                           A_textFontGlyphTiles_86A5D60);
+}
+
+/* chatbox_renderGlyph_8127580(r0 = glyph, r1 = dest offset, r2 = dest A, r3 = render param,
+ * r4 = dest B); r4-r7 are left as on entry. */
+Next chatbox_renderGlyph_8127580(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    render_chatbox_glyph(R0, R1, R2, R3, R4);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* Entry for callers that supply their own font tiles in r6 and have already pushed r4-r7, lr. */
+Next loc_8127584(void) {
+    render_glyph_with_font(R0, R1, R2, R3, R4, R6);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── background_drawSceneSection_81275A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
@@ -13403,6 +13459,146 @@ static void position_option_sprite(u32 submenu, u32 index) {
 Next submenu_positionOptionSpriteByIndex(void) {
     position_option_sprite(R5, R0);
     RETURN_TO_CALLER();
+}
+
+/* ── submenu_positionOptionSprite ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_sprite_setPositionById_811C23C_result;
+/* register form: generated wrapper: sprite_setPositionById_811C23C has no typed C interface yet */
+static inline call_sprite_setPositionById_811C23C_result call_sprite_setPositionById_811C23C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setPositionById_811C23C);
+    return (call_sprite_setPositionById_811C23C_result){ R5 };
+}
+
+/* submenu_positionOptionSprite: 0812B29C-0812B2C4 THUMB, bn6f asm33.s:17301
+ * Entries: submenu_positionOptionSprite (0812B29C) and loc_812B2AC (0812B2AC).
+ * Positions the option sprite for one submenu entry, unless the submenu's hidden bit is set. */
+
+#define SUBMENU_FLAGS_OFFSET_submenu_positionOptionSprite  0x1B   /* byte in the submenu object */
+#define SUBMENU_FLAG_HIDDEN   0x01   /* bit 0: submenu is hidden, leave sprites alone */
+#define OPTION_SPRITE_ARG     0x78   /* first argument to sprite_setPositionById */
+#define OPTION_SPRITE_STRIDE  0x20   /* screen offset per option index */
+#define OPTION_SPRITE_BASE    0x28   /* screen offset of option 0 */
+#define OPTION_SPRITE_LAYER   2      /* third argument to sprite_setPositionById */
+
+/* Moves the sprite to the position of option_index and returns the sprite call's r5. */
+static u32 place_option_sprite(u32 sprite_arg, u32 option_index) {
+    u32 position = option_index * OPTION_SPRITE_STRIDE + OPTION_SPRITE_BASE;
+    return call_sprite_setPositionById_811C23C(sprite_arg, position, OPTION_SPRITE_LAYER).r5;
+}
+
+/* Returns the submenu pointer unchanged when the submenu is hidden (the original leaves r5 alone). */
+static u32 position_option_sprite_submenu_positionOptionSprite(u32 submenu, u32 option_offset) {
+    if (LD8(submenu + SUBMENU_FLAGS_OFFSET_submenu_positionOptionSprite) & SUBMENU_FLAG_HIDDEN)
+        return submenu;
+    return place_option_sprite(OPTION_SPRITE_ARG, LD8(submenu + option_offset));
+}
+
+/* submenu_positionOptionSprite(r0 = option offset, r5 = submenu) -> r5 */
+Next submenu_positionOptionSprite(void) {
+    R5 = position_option_sprite_submenu_positionOptionSprite(R5, R0);
+    RETURN_TO_CALLER();
+}
+
+/* loc_812B2AC(r0 = sprite arg, r1 = option index, r5 = submenu) -> r5.
+ * The caller's push {r4,r6,lr} is still on the guest stack, so pop it on return. */
+Next loc_812B2AC(void) {
+    R5 = place_option_sprite(R0, R1);
+    RETURN_POP_FRAME(1u << 4 | 1u << 6);
+}
+
+/* ── sub_812B2C4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r5, r6, r7; } call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4;
+/* register form: generated wrapper: battleObject_queueOamFromTableRow_811FAF4 has no typed C interface yet */
+static inline call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4 call_battleObject_queueOamFromTableRow_811FAF4_sub_812B2C4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(battleObject_queueOamFromTableRow_811FAF4);
+    return (call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4){ R0, R2, R3, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4;
+/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4 call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812B2C4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
+    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-object OAM animation step. Object bytes used here:
+ *   +0x17 current animation frame, +0x18 frames left on that frame,
+ *   +0x1B bit 0 set = object hidden (nothing is queued). */
+#define OBJ_ANIM_FRAME        0x17
+#define OBJ_FRAMES_LEFT       0x18
+#define OBJ_FLAGS             0x1B
+#define OBJ_FLAG_HIDDEN       0x01
+
+#define QUEUE_ATTR_HIGH       0x80000u     /* ORed into the frame's first attribute word */
+#define QUEUE_ATTR_LOW        0x20004u     /* second attribute argument */
+#define QUEUE_SPRITE_FLAG     0x40000000u  /* r4 argument to the queue call */
+#define QUEUE_ATTR_BASE       0x1Du        /* added to the table entry * stride */
+#define QUEUE_ATTR_STRIDE     0x13u
+
+/* Shared tail: count down the frame timer; when it runs out, advance the
+ * animation table and store its new frame and timer. queue_r0 is the value
+ * the queue call returned in r0, which the advance call takes as its r0. */
+static void count_down_anim_frame(u32 obj, u32 queue_r0) {
+    u8 frames_left = LD8(obj + OBJ_FRAMES_LEFT) - 1;
+    ST8(obj + OBJ_FRAMES_LEFT, frames_left);
+    if (frames_left != 0)
+        return;
+
+    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_sub_812B2C4 next =
+        call_battleObject_advanceAnimTableBy0xFF_8120CC8_sub_812B2C4(queue_r0, A_dword_8129180);
+    ST8(obj + OBJ_ANIM_FRAME, next.r0);
+    ST8(obj + OBJ_FRAMES_LEFT, next.r1);
+}
+
+/* Head of the routine: unless the object is hidden, queue the sprite for
+ * the table entry at table_index, then run the frame countdown. */
+static void queue_object_oam_frame(u32 obj, u32 table_index) {
+    if (LD8(obj + OBJ_FLAGS) & OBJ_FLAG_HIDDEN)
+        return;
+
+    u32 attr0 = QUEUE_ATTR_HIGH |
+                (LD8(obj + table_index) * QUEUE_ATTR_STRIDE + QUEUE_ATTR_BASE);
+    call_battleObject_queueOamFromTableRow_811FAF4_result_sub_812B2C4 queued =
+        call_battleObject_queueOamFromTableRow_811FAF4_sub_812B2C4(attr0, QUEUE_ATTR_LOW,
+                                                       LD8(obj + OBJ_ANIM_FRAME),
+                                                       A_byte_8129178,
+                                                       QUEUE_SPRITE_FLAG);
+    count_down_anim_frame(obj, queued.r0);
+}
+
+/* Jump-in path (locret_812B2FC): the original has no work left here, only the
+ * final pop, which the adapter performs. */
+static void leave_anim_step(void) {
+}
+
+/* Entry sub_812B2C4: the queue call leaves r4 and r6 changed, and the original
+ * restores them from its push, so put back the values from entry. */
+Next sub_812B2C4(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    queue_object_oam_frame(R5, R0);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
+/* Entry locret_812B2FC: jumped to from other functions, which pushed {r4,r6,lr}.
+ * Make the (empty) shared call, then pop the caller's frame. */
+Next locret_812B2FC(void) {
+    leave_anim_step();
+    RETURN_POP_FRAME(1u << 4 | 1u << 6);
 }
 
 /* ── battleObject_advanceChipAnimFrames_812B318 ── */

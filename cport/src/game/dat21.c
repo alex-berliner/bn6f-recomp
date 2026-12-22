@@ -269,6 +269,69 @@ Next cutsceneNavi_setScenarioState5A_8083D34(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8083D44 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_sub_8083D44;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_8083D44 call_PlaySoundEffect_sub_8083D44(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_8083D44){ R1, R2, R3, R4, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_8083D44: tick the scenario countdowns and play the tick sound on every
+ * 16th count. Returns r1 and the value the N/Z flags are set from. */
+typedef struct {
+    u32 r1;
+    u32 flagResult;   /* 0 when the tick countdown expired, else 1 */
+} SoundCountdownResult;
+
+#define oScenarioState_TickCountdown  0x6   /* byte: main countdown; expires when it reaches 0 */
+#define oScenarioState_ExtraCountdown 0xF   /* byte: secondary countdown, drained by 1 per tick */
+#define SFX_TICK_BEAT                 0x12C
+
+/* entry_r1 is r1 as the caller left it; the original only changes r1 on the
+ * paths that do not expire. */
+static SoundCountdownResult tick_scenario_countdown(u32 entry_r1, u32 r2) {
+    u32 state = LD32(A_scenarioStateBlockPtr_8083C38);
+    SoundCountdownResult result = { entry_r1, 0 };
+
+    /* Decrement the main countdown. The expiry test is on the full 32-bit
+     * result, so a stored 0 (which becomes 0xFF) does not count as expired. */
+    u32 before = LD8(state + oScenarioState_TickCountdown);
+    u32 after = before - 1;
+    ST8(state + oScenarioState_TickCountdown, (u8)after);
+    if (after == 0)
+        return result;   /* expired: r1 unchanged, flags from 0 */
+
+    /* Drain the secondary countdown if it is running. */
+    u8 extra = LD8(state + oScenarioState_ExtraCountdown);
+    if (extra != 0)
+        ST8(state + oScenarioState_ExtraCountdown, extra - 1);
+
+    /* Play the tick sound when the low nibble of the main countdown is 0xF.
+     * The original sets r1 = 0xF before the call; the adapter provides that
+     * value, so the callee sees it on entry. */
+    result.flagResult = 1;
+    if ((after & 0xF) != 0xF) {
+        result.r1 = 0xF;
+        return result;
+    }
+    call_PlaySoundEffect_result_sub_8083D44 sfx = call_PlaySoundEffect_sub_8083D44(SFX_TICK_BEAT, r2);
+    result.r1 = sfx.r1;
+    return result;
+}
+
+Next sub_8083D44(void) {
+    u32 entry_r1 = R1;
+    R1 = 0xF;   /* the original's `mov r1, #0xf` before the sound call */
+    SoundCountdownResult r = tick_scenario_countdown(entry_r1, R2);
+    R1 = r.r1;
+    SET_FLAGS_NZ(r.flagResult);
+    RETURN_TO_CALLER();
+}
+
 /* ── clear_8083D7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ZeroFillByWord_result;
@@ -1762,6 +1825,183 @@ Next dead_8086CF4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8086D9C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4; } call_sub_80871F4_result_sub_8086D9C;
+/* register form: generated wrapper: sub_80871F4 has no typed C interface yet */
+static inline call_sub_80871F4_result_sub_8086D9C call_sub_80871F4_sub_8086D9C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_80871F4);
+    return (call_sub_80871F4_result_sub_8086D9C){ R1, R2, R3, R4 };
+}
+
+/* Byte fields of the area state block that hold off the update while non-zero. */
+#define AREA_STATE_BUSY_5 0x5
+#define AREA_STATE_BUSY_7 0x7
+
+/* If neither busy byte of the area state is set, run sub_80871F4 on it and return 0;
+ * otherwise do nothing and return 1. */
+static u32 update_area_state_if_idle(void) {
+    u32 areaState = LD32(A_areaStatePointer_8086D18);
+
+    if (LD8(areaState + AREA_STATE_BUSY_5) != 0 || LD8(areaState + AREA_STATE_BUSY_7) != 0)
+        return 1;
+
+    call_sub_80871F4_sub_8086D9C(areaState);
+    return 0;
+}
+
+/* sub_8086D9C() -> nz (Z set if the update ran); r5 is preserved */
+Next sub_8086D9C(void) {
+    u32 savedR5 = R5;
+    R0 = update_area_state_if_idle();
+    R5 = savedR5;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8086DF8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool c, v; } call_ZeroFillByWord_result_sub_8086DF8;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_sub_8086DF8 call_ZeroFillByWord_sub_8086DF8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_sub_8086DF8){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r7; } call_init_playerTrailCoords_result;
+/* register form: generated wrapper: init_playerTrailCoords has no typed C interface yet */
+static inline call_init_playerTrailCoords_result call_init_playerTrailCoords(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(init_playerTrailCoords);
+    return (call_init_playerTrailCoords_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_battle_spawnType6MapObject_8086ED8_result;
+/* register form: generated wrapper: battle_spawnType6MapObject_8086ED8 has no typed C interface yet */
+static inline call_battle_spawnType6MapObject_8086ED8_result call_battle_spawnType6MapObject_8086ED8(u32 r4) {
+    R4 = r4;
+    GUEST_CALL(battle_spawnType6MapObject_8086ED8);
+    return (call_battle_spawnType6MapObject_8086ED8_result){ R4, R5, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r7; } call_sub_8086EEC_result;
+/* register form: generated wrapper: sub_8086EEC has no typed C interface yet */
+static inline call_sub_8086EEC_result call_sub_8086EEC(void) {
+    GUEST_CALL(sub_8086EEC);
+    return (call_sub_8086EEC_result){ R2, R4, R5, R7 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_sub_8086DF8;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_sub_8086DF8 call_TestEventFlagFromImmediate_sub_8086DF8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_sub_8086DF8){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r7; } call_init_copyPlayerTrailFromSave_result;
+/* register form: generated wrapper: init_copyPlayerTrailFromSave has no typed C interface yet */
+static inline call_init_copyPlayerTrailFromSave_result call_init_copyPlayerTrailFromSave(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(init_copyPlayerTrailFromSave);
+    return (call_init_copyPlayerTrailFromSave_result){ R2, R4, R7 };
+}
+
+typedef struct { u32 r0, r1, r3, r4; } call_sub_8086FA4_result;
+/* register form: generated wrapper: sub_8086FA4 has no typed C interface yet */
+static inline call_sub_8086FA4_result call_sub_8086FA4(void) {
+    GUEST_CALL(sub_8086FA4);
+    return (call_sub_8086FA4_result){ R0, R1, R3, R4 };
+}
+
+typedef struct { u32 r3; } call_SetEventFlagFromImmediate_result_sub_8086DF8;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_sub_8086DF8 call_SetEventFlagFromImmediate_sub_8086DF8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_sub_8086DF8){ R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sound_queueSfxWithVolume_result_sub_8086DF8;
+/* register form: generated wrapper: sound_queueSfxWithVolume has no typed C interface yet */
+static inline call_sound_queueSfxWithVolume_result_sub_8086DF8 call_sound_queueSfxWithVolume_sub_8086DF8(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(sound_queueSfxWithVolume);
+    return (call_sound_queueSfxWithVolume_result_sub_8086DF8){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r7; } call_ow_spawnMapGroupObjects_8086F18_result;
+/* register form: generated wrapper: ow_spawnMapGroupObjects_8086F18 has no typed C interface yet */
+static inline call_ow_spawnMapGroupObjects_8086F18_result call_ow_spawnMapGroupObjects_8086F18(void) {
+    GUEST_CALL(ow_spawnMapGroupObjects_8086F18);
+    return (call_ow_spawnMapGroupObjects_8086F18_result){ R4, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r7; } call_spawn_spawnObjectSwarm_result;
+/* register form: generated wrapper: spawn_spawnObjectSwarm has no typed C interface yet */
+static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(void) {
+    GUEST_CALL(spawn_spawnObjectSwarm);
+    return (call_spawn_spawnObjectSwarm_result){ R1, R2, R3, R4, R7 };
+}
+
+#define AREA_STATE_SIZE_sub_8086DF8      0x94
+#define TOOLKIT_GAME_STATE   0x3C   /* toolkit: pointer to the game state */
+#define GAME_STATE_MAP_GROUP_sub_8086DF8 0x04
+#define MAP_GROUP_WITH_SFX   0x81
+#define SFX_MAP_ENTRY        0x23
+
+/* Reset the overworld area state, then (if event 5F2 is set) restore the player's
+ * trail from the save and spawn the current map's objects.
+ * Every exit leaves Z set and N clear. */
+static void setup_area_objects(void) {
+    u32 area = LD32(A_areaStatePointer_8086D18);
+
+    call_ZeroFillByWord_sub_8086DF8(area, AREA_STATE_SIZE_sub_8086DF8);
+    ST8(area + 0x4, 0xA);
+    ST8(area + 0xD, 0xF);
+    ST8(area + 0x3, 1);
+
+    /* each of these can move r4/r5, which the next one picks up */
+    call_init_playerTrailCoords_result coords = call_init_playerTrailCoords(area);
+    call_battle_spawnType6MapObject_8086ED8(coords.r4);
+    call_sub_8086EEC_result spawned = call_sub_8086EEC();
+
+    if (call_TestEventFlagFromImmediate_sub_8086DF8(0x5, 0xF2).z)   /* EVENT_5F2 clear */
+        return;
+
+    call_init_copyPlayerTrailFromSave_result trail =
+        call_init_copyPlayerTrailFromSave(spawned.r5);
+
+    if (call_TestEventFlagFromImmediate_sub_8086DF8(0x5, 0xE4).z) { /* EVENT_5E4 clear */
+        if (call_sub_8086FA4().r0 == 0)
+            return;
+        if (!call_TestEventFlagFromImmediate_sub_8086DF8(0x5, 0xFF).z)  /* EVENT_5FF set */
+            call_SetEventFlagFromImmediate_sub_8086DF8(0x5, 0xE5);      /* EVENT_5E5 */
+    }
+
+    u32 game_state = LD32(A_eToolkit + TOOLKIT_GAME_STATE);
+    if (LD8(game_state + GAME_STATE_MAP_GROUP_sub_8086DF8) == MAP_GROUP_WITH_SFX)
+        call_sound_queueSfxWithVolume_sub_8086DF8(SFX_MAP_ENTRY, trail.r2);
+
+    call_ow_spawnMapGroupObjects_8086F18();
+    call_spawn_spawnObjectSwarm();
+}
+
+/* sub_8086DF8() -> nz; r1-r4 and r7 are left as the callees leave them, r5 is restored */
+Next sub_8086DF8(void) {
+    u32 caller_r5 = R5;
+    setup_area_objects();
+    R5 = caller_r5;
+    SET_FLAGS_NZ(0);
+    RETURN_TO_CALLER();
+}
+
 /* ── areaState_resetAndSetStoryFlags_8086E70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2; } call_ZeroFillByWord_result_sub_8086E70;
@@ -1940,5 +2180,43 @@ static u32 spawn_map_object_type6(u32 object_id, u32 caller_value) {
 /* battle_spawnType6MapObject_8086ED8(object ID in, caller value preserved) */
 Next battle_spawnType6MapObject_8086ED8(void) {
     R5 = spawn_map_object_type6(R4, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8086EEC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r6; } call_SpawnOverworldMapObject_result_sub_8086EEC;
+/* register form: generated wrapper: SpawnOverworldMapObject has no typed C interface yet */
+static inline call_SpawnOverworldMapObject_result_sub_8086EEC call_SpawnOverworldMapObject_sub_8086EEC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(SpawnOverworldMapObject);
+    return (call_SpawnOverworldMapObject_result_sub_8086EEC){ R2, R6 };
+}
+
+/* Spawn the set of overworld map objects of type 7, each told its index (in r4).
+ * There are three of them, or four when byte 5 of the game state is 2. */
+static void spawn_indexed_map_objects(void) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    s32 count = 3;
+    if (LD8(game_state + 5) == 2)   /* presumably the map number */
+        count = 4;
+
+    for (s32 index = 0; index < count; index++)
+        call_SpawnOverworldMapObject_sub_8086EEC(7, 0, 0, 0, index);
+}
+
+/* sub_8086EEC() */
+Next sub_8086EEC(void) {
+    /* The spawn calls overwrite these; the original hands them back unchanged.
+     * r2 is left as the last spawn call set it. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    spawn_indexed_map_objects();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
     RETURN_TO_CALLER();
 }

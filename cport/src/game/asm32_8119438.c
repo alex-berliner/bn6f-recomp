@@ -10095,6 +10095,62 @@ Next sub_811C25C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811C27C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sub_811C27C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_sprite_updateCurrentObject_811C298_result;
+/* register form: generated wrapper: sprite_updateCurrentObject_811C298 has no typed C interface yet */
+static inline call_sprite_updateCurrentObject_811C298_result call_sprite_updateCurrentObject_811C298(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_updateCurrentObject_811C298);
+    return (call_sprite_updateCurrentObject_811C298_result){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Check status: the last run compared nothing, because its only captured call
+ * was out of domain. It reported no compile error or behaviour difference, so
+ * the logic is unchanged. Equivalence is still unverified and needs a captured
+ * call that is in domain. */
+
+/* Fields of the object in r5 that this routine sets */
+enum {
+    SPRITE_OBJ_FLAGS = 0x0,
+    SPRITE_OBJ_STATE = 0x8
+};
+
+enum {
+    SPRITE_OBJ_ACTIVE = 1,
+    SPRITE_OBJ_START_STATE = 4,
+    SPRITE_OBJ_START_X = 0xB0,
+    SPRITE_OBJ_START_Y = 0x40
+};
+
+/* Activate the sprite object, place it at its starting position and run its
+ * first update. */
+static void init_sprite_object(u32 object) {
+    ST8(object + SPRITE_OBJ_FLAGS, SPRITE_OBJ_ACTIVE);
+    ST8(object + SPRITE_OBJ_STATE, SPRITE_OBJ_START_STATE);
+    call_sprite_setCoordinates_sub_811C27C(SPRITE_OBJ_START_X, SPRITE_OBJ_START_Y, object);
+
+    /* the state is written again after positioning, as in the original */
+    ST8(object + SPRITE_OBJ_STATE, SPRITE_OBJ_START_STATE);
+
+    /* r0-r3 and the flags are left as the update leaves them */
+    call_sprite_updateCurrentObject_811C298(object);
+}
+
+/* sub_811C27C(r5 = sprite object) */
+Next sub_811C27C(void) {
+    init_sprite_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_updateCurrentObject_811C298 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811C298;
@@ -10118,6 +10174,155 @@ Next sprite_updateCurrentObject_811C298(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811C2A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_getStructFrom2008450_result_sub_811C2A8;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sub_811C2A8 call_getStructFrom2008450_sub_811C2A8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sub_811C2A8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+void lz77_uncomp_read_normal_write8(u32 src, u32 dest);
+/* generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit calls its typed function lz77_uncomp_read_normal_write8 directly (C values, no guest registers) */
+static inline void call_SWI_LZ77UnCompReadNormalWrite8bit(u32 src, u32 dest) {
+    lz77_uncomp_read_normal_write8(src, dest);
+}
+
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_sub_811C2A8;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_sub_811C2A8 call_initGuiSprite_8002770_sub_811C2A8(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_sub_811C2A8){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_811C2A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811C2A8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811C2A8 call_sprite_loadAnimationData_sub_811C2A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811C2A8){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result_sub_811C2A8;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_sub_811C2A8 call_sprite_noShadow_sub_811C2A8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_sub_811C2A8){ R1 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sub_811C2A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sub_811C2A8;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_811C2A8 call_sprite_setPriority_8002E14_sub_811C2A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_811C2A8){ R1, R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811C2A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811C2A8;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811C2A8 call_sprite_setSubEntryPaletteBank_800304A_sub_811C2A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811C2A8){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_811C2A8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+void set_sprite_coordinates_from_table(u32 index, u32 sprite);
+/* generated wrapper: sprite_setCoordinatesFromTable calls its typed function set_sprite_coordinates_from_table directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinatesFromTable(u32 index, u32 sprite) {
+    set_sprite_coordinates_from_table(index, sprite);
+}
+
+/* Sprite pointer-table entries: bit 31 set means the graphics are LZ77-compressed. */
+#define SPRITE_GFX_COMPRESSED 0x80000000u
+#define SPRITE_GFX_ADDR_MASK  0x7FFFFFFFu
+
+/* Sets up one battle sprite. Looks up the struct for struct_key, loads the sprite's
+ * graphics (decompressing them when the table entry is flagged), then configures
+ * animation, palette, priority and position from slot_index.
+ * Returns r6 as the original leaves it: initGuiSprite's r6 on the normal path,
+ * r6_in when the struct lookup fails. */
+static u32 setup_battle_sprite(u32 slot_index, u32 struct_key, u32 r6_in) {
+    call_getStructFrom2008450_result_sub_811C2A8 lookup = call_getStructFrom2008450_sub_811C2A8(struct_key);
+    if (lookup.z)
+        return r6_in;                           /* lookup failed: nothing to set up */
+
+    u32 sprite = lookup.r1;
+    ST8(sprite, 0x23);                          /* mark the struct as in use */
+
+    u32 table_offset = slot_index << 2;         /* 4-byte table entries */
+    u32 entry = LD32(A_SpritePointerArr811C3A4 + table_offset);
+
+    /* The graphics argument is the table address unless the graphics were
+     * decompressed into the scratch buffer. */
+    u32 gfx_arg = A_SpritePointerArr811C3A4;
+    if (entry & SPRITE_GFX_COMPRESSED) {
+        call_SWI_LZ77UnCompReadNormalWrite8bit(entry & SPRITE_GFX_ADDR_MASK,
+                                               A_unk_201D2F8);
+        gfx_arg = A_unk_201D2F8 + 4;
+    }
+
+    call_initGuiSprite_8002770_result_sub_811C2A8 gui =
+        call_initGuiSprite_8002770_sub_811C2A8(LD32(A_byte_811C324 + table_offset), gfx_arg, sprite);
+
+    call_sprite_setAnimation_sub_811C2A8(LD8(A_off_811C420 + slot_index), sprite);
+    call_sprite_loadAnimationData_sub_811C2A8(sprite);
+    call_sprite_noShadow_sub_811C2A8(sprite);
+    call_sprite_setPalette_sub_811C2A8(0, sprite);
+    call_sprite_setPriority_8002E14_sub_811C2A8(0, sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811C2A8(0, sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811C2A8(0, sprite);
+    call_sprite_setSubRecordFieldA_8003060_sub_811C2A8(3, sprite);
+    call_sprite_setCoordinatesFromTable(slot_index, sprite);
+
+    return gui.r6;
+}
+
+/* sub_811C2A8(r0 = slot index, r1 = struct key) -> r4 r5 r6 */
+Next sub_811C2A8(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r5 = R5;
+    R6 = setup_battle_sprite(R0, R1, R6);
+    R4 = entry_r4;                              /* pop {r4,r5} restores the caller's values */
+    R5 = entry_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setCoordinatesFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable;
@@ -10131,7 +10336,7 @@ static inline call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable c
 }
 
 /* Position the sprite relative to (176, 64) using the selected offset pair. */
-static void set_sprite_coordinates_from_table(u32 index, u32 sprite) {
+void set_sprite_coordinates_from_table(u32 index, u32 sprite) {
     const Rec_byte_811C460 *entry = &byte_811C460[index];
     s32 x = (u32)entry->unk_00 + 0xB0;
     s32 y = (u32)entry->unk_02 + 0x40;

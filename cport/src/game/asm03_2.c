@@ -72,6 +72,80 @@ Next sub_8045FC6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_runAnimationScript ── */
+/* Entry-point stack frames, taken from the assembly (they differ from the task's byte counts):
+ * - loc_8045FE4 does its own push {lr} / push {r0-r3}, so nothing is on the stack at entry.
+ * - loc_8045FEE is reached after one such pair, so 20 bytes (r0-r3, lr) are on the stack.
+ *   r0-r3 are popped BEFORE the opcode stream runs, so the r2/r3 it leaves must survive. */
+
+/* Run the opcode stream. It starts with r1 = r8, and r8, r9 and r12 are kept across it.
+ * r2/r3 are left as the stream leaves them.
+ * register form: call through a code address that also saves high registers. */
+static void run_opcode_stream(u32 stream, u32 arg2, u32 arg3) {
+    u32 saved_r8 = R8;
+    u32 saved_r9 = R9;
+    u32 saved_r12 = R12;
+
+    R0 = stream;
+    R1 = saved_r8;
+    R2 = arg2;
+    R3 = arg3;
+    GUEST_CALL_ADDR(A_sprite_runAnimationOpcodeStream_8046154 + 1);
+
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
+}
+
+/* Start one animation script of a sprite.
+ *   mode, flag:    stored in bytes 3 and 4 of the sprite work state
+ *   script_table:  halfword offsets (relative to the table) of each animation's script
+ *   anim:          low half = animation number, high half = byte offset into dword_3006B84
+ * Returns the word at dword_200A25C after the script has run. */
+static u32 run_animation_script(u32 mode, u32 flag, u32 script_table, u32 anim,
+                                u32 arg2, u32 arg3) {
+    u32 work = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
+    ST8(work + 3, mode);
+    ST8(work + 4, flag);
+    ST32(work + 0x38, LD32(IWRAM_ROM(A_dword_3006B84) + (anim >> 16)));
+
+    u32 anim_index = anim & 0xFFFF;
+    u32 stream = script_table + LD16(script_table + anim_index * 2);
+    run_opcode_stream(stream, arg2, arg3);
+
+    return LD32(A_dword_200A25C);
+}
+
+/* register form: takes the caller's pushed r0-r3 back off the guest stack. */
+static void pop_saved_args(void) {
+    R0 = LD32(SP);
+    R1 = LD32(SP + 4);
+    R2 = LD32(SP + 8);
+    R3 = LD32(SP + 12);
+    SP += 16;
+}
+
+Next sprite_runAnimationScript(void) {
+    R0 = run_animation_script(1, 1, R0, R1, R2, R3);
+    R1 = A_byte_200A220;
+    RETURN_TO_CALLER();
+}
+
+Next loc_8045FE4(void) {
+    R0 = run_animation_script(2, 0, R0, R1, R2, R3);
+    R1 = A_byte_200A220;
+    RETURN_TO_CALLER();
+}
+
+Next loc_8045FEE(void) {
+    u32 mode = R0;
+    u32 flag = R3;
+    pop_saved_args();
+    R0 = run_animation_script(mode, flag, R0, R1, R2, R3);
+    R1 = A_byte_200A220;
+    RETURN_POP_FRAME(0u); /* only the pushed lr is left */
+}
+
 /* ── sprite_runAnimationOpcodeStream_8046154 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1; } call_FillByEightWords_result;
@@ -2587,6 +2661,123 @@ static void chatbox_stepContextScript(Chatbox *context, u32 contextAddress) {
 
 Next chatbox_stepContextScript_8047028(void) {
     chatbox_stepContextScript(G(Chatbox, R5), R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── shop_stateStepWaitText ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_shop_stateStepWaitText;
+/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
+static inline call_shopBuyMenu_updateFrame_8047134_result_shop_stateStepWaitText call_shopBuyMenu_updateFrame_8047134_shop_stateStepWaitText(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_shopBuyMenu_updateFrame_8047134_result_shop_stateStepWaitText){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_shop_stateStepWaitText(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
+}
+
+/* Advance the shop state machine while text is shown: update the buy menu each frame,
+ * and once chatbox flag 8 is clear, move the state byte at stateAddr to 0x0C.
+ * Always returns 0. */
+#define SHOP_STATE_NEXT_AFTER_TEXT 0x0C
+#define CHATBOX_FLAG_TEXT_WAIT     8
+
+static u32 shop_wait_for_text_step(u32 stateAddr) {
+    call_shopBuyMenu_updateFrame_8047134_shop_stateStepWaitText(stateAddr);
+
+    /* Z is set when the flag is clear, in which case the state stays put. */
+    call_chatbox_mask_eFlags2009F38_shop_stateStepWaitText(CHATBOX_FLAG_TEXT_WAIT);
+    if (!call_chatbox_mask_eFlags2009F38_shop_stateStepWaitText(CHATBOX_FLAG_TEXT_WAIT))
+        ST8(stateAddr, SHOP_STATE_NEXT_AFTER_TEXT);
+
+    return 0;
+}
+
+/* shop_stateStepWaitText: 08047050-08047066 THUMB, bn6f asm03_2.s:2111
+ * inputs: r5, lr. outputs: r0 and N/Z; r4-r7 preserved. */
+Next shop_stateStepWaitText(void) {
+    R0 = shop_wait_for_text_step(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── shopBuyMenu_handleDialogChoice ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_shopBuyMenu_updateFrame_8047134_result_shopBuyMenu_handleDialogChoice;
+/* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
+static inline call_shopBuyMenu_updateFrame_8047134_result_shopBuyMenu_handleDialogChoice call_shopBuyMenu_updateFrame_8047134_shopBuyMenu_handleDialogChoice(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(shopBuyMenu_updateFrame_8047134);
+    return (call_shopBuyMenu_updateFrame_8047134_result_shopBuyMenu_handleDialogChoice){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_shopBuyMenu_handleDialogChoice(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
+}
+
+typedef struct { u32 r0, r4, r5, r6; } call_chatbox_8045EEC_result;
+/* register form: generated wrapper: chatbox_8045EEC has no typed C interface yet */
+static inline call_chatbox_8045EEC_result call_chatbox_8045EEC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_8045EEC);
+    return (call_chatbox_8045EEC_result){ R0, R4, R5, R6 };
+}
+
+/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
+static inline void call_SetEventFlag(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(SetEventFlag);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_chatbox_runScript_result_shopBuyMenu_handleDialogChoice;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_shopBuyMenu_handleDialogChoice call_chatbox_runScript_shopBuyMenu_handleDialogChoice(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_shopBuyMenu_handleDialogChoice){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event-flag base for the shop's dialog choices (bn6f: ldr r2, =0x2420). */
+#define SHOP_DIALOG_CHOICE_FLAG_BASE 0x2420u
+
+/* Handle the shop's dialog choice. If the choice-ready flag (bit 8) is set, record the
+ * chosen option as an event flag, mark the menu object as done (0xFF at +0xD), copy its
+ * state byte from +1 to +0, and run the text script stored at +0x24 with index +6.
+ * Returns the value r7 holds afterwards: 0xFF when the choice was handled, else r7In
+ * unchanged (the original only sets r7 on that path). */
+static u32 shopBuyMenu_applyDialogChoice(u32 menuObject, u32 r7In) {
+    call_shopBuyMenu_updateFrame_8047134_shopBuyMenu_handleDialogChoice(menuObject);
+
+    /* Z set means the choice-ready flag is clear: nothing more to do. */
+    if (call_chatbox_mask_eFlags2009F38_shopBuyMenu_handleDialogChoice(8))
+        return r7In;
+
+    u32 chosenOption = call_chatbox_8045EEC(0).r0;
+    call_SetEventFlag(SHOP_DIALOG_CHOICE_FLAG_BASE + chosenOption);
+
+    ST8(menuObject + 0xD, 0xFF);
+    ST8(menuObject + 0, LD8(menuObject + 1));
+
+    u32 scriptArchive = LD32(menuObject + 0x24);
+    u8 scriptIndex = LD8(menuObject + 6);
+    call_chatbox_runScript_shopBuyMenu_handleDialogChoice(scriptArchive, scriptIndex);
+    return 0xFF;
+}
+
+/* shopBuyMenu_handleDialogChoice: r5 = menu object, r7 preserved unless the choice ran -> r0 = 0 */
+Next shopBuyMenu_handleDialogChoice(void) {
+    R7 = shopBuyMenu_applyDialogChoice(R5, R7);
+    R0 = 0;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

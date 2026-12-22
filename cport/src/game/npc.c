@@ -217,6 +217,229 @@ Next npc_updateHopMovement_809e916(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── npc_initLeapMovement_809e944 ── */
+#define LEAP_MOVEMENT_FLAG 0xC
+
+/* Set up an overworld NPC's leap: convert its movement speed and distance into
+ * hop deltas, lock interaction and set the movement flag.
+ * Returns the signed movement distance. */
+static s32 init_leap_movement(u32 npc) {
+    u32 speed = LD8(npc + oOverworldNPCObject_MovementSpeed);
+    ST32(npc + oOverworldNPCObject_HopDeltaCompounded, speed << 12);
+
+    s32 distance = LDS8(npc + oOverworldNPCObject_MovementDistance);
+    ST32(npc + oOverworldNPCObject_HopDelta, (u32)distance << 12);
+
+    ST8(npc + oOverworldNPCObject_InteractionLocked, 1);
+    ST8(npc + oOverworldNPCObject_MovementFlag_0a, LEAP_MOVEMENT_FLAG);
+    return distance;
+}
+
+/* npc_initLeapMovement_809e944(r5 = overworld NPC object) -> r0, r3, nz, c */
+Next npc_initLeapMovement_809e944(void) {
+    s32 distance = init_leap_movement(R5);
+    R0 = LEAP_MOVEMENT_FLAG;
+    R3 = oOverworldNPCObject_MovementDistance;
+    SET_FLAGS_NZ(R0);
+    /* register form: callers read C, and V must keep its entry value; the ADD/CMP
+     * flag macros overwrite V, so only C is written here. C is the last bit shifted
+     * out of distance << 12, which is the sign of the distance. */
+    cpu.c = (u32)distance >> 31;
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_updateLeapMovement_809e95e ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_809e95e;
+/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
+static inline call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_809e95e call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkZCoordModifiers_8031612);
+    return (call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_809e95e){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e;
+/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
+static inline call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_enableScript0x19_809f516);
+    return (call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct {
+    u32 r0;          /* new Z, or what the script enable left behind on landing */
+    u32 previousZ;   /* Z before this step */
+    u32 floorZ;      /* ground height under the NPC, 16.16 */
+    u32 newZ;        /* Z after this step's hop delta */
+    u32 nzValue;     /* value whose N/Z match the flags on return */
+} NpcLeapResult;
+
+/* One frame of an overworld NPC's leap: move along the leap direction, apply the
+ * accelerating hop delta to Z, and land once Z drops below the floor. */
+static NpcLeapResult update_npc_leap(u32 npc) {
+    NpcLeapResult result;
+
+    result.floorZ = call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e(npc + oOverworldNPCObject_Coords).r0 << 16;
+
+    /* Table entry: which coordinate to move, and whether to subtract or add. */
+    u32 entry = A_NPCLeapDirectionTable + LD8(npc + oOverworldNPCObject_Undetected_06) * 2;
+    u32 axisOffset = LD8(entry);
+    u32 isNegative = LD8(entry + 1);
+    u32 step = LD8(npc + oOverworldNPCObject_MovementCoordOffset);
+
+    if (isNegative != 0)
+        ST16(npc + axisOffset, LD16(npc + axisOffset) - step);
+    else
+        ST16(npc + axisOffset, LD16(npc + axisOffset) + step);
+
+    u32 compounded = LD32(npc + oOverworldNPCObject_HopDeltaCompounded)
+                   + LD32(npc + oOverworldNPCObject_HopDelta);
+    ST32(npc + oOverworldNPCObject_HopDeltaCompounded, compounded);
+
+    result.previousZ = LD32(npc + oOverworldNPCObject_Z);
+    result.newZ = compounded + result.previousZ;
+
+    if ((s32)(result.newZ - result.floorZ) < 0) {
+        /* Landed: snap to the floor, unlock interaction and resume the script. */
+        ST32(npc + oOverworldNPCObject_Z, result.floorZ);
+        ST8(npc + oOverworldNPCObject_InteractionLocked, 0);
+        call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e script = call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(npc);
+        result.r0 = script.r0;
+        result.nzValue = script.n ? 0x80000000u : (script.z ? 0u : 1u);
+    } else {
+        ST32(npc + oOverworldNPCObject_Z, result.newZ);
+        result.r0 = result.newZ;
+        result.nzValue = result.newZ - result.floorZ;
+    }
+    return result;
+}
+
+/* npc_updateLeapMovement_809e95e(r5 = overworld NPC object) */
+Next npc_updateLeapMovement_809e95e(void) {
+    NpcLeapResult result = update_npc_leap(R5);
+    R0 = result.r0;
+    R1 = result.previousZ;
+    R2 = result.floorZ;
+    R3 = oOverworldNPCObject_MovementCoordOffset;
+    SET_FLAGS_CMP(result.newZ, result.floorZ);   /* C and V come from the landing compare */
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_updateDiagonalLeapMovement_809e9da ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkZCoordModifiers_8031612_result;
+/* register form: generated wrapper: checkZCoordModifiers_8031612 has no typed C interface yet */
+static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers_8031612(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkZCoordModifiers_8031612);
+    return (call_checkZCoordModifiers_8031612_result){ R0, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result;
+/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
+static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(npc_enableScript0x19_809f516);
+    return (call_npc_enableScript0x19_809f516_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* npc_updateDiagonalLeapMovement_809e9da: 0809E9DA-0809EA3C THUMB, bn6f npc.s:786
+ *
+ * Advances an NPC's diagonal leap by one frame: nudges one screen coordinate
+ * by the movement step, accumulates the hop delta into Z, and when the hop
+ * is finished (compounded delta <= 0) ends the leap and re-enables the NPC's
+ * script.
+ */
+
+/* Table of {coordinate field, direction} pairs, indexed by Undetected_06.
+ * Direction 0 = add the step, 1 = subtract it. */
+#define LEAP_TABLE A_byte_809EA34
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    /* The original's last flag-setting instruction is an ADDS of flag_a + flag_b. */
+    u32 flag_a;
+    u32 flag_b;
+} LeapUpdateResult;
+
+static LeapUpdateResult update_diagonal_leap(u32 npc) {
+    LeapUpdateResult out;
+
+    /* The Z-coordinate check result is pushed and popped back into r2 unchanged. */
+    u32 z_check = call_checkZCoordModifiers_8031612(npc + oOverworldNPCObject_Coords).r0;
+    u32 z_check_shifted = z_check << 16;
+
+    /* Move the coordinate chosen by the leap table by one step, down or up. */
+    u32 table_entry = LEAP_TABLE + LD8(npc + oOverworldNPCObject_Undetected_06) * 2;
+    u32 field_offset = LD8(table_entry);
+    u32 decrease = LD8(table_entry + 1);
+    u32 step = LD8(npc + oOverworldNPCObject_MovementCoordOffset);
+
+    u32 coord_addr = npc + field_offset;
+    u16 coord = LD16(coord_addr);
+    if (decrease != 0)
+        coord = (u16)(coord - step);
+    else
+        coord = (u16)(coord + step);
+    ST16(coord_addr, coord);
+
+    /* Accumulate the hop delta. */
+    u32 hop_delta = LD32(npc + oOverworldNPCObject_HopDelta);
+    u32 compounded = LD32(npc + oOverworldNPCObject_HopDeltaCompounded) + hop_delta;
+    ST32(npc + oOverworldNPCObject_HopDeltaCompounded, compounded);
+
+    out.r2 = z_check_shifted;
+    out.r3 = oOverworldNPCObject_MovementCoordOffset;
+
+    if ((s32)compounded > 0) {
+        /* Still hopping: raise Z by the compounded delta. The last flag-setting
+         * instruction is ADDS(compounded, old Z). */
+        u32 old_z = LD32(npc + oOverworldNPCObject_Z);
+        u32 new_z = compounded + old_z;
+        ST32(npc + oOverworldNPCObject_Z, new_z);
+
+        out.r0 = new_z;
+        out.r1 = old_z;
+        out.flag_a = compounded;
+        out.flag_b = old_z;
+    } else {
+        /* Hop finished: unlock interaction and re-enable the NPC's script.
+         * Before the callee runs, the original's flags are C=1, V=0 (from
+         * CMP r0, #0 with r0 <= 0). The callee sets N and Z. r1 keeps the hop
+         * delta it held. The flags are encoded as an ADDS whose result gives
+         * the same N and Z, with C=1 and V=0. */
+        call_npc_enableScript0x19_809f516_result enable;
+        ST8(npc + oOverworldNPCObject_InteractionLocked, 0);
+        enable = call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(npc);
+
+        out.r0 = enable.r0;
+        out.r1 = hop_delta;
+        out.flag_a = 0xFFFFFFFFu;
+        if (enable.z)
+            out.flag_b = 1u;             /* sum 0: Z set */
+        else if (enable.n)
+            out.flag_b = 0x80000001u;    /* sum 0x80000000: N set */
+        else
+            out.flag_b = 2u;             /* sum 1: N and Z clear */
+    }
+    return out;
+}
+
+/* npc_updateDiagonalLeapMovement_809e9da(r5 = npc) -> r0, r1, r2, r3, flags */
+Next npc_updateDiagonalLeapMovement_809e9da(void) {
+    LeapUpdateResult res = update_diagonal_leap(R5);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
+    RETURN_TO_CALLER();
+}
+
 /* ── npc_waitAnimFrame_809ea3c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 frameId, frameParam1, frameParam2, frameParam3; bool carry, overflow; } call_sprite_getFrameParameters_result;

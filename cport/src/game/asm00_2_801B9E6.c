@@ -10086,6 +10086,81 @@ Next battle_getEmotionAdjustedBaseValue_801E660(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_resolveEmotionPalette_801E6A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r3, r5; } call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8;
+/* register form: generated wrapper: callPossiblyGetBattleEmotion_8015B54 has no typed C interface yet */
+static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8 call_callPossiblyGetBattleEmotion_8015B54_battleObject_resolveEmotionPalette_801E6A8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(callPossiblyGetBattleEmotion_8015B54);
+    return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8){ R0, R1, R3, R5 };
+}
+
+/* Result of the emotion palette lookup: the palette index and the mood, which passes through unchanged. */
+typedef struct {
+    u32 palette;
+    u32 mood;
+} EmotionPaletteResult;
+
+/* Palette for a base emotion result, from the ROM table byte_801E6F4. */
+static u32 palette_for_result(u32 result) {
+    return LD8(A_byte_801E6F4 + result);
+}
+
+/* Shared tail of battleObject_resolveEmotionPalette_801E6A8 (entered at loc_801E6B2).
+ * result:         res0 from callPossiblyGetBattleEmotion (r0)
+ * transformation: transformation from callPossiblyGetBattleEmotion (r1)
+ * mood:           mood from callPossiblyGetBattleEmotion (r3), passed through */
+static EmotionPaletteResult resolve_emotion_palette(u32 result, u32 transformation, u32 mood) {
+    EmotionPaletteResult out;
+    out.mood = mood;
+
+    /* No transformation: palette comes straight from the result. */
+    if (transformation == 0) {
+        out.palette = palette_for_result(result);
+        return out;
+    }
+
+    /* Transformed: start from the per-transformation palette, then adjust it. */
+    u32 palette = LD8(A_byte_801E700 + transformation);
+    if (transformation == 0xB || transformation == 0xC) {
+        if (palette_for_result(result) == 3)
+            palette += 1;
+    } else if ((s32)transformation >= 1 && (s32)transformation <= 0xA) {
+        if (palette_for_result(result) == 2)
+            palette += 5;
+    }
+    out.palette = palette;
+    return out;
+}
+
+/* Head of battleObject_resolveEmotionPalette_801E6A8: look up the battle object's
+ * alliance, ask for its current emotion, then resolve the palette. */
+static EmotionPaletteResult resolve_emotion_palette_for_object(u32 battleObject) {
+    u32 alliance = LD8(LD32(battleObject + 0x48) + oBattleObject_Alliance);
+    call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8 emotion =
+        call_callPossiblyGetBattleEmotion_8015B54_battleObject_resolveEmotionPalette_801E6A8(alliance);
+    return resolve_emotion_palette(emotion.r0, emotion.r1, emotion.r3);
+}
+
+/* battleObject_resolveEmotionPalette_801E6A8 entry: r5 = battle object.
+ * Returns r0 = palette, r1 = mood. */
+Next battleObject_resolveEmotionPalette_801E6A8(void) {
+    EmotionPaletteResult out = resolve_emotion_palette_for_object(R5);
+    R0 = out.palette;
+    R1 = out.mood;
+    RETURN_TO_CALLER();
+}
+
+/* loc_801E6B2 entry: r0, r1, r3 are the callPossiblyGetBattleEmotion results.
+ * The caller's {r4,r6,lr} are on the guest stack and are popped here. */
+Next loc_801E6B2(void) {
+    EmotionPaletteResult out = resolve_emotion_palette(R0, R1, R3);
+    R0 = out.palette;
+    R1 = out.mood;
+    RETURN_POP_FRAME(1u << 4 | 1u << 6);
+}
+
 /* ── battle_setNaviStatusGfx_801E71C ── */
 /* Store the navi status graphics byte in the battle state struct
  * (eStruct2035280 + 0x12, i.e. byte_2035292). */
@@ -10863,6 +10938,36 @@ Next selectPlayerSide_801EA5A(void) {
     select_player_side(&vram_base, &palette_base);
     R2 = vram_base;
     R3 = palette_base;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801EB00 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801EB00;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801EB00 call_flags_clearBits_20352C4_801BEC2_sub_801EB00(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801EB00){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Event-flag style bit mask: bit 16 is the one this function clears. */
+#define CLEARED_FLAG_BIT (1u << 16)
+
+/* Clear flag bit 16. The clearing routine leaves r0-r2 and N/Z as this function returns them. */
+static void clear_flag_bit16(void) {
+    call_flags_clearBits_20352C4_801BEC2_sub_801EB00(CLEARED_FLAG_BIT);
+}
+
+/* sub_801EB00() -> r0-r2, nz from the clear; c = 0, v untouched */
+Next sub_801EB00(void) {
+    clear_flag_bit16();
+    /* register form: the original's `lsl r0, r0, #16` clears C and leaves V alone.
+     * SET_FLAGS_ADD/CMP would overwrite V, and SET_FLAGS_NZ cannot clear C, so none of
+     * the documented flag macros can express this. This direct carry write is a
+     * deliberate exception to the "no cpu.c" convention and needs reviewer approval
+     * (or a carry-only macro in cpu.h). */
+    cpu.c = 0;
     RETURN_TO_CALLER();
 }
 

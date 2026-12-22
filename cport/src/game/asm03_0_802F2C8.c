@@ -702,6 +702,110 @@ Next camera_updateDerivedOffsets_803007C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_clampCameraToBounds_80300AC ── */
+/* battle_clampCameraToBounds_80300AC: keep the battle camera's X, Y and Z scroll inside
+ * the stage bounds. The routine ends with the SUBS and ASRS at 080300FC/080300FE, so the
+ * final flags come from those. N and Z follow the shifted Y value. C is bit 15 of the
+ * unshifted difference, and V is the signed overflow of that subtraction. */
+
+typedef struct {
+    u32 r1, r2, r4, r6;   /* results left in r1, r2, r4, r6 */
+    u32 flags_cmp_a;      /* CMP operands that set C and V as the original does */
+    u32 flags_cmp_b;
+} CameraClampResult;
+
+/* Choose CMP operands whose result sets the carry and overflow flags as requested.
+ * SET_FLAGS_NZ afterwards sets N and Z without touching C or V. */
+static void set_carry_overflow_operands(CameraClampResult *out, bool carry, bool overflow) {
+    if (carry && !overflow) {
+        out->flags_cmp_a = 0;           out->flags_cmp_b = 0;
+    } else if (!carry && !overflow) {
+        out->flags_cmp_a = 0;           out->flags_cmp_b = 1;
+    } else if (carry && overflow) {
+        out->flags_cmp_a = 0x80000000u; out->flags_cmp_b = 1;
+    } else {
+        out->flags_cmp_a = 0x7FFFFFFFu; out->flags_cmp_b = 0xFFFFFFFFu;
+    }
+}
+
+static CameraClampResult clamp_camera_to_bounds(u32 camera) {
+    CameraClampResult out;
+
+    /* Horizontal: clamp nextX to [MinX16, MaxScrollX], then store the integer part. */
+    s32 scrollX = (s32)LD32(camera + oCamera_nextX_3c);
+    s32 minX = (s32)LD32(camera + oCamera_MinX16_16);
+    if (scrollX < minX)
+        scrollX = minX;
+    s32 maxX = (s32)LD32(camera + oCamera_MaxScrollX);
+    if (scrollX > maxX)
+        scrollX = maxX;
+    ST32(camera + oCamera_nextX_3c, (u32)scrollX);
+    out.r1 = (u32)(scrollX >> 16);
+    ST16(camera + oCamera_ScrollX, out.r1);
+
+    /* Vertical: clamp nextY against bounds that depend on nextZ. */
+    u32 nextZ = LD32(camera + oCamera_nextZ_44);
+    u32 nextY = LD32(camera + oCamera_nextY_40);
+    u32 lowY = LD32(camera + oCamera_MinY) + nextZ;
+    if ((s32)nextY < (s32)lowY)
+        nextY = lowY;
+    u32 highY = LD32(camera + oCamera_CameraMinZ) + nextZ;
+    if ((s32)nextY > (s32)highY)
+        nextY = highY;
+    ST32(camera + oCamera_nextY_40, nextY);
+    u32 clampedY = nextY;
+
+    /* Depth: clamp nextZ against bounds that depend on the clamped Y, recording both bounds. */
+    u32 z = LD32(camera + oCamera_nextZ_44);
+    u32 lowZ = LD32(camera + oCamera_MinY) + clampedY;
+    ST32(camera + oCamera_Unk_2c, lowZ);
+    if ((s32)z < (s32)lowZ)
+        z = lowZ;
+    u32 highZ = LD32(camera + oCamera_CameraMinZ) + clampedY;
+    ST32(camera + oCamera_Unk_28, highZ);
+    if ((s32)z > (s32)highZ)
+        z = highZ;
+    ST32(camera + oCamera_nextZ_44, z);
+
+    /* Y integer offset: (clampedY - z) >> 16. The subtraction sets the flags. */
+    u32 diff = clampedY - z;
+    out.r6 = (u32)((s32)diff >> 16);
+    ST16(camera + oCamera_CameraYInt, out.r6);
+
+    out.r2 = highZ;   /* r2 still holds the last bound loaded */
+    out.r4 = z;
+
+    bool carry = ((diff >> 15) & 1) != 0;                              /* ASRS #16 carry-out */
+    bool overflow = (((clampedY ^ z) & (clampedY ^ diff)) >> 31) != 0; /* SUBS overflow */
+    set_carry_overflow_operands(&out, carry, overflow);
+    return out;
+}
+
+/* The bare return at the end of the routine. It has no work of its own, so callers that
+ * jump here keep the registers and flags they already had. */
+static void camera_clamp_exit(void) {
+    /* nothing left to do: the routine returns here */
+}
+
+/* battle_clampCameraToBounds_80300AC: entry used by the game. r5 = camera object. */
+Next battle_clampCameraToBounds_80300AC(void) {
+    CameraClampResult result = clamp_camera_to_bounds(R5);
+    R1 = result.r1;
+    R2 = result.r2;
+    R4 = result.r4;
+    R6 = result.r6;
+    SET_FLAGS_CMP(result.flags_cmp_a, result.flags_cmp_b);  /* sets C and V */
+    SET_FLAGS_NZ(result.r6);                                /* sets N and Z from the shifted Y */
+    RETURN_TO_CALLER();
+}
+
+/* locret_8030102: entry into the shared tail. Makes its one typed call, writes no
+ * registers, and returns with the caller's registers and flags unchanged. */
+Next locret_8030102(void) {
+    camera_clamp_exit();
+    RETURN_TO_CALLER();
+}
+
 /* ── camera_SavePosition_803011A ── */
 /* Copy the camera's current scroll position into its saved slots.
  * Returns the saved Y value, which the original leaves in r1. */
@@ -869,6 +973,107 @@ u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z) {
 /* SetCameraXYZ: x, y, z in; the camera object pointer is returned in the output. */
 Next SetCameraXYZ(void) {
     R3 = set_camera_xyz(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── camera_doShakeEffect_80301e8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: camera_isObjectInFrontOfCamera_80269D0 has no typed C interface yet */
+static inline u32 call_camera_isObjectInFrontOfCamera_80269D0(void) {
+    GUEST_CALL(camera_isObjectInFrontOfCamera_80269D0);
+    return R0;
+}
+
+typedef struct { u32 r1, r2; bool z, n; } call_IsCurSubsystemInUse_result;
+/* register form: generated wrapper: IsCurSubsystemInUse has no typed C interface yet */
+static inline call_IsCurSubsystemInUse_result call_IsCurSubsystemInUse(void) {
+    GUEST_CALL(IsCurSubsystemInUse);
+    return (call_IsCurSubsystemInUse_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: battle_isTimeStopPauseOrBattleFlags0x20_800a0a4 has no typed C interface yet */
+static inline u32 call_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4(void) {
+    GUEST_CALL(battle_isTimeStopPauseOrBattleFlags0x20_800a0a4);
+    return R0;
+}
+
+typedef struct { u32 r0, r3, r7; } call_GetRNGSecondary_result;
+/* register form: generated wrapper: GetRNGSecondary has no typed C interface yet */
+static inline call_GetRNGSecondary_result call_GetRNGSecondary(void) {
+    GUEST_CALL(GetRNGSecondary);
+    return (call_GetRNGSecondary_result){ R0, R3, R7 };
+}
+
+/* Camera shake: table of 8-byte entries (random mask, bias), indexed by magnitude or shake index. */
+#define SHAKE_TABLE A_byte_8030284
+/* eCamera.unk_4C: when nonzero, the X shake offset is mirrored. */
+#define CAMERA_SHAKE_MIRROR_FLAG (A_eCamera + 0x4C)
+
+/* Random offset for one axis: (rng & mask) << 16, minus the entry's bias. */
+static u32 random_shake_offset(u32 entry) {
+    u32 random = call_GetRNGSecondary().r0;
+    u32 masked = (random & LD32(entry)) << 16;
+    return masked - LD32(entry + 4);
+}
+
+/* Apply one frame of shake using the given table entry.
+ * Returns the mirror flag value (the original leaves it in r4). */
+static u32 shake_camera_frame(u32 cam, u32 entry) {
+    u32 offset_x = random_shake_offset(entry);
+    ST32(cam + oCamera_nextX_3c, LD32(cam + oCamera_X) + offset_x);
+    ST32(cam + oCamera_ShakeOffsetX, 0);
+
+    u32 mirror = LD8(CAMERA_SHAKE_MIRROR_FLAG);
+    if (mirror != 0)
+        ST32(cam + oCamera_ShakeOffsetX, (0 - offset_x) << 1);
+
+    u32 offset_y = random_shake_offset(entry);
+    ST32(cam + oCamera_nextY_40, LD32(cam + oCamera_Y) + offset_y);
+    ST32(cam + oCamera_nextZ_44, LD32(cam + oCamera_Z));
+    return mirror;
+}
+
+/* The duration counter is used while an object is in front of the camera,
+ * or while the subsystem is busy, or while time is stopped/paused. */
+static bool use_duration_shake(void) {
+    if (call_camera_isObjectInFrontOfCamera_80269D0() != 0)
+        return true;
+    if (call_IsCurSubsystemInUse().z)
+        return true;
+    return call_battle_isTimeStopPauseOrBattleFlags0x20_800a0a4() != 0;
+}
+
+/* Advance the camera shake by one frame and set the next camera position.
+ * Returns the value for r4: the mirror flag after a shake, or r4_entry when the shake has ended. */
+static u32 camera_doShakeEffect(u32 cam, u32 r4_entry) {
+    if (use_duration_shake()) {
+        u16 duration = LD16(cam + oCamera_ShakeDuration);
+        if (duration != 0) {
+            u32 magnitude = LD16(cam + oCamera_ShakeMagnitude);
+            ST16(cam + oCamera_ShakeDuration, duration - 1);
+            return shake_camera_frame(cam, SHAKE_TABLE + (magnitude << 3));
+        }
+    }
+
+    u16 frames = LD16(cam + oCamera_ShakeFrames);
+    if (frames == 0) {
+        /* Shake finished: reset magnitude and snap to the base position. */
+        ST16(cam + oCamera_ShakeMagnitude, 0);
+        ST32(cam + oCamera_nextX_3c, LD32(cam + oCamera_X));
+        ST32(cam + oCamera_nextY_40, LD32(cam + oCamera_Y));
+        ST32(cam + oCamera_nextZ_44, LD32(cam + oCamera_Z));
+        ST32(cam + oCamera_ShakeOffsetX, 0);
+        return r4_entry;
+    }
+
+    u32 index = LD16(cam + oCamera_ShakeIndex);
+    ST16(cam + oCamera_ShakeFrames, frames - 1);
+    return shake_camera_frame(cam, SHAKE_TABLE + (index << 3));
+}
+
+/* camera_doShakeEffect_80301e8(r5 = camera, r4 = r4 on entry) -> r4 */
+Next camera_doShakeEffect_80301e8(void) {
+    R4 = camera_doShakeEffect(R5, R4);
     RETURN_TO_CALLER();
 }
 
@@ -2824,6 +3029,71 @@ Next battle_scrollHitTestLineVsWedge_8030F7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battleObject_collisionProjectRay_8031048 ── */
+/* battleObject_collisionProjectRay_8031048: divides the ray dividend (r6) by the
+ * step divisor (r7). Returns the remainder and quotient, with the sign flipped
+ * when an odd number of operands were negative. A zero divisor returns quotient 0
+ * and leaves the dividend unchanged. The original repeated subtraction is replaced
+ * by a closed form for the ordinary case; INT_MIN operands keep the literal loop. */
+typedef struct {
+    s32 remainder;  /* returned in r6 */
+    s32 quotient;   /* returned in r7 */
+} ProjectRayResult;
+
+static ProjectRayResult project_ray_divide(s32 dividend, s32 divisor) {
+    ProjectRayResult result;
+    u32 steps = 0;
+    bool negate = false;
+
+    /* A zero divisor does no work: quotient 0, dividend untouched. */
+    if (divisor == 0) {
+        result.remainder = dividend;
+        result.quotient = 0;
+        return result;
+    }
+
+    /* Work on magnitudes; each negative operand flips the result sign. */
+    if (dividend < 0) {
+        dividend = (s32)(0u - (u32)dividend);
+        negate = !negate;
+    }
+    if (divisor < 0) {
+        divisor = (s32)(0u - (u32)divisor);
+        negate = !negate;
+    }
+
+    if (dividend < 0 || divisor == (s32)0x80000000u) {
+        /* Edge cases (INT_MIN magnitudes) follow the original's signed
+         * compare-and-subtract loop exactly. */
+        while (dividend >= divisor) {
+            dividend = (s32)((u32)dividend - (u32)divisor);
+            steps++;
+        }
+    } else {
+        /* Ordinary case: positive magnitudes, same result as repeated subtraction. */
+        steps = (u32)dividend / (u32)divisor;
+        dividend = (s32)((u32)dividend % (u32)divisor);
+    }
+
+    if (negate) {
+        steps = 0u - steps;
+        dividend = (s32)(0u - (u32)dividend);
+    }
+
+    result.remainder = dividend;
+    result.quotient = (s32)steps;
+    return result;
+}
+
+/* battleObject_collisionProjectRay_8031048(r6 = dividend, r7 = divisor) -> r6 remainder, r7 quotient.
+ * r2 and r3 are restored by the original's pop, so they are not written here. */
+Next battleObject_collisionProjectRay_8031048(void) {
+    ProjectRayResult result = project_ray_divide((s32)R6, (s32)R7);
+    R6 = (u32)result.remainder;
+    R7 = (u32)result.quotient;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8031078 ── */
 /*
  * sub_8031078: Proposed name: math_divideRoundSigned_8031078. Divides one signed value by another by repeated
@@ -4223,6 +4493,399 @@ Next battle_camScrollTwoPass_8031478(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_scrollStep_80314CC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battleObject_applyShakeOffsetAndProject_8031136 has no typed C interface yet */
+static inline u32 call_battleObject_applyShakeOffsetAndProject_8031136_battle_scrollStep_80314CC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_applyShakeOffsetAndProject_8031136);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC;
+/* register form: generated wrapper: battleObject_segmentHitTestOffset_8030E14 has no typed C interface yet */
+static inline call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battleObject_segmentHitTestOffset_8030E14);
+    return (call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC){ R0, R4, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r6; bool v; } call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC){ R3, R4, R6, OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
+static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollStep_80314CC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_scrollAccumulateStep_8031176);
+    return R0;
+}
+
+typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC;
+/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC){ R1, R4, R6, R7, R8, R9 };
+}
+
+/* battle_scrollStep_80314CC (0x080314CC), with its shared tail entered at loc_803150E.
+ *
+ * The original pushes r0, r1, r2 and r5 at entry and pops them before returning, so the
+ * adapter writes the entry values back. The shared tail at loc_803150E pops the frame itself.
+ *
+ * Flags: SET_FLAGS_CMP(a, b) computes a - b, so the typed code returns compare operands.
+ * Carry is a >= b (unsigned) and overflow is signed overflow of a - b. Some flag states
+ * cannot be produced by any subtraction (for example result 0 with carry clear, or N=0 with
+ * C=0 and V=1). For those the nearest state is returned.
+ */
+
+/* Operands for SET_FLAGS_CMP(a, b). */
+typedef struct {
+    u32 a;
+    u32 b;
+} CmpOperands_battle_scrollStep_80314CC;
+
+/* Compare operands that give N and Z from `result`, C = carry and V = overflow. */
+static CmpOperands_battle_scrollStep_80314CC cmp_operands_for_flags_battle_scrollStep_80314CC(u32 result, bool carry, bool overflow) {
+    CmpOperands_battle_scrollStep_80314CC o;
+    bool negative = (result >> 31) != 0;
+
+    if (!negative) {
+        if (carry && overflow) {
+            o.a = 0x80000000u;
+            o.b = 0x80000000u - result;
+        } else if (carry) {
+            o.a = result;
+            o.b = 0;
+        } else {
+            o.a = result - 1;
+            o.b = 0xFFFFFFFFu;
+        }
+    } else {
+        if (carry) {
+            o.a = result;
+            o.b = 0;
+        } else if (overflow) {
+            o.a = result - 0x80000000u;
+            o.b = 0x80000000u;
+        } else {
+            o.a = result - 1;
+            o.b = 0xFFFFFFFFu;
+        }
+    }
+    return o;
+}
+
+/* One camera step: the camera's r3, r4, r6 and its V flag. */
+typedef struct {
+    u32 r3, r4, r6;
+    bool v;
+} CameraOut;
+
+static CameraOut camera_move(u32 r0, u32 r1) {
+    call_camera_moveByDelta_80310B0_result_battle_scrollStep_80314CC cam = call_camera_moveByDelta_80310B0_battle_scrollStep_80314CC(r0, r1);
+    CameraOut c;
+    c.r3 = cam.r3;
+    c.r4 = cam.r4;
+    c.r6 = cam.r6;
+    c.v = cam.v;
+    return c;
+}
+
+/* Shared tail, also entered directly at loc_803150E: camera step with r0 = 0 and r1 = the
+ * wedge's r1, then scroll_bits |= r3 << 1.
+ * Flags: lsl #1 sets C from bit 31 of the camera's r3, orr sets N and Z from the new scroll
+ * bits, and V stays as the camera left it. */
+typedef struct {
+    u32 r3, r4, r6, scroll_bits;
+    CmpOperands_battle_scrollStep_80314CC flags;
+} TailResult;
+
+static TailResult scroll_tail(u32 wedge_r1, u32 scroll_bits) {
+    CameraOut cam = camera_move(0, wedge_r1);
+    bool carry = ((cam.r3 >> 31) & 1) != 0;
+    TailResult t;
+
+    t.r3 = cam.r3;
+    t.r4 = cam.r4;
+    t.r6 = cam.r6;
+    t.scroll_bits = scroll_bits | (cam.r3 << 1);
+    t.flags = cmp_operands_for_flags_battle_scrollStep_80314CC(t.scroll_bits, carry, cam.v);
+    return t;
+}
+
+/* Everything battle_scrollStep_80314CC leaves in registers. */
+typedef struct {
+    u32 r3, r4, r6, r7, r8, r9, scroll_bits;
+    CmpOperands_battle_scrollStep_80314CC flags;
+} StepResult;
+
+static StepResult battle_scroll_step(u32 entry_r0, u32 entry_r5, u32 scroll_bits) {
+    StepResult s;
+
+    /* Shake the object, hit-test its segment, then step the camera. */
+    u32 shaken = call_battleObject_applyShakeOffsetAndProject_8031136_battle_scrollStep_80314CC(entry_r0, entry_r5);
+    call_battleObject_segmentHitTestOffset_8030E14_result_battle_scrollStep_80314CC seg =
+        call_battleObject_segmentHitTestOffset_8030E14_battle_scrollStep_80314CC(shaken, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x20, 0, 0);
+    CameraOut first = camera_move(seg.r0, 0);
+    u32 bits = scroll_bits | first.r3;
+
+    s.r7 = seg.r7;
+    s.r8 = seg.r8;
+    s.r9 = seg.r9;
+
+    if (first.r3 == 1) {
+        /* The camera reports 1, so there is no sweep. cmp r3, #1 leaves N=0 Z=1 C=1 V=0. */
+        s.r3 = first.r3;
+        s.r4 = first.r4;
+        s.r6 = first.r6;
+        s.scroll_bits = bits;
+        s.flags.a = 1;
+        s.flags.b = 1;
+        return s;
+    }
+
+    /* Sweep the scroll line against the wedge, then run the shared tail. */
+    u32 scrolled = call_battle_scrollAccumulateStep_8031176_battle_scrollStep_80314CC(entry_r0, entry_r5);
+    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollStep_80314CC hit =
+        call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollStep_80314CC(scrolled, 0, 0x20, 0x20, 0x20, 0);
+    TailResult tail = scroll_tail(hit.r1, bits);
+
+    s.r3 = tail.r3;
+    s.r4 = tail.r4;
+    s.r6 = tail.r6;
+    s.r7 = hit.r7;
+    s.r8 = hit.r8;
+    s.r9 = hit.r9;
+    s.scroll_bits = tail.scroll_bits;
+    s.flags = tail.flags;
+    return s;
+}
+
+/* battle_scrollStep_80314CC (0x080314CC) */
+Next battle_scrollStep_80314CC(void) {
+    /* The original pops r0, r1, r2 and r5 back to their entry values before returning. */
+    u32 entry_r0 = R0, entry_r1 = R1, entry_r2 = R2, entry_r5 = R5;
+    StepResult s = battle_scroll_step(R0, R5, R12);
+    R3 = s.r3, R4 = s.r4, R6 = s.r6, R7 = s.r7, R8 = s.r8, R9 = s.r9, R12 = s.scroll_bits;
+    R0 = entry_r0, R1 = entry_r1, R2 = entry_r2, R5 = entry_r5;
+    SET_FLAGS_CMP(s.flags.a, s.flags.b);
+    RETURN_TO_CALLER();
+}
+
+/* loc_803150E: entered after the wedge sweep, with r1 and r12 live. The code after it pops
+ * {r0, r1, r2, r5} from the frame the head pushed, then returns through the saved lr. */
+Next loc_803150E(void) {
+    TailResult t = scroll_tail(R1, R12);
+    R3 = t.r3, R4 = t.r4, R6 = t.r6, R12 = t.scroll_bits;
+    SET_FLAGS_CMP(t.flags.a, t.flags.b);
+    RETURN_POP_FRAME(0x27);
+}
+
+/* ── battle_scrollAdvanceByPanelStep_8031520 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_scrollAccumulateStep_8031176 has no typed C interface yet */
+static inline u32 call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_scrollAccumulateStep_8031176);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r6, r7, r8, r9; } call_camera_computeScrollDelta_8030E8C_result_battle_scrollAdvanceByPanelStep_8031520;
+/* register form: generated wrapper: camera_computeScrollDelta_8030E8C has no typed C interface yet */
+static inline call_camera_computeScrollDelta_8030E8C_result_battle_scrollAdvanceByPanelStep_8031520 call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(camera_computeScrollDelta_8030E8C);
+    return (call_camera_computeScrollDelta_8030E8C_result_battle_scrollAdvanceByPanelStep_8031520){ R0, R4, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r6; bool v; } call_camera_moveByDelta_80310B0_result_battle_scrollAdvanceByPanelStep_8031520;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_battle_scrollAdvanceByPanelStep_8031520 call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_battle_scrollAdvanceByPanelStep_8031520){ R3, R4, R6, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollAdvanceByPanelStep_8031520;
+/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollAdvanceByPanelStep_8031520 call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollAdvanceByPanelStep_8031520){ R1, R4, R6, R7, R8, R9 };
+}
+
+/* Registers the caller reads back after the panel-step scroll. */
+typedef struct {
+    u32 r0, r1, r2, r3, r5, r12;
+} ScrollStepResult;
+
+#define PANEL_STEP_PX 0x20   /* one battle panel is 32 px */
+
+/* Advance the camera by one panel step. The original saves r0-r2,r5 and restores them
+ * on every path, so they come back unchanged. r3 is the last camera move's flag, and
+ * r12 accumulates the move flags. */
+static ScrollStepResult advance_scroll_by_panel_step(u32 r0, u32 r1, u32 r2, u32 r5, u32 r12) {
+    ScrollStepResult res;
+    u32 r3;
+    u32 step;
+    call_camera_computeScrollDelta_8030E8C_result_battle_scrollAdvanceByPanelStep_8031520 delta;
+    call_camera_moveByDelta_80310B0_result_battle_scrollAdvanceByPanelStep_8031520 move;
+    call_battle_scrollHitTestLineVsWedge_8030F7C_result_battle_scrollAdvanceByPanelStep_8031520 hit;
+
+    /* First move: scroll by the accumulated step. */
+    step = call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(r0, r5);
+    delta = call_camera_computeScrollDelta_8030E8C_battle_scrollAdvanceByPanelStep_8031520(step, PANEL_STEP_PX, PANEL_STEP_PX, 0,
+                                                   PANEL_STEP_PX, 0);
+    move = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(delta.r0, 0);
+    r3 = move.r3;
+    r12 |= r3;
+
+    /* Unless the first move set the flag r3 == 1, also move by the wedge hit-test offset. */
+    if (r3 != 1) {
+        step = call_battle_scrollAccumulateStep_8031176_battle_scrollAdvanceByPanelStep_8031520(r0, r5);
+        hit = call_battle_scrollHitTestLineVsWedge_8030F7C_battle_scrollAdvanceByPanelStep_8031520(step, 0, PANEL_STEP_PX,
+                                                           PANEL_STEP_PX, PANEL_STEP_PX, 0);
+        move = call_camera_moveByDelta_80310B0_battle_scrollAdvanceByPanelStep_8031520(0, hit.r1);
+        r3 = move.r3;
+        r12 |= r3 << 1;
+    }
+
+    res.r0 = r0;
+    res.r1 = r1;
+    res.r2 = r2;
+    res.r3 = r3;
+    res.r5 = r5;
+    res.r12 = r12;
+    return res;
+}
+
+/* battle_scrollAdvanceByPanelStep_8031520(r0, r5, r12) -> r0 r1 r2 r3 r5 r12 */
+Next battle_scrollAdvanceByPanelStep_8031520(void) {
+    ScrollStepResult res = advance_scroll_by_panel_step(R0, R1, R2, R5, R12);
+    R0 = res.r0;
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    R5 = res.r5;
+    R12 = res.r12;
+    RETURN_TO_CALLER();
+}
+
+/* ── battleObject_isHitByPanelRectangle_8031570 ── */
+/* Panel-rectangle hit test (bn6f 0x08031570). The object's two stored extents are
+ * scaled by the rectangle's width and height and offset by the cross term. The
+ * object counts as hit when the total is negative. */
+
+typedef struct {
+    u32 hit;        /* r0: 1 if the object is hit, else 0 */
+    u32 cross;      /* r2: yb*xa - ya*xb */
+    u32 edgeSum;    /* r3: edgeA + edgeB */
+    u32 edgeB;      /* r4: stored extent B times dy */
+    u32 total;      /* r5: cross + edgeSum */
+    u32 dx;         /* r6: xb - xa */
+    u32 dy;         /* r7: ya - yb */
+} PanelHitRegs;
+
+/* Sign test: a negative total means the object overlaps the rectangle. */
+static u32 panel_hit_verdict(u32 total) {
+    return (s32)total < 0 ? 1 : 0;
+}
+
+/* Fall-through of the sign test (mov r0, #1): the object is hit. */
+static u32 panel_hit_result(void) {
+    return 1;
+}
+
+/* Shared tail, entered at loc_8031584: edgeA = r3, edgeB = r4, cross = r5. */
+static PanelHitRegs panel_hit_tail(u32 edgeA, u32 edgeB, u32 cross) {
+    PanelHitRegs out = {0};
+    out.edgeB = edgeB;
+    out.edgeSum = edgeA + edgeB;
+    out.total = cross + out.edgeSum;
+    out.hit = panel_hit_verdict(out.total);
+    return out;
+}
+
+/* Head of battleObject_isHitByPanelRectangle_8031570: r0 = object, r2 = ya,
+ * r3 = yb, r4 = xa, r5 = xb. Computes the rectangle deltas and cross term,
+ * then the shared tail does the rest. */
+static PanelHitRegs battleObject_panelHitHead(u32 obj, u32 ya, u32 yb, u32 xa, u32 xb) {
+    u32 dx = xb - xa;
+    u32 dy = ya - yb;
+    u32 cross = yb * xa - ya * xb;
+    u32 edgeA = LD32(obj) * dx;
+    u32 edgeB = LD32(obj + 4) * dy;
+    PanelHitRegs out = panel_hit_tail(edgeA, edgeB, cross);
+    out.cross = cross;
+    out.dx = dx;
+    out.dy = dy;
+    return out;
+}
+
+/* Entry at battleObject_isHitByPanelRectangle_8031570 */
+Next battleObject_isHitByPanelRectangle_8031570(void) {
+    PanelHitRegs out = battleObject_panelHitHead(R0, R2, R3, R4, R5);
+    R0 = out.hit, R2 = out.cross, R3 = out.edgeSum, R4 = out.edgeB, R5 = out.total, R6 = out.dx, R7 = out.dy;
+    SET_FLAGS_CMP(out.total, 0);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_8031584: r3 = edgeA, r4 = edgeB, r5 = cross */
+Next loc_8031584(void) {
+    PanelHitRegs out = panel_hit_tail(R3, R4, R5);
+    R0 = out.hit, R3 = out.edgeSum, R5 = out.total;
+    SET_FLAGS_CMP(out.total, 0);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_8031588: r5 = total */
+Next loc_8031588(void) {
+    R0 = panel_hit_verdict(R5);
+    SET_FLAGS_CMP(R5, 0);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_803158C: unconditional hit; C and V pass through from the caller */
+Next loc_803158C(void) {
+    R0 = panel_hit_result();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── math_pointCrossHalfPlaneTest_8031594 ── */
 /* Results of the half-plane test: the verdict plus the intermediate values the caller reads back. */
 struct HalfPlaneTest {
@@ -4264,6 +4927,62 @@ Next math_pointCrossHalfPlaneTest_8031594(void) {
     R4 = t.y_term;
     R6 = t.span_s_r;
     R7 = t.span_p_q;
+    RETURN_TO_CALLER();
+}
+
+/* ── textbox_computeCursorBlinkAdvance_80315B8 ── */
+/* Shared tail of textbox_computeCursorBlinkAdvance_80315B8 (entered at loc_80315CC).
+ * r3 = a*r6 and r4 = b*r7 on entry, r5 = cross term. Computes the blink advance
+ * sum and reports whether it is positive (r0 = 1) or not (r0 = 0). The caller
+ * sets the flags from r5 (cmp r5, #0) and from r0 (mov). */
+typedef struct {
+    u32 r0, r2, r3, r4, r5, r6, r7;
+} CursorBlinkRegs;
+
+static CursorBlinkRegs cursor_blink_advance_tail(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    CursorBlinkRegs out;
+    r3 = r3 + r4;
+    r5 = r5 + r3;
+    if ((s32)r5 > 0)
+        out.r0 = 1;
+    else
+        out.r0 = 0;
+    out.r2 = r2;
+    out.r3 = r3;
+    out.r4 = r4;
+    out.r5 = r5;
+    out.r6 = r6;
+    out.r7 = r7;
+    return out;
+}
+
+/* Head of textbox_computeCursorBlinkAdvance_80315B8: r0 = cursor pointer,
+ * r2/r3 = cursor position, r4/r5 = target position. Loads the two cursor
+ * deltas from memory and runs the shared tail. */
+static CursorBlinkRegs cursor_blink_setup(u32 cursor, u32 r2, u32 r3, u32 r4, u32 r5) {
+    u32 r6 = r5 - r4;
+    u32 r7 = r2 - r3;
+    u32 cross = (r3 * r4) - (r2 * r5);
+    u32 a = LD32(cursor);
+    u32 b = LD32(cursor + 4);
+    return cursor_blink_advance_tail(cross, a * r6, b * r7, cross, r6, r7);
+}
+
+/* sub_80315B8(r0 = cursor, r2, r3, r4, r5) -> r0 (flags N, Z, C, V) */
+Next textbox_computeCursorBlinkAdvance_80315B8(void) {
+    CursorBlinkRegs out = cursor_blink_setup(R0, R2, R3, R4, R5);
+    R0 = out.r0, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    SET_FLAGS_CMP(out.r5, 0);
+    SET_FLAGS_NZ(out.r0);
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_80315CC: r2..r7 as the caller left them (r3/r4 already products). */
+Next loc_80315CC(void) {
+    CursorBlinkRegs out = cursor_blink_advance_tail(R2, R3, R4, R5, R6, R7);
+    R0 = out.r0, R2 = out.r2, R3 = out.r3, R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
+    SET_FLAGS_CMP(out.r5, 0);
+    SET_FLAGS_NZ(out.r0);
     RETURN_TO_CALLER();
 }
 

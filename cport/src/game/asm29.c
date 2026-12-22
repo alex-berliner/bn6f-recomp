@@ -2590,6 +2590,104 @@ Next owPlayer_setDirectionAnimThunk(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owPlayer_setDirectionAnimFromOffset_80A5974 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; } call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974;
+/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
+static inline call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974 call_ReadOWPlayerObjectCoords_owPlayer_setDirectionAnimFromOffset_80A5974(void) {
+    GUEST_CALL(ReadOWPlayerObjectCoords);
+    return (call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974){ R0, R1 };
+}
+
+/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
+static inline u32 call_battle_calcAngleOctant_800118A_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_calcAngleOctant_800118A);
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_owPlayer_setDirectionAnimFromOffset_80A5974;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_owPlayer_setDirectionAnimFromOffset_80A5974 call_sprite_loadAnimationData_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_owPlayer_setDirectionAnimFromOffset_80A5974){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_owPlayer_setDirectionAnimFromOffset_80A5974(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* owPlayer_setDirectionAnimFromOffset_80A5974: 080A5974-080A59B8 THUMB, bn6f asm29.s:1635
+ *
+ * Points the OW player's animation at the direction of the offset (x, y) from the
+ * object's position (fields +0xC/+0x10) to the player. Octant 0 means no change.
+ * The animation index is stored in field +0x30 once it changes.
+ */
+
+/* Shared tail (entry 0x080A598E): look up the animation for an octant and switch to it
+ * if it differs from the current one. */
+static void direction_anim_from_octant(u32 obj, u32 octant) {
+    u32 anim = LD8(A_byte_80A59B0 + octant);
+    if (anim == LD32(obj + 0x30))
+        return;
+    call_sprite_setAnimation_owPlayer_setDirectionAnimFromOffset_80A5974(anim, obj);
+    call_sprite_loadAnimationData_owPlayer_setDirectionAnimFromOffset_80A5974(obj);
+    call_sprite_noShadow_owPlayer_setDirectionAnimFromOffset_80A5974(obj);
+    ST32(obj + 0x30, anim);
+}
+
+/* Shared body (entry 0x080A597A): octant of the offset from the object; octant 0 is a no-op. */
+static void direction_anim_from_offset(u32 obj, u32 x, u32 y) {
+    u32 dx = x - LD32(obj + 0xC);
+    u32 dy = y - LD32(obj + 0x10);
+    u32 octant = call_battle_calcAngleOctant_800118A_owPlayer_setDirectionAnimFromOffset_80A5974(dx, dy);
+    if (octant == 0)
+        return;
+    direction_anim_from_octant(obj, octant);
+}
+
+/* Head of owPlayer_setDirectionAnimFromOffset_80A5974: fetch the player's coordinates first. */
+static void set_direction_anim_from_player_offset(u32 obj) {
+    call_ReadOWPlayerObjectCoords_result_owPlayer_setDirectionAnimFromOffset_80A5974 coords = call_ReadOWPlayerObjectCoords_owPlayer_setDirectionAnimFromOffset_80A5974();
+    direction_anim_from_offset(obj, coords.r0, coords.r1);
+}
+
+/* owPlayer_setDirectionAnimFromOffset_80A5974 (r5 = object).
+ * The callees may change r4, and the original restores it from its own push/pop. */
+Next owPlayer_setDirectionAnimFromOffset_80A5974(void) {
+    u32 saved_r4 = R4;
+    set_direction_anim_from_player_offset(R5);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* Entry 0x080A597A (r0 = x, r1 = y, r5 = object). No push of its own; pops the frame
+ * the jumper pushed. */
+Next loc_80A597A(void) {
+    direction_anim_from_offset(R5, R0, R1);
+    RETURN_POP_FRAME(1u << 4);
+}
+
+/* Entry 0x080A598C (r0 = octant, r5 = object). The original pushes {r4,lr} itself at this
+ * label and pops it at the end, so r4 is restored and the return goes to the entry lr. */
+Next loc_80A598C(void) {
+    u32 saved_r4 = R4;
+    direction_anim_from_octant(R5, R0);
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_selectDirectionTableValue_80A59B8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80A59B8;
@@ -3392,6 +3490,78 @@ Next battle_beastOutGetMapEntry(void) {
     R0 = e.entry;
     R2 = e.table_offset;
     RETURN_TO_CALLER();
+}
+
+/* ── sprite_updateAnimByAngleToTarget ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: battle_calcAngleOctant_800118A has no typed C interface yet */
+static inline u32 call_battle_calcAngleOctant_800118A_sprite_updateAnimByAngleToTarget(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_calcAngleOctant_800118A);
+    return R0;
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sprite_updateAnimByAngleToTarget(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_updateAnimByAngleToTarget;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sprite_updateAnimByAngleToTarget call_sprite_loadAnimationData_sprite_updateAnimByAngleToTarget(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sprite_updateAnimByAngleToTarget){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sprite_updateAnimByAngleToTarget(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+/* sprite_updateAnimByAngleToTarget / loc_80A5E0A: choose the animation for the
+ * direction from the sprite to a target point. The table maps each angle octant
+ * to an animation id; octant 0 means "no change". The shared body is entered from
+ * both labels, so it has no guest-stack use of its own. */
+#define oSprite_PosX         0x0C
+#define oSprite_PosY         0x10
+#define oSprite_CurrentAnim  0x34
+
+static void update_anim_by_angle_to_target(u32 targetX, u32 targetY, u32 sprite) {
+    /* Vector from the sprite to the target */
+    u32 dx = targetX - LD32(sprite + oSprite_PosX);
+    u32 dy = targetY - LD32(sprite + oSprite_PosY);
+
+    u32 octant = call_battle_calcAngleOctant_800118A_sprite_updateAnimByAngleToTarget(dx, dy);
+    if (octant == 0)
+        return;
+
+    u32 anim = LD8(A_byte_80A5E3C + octant);
+    if (anim == LD32(sprite + oSprite_CurrentAnim))
+        return;
+
+    /* Switch animation and refresh the sprite's data and shadow */
+    call_sprite_setAnimation_sprite_updateAnimByAngleToTarget(anim, sprite);
+    call_sprite_loadAnimationData_sprite_updateAnimByAngleToTarget(sprite);
+    call_sprite_noShadow_sprite_updateAnimByAngleToTarget(sprite);
+    ST32(sprite + oSprite_CurrentAnim, anim);
+}
+
+/* Entry at 080A5E08: the push of {r4, lr} is the frame of the typed body's caller,
+ * so a normal return is enough. */
+Next sprite_updateAnimByAngleToTarget(void) {
+    update_anim_by_angle_to_target(R0, R1, R5);
+    RETURN_TO_CALLER();
+}
+
+/* Entry at 080A5E0A: the caller already pushed {r4, lr}; pop them on return. */
+Next loc_80A5E0A(void) {
+    update_anim_by_angle_to_target(R0, R1, R5);
+    RETURN_POP_FRAME(1u << 4);
 }
 
 /* ── owPlayer_faceTowardTargetObject_80A5E44 ── */
@@ -4648,6 +4818,130 @@ Next battleObject_initBeastSpEnemy_80A6EBC(void) {
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
+}
+
+/* ── battleObject_updateAnimation_80A6F2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateAnimation_80A6F2C;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F40 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateAnimation_80A6F2C call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateAnimation_80A6F2C(void) {
+    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F40);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battleObject_updateAnimation_80A6F2C){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C;
+/* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 has no typed C interface yet */
+static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateAnimation_80A6F2C(void) {
+    GUEST_CALL(cutscene_checkOriginalCutsceneScriptPos_8036F58);
+    return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38_battleObject_updateAnimation_80A6F2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r5, r10; } call_sub_80A7160_result;
+/* register form: generated wrapper: sub_80A7160 has no typed C interface yet */
+static inline call_sub_80A7160_result call_sub_80A7160(u32 r2, u32 r5, u32 r6) {
+    R2 = r2;
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(sub_80A7160);
+    return (call_sub_80A7160_result){ R5, R10 };
+}
+
+typedef struct { u32 r5, r6; } call_battleObject_stepBeastOut_80A6F78_result;
+/* register form: generated wrapper: battleObject_stepBeastOut_80A6F78 has no typed C interface yet */
+static inline call_battleObject_stepBeastOut_80A6F78_result call_battleObject_stepBeastOut_80A6F78(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_stepBeastOut_80A6F78);
+    return (call_battleObject_stepBeastOut_80A6F78_result){ R5, R6 };
+}
+
+typedef struct { u32 r5; } call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC_result;
+/* register form: generated wrapper: battle_beastOut_checkPlayerInBoxTrigger_80A70FC has no typed C interface yet */
+static inline call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC_result call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(battle_beastOut_checkPlayerInBoxTrigger_80A70FC);
+    return (call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC_result){ R5 };
+}
+
+typedef struct { u32 r4, r5; } call_sprite_update_result_battleObject_updateAnimation_80A6F2C;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_battleObject_updateAnimation_80A6F2C call_sprite_update_battleObject_updateAnimation_80A6F2C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_battleObject_updateAnimation_80A6F2C){ R4, R5 };
+}
+
+typedef struct { u32 r2; } call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238_result;
+/* register form: generated wrapper: battleObject_copyPwrAtkFieldsToTempBuffer_80A7238 has no typed C interface yet */
+static inline call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238_result call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_copyPwrAtkFieldsToTempBuffer_80A7238);
+    return (call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238_result){ R2 };
+}
+
+/* battleObject_updateAnimation_80A6F2C (0x080A6F2C) and its shared tail at loc_80A6F66.
+ * The original pushes r4-r7/lr on entry and pops them at the end, so r4-r6 come back
+ * as they went in. The only value this code returns is r2, from the power/attack copy. */
+
+/* Shared tail (loc_80A6F66): run the sprite update, then copy the power/attack fields.
+ * object = r5. Returns r2 from the copy. */
+static u32 battleObject_animTail(u32 object) {
+    call_sprite_update_result_battleObject_updateAnimation_80A6F2C sprite = call_sprite_update_battleObject_updateAnimation_80A6F2C(object);
+    return call_battleObject_copyPwrAtkFieldsToTempBuffer_80A7238(sprite.r5).r2;
+}
+
+/* Animation step for one battle object: object = r5, record = r6. Returns r2. */
+static u32 battleObject_updateAnimationBody(u32 object, u32 record) {
+    /* Skip the animation step while a cutscene script or the chatbox is active. */
+    if (!call_cutscene_checkOriginalCutsceneScriptPos_8036F40_battleObject_updateAnimation_80A6F2C().z)
+        return battleObject_animTail(object);
+
+    call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateAnimation_80A6F2C script_pos =
+        call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateAnimation_80A6F2C();
+    if (!script_pos.z)
+        return battleObject_animTail(object);
+
+    if (!call_chatbox_mask_eFlags2009F38_battleObject_updateAnimation_80A6F2C(0x80).z)
+        return battleObject_animTail(object);
+
+    u8 type = LD8(record + 9);
+    if (type == 1) {
+        /* Special state: if the object has a target, run sub_80A7160;
+         * otherwise switch the object's state to 8. */
+        if (LD32(object + 0x34) != 0) {
+            object = call_sub_80A7160(script_pos.r2, object, record).r5;
+        } else {
+            ST8(object + 8, 8);
+        }
+        return battleObject_animTail(object);
+    }
+
+    /* Any other type: step the beast out, then check the player's trigger box. */
+    call_battleObject_stepBeastOut_80A6F78_result step =
+        call_battleObject_stepBeastOut_80A6F78(object);
+    object = call_battle_beastOut_checkPlayerInBoxTrigger_80A70FC(step.r5, step.r6).r5;
+    return battleObject_animTail(object);
+}
+
+/* battleObject_updateAnimation_80A6F2C: r5 = object, r6 = record. The original's own
+ * push/pop restores r4-r6, so only r2 is written. */
+Next battleObject_updateAnimation_80A6F2C(void) {
+    R2 = battleObject_updateAnimationBody(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_80A6F66: r5 = object. The caller's pushed frame is popped here. */
+Next loc_80A6F66(void) {
+    R2 = battleObject_animTail(R5);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
 /* ── battleObject_stepBeastOut_80A6F78 ── */
@@ -12336,6 +12630,28 @@ Next owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owMapObject_weatherTornado_free_80A8FFC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_FreeOverworldMapObject_result_owMapObject_weatherTornado_free_80A8FFC;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result_owMapObject_weatherTornado_free_80A8FFC call_FreeOverworldMapObject_owMapObject_weatherTornado_free_80A8FFC(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result_owMapObject_weatherTornado_free_80A8FFC){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* owMapObject_weatherTornado_free_80A8FFC: frees a weather tornado map object.
+ * Forwards to FreeOverworldMapObject and returns its r2 result. */
+static u32 free_weather_tornado_map_object(u32 object_r5) {
+    return call_FreeOverworldMapObject_owMapObject_weatherTornado_free_80A8FFC(object_r5).r2;
+}
+
+/* owMapObject_weatherTornado_free_80A8FFC(r5 = object) -> r2 */
+Next owMapObject_weatherTornado_free_80A8FFC(void) {
+    R2 = free_weather_tornado_map_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── owMapObject_weatherTornado_pickDirection_80A9004 ── */
 /* Tornado weather map object: pick a new blowing direction.
  * r5 = the tornado map object, r6 = eWeatherCompState.
@@ -16582,6 +16898,28 @@ Next ow_npc_updateSpriteForCutscene_80AA322(void) {
     R4 = 1;                      /* the original's "mov r4, #1" before the gate call */
     refresh_npc_sprite();
     R4 = entry_r4;               /* the original restores r4 from the stack on return */
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_deleteMapObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_deleteMapObject;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result_ow_deleteMapObject call_FreeOverworldMapObject_ow_deleteMapObject(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result_ow_deleteMapObject){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Free an overworld map object. The original is a bare tail into
+ * FreeOverworldMapObject, so the callee's r0-r3 and flags pass straight through. */
+static void delete_overworld_map_object(u32 mapObject) {
+    call_FreeOverworldMapObject_ow_deleteMapObject(mapObject);
+}
+
+/* ow_deleteMapObject(r5 = map object) -> returns via lr */
+Next ow_deleteMapObject(void) {
+    delete_overworld_map_object(R5);
     RETURN_TO_CALLER();
 }
 

@@ -190,6 +190,45 @@ Next sprite_getUnk0x2c(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8002FBE ── */
+/* Sets one bit in the 32-bit word at +0x2C of a sub-object. The sub-object is at
+ * obj + (obj[+2] & 0xF0). Bit `shift` counts from the top: shift 0 sets bit 31,
+ * shift 31 sets bit 0, and shifts of 32 or more leave the word unchanged. */
+static void set_bit_in_sub_object(u32 obj, u32 shift) {
+    u32 sub = obj + (LD8(obj + 2) & 0xF0);
+    u32 shift_amount = shift & 0xFF;
+    u32 bit = (shift_amount >= 32) ? 0 : (0x80000000u >> shift_amount);
+    ST32(sub + 0x2C, LD32(sub + 0x2C) | bit);
+}
+
+/* sub_8002FBE(r0 = bit index, r5 = object) */
+Next sub_8002FBE(void) {
+    set_bit_in_sub_object(R5, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002FD4 ── */
+/* Clear one bit in the sub-block of the object at obj. The sub-block offset is
+ * the high nibble of byte 2 (in units of 16 bytes), and the bit is selected by
+ * the low byte of bit_index as a 32-bit mask counted from the top (0x80000000 >> n).
+ * A shift of 32 or more gives an empty mask, matching the ARM register LSR. */
+static void clear_sub_block_flag(u32 obj, u32 bit_index) {
+    u32 sub_block = obj + (LD8(obj + 2) & 0xF0);
+    u32 shift = bit_index & 0xFF;
+    u32 mask = 0;
+
+    if (shift < 32)
+        mask = 0x80000000u >> shift;
+
+    ST32(sub_block + 0x2C, LD32(sub_block + 0x2C) & ~mask);
+}
+
+/* sub_8002FD4(r0 = bit index, r5 = object) -> no results */
+Next sub_8002FD4(void) {
+    clear_sub_block_flag(R5, R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_writeSubstructField30_8002FEC ── */
 /* The high nibble of the object header's sprite offset byte is the byte offset
  * from the object to its sprite data, which is on a 16-byte boundary. */
@@ -206,6 +245,96 @@ static void object_write_substruct_field30(u32 sprite_flags4, ObjectHeader *obje
  * Flags and r3 are clobbered, but callers don't rely on them. */
 Next object_writeSubstructField30_8002FEC(void) {
     object_write_substruct_field30(R0, G(ObjectHeader, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8002FF8 ── */
+/* Clears a 32-bit field at +0x34 of a sprite record. The record's
+ * sub-slot is selected by the high nibble of the byte at +2, which is
+ * masked down to a 16-byte-aligned offset from the record base. */
+static void clear_sprite_subslot_field(u32 record) {
+    u8 slot_nibble = LD8(record + 2);
+    u32 subslot = record + (slot_nibble & 0xF0);
+    ST32(subslot + 0x34, 0);
+}
+
+/* sub_8002FF8(r5 = record) -> nothing; clears the field, leaves r5 unchanged */
+Next sub_8002FF8(void) {
+    clear_sprite_subslot_field(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setField0x3Bit5 ── */
+/* sprite_setField0x3Bit5 (08003006): set bit 5 (0x20) of SpriteFlags2 on the
+ * sprite that belongs to this object. The sprite sits at the object's base address
+ * rounded down to a 16-byte boundary, using the high nibble of TypeAndSpriteOffset. */
+typedef struct {
+    u32 flags;   /* r0: new SpriteFlags2 value that was stored */
+    u32 mask;    /* r1: the bit mask used (0x20) */
+    u32 sprite;  /* r3: address of the sprite structure */
+} SpriteFlagsResult_sprite_setField0x3Bit5;
+
+static SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(u32 object) {
+    SpriteFlagsResult_sprite_setField0x3Bit5 result;
+    u32 spriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+
+    result.sprite = object + spriteOffset;
+    result.mask = 0x20;
+    result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags2) | result.mask;
+    ST8(result.sprite + oObjectSprite_SpriteFlags2, result.flags);
+    return result;
+}
+
+/* sprite_setField0x3Bit5(r5 = object) -> r0 = flags, r1 = 0x20, r3 = sprite */
+Next sprite_setField0x3Bit5(void) {
+    SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(R5);
+    R0 = result.flags;
+    R1 = result.mask;
+    R3 = result.sprite;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8003018 ── */
+/* Clears bit 0x20 of the flags byte (+3) in the 16-byte sub-record of the
+ * object at `object`. The sub-record is selected by the high nibble of
+ * byte +2 of the object, scaled by 16. */
+static void clear_subrecord_flag_20(u32 object) {
+    u32 slot = LD8(object + 2) >> 4;
+    u32 subrecord = object + slot * 16;
+    u32 flags = LD8(subrecord + 3);
+    ST8(subrecord + 3, flags & ~0x20);
+}
+
+/* sub_8003018(r5 = object) -> no results */
+Next sub_8003018(void) {
+    clear_subrecord_flag_20(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_800302A ── */
+/* Sprite block of an object: the header's high nibble of the type/sprite byte
+ * gives its offset from the object base, in 16-byte steps. */
+static u32 object_sprite_block(u32 object) {
+    u32 type_and_sprite = LD8(object + oObjectHeader_TypeAndSpriteOffset);
+    return object + (type_and_sprite & 0xF0);
+}
+
+/* Sets the 2-bit field (bits 2-3) of CurFrame from the low bits of field,
+ * then sets bit 6 of SpriteFlags2. Only the low byte of each result is stored. */
+static void set_object_sprite_state(u32 field, u32 object) {
+    u32 sprite = object_sprite_block(object);
+
+    u32 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
+    cur_frame = (cur_frame & ~0xCu) | (field << 2);
+    ST8(sprite + oObjectSprite_CurFrame, cur_frame);
+
+    u32 flags2 = LD8(sprite + oObjectSprite_SpriteFlags2);
+    ST8(sprite + oObjectSprite_SpriteFlags2, flags2 | 0x40);
+}
+
+/* sub_800302A(r0 = field, r5 = object) -> nothing (r0-r3 clobbered) */
+Next sub_800302A(void) {
+    set_object_sprite_state(R0, R5);
     RETURN_TO_CALLER();
 }
 

@@ -226,6 +226,83 @@ Next chatbox_runScript_803FD9C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_runScript_803FDA4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_chatbox_runScript_803FDA4;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_chatbox_runScript_803FDA4 call_chatbox_runScript_chatbox_runScript_803FDA4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_chatbox_runScript_803FDA4){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FDA4;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FDA4 call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FDA4){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3; } call_CopyByEightWords_result_chatbox_runScript_803FDA4;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_chatbox_runScript_803FDA4 call_CopyByEightWords_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_chatbox_runScript_803FDA4){ R3 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyHalfwords_result_chatbox_runScript_803FDA4;
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline call_CopyHalfwords_result_chatbox_runScript_803FDA4 call_CopyHalfwords_chatbox_runScript_803FDA4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyHalfwords);
+    return (call_CopyHalfwords_result_chatbox_runScript_803FDA4){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+/* Shared body of chatbox_runScript_803FDA4 and loc_803FDA8.
+ * Runs the chatbox script, uploads its tiles, loads palette variant B when
+ * palette_flag == TRUE (otherwise variant A), then copies the 8-halfword chatbox frame. */
+static void run_chatbox_script_and_load_graphics(u32 archive, u32 script_idx, u32 palette_flag) {
+    call_chatbox_runScript_chatbox_runScript_803FDA4(archive, script_idx);
+    call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FDA4(A_chatboxScriptGfxTiles_86BFBA0, 0x600DC80, 0x280);
+
+    if (palette_flag == TRUE)
+        call_CopyByEightWords_chatbox_runScript_803FDA4(A_chatboxPaletteVariantB_86BFE40, A_unk_3001B40, 0x20);
+    else
+        call_CopyByEightWords_chatbox_runScript_803FDA4(A_chatboxPaletteVariantA_86BFE20, A_unk_3001B40, 0x20);
+
+    /* The chatbox frame is at toolkit->ChatboxPtr + 0x68. */
+    call_CopyHalfwords_chatbox_runScript_803FDA4(A_byte_803FDE4, LD32(A_eToolkit + oToolkit_ChatboxPtr) + 0x68, 8);
+}
+
+/* Head of chatbox_runScript_803FDA4: runs the shared body with the flag set to TRUE.
+ * The original pushes r4, r5 and lr and pops them at the end; here the caller's
+ * values are kept in locals and restored after the shared body returns. */
+Next chatbox_runScript_803FDA4(void) {
+    u32 caller_r4 = R4, caller_r5 = R5, caller_lr = LR;
+    R4 = TRUE;
+    run_chatbox_script_and_load_graphics(R0, R1, TRUE);
+    R4 = caller_r4;
+    R5 = caller_r5;
+    LR = caller_lr;
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_803FDA8: r4 is the caller's flag, and the caller's {r4, r5, lr}
+ * are still on the guest stack, so the final pop takes them off. */
+Next loc_803FDA8(void) {
+    run_chatbox_script_and_load_graphics(R0, R1, R4);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5);
+}
+
 /* ── chatbox_runScript_803FE08 ── */
 /* Run script `script_index` of a text archive in the chatbox, with the shared
  * script-start routine's mode flag (r4) set to FALSE.
@@ -252,6 +329,80 @@ static void run_chatbox_script_without_flag(u32 archive, u32 script_index) {
 Next chatbox_runScript_803FE08(void) {
     run_chatbox_script_without_flag(R0, R1);
     RETURN_TO_CALLER();
+}
+
+/* ── chatbox_runScript_803FE10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_chatbox_runScript_result_chatbox_runScript_803FE10;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_chatbox_runScript_803FE10 call_chatbox_runScript_chatbox_runScript_803FE10(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_chatbox_runScript_803FE10){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FE10;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FE10 call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScript_803FE10){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3; } call_CopyByEightWords_result_chatbox_runScript_803FE10;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_chatbox_runScript_803FE10 call_CopyByEightWords_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_chatbox_runScript_803FE10){ R3 };
+}
+
+/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
+static inline void call_CopyHalfwords_chatbox_runScript_803FE10(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyHalfwords);
+}
+
+/* Run the chatbox text script, then reload the chatbox tiles, the palette variant
+ * and the chatbox window's halfword row. useVariantB is the caller's v0: TRUE
+ * selects palette variant B. */
+static void chatbox_run_script_and_refresh(u32 archive, u32 scriptIdx, bool useVariantB) {
+    call_chatbox_runScript_chatbox_runScript_803FE10(archive, scriptIdx);
+
+    call_QueueEightWordAlignedGFXTransfer_chatbox_runScript_803FE10(A_chatboxTileGraphics_86C05E0, 0x600DC80, 0x320);
+
+    u32 paletteSrc = useVariantB ? A_chatboxPaletteVariantB_86C0920
+                                 : A_chatboxPaletteVariantA_86C0900;
+    call_CopyByEightWords_chatbox_runScript_803FE10(paletteSrc, A_unk_3001B40, 0x20);
+
+    u32 chatboxPtr = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+    call_CopyHalfwords_chatbox_runScript_803FE10(A_byte_803FE50, chatboxPtr + 0x68, 8);
+}
+
+/* Entry from the head: v0 starts as TRUE, so palette variant B is used.
+ * The head's push {r4,r5,lr} is not reproduced here, so the caller's r4, r5 and
+ * lr are saved and restored by hand. */
+Next chatbox_runScript_803FE10(void) {
+    u32 savedR4 = R4, savedR5 = R5, savedLr = LR;
+    chatbox_run_script_and_refresh(R0, R1, TRUE);
+    R4 = savedR4;
+    R5 = savedR5;
+    LR = savedLr;
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_803FE14: r4 holds v0 from the jumping function, and its pushed
+ * {r4,r5,lr} frame is popped here. */
+Next loc_803FE14(void) {
+    chatbox_run_script_and_refresh(R0, R1, R4 == TRUE);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5);
 }
 
 /* ── chatbox_onUpdate ── */
@@ -568,6 +719,237 @@ static void interpret_and_draw_dialog(u32 chatbox) {
 Next chatbox_interpreteAndDrawDialogChar(void) {
     interpret_and_draw_dialog(R5);
     RETURN_TO_CALLER();
+}
+
+/* ── chatbox_interpreteAndDrawDialogChar_1 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_advanceNextState_8040C9C has no typed C interface yet */
+static inline u32 call_chatbox_advanceNextState_8040C9C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_advanceNextState_8040C9C);
+    return R0;
+}
+
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_setflags_3e_chatbox_interpreteAndDrawDialogChar_1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_interpreteAndDrawDialogChar_1){ R1 };
+}
+
+typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
+static inline call_chatbox_clearFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_clearFlags_3e_chatbox_interpreteAndDrawDialogChar_1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_clearFlags_3e);
+    return (call_chatbox_clearFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1){ R1 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_maskFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_maskFlags_3e has no typed C interface yet */
+static inline call_chatbox_maskFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar_1(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_maskFlags_3e);
+    return (call_chatbox_maskFlags_3e_result_chatbox_interpreteAndDrawDialogChar_1){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5; } call_chatbox_CopyBackgroundTiles_8040344_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_CopyBackgroundTiles_8040344 has no typed C interface yet */
+static inline call_chatbox_CopyBackgroundTiles_8040344_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_CopyBackgroundTiles_8040344_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_CopyBackgroundTiles_8040344);
+    return (call_chatbox_CopyBackgroundTiles_8040344_result_chatbox_interpreteAndDrawDialogChar_1){ R2, R3, R5 };
+}
+
+typedef struct { u32 r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_mask_eFlags2009F38_chatbox_interpreteAndDrawDialogChar_1(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result_chatbox_interpreteAndDrawDialogChar_1){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r12; } call_chatbox_emitTextGridOAM_804021C_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_emitTextGridOAM_804021C has no typed C interface yet */
+static inline call_chatbox_emitTextGridOAM_804021C_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_emitTextGridOAM_804021C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_emitTextGridOAM_804021C);
+    return (call_chatbox_emitTextGridOAM_804021C_result_chatbox_interpreteAndDrawDialogChar_1){ R2, R3, R5, R8, R9, R10, R12 };
+}
+
+typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_chatbox_8040B8C_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_8040B8C has no typed C interface yet */
+static inline call_chatbox_8040B8C_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_8040B8C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_8040B8C);
+    return (call_chatbox_8040B8C_result_chatbox_interpreteAndDrawDialogChar_1){ R2, R3, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_chatbox_804082C_result_chatbox_interpreteAndDrawDialogChar_1;
+/* register form: generated wrapper: chatbox_804082C has no typed C interface yet */
+static inline call_chatbox_804082C_result_chatbox_interpreteAndDrawDialogChar_1 call_chatbox_804082C_chatbox_interpreteAndDrawDialogChar_1(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_804082C);
+    return (call_chatbox_804082C_result_chatbox_interpreteAndDrawDialogChar_1){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define CHATBOX_UNK_3D    0x3D   /* unnamed Chatbox byte, set to 1 before the script runs */
+#define SCRIPT_FIRST_CMD  0xE5   /* script bytes from here up are commands */
+#define SCRIPT_EXT_GLYPH  0xE4   /* prefix: the next byte selects a glyph past 0xE3 */
+
+/* register form: script command handlers take the script cursor in r4 and advance it there. */
+static u32 run_script_command(u32 handler, u32 cursor) {
+    R1 = handler;
+    R2 = A_TextScriptBytecodeJumptable;
+    R4 = cursor;
+    GUEST_CALL_ADDR(handler);
+    return R4;
+}
+
+/* register form: chatbox_blitGlyph is called through its address, with the glyph in r1
+ * and the chatbox's +0x7C word in r6. */
+static void blit_glyph_chatbox_interpreteAndDrawDialogChar_1(u32 glyph, u32 cursor, u32 unk_7c) {
+    R0 = 0;
+    R1 = glyph;
+    R3 = A_chatbox_blitGlyph + 1;
+    R4 = cursor;
+    R6 = unk_7c;
+    GUEST_CALL_ADDR(A_chatbox_blitGlyph + 1);
+}
+
+/* register form: the box tile routine is called through its address. */
+static void draw_box_tiles(u32 line) {
+    R0 = line;
+    R1 = A_chatbox_drawCustomBoxTiles_30070B4 + 1;
+    GUEST_CALL_ADDR(A_chatbox_drawCustomBoxTiles_30070B4 + 1);
+}
+
+/* register form: r2/r3 are outputs that the later drawing calls can leave untouched,
+ * so the values of the loop's exit test have to stay in them. */
+static void leave_exit_test_values(u32 wait_bit, u32 sum) {
+    R2 = wait_bit;
+    R3 = sum;
+    SET_FLAGS_CMP(sum, 0);
+}
+
+/* register form: C/V are outputs that the later drawing calls can leave untouched. */
+static void leave_compare_flags(u32 value, u32 limit) {
+    SET_FLAGS_CMP(value, limit);
+}
+
+/* Run one script token (a command or a character) and return the new cursor. */
+static u32 run_script_token(u32 chatbox, u32 cursor) {
+    u32 byte = LD8(cursor);
+
+    if (byte >= SCRIPT_FIRST_CMD) {
+        u32 handler = LD32(A_TextScriptBytecodeJumptable + (byte - SCRIPT_FIRST_CMD) * 4);
+        cursor = run_script_command(handler, cursor);
+        call_chatbox_advanceNextState_8040C9C_chatbox_interpreteAndDrawDialogChar_1(chatbox);
+        return cursor;
+    }
+
+    call_chatbox_setflags_3e_chatbox_interpreteAndDrawDialogChar_1(FLAGS_3E_UNK_0800 | FLAGS_3E_UNK_0040, chatbox);
+
+    u32 glyph = byte;
+    u32 length = 1;
+    if (byte == SCRIPT_EXT_GLYPH) {
+        glyph = LD8(cursor + 1) + SCRIPT_EXT_GLYPH;
+        length = 2;
+    }
+    blit_glyph_chatbox_interpreteAndDrawDialogChar_1(glyph, cursor, LD32(chatbox + oChatbox_Unk_7C));
+    call_chatbox_advanceNextState_8040C9C_chatbox_interpreteAndDrawDialogChar_1(chatbox);
+    return cursor + length;
+}
+
+/* Redraw the chatbox after the script has paused. Returns 1. */
+static u32 redraw_chatbox(u32 chatbox) {
+    if (!call_chatbox_mask_eFlags2009F38_chatbox_interpreteAndDrawDialogChar_1(0x80).z) {
+        bool draw = !call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar_1(FLAGS_3E_HIDE_CHATBOX, chatbox).z;
+        if (!draw) {
+            u32 open_state = LD8(chatbox + oChatbox_OpenState_10);
+            leave_compare_flags(open_state, 3);
+            draw = open_state == 3;
+        }
+        if (draw) {
+            /* draw the box tiles line by line up to the loaded line count */
+            for (;;) {
+                draw_box_tiles(LD8(chatbox + oChatbox_CurrLine));
+                u32 last_line = LD8(chatbox + oChatbox_BoxGfxLoadState_0F);
+                u32 next_line = LD8(chatbox + oChatbox_CurrLine) + 1;
+                if (last_line < next_line)
+                    break;
+                ST8(chatbox + oChatbox_CurrLine, next_line);
+            }
+            call_chatbox_emitTextGridOAM_804021C_chatbox_interpreteAndDrawDialogChar_1(chatbox);
+        }
+    }
+
+    call_chatbox_8040B8C_chatbox_interpreteAndDrawDialogChar_1(chatbox);
+    call_chatbox_804082C_chatbox_interpreteAndDrawDialogChar_1(chatbox);
+    ST8(chatbox + oChatbox_JumpTableOffset_11, 1);
+    return 1;
+}
+
+/* Keep interpreting the script until it asks to pause, then redraw. Returns 1.
+ * `cursor` is the position just after the token that was last run. */
+static u32 continue_script(u32 chatbox, u32 cursor) {
+    for (;;) {
+        ST32(chatbox + oChatbox_TextScriptCursorPtr, cursor);
+
+        u32 wait_bit = LD16(chatbox + oChatbox_flags_3E) & 1;
+        if ((LD32(chatbox + oChatbox_ScriptFlags) | wait_bit) != 0) {
+            u32 sum = LD8(chatbox + oChatbox_JumpTableOffset_11) + wait_bit;
+            if (sum != 0) {
+                leave_exit_test_values(wait_bit, sum);
+                break;
+            }
+        }
+        cursor = run_script_token(chatbox, cursor);
+    }
+
+    call_chatbox_clearFlags_3e_chatbox_interpreteAndDrawDialogChar_1(FLAGS_3E_UNK_0040, chatbox);
+    if (call_chatbox_maskFlags_3e_chatbox_interpreteAndDrawDialogChar_1(FLAGS_3E_HIDE_CHATBOX, chatbox).z)
+        call_chatbox_CopyBackgroundTiles_8040344_chatbox_interpreteAndDrawDialogChar_1(chatbox);
+
+    return redraw_chatbox(chatbox);
+}
+
+/* Reset the per-run state, then interpret dialog text from the saved cursor. Returns 1. */
+static u32 interpret_and_draw_dialog_chatbox_interpreteAndDrawDialogChar_1(u32 chatbox) {
+    ST8(chatbox + oChatbox_JumpTableOffset_11, 0);
+    ST32(chatbox + oChatbox_ScriptFlags, 0);
+    ST8(chatbox + CHATBOX_UNK_3D, 1);
+    ST8(chatbox + oChatbox_CurrLine, LD8(chatbox + oChatbox_BoxGfxLoadState_0F));
+
+    u32 cursor = LD32(chatbox + oChatbox_TextScriptCursorPtr);
+    cursor = run_script_token(chatbox, cursor);
+    return continue_script(chatbox, cursor);
+}
+
+Next chatbox_interpreteAndDrawDialogChar_1(void) {
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    R0 = interpret_and_draw_dialog_chatbox_interpreteAndDrawDialogChar_1(R5);
+    SET_FLAGS_NZ(R0);
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+Next loc_8040086(void) {
+    R0 = continue_script(R5, R4);
+    SET_FLAGS_NZ(R0);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
+Next loc_80400E2(void) {
+    R0 = redraw_chatbox(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
 /* ── chatbox_checkAdvanceTextPrint_8040154 ── */
@@ -1411,6 +1793,126 @@ static void chatbox_ed_select_load_frame(Chatbox *chatbox) {
 
 Next chatbox_ED_select_8040944(void) {
     chatbox_ed_select_load_frame(G(Chatbox, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_80409E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_QueueEightWordAlignedGFXTransfer_result_chatbox_80409E0;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_80409E0 call_QueueEightWordAlignedGFXTransfer_chatbox_80409E0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_80409E0){ R5, R7 };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_chatbox_80409E0;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_chatbox_80409E0 call_sprite_queueOamEntryThunk_802FE28_chatbox_80409E0(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_chatbox_80409E0){ R0, R4, R5, R6, R7 };
+}
+
+/* chatbox_80409E0: animate the choice cursor and place its two OAM sprites.
+ * Upload the cursor tile for the current blink frame, place the two cursor sprites
+ * from the cursor's text column and row, then advance the blink frame. */
+
+#define CHATBOX_CHOICE_COUNT      0x80        /* byte at chatbox+0x80: number of choices (last index = count - 1) */
+#define CURSOR_TILE_VRAM_DEST     0x6017F80   /* VRAM destination of the 0x80-byte cursor tile */
+#define CURSOR_TILE_SIZE          0x80
+#define CURSOR_ANIM_END           0xFF        /* blink table terminator: restart the cycle at frame 1 */
+#define CURSOR_OAM_FLAGS          0x8000      /* OR'd into attr0/1 of both cursor sprites */
+#define CURSOR_OAM_ATTR2_TOP      0xE3FC
+/* The literal word at 08040A98: low half 0xE3FE is the attribute; the high half is
+ * the bytes that follow the function in ROM. Kept so the register value matches. */
+#define CURSOR_OAM_ATTR2_BOTTOM   0xB550E3FEu
+#define CURSOR_ROW_TOP            8
+#define CURSOR_ROW_LAST_CHOICE    0x12
+
+typedef struct {
+    u32 r1;          /* blink value of the frame now showing (0 after the wrap) */
+    u32 r2;          /* new SelectCursorFrame value, not yet truncated to a byte */
+    u32 r3;          /* always the blink table address */
+    u32 cmpOperand;  /* flags are those of CMP(cmpOperand, 0xFF) */
+} ChatboxCursorResult;
+
+static u32 last_choice_index(u32 chatbox) {
+    return LD8(chatbox + CHATBOX_CHOICE_COUNT) - 1;
+}
+
+static ChatboxCursorResult update_choice_cursor(u32 chatbox) {
+    ChatboxCursorResult res;
+    u32 frame = LD8(chatbox + oChatbox_SelectCursorFrame);
+    u32 animValue = LD8(A_byte_8040A80 + frame);
+    u32 tileBufferPos;
+    u32 boxRowPos;
+    u32 packedPos;
+    u32 nextFrame;
+    u32 next;
+
+    /* Upload the cursor tile for the current blink frame. */
+    call_QueueEightWordAlignedGFXTransfer_chatbox_80409E0(A_chatboxTileGraphics_86A4A40 + (animValue << 7),
+                                          CURSOR_TILE_VRAM_DEST, CURSOR_TILE_SIZE);
+
+    /* Column: text position + 4, plus 7 when the cursor is on the last choice. */
+    tileBufferPos = LD32(chatbox + oChatbox_TileBufferOffset)
+                  + LD8(chatbox + oChatbox_TextScriptCharIdx) + 4;
+    if (LD8(chatbox + oChatbox_ChoiceCursorPos) == last_choice_index(chatbox))
+        tileBufferPos += 7;
+
+    /* Row: box row * 14 + cursor Y - 2, packed into the low half-word. */
+    boxRowPos = LD8(chatbox + oChatbox_BoxGfxLoadState_0F) * 14
+              + LD8(chatbox + oChatbox_CursorY) - 2;
+    packedPos = (tileBufferPos << 16) | boxRowPos;
+
+    /* Sprite 1: the cursor at the packed position. */
+    call_sprite_queueOamEntryThunk_802FE28_chatbox_80409E0(packedPos | CURSOR_OAM_FLAGS,
+                                           CURSOR_OAM_ATTR2_TOP, 0, 1);
+
+    /* Sprite 2: one row lower-offset when on the last choice.
+     * The fourth-argument "notUsed" (r2) is 0, as the first call left it. */
+    {
+        u32 rowOffset = CURSOR_ROW_TOP;
+        if (LD8(chatbox + oChatbox_ChoiceCursorPos) == last_choice_index(chatbox))
+            rowOffset = CURSOR_ROW_LAST_CHOICE;
+        call_sprite_queueOamEntryThunk_802FE28_chatbox_80409E0(
+            (packedPos + (rowOffset << 16)) | CURSOR_OAM_FLAGS,
+            CURSOR_OAM_ATTR2_BOTTOM, 0, 1);
+    }
+
+    /* Advance the blink frame (re-read after the sprite calls). The 0xFF table
+     * entry ends the cycle: restart at frame 1 and report the halfword at the table start (0).
+     * On that path the last flag setter is MOVS #1 after CMP 0xFF,0xFF, which gives
+     * N=0, Z=0, C=1, V=0; CMP(0x100, 0xFF) produces the same flags. */
+    nextFrame = LD8(chatbox + oChatbox_SelectCursorFrame) + 1;
+    next = LD8(A_byte_8040A80 + nextFrame);
+    res.cmpOperand = next;
+    if (next == CURSOR_ANIM_END) {
+        nextFrame = 1;
+        next = LD16(A_byte_8040A80);
+        res.cmpOperand = 0x100;
+    }
+    ST8(chatbox + oChatbox_SelectCursorFrame, nextFrame);
+
+    res.r1 = next;
+    res.r2 = nextFrame;
+    res.r3 = A_byte_8040A80;
+    return res;
+}
+
+/* chatbox_80409E0(r5 = chatbox) -> r1, r2, r3, flags */
+Next chatbox_80409E0(void) {
+    ChatboxCursorResult res = update_choice_cursor(R5);
+    R1 = res.r1;
+    R2 = res.r2;
+    R3 = res.r3;
+    SET_FLAGS_CMP(res.cmpOperand, 0xFF);
     RETURN_TO_CALLER();
 }
 
@@ -2760,6 +3262,302 @@ Next chatbox_EC_label(void) {
     R2 = advance_tile_cursor(G(u8, R4), G(Chatbox, R5));
     R4 += ENTRY_SIZE;
     R0 = 1;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_ED_select ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result_chatbox_ED_select;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result_chatbox_ED_select call_chatbox_setflags_3e_chatbox_ED_select(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result_chatbox_ED_select){ R1 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_chatbox_ED_select;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_ED_select call_PlaySoundEffect_chatbox_ED_select(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_ED_select){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; bool c, v; } call_chatbox_ED_select_8040944_result;
+/* register form: generated wrapper: chatbox_ED_select_8040944 has no typed C interface yet */
+static inline call_chatbox_ED_select_8040944_result call_chatbox_ED_select_8040944(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_ED_select_8040944);
+    return (call_chatbox_ED_select_8040944_result){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1; } call_chatbox_maskFlags_3e_result_chatbox_ED_select;
+/* register form: generated wrapper: chatbox_maskFlags_3e has no typed C interface yet */
+static inline call_chatbox_maskFlags_3e_result_chatbox_ED_select call_chatbox_maskFlags_3e_chatbox_ED_select(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_maskFlags_3e);
+    return (call_chatbox_maskFlags_3e_result_chatbox_ED_select){ R0, R1 };
+}
+
+typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result_chatbox_ED_select;
+/* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
+static inline call_chatbox_clearFlags_3e_result_chatbox_ED_select call_chatbox_clearFlags_3e_chatbox_ED_select(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_clearFlags_3e);
+    return (call_chatbox_clearFlags_3e_result_chatbox_ED_select){ R1 };
+}
+
+typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result_chatbox_ED_select;
+/* register form: generated wrapper: chatbox_clear_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_clear_eFlags2009F38_result_chatbox_ED_select call_chatbox_clear_eFlags2009F38_chatbox_ED_select(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_clear_eFlags2009F38);
+    return (call_chatbox_clear_eFlags2009F38_result_chatbox_ED_select){ R1, R2 };
+}
+
+typedef struct { u32 r1, r2; } call_chatbox_set_eFlags2009F38_result_chatbox_ED_select;
+/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_set_eFlags2009F38_result_chatbox_ED_select call_chatbox_set_eFlags2009F38_chatbox_ED_select(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_set_eFlags2009F38);
+    return (call_chatbox_set_eFlags2009F38_result_chatbox_ED_select){ R1, R2 };
+}
+
+typedef struct { u32 r2, r3; bool c, v; } call_chatbox_resetAndClearBuffers_8045F60_result;
+/* register form: generated wrapper: chatbox_resetAndClearBuffers_8045F60 has no typed C interface yet */
+static inline call_chatbox_resetAndClearBuffers_8045F60_result call_chatbox_resetAndClearBuffers_8045F60_chatbox_ED_select(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_resetAndClearBuffers_8045F60);
+    return (call_chatbox_resetAndClearBuffers_8045F60_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_ED_select;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_ED_select call_chatbox_config_80408D0_chatbox_ED_select(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_ED_select){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox fields without a named offset */
+#define CHOICE_SOUND_CANCEL   0x6A  /* u16: sound for backing out */
+#define CHOICE_SOUND_MOVE     0x6C  /* u16: sound for moving the cursor */
+#define CHOICE_SOUND_CONFIRM  0x6E  /* u16: sound for picking a choice */
+#define CHOICE_COUNT          0x80  /* number of choices */
+#define CHOICE_ENTRIES        0xA0  /* per-choice records, 0x10 bytes each */
+#define CHOICE_ENTRY_SIZE     0x10
+#define CHOICE_ENTRY_NEIGHBORS 0x4  /* u16: one target nibble per D-pad direction */
+#define CHOICE_ENTRY_TILES    0x8   /* u32: tile buffer offset */
+#define CHOICE_ENTRY_LOAD     0xC   /* u8: box graphics load state */
+
+/* Values of oChatbox_TextScriptState_04 */
+enum {
+    SELECT_STATE_INIT = 0,
+    SELECT_STATE_CHOOSING = 1,
+    SELECT_STATE_CLOSING = 2
+};
+
+typedef struct {
+    u32 finished;   /* r0: 1 when the player backed out and the script should move on */
+    u32 r2;         /* leftover scratch value that callers see */
+    u32 r3;         /* saved and restored by the original */
+    u32 script;     /* r4: script command pointer, possibly advanced */
+    u32 r6;         /* leftover D-pad table value */
+    u32 r7;         /* offset of the starting choice's tile field */
+} EdSelectResult;
+
+static u32 choice_entry_offset(u32 chatbox) {
+    return CHOICE_ENTRIES + CHOICE_ENTRY_SIZE * LD8(chatbox + oChatbox_ChoiceCursorPos);
+}
+
+/* Draw using the current choice's box settings. Returns r2 as the draw routine leaves it. */
+static u32 draw_current_choice(u32 chatbox, u32 entry) {
+    u32 saved_load_state;
+    u32 r2;
+
+    u32 load_state = LD8(chatbox + entry + CHOICE_ENTRY_LOAD);
+    saved_load_state = LD8(chatbox + oChatbox_BoxGfxLoadState_0F);
+    ST8(chatbox + oChatbox_BoxGfxLoadState_0F, load_state);
+    r2 = call_chatbox_ED_select_8040944(chatbox).r2;
+    ST8(chatbox + oChatbox_BoxGfxLoadState_0F, saved_load_state);
+    return r2;
+}
+
+/* Move the cursor according to the newly pressed D-pad direction. */
+static void move_choice_cursor(u32 chatbox, u32 neighbors, u32 *r2, u32 *r6) {
+    u32 keys = LD16(chatbox + oChatbox_JoypadDown);
+    u32 key_table = A_byte_8041484;
+    s32 shift;
+
+    for (shift = 12; shift >= 0; shift -= 4) {
+        u32 key = LD16(key_table);
+        if (key & keys) {
+            u32 new_pos, old_pos;
+
+            /* consume the D-pad bits */
+            ST16(chatbox + oChatbox_JoypadDown, keys & ~0xF0u);
+            new_pos = (neighbors >> shift) & 0xF;
+            old_pos = LD8(chatbox + oChatbox_ChoiceCursorPos);
+            ST8(chatbox + oChatbox_ChoiceCursorPos, new_pos);
+            *r2 = key_table;
+            *r6 = 0xF0;
+            if (new_pos != old_pos) {
+                ST16(chatbox + oChatbox_BoxYX, 0);
+                *r2 = call_PlaySoundEffect_chatbox_ED_select(LD16(chatbox + CHOICE_SOUND_MOVE),
+                                           CHOICE_SOUND_MOVE).r2;
+            }
+            return;
+        }
+        *r6 = key;
+        key_table += 2;
+    }
+    *r2 = key_table;
+}
+
+/* Close the menu and run the script picked by the chosen option. */
+static void confirm_choice(u32 chatbox, EdSelectResult *result) {
+    u32 cursor, script_id;
+
+    call_chatbox_clearFlags_3e_chatbox_ED_select(0x50, chatbox);
+    call_chatbox_clear_eFlags2009F38_chatbox_ED_select(7);
+    call_chatbox_set_eFlags2009F38_chatbox_ED_select(LD8(chatbox + oChatbox_ChoiceCursorPos));
+
+    cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
+    if (cursor == (u32)LD8(chatbox + CHOICE_COUNT) - 1)
+        call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x10);   /* last option was picked */
+
+    script_id = LD8(result->script + LD8(chatbox + oChatbox_ChoiceCursorPos) + 3);
+    if (script_id == 0xFF) {
+        /* no script for this option: skip past the command */
+        u32 length = LD8(result->script + 1);
+        u32 flags = LD8(result->script + 2);
+
+        result->script += length;
+        if (flags & 0x80) {
+            call_chatbox_resetAndClearBuffers_8045F60_chatbox_ED_select(chatbox);
+            ST32(chatbox + oChatbox_TextScriptTimer, 0);
+            ST32(chatbox + oChatbox_ScriptFlags, 1);
+            ST32(chatbox + oChatbox_TextScriptCursorPtr, result->script);
+            ST32(chatbox + oChatbox_CurrTextScriptPtr, result->script);
+        }
+    } else {
+        result->script = call_chatbox_config_80408D0_chatbox_ED_select(script_id, chatbox).r4;
+    }
+
+    ST8(chatbox + oChatbox_TextScriptState_04, SELECT_STATE_INIT);
+    ST32(chatbox + oChatbox_PrintDelay, 4);
+    result->r2 = call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x20).r2;
+}
+
+/* B button: skip the menu, or jump to the last option, depending on the command's flags. */
+static void cancel_choice(u32 chatbox, EdSelectResult *result) {
+    u32 flags = LD8(result->script + 2);
+
+    if (flags & 0x20) {
+        /* cancelling leaves the menu immediately */
+        result->r2 = call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x130).r2;
+        result->script += LD8(result->script + 1);
+        result->finished = 1;
+        return;
+    }
+
+    if (!(flags & 0x40)) {
+        /* select the last option and start closing */
+        u32 count, r2;
+
+        call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x110);
+        call_chatbox_clear_eFlags2009F38_chatbox_ED_select(7);
+        count = LD32(chatbox + CHOICE_COUNT);
+        ST8(chatbox + oChatbox_ChoicesPageTag, count);
+        ST8(chatbox + oChatbox_ChoiceCursorPos, count - 1);
+        r2 = call_chatbox_set_eFlags2009F38_chatbox_ED_select(count - 1).r2;
+        if (call_chatbox_maskFlags_3e_chatbox_ED_select(0x80, chatbox).r0 == 0)
+            call_PlaySoundEffect_chatbox_ED_select(LD16(chatbox + CHOICE_SOUND_CANCEL), r2);
+        ST8(chatbox + oChatbox_TextScriptState_04, SELECT_STATE_CLOSING);
+        ST16(chatbox + oChatbox_BoxYX, 3);   /* frames to wait before closing */
+        call_chatbox_clearFlags_3e_chatbox_ED_select(FLAGS_3E_UNK_0010, chatbox);
+    }
+
+    result->r2 = draw_current_choice(chatbox, choice_entry_offset(chatbox));
+}
+
+/* Redraw the highlighted choice. Returns r2 as the draw routine leaves it. */
+static u32 refresh_choice(u32 chatbox) {
+    u32 entry = choice_entry_offset(chatbox);
+
+    ST32(chatbox + oChatbox_TileBufferOffset, LD32(chatbox + entry + CHOICE_ENTRY_TILES));
+    return draw_current_choice(chatbox, entry);
+}
+
+/* Text script "ED select" command: run one frame of the choice menu. */
+static EdSelectResult run_ed_select(u32 script, u32 chatbox, u32 r6, u32 r3) {
+    EdSelectResult result;
+    u32 cursor, neighbors, state;
+
+    result.finished = 0;
+    result.r3 = r3;
+    result.script = script;
+    result.r6 = r6;
+
+    call_chatbox_setflags_3e_chatbox_ED_select(FLAGS_3E_UNK_0001, chatbox);
+
+    cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
+    result.r2 = CHOICE_ENTRY_SIZE * cursor;
+    result.r7 = CHOICE_ENTRIES + CHOICE_ENTRY_SIZE * cursor + CHOICE_ENTRY_TILES;
+    neighbors = LD16(chatbox + CHOICE_ENTRIES + CHOICE_ENTRY_SIZE * cursor + CHOICE_ENTRY_NEIGHBORS);
+
+    if (LD8(chatbox + oChatbox_TextScriptState_04) != SELECT_STATE_CLOSING)
+        move_choice_cursor(chatbox, neighbors, &result.r2, &result.r6);
+
+    state = LD8(chatbox + oChatbox_TextScriptState_04);
+
+    /* count down the delay before acting on the menu */
+    if (state != SELECT_STATE_INIT && LD16(chatbox + oChatbox_BoxYX) != 0) {
+        ST16(chatbox + oChatbox_BoxYX, LD16(chatbox + oChatbox_BoxYX) - 1);
+        result.r2 = refresh_choice(chatbox);
+        return result;
+    }
+
+    if (state == SELECT_STATE_CHOOSING) {
+        u32 buttons = LD16(chatbox + oChatbox_JoypadUp);
+
+        if (buttons & 1) {          /* A button */
+            if (call_chatbox_maskFlags_3e_chatbox_ED_select(0x80, chatbox).r0 == 0)
+                call_PlaySoundEffect_chatbox_ED_select(LD16(chatbox + CHOICE_SOUND_CONFIRM), result.r2);
+            confirm_choice(chatbox, &result);
+        } else if (buttons & 2) {   /* B button */
+            cancel_choice(chatbox, &result);
+        } else {
+            result.r2 = refresh_choice(chatbox);
+        }
+    } else if (state == SELECT_STATE_CLOSING) {
+        confirm_choice(chatbox, &result);
+    } else {
+        /* first frame: apply the command's default choice, if it has one */
+        u32 default_pos = LD8(result.script + 2) & 0xF;
+
+        if (default_pos != 0)
+            ST8(chatbox + oChatbox_ChoiceCursorPos, default_pos);
+        ST8(chatbox + oChatbox_TextScriptState_04, SELECT_STATE_CHOOSING);
+        call_chatbox_setflags_3e_chatbox_ED_select(FLAGS_3E_UNK_0010, chatbox);
+    }
+    return result;
+}
+
+/* chatbox_ED_select(r4 = script pointer, r5 = chatbox) -> r0, r2, r4, r6, r7; r3 is preserved */
+Next chatbox_ED_select(void) {
+    EdSelectResult result = run_ed_select(R4, R5, R6, R3);
+    R0 = result.finished;
+    R2 = result.r2;
+    R3 = result.r3;
+    R4 = result.script;
+    R6 = result.r6;
+    R7 = result.r7;
     RETURN_TO_CALLER();
 }
 
@@ -4195,6 +4993,148 @@ static u32 chatbox_F3_step(const u8 *script) {
 Next chatbox_F3_control(void) {
     R4 += chatbox_F3_step(G(u8, R4));
     R0 = 1;
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_F4_unk ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r4, r5, r6, r7, r10; } call_chatbox_8041DF4_result;
+/* register form: generated wrapper: chatbox_8041DF4 has no typed C interface yet */
+static inline call_chatbox_8041DF4_result call_chatbox_8041DF4(u32 r0, u32 r2, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_8041DF4);
+    return (call_chatbox_8041DF4_result){ R0, R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_chatbox_F4_unk;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_F4_unk call_PlaySoundEffect_chatbox_F4_unk(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_F4_unk){ R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_GiveItem_result_chatbox_F4_unk;
+/* register form: generated wrapper: GiveItem has no typed C interface yet */
+static inline call_GiveItem_result_chatbox_F4_unk call_GiveItem_chatbox_F4_unk(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(GiveItem);
+    return (call_GiveItem_result_chatbox_F4_unk){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r6, r7; } call_TakeItem_result_chatbox_F4_unk;
+/* register form: generated wrapper: TakeItem has no typed C interface yet */
+static inline call_TakeItem_result_chatbox_F4_unk call_TakeItem_chatbox_F4_unk(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TakeItem);
+    return (call_TakeItem_result_chatbox_F4_unk){ R2, R3, R6, R7 };
+}
+
+typedef struct { u32 r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_keyItems_RemoveFromInventoryAndGive_803CDF8_result_chatbox_F4_unk;
+/* register form: generated wrapper: keyItems_RemoveFromInventoryAndGive_803CDF8 has no typed C interface yet */
+static inline call_keyItems_RemoveFromInventoryAndGive_803CDF8_result_chatbox_F4_unk call_keyItems_RemoveFromInventoryAndGive_803CDF8_chatbox_F4_unk(u32 r0, u32 r1, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(keyItems_RemoveFromInventoryAndGive_803CDF8);
+    return (call_keyItems_RemoveFromInventoryAndGive_803CDF8_result_chatbox_F4_unk){ R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Item ID byte meaning "use the number the script computed in ParamC". */
+#define ITEM_FROM_PARAM_C 0xFF
+/* ParamC value that maps to a displayed text parameter of 1 is this one. */
+#define PARAM_C_TEXT_BASE 0x72
+
+enum {
+    ITEM_COMMAND_TAKE = 1,
+    ITEM_COMMAND_GIVE_KEY_ITEM = 2,
+    /* any other value gives a regular item */
+};
+
+typedef struct {
+    u32 result;   /* 1 when the item command ran, else what chatbox_8041DF4 returned */
+    u32 script;   /* script position */
+    u32 chatbox;
+} ItemCommandState;
+
+/* register form: chatbox_8041DF4 runs on top of this command's saved return
+ * address and may pop it to return to the interpreter itself, so the frame has
+ * to be on the guest stack and SP tells whether it did.
+ * Returns true if the callee already ended the command. */
+static bool resolve_item_command(u32 *command, u32 *r2, u32 *script, u32 *chatbox) {
+    u32 entry_sp = SP;
+    SP = entry_sp - 4;
+    ST32(entry_sp - 4, LR);
+
+    call_chatbox_8041DF4_result resolved =
+        call_chatbox_8041DF4(*command, *r2, *script, *chatbox);
+
+    bool command_ended = (SP == entry_sp);
+    SP = entry_sp;
+
+    *command = resolved.r0;
+    *r2 = resolved.r2;
+    *script = resolved.r4;
+    *chatbox = resolved.r5;
+    return command_ended;
+}
+
+/* Chatbox script command F4: give or take an item.
+ * Command layout: [F4] [sub-command] [item] [quantity/code]. */
+static ItemCommandState chatbox_item_command(u32 script, u32 chatbox, u32 r2,
+                                             u32 r9, u32 r11, u32 r12) {
+    u32 command = LD8(script + 1);
+
+    /* Sub-commands 0x10-0x1F are first resolved by chatbox_8041DF4. */
+    if ((command & 0xF0) == 0x10) {
+        if (resolve_item_command(&command, &r2, &script, &chatbox)) {
+            ItemCommandState ended = { command, script, chatbox };
+            return ended;
+        }
+    }
+
+    if (command == ITEM_COMMAND_TAKE) {
+        call_TakeItem_chatbox_F4_unk(LD8(script + 2), LD8(script + 3));
+    } else if (command == ITEM_COMMAND_GIVE_KEY_ITEM) {
+        call_PlaySoundEffect_result_chatbox_F4_unk sound = call_PlaySoundEffect_chatbox_F4_unk(SOUND_UNK_73, r2);
+        call_keyItems_RemoveFromInventoryAndGive_803CDF8_chatbox_F4_unk(
+            LD8(sound.r4 + 2), LD8(sound.r4 + 3), sound.r5, sound.r7, r9, r11, r12);
+    } else {
+        call_PlaySoundEffect_result_chatbox_F4_unk sound = call_PlaySoundEffect_chatbox_F4_unk(SOUND_UNK_73, r2);
+        u32 item = LD8(sound.r4 + 2);
+
+        if (item == ITEM_FROM_PARAM_C) {
+            item = LD32(sound.r5 + oChatbox_ParamC);
+            ST32(sound.r5 + oChatbox_TextParam1, item - PARAM_C_TEXT_BASE + 1);
+        }
+        call_GiveItem_chatbox_F4_unk(item, LD8(sound.r4 + 3), sound.r5, sound.r7, r9, r11, r12);
+    }
+
+    /* The script pointer and chatbox are kept across the item calls. */
+    ItemCommandState next = { 1, script + 4, chatbox };
+    return next;
+}
+
+Next chatbox_F4_unk(void) {
+    ItemCommandState next = chatbox_item_command(R4, R5, R2, R9, R11, R12);
+    R0 = next.result;
+    R4 = next.script;
+    R5 = next.chatbox;
     RETURN_TO_CALLER();
 }
 

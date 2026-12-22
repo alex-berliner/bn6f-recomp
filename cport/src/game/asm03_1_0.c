@@ -576,6 +576,99 @@ Next battle_resetState_8033AC4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stepBattleStartOverlay ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_stepBattleStartOverlay;
+/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
+static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_stepBattleStartOverlay call_sprite_queueOamByFrameIndex_8033B80_battle_stepBattleStartOverlay(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
+    return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_stepBattleStartOverlay){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay call_battle_drawBattleStartOverlay_8033F80_battle_stepBattleStartOverlay(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_animateIntroOverlayFrame_8033CF0_result_battle_stepBattleStartOverlay;
+/* register form: generated wrapper: battle_animateIntroOverlayFrame_8033CF0 has no typed C interface yet */
+static inline call_battle_animateIntroOverlayFrame_8033CF0_result_battle_stepBattleStartOverlay call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_animateIntroOverlayFrame_8033CF0);
+    return (call_battle_animateIntroOverlayFrame_8033CF0_result_battle_stepBattleStartOverlay){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Step the battle-start overlay once: queue its sprite entry, draw the overlay,
+ * then advance the intro animation. Each call returns the r5 it leaves behind,
+ * and the next call uses that value. */
+static void step_battle_start_overlay(u32 overlay_state) {
+    u32 state = call_sprite_queueOamByFrameIndex_8033B80_battle_stepBattleStartOverlay(1, overlay_state).r5;
+    state = call_battle_drawBattleStartOverlay_8033F80_battle_stepBattleStartOverlay(0).r5;
+    call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(state);
+}
+
+/* battle_stepBattleStartOverlay: r5 -> (none); the callees leave their own flags and registers */
+Next battle_stepBattleStartOverlay(void) {
+    step_battle_start_overlay(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_queueBattleIntroOam ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamByFrameIndex_8033B80_result_battle_queueBattleIntroOam;
+/* register form: generated wrapper: sprite_queueOamByFrameIndex_8033B80 has no typed C interface yet */
+static inline call_sprite_queueOamByFrameIndex_8033B80_result_battle_queueBattleIntroOam call_sprite_queueOamByFrameIndex_8033B80_battle_queueBattleIntroOam(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_queueOamByFrameIndex_8033B80);
+    return (call_sprite_queueOamByFrameIndex_8033B80_result_battle_queueBattleIntroOam){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam call_battle_drawBattleStartOverlay_8033F80_battle_queueBattleIntroOam(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_animateIntroOverlayFrame_8033CF0_result;
+/* register form: generated wrapper: battle_animateIntroOverlayFrame_8033CF0 has no typed C interface yet */
+static inline call_battle_animateIntroOverlayFrame_8033CF0_result call_battle_animateIntroOverlayFrame_8033CF0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_animateIntroOverlayFrame_8033CF0);
+    return (call_battle_animateIntroOverlayFrame_8033CF0_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_battle_queueBattleIntroOam;
+/* register form: generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 has no typed C interface yet */
+static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_battle_queueBattleIntroOam call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_queueBattleIntroOam(void) {
+    GUEST_CALL(battleObject_queueRealWorldNaviIconOAM_8033BE8);
+    return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_battle_queueBattleIntroOam){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue the battle-intro OAM entries: the intro sprite (frame 1), the start
+ * overlay (mode 0), the intro overlay frame, and the real-world Navi icon.
+ * r5 is threaded through each call the way the original passes it along.
+ * The final call leaves the result registers and flags for the caller. */
+static void queue_battle_intro_oam(u32 r5) {
+    r5 = call_sprite_queueOamByFrameIndex_8033B80_battle_queueBattleIntroOam(1, r5).r5;
+    r5 = call_battle_drawBattleStartOverlay_8033F80_battle_queueBattleIntroOam(0).r5;
+    call_battle_animateIntroOverlayFrame_8033CF0(r5);
+    call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_queueBattleIntroOam();
+}
+
+/* Thin adapter: r5 in, results and flags are left by the last call. */
+Next battle_queueBattleIntroOam(void) {
+    queue_battle_intro_oam(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── noop_8033B08 ── */
 /* Do nothing: this is an empty stub called for its side-effect-free placeholder role. */
 
@@ -585,6 +678,46 @@ static void noop_8033B08_typed(void) {
 
 Next noop_8033B08(void) {
     noop_8033B08_typed();
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_drawInternetHud ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud;
+/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
+static inline call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(internet_drawHpDigits_8033E0C);
+    return (call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud){ R2, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_ow_drawInternetHud;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_ow_drawInternetHud call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_ow_drawInternetHud){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawInternetHud;
+/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
+static inline call_RenderMapName_8033EE8_result_ow_drawInternetHud call_RenderMapName_8033EE8_ow_drawInternetHud(void) {
+    GUEST_CALL(RenderMapName_8033EE8);
+    return (call_RenderMapName_8033EE8_result_ow_drawInternetHud){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Draws the internet-mode HUD: HP digits for the object in r5, the battle-start
+ * overlay (flag 1), then the map name. Each draw call leaves its own results in
+ * the guest registers, and the original does not use them, so nothing is returned. */
+static void draw_internet_hud(u32 self) {
+    call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(self);
+    call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(1);
+    call_RenderMapName_8033EE8_ow_drawInternetHud();
+}
+
+/* ow_drawInternetHud(r5 = self, lr = return address) */
+Next ow_drawInternetHud(void) {
+    draw_internet_hud(R5);
     RETURN_TO_CALLER();
 }
 
@@ -622,6 +755,60 @@ static void update_in_internet(u32 self) {
 /* onUpdateInInternet_8033B1E: (r5 = self) -> r8 r9 r10 r11 r12 (left by RenderMapName) */
 Next onUpdateInInternet_8033B1E(void) {
     update_in_internet(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── internet_updateOverworldHud ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud;
+/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
+static inline call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(internet_drawHpDigits_8033E0C);
+    return (call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud call_battle_drawBattleStartOverlay_8033F80_internet_updateOverworldHud(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_internet_tickAlertSoundTimer_result_internet_updateOverworldHud;
+/* register form: generated wrapper: internet_tickAlertSoundTimer has no typed C interface yet */
+static inline call_internet_tickAlertSoundTimer_result_internet_updateOverworldHud call_internet_tickAlertSoundTimer_internet_updateOverworldHud(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(internet_tickAlertSoundTimer);
+    return (call_internet_tickAlertSoundTimer_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_internet_updateOverworldHud;
+/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
+static inline call_RenderMapName_8033EE8_result_internet_updateOverworldHud call_RenderMapName_8033EE8_internet_updateOverworldHud(void) {
+    GUEST_CALL(RenderMapName_8033EE8);
+    return (call_RenderMapName_8033EE8_result_internet_updateOverworldHud){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Refresh the overworld HUD: HP digits, battle-start overlay, alert sound timer, map name.
+ * `hud` is the HUD state pointer the original passes in r5 (S2011E30). */
+static void update_overworld_hud(u32 hud) {
+    call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(hud);
+
+    /* Overlay mode 1 reports its result registers (r2, r5) to the alert timer. */
+    call_battle_drawBattleStartOverlay_8033F80_result_internet_updateOverworldHud overlay =
+        call_battle_drawBattleStartOverlay_8033F80_internet_updateOverworldHud(1);
+    call_internet_tickAlertSoundTimer_internet_updateOverworldHud(overlay.r2, overlay.r5);
+
+    call_RenderMapName_8033EE8_internet_updateOverworldHud();
+}
+
+/* internet_updateOverworldHud(r5 = HUD state) -> nothing; flags and registers
+ * are left by the last wrapper call (RenderMapName). */
+Next internet_updateOverworldHud(void) {
+    update_overworld_hud(R5);
     RETURN_TO_CALLER();
 }
 
@@ -678,6 +865,86 @@ static void redraw_overworld_ui(u32 self_state) {
 /* internet_redrawOverworldUi: self state from the caller; outputs come from RenderMapName. */
 Next internet_redrawOverworldUi(void) {
     redraw_overworld_ui(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_drawHudOverlays ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays;
+/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
+static inline call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(internet_drawHpDigits_8033E0C);
+    return (call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays){ R2, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_ow_drawHudOverlays;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_ow_drawHudOverlays call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_ow_drawHudOverlays){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawHudOverlays;
+/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
+static inline call_RenderMapName_8033EE8_result_ow_drawHudOverlays call_RenderMapName_8033EE8_ow_drawHudOverlays(void) {
+    GUEST_CALL(RenderMapName_8033EE8);
+    return (call_RenderMapName_8033EE8_result_ow_drawHudOverlays){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Draw the overlay HUD elements for the overworld: the HP digits for the
+ * object in r5, the battle-start overlay (argument 1), then the map name.
+ * Each step is a call into the game's own draw routines, which leave their
+ * results in the registers the caller expects. */
+static void draw_hud_overlays(u32 hudObject) {
+    call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(hudObject);
+    call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(1);
+    call_RenderMapName_8033EE8_ow_drawHudOverlays();
+}
+
+/* ow_drawHudOverlays: r5 = HUD object. Outputs come from the last draw call. */
+Next ow_drawHudOverlays(void) {
+    draw_hud_overlays(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_drawOverworldHud ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud;
+/* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
+static inline call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(internet_drawHpDigits_8033E0C);
+    return (call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud){ R2, R4, R5, R6, R7, R8 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_ow_drawOverworldHud;
+/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
+static inline call_battle_drawBattleStartOverlay_8033F80_result_ow_drawOverworldHud call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
+    return (call_battle_drawBattleStartOverlay_8033F80_result_ow_drawOverworldHud){ R2, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawOverworldHud;
+/* register form: generated wrapper: RenderMapName_8033EE8 has no typed C interface yet */
+static inline call_RenderMapName_8033EE8_result_ow_drawOverworldHud call_RenderMapName_8033EE8_ow_drawOverworldHud(void) {
+    GUEST_CALL(RenderMapName_8033EE8);
+    return (call_RenderMapName_8033EE8_result_ow_drawOverworldHud){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Draw the overworld HUD: the HP digits, then the battle-start overlay (mode 1), then the map name.
+ * hud is the pointer the original keeps in r5 (the S2011E30 state) and passes to the HP digit drawer. */
+static void draw_overworld_hud(u32 hud) {
+    call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(hud);
+    call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(1);
+    call_RenderMapName_8033EE8_ow_drawOverworldHud();
+}
+
+/* ow_drawOverworldHud: no results of its own; the callees leave their registers and flags as they set them. */
+Next ow_drawOverworldHud(void) {
+    draw_overworld_hud(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4284,6 +4551,58 @@ void apply_autoinc_event_28(Toolkit *tool) {
 
 Next map_rearmEvent28ByMapGroup_803537C(void) {
     apply_autoinc_event_28(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── ow_loadEventGfxAnims ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims call_TestEventFlagFromImmediate_ow_loadEventGfxAnims(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_ow_loadEventGfxAnims){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result_ow_loadEventGfxAnims;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result_ow_loadEventGfxAnims call_LoadGFXAnims_ow_loadEventGfxAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result_ow_loadEventGfxAnims){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Event flag that gates the overworld event graphics (movflag EVENT_28: r0 = 0, r1 = 0x28). */
+#define OW_EVENT_FLAG_28 0x28
+
+/* Shared tail, also the entry at loc_80353EA: load the event GFX animation table.
+ * The original leaves r0 = 0 on this path. */
+static u32 load_event_gfx_anims(void) {
+    call_LoadGFXAnims_ow_loadEventGfxAnims(A_off_80353FC);
+    return 0;
+}
+
+/* Load the event GFX animations only when EVENT_28 is set. Returns 0 on both paths. */
+static u32 ow_load_event_gfx_anims_if_flagged(void) {
+    /* TestEventFlagFromImmediate: Z clear when the flag is set */
+    if (!call_TestEventFlagFromImmediate_ow_loadEventGfxAnims(0, OW_EVENT_FLAG_28).z)
+        return load_event_gfx_anims();
+    return 0;
+}
+
+/* ow_loadEventGfxAnims(r10, lr) -> r0 = 0 */
+Next ow_loadEventGfxAnims(void) {
+    R0 = ow_load_event_gfx_anims_if_flagged();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* loc_80353EA: entered at the second push, so the frame is pushed here and popped
+ * on return. No frame exists beforehand, so the plain return is correct. */
+Next loc_80353EA(void) {
+    R0 = load_event_gfx_anims();
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 

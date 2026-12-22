@@ -592,6 +592,107 @@ Next t4_0xa_80E10A4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_flashPaletteObjectUpdate ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_battle_isPaused_result_battle_flashPaletteObjectUpdate;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result_battle_flashPaletteObjectUpdate call_battle_isPaused_battle_flashPaletteObjectUpdate(void) {
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_flashPaletteObjectUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { bool z, n; } call_battle_isTimeStop_result_battle_flashPaletteObjectUpdate;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result_battle_flashPaletteObjectUpdate call_battle_isTimeStop_battle_flashPaletteObjectUpdate(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_flashPaletteObjectUpdate){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r3, r5, r6, r7; bool z, n, c, v; } call_palette_fillSoftwareSlot_8002378_result_battle_flashPaletteObjectUpdate;
+/* register form: generated wrapper: palette_fillSoftwareSlot_8002378 has no typed C interface yet */
+static inline call_palette_fillSoftwareSlot_8002378_result_battle_flashPaletteObjectUpdate call_palette_fillSoftwareSlot_8002378_battle_flashPaletteObjectUpdate(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(palette_fillSoftwareSlot_8002378);
+    return (call_palette_fillSoftwareSlot_8002378_result_battle_flashPaletteObjectUpdate){ R3, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
+static inline void call_Terminate_ePalette20097a0_Transform_battle_flashPaletteObjectUpdate(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(Terminate_ePalette20097a0_Transform);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_freeMemory_result_battle_flashPaletteObjectUpdate;
+/* register form: generated wrapper: object_freeMemory has no typed C interface yet */
+static inline call_object_freeMemory_result_battle_flashPaletteObjectUpdate call_object_freeMemory_battle_flashPaletteObjectUpdate(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_freeMemory);
+    return (call_object_freeMemory_result_battle_flashPaletteObjectUpdate){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Solid flash colour shown while the battle is paused or time-stopped (palette fill, arg 0). */
+static void fill_flash_palette(u32 flash_color) {
+    /* palette_fillSoftwareSlot(r0 = 0, r1 = colour, r2 = 9, r3 = 0x14, r4 = palette buffer) */
+    call_palette_fillSoftwareSlot_8002378_battle_flashPaletteObjectUpdate(0, flash_color, 9, 0x14, A_iPalette3001B60);
+}
+
+/* True when the object should show a solid flash instead of advancing its timer.
+ * Param3 bit 1 skips the pause/time-stop checks entirely. Param3 bit 0 skips only the time-stop check. */
+static bool flash_holds_solid(u32 object) {
+    if (LD8(object + oBattleObject_Param3) & 2)
+        return false;
+    if (!call_battle_isPaused_battle_flashPaletteObjectUpdate().z)
+        return true;
+    if (LD8(object + oBattleObject_Param3) & 1)
+        return false;
+    return !call_battle_isTimeStop_battle_flashPaletteObjectUpdate().z;
+}
+
+static void flash_palette_object_update(u32 object) {
+    if (flash_holds_solid(object)) {
+        fill_flash_palette(0);
+        return;
+    }
+
+    /* First frame of the effect: load the duration and reset the frame counter. */
+    if (LD8(object + oBattleObject_CurState) == 0) {
+        ST16(object + oBattleObject_Timer2, LD8(object + oBattleObject_Param2));
+        ST16(object + oBattleObject_Timer, 0);
+        ST8(object + oBattleObject_CurState, CUR_STATE_UPDATE);
+    }
+
+    /* Count down the remaining duration; when it runs out, free the palette slot and the object. */
+    s32 remaining = (s32)LD16(object + oBattleObject_Timer2) - 1;
+    ST16(object + oBattleObject_Timer2, (u16)remaining);
+    if (remaining < 0) {
+        call_Terminate_ePalette20097a0_Transform_battle_flashPaletteObjectUpdate(0x14);
+        call_object_freeMemory_battle_flashPaletteObjectUpdate(object);
+        return;
+    }
+
+    /* Advance the frame counter. Every 4th frame (bit 2 clear) pick the colour from the table
+     * indexed by Param4; the other frames fill with colour 0. */
+    u16 frame = (u16)(LD16(object + oBattleObject_Timer) + 1);
+    ST16(object + oBattleObject_Timer, frame);
+
+    u32 flash_color = 0;
+    if (!(frame & 4)) {
+        u32 table_index = (u32)LD8(object + oBattleObject_Param4) << 2;
+        flash_color = LD32(A_byte_80E113C + table_index);
+    }
+    fill_flash_palette(flash_color);
+}
+
+/* Thin adapter: the object pointer arrives in r5 and r10 is always the toolkit. */
+Next battle_flashPaletteObjectUpdate(void) {
+    flash_palette_object_update(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_whiteFlashUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_battle_isPaused_result_battle_whiteFlashUpdate;
@@ -30530,6 +30631,178 @@ Next battleObject_waitTimerThenAdvancePhase_80E7394(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateTrackedHpGauges ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_updateTrackedHpGauges;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_battle_updateTrackedHpGauges call_QueueEightWordAlignedGFXTransfer_battle_updateTrackedHpGauges(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_battle_updateTrackedHpGauges){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges;
+/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
+static inline call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges call_object_getCoordinatesForPanels_battle_updateTrackedHpGauges(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(object_getCoordinatesForPanels);
+    return (call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges){ R0, R1 };
+}
+
+typedef struct { u32 r0, r1, r4, r5, r6, r7; } call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges;
+/* register form: generated wrapper: projectObjectToScreen_800362C has no typed C interface yet */
+static inline call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges call_projectObjectToScreen_800362C_battle_updateTrackedHpGauges(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(projectObjectToScreen_800362C);
+    return (call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges){ R0, R1, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges;
+/* register form: generated wrapper: sprite_queueHpGaugeEntry has no typed C interface yet */
+static inline call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges call_sprite_queueHpGaugeEntry_battle_updateTrackedHpGauges(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_queueHpGaugeEntry);
+    return (call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_updateTrackedHpGauges;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_updateTrackedHpGauges call_PlaySoundEffect_battle_updateTrackedHpGauges(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_updateTrackedHpGauges){ R1, R2, R3, R4, R5, R6, R7, R10 };
+}
+
+#define TRACKED_SLOTS        4
+#define TRACKED_LIST_OFFSET  0x64   /* four object pointers in the gauge controller */
+#define TRACKED_Z_OFFSET     0x3C
+#define TRACKED_PANELS_PTR   0x54
+#define PANEL_X_OFFSET       0x0A
+#define PANEL_Y_OFFSET       0x0B
+#define POSITION_BYTES       0x0C   /* x, y, z words on the stack */
+#define PUSHED_BYTES         0x10   /* r4, r6, r7, lr */
+#define SOUND_HP_UP          0x119
+#define SOUND_HP_DOWN        0x11A
+
+typedef struct {
+    u32 r0, r1, r2;
+    u32 cmp_a, cmp_b;   /* operands of the last compare (carry and overflow) */
+    u32 flag_value;     /* last value that set negative and zero */
+} HpGaugeResult;
+
+/* Queue an HP gauge for each tracked object every frame. When the timer runs out,
+ * copy the source HP into the tracked objects with an up/down sound.
+ * `position` is the guest address of a 3-word stack buffer. */
+static HpGaugeResult draw_and_refresh_hp_gauges(u32 controller, u32 r1, u32 position) {
+    HpGaugeResult result;
+    u32 r2 = 0;
+    u32 list = controller + TRACKED_LIST_OFFSET;
+
+    for (s32 i = 0; i < TRACKED_SLOTS; i++) {
+        u32 tracked = LD32(list + i * 4);
+        r2 = tracked;
+        if (tracked != 0) {
+            ST32(position + 8, LD32(tracked + TRACKED_Z_OFFSET));
+            u32 panels = LD32(tracked + TRACKED_PANELS_PTR);
+            u32 panel_x = LD8(panels + PANEL_X_OFFSET);
+            u32 panel_y = LD8(panels + PANEL_Y_OFFSET);
+            call_object_getCoordinatesForPanels_result_battle_updateTrackedHpGauges coords =
+                call_object_getCoordinatesForPanels_battle_updateTrackedHpGauges(panel_x, panel_y);
+            ST32(position, coords.r0);
+            ST32(position + 4, coords.r1);
+            call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges screen =
+                call_projectObjectToScreen_800362C_battle_updateTrackedHpGauges(position);
+            call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges queued =
+                call_sprite_queueHpGaugeEntry_battle_updateTrackedHpGauges(screen.r0, screen.r1);
+            r1 = queued.r1;
+            r2 = queued.r2;
+        }
+    }
+
+    u32 timer = LD16(controller + oBattleObject_Timer);
+    ST16(controller + oBattleObject_Timer, timer - 1);
+    if (timer != 0) {
+        result.r0 = timer - 1;
+        result.r1 = r1;
+        result.r2 = r2;
+        result.cmp_a = timer;
+        result.cmp_b = 1;
+        result.flag_value = timer - 1;
+        return result;
+    }
+
+    u32 source = LD32(controller + oBattleObject_ExtraVars);
+    u32 new_hp = LD16(source + oBattleObject_HP);
+    for (s32 i = 0; i < TRACKED_SLOTS; i++) {
+        u32 tracked = LD32(list + i * 4);
+        r1 = tracked;
+        if (tracked != 0) {
+            u32 shown_hp = LD16(tracked + oBattleObject_HP);
+            u32 sound = (shown_hp < new_hp) ? SOUND_HP_UP : SOUND_HP_DOWN;
+            r2 = call_PlaySoundEffect_battle_updateTrackedHpGauges(sound, shown_hp).r2;
+            ST16(tracked + oBattleObject_HP, new_hp);
+        }
+    }
+
+    ST16(controller + oBattleObject_Timer, 0x1E);
+    ST16(controller + oBattleObject_CurPhaseAndPhaseInitialized, 0x0C);
+    result.r0 = 0x0C;
+    result.r1 = r1;
+    result.r2 = r2;
+    result.cmp_a = TRACKED_SLOTS;   /* the loop's final compare */
+    result.cmp_b = TRACKED_SLOTS;
+    result.flag_value = 0x0C;
+    return result;
+}
+
+/* First run loads the gauge graphics and palette and starts the timer. */
+/* register form: the position buffer lives on the guest stack and its address is passed to a callee */
+static HpGaugeResult update_tracked_hp_gauges(u32 controller, u32 r1) {
+    if (LD8(controller + oBattleObject_PhaseInitialized) == 0) {
+        call_QueueEightWordAlignedGFXTransfer_battle_updateTrackedHpGauges(LD32(A_byte_80E7438),
+                                              LD32(A_byte_80E7438 + 4),
+                                              LD32(A_byte_80E7438 + 8));
+        r1 = LD32(A_byte_80E7444 + 4);
+        call_QueueEightWordAlignedGFXTransfer_battle_updateTrackedHpGauges(LD32(A_byte_80E7444),
+                                              r1,
+                                              LD32(A_byte_80E7444 + 8));
+        ST16(controller + oBattleObject_Timer, 0x3C);
+        ST8(controller + oBattleObject_PhaseInitialized, 4);
+    }
+
+    SP -= PUSHED_BYTES + POSITION_BYTES;
+    HpGaugeResult result = draw_and_refresh_hp_gauges(controller, r1, SP);
+    SP += PUSHED_BYTES + POSITION_BYTES;
+    return result;
+}
+
+Next battle_updateTrackedHpGauges(void) {
+    HpGaugeResult result = update_tracked_hp_gauges(R5, R1);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
+    SET_FLAGS_NZ(result.flag_value);
+    RETURN_TO_CALLER();
+}
+
+/* register form: entered with the frame already on the stack; SP is the position buffer */
+Next loc_80E73C4(void) {
+    HpGaugeResult result = draw_and_refresh_hp_gauges(R5, R1, SP);
+    R0 = result.r0;
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
+    SET_FLAGS_NZ(result.flag_value);
+    SP += POSITION_BYTES;
+    RETURN_POP_FRAME((1 << 4) | (1 << 6) | (1 << 7));
+}
+
 /* ── battleObject_waitTimerThenSetAction_80E7450 ── */
 enum { ACTION_AFTER_TIMEOUT = 0xC };
 
@@ -51757,6 +52030,100 @@ Next ai_attackStepOntoPanel(void) {
     SET_FLAGS_CMP(res.carryOverflow.a, res.carryOverflow.b);
     SET_FLAGS_NZ(res.movResult);
     RETURN_TO_CALLER();
+}
+
+/* ── ai_attackWaitForObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; } call_object_clearFlag_result_ai_attackWaitForObject;
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline call_object_clearFlag_result_ai_attackWaitForObject call_object_clearFlag_ai_attackWaitForObject(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+    return (call_object_clearFlag_result_ai_attackWaitForObject){ R1, R2 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r6, r7; bool z, n, c, v; } call_object_exitAttackState_result_ai_attackWaitForObject;
+/* register form: generated wrapper: object_exitAttackState has no typed C interface yet */
+static inline call_object_exitAttackState_result_ai_attackWaitForObject call_object_exitAttackState_ai_attackWaitForObject(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_exitAttackState);
+    return (call_object_exitAttackState_result_ai_attackWaitForObject){ R0, R1, R2, R3, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of ai_attackWaitForObject's typed body. The adapter sets the flags from it:
+ * SET_FLAGS_CMP(cmp_a, cmp_b) gives C and V, then SET_FLAGS_NZ(nz_operand) gives N and Z.
+ * The NZ step leaves C and V alone. */
+typedef struct {
+    u32 r0;
+    u32 nz_operand;
+    u32 cmp_a;
+    u32 cmp_b;
+} AttackWaitResult;
+
+/* Builds the result from the value of r0 and the N, Z, C, V flags the original ends with. */
+static AttackWaitResult make_attack_wait_result(u32 r0, bool n, bool z, bool c, bool v) {
+    AttackWaitResult res;
+    res.r0 = r0;
+    /* SET_FLAGS_NZ(x) gives N = bit 31 of x and Z = (x == 0). */
+    res.nz_operand = n ? 0x80000000u : (z ? 0u : 1u);
+    /* SET_FLAGS_CMP(a, b) gives C = (a >= b) unsigned and V = signed overflow of a - b. */
+    if (c) {
+        res.cmp_a = v ? 0x80000000u : 1u;
+        res.cmp_b = v ? 1u : 0u;
+    } else {
+        res.cmp_a = v ? 0x7FFFFFFFu : 0u;
+        res.cmp_b = v ? 0xFFFFFFFFu : 1u;
+    }
+    return res;
+}
+
+/* Counts down the attack's step timer. When it runs out, detaches the attack object and
+ * leaves the attack state. */
+static AttackWaitResult attack_wait_for_object(u32 object, u32 r6_in, u32 attack_vars) {
+    if (LD8(attack_vars + oAIAttackVars_AttackElement) == 0) {
+        /* First call of this attack: clear the object flag, arm the timer, advance the element. */
+        call_object_clearFlag_ai_attackWaitForObject(0x40, object);
+        ST16(attack_vars + oAIAttackVars_StepTimer, 5);
+        ST8(attack_vars + oAIAttackVars_AttackElement, 4);
+    }
+
+    u32 timer_before = LD16(attack_vars + oAIAttackVars_StepTimer);
+    u32 timer_after = timer_before - 1;   /* 32-bit subtract, as the original's SUBS */
+    ST16(attack_vars + oAIAttackVars_StepTimer, timer_after);
+
+    if (timer_before != 0) {
+        /* Timer still running. The subtraction gives C = 1 (no borrow) and V = 0. */
+        return make_attack_wait_result(timer_after, false, timer_after == 0, true, false);
+    }
+
+    /* Timer expired: clear the object's links to the attack and leave the attack state.
+     * The flags and r0 that come back are the callee's. */
+    ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+    u32 ai_data = LD32(object + oBattleObject_AIDataPtr);
+    ST32(ai_data + oAIData_TempAttackObjectPtr, 0);
+    call_object_exitAttackState_result_ai_attackWaitForObject exit = call_object_exitAttackState_ai_attackWaitForObject(object, r6_in, attack_vars);
+    return make_attack_wait_result(exit.r0, exit.n, exit.z, exit.c, exit.v);
+}
+
+/* Entered at the shared epilogue: the body has nothing left to do here, only the pop. */
+static void resume_at_wait_epilogue(void) {
+    /* No work: the caller's saved lr is popped by the adapter. */
+}
+
+Next ai_attackWaitForObject(void) {
+    AttackWaitResult res = attack_wait_for_object(R5, R6, R7);
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    SET_FLAGS_NZ(res.nz_operand);
+    R0 = res.r0;
+    RETURN_TO_CALLER();
+}
+
+Next locret_80EBC0C(void) {
+    resume_at_wait_epilogue();
+    RETURN_POP_FRAME(0);
 }
 
 /* ── aiAttack_dispatchStateHandler_80EBC0E ── */

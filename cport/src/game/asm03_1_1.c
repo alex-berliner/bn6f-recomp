@@ -3517,6 +3517,102 @@ Next pet_addCurNaviStat0x3ECapped_803CF3C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_addCurNaviHPCapped ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNavi_result_pet_addCurNaviHPCapped;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_pet_addCurNaviHPCapped call_GetCurPETNavi_pet_addCurNaviHPCapped(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result_pet_addCurNaviHPCapped){ R0 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_reloadCurNaviStatBoosts_813c3ac_result;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNaviStatsHword_result_pet_addCurNaviHPCapped;
+/* register form: generated wrapper: GetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_GetCurPETNaviStatsHword_result_pet_addCurNaviHPCapped call_GetCurPETNaviStatsHword_pet_addCurNaviHPCapped(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(GetCurPETNaviStatsHword);
+    return (call_GetCurPETNaviStatsHword_result_pet_addCurNaviHPCapped){ R0, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_SetCurPETNaviStatsHword_result_pet_addCurNaviHPCapped;
+/* register form: generated wrapper: SetCurPETNaviStatsHword has no typed C interface yet */
+static inline call_SetCurPETNaviStatsHword_result_pet_addCurNaviHPCapped call_SetCurPETNaviStatsHword_pet_addCurNaviHPCapped(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCurPETNaviStatsHword);
+    return (call_SetCurPETNaviStatsHword_result_pet_addCurNaviHPCapped){ R2, R3 };
+}
+
+/* Navi stat offsets for the PET Navi stat helpers: current HP and max HP. */
+#define NAVI_STAT_CUR_HP_pet_addCurNaviHPCapped 0x40
+#define NAVI_STAT_MAX_HP_pet_addCurNaviHPCapped 0x42
+
+/* Add `amount` to the active Navi's current HP, capped at its max HP.
+ * r6_in is the entry r0, which the original stores in r6 and passes to
+ * reloadCurNaviStatBoosts_813c3ac. r5_in, r9_in, r11_in and r12_in are the
+ * entry values that the same call reads. */
+static void add_curnavi_hp_capped(u32 r6_in, u32 amount, u32 r5_in,
+                                  u32 r9_in, u32 r11_in, u32 r12_in) {
+    u32 navi = call_GetCurPETNavi_pet_addCurNaviHPCapped().r0;
+
+    /* Reload the Navi's stat boosts before reading or writing HP. */
+    call_reloadCurNaviStatBoosts_813c3ac(navi, r5_in, r6_in, amount,
+                                         r9_in, r11_in, r12_in);
+
+    /* Add the amount to current HP. */
+    u32 cur_hp = call_GetCurPETNaviStatsHword_pet_addCurNaviHPCapped(navi, NAVI_STAT_CUR_HP_pet_addCurNaviHPCapped).r0;
+    u32 new_hp = cur_hp + amount;
+    call_SetCurPETNaviStatsHword_pet_addCurNaviHPCapped(navi, NAVI_STAT_CUR_HP_pet_addCurNaviHPCapped, new_hp);
+
+    /* Clamp to max HP. The comparison is signed, as in the original bge. */
+    u32 max_hp = call_GetCurPETNaviStatsHword_pet_addCurNaviHPCapped(navi, NAVI_STAT_MAX_HP_pet_addCurNaviHPCapped).r0;
+    if ((s32)max_hp >= (s32)new_hp)
+        return;
+    call_SetCurPETNaviStatsHword_pet_addCurNaviHPCapped(navi, NAVI_STAT_CUR_HP_pet_addCurNaviHPCapped, max_hp);
+}
+
+/* Shared exit of pet_addCurNaviHPCapped. The clamp decision is already made
+ * by the time control gets here, so there is no typed work left to do. */
+static void pet_addCurNaviHPCapped_exit(void) {
+}
+
+/* pet_addCurNaviHPCapped: r0 = saved value for the reload, r1 = HP amount to add.
+ * The generated wrappers overwrite r4-r7, but the original pushes and pops
+ * them, so the adapter writes the entry values back before returning. */
+Next pet_addCurNaviHPCapped(void) {
+    u32 entry_regs[4] = {R4, R5, R6, R7};
+    add_curnavi_hp_capped(R0, R1, R5, R9, R11, R12);
+    R4 = entry_regs[0];
+    R5 = entry_regs[1];
+    R6 = entry_regs[2];
+    R7 = entry_regs[3];
+    RETURN_TO_CALLER();
+}
+
+/* locret_803CFAE is the final pop of pet_addCurNaviHPCapped. Its typed tail does
+ * nothing, and the pop restores r4-r7 and the return address from the frame
+ * that the jumping function pushed. */
+Next locret_803CFAE(void) {
+    pet_addCurNaviHPCapped_exit();
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── pet_updateNaviStatByte9FromKeyItems ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_SetCurPETNaviStatsByte_result;
@@ -4127,6 +4223,64 @@ u32 find_battle_object_by_alliance(u32 table, u32 alliance) {
 /* battleObject_findSlotByAlliance_803D148(r0 = table, r1 = alliance) -> r0; r2 is left by the last getByIndex call. */
 Next battleObject_findSlotByAlliance_803D148(void) {
     R0 = find_battle_object_by_alliance(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── logoScreen_init_803D1A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_logoScreen_init_803D1A8;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result_logoScreen_init_803D1A8 call_ZeroFillByWord_logoScreen_init_803D1A8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result_logoScreen_init_803D1A8){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* logoScreen_init_803D1A8: 0803D1A8-0803D1CA THUMB, bn6f asm03_1_1.s:9946
+ * Entry logoScreen_init_803D1A8 starts the logo screen with state 1.
+ * Entry call_803D1AC starts it with state 0. Both share this body.
+ * Records the new logo state, then asks the main loop to switch to the logo
+ * dispatcher (main state 0x10). Returns r0 = 0x10 and r1 = the jump-index
+ * pointer. */
+
+#define MAIN_STATE_LOGO_DISPATCH 0x10
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+} LogoInitResult;
+
+static LogoInitResult logo_screen_begin(u8 state) {
+    /* Clear the logo screen state block (8 bytes). */
+    call_ZeroFillByWord_logoScreen_init_803D1A8(A_eLogoScreenState, 8);
+
+    /* Store the requested state into the cleared block. */
+    ST8(A_eLogoScreenState + oLogoScreenState_State, state);
+
+    /* Ask the main loop to switch to the logo dispatcher. */
+    u32 jump_index_ptr = LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(jump_index_ptr, MAIN_STATE_LOGO_DISPATCH);
+
+    LogoInitResult result = { MAIN_STATE_LOGO_DISPATCH, jump_index_ptr };
+    return result;
+}
+
+/* logoScreen_init_803D1A8: head sets state 1 (mov r0, #1), then shared body. */
+Next logoScreen_init_803D1A8(void) {
+    LogoInitResult result = logo_screen_begin(1);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* call_803D1AC: entry point into the shared body with state 0 (mov r0, #0). */
+Next call_803D1AC(void) {
+    LogoInitResult result = logo_screen_begin(0);
+    R0 = result.r0;
+    R1 = result.r1;
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -6224,7 +6378,7 @@ Next e_setLinkResult(void) {
 /* rfu_shouldRestartWirelessLink: 0803EA50-0803EA58
  * Returns the restart-request byte at eStruct200BC30 + 1 (byte_200BC31).
  * Non-zero means the wireless link should be restarted. */
-static u8 rfu_should_restart_wireless_link(void) {
+u8 rfu_should_restart_wireless_link(void) {
     return LD8(A_eStruct200BC30 + 1);
 }
 
@@ -7075,6 +7229,29 @@ Next sub_803F500(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_803F50C ── */
+/* Stores a halfword at the second half of word_200AD04 (word_200AD06) and
+ * returns the table base address, which the original leaves in r1. */
+static u32 store_second_halfword(u16 value) {
+    ST16(A_word_200AD04 + 2, value);
+    return A_word_200AD04;
+}
+
+/* sub_803F50C: stores 0x78 into the second halfword of word_200AD04.
+ * Returns to the caller in lr. */
+Next sub_803F50C(void) {
+    R1 = store_second_halfword(0x78);
+    RETURN_TO_CALLER();
+}
+
+/* loc_803F512: stores 0xF0 into the second halfword of word_200AD04.
+ * Its own push {lr} is popped by the same path, so the stack is unchanged
+ * and the return goes to lr as it was on entry. */
+Next loc_803F512(void) {
+    R1 = store_second_halfword(0xF0);
+    RETURN_TO_CALLER();
+}
+
 /* ── notZero_eByte200AD04 ── */
 /* Returns the byte at word_200AD04 (the caller branches on it being zero or not). */
 static u32 read_event_byte_200AD04(void) {
@@ -7280,7 +7457,7 @@ Next battle_getLinkStateCode_803F560(void) {
  * pops them on return, so r4 and r5 end up with their entry values. The adapter
  * therefore writes no output registers, even though the contract lists r4 and r5.
  */
-static void store_halfword_record(u32 value, u32 index, u32 stride_count) {
+void store_halfword_record(u32 value, u32 index, u32 stride_count) {
     u32 record_stride = 4 << 1;                       /* 8 bytes per stride unit */
     u32 offset = (index << 1) + stride_count * record_stride;
     ST16(A_byte_2009940 + offset, value);
@@ -7502,6 +7679,198 @@ static void start_at_first_index(void) {
 Next sub_803F798(void) {
     start_at_first_index();
     RETURN_TO_CALLER();
+}
+
+/* ── save_writeAndVerifyEWRAMToSRAM_803F79E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r8, r9, r10, r11, r12; bool z, n; } call_save_BackupToGamePakWithRetry_803FAB4_result;
+/* register form: generated wrapper: save_BackupToGamePakWithRetry_803FAB4 has no typed C interface yet */
+static inline call_save_BackupToGamePakWithRetry_803FAB4_result call_save_BackupToGamePakWithRetry_803FAB4(u32 r8, u32 r9, u32 r11, u32 r12) {
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(save_BackupToGamePakWithRetry_803FAB4);
+    return (call_save_BackupToGamePakWithRetry_803FAB4_result){ R4, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: rollRngSeedIntoExtraToolkitPtrs_8006e26 has no typed C interface yet */
+static inline void call_rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
+    GUEST_CALL(rollRngSeedIntoExtraToolkitPtrs_8006e26);
+}
+
+/* register form: generated wrapper: info_copyTimestampToWorkArea_803F8B2 has no typed C interface yet */
+static inline void call_info_copyTimestampToWorkArea_803F8B2(void) {
+    GUEST_CALL(info_copyTimestampToWorkArea_803F8B2);
+}
+
+typedef struct { u32 r0, r4; } call_s2001c04_ComputeChecksumOfEwramRegion_803F894_result;
+/* register form: generated wrapper: s2001c04_ComputeChecksumOfEwramRegion_803F894 has no typed C interface yet */
+static inline call_s2001c04_ComputeChecksumOfEwramRegion_803F894_result call_s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
+    GUEST_CALL(s2001c04_ComputeChecksumOfEwramRegion_803F894);
+    return (call_s2001c04_ComputeChecksumOfEwramRegion_803F894_result){ R0, R4 };
+}
+
+/* register form: generated wrapper: save_CommitWorkBufferToGamePak_803FB04 has no typed C interface yet */
+static inline void call_save_CommitWorkBufferToGamePak_803FB04(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(save_CommitWorkBufferToGamePak_803FB04);
+}
+
+/* register form: generated wrapper: encryption_xorBufferWithKey_8006df6 has no typed C interface yet */
+static inline void call_encryption_xorBufferWithKey_8006df6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(encryption_xorBufferWithKey_8006df6);
+}
+
+typedef struct { u32 r3, r4, r5; } call_libSave_CopyToGamePak_result;
+/* register form: generated wrapper: libSave_CopyToGamePak has no typed C interface yet */
+static inline call_libSave_CopyToGamePak_result call_libSave_CopyToGamePak_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(libSave_CopyToGamePak);
+    return (call_libSave_CopyToGamePak_result){ R3, R4, R5 };
+}
+
+typedef struct { u32 r0, r5, r6, r8, r9, r10, r11, r12; } call_save_runCompareRoutineFromStack_814D9C4_result;
+/* register form: generated wrapper: save_runCompareRoutineFromStack_814D9C4 has no typed C interface yet */
+static inline call_save_runCompareRoutineFromStack_814D9C4_result call_save_runCompareRoutineFromStack_814D9C4(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(save_runCompareRoutineFromStack_814D9C4);
+    return (call_save_runCompareRoutineFromStack_814D9C4_result){ R0, R5, R6, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: encryption_save_memSetFlags_8006E0E has no typed C interface yet */
+static inline void call_encryption_save_memSetFlags_8006E0E_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(encryption_save_memSetFlags_8006E0E);
+}
+
+typedef struct { bool c, v; } call_ClearEventFlagFromImmediate_result_save_writeAndVerifyEWRAMToSRAM_803F79E;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result_save_writeAndVerifyEWRAMToSRAM_803F79E call_ClearEventFlagFromImmediate_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result_save_writeAndVerifyEWRAMToSRAM_803F79E){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { bool c, v; } call_SetEventFlagFromImmediate_result_save_writeAndVerifyEWRAMToSRAM_803F79E;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result_save_writeAndVerifyEWRAMToSRAM_803F79E call_SetEventFlagFromImmediate_save_writeAndVerifyEWRAMToSRAM_803F79E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result_save_writeAndVerifyEWRAMToSRAM_803F79E){ CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define SAVE_BUFFER_SIZE      0x6710
+#define SAVE_SRAM_ADDRESS     0x0E000100
+#define SAVE_VERIFY_ATTEMPTS  3
+#define S2001C04_CHECKSUM     0x68
+/* EVENT_1704, split into the two immediates the flag routines take */
+#define SAVE_FAILED_FLAG_LO   0x17
+#define SAVE_FAILED_FLAG_HI   4
+
+/* Record where the overworld player is standing, so loading the save puts them back there. */
+static void store_player_position_in_game_state(void) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
+
+    ST32(gameState + oGameState_PlayerX, LD32(player + oOWPlayerObject_X));
+    ST32(gameState + oGameState_PlayerY, LD32(player + oOWPlayerObject_Y));
+    ST32(gameState + oGameState_PlayerZ, LD32(player + oOWPlayerObject_Z));
+    ST32(gameState + oGameState_FacingDirectionAfterWarp,
+         LD8(player + oOWPlayerObject_FacingDirection));
+}
+
+/* Write the save to the cartridge and read it back to verify it.
+ * keepStoredPosition == 0 first stores the player's current position in the save.
+ * r8/r9/r11/r12 are only handed on to the callees.
+ * Returns 0 on success, 1 on failure (and clears EVENT_1704). */
+static u32 write_and_verify_save(u32 keepStoredPosition, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_save_BackupToGamePakWithRetry_803FAB4_result backup =
+        call_save_BackupToGamePakWithRetry_803FAB4(r8, r9, r11, r12);
+    r8 = backup.r8;
+    r9 = backup.r9;
+    r11 = backup.r11;
+    r12 = backup.r12;
+
+    if (backup.z) {
+        if (keepStoredPosition == 0)
+            store_player_position_in_game_state();
+
+        /* The whole write is redone if the buffer's checksum no longer matches afterwards. */
+        for (;;) {
+            u32 attempt;
+            bool verified = false;
+
+            call_rollRngSeedIntoExtraToolkitPtrs_8006e26();
+            call_info_copyTimestampToWorkArea_803F8B2();
+            call_save_CommitWorkBufferToGamePak_803FB04(
+                call_s2001c04_ComputeChecksumOfEwramRegion_803F894().r0);
+            call_encryption_xorBufferWithKey_8006df6(A_timer_2000000, SAVE_BUFFER_SIZE);
+
+            for (attempt = 0; attempt < SAVE_VERIFY_ATTEMPTS; attempt++) {
+                call_save_runCompareRoutineFromStack_814D9C4_result compare;
+
+                call_libSave_CopyToGamePak_save_writeAndVerifyEWRAMToSRAM_803F79E(A_timer_2000000, SAVE_SRAM_ADDRESS, SAVE_BUFFER_SIZE);
+                compare = call_save_runCompareRoutineFromStack_814D9C4(
+                    A_timer_2000000, SAVE_SRAM_ADDRESS, SAVE_BUFFER_SIZE,
+                    attempt, r8, r9, r11, r12);
+                r8 = compare.r8;
+                r9 = compare.r9;
+                r11 = compare.r11;
+                r12 = compare.r12;
+
+                if (compare.r0 == 0) {
+                    verified = true;
+                    break;
+                }
+            }
+
+            call_encryption_save_memSetFlags_8006E0E_save_writeAndVerifyEWRAMToSRAM_803F79E(A_timer_2000000, SAVE_BUFFER_SIZE);
+            if (!verified)
+                break;
+
+            u32 savedChecksum =
+                LD32(LD32(A_eToolkit + oToolkit_S2001c04_Ptr) + S2001C04_CHECKSUM);
+            if (call_s2001c04_ComputeChecksumOfEwramRegion_803F894().r0 == savedChecksum) {
+                call_SetEventFlagFromImmediate_save_writeAndVerifyEWRAMToSRAM_803F79E(SAVE_FAILED_FLAG_LO, SAVE_FAILED_FLAG_HI);
+                return 0;
+            }
+        }
+    }
+
+    call_ClearEventFlagFromImmediate_save_writeAndVerifyEWRAMToSRAM_803F79E(SAVE_FAILED_FLAG_LO, SAVE_FAILED_FLAG_HI);
+    return 1;
+}
+
+/* save_writeAndVerifyEWRAMToSRAM_803F79E() -> r0; r1-r7 preserved. Keeps the stored position. */
+Next save_writeAndVerifyEWRAMToSRAM_803F79E(void) {
+    u32 r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    R0 = write_and_verify_save(1, R8, R9, R11, R12);
+    SET_FLAGS_NZ(R0);
+    R1 = r1, R2 = r2, R3 = r3;
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
+    RETURN_TO_CALLER();
+}
+
+/* Shared entry: r4 = keep-stored-position flag, {r1-r7,lr} already pushed by the jumper. */
+Next loc_803F7A2(void) {
+    R0 = write_and_verify_save(R4, R8, R9, R11, R12);
+    SET_FLAGS_NZ(R0);
+    RETURN_POP_FRAME(1u << 1 | 1u << 2 | 1u << 3 | 1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
 }
 
 /* ── toolkit_initAndVerifyWorkArea_0803F838 ── */
@@ -8242,6 +8611,45 @@ static void maybe_reset_start_screen(void) {
 /* maybeResetStartScreen_803FBC2: THUMB, 0803FBC2 */
 Next maybeResetStartScreen_803FBC2(void) {
     maybe_reset_start_screen();
+    RETURN_TO_CALLER();
+}
+
+/* ── req_runShutdownDecompJob ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_req_enqueueTask_result;
+/* register form: generated wrapper: req_enqueueTask has no typed C interface yet */
+static inline call_req_enqueueTask_result call_req_enqueueTask(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(req_enqueueTask);
+    return (call_req_enqueueTask_result){ R4, R5, R6, R7 };
+}
+
+/* Start the shutdown decompression job: enqueue the BG1X offset task, then zero the
+ * decompression buffer (0x140 bytes, word by word). Callee-left r4-r7 are kept as the
+ * wrapper leaves them. */
+#define DECOMP_BUFFER_CLEAR_BYTES 0x140u
+
+static void run_shutdown_decomp_job(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
+    /* Queue the task: buffer, BG1X_Offset, mode 1, flags 0xA2400000 */
+    call_req_enqueueTask(A_eDecompBuffer2013A00, A_BG1X_Offset, 1, 0xA2400000,
+                         entry_r4, entry_r5, entry_r6, entry_r7);
+
+    /* Zero every word of the decompression buffer */
+    u32 buffer = A_eDecompBuffer2013A00;
+    for (u32 offset = 0; offset < DECOMP_BUFFER_CLEAR_BYTES; offset += 4)
+        ST32(buffer + offset, 0);
+}
+
+/* req_runShutdownDecompJob: inputs r4 r5 r6 r7 lr, outputs r5 */
+Next req_runShutdownDecompJob(void) {
+    run_shutdown_decomp_job(R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 

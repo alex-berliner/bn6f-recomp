@@ -1282,6 +1282,45 @@ Next ow_player_setCounterTalkStateAfterNpcInteract_809D7C8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owPlayerObject_clearStateUnk10_809D7D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result;
+/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
+static inline call_chatbox_mask_eFlags2009F38_result call_chatbox_mask_eFlags2009F38(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_mask_eFlags2009F38);
+    return (call_chatbox_mask_eFlags2009F38_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Clear the overworld player's action state: the game state's busy/cutscene flag
+ * and the player object's sub-state bytes. Shared by both entry points. */
+static void owPlayer_clearActionState(u32 playerObj) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    ST8(gameState + oGameState_OWPlayerBusyOrCutscene, 0);
+    ST8(playerObj + oOWPlayerObject_Unk_07, 0);
+    ST8(playerObj + oOWPlayerObject_JumptableIndex_09, 0);
+    ST8(playerObj + oOWPlayerObject_ActionSubState, 0);
+}
+
+/* Head of the routine: skip the clear while flag 0x80 is set (Z clear), else clear. */
+static void owPlayer_clearStateUnlessFlagged(u32 playerObj) {
+    if (!call_chatbox_mask_eFlags2009F38(0x80).z)
+        return;
+    owPlayer_clearActionState(playerObj);
+}
+
+/* owPlayerObject_clearStateUnk10_809D7D8: r5 = player object */
+Next owPlayerObject_clearStateUnk10_809D7D8(void) {
+    owPlayer_clearStateUnlessFlagged(R5);
+    RETURN_TO_CALLER();
+}
+
+/* loc_809D7E2: entered from a caller that has already pushed {lr}; skip the flag test */
+Next loc_809D7E2(void) {
+    owPlayer_clearActionState(R5);
+    RETURN_POP_FRAME(0);
+}
+
 /* ── ow_player_updateCollisionAndPos_809D800 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r7; } call_owMapObject_checkPlayerFacingFreeze_809DF36_result;
@@ -2361,6 +2400,42 @@ Next owPlayer_isJumptableIndex09At0x10_0809DF28(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── owMapObject_checkPlayerFacingFreeze_809DF36 ── */
+/* Result of the freeze check: r0 = the flag byte read from the player-facing struct, r7 = its address. */
+typedef struct {
+    u32 r0;
+    u32 r7;
+} FacingFreezeResult;
+
+/* Shared body: read the facing-freeze byte of the struct at `entry` (loc_809DF3A entry point). */
+static FacingFreezeResult check_facing_freeze_at(u32 entry) {
+    FacingFreezeResult result;
+    result.r7 = entry;
+    result.r0 = LD8(entry);
+    return result;
+}
+
+/* Head: point at the player's eStruct200ace0, then run the shared body. */
+static FacingFreezeResult check_player_facing_freeze(void) {
+    return check_facing_freeze_at(A_eStruct200ace0);
+}
+
+/* Entry at 0x0809DF36: returns to the caller through lr. */
+Next owMapObject_checkPlayerFacingFreeze_809DF36(void) {
+    FacingFreezeResult result = check_player_facing_freeze();
+    R0 = result.r0;
+    R7 = result.r7;
+    RETURN_TO_CALLER();
+}
+
+/* Entry at loc_809DF3A: r7 is already set by the caller; the 4 pushed bytes of lr are popped here. */
+Next loc_809DF3A(void) {
+    FacingFreezeResult result = check_facing_freeze_at(R7);
+    R0 = result.r0;
+    R7 = result.r7;
+    RETURN_POP_FRAME(0);
+}
+
 /* ── owPlayer_isMoving_809DFA0 ── */
 /* Outcome of the axis comparison: whether the player is still moving, plus the
  * last current/next pair that was compared (the one the condition flags reflect). */
@@ -3199,6 +3274,25 @@ static u32 store_ow_player_navi_palette_index(u8 palette_index) {
 /* SetOWPlayerNaviPaletteIndex(r0 = palette index) -> r3 = overworld state struct */
 Next SetOWPlayerNaviPaletteIndex(void) {
     R3 = store_ow_player_navi_palette_index((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_809E304 ── */
+/* Shared body of sub_809E304 and its entry loc_809E306: store the low byte of
+ * `value` at byte 3 of eStruct2000aa0 (byte_2000AA3). */
+static void store_struct2000aa0_byte3(u8 value) {
+    ST8(A_eStruct2000aa0 + 3, value);
+}
+
+/* sub_809E304: the head sets r0 = 0, then falls into the shared store. */
+Next sub_809E304(void) {
+    store_struct2000aa0_byte3(0);
+    RETURN_TO_CALLER();
+}
+
+/* loc_809E306: entered with r0 already holding the value to store. */
+Next loc_809E306(void) {
+    store_struct2000aa0_byte3((u8)R0);
     RETURN_TO_CALLER();
 }
 

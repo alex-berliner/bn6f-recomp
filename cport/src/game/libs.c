@@ -188,10 +188,169 @@ Next link_initAndReset_8144240(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── link_stateMachineRunStep_8144250 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250;
+/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250 call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250(void) {
+    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result_link_stateMachineRunStep_8144250){ R4 };
+}
+
+typedef struct { u32 r4; } call_link_initAndClear_8144158_result;
+/* register form: generated wrapper: link_initAndClear_8144158 has no typed C interface yet */
+static inline call_link_initAndClear_8144158_result call_link_initAndClear_8144158_link_stateMachineRunStep_8144250(void) {
+    GUEST_CALL(link_initAndClear_8144158);
+    return (call_link_initAndClear_8144158_result){ R4 };
+}
+
+void update_timer_enable(void);
+/* generated wrapper: ereader_updateTimerEnable_8144380 calls its typed function update_timer_enable directly (C values, no guest registers) */
+static inline void call_ereader_updateTimerEnable_8144380(void) {
+    update_timer_enable();
+}
+
+void arm_timer3_irq(void);
+/* generated wrapper: sub_81443AC calls its typed function arm_timer3_irq directly (C values, no guest registers) */
+static inline void call_sub_81443AC(void) {
+    arm_timer3_irq();
+}
+
+typedef struct { u32 r4, r6, r8, r9, r10; } call_sub_81443FC_result;
+/* register form: generated wrapper: sub_81443FC has no typed C interface yet */
+static inline call_sub_81443FC_result call_sub_81443FC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81443FC);
+    return (call_sub_81443FC_result){ R4, R6, R8, R9, R10 };
+}
+
+typedef struct { u32 r4, r8, r9, r10; } call_sub_81444E4_result;
+/* register form: generated wrapper: sub_81444E4 has no typed C interface yet */
+static inline call_sub_81444E4_result call_sub_81444E4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81444E4);
+    return (call_sub_81444E4_result){ R4, R8, R9, R10 };
+}
+
+enum {
+    LINK_STEP_RESET = 0,
+    LINK_STEP_WAIT_FOR_START = 1,
+    LINK_STEP_HANDSHAKE = 2,
+    LINK_STEP_BEGIN_TRANSFER = 3,
+    LINK_STEP_TRANSFER = 4,
+    LINK_STEP_FAIL = 5
+};
+
+enum {
+    LINK_REQUEST_START = 1,
+    LINK_REQUEST_CANCEL = 2
+};
+
+typedef struct {
+    u32 status; /* packed link status word */
+    u32 r3;     /* status bit 8, left in r3 */
+    u32 r12;    /* status bit 20, left in r12 */
+} LinkStepResult;
+
+/* Pack the link driver's state bytes into the status word reported to the caller. */
+static LinkStepResult link_packStatus(void) {
+    LinkStepResult result;
+    u32 status, bit8, bit9, bit16, bit17, bit18, bit20;
+
+    status = LD8(A_byte_200F462) | (LD8(A_byte_200F463) << 2);
+    if (LD8(A_eTimerEnable200F460) == 8)
+        status |= 0x20;
+
+    bit8 = LD8(A_byte_200F46C) << 8;
+    bit9 = LD8(A_byte_200F471) << 9;
+    bit16 = LD8(A_byte_200F472) << 16;
+    bit17 = LD8(A_byte_200F473) << 17;
+    bit18 = LD8(A_byte_200F474) << 18;
+    bit20 = LD8(A_byte_200F475) << 20;
+
+    if (LD8(A_byte_200F461) == LINK_STEP_TRANSFER)
+        status |= 0x40;
+    status |= bit8 | bit9 | bit16 | bit17 | bit18 | bit20;
+
+    if (LD8(A_byte_200F462) > 3)
+        status |= 0x400000;
+
+    result.status = status;
+    result.r3 = bit8;
+    result.r12 = bit20;
+    return result;
+}
+
+/* Run one step of the link cable state machine, clear the caller's request byte,
+ * and return the packed link status. */
+static LinkStepResult link_runStateMachineStep(u32 requestAddr, u32 sendArg, u32 receiveArg) {
+    switch (LD8(A_byte_200F461)) {
+    case LINK_STEP_RESET:
+        /* the request pointer is whatever the callee leaves in r4 */
+        requestAddr = call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250().r4;
+        ST8(A_byte_200F461, LINK_STEP_WAIT_FOR_START);
+        break;
+
+    case LINK_STEP_WAIT_FOR_START:
+        if (LD8(requestAddr) == LINK_REQUEST_START) {
+            requestAddr = call_link_initAndClear_8144158_link_stateMachineRunStep_8144250().r4;
+            ST8(A_byte_200F461, LINK_STEP_HANDSHAKE);
+        }
+        break;
+
+    case LINK_STEP_HANDSHAKE: {
+        u32 request = LD8(requestAddr);
+
+        if (request == LINK_REQUEST_START) {
+            if (LD8(A_eTimerEnable200F460) != 0 && LD8(A_byte_200F463) > 1)
+                ST8(A_byte_200F470, request);
+        } else if (request == LINK_REQUEST_CANCEL) {
+            ST8(A_byte_200F461, LINK_STEP_RESET);
+            ST16(A_SIOData_Normal_8bitandUARTMode_, 0);
+        } else {
+            call_ereader_updateTimerEnable_8144380();
+        }
+        break;
+    }
+
+    case LINK_STEP_BEGIN_TRANSFER:
+        call_sub_81443AC();
+        ST8(A_byte_200F461, LINK_STEP_TRANSFER);
+        /* fallthrough */
+    case LINK_STEP_TRANSFER: {
+        u32 nextReceiveArg = call_sub_81443FC(sendArg).r6;
+
+        /* sub_81443FC may replace r6, which held receiveArg */
+        receiveArg = nextReceiveArg;
+        requestAddr = call_sub_81444E4(receiveArg).r4;
+        break;
+    }
+
+    case LINK_STEP_FAIL:
+        ST8(A_byte_200F475, 2);
+        break;
+    }
+
+    ST8(requestAddr, 0);
+    return link_packStatus();
+}
+
+/* link_stateMachineRunStep_8144250(r0 = request byte address, r1, r2) -> r0 = link status */
+Next link_stateMachineRunStep_8144250(void) {
+    const u32 saved[5] = { R4, R5, R6, R7, LR };
+    LinkStepResult step = link_runStateMachineStep(R0, R1, R2);
+    R4 = saved[0], R5 = saved[1], R6 = saved[2], R7 = saved[3];
+    R0 = R2 = step.status;
+    R1 = saved[4]; /* the original pops its return address into r1 */
+    R3 = step.r3, R12 = step.r12;
+    SET_FLAGS_ADD(step.status, 0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ereader_updateTimerEnable_8144380 ── */
 /* eTimerEnable200F460 is set to 8 when the SIO control mode bits (mask 0xC)
  * read 8 and the byte at +2 is zero. Otherwise it is cleared. */
-static void update_timer_enable(void) {
+void update_timer_enable(void) {
     u32 sio_mode = LD32(A_SIOControlRegister) & 0xC;
     Rec_eTimerEnable200F460 *timer_enable = &eTimerEnable200F460;
 
@@ -212,7 +371,7 @@ Next ereader_updateTimerEnable_8144380(void) {
  * Does nothing unless the enable byte is set. The IME value is saved in
  * word_2006DFC and restored at the end, so the interrupt-enable state the
  * caller sees is unchanged. */
-static void arm_timer3_irq(void) {
+void arm_timer3_irq(void) {
     if (eTimerEnable200F460.unk_00 == 0)
         return;
 
@@ -620,6 +779,282 @@ Next libSIOControlStart(void) {
     R1 = sio_control_set_start_bit();
     R2 = SIO_CONTROL_START_BIT;
     SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── rfu_multiStartProbe ── */
+/* rfu_multiStartProbe: 0814475C-08144920 THUMB, bn6f libs.s:953
+ * Probes the four SIOMULTI slots after a multiplayer start. Records which slots
+ * hold a player, counts them, and tracks the lowest nonzero slot value.
+ * Returns 1 when the count matches the previous probe and slot 0 reads 0x8FFF,
+ * otherwise 0. Outputs: r0 = result, r12 = lowest nonzero slot value (or 0xFFFF). */
+
+/* Link block at A_eTimerEnable200F460, field by field. */
+#define LINK_OWN_SLOT_ADDR      A_byte_200F462           /* this unit's slot number */
+#define LINK_PLAYER_COUNT_ADDR  A_byte_200F463           /* players counted by this probe */
+#define LINK_SLOT_VALUES_ADDR   A_dword_200F464          /* copy of SIOMULTI0..3, 4 halfwords */
+#define LINK_SLOT_STATUS_ADDR   (A_eTimerEnable200F460 + 0x2A) /* 4 status bytes, one per slot */
+#define LINK_REQUEST_ADDR       A_byte_200F470           /* 1 = alternate SIO mode; cleared on use */
+#define LINK_ASSIGNED_ID_ADDR   A_byte_200F471           /* (lowest slot id & 3) + 1, or 0 */
+#define LINK_LAST_COUNT_ADDR    A_byte_2006E00           /* player count of the previous probe */
+
+#define SIO_CNT_REQUESTED  0x8FFF   /* SIOCNT when the request flag is set */
+#define SIO_CNT_DEFAULT    0xA6C0   /* SIOCNT otherwise */
+#define SLOT_EMPTY         0xFFFF   /* slot value of an unused slot */
+#define SLOT_TAGGED        0xFF00   /* slot value that marks the slot as "tagged" */
+#define SLOT_READY         0xA6C0   /* slot value; low two bits are ignored when matching */
+#define SLOT_ALTERNATE     0x8FFF   /* slot value accepted as a player */
+#define STATUS_NONE        0xFF
+#define STATUS_PLAYER      1
+#define STATUS_TAGGED      2
+#define PROBE_SLOTS        4
+
+typedef struct {
+    u32 result;     /* returned in r0 */
+    u32 lowest_id;  /* left in r12 */
+} ProbeResult;
+
+/* Choose the SIOCNT mode from the request flag, then clear the flag. */
+static void select_sio_mode(void) {
+    u32 mode = (LD8(LINK_REQUEST_ADDR) == 1) ? SIO_CNT_REQUESTED : SIO_CNT_DEFAULT;
+    ST16(A_SIOData_Normal_8bitandUARTMode_, mode);
+    ST8(LINK_REQUEST_ADDR, 0);
+}
+
+/* Copy SIOMULTI0/1 and SIOMULTI2/3 into the link block. */
+static void copy_slot_values(void) {
+    u32 high_pair = LD32(A_SIOData2_2ndChild__Multi_PlayerMode_);
+    u32 low_pair = LD32(A_SIOData0_Parent__Multi_PlayerMode_);
+    ST32(LINK_SLOT_VALUES_ADDR, low_pair);
+    ST32(A_dword_200F468, high_pair);
+}
+
+/* Read slot N's value from the copy in the link block. */
+static u32 read_slot_value(u32 slot) {
+    return LD16(LINK_SLOT_VALUES_ADDR + slot * 2);
+}
+
+/* A slot holds a player if it matches one of the known values. */
+static bool slot_is_player(u32 value) {
+    return (value & ~3u) == SLOT_READY || value == SLOT_ALTERNATE || value == SLOT_TAGGED;
+}
+
+/* Classify the four slots, count the players and find the lowest id. */
+static ProbeResult scan_slots(void) {
+    u32 lowest_id = SLOT_EMPTY;
+    u32 count = 0;
+    u32 slot;
+
+    select_sio_mode();
+    for (slot = 0; slot < PROBE_SLOTS; slot++)
+        ST8(LINK_SLOT_STATUS_ADDR + slot, STATUS_NONE);
+    copy_slot_values();
+
+    for (slot = 0; slot < PROBE_SLOTS; slot++) {
+        u32 value = read_slot_value(slot);
+        if (slot_is_player(value)) {
+            ST8(LINK_SLOT_STATUS_ADDR + slot, value == SLOT_TAGGED ? STATUS_TAGGED : STATUS_PLAYER);
+            count++;
+            if (value != 0 && value < lowest_id)
+                lowest_id = value;
+        } else if (value != SLOT_EMPTY) {
+            /* Unknown occupant: mark its slot and stop scanning. */
+            ST8(LINK_SLOT_STATUS_ADDR + slot, STATUS_NONE);
+            count = 0;
+            break;
+        } else if (slot == LD8(LINK_OWN_SLOT_ADDR)) {
+            /* Our own empty slot resets the count. */
+            count = 0;
+        }
+    }
+
+    ST8(LINK_PLAYER_COUNT_ADDR, count);
+    if (count <= 1) {
+        ST8(LINK_ASSIGNED_ID_ADDR, 0);
+        ST8(LINK_LAST_COUNT_ADDR, count);
+        return (ProbeResult){0, lowest_id};
+    }
+    /* Same player count as last time and slot 0 reads 0x8FFF: report 1, store nothing more. */
+    if (count == LD8(LINK_LAST_COUNT_ADDR) && LD16(LINK_SLOT_VALUES_ADDR) == SLOT_ALTERNATE)
+        return (ProbeResult){1, lowest_id};
+
+    lowest_id &= 3;
+    ST8(LINK_ASSIGNED_ID_ADDR, lowest_id + 1);
+    ST8(LINK_LAST_COUNT_ADDR, count);
+    return (ProbeResult){0, lowest_id};
+}
+
+static ProbeResult probe_multiplayer_start(void) {
+    u32 link_state = LD8(A_byte_200F454);
+    if (link_state == 0 || link_state == 2)
+        return scan_slots();
+
+    /* Other link states only re-arm the SIO mode and copy the slot values. */
+    select_sio_mode();
+    copy_slot_values();
+    return (ProbeResult){0, SLOT_EMPTY};
+}
+
+Next rfu_multiStartProbe(void) {
+    ProbeResult probe = probe_multiplayer_start();
+    R0 = probe.result;
+    R12 = probe.lowest_id;
+    RETURN_TO_CALLER();
+}
+
+/* ── sio_processMultiPayloads ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void store_halfword_record(u32 value, u32 index, u32 stride_count);
+/* generated wrapper: copy_storeHalfwordRecord calls its typed function store_halfword_record directly (C values, no guest registers) */
+static inline void call_copy_storeHalfwordRecord(u32 value, u32 index, u32 stride_count) {
+    store_halfword_record(value, index, stride_count);
+}
+
+#define SIO_PLAYER_SLOTS      4
+#define SIO_RING_FRAMES       0x1E    /* length of the receive ring */
+#define SIO_PACKETS_PER_CYCLE 8       /* halfwords collected per ring entry */
+#define SIO_IDLE_PAYLOAD      0xFF00
+
+/* Fields of the link state block at eTimerEnable200F460 */
+#define SIO_STATE             A_eTimerEnable200F460
+#define SIO_PLAYER_COUNT      A_byte_200F463
+#define SIO_MISMATCH_FLAG     A_byte_200F473
+#define SIO_ERROR_FLAGS       A_byte_200F474
+#define SIO_CHECKSUM          A_word_200F476
+#define SIO_WORDS_18          (SIO_STATE + 0x18)    /* u16 per player */
+#define SIO_WORDS_20          (SIO_STATE + 0x20)    /* u16 per player */
+#define SIO_MODE              (SIO_STATE + 0x28)
+#define SIO_PACKET_INDEX      (SIO_STATE + 0x29)
+#define SIO_PLAYER_TYPES      (SIO_STATE + 0x2A)    /* u8 per player */
+#define SIO_RECEIVE_BUFFERS   (SIO_STATE + 0x214)
+#define SIO_READ_POS          (SIO_STATE + 0x994)
+#define SIO_PENDING_COUNT     (SIO_STATE + 0x995)
+
+#define SIO_FRAME_BYTES       60
+#define SIO_PLAYER_BYTES      480
+
+/* Stack frame: the payload words, then the saved r8, r9, r4-r7 and lr */
+#define SIO_STACK_FRAME_BYTES 36
+
+/* Mode 0: check each player's echoed checksum and reset idle counters.
+ * `payloads` is the guest address of the received halfwords. */
+static void sio_check_handshake(u32 payloads) {
+    u8 player;
+
+    for (player = 0; player < LD8(SIO_PLAYER_COUNT); player++) {
+        u8 type = LD8(SIO_PLAYER_TYPES + player);
+
+        if (type == 1) {
+            if (LD16(SIO_CHECKSUM) != LD16(payloads + player * 2) && LD8(A_byte_2006E01) != 0)
+                ST8(SIO_MISMATCH_FLAG, type);
+        } else if (type == 2) {
+            if (LD16(payloads + player * 2) == SIO_IDLE_PAYLOAD)
+                ST16(SIO_WORDS_20 + player * 2, 0);
+        }
+    }
+
+    ST16(SIO_CHECKSUM, 0);
+    ST8(A_byte_2006E01, 1);
+}
+
+/* Store each player's halfword for the current packet at ring position `slot`. */
+static void sio_store_payloads(u32 payloads, u8 slot) {
+    u8 player;
+
+    for (player = 0; player < LD8(SIO_PLAYER_COUNT); player++) {
+        u8 type = LD8(SIO_PLAYER_TYPES + player);
+
+        if (type == 1) {
+            u16 value = LD16(payloads + player * 2);
+            u32 dest;
+
+            ST16(SIO_CHECKSUM, value + LD16(SIO_CHECKSUM));
+            ST16(A_word_2006E04, LD16(A_word_2006E04) | value);
+            dest = SIO_RECEIVE_BUFFERS + player * SIO_PLAYER_BYTES
+                   + LD8(SIO_PACKET_INDEX) * SIO_FRAME_BYTES + slot * 2;
+            ST16(dest, value);
+        } else if (type == 2) {
+            u8 mode = LD8(SIO_MODE);
+
+            if (mode == 4) {
+                ST16(SIO_WORDS_18 + player * 2, LD16(payloads + player * 2));
+            } else if (mode == 3) {
+                u32 counter = SIO_WORDS_20 + player * 2;
+                u32 count = LD16(counter) + 1;
+                ST16(counter, count + LD16(payloads + player * 2));
+            } else if (mode == 5) {
+                u32 total = SIO_WORDS_20 + player * 2;
+                u32 value = LD16(payloads + player * 2);
+                ST16(total, value + LD16(total));
+            }
+        }
+    }
+}
+
+/* Forward the four received halfwords, then check or record them by link mode. */
+static void sio_handle_payloads(u32 payloads) {
+    u8 player, pending, slot, packet;
+
+    for (player = 0; player < SIO_PLAYER_SLOTS; player++)
+        call_copy_storeHalfwordRecord(LD16(payloads + player * 2), player,
+                                      LD8(A_eSioMultiPayloadFlags));
+
+    if (LD8(SIO_MODE) == 0) {
+        sio_check_handshake(payloads);
+        return;
+    }
+
+    pending = LD8(SIO_PENDING_COUNT);
+    slot = (u8)(pending + LD8(SIO_READ_POS));
+    if (slot >= SIO_RING_FRAMES)
+        slot = (u8)(slot - SIO_RING_FRAMES);
+
+    if (pending < SIO_RING_FRAMES)
+        sio_store_payloads(payloads, slot);
+    else
+        ST8(SIO_ERROR_FLAGS, LD8(SIO_ERROR_FLAGS) | 2);    /* receive ring is full */
+
+    packet = (u8)(LD8(SIO_PACKET_INDEX) + 1);
+    ST8(SIO_PACKET_INDEX, packet);
+
+    /* a full set of packets with any non-zero data adds one pending entry */
+    if (packet == SIO_PACKETS_PER_CYCLE && LD16(A_word_2006E04) != 0) {
+        ST8(SIO_PENDING_COUNT, LD8(SIO_PENDING_COUNT) + 1);
+        ST16(A_word_2006E04, 0);
+    }
+}
+
+/* Handle one multiplayer SIO transfer.
+ * register form: the payload buffer is on the guest stack and is indexed by the
+ * player count, which can run past its 4 entries into the saved registers and
+ * the caller's stack, so the original frame layout must exist in guest memory. */
+static void sio_process_multi_payloads(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7,
+                                       u32 saved_r8, u32 saved_r9, u32 return_address) {
+    u32 word0, word1;
+
+    SP -= SIO_STACK_FRAME_BYTES;
+    ST32(SP + 8, saved_r8);
+    ST32(SP + 12, saved_r9);
+    ST32(SP + 16, saved_r4);
+    ST32(SP + 20, saved_r5);
+    ST32(SP + 24, saved_r6);
+    ST32(SP + 28, saved_r7);
+    ST32(SP + 32, return_address);
+
+    /* snapshot the four SIO receive registers */
+    word1 = LD32(A_SIOData0_Parent__Multi_PlayerMode_ + 4);
+    word0 = LD32(A_SIOData0_Parent__Multi_PlayerMode_);
+    ST32(SP, word0);
+    ST32(SP + 4, word1);
+
+    sio_handle_payloads(SP);
+
+    SP += SIO_STACK_FRAME_BYTES;
+}
+
+/* sio_processMultiPayloads() */
+Next sio_processMultiPayloads(void) {
+    sio_process_multi_payloads(R4, R5, R6, R7, R8, R9, LR);
     RETURN_TO_CALLER();
 }
 
@@ -2571,6 +3006,108 @@ Next battleObject_validateScriptPointer_814E0B6(void) {
     SET_FLAGS_CMP(check.cmpLhs, check.cmpRhs);
     SET_FLAGS_NZ(check.region);
     RETURN_TO_CALLER();
+}
+
+/* ── battleObject_runUpdateRoutineAndAdvancePC_814E0D0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool z, n, c, v; } call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0;
+/* register form: generated wrapper: battleObject_validateScriptPointer_814E0B6 has no typed C interface yet */
+static inline call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0 call_battleObject_validateScriptPointer_814E0B6_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(battleObject_validateScriptPointer_814E0B6);
+    return (call_battleObject_validateScriptPointer_814E0B6_result_battleObject_runUpdateRoutineAndAdvancePC_814E0D0){ R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset of the script cursor (the script "PC") in the object passed in r1. */
+#define SCRIPT_CURSOR_OFFSET 0x40
+
+/* Fetch the script byte at `cursor`, advance the object's script PC past it,
+ * then validate the pointer that was read from.
+ *
+ * register form: the original tail-branches into the validator with the fetched
+ * byte still in r3 and the flags of the PC increment still set; the validator's
+ * wrapper passes only r2, so whatever it leaves untouched must already be in place. */
+static void read_script_byte(u32 object, u32 cursor) {
+    ST32(object + SCRIPT_CURSOR_OFFSET, cursor + 1);
+    R3 = LD8(cursor);
+    SET_FLAGS_ADD(cursor, 1);
+    call_battleObject_validateScriptPointer_814E0B6_battleObject_runUpdateRoutineAndAdvancePC_814E0D0(cursor);
+}
+
+/* Read the next byte of the object's script, starting from its saved PC. */
+static void read_next_script_byte(u32 object) {
+    read_script_byte(object, LD32(object + SCRIPT_CURSOR_OFFSET));
+}
+
+/* battleObject_runUpdateRoutineAndAdvancePC_814E0D0(r1 = object) -> r0, r2, r3, flags */
+Next battleObject_runUpdateRoutineAndAdvancePC_814E0D0(void) {
+    read_next_script_byte(R1);
+    RETURN_TO_CALLER();
+}
+
+/* loc_814E0D2(r1 = object, r2 = script cursor) -> r0, r2, r3, flags */
+Next loc_814E0D2(void) {
+    read_script_byte(R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── ply_goto ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r3; bool c, v; } call_sub_814E0B4_result;
+/* register form: generated wrapper: sub_814E0B4 has no typed C interface yet */
+static inline call_sub_814E0B4_result call_sub_814E0B4(u32 r2) {
+    R2 = r2;
+    GUEST_CALL(sub_814E0B4);
+    return (call_sub_814E0B4_result){ R0, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define TRACK_CMD_PTR 0x40  /* music track: pointer to the next sequence command */
+
+typedef struct {
+    u32 target;          /* new command pointer */
+    u32 return_address;  /* value the original pops into r0 */
+} PushedGoto;
+
+/* Sequence "goto" command: the 4 bytes at the command pointer are the
+ * little-endian address to continue playing from. */
+static u32 goto_target(u32 track) {
+    u32 operand = LD32(track + TRACK_CMD_PTR);
+
+    u32 upper = LD8(operand + 3);
+    upper = (upper << 8) | LD8(operand + 2);
+    upper = (upper << 8) | LD8(operand + 1);
+    upper <<= 8;
+
+    /* sub_814E0B4 fetches the lowest byte (at operand) into r3 */
+    u32 target = upper | call_sub_814E0B4(operand).r3;
+
+    ST32(track + TRACK_CMD_PTR, target);
+    return target;
+}
+
+/* Entry after the push: the return address is already on the guest stack. */
+static PushedGoto goto_with_pushed_return(u32 track, u32 stack_top) {
+    PushedGoto result;
+    result.return_address = LD32(stack_top);
+    result.target = goto_target(track);
+    return result;
+}
+
+/* ply_goto(r1 = track) -> r0 = return address, N/Z from the new command pointer */
+Next ply_goto(void) {
+    u32 return_address = LR;
+    u32 target = goto_target(R1);
+    SET_FLAGS_NZ(target);
+    R0 = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* loc_814E0DE(r1 = track), with the return address already pushed */
+Next loc_814E0DE(void) {
+    PushedGoto result = goto_with_pushed_return(R1, SP);
+    SET_FLAGS_NZ(result.target);
+    R0 = result.return_address;
+    RETURN_POP_FRAME(0);
 }
 
 /* ── ply_patt ── */

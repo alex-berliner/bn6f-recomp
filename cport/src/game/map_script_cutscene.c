@@ -3122,6 +3122,225 @@ Next CutsceneCamera_GetAutoScrollDeltaForCoord(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── CutsceneCameraCmd_smooth_auto_scroll_to_pos ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3; } call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos;
+/* register form: generated wrapper: ReadCutsceneCameraScriptSignedHalfword has no typed C interface yet */
+static inline call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ReadCutsceneCameraScriptSignedHalfword);
+    return (call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r0, r2, r3; } call_ReadCutsceneCameraScriptHalfword_result;
+/* register form: generated wrapper: ReadCutsceneCameraScriptHalfword has no typed C interface yet */
+static inline call_ReadCutsceneCameraScriptHalfword_result call_ReadCutsceneCameraScriptHalfword(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ReadCutsceneCameraScriptHalfword);
+    return (call_ReadCutsceneCameraScriptHalfword_result){ R0, R2, R3 };
+}
+
+typedef struct { u32 r0, r1, r2; } call_GetCameraXYZ_result;
+/* register form: generated wrapper: GetCameraXYZ has no typed C interface yet */
+static inline call_GetCameraXYZ_result call_GetCameraXYZ(void) {
+    GUEST_CALL(GetCameraXYZ);
+    return (call_GetCameraXYZ_result){ R0, R1, R2 };
+}
+
+/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
+static inline void call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SetCameraXYZ);
+}
+
+/* Camera script command: glide the camera to a target position over a number of frames,
+ * easing along a quarter sine wave. r5 points to the cutscene camera info. */
+
+typedef struct {
+    u32 r0, r1, r2, r3;     /* the caller's registers as the command leaves them */
+    u32 r4;                 /* sine factor, or the (non-positive) time left when finished */
+    u32 addLhs, addRhs;     /* operands of the last addition (C and V flags) */
+    u32 nzValue;            /* value the N and Z flags describe */
+} ScrollResult;
+
+/* BIOS Div: returns the quotient and stores the remainder */
+static u32 bios_divide(u32 numerator, u32 denominator, u32 *remainder) { /* register form: a BIOS call (svc 6) (noted by the tool) */
+    R0 = numerator;
+    R1 = denominator;
+    swi_call(6);
+    *remainder = R1;
+    return R0;
+}
+
+/* Snap the camera to the target and end the command. */
+static ScrollResult finish_scroll(u32 camera, u32 r1, u32 r3) {
+    ScrollResult result;
+
+    call_SetCameraXYZ(LD32(camera + oCutsceneCameraInfo_NewX),
+                      LD32(camera + oCutsceneCameraInfo_NewY),
+                      LD32(camera + oCutsceneCameraInfo_NewZ));
+    ST8(camera + oCutsceneCameraInfo_CommandInitialized, FALSE);
+    ST16(camera + oCutsceneCameraInfo_Timer, 0);
+
+    result.r0 = 1;
+    result.r1 = r1 + 9;     /* skip past this command in the script */
+    result.r2 = FALSE;
+    result.r3 = r3;
+    result.r4 = 0;
+    result.addLhs = r1;
+    result.addRhs = 9;
+    result.nzValue = r1 + 9;
+    return result;
+}
+
+/* One frame of the glide. */
+static ScrollResult update_scroll(u32 camera, u32 r0, u32 r1, u32 r2, u32 r3) {
+    ScrollResult result;
+    u32 timer = LD16(camera + oCutsceneCameraInfo_Timer);
+    u32 delta = LD32(camera + oCutsceneCameraInfo_SmoothAutoScrollDelta);
+    u32 timeLeft = timer - delta;
+    u32 sine, oldX, offsetX, offsetY, offsetZ;
+
+    if ((s32)timer <= (s32)delta) {
+        result = finish_scroll(camera, r1, r3);
+        result.r4 = timeLeft;
+        return result;
+    }
+    ST16(camera + oCutsceneCameraInfo_Timer, timeLeft);
+
+    /* the timer counts down, so read the sine table from 0x40 minus its high part */
+    sine = (u32)LDS16(A_math_sinTable + (0x40 - (timeLeft >> 8)) * 2);
+
+    oldX = LD32(camera + oCutsceneCameraInfo_OldX);
+    offsetX = (u32)((s32)(LD32(camera + oCutsceneCameraInfo_NewX) - oldX) >> 8) * sine;
+    offsetY = (u32)((s32)(LD32(camera + oCutsceneCameraInfo_NewY)
+                          - LD32(camera + oCutsceneCameraInfo_OldY)) >> 8) * sine;
+    offsetZ = (u32)((s32)(LD32(camera + oCutsceneCameraInfo_NewZ)
+                          - LD32(camera + oCutsceneCameraInfo_OldZ)) >> 8) * sine;
+
+    call_SetCameraXYZ(offsetX + oldX,
+                      offsetY + LD32(camera + oCutsceneCameraInfo_OldY),
+                      offsetZ + LD32(camera + oCutsceneCameraInfo_OldZ));
+
+    result.r0 = 1;
+    result.r1 = r1;
+    result.r2 = r2;
+    result.r3 = r3;
+    result.r4 = sine;
+    result.addLhs = offsetX;
+    result.addRhs = oldX;
+    result.nzValue = 1;
+    return result;
+}
+
+/* Read the duration and remember where the camera starts from. */
+static void initialize_scroll(u32 camera, u32 scriptArg) {
+    u32 duration = call_ReadCutsceneCameraScriptHalfword(7, scriptArg).r0;
+    u32 remainder;
+    call_GetCameraXYZ_result position;
+
+    ST16(camera + oCutsceneCameraInfo_Timer, duration);
+    ST32(camera + oCutsceneCameraInfo_SmoothAutoScrollDelta,
+         bios_divide(0x4000, duration, &remainder));
+    /* round the timer down to a multiple of the duration */
+    ST16(camera + oCutsceneCameraInfo_Timer, 0x4000 - remainder);
+
+    position = call_GetCameraXYZ();
+    ST32(camera + oCutsceneCameraInfo_OldX, position.r0);
+    ST32(camera + oCutsceneCameraInfo_OldY, position.r1);
+    ST32(camera + oCutsceneCameraInfo_OldZ, position.r2);
+}
+
+static ScrollResult smooth_auto_scroll(u32 camera, u32 r0, u32 r1, u32 r3) {
+    u32 initialized = LD8(camera + oCutsceneCameraInfo_CommandInitialized);
+    call_ReadCutsceneCameraScriptSignedHalfword_result_CutsceneCameraCmd_smooth_auto_scroll_to_pos read;
+
+    if (initialized != FALSE)
+        return update_scroll(camera, r0, r1, initialized, r3);
+
+    ST8(camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
+
+    /* target position, as 16.16 fixed point */
+    read = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(1, r1);
+    ST32(camera + oCutsceneCameraInfo_NewX, read.r0 << 16);
+    read = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(3, read.r1);
+    ST32(camera + oCutsceneCameraInfo_NewY, read.r0 << 16);
+    read = call_ReadCutsceneCameraScriptSignedHalfword_CutsceneCameraCmd_smooth_auto_scroll_to_pos(5, read.r1);
+    ST32(camera + oCutsceneCameraInfo_NewZ, read.r0 << 16);
+
+    initialize_scroll(camera, read.r1);
+    return update_scroll(camera, r0, r1, initialized, r3);
+}
+
+/* register form: the function that jumps here left r0-r3 pushed on the guest stack;
+ * the final values are written into those slots so that the frame pop loads them */
+static ScrollResult initialize_from_pushed_frame(u32 camera, u32 scriptArg) {
+    u32 frame = SP;
+    u32 r0 = LD32(frame);
+    u32 r1 = LD32(frame + 4);
+    u32 r2 = LD32(frame + 8);
+    u32 r3 = LD32(frame + 12);
+    ScrollResult result;
+
+    initialize_scroll(camera, scriptArg);
+    result = update_scroll(camera, r0, r1, r2, r3);
+
+    ST32(frame, result.r0);
+    ST32(frame + 4, result.r1);
+    ST32(frame + 8, result.r2);
+    ST32(frame + 12, result.r3);
+    return result;
+}
+
+/* register form: same pushed r0-r3 frame as above */
+static ScrollResult finish_from_pushed_frame(u32 camera) {
+    u32 frame = SP;
+    ScrollResult result = finish_scroll(camera, LD32(frame + 4), LD32(frame + 12));
+
+    ST32(frame, result.r0);
+    ST32(frame + 4, result.r1);
+    ST32(frame + 8, result.r2);
+    ST32(frame + 12, result.r3);
+    return result;
+}
+
+Next CutsceneCameraCmd_smooth_auto_scroll_to_pos(void) {
+    ScrollResult result = smooth_auto_scroll(R5, R0, R1, R3);
+    R0 = result.r0, R1 = result.r1, R2 = result.r2, R3 = result.r3;
+    R4 = result.r4, R7 = A_math_sinTable;
+    SET_FLAGS_ADD(result.addLhs, result.addRhs);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+Next CutsceneCamera_InitializeSmoothAutoScroll(void) {
+    ScrollResult result = initialize_from_pushed_frame(R5, R1);
+    R4 = result.r4, R7 = A_math_sinTable;
+    SET_FLAGS_ADD(result.addLhs, result.addRhs);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_POP_FRAME(1u << 0 | 1u << 1 | 1u << 2 | 1u << 3);
+}
+
+Next CutsceneCamera_UpdateSmoothAutoScroll(void) {
+    ScrollResult result = update_scroll(R5, R0, R1, R2, R3);
+    R0 = result.r0, R1 = result.r1, R2 = result.r2, R3 = result.r3;
+    R4 = result.r4, R7 = A_math_sinTable;
+    SET_FLAGS_ADD(result.addLhs, result.addRhs);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_POP_FRAME(0);
+}
+
+Next CutsceneCamera_DoneSmoothAutoScroll(void) {
+    ScrollResult result = finish_from_pushed_frame(R5);
+    SET_FLAGS_ADD(result.addLhs, result.addRhs);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_POP_FRAME(1u << 0 | 1u << 1 | 1u << 2 | 1u << 3);
+}
+
 /* ── CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_cutscene_camera_script_s16(u32 script_base, u32 offset);
@@ -5812,6 +6031,142 @@ Next MapScriptSubCmd_free_all_spawned_ow_map_objects(void) {
     R4 = res.end_offset;
     R5 = state_base;
     R7 = res.script_pos;
+    SET_FLAGS_NZ(1);
+    RETURN_TO_CALLER();
+}
+
+/* ── CutsceneCmd_spawn_or_free_ow_map_or_npc_objects ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result call_ReadMapScriptByte(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result){ R4, R7 };
+}
+
+typedef struct { u32 r4, r6, r7; } call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects;
+/* register form: generated wrapper: ReadMapScriptWord has no typed C interface yet */
+static inline call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptWord);
+    return (call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects){ R4, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_SpawnObjectsFromList_result;
+/* register form: generated wrapper: SpawnObjectsFromList has no typed C interface yet */
+static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(SpawnObjectsFromList);
+    return (call_SpawnObjectsFromList_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result call_FreeAllObjectsOfSpecifiedTypes(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
+/* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
+static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
+    return (call_npc_freeAllObjectsThenSpawnObjectsFromList_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_spawnOverworldNPCObjectsForMap_result;
+/* register form: generated wrapper: npc_spawnOverworldNPCObjectsForMap has no typed C interface yet */
+static inline call_npc_spawnOverworldNPCObjectsForMap_result call_npc_spawnOverworldNPCObjectsForMap(void) {
+    GUEST_CALL(npc_spawnOverworldNPCObjectsForMap);
+    return (call_npc_spawnOverworldNPCObjectsForMap_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_mapObject_spawnMapObjectsForMap_result;
+/* register form: generated wrapper: mapObject_spawnMapObjectsForMap has no typed C interface yet */
+static inline call_mapObject_spawnMapObjectsForMap_result call_mapObject_spawnMapObjectsForMap(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(mapObject_spawnMapObjectsForMap);
+    return (call_mapObject_spawnMapObjectsForMap_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_freeAllObjectsIfDifferentMap_80351b4_result;
+/* register form: generated wrapper: npc_freeAllObjectsIfDifferentMap_80351b4 has no typed C interface yet */
+static inline call_npc_freeAllObjectsIfDifferentMap_80351b4_result call_npc_freeAllObjectsIfDifferentMap_80351b4(void) {
+    GUEST_CALL(npc_freeAllObjectsIfDifferentMap_80351b4);
+    return (call_npc_freeAllObjectsIfDifferentMap_80351b4_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* Script mode values read by CutsceneCmd_spawn_or_free_ow_map_or_npc_objects.
+ * Any other value means "spawn the object list at the word pointer". */
+enum {
+    SPAWN_MODE_FREE_ALL_OF_TYPES        = 1,
+    SPAWN_MODE_FREE_THEN_SPAWN_NPCS     = 2,
+    SPAWN_MODE_SPAWN_NPCS_FOR_MAP       = 3,
+    SPAWN_MODE_SPAWN_MAP_OBJECTS        = 4,
+    SPAWN_MODE_FREE_NPCS_IF_OTHER_MAP   = 5,
+};
+
+/* Reads one spawn/free command from the map script at script_cursor, runs it, and
+ * returns the script cursor advanced past the command's operands.
+ * list_arg is the caller's r5, used by the map-object and object-list spawns. */
+static u32 run_spawn_or_free_command(u32 script_cursor, u32 list_arg) {
+    /* The first operand is a one-byte mode that selects the operation. */
+    call_ReadMapScriptByte_result mode_read = call_ReadMapScriptByte(1, script_cursor);
+    u32 mode = mode_read.r4;
+    script_cursor = mode_read.r7;
+
+    if (mode == SPAWN_MODE_FREE_ALL_OF_TYPES) {
+        /* One byte of object type, then free every object of those types. */
+        call_ReadMapScriptByte_result type_read = call_ReadMapScriptByte(2, script_cursor);
+        call_FreeAllObjectsOfSpecifiedTypes_result freed =
+            call_FreeAllObjectsOfSpecifiedTypes(type_read.r4);
+        return freed.r7 + 3;
+    }
+
+    if (mode == SPAWN_MODE_FREE_THEN_SPAWN_NPCS) {
+        /* A word pointer to an NPC script, then free and respawn NPCs from it. */
+        call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects ptr_read = call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(2, script_cursor);
+        call_npc_freeAllObjectsThenSpawnObjectsFromList_result spawned =
+            call_npc_freeAllObjectsThenSpawnObjectsFromList(ptr_read.r4);
+        return spawned.r7 + 6;
+    }
+
+    if (mode == SPAWN_MODE_SPAWN_NPCS_FOR_MAP) {
+        call_npc_spawnOverworldNPCObjectsForMap_result spawned =
+            call_npc_spawnOverworldNPCObjectsForMap();
+        return spawned.r7 + 2;
+    }
+
+    if (mode == SPAWN_MODE_SPAWN_MAP_OBJECTS) {
+        call_mapObject_spawnMapObjectsForMap_result spawned =
+            call_mapObject_spawnMapObjectsForMap(list_arg);
+        return spawned.r7 + 2;
+    }
+
+    if (mode == SPAWN_MODE_FREE_NPCS_IF_OTHER_MAP) {
+        call_npc_freeAllObjectsIfDifferentMap_80351b4_result freed =
+            call_npc_freeAllObjectsIfDifferentMap_80351b4();
+        return freed.r7 + 2;
+    }
+
+    /* Default: a word pointer to an object spawn list. */
+    call_ReadMapScriptWord_result_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects list_read = call_ReadMapScriptWord_CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(2, script_cursor);
+    call_SpawnObjectsFromList_result spawned =
+        call_SpawnObjectsFromList(list_read.r4, list_arg);
+    return spawned.r7 + 6;
+}
+
+/* CutsceneCmd_spawn_or_free_ow_map_or_npc_objects: 08037FB8-08038028 THUMB
+ * inputs: r5 r7; the command always returns r0 = 1 (flags reflect that MOV).
+ * Returns the advanced script cursor in r7. */
+Next CutsceneCmd_spawn_or_free_ow_map_or_npc_objects(void) {
+    R7 = run_spawn_or_free_command(R7, R5);
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }

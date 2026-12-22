@@ -125,6 +125,19 @@ Next sound_vcountCallback(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── nullsub_24 ── */
+/* nullsub_24 (03005D98): an empty stub that does nothing and returns to its caller.
+ * The original is just `bx lr`, so nothing is read, written, or returned. */
+static void nullsub_24_body(void) {
+    /* Intentionally empty. */
+}
+
+/* nullsub_24: no inputs, no outputs; returns straight to the caller. */
+Next nullsub_24(void) {
+    nullsub_24_body();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_3005DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sub_3005E18 has no typed C interface yet */
@@ -206,6 +219,72 @@ Next _SetInterruptCallback(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── irq_enableBits ── */
+/* irq_enableBits: ORs bits into the interrupt enable register (REG_IE).
+ * Interrupts are masked (IME = 0) during the write and IME is then restored.
+ * Returns the final register values the original leaves in r1, r2 and r3.
+ * r4 is saved and restored by the original, so the adapter leaves it alone. */
+typedef struct {
+    u32 ie_addr;    /* r1: InterruptEnableRegister address */
+    u32 ie_value;   /* r2: new IE value (also sets N/Z) */
+    u32 ime_addr;   /* r3: InterruptMasterEnableRegister address */
+} IrqEnableResult;
+
+static IrqEnableResult irq_enable_bits(u32 bits) {
+    IrqEnableResult res;
+    u32 ime_addr = A_InterruptMasterEnableRegister;
+    u32 ie_addr = A_InterruptEnableRegister;
+
+    u16 saved_ime = LD16(ime_addr);     /* remember whether interrupts were enabled */
+    ST16(ime_addr, 0);                  /* mask all interrupts while changing IE */
+
+    u32 ie_value = (u32)LD16(ie_addr) | bits;
+    ST16(ie_addr, ie_value);
+
+    ST16(ime_addr, saved_ime);          /* restore the previous IME setting */
+
+    res.ie_addr = ie_addr;
+    res.ie_value = ie_value;
+    res.ime_addr = ime_addr;
+    return res;
+}
+
+/* irq_enableBits(r0 = bits) -> r1, r2, r3, N/Z */
+Next irq_enableBits(void) {
+    IrqEnableResult res = irq_enable_bits(R0);
+    R1 = res.ie_addr;
+    R2 = res.ie_value;
+    R3 = res.ime_addr;
+    SET_FLAGS_NZ(R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── start_clearIrqEnableBits ── */
+/* Disable interrupts (IME = 0), clear the given bits in the IE register,
+ * then restore the previous IME value. Returns the new IE value. */
+static u32 clear_irq_enable_bits(u32 bits) {
+    u16 saved_ime = (u16)LD16(A_InterruptMasterEnableRegister);
+    ST16(A_InterruptMasterEnableRegister, 0);
+
+    u32 ie = LD16(A_InterruptEnableRegister) & ~bits;
+    ST16(A_InterruptEnableRegister, ie);
+
+    ST16(A_InterruptMasterEnableRegister, saved_ime);
+    return ie;
+}
+
+/* start_clearIrqEnableBits(r0 = bits to clear)
+ * Outputs: r1 = &IE, r2 = new IE value, r3 = &IME, nz from r2.
+ * r4 is restored by the original's pop, so it is left untouched. */
+Next start_clearIrqEnableBits(void) {
+    u32 ie = clear_irq_enable_bits(R0);
+    R1 = A_InterruptEnableRegister;
+    R2 = ie;
+    R3 = A_InterruptMasterEnableRegister;
+    SET_FLAGS_NZ(ie);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_3005E18 ── */
 /* Clears dword_3001D60 with interrupts masked. Saves IME, disables it, writes the
  * flag, then restores the saved IME value. */
@@ -261,6 +340,42 @@ Next init_installCommIntrHandlers(void) {
     install_comm_interrupt_handlers();
     R3 = A_InterruptMasterEnableRegister;
     R4 = entry_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── start_enableInterrupts ── */
+/* Enable interrupts by writing 1 to the Interrupt Master Enable register (16-bit store).
+ * Returns the value written. */
+static u32 enable_interrupts(void) {
+    const u32 ime_on = 1;
+    ST16(A_InterruptMasterEnableRegister, ime_on);
+    return ime_on;
+}
+
+/* start_enableInterrupts: 03005E60-03005E6A THUMB
+ * Outputs: r2 = 1, r3 = &InterruptMasterEnableRegister, flags from r2 (mov r2, #1).
+ * r4 is saved and restored by the original, so it is left unchanged. */
+Next start_enableInterrupts(void) {
+    R2 = enable_interrupts();
+    R3 = A_InterruptMasterEnableRegister;
+    SET_FLAGS_NZ(R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── disableInterrupts ── */
+/* Disable interrupts by clearing the Interrupt Master Enable register (IME = 0).
+ * Returns the IME address, which the original leaves in r3. */
+static u32 disable_interrupts(void) {
+    u32 ime = A_InterruptMasterEnableRegister;
+    ST16(ime, 0);
+    return ime;
+}
+
+/* disableInterrupts(void) -> r2 = 0, r3 = IME address, flags from r2 (Z set, N clear) */
+Next disableInterrupts(void) {
+    R3 = disable_interrupts();
+    R2 = 0;
+    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
@@ -977,6 +1092,110 @@ Next sub_3006428(void) {
     ThresholdCompare cmp = compare_with_threshold((s32)R1);
     R3 = cmp.at_or_above;
     SET_FLAGS_CMP(R1, cmp.threshold);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_transformPieceOffsets ── */
+/* sprite_transformPieceOffsets (bn6f): offsets of one sprite piece, optionally
+ * transformed by the piece's rotation/scale entry.
+ *
+ * The byte tables are read through IWRAM_ROM() as the original's code path does.
+ * The original's push/pop of its two result temporaries (scratch stack words
+ * below SP, never read back by the caller) is not reproduced. */
+
+#define TRANSFORM_FLIP_MASK  (3u << 8)      /* any of these bits: transformed path */
+#define TRANSFORM_SIDE_BIT   (0x20u << 24)  /* added when the object is on side 1 */
+#define PIECE_ENTRY_SIZE     12
+
+/* Results: y goes in r0, x in r1; transform and side are r6 and r7 as the caller left them. */
+typedef struct {
+    s32 y;
+    s32 x;
+    u32 transform;
+    u32 side;
+} PieceOffsets;
+
+static s32 wrap_mul(s32 a, s32 b) { return (s32)((u32)a * (u32)b); }
+static s32 wrap_add(s32 a, s32 b) { return (s32)((u32)a + (u32)b); }
+
+/* Signed byte from a 4-column table: row from piece byte 4 (low nibble, 4 bytes
+ * per row), column from piece byte 3 (low nibble). */
+static s32 piece_table_s8(u32 table, u32 piece) {
+    u32 row = (LD8(piece + 4) & 0xF) << 2;
+    u32 column = LD8(piece + 3) & 0xF;
+    return (s32)LDS8(table + row + column);
+}
+
+/* Untransformed piece: raw offsets, with the object's 0x10 and 0x20 flags
+ * each mirroring one axis and adding a per-piece correction. */
+static PieceOffsets piece_offsets_plain(u32 piece, u32 object, u32 transform, u32 side) {
+    PieceOffsets out;
+    u32 object_flags = LD8(object + 0x13);
+    s32 x = (s32)LDS8(piece + 1);
+    s32 y = (s32)LDS8(piece + 2);
+
+    if (object_flags & 0x10)
+        x = -x + piece_table_s8(IWRAM_ROM(A_byte_300670C), piece);
+    if (object_flags & 0x20)
+        y = -y + piece_table_s8(IWRAM_ROM(A_byte_3006718), piece);
+
+    out.x = x;
+    out.y = y;
+    out.transform = transform;
+    out.side = side;
+    return out;
+}
+
+/* Transformed piece: rotate the piece's offset by the entry's angle and scale them. */
+static PieceOffsets piece_offsets_transformed(u32 piece, u32 object, u32 transform, u32 side) {
+    PieceOffsets out;
+    u32 entry_index = (LD8(object + 0x13) & 0x3E) >> 1;
+    u32 entry;
+    u32 angle;
+    s32 scale_x, scale_y, sin_v, cos_v;
+    s32 dx, dy, sum_x, sum_y;
+
+    if (side == 1) {
+        transform = transform + TRANSFORM_SIDE_BIT;   /* original uses ADD, not OR */
+        entry_index += 0x10;
+    } else {
+        transform &= ~TRANSFORM_SIDE_BIT;
+    }
+
+    entry = A_word_200A6F0 + entry_index * PIECE_ENTRY_SIZE;
+    angle = ((LD8(entry + 8) + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
+    scale_x = LD8(entry + 9);
+    scale_y = LD8(entry + 0xA);
+    sin_v = (s32)LDS16(A_math_sinTable + angle);
+    cos_v = (s32)LDS16(A_math_cosTable + angle);
+
+    dx = (s32)LDS8(piece + 1) - piece_table_s8(IWRAM_ROM(A_byte_30066F4), piece);
+    dy = (s32)LDS8(piece + 2) - piece_table_s8(IWRAM_ROM(A_byte_3006700), piece);
+
+    sum_x = wrap_add(wrap_mul(wrap_mul(dx, scale_x), sin_v),
+                     wrap_mul(wrap_mul(dy, scale_y), cos_v));
+    sum_y = wrap_add(wrap_mul(wrap_mul(dx, scale_x), -cos_v),
+                     wrap_mul(wrap_mul(dy, scale_y), sin_v));
+
+    out.x = (sum_x >> 12) + piece_table_s8(IWRAM_ROM(A_byte_300670C), piece);
+    out.y = (sum_y >> 12) + piece_table_s8(IWRAM_ROM(A_byte_3006718), piece);
+    out.transform = transform;
+    out.side = side;
+    return out;
+}
+
+static PieceOffsets transform_piece_offsets(u32 piece, u32 object, u32 transform, u32 side) {
+    if (transform & TRANSFORM_FLIP_MASK)
+        return piece_offsets_transformed(piece, object, transform, side);
+    return piece_offsets_plain(piece, object, transform, side);
+}
+
+Next sprite_transformPieceOffsets(void) {
+    PieceOffsets out = transform_piece_offsets(R2, R5, R6, R7);
+    R0 = (u32)out.y;
+    R1 = (u32)out.x;
+    R6 = out.transform;
+    R7 = out.side;
     RETURN_TO_CALLER();
 }
 
@@ -1818,6 +2037,102 @@ Next sub_3006DC8(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_dispatchAnimHandler ── */
+/* sprite_dispatchAnimHandler: 03006E7C-03006E98 THUMB, bn6f asm38.s:2898
+ *
+ * Reads the animation type byte at sprite+1 and calls that type's handler
+ * through the table at A_off_3006E90 (one code address per type). The handler
+ * gets r0 = sprite. The handler's results and flags are left in the registers
+ * as the callee returns them, including r1, which still holds the handler's
+ * code address unless the callee changes it. r3 and r7 are restored to their
+ * entry values, as the original's pop does. */
+
+#define SPRITE_ANIM_TYPE_OFFSET 1   /* byte at sprite+1 selects the handler */
+
+/* Call a guest handler through its code address with r0 = sprite.
+ * The original leaves the handler address in r1 for its bx, so r1 is set
+ * the same way here and the callee's final r1 is what remains.
+ * Returns r0 from the handler. */
+/* register form: calls a code address (mov lr, pc; bx r1) and must leave r1 as the handler address and restore r3 and r7 afterwards */
+static u32 call_anim_handler(u32 handler, u32 sprite) {
+    u32 saved_r3 = R3;
+    u32 saved_r7 = R7;
+    R0 = sprite;
+    R1 = handler;
+    GUEST_CALL_ADDR(handler);
+    R3 = saved_r3;
+    R7 = saved_r7;
+    return R0;
+}
+
+/* Look up the handler for this sprite's animation type and run it. */
+static u32 dispatch_sprite_anim(u32 sprite) {
+    u32 anim_type = LD8(sprite + SPRITE_ANIM_TYPE_OFFSET);
+    u32 handler = LD32(A_off_3006E90 + anim_type * 4);
+    return call_anim_handler(handler, sprite);
+}
+
+/* sprite_dispatchAnimHandler(r0 = sprite) -> r0 (flags and other registers as the handler leaves them) */
+Next sprite_dispatchAnimHandler(void) {
+    R0 = dispatch_sprite_anim(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_queueAnimData ── */
+/* Animation data record: byte 1 selects a second frame bank (+2), byte 2 is the frame index.
+ * The 0x40-byte frame is copied into the chatbox slot named by the halfword at state+0x34,
+ * then that slot index is advanced. Returns the destination slot address (the original's r6 after
+ * the copy, which is the value it stores at +0x28 and returns in r0). */
+
+/* CopyBytes(src, dst, count) through its code address; r0 = src, r1 = dst, r2 = count.
+ * CopyBytes clobbers r1-r3, which the original preserves by push/pop, so restore them here. */
+static void copy_bytes_helper(u32 src, u32 dst, u32 count) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
+    R0 = src;
+    R1 = dst;
+    R2 = count;
+    GUEST_CALL_ADDR(A_CopyBytes + 1);
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R3 = saved_r3;
+}
+
+static u32 queue_anim_data(u32 anim) {
+    u32 state = A_byte_200A220;
+
+    /* Count one more queued animation. */
+    ST32(state + 0x30, LD32(state + 0x30) + 1);
+
+    /* Pick the frame: byte 2 is the index, and byte 1 being nonzero selects the second bank. */
+    u32 table_index = LD8(anim + 2);
+    if (LD8(anim + 1) != 0)
+        table_index += 2;
+    u32 frame_src = LD32(A_off_3006EEC + (table_index << 2));
+
+    /* Copy the 64-byte frame into the chatbox slot at the current slot index. */
+    u32 slot = LD16(state + 0x34);
+    u32 dst = A_chatboxTextSlots + (slot << 6);
+    copy_bytes_helper(frame_src, dst, 0x40);
+
+    /* Advance the slot index. Only the low byte is written back, as in the original. */
+    ST8(state + 0x34, (u8)(LD8(state + 0x34) + 1));
+
+    /* The original's pop {r0,r6} takes r6 from the saved r1, so the slot address is stored and returned. */
+    ST32(state + 0x28, dst);
+    ST32(state + 0x2C, anim + 3);
+    return dst;
+}
+
+Next sprite_queueAnimData(void) {
+    u32 anim = R0;
+    u32 dst = queue_anim_data(anim);
+    R0 = dst;
+    /* The original's last C/V-setting op is ADDS r0, #3; the final MOV sets only N and Z. */
+    SET_FLAGS_ADD(anim, 3);
+    SET_FLAGS_NZ(dst);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_skipDescriptorHeader_3006F20 ── */
 /* Size of the header that precedes a sprite descriptor's data, in bytes. */
 enum { DESCRIPTOR_HEADER_SIZE = 4 };
@@ -1830,6 +2145,54 @@ static u32 skip_descriptor_header(u32 descriptor) {
 /* sprite_skipDescriptorHeader_3006F20(r0 = descriptor) -> r0 = descriptor + 4 */
 Next sprite_skipDescriptorHeader_3006F20(void) {
     R0 = skip_descriptor_header(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_3006F24 ── */
+/* Entry layout: byte +2 is an index into a table of 16-bit offsets, found at
+ * BattleState+0x40 via the toolkit. Index 0xFF means "no table entry". */
+#define TOOLKIT_BATTLE_STATE_PTR    0x38
+#define BATTLE_STATE_OFFSET_TABLE   0x40
+#define NO_TABLE_INDEX              0xFF
+
+/* The sum the original computes with ADDS, plus its two operands so the
+ * adapter can set N, Z, C and V from that same add. */
+typedef struct {
+    u32 address;
+    u32 lhs;
+    u32 rhs;
+} EntryAddress;
+
+/* Resolve a relative entry pointer to an absolute address. */
+static EntryAddress resolve_entry_address(u32 entry) {
+    EntryAddress out;
+    u32 index = LD8(entry + 2);
+
+    if (index == NO_TABLE_INDEX) {
+        /* No table entry: the result is the entry plus 3. */
+        out.address = entry + 3;
+        out.lhs = entry;
+        out.rhs = 3;
+        return out;
+    }
+
+    u32 battle_state = LD32(A_eToolkit + TOOLKIT_BATTLE_STATE_PTR);
+    u32 table = LD32(battle_state + BATTLE_STATE_OFFSET_TABLE);
+    u32 offset = LD16(table + (index << 1));
+
+    /* Result is the table base plus the 16-bit offset for this slot. */
+    out.address = table + offset;
+    out.lhs = table;
+    out.rhs = offset;
+    return out;
+}
+
+/* sub_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address.
+ * Flags come from the final ADDS, as in the original. */
+Next sub_3006F24(void) {
+    EntryAddress resolved = resolve_entry_address(R0);
+    R0 = resolved.address;
+    SET_FLAGS_ADD(resolved.lhs, resolved.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -1871,6 +2234,56 @@ Next get_variantOffsetPtr(void) {
     VariantPtr result = variant_offset_ptr(R0);
     R0 = result.data;
     R7 = result.variant;
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_skipTileDescriptorByType_3006F5C ── */
+/* Tile descriptors are 2 bytes at the start; byte 1 is a type index into a
+ * 4-entry table of descriptor sizes. The table is read from the IWRAM copy
+ * of the ROM data (IWRAM_ROM), exactly as the original literal pool points
+ * to it. Returns the address just past this descriptor, the table entry used
+ * for the advance, and the type index. The table is data, not something to write. */
+typedef struct {
+    u32 next_address;  /* r0: descriptor address advanced past this entry */
+    u32 skip_size;     /* r1: table entry used for the advance */
+    u32 type_index;    /* r7: descriptor type, byte 1 of the descriptor */
+} TileDescriptorSkip;
+
+static TileDescriptorSkip skip_tile_descriptor_by_type(u32 descriptor) {
+    u32 type_index = LD8(descriptor + 1);
+    u32 table = IWRAM_ROM(A_byte_3006F6C);
+    u32 skip_size = LD8(table + type_index);
+    TileDescriptorSkip result;
+    result.next_address = descriptor + skip_size;
+    result.skip_size = skip_size;
+    result.type_index = type_index;
+    return result;
+}
+
+/* sprite_skipTileDescriptorByType_3006F5C(r0 = descriptor) -> r0, r1, r7;
+ * flags from r0 = r0 + r1 (ADDS). */
+Next sprite_skipTileDescriptorByType_3006F5C(void) {
+    u32 descriptor = R0;
+    TileDescriptorSkip skip = skip_tile_descriptor_by_type(descriptor);
+    R0 = skip.next_address;
+    R1 = skip.skip_size;
+    R7 = skip.type_index;
+    SET_FLAGS_ADD(descriptor, skip.skip_size);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_skipTileDescriptor3_3006F70 ── */
+/* Advance a value by three, as the tile-descriptor skip does on the way out.
+ * Returns the sum; the caller's flags come from the 32-bit addition. */
+static u32 skip_three_descriptors(u32 value) {
+    return value + 3;
+}
+
+/* sprite_skipTileDescriptor3_3006F70(r0 = value) -> r0, flags set by ADDS r0, #3 */
+Next sprite_skipTileDescriptor3_3006F70(void) {
+    u32 before = R0;
+    R0 = skip_three_descriptors(before);
+    SET_FLAGS_ADD(before, 3);
     RETURN_TO_CALLER();
 }
 
@@ -2025,6 +2438,260 @@ Next chatbox_renderLineSubtitleGfx_03007038(void) {
     R2 = R9;
     R3 = R10;
     SET_FLAGS_CMP(0, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_processCollisionHit ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sub_3007460_result;
+/* register form: generated wrapper: sub_3007460 has no typed C interface yet */
+static inline call_sub_3007460_result call_sub_3007460(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(sub_3007460);
+    return (call_sub_3007460_result){ R4, R5, R6, R7 };
+}
+
+/* register form: generated wrapper: getPrimaryElementWeaknessMultipler_3007432 has no typed C interface yet */
+static inline u32 call_getPrimaryElementWeaknessMultipler_3007432(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(getPrimaryElementWeaknessMultipler_3007432);
+    return R0;
+}
+
+/* register form: generated wrapper: getSecondaryElementWeaknessMultipler_30074e2 has no typed C interface yet */
+static inline u32 call_getSecondaryElementWeaknessMultipler_30074e2(u32 r0, u32 r1, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R7 = r7;
+    GUEST_CALL(getSecondaryElementWeaknessMultipler_30074e2);
+    return R0;
+}
+
+typedef struct { u32 r0, r4, r5; } call_battleObject_endHitStateAndClearParent_result;
+/* register form: generated wrapper: battleObject_endHitStateAndClearParent has no typed C interface yet */
+static inline call_battleObject_endHitStateAndClearParent_result call_battleObject_endHitStateAndClearParent(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_endHitStateAndClearParent);
+    return (call_battleObject_endHitStateAndClearParent_result){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0, r4; } call_applyElecOnBubbleMultipler_30074a2_result;
+/* register form: generated wrapper: applyElecOnBubbleMultipler_30074a2 has no typed C interface yet */
+static inline call_applyElecOnBubbleMultipler_30074a2_result call_applyElecOnBubbleMultipler_30074a2(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(applyElecOnBubbleMultipler_30074a2);
+    return (call_applyElecOnBubbleMultipler_30074a2_result){ R0, R4 };
+}
+
+typedef struct { u32 r0; } call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit;
+/* register form: generated wrapper: applyHeatOnGrassDamage_300766c has no typed C interface yet */
+static inline call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(applyHeatOnGrassDamage_300766c);
+    return (call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit){ R0 };
+}
+
+/* Calls battle_isTimeStop through its code pointer. Returns true when the callee
+ * leaves Z clear, i.e. time stop is active. */
+static bool time_stop_active(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A_battle_isTimeStop + 1);
+    return !ZERO_FLAG();
+}
+
+/* Records a hit that passed every filter. Always ends the hit.
+ * Returns the value the original leaves in r3. */
+static u32 mark_hit_result(u32 self, u32 other, u32 other_30) {
+    u32 flags = other_30 & ~0x10u;
+
+    ST32(other + 0x70, LD32(other + 0x70) | 1);
+
+    if (!(flags & 0xC005000)) {
+        /* Set this hit's bit in the hit-flag mask, indexed by the other's byte at +5.
+         * Shifts of 32 or more give 0, as the ARM register shift does. */
+        u32 shift = LD8(other + 5) & 0xFF;
+        u32 bit = (shift < 32) ? (1u << shift) : 0;
+        ST8(self + oCollisionData_HitFlagMask, LD8(self + oCollisionData_HitFlagMask) | bit);
+        flags |= 0x20000;
+    }
+
+    ST32(self + oCollisionData_FlagsFromCollision,
+         LD32(self + oCollisionData_FlagsFromCollision) | flags);
+    return flags;
+}
+
+/* Applies one collision hit from `other` to `self`.
+ * Returns the value the original leaves in r3, which callers read. */
+static u32 process_collision_hit(u32 self, u32 other) {
+    u32 self_flags1 = LD32(self + oCollisionData_ObjectFlags1);
+    u32 self_type = LD32(self + oCollisionData_SelfCollisionTypeFlags);
+    u32 other_3c, other_30, exit_flags, mult;
+
+    /* During time stop, a hit is ignored unless the self object has 0x1000000
+     * or the other object has 0x10000 in its type flags. */
+    if (time_stop_active() && !(self_flags1 & 0x1000000) &&
+        !(LD32(other + oCollisionData_SelfCollisionTypeFlags) & 0x10000))
+        return self_type;
+
+    /* Filters on the other object's 0x3C flags, checked against our type flags. */
+    other_3c = LD32(other + 0x3C);
+    if ((other_3c & 0x202) && !(self_type & 0x4)) return self_type;
+    if ((other_3c & 0x4) && !(self_type & 0x1008)) return self_type;
+    if ((other_3c & 0x800000) && !(self_type & 0xC003000)) return self_type;
+    if (other_3c & A__text) return self_type;
+    if ((other_3c & 0x20) && !(self_type & 0x80)) return self_type;
+
+    /* Filters on our flags, checked against the other object's 0x30 flags.
+     * A failed check returns the 0x30 flags; passing checks keep exit_flags. */
+    other_30 = LD32(other + 0x30);
+    exit_flags = self_type;
+
+    if (self_flags1 & 0x202) {
+        exit_flags = other_30;
+        if (!(other_30 & 0x4)) return exit_flags;
+    }
+    if (self_flags1 & 0x4) {
+        exit_flags = other_30;
+        if (!(other_30 & 0x1008)) return exit_flags;
+    }
+    if (self_flags1 & 0x800000) {
+        exit_flags = other_30;
+        if (!(other_30 & 0x3000)) return exit_flags;
+    }
+    if (self_flags1 & A__text) return exit_flags;
+    if (self_flags1 & 0x20) {
+        exit_flags = other_30;
+        if (!(other_30 & 0x80)) return exit_flags;
+    }
+
+    /* Hit-type bit 0x1: record the hit unless the 0x30 flags already cover it */
+    if (self_flags1 & 0x1) {
+        u32 mask = (other_30 & 0x4000) ? 0x1002 : 0x2;
+        if (!(other_30 & mask))
+            return mark_hit_result(self, other, other_30);
+    }
+
+    /* Type-flag pairs against the other's 0x30 flags */
+    if (self_type & 0x100000) {
+        exit_flags = other_30;
+        if (other_30 & 0x8000) return exit_flags;
+    }
+    exit_flags = self_type;
+    if (self_type & 0x8000) {
+        exit_flags = other_30;
+        if (other_30 & 0x100000) return exit_flags;
+    }
+
+    /* Already flagged as hit: nothing more to do */
+    if (self_flags1 & 0x8) return exit_flags;
+
+    /* Accumulate the other's flags into ours */
+    ST32(self + oCollisionData_CollisionFlagsAccumulated,
+         LD32(self + oCollisionData_CollisionFlagsAccumulated) | LD32(other + 0x44));
+    ST32(self + oCollisionData_FlagsFromCollision,
+         LD32(self + oCollisionData_FlagsFromCollision) | other_30);
+    ST8(self + 0x76, LD8(self + 0x76) | LD8(other + 0x19));
+
+    if (LD8(other + 0x10) != 0)
+        ST8(self + oCollisionData_StatusEffectFinal, LD8(other + 0x10));
+
+    call_sub_3007460(self, other);
+
+    /* Counter-timer and hit-count bookkeeping, from the other's byte at +7 */
+    {
+        u32 hit7 = LD8(other + 7);
+        u32 low7 = hit7 & 0x7F;
+        u32 add_to_8e = low7;
+
+        if (LD8(self + oCollisionData_CounterTimer) != 0 && low7 != 0 && !(hit7 & 0x80)) {
+            ST32(self + oCollisionData_FlagsFromCollision,
+                 LD32(self + oCollisionData_FlagsFromCollision) | 0x40);
+        }
+
+        if (!(hit7 & 0x80) && low7 != 0) {
+            if (LD8(self + oCollisionData_CounterTimer) != 0) {
+                ST16(self + 0x90, 0x8000);
+                add_to_8e = 0;   /* the 0x8000 store leaves the masked value at 0 */
+            } else {
+                ST16(self + 0x90, LD16(self + 0x90) + low7);
+            }
+        }
+
+        ST16(self + 0x8E, LD16(self + 0x8E) + add_to_8e);
+    }
+
+    /* Bit 8 of the other's 0x30 flags bumps a counter */
+    if (other_30 & 0x100)
+        ST16(self + 0x92, LD16(self + 0x92) + 1);
+
+    ST8(self + oCollisionData_HitModifierFinal,
+        LD8(self + oCollisionData_HitModifierFinal) | LD8(other + 0xE));
+
+    {
+        u32 hit12 = LD16(other + 0x12);
+        if (hit12 & 0xFF)
+            ST16(self + 0xA4, hit12);
+    }
+
+    /* Damage multiplier from element weaknesses, the bubble and the hit-state reset */
+    mult = 1;
+    mult += call_getPrimaryElementWeaknessMultipler_3007432(
+                LD8(self + oCollisionData_PrimaryElement),
+                LD8(other + oCollisionData_PrimaryElement));
+    mult += call_getSecondaryElementWeaknessMultipler_30074e2(
+                LD8(self + oCollisionData_SecondaryElementWeakness),
+                LD8(other + oCollisionData_SecondaryElement),
+                other);
+    ST8(self + oCollisionData_DamageMultiplier, mult - 1);
+
+    mult += call_battleObject_endHitStateAndClearParent(self, other).r0;
+    mult += call_applyElecOnBubbleMultipler_30074a2(self, other).r0;
+    ST8(self + oCollisionData_ExclamationIndicator, mult - 1);
+
+    /* Panel damage: self damage times the multiplier, indexed by element */
+    {
+        u32 self_damage = LD16(other + oCollisionData_SelfDamage);
+        u32 element = LD8(other + oCollisionData_PrimaryElement);
+        u32 panel_offset;
+
+        if (element == ELEM_ELEC) {
+            ST16(self + oCollisionData_ElecElementDamageAccumulator,
+                 LD16(self + oCollisionData_ElecElementDamageAccumulator) + self_damage);
+        }
+
+        panel_offset = oCollisionData_PanelDamage1 + element * 2;
+        ST16(self + panel_offset,
+             LD16(self + panel_offset) + self_damage * mult);
+    }
+
+    {
+        u32 heat_damage = call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit(self, other).r0;
+        ST16(self + oCollisionData_PanelDamage1,
+             LD16(self + oCollisionData_PanelDamage1) + heat_damage);
+    }
+
+    ST32(self + oCollisionData_ExtraElementDamageAccumulator,
+         LD32(self + oCollisionData_ExtraElementDamageAccumulator) +
+         LD32(other + oCollisionData_ExtraElementDamage));
+
+    return oCollisionData_ExtraElementDamageAccumulator;
+}
+
+/* battle_processCollisionHit: r0 = self collision data, r1 = other's collision data.
+ * Returns r3 as the original leaves it. The original pops r4, r6 and r7 on every
+ * return path, so they are restored here after the wrapper calls clobber them. */
+Next battle_processCollisionHit(void) {
+    u32 entry_r4 = R4;
+    u32 entry_r6 = R6;
+    u32 entry_r7 = R7;
+    R3 = process_collision_hit(R0, R1);
+    R4 = entry_r4;
+    R6 = entry_r6;
+    R7 = entry_r7;
     RETURN_TO_CALLER();
 }
 

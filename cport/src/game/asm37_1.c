@@ -566,6 +566,68 @@ Next battleObject_tickBeastOutActionCooldown_8141A70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── pet_testIsMapGroupAllowed_8141AA8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result_pet_testIsMapGroupAllowed_8141AA8;
+/* register form: generated wrapper: TestPETMenuDataFlag has no typed C interface yet */
+static inline call_TestPETMenuDataFlag_result_pet_testIsMapGroupAllowed_8141AA8 call_TestPETMenuDataFlag_pet_testIsMapGroupAllowed_8141AA8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestPETMenuDataFlag);
+    return (call_TestPETMenuDataFlag_result_pet_testIsMapGroupAllowed_8141AA8){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Map-group check for pet_testIsMapGroupAllowed_8141AA8.
+ * Result codes: 0 when the map group is listed in the table, 1 otherwise. */
+#define MAP_GROUP_LISTED 0u
+#define MAP_GROUP_NOT_LISTED 1u
+
+static u32 map_group_result(bool listed) {
+    return listed ? MAP_GROUP_LISTED : MAP_GROUP_NOT_LISTED;
+}
+
+/* Walk the 0-terminated list of u16 map groups starting at table + offset.
+ * Returns LISTED if map_group is found, NOT_LISTED if the terminator is reached first. */
+static u32 search_map_group_list(u32 table, u32 offset, u32 map_group) {
+    for (;; offset += 2) {
+        u32 entry = LD16(table + offset);
+        if (entry == 0)
+            return map_group_result(false);
+        if (entry == map_group)
+            return map_group_result(true);
+    }
+}
+
+/* Head of pet_testIsMapGroupAllowed_8141AA8: a set PET menu flag short-circuits to NOT_LISTED,
+ * otherwise search the allowed-group table for the current map group. */
+static u32 check_map_group_allowed(void) {
+    if (!call_TestPETMenuDataFlag_pet_testIsMapGroupAllowed_8141AA8(1).z)
+        return map_group_result(false);
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD16(game_state + oGameState_MapGroup);
+    return search_map_group_list(A_byte_8141B08, 0, map_group);
+}
+
+/* pet_testIsMapGroupAllowed_8141AA8: head of the check. */
+Next pet_testIsMapGroupAllowed_8141AA8(void) {
+    R0 = check_map_group_allowed();
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* loc_8141ABC: resume the list search with the table pointer (r4), offset (r6) and map group (r7). */
+Next loc_8141ABC(void) {
+    R0 = search_map_group_list(R4, R6, R7);
+    SET_FLAGS_NZ(R0);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
+/* loc_8141ACA: the group was found, so the result is LISTED. */
+Next loc_8141ACA(void) {
+    R0 = map_group_result(true);
+    SET_FLAGS_NZ(R0);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── battle_canBeastOut_8141AD2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battle_canBeastOut_8141AD2;

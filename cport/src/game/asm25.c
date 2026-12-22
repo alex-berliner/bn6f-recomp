@@ -917,6 +917,61 @@ Next sub_808FA84(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_808FA8C ── */
+/* Copies one record from a per-map frame table into the player's display fields.
+ * table_select picks the table: 0 uses the 8-byte-stride table, 1 the first 6-byte-stride
+ * table, anything else the second 6-byte-stride table. The row comes from the current map
+ * group (0x85 uses row 3), and the column from the player's state byte at +0xE. */
+static void load_player_frame_data(u32 table_select) {
+    u32 player = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 map_group = LD8(game_state + oGameState_MapGroup);
+
+    /* Row index: special map group 0x85 always uses row 3, others read byte +5 of the game state. */
+    u32 row;
+    if (map_group == 0x85)
+        row = 3;
+    else
+        row = LD8(game_state + 5);
+
+    u32 frame = LD8(player + 0xe);     /* byte_200031E */
+
+    /* Pick the table and the size of each frame entry for this selector. */
+    u32 table_base;
+    u32 entry_stride;
+    if (table_select == 0) {
+        table_base = A_off_808FAE8;
+        entry_stride = 8;
+    } else if (table_select == 1) {
+        table_base = A_off_808FAF8;
+        entry_stride = 6;
+    } else {
+        table_base = A_off_808FB08;
+        entry_stride = 6;
+    }
+
+    /* The table holds one pointer per row; that pointer leads to the frame list. */
+    u32 record = LD32(table_base + row * 4) + entry_stride * frame;
+
+    /* Copy the record's two halfwords and two bytes into the player state. */
+    ST16(player + (A_word_2000322 - 0x2000310), LD16(record));
+    ST16(player + (A_dword_2000324 - 0x2000310), LD16(record + 2));
+    ST8(player + (A_byte_200031F - 0x2000310), LD8(record + 4));
+    ST8(player + (A_byte_2000320 - 0x2000310), LD8(record + 5));
+}
+
+/* sub_808FA8C: the head sets table selector 2, then falls into the shared body. */
+Next sub_808FA8C(void) {
+    load_player_frame_data(2);
+    RETURN_TO_CALLER();
+}
+
+/* loc_808FA90: entered with r0 as the table selector; pops the frame pushed by the caller. */
+Next loc_808FA90(void) {
+    load_player_frame_data(R0);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── camera_snapToIndexedTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
@@ -1805,6 +1860,58 @@ Next spawnOverworldMapObjects1aLoop(void) {
     R7 = saved7;
     R0 = 0;
     RETURN_TO_CALLER();
+}
+
+/* ── spawn_getEncounterTableByte ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Encounter table: the spawn byte is read from one of four rows of dword_808FF2C.
+ * Map group 0x85 always uses row 3; other maps use their map number as the row.
+ * The byte is stored at spawn+0xA. If the EVENT_BFB flag is not set, it is also
+ * stored at spawn+0xB. Returns the byte. */
+static u32 spawn_encounter_table_byte(u32 spawn_ptr) {
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 row;
+    if (LD8(game_state + oGameState_MapGroup) == 0x85)
+        row = 3;
+    else
+        row = LD8(game_state + oGameState_MapNumber);
+
+    u32 table_byte = LD8(A_dword_808FF2C + row);
+    ST8(spawn_ptr + 0xA, table_byte);
+
+    /* TestEventFlagFromImmediate(EVENT_BFB): Z set means the flag is not set */
+    if (call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(0xB, 0xFB).z)
+        ST8(spawn_ptr + 0xB, table_byte);
+    return table_byte;
+}
+
+/* Entry from the game's call: r5 = spawn entry. Returns the table byte in r0.
+ * r4 is never written here, so it keeps its entry value as the original's pop does. */
+Next spawn_getEncounterTableByte(void) {
+    R0 = spawn_encounter_table_byte(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* Shared tail: the callers already pushed {r4,lr}. r0 passes through unchanged and
+ * the flags are left alone, so nothing here sets them. */
+static u32 spawn_tail_keep_r0(u32 table_byte) {
+    return table_byte;
+}
+
+/* Jumped to from the shared body: pop {r4,lr} and return with r0 and the flags unchanged. */
+Next locret_808FF26(void) {
+    R0 = spawn_tail_keep_r0(R0);
+    RETURN_POP_FRAME(1u << 4);
 }
 
 /* ── battle_initAIChipQueueSlot ── */

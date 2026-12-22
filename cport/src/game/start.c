@@ -115,6 +115,46 @@ Next SetInterruptCallback(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── start_dead_800025C ── */
+/* start_dead_800025C: 0800025C-08000268 THUMB, bn6f start.s:205
+ * Calls the routine at irq_enableBits+1 as a subroutine, then returns to the
+ * caller whose return address was saved on entry (push {lr} / pop {r0} / bx r0).
+ * Returns the saved return address so the adapter can restore LR, which the
+ * guest call overwrites. */
+
+/* Calls the IRQ-enable-bits routine through its code address (mov lr, pc; bx r1). */
+static u32 call_irq_enable_bits_keeping_return(u32 return_addr) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A_irq_enableBits + 1);
+    return return_addr;
+}
+
+/* start_dead_800025C(r0, lr) -> (no outputs); returns to the caller's LR */
+Next start_dead_800025C(void) {
+    LR = call_irq_enable_bits_keeping_return(LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── start_dead_8000268 ── */
+/* Calls start_clearIrqEnableBits through its Thumb entry address, as the original does
+ * with `mov lr, pc; bx r1`. The link register is clobbered by the call. */
+static void call_start_clearIrqEnableBits_thumb(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A_start_clearIrqEnableBits + 1);
+}
+
+/* start_dead_8000268: runs the clear-IRQ routine, then returns to the address the
+ * caller left in LR (the original's push {lr} ... pop {r0}; bx r0).
+ * Returns that saved return address so the adapter can restore LR. */
+static u32 start_dead_return(u32 return_address) {
+    call_start_clearIrqEnableBits_thumb();
+    return return_address;
+}
+
+/* start_dead_8000268: inputs r0 lr, no outputs. */
+Next start_dead_8000268(void) {
+    LR = start_dead_return(LR);
+    RETURN_TO_CALLER();
+}
+
 /* ── crt0_start_800027C ── */
 /* Boot trampoline: calls the routine at sub_3005E18 through its Thumb address
  * (low bit set, as the original's bx needs), then returns to the caller.
@@ -151,5 +191,61 @@ static u32 crt0_trampoline_run_init(u32 return_address) {
 /* crt0_entry_trampoline_8000288(lr) -> returns to lr; r4 is preserved. */
 Next crt0_entry_trampoline_8000288(void) {
     LR = crt0_trampoline_run_init(LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── start_800029C ── */
+/* Calls start_enableInterrupts through a code pointer (thumb address with bit 0 set),
+ * as the original does with mov lr, pc / bx r1. */
+static void call_enable_interrupts_by_pointer(void) { /* register form: calls through a guest code address (noted by the tool) */
+    GUEST_CALL_ADDR(A_start_enableInterrupts + 1);
+}
+
+/* Enables interrupts, then hands back the caller's return address (saved on entry). */
+static u32 start_enable_interrupts_and_return(u32 saved_return_addr) {
+    call_enable_interrupts_by_pointer();
+    return saved_return_addr;
+}
+
+/* start_800029C(lr = return address) -> returns to the caller, having enabled interrupts */
+Next start_800029C(void) {
+    LR = start_enable_interrupts_and_return(LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── start_80002A8 ── */
+/* register form: the original pushes lr onto the guest stack before the call, so the
+ * push and pop are written against the guest SP. */
+static void push_return_address(u32 return_addr) {
+    SP -= 4;
+    ST32(SP, return_addr);
+}
+
+/* register form: pops the saved return address from the guest stack (the original's
+ * pop {r0}). */
+static u32 pop_return_address(void) {
+    u32 return_addr = LD32(SP);
+    SP += 4;
+    return return_addr;
+}
+
+/* register form: calls disableInterrupts through its code address (mov lr, pc; bx r1),
+ * as the original does. No wrapper is generated for it. */
+static void call_disable_interrupts_by_address(void) {
+    GUEST_CALL_ADDR(A_disableInterrupts + 1);
+}
+
+/* Save the caller's return address, disable interrupts, and return the saved address
+ * so the caller can resume. */
+static u32 disable_interrupts_and_get_return_address(u32 return_addr) {
+    push_return_address(return_addr);
+    call_disable_interrupts_by_address();
+    return pop_return_address();
+}
+
+/* start_80002A8: no flags or result registers. Disables interrupts, then returns to
+ * the caller. */
+Next start_80002A8(void) {
+    LR = disable_interrupts_and_get_return_address(LR);
     RETURN_TO_CALLER();
 }
