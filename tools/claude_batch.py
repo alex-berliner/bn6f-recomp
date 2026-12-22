@@ -773,13 +773,21 @@ def deps_first(pool: list[str], installed: list[str] | None = None) -> list[str]
     return out
 
 
+def suite_routes() -> set[str]:
+    """The routes tools/verify/suite.sh runs."""
+    rows = (ROOT / "tools/traces/routes.tsv").read_text().splitlines()
+    return {r.split("\t")[0] for r in rows if r and not r.startswith("#")}
+
+
 def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str) -> str | None:
     """Halve the installed functions that the failing routes run until one is left."""
     import coverage
     import funcindex
-    by_cost = sorted(routes, key=route_frames)   # a step lasts as long as its slowest route: keep the cheap ones
-    shorts = [r for r in by_cost if route_frames(r) <= 2 * route_frames(by_cost[0])][:3]
     maps = coverage.load_maps(str(ROOT / "build/intervene/exec-maps-spare"))
+    # a failing route with no execution map says nothing about its functions: use the ones with a map if there are any
+    # (batch 417: beastsp_r2c has none, and the pool was all 494 functions instead of the 289 beastsp_r2b runs)
+    by_cost = sorted([r for r in routes if r in maps] or routes, key=route_frames)   # a step lasts as long as its slowest route: keep the cheap ones
+    shorts = [r for r in by_cost if route_frames(r) <= 2 * route_frames(by_cost[0])][:3]
     find = funcindex.unit_finder(funcindex.unit_ranges(funcindex.LIFTED_DIR))
     hit: set[str] = set()
     unknown = False
@@ -802,6 +810,21 @@ def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str
     # Smallest k for which installing pool[:k] fails: pool[k-1] is a culprit even when the batch holds
     # several (halving with the other half put back blames the last name whenever two culprits exist).
     try:
+        # first the functions that only failing routes run: every other route passed without telling on them
+        clean = {r for r in maps if r not in routes and r in suite_routes()}
+        seen = {find(pc) for r in clean for pc in maps[r]}
+        rare = [n for n in pool if n in hit and n not in seen]
+        if rare and 2 * len(rare) < len(pool):
+            say("bisect: first the", len(rare), "functions only the failing routes run:", *rare[:12])
+            whole, pool = pool, rare
+            if only_first(0):
+                lo, hi = 0, len(pool)
+                while hi - lo > 1:
+                    mid = (lo + hi) // 2
+                    lo, hi = (mid, hi) if only_first(mid) else (lo, mid)
+                return pool[hi - 1]
+            reinstall([n for n in pool if not res(n)["installed"]], blocked)
+            pool = whole
         if not only_first(0):
             say("the routes fail with none of the pool installed: the cause is outside the pool")
             return None
