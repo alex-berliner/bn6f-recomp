@@ -1,0 +1,62 @@
+name: enemySetup_list0_50_80B02AC
+address: '0x080B02AC'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_list0_50_80B02AC. Battle object setup list of record 0x50 of battleSettingsList0:
+  4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Small byte block that one battle settings entry points
+  to, likely per-battle layout or setup data. Ends with a 0xF0 terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced only as a .word pointer inside battleSettingsList0, next to the per-battle entry
+    bytes, so it is a sub-block of that settings table rather than code.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B02AC|battleSettingsLayoutData_80B02AC'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/BattleSettings.s; referenced from battleSettingsList0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Contains repeated 0x11 groups and a closing 0xF0, a pattern of records followed by a terminator,
+    which suggests a list of setup records.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B02AC|battleSettingsLayoutData_80B02AC)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B02AC:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x74, 0x0,
+    0x11, 0x25 / .byte 0x0, 0x11, 0x16, 0x74, 0x0, 0xF0 / byte_80B02BD:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x25, 0x55, 0x1, 0xF0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    battle_lists format gets here from the pointer at 0x080AF37C in BattleSettings. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B02AC
+  result: explained by the battle_lists walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80B02AC -> enemySetup_list0_50_80B02AC
+  where: bn6f 837a7c63
+  tool: tools/rename_symbol.py
+open_questions:
+- What the 0x11 records encode (positions, object ids, or timing) is not visible from the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B02AC

@@ -1,0 +1,62 @@
+name: mysteryDataContents_map96_02_4_80A331C
+address: '0x080A331C'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataContents_map96_02_4_80A331C. Weighted contents list of entry 4 (type
+  5, flag 0x14D4) of map 0x96:0x02''s mystery data: 8 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Second block of about 68 bytes of mystery data entries,
+  placed before the Internet mystery data map group entries.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A3228 references this block, and its neighbour InternetMysteryDataMapGroupEntries suggests
+    it belongs to the Internet mystery data group.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A331C|mysteryDataEntryListB_80A331C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A3228; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its contents nearly match byte_80A32D8 with the first and second entries swapped, which points
+    to a parallel list for another mystery data source.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A331C|mysteryDataEntryListB_80A331C)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A331C:: / .byte 0x1, 0x20, 0xFF, 0x4, 0x7C, 0x0, 0x0, 0x0,
+    0x1, 0x20,  / .byte 0x75, 0x0, 0x0, 0x0, 0x6, 0x20, 0xFF, 0x3, 0x60, 0x0,  / .byte 0x6, 0x20, 0xFF,
+    0x15, 0x52, 0x0, 0x0, 0x0, 0x3, 0x20, / .byte 0x78, 0x5, 0x0, 0x0, 0x3, 0x20, 0xFF, 0xFF, 0x8, 0x7, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A3260 in dword_80A3228. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A331C
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A331C -> mysteryDataContents_map96_02_4_80A331C
+  where: bn6f 837a7c63
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact purpose of each entry is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80A331C

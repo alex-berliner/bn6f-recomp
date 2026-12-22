@@ -1,0 +1,68 @@
+name: goldMysteryDataContents_191_80A3604
+address: '0x080A3604'
+kind: data
+status: probable
+summary: 'Proposed name: goldMysteryDataContents_191_80A3604. Weighted contents list of the gold mystery
+  data entry of map 0x91:0x01: 8 rows of 8 bytes (kind, weight, what it gives), ended by 0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_80A3604 sits at 0x080A3604 in bn6f/data/dat28.s, 68 bytes up to byte_80A3648; 6 x .byte.
+    Neighbours: byte_80A35C0 (Proposed name: goldMysteryDataSubList_80A35C0. Second gold mystery dat)
+    before, byte_80A3648 after.'
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^byte_80A3604::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A3604:: / .byte 0x1, 0x20, 0xFF, 0x1, 0x3, 0x1, 0x0, 0x0,
+    0x1, 0x20, 0 / .byte 0x7, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0xB, 0x0, 0 / .byte 0x5, 0x20, 0xFF,
+    0xFF, 0xA, 0x0, 0x0, 0x0, 0x1, 0x20,  / .byte 0x3, 0x1, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x11, 0x7, 0x0,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_80A3430.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3604' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_80A3430 holds a .word pointer to this label between other pointer and data entries, so
+    this is a sub-table of that data block rather than code.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The repeated 4-byte groups with a 0x20 or 0xFF marker and a trailing 0x2710 value suggest a
+    list of uniform records, but the field meanings are not clear from the context.
+  refs:
+  - bn6f/data/dat28.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'goldMysteryData_GetEntryDataIfIdMatches_809FE44 reads it. Role: mystery data contents. The
+    walk of the mystery format gets here from the pointer at 0x080A3450 in GoldMysteryDataEntries. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A3604
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A3604 -> goldMysteryDataContents_191_80A3604
+  where: bn6f 837a7c63
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_80A3604

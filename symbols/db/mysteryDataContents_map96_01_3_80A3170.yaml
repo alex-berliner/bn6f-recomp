@@ -1,0 +1,65 @@
+name: mysteryDataContents_map96_01_3_80A3170
+address: '0x080A3170'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataContents_map96_01_3_80A3170. Weighted contents list of entry 3 (type
+  1, flag 0x14CB) of map 0x96:0x01''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: 12-byte record paired with a key in dword_80A3060,
+  probably sprite or object setup data. The exact purpose is not shown.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced in dword_80A3060 between the 0x14CB0001 and 0x14CC0001 keys, continuing the sequential
+    key run.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A3170|battleSpriteRecord_80A3170' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A3060; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes start with 0x9, 0x20, 0xFF, 0x3, 0x24, 0x1, then zero padding, which matches the layout
+    of the other records in this group.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A3170|battleSpriteRecord_80A3170)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A3170:: / .byte 0x9, 0x20, 0xFF, 0x3, 0x24, 0x1, 0x0, 0x0,
+    0x0, 0x0, 0 / byte_80A317C:: / .byte 0x3, 0x20, 0xFF, 0xFF, 0x40, 0x1F, 0x0, 0x0, 0x0, 0x0, / byte_80A3188::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A308C in mysteryDataMapRecords_80A3060. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A3170
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A3170 -> mysteryDataContents_map96_01_3_80A3170
+  where: bn6f 837a7c63
+  tool: tools/rename_symbol.py
+open_questions:
+- The role of the 0x9 lead byte and the 0x24 and 0x1 fields.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80A3170

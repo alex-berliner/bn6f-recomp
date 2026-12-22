@@ -1,0 +1,61 @@
+name: mysteryDataEntries_map93_01_80A24E4
+address: '0x080A24E4'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataEntries_map93_01_80A24E4. Mystery data entries of map 0x93:0x01: 4
+  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+details: 'Earlier reading by a model, not checked: Table of event IDs (0x1468 to 0x146C range) each followed
+  by pointers to small data blocks, ending with a zero word.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 13 words form repeated groups of an ID word with a size or flag in the low bits (0x14680001,
+    0x146A0005, 0x146B0005, 0x146C0001), then pointers to byte blocks, ending with 0x0.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(dword_80A24E4|stageEventTriggerTable_80A24E4)::' bn6f/data/dat28.s
+  result: 'definition and first lines: dword_80A24E4:: / .word 0x14680001 / .word byte_80A2518 / .word
+    byte_80A2558 / .word 0x146A0005'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80A238C stores this table as its second pointer, paired with dword_80A23D0, so the two form
+    a pair of lists.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_80A24E4|stageEventTriggerTable_80A24E4'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from off_80A238C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_processMapGroups_809F9DC reads it. Role: mystery data entries. The walk of the
+    mystery format gets here from the pointer at 0x080A2390 in mysteryDataMapGroupHeader_80A238C. It is
+    the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_80A24E4
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename dword_80A24E4 -> mysteryDataEntries_map93_01_80A24E4
+  where: bn6f 837a7c63
+  tool: tools/rename_symbol.py
+open_questions:
+- What the 0x1468 to 0x146C IDs refer to, and what the attached blocks do when triggered, is not in the
+  context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_80A24E4

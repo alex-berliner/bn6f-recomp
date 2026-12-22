@@ -1,0 +1,63 @@
+name: mysteryDataContents_map95_01_2_80A2BE0
+address: '0x080A2BE0'
+kind: data
+status: probable
+summary: 'Proposed name: mysteryDataContents_map95_01_2_80A2BE0. Weighted contents list of entry 2 (type
+  1, flag 0x14AA) of map 0x95:0x01''s mystery data: 1 rows, 8 bytes each: kind, weight, what it gives,
+  ended by 0.'
+details: 'Earlier reading by a model, not checked: Short 12-byte data block that one battle script entry
+  record points to. Holds a few 4-byte parameter groups.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_80A2B3C uses this block as the second pointer of one record, next to an ID word 0x14AA0001.
+    The table is read as a set of battle script entries, but the using code is not in the context, so
+    the role is inferred only.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80A2BE0|battleScriptEntrySmallBlock_80A2BE0'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat28.s; referenced from dword_80A2B3C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes contain a 4-byte group of the form X, 0x20, 0xFF, Y, the same marker pattern that
+    appears in the larger neighbouring blocks, which suggests the same record format.
+  refs:
+  - bn6f/data/dat28.s
+  reproduce: grep -n -A8 -E '^(byte_80A2BE0|battleScriptEntrySmallBlock_80A2BE0)::' bn6f/data/dat28.s
+  result: 'definition and first lines: byte_80A2BE0:: / .byte 0xA, 0x20, 0xFF, 0xFF, 0x74, 0x0, 0x0, 0x0,
+    0x0, 0x0,  / byte_80A2BEC:: / .byte 0x6, 0x20, 0xFF, 0xC, 0xF, 0x0, 0x0, 0x0, 0x6, 0x20, 0 / .byte
+    0x7E, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0x1A, 0x44, 0x0,'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'mysteryData_rollPlacementAndContents_809FA68 reads it. Role: mystery data contents. The walk
+    of the mystery format gets here from the pointer at 0x080A2B5C in dword_80A2B3C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80A2BE0
+  result: explained by the mystery walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80A2BE0 -> mysteryDataContents_map95_01_2_80A2BE0
+  where: bn6f 837a7c63
+  tool: tools/rename_symbol.py
+open_questions:
+- What the 0x20 and 0xFF marker bytes and the trailing values mean, and what game action this block drives.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80A2BE0
