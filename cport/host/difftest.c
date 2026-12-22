@@ -340,6 +340,8 @@ static void *hw_ticker(void *arg) {
     for (u32 line = 0;; line = (line + 1) % 228) {
         *vcount = (u16)line;
         *dispstat = (u16)((*dispstat & ~1u) | (line >= 160 && line < 227));
+        for (u32 t = 0x04000100u; t < 0x04000110u; t += 4)       /* running timers (librfu's reset waits on one) */
+            if (*(volatile u16 *)(uintptr_t)(t + 2) & 0x80) ++*(volatile u16 *)(uintptr_t)t;
         for (volatile int k = 0; k < 200; k++)
             ;
     }
@@ -347,6 +349,7 @@ static void *hw_ticker(void *arg) {
 }
 
 static int g_hwtick;
+extern volatile u32 g_code_only;
 
 static void run_child(GuestFn f, const Cpu *in, const u8 *mem_in, Result *res, u8 *mem_out) {
     if (getenv("DIFFTEST_NOFORK")) {          /* debugging: run in-process */
@@ -607,6 +610,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         /* A captured call (label) is a state the game ran: its stores below EWRAM are dropped, as the GBA does
          * (cpu.h g_flat_low_stores); on random inputs they stay out of domain. */
         g_flat_low_stores = label != NULL;
+        g_code_only = label ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
         COV_LIFTED(1);
         run_child(p->lifted, &in, mem_in, ra, out_a);
         COV_LIFTED(0);
@@ -627,6 +631,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         if (g_hwtick) {
             size_t io = g_regions[0].size + g_regions[1].size;
             memcpy(out_b + io, out_a + io, 8);
+            for (size_t t = io + 0x100; t < io + 0x110; t += 4) memcpy(out_b + t, out_a + t, 2);
         }
         for (int k = 0; k < c->nignore; k++) {
             size_t off = 0;
@@ -720,6 +725,7 @@ static int ground_truth(const char *dir) {
     if (getenv("ORACLE_CONTRACT")) load_contracts(getenv("ORACLE_CONTRACT"));
     char **files = NULL;
     int nf = list_snaps(dir, &files), bad = 0;
+    g_flat_low_stores = getenv("ORACLE_LOW") != NULL;     /* null object pointers answered as on a captured call */
     size_t n = snapshot_size();
     u8 *in_mem = malloc(n), *exp_mem = malloc(n);
     u8 *out = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);

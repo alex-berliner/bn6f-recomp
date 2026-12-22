@@ -6,6 +6,8 @@
   tools/synth_calls.py report DIR                      usable calls and block coverage (DIR/results.jsonl)
   tools/synth_calls.py check DIR [-j J]                the lifted C against the original on the kept calls (the CPU
                                                        oracle, tools/verify/oracle.py): DIR/check.json
+  tools/synth_calls.py entries DIR --snaps SNAPS [--names FILE] [-j J]   the other entry points of a unit: states of
+                                                       calls that run into the label, taken at the label
   tools/synth_calls.py install DIR [NAME...]           copy the kept calls to build-snapshots/NAME/snap_synth_N.bin
 
 A never-run function gets entry states made from real ones; the original game's code then runs it in the emulator
@@ -59,10 +61,13 @@ GENERIC = (0, 1, 2, 3, 4, 8, 0xFF, 0x80, 0x100, 0xFFFF, 0x10000)
 MAX_STEPS = 200000
 
 UNIT = re.compile(r"^Next (\w+)\(void\) \{\s*$")
+SHARED = re.compile(r"^static Next U_([0-9A-F]{8})\(u32 \w+\) \{\s*$")          # the body of a unit with several entries
+ENTRY = re.compile(r"^Next (\w+)\(void\) \{ return U_([0-9A-F]{8})\((0x[0-9A-Fa-f]+)\); \}")
 INSN = re.compile(r"^\s*/\* ([0-9A-F]{8}): (.*?) \*/\s*$")
 LABEL = re.compile(r"^L_([0-9A-F]{8}):;")
 COND = re.compile(r"^b(eq|ne|cs|hs|cc|lo|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)\b")
 CALL = re.compile(r"^bl\s+(\w+)")
+JUMP = re.compile(r"^b(?!l\s|x\s)\w*\s+(\w+)")
 CONST = re.compile(r"\b(0x[0-9A-Fa-f]+|\d+)\b")
 
 
@@ -75,15 +80,18 @@ def lifted_bodies() -> dict[str, dict]:
         cur, name, after = None, "", False
         for line in open(path):
             if cur is None:
-                if m := UNIT.match(line):
+                if (m := ENTRY.match(line)) and int(m[2], 16) == int(m[3], 16) and m[2] in out:
+                    out[m[1].removeprefix("L_")] = out.pop(m[2])     # the unit goes by its first entry
+                    continue
+                if m := UNIT.match(line) or SHARED.match(line):
                     name = m[1].removeprefix("L_")
-                    cur, after = {"insns": [], "leaders": set(), "dict": set(), "calls": []}, True
+                    cur, after = {"insns": [], "leaders": set(), "dict": set(), "calls": [], "jumps": []}, True
                 continue
             if line.rstrip("\n") == "}":
                 addrs = {a for a in cur["insns"]}
                 if addrs and name not in out:
                     out[name] = {"insns": sorted(addrs), "blocks": sorted(cur["leaders"] & addrs),
-                                 "dict": sorted(cur["dict"]), "calls": cur["calls"]}
+                                 "dict": sorted(cur["dict"]), "calls": cur["calls"], "jumps": cur["jumps"]}
                 cur = None
                 continue
             if m := LABEL.match(line):
@@ -97,6 +105,8 @@ def lifted_bodies() -> dict[str, dict]:
                 after = bool(COND.match(m[2]))
                 if c := CALL.match(m[2]):
                     cur["calls"].append(c[1])
+                if c := JUMP.match(m[2]):
+                    cur["jumps"].append(c[1])
                 if re.match(r"(cmp|mov|tst|sub|add|bic|orr|and|ldr r\d+, \w+ // =)", m[2]):
                     for v in CONST.findall(m[2].split(",", 1)[-1]):
                         v = int(v, 0) & 0xFFFFFFFF
@@ -131,7 +141,9 @@ def plan(out: str, names: list[str] | None) -> None:
     executed = scheduler.executed()
     store = Path(os.environ.get("SYNTH_STORE", ROOT / "build-snapshots"))
     have = set(os.listdir(store)) - cc.synthetic()          # captured calls only
-    targets = [n for n in units if n not in readable and n not in skip and n not in executed]
+    # a function the routes run counts too when no call of it could be captured (an interrupt lands in every one: the
+    # link functions; or it is only ever entered in the middle)
+    targets = [n for n in units if n not in readable and n not in skip and (n not in executed or n not in have)]
     bodies = lifted_bodies()
     starts = {u.lo: n for n, u in units.items()}
     tables: dict[str, list[list[str]]] = defaultdict(list)
@@ -148,11 +160,15 @@ def plan(out: str, names: list[str] | None) -> None:
         if n in have:
             by_source[(units[n].asm or "?").split(":")[0]].append(n)
 
+    everywhere = [n for ns in by_source.values() for n in ns]
+
     def neighbours(t: str) -> list[str]:
         saved = {"r4", "r5", "r6", "r7", "r8", "r9"}
         need = saved & set(units[t].contract.inputs)
         near_by = sorted(by_source[(units[t].asm or "?").split(":")[0]], key=lambda n: abs(units[n].lo - units[t].lo))
-        return [n for n in near_by if need <= set(units[n].contract.inputs)][:8]
+        fits = [n for n in near_by if need <= set(units[n].contract.inputs)][:8]
+        # none in the file keeps the same registers, or nothing in it was ever captured: the closest code that was
+        return fits or near_by[:4] + [n for n in sorted(everywhere, key=lambda n: abs(units[n].lo - units[t].lo))[:8] if n not in near_by[:4]]
 
     want = set(names) if names else None
     live = set(targets)
@@ -214,8 +230,24 @@ def synthetic(path: str) -> list[str]:
     return sorted(glob.glob(os.path.join(path, "snap_synth_*.bin")))
 
 
-def trace(states: list, entry: int, work: str, funcs: str, nested: str) -> dict[int, dict]:
-    """Run the original from every state: K -> {pcs, loads, steps} of the calls the game could make."""
+NULL_FIELD = 0x200         # a field of a null pointer is below this
+
+
+def null_only(d: str, k: int, bad: str) -> bool:
+    """Did state K's call read and write outside RAM only through a null object pointer? The AI code does so in captured
+    calls too (object fields of a child that is not there): the GBA answers the load with the BIOS word and drops the
+    store, and the function test does the same (cpu.h g_flat_low_stores)."""
+    bus = os.path.join(d, f"snap_{k}.bus")
+    notes = [l for l in open(bus).read().split("\n") if l and not l.endswith("in all")] if os.path.exists(bus) else []
+    count, at = bad.split()[1:3]
+    return (count == "0" or int(at, 16) < NULL_FIELD) and all(
+        (m := re.search(r"Bad BIOS Load\d+: 0x([0-9A-Fa-f]+)", l)) and int(m[1], 16) < NULL_FIELD for l in notes)
+
+
+def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: int = 3, steps: int = MAX_STEPS,
+          null: bool = False) -> dict[int, dict]:
+    """Run the original from every state: K -> {pcs, loads, steps} of the calls the game could make. NULL: keep also the
+    calls that only go wrong through a null object pointer."""
     d = os.path.join(work, "in")
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
@@ -224,8 +256,8 @@ def trace(states: list, entry: int, work: str, funcs: str, nested: str) -> dict[
     def original(folder: str, limit: float) -> bool:
         try:
             subprocess.run([gamepaths.MGBA_RUN, gamepaths.ORIG_ROM, "--quiet", "--frames", "1", "--bios",
-                            gamepaths.GBA_BIOS, "--call-trace", "--call-capture", funcs, nested, "3",
-                            "--call-snaps", folder, str(MAX_STEPS)], capture_output=True, timeout=limit)
+                            gamepaths.GBA_BIOS, "--call-trace", "--call-capture", funcs, nested, str(most),
+                            "--call-snaps", folder, str(steps)], capture_output=True, timeout=limit)
             return True
         except subprocess.TimeoutExpired:
             return False
@@ -241,12 +273,12 @@ def trace(states: list, entry: int, work: str, funcs: str, nested: str) -> dict[
     out = {}
     for k, (hdr, _) in enumerate(states):
         cov = os.path.join(d, f"snap_{k}.cov")
-        if not os.path.exists(cov) or os.path.exists(os.path.join(d, f"snap_{k}.bus")):
+        if not os.path.exists(cov) or not null and os.path.exists(os.path.join(d, f"snap_{k}.bus")):
             continue
         if any(FREE_STACK <= hdr[2 + r] < hdr[15] for r in range(13)):
             continue
         lines = open(cov).read().split("\n")
-        if len(lines) < 4 or lines[2].split()[1] != "0":
+        if len(lines) < 4 or (not null_only(d, k, lines[2]) if null else lines[2].split()[1] != "0"):
             continue
         loads = [tuple(int(x, 16) if i != 1 else int(x) for i, x in enumerate(l.split(":"))) for l in lines[1].split()[1:]]
         out[k] = {"pcs": {int(x, 16) for x in lines[0].split()[1:]}, "loads": loads, "steps": int(lines[3].split()[1])}
@@ -293,6 +325,10 @@ def one(name: str, t: dict, snaps: str, nested_in: str, out: str, funcs: str, ne
         leaders, runs = set(t["blocks"]), []
         for k, r in trace(states, t["addr"], work, funcs, mine).items():
             runs.append((states[k], r, frozenset(r["pcs"] & leaders), kinds[k]))
+        if not runs:          # it unpacks graphics (the BIOS's own steps count), or it meets a null object
+            few = [i for i in range(len(states)) if i % max(1, len(states) // 6) == 0][:6]
+            for k, r in trace([states[i] for i in few], t["addr"], work, funcs, mine, steps=20 * MAX_STEPS, null=True).items():
+                runs.append((states[few[k]], r, frozenset(r["pcs"] & leaders), kinds[few[k]]))
         rec["seeds_ok"] = len(runs)
         rec["seed_kinds"] = dict(Counter(r[3] for r in runs))
         base = runs or [(s, {"loads": []}, frozenset(), k) for s, k in zip(states, kinds)]
@@ -366,8 +402,9 @@ def _one(args: tuple) -> dict:
 
 
 def run(a: argparse.Namespace) -> None:
-    if a.neighbours:
-        os.environ["SYNTH_NEIGHBOURS"] = "1"
+    global NEIGHBOURS
+    if a.neighbours:                       # for forked workers (the module's value) and spawned ones (its environment)
+        NEIGHBOURS, os.environ["SYNTH_NEIGHBOURS"] = True, "1"
     targets = json.load(open(a.plan))["targets"]
     want = set(open(a.names).read().split()) if a.names else set(targets)
     out = os.path.abspath(a.out)
@@ -420,6 +457,87 @@ def run(a: argparse.Namespace) -> None:
     report(out)
 
 
+def entry_calls(unit: str, info: dict, snaps: str, out: str) -> dict:
+    """For one unit: its labels -> states at the label. Each known call of the unit, and of every function that jumps
+    to the label, is run on the original; the machine state is saved where the PC reaches the label (the frame its
+    final pop takes off is on the stack), and kept when that call then returns cleanly."""
+    work = tempfile.mkdtemp(dir=os.environ.get("SYNTH_TMP", "/dev/shm"), prefix="synth-")
+    kept: Counter = Counter()
+    try:
+        funcs = os.path.join(work, "funcs.txt")
+        open(funcs, "w").write("".join(f"{a:x}\n" for a in info["labels"].values()))
+        at = {a: n for n, a in info["labels"].items()}
+        for src, addr in info["from"].items():
+            for folder in (os.path.join(snaps, src), os.path.join(out, "calls", src)):
+                for path in (calls(folder) + synthetic(folder))[:40]:
+                    if all(kept[n] >= KEEP for n in info["labels"]):
+                        break
+                    mine = os.path.join(work, "nested")
+                    shutil.rmtree(mine, ignore_errors=True)
+                    os.makedirs(mine)
+                    if not trace([entry_state(*load(path), addr)], addr, work, funcs, mine, 1):
+                        continue
+                    for f in os.listdir(mine):
+                        name = at[int(f.split("_")[1], 16)]
+                        if kept[name] < KEEP:
+                            d = os.path.join(out, "calls", name)
+                            os.makedirs(d, exist_ok=True)
+                            hdr, mem = load(os.path.join(mine, f))
+                            hdr[17] = info["labels"][name]
+                            save(os.path.join(d, f"snap_synth_{kept[name]}.bin"), hdr, mem)
+                            kept[name] += 1
+        # a second head (`f: mov r2, #0; b body; g: mov r2, #1; body:`) that no call runs into: the unit's own call
+        # states with the PC at the label, when that returns to the caller with sp where it was (no frame is missing)
+        heads = []
+        for name, addr in info["labels"].items():
+            for src in info["from"]:
+                for path in (calls(os.path.join(snaps, src)) + synthetic(os.path.join(snaps, src)) if not kept[name] else [])[:KEEP]:
+                    state = entry_state(*load(path), addr)
+                    if trace([state], addr, work, funcs, os.path.join(work, "nested"), 1):
+                        d = os.path.join(out, "calls", name)
+                        os.makedirs(d, exist_ok=True)
+                        save(os.path.join(d, f"snap_synth_{len(os.listdir(d))}.bin"), *state)
+                        heads.append(name)
+        for n in heads:
+            kept[n] += 1
+        return {"unit": unit, "kept": {n: kept[n] for n in info["labels"]}, "from": list(info["from"]),
+                "heads": sorted(set(heads))}
+    except Exception as e:   # noqa: BLE001  one unit's failure is a record
+        return {"unit": unit, "kept": {n: kept[n] for n in info["labels"]}, "why": repr(e)[:200]}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def entries(a: argparse.Namespace) -> None:
+    import funcindex
+    import claude_convert as cc
+    out = os.path.abspath(a.out)
+    os.makedirs(os.path.join(out, "calls"), exist_ok=True)
+    units, bodies = funcindex.lifted_units(funcindex.LIFTED_DIR), lifted_bodies()
+    plan_file = os.path.join(out, "entries_plan.json")
+    if os.path.exists(plan_file):          # made where the converter runs; the runs need only the emulator
+        work = json.load(open(plan_file))
+    else:
+        header = (ROOT / "cport/include/lifted.h").read_text()
+        addr = {m[1]: int(m[2], 16) for m in re.finditer(r"^Next (\w+)\(void\); /\* ([0-9A-F]{8})", header, re.M)}
+        work = {}
+        for n in open(a.names).read().split():
+            labels = [e for e in cc.extra_entries(n) if not (Path(a.snaps) / e).is_dir()]
+            jump = [f for f, b in bodies.items() if f != n and set(b["jumps"]) & set(labels) and f in units]
+            if labels:
+                work[n] = {"labels": {e: addr[e] for e in labels}, "from": {f: units[f].lo for f in [n, *jump]}}
+        json.dump(work, open(plan_file, "w"), indent=0)
+        if a.plan_only:
+            print(f"{len(work)} units, {sum(len(w['labels']) for w in work.values())} entry points without calls")
+            return
+    with futures.ProcessPoolExecutor(a.jobs) as ex:
+        res = list(ex.map(entry_calls, work, work.values(), [a.snaps] * len(work), [out] * len(work)))
+    json.dump(res, open(os.path.join(out, "entries.json"), "w"), indent=0)
+    full = [r["unit"] for r in res if all(r["kept"].values())]
+    print(f"{len(full)} of {len(res)} units have calls at every entry; "
+          f"{sum(v > 0 for r in res for v in r['kept'].values())} of {sum(len(r['kept']) for r in res)} entry points")
+
+
 def report(out: str) -> None:
     res = {}
     for l in open(os.path.join(out, "results.jsonl")):
@@ -450,6 +568,11 @@ def _check(args: tuple) -> tuple[str, dict]:
             save(os.path.join(d, f"snap_{name}_{path.rsplit('_', 1)[1][:-4]}.bin"), hdr, mem)
         oracle.run_original(d)
         r = oracle.compare(d, [unit], None, contract, difftest)[name]
+        if not r["ok"] and not r["fail"]:      # it unpacks graphics (more steps), or it meets a null object pointer
+            oracle.run_original(d, 20 * MAX_STEPS)
+            os.environ["ORACLE_LOW"] = "1"
+            r = oracle.compare(d, [unit], None, contract, difftest)[name]
+            del os.environ["ORACLE_LOW"]
         return name, {k: r[k] for k in ("ok", "fail", "ood", "why")}
 
 
@@ -504,6 +627,12 @@ def main() -> None:
     p.add_argument("--rounds", type=int, default=6)
     p.add_argument("--neighbours", action="store_true")
     p.add_argument("--steps", type=int, default=12, help="passes: later ones take the nested entries of earlier ones")
+    p = sub.add_parser("entries")
+    p.add_argument("out")
+    p.add_argument("--snaps", required=True)
+    p.add_argument("--names")
+    p.add_argument("--plan-only", action="store_true")
+    p.add_argument("-j", "--jobs", type=int, default=5)
     p = sub.add_parser("report")
     p.add_argument("out")
     p = sub.add_parser("check")
@@ -520,6 +649,8 @@ def main() -> None:
         run(a)
     elif a.cmd == "check":
         check(a.out, a.jobs)
+    elif a.cmd == "entries":
+        entries(a)
     elif a.cmd == "report":
         report(a.out)
     else:

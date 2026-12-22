@@ -10,6 +10,7 @@ the lockstep tests tie to the original:
   - on the original's own calls captured by `./wf capture` (DIR/FUNC),
   - on random inputs.
 """
+import functools
 import glob, json, os, re, subprocess, sys, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -169,14 +170,21 @@ def find_asm(name):
     return None
 
 
+@functools.lru_cache(maxsize=256)
+def _lifted_index(path, _mtime):
+    """NAME -> (text, address) of every unit in one lifted file (read again only when a lift rewrote it)."""
+    text, out = open(path).read(), {}
+    for m in re.finditer(r"^/\* (\w+): ([0-9A-F]{8})-", text, re.M):
+        end = text.find("#undef LOAD", m.start())
+        out.setdefault(m[1], (text[m.start(): end + len("#undef LOAD")], int(m[2], 16)))
+    return out
+
+
 def find_lifted(name):
     for path in glob.glob(os.path.join(HOST, "src", "lifted", "*.c")):
-        text = open(path).read()
-        m = re.search(rf"^/\* {re.escape(name)}: ([0-9A-F]{{8}})-", text, re.M)
-        if not m:
-            continue
-        end = text.find("#undef LOAD", m.start())
-        return text[m.start(): end + len("#undef LOAD")], int(m.group(1), 16)
+        found = _lifted_index(path, os.stat(path).st_mtime_ns).get(name)
+        if found:
+            return found
     return None, None
 
 
@@ -726,6 +734,10 @@ def preserves_problems(name, code):
     out.append("Restore it before returning, as the original does: save it in a local at entry and write it back "
                "on every return path, or keep the code from writing the register or flag at all (the typed "
                "function's locals do not touch guest registers).")
+    if any(v.reg in ("nz", "c", "v") for v in found):
+        out.append("SET_FLAGS_CMP and SET_FLAGS_ADD write N, Z, C and V together. When the original leaves one of them as "
+                   "it was (a shift, `mov` and the logic instructions never write V), set only the ones it writes, in the "
+                   "adapter: `SET_FLAGS_NZ(result); cpu.c = carry;`.")
     return "\n".join(out + reads)
 
 

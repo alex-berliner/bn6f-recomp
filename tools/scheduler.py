@@ -603,7 +603,7 @@ def level0_blockers(max_bytes: int = 400) -> Counter:
             k = "not executed"
         elif n not in snapshots():
             k = "executed, no captured calls"
-        elif u.hi - u.lo > max_bytes:
+        elif cc.too_long(n, u, max_bytes):
             k = f"captured, over {max_bytes} bytes"
         elif cc.blocked_entries(n):
             k = "captured, another entry point is not"

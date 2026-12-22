@@ -124,12 +124,25 @@ HOT void dispatch(u32 addr) {
     run(f);
 }
 
+#ifdef DIFFTEST
+/* Set for a random input to the caller's return address: a jump through a random word (a handler table or function
+ * pointer in random memory) to a place with no game code is an input the game cannot make, so the call aborts and is
+ * out of domain. Captured calls run with 0. */
+volatile u32 g_code_only;
+#endif
+
 HOT Next jump_to(u32 addr) {
     trace_event(2, addr);
     GuestFn f = dispatch_lookup(addr);
     if (f)
         return NEXT(f);
     trace_event(3, addr);
+#ifdef DIFFTEST
+    /* a return through a register goes to the caller or behind a `bl` (its second half is 0xF8xx-0xFFxx) */
+    if (g_code_only && (addr & ~1u) != g_code_only && addr - 0x03005700u >= 0x22D4u &&
+        !(addr - 0x08000004u < 0x007FFFF0u && (*(volatile u16 *)(uintptr_t)((addr & ~1u) - 2) & 0xF800) == 0xF800))
+        rt_fatal("random input jumps outside the code", addr);
+#endif
     /* Not a known entry point: this is a return through a register (e.g. an
      * unusual epilogue). Unwind to the frame that owns the continuation. */
     cpu.ret = addr & ~1u;

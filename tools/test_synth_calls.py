@@ -32,6 +32,26 @@ class TestSynthCalls(unittest.TestCase):
             self.assertEqual([os.path.basename(p) for p in sc.calls(d)], ["snap_battle_0.bin"])
             self.assertEqual([os.path.basename(p) for p in sc.synthetic(d)], ["snap_synth_0.bin"])
 
+    def test_a_call_that_only_meets_a_null_object_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(sc.null_only(d, 0, "bad 0 0"))
+            self.assertTrue(sc.null_only(d, 0, "bad 2 64"))
+            self.assertFalse(sc.null_only(d, 0, "bad 2 a0851c0"))
+            with open(os.path.join(d, "snap_1.bus"), "w") as f:
+                f.write("open bus: Bad BIOS Load16: 0x00000024\n1 in all\n")
+            self.assertTrue(sc.null_only(d, 1, "bad 0 0"))
+            with open(os.path.join(d, "snap_2.bus"), "w") as f:
+                f.write("open bus: Bad memory Load8: 0x283ec9ea\n1 in all\n")
+            self.assertFalse(sc.null_only(d, 2, "bad 0 0"))
+
+    def test_a_unit_with_several_entries_has_a_body(self):
+        self.assertEqual(sc.SHARED.match("static Next U_080013AA(u32 entry) {\n")[1], "080013AA")
+        m = sc.ENTRY.match("Next loc_8001440(void) { return U_080013AA(0x8001440); }\n")
+        self.assertEqual((m[1], int(m[3], 16)), ("loc_8001440", 0x8001440))
+        self.assertEqual(sc.JUMP.match("bne loc_8001440")[1], "loc_8001440")
+        self.assertIsNone(sc.JUMP.match("bl sub_80013AA"))
+        self.assertIsNone(sc.JUMP.match("bx r1"))
+
 
 if __name__ == "__main__":
     unittest.main()

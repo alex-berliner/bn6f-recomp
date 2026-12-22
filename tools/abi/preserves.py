@@ -253,9 +253,18 @@ class Originals:
         else:
             pres = frozenset(u.preserved)
             free = frozenset((u.outputs | u.clobbers) - u.preserved)
-            unwind = False
+            unwind = self._pops_frame(u, addr)
         free = frozenset(r for r in free if r in LOCS)
         return Orig(name, u, free, pres, unwind)
+
+    def _pops_frame(self, u: leftovers.Contract, addr: int) -> bool:
+        """An entry the graph lacks (one the lifter found after the export: loc_810C7F4, the tail of sub_810C7B6):
+        does its own code return with sp moved, off a frame that whoever jumps there has pushed?"""
+        try:
+            m = stack_model(u, addr, lambda _callee: [*range(13), 14])
+        except (TypeError, ValueError, IndexError, KeyError):
+            return False
+        return m is not None and m.sp_delta != 0
 
     def of(self, name: str | None) -> Orig | None:
         if name is None:
@@ -471,6 +480,7 @@ def stack_model(unit: leftovers.Contract, entry: int, effects, why: list | None 
     """Follow the original's instructions from ENTRY (from the lifted C's per-instruction comments;
     branches from its `goto L_x`), tracking sp, stack slots and register moves. None when the
     code does something this does not follow (ARM code, sp from a register, a branch out)."""
+    cur = "start"
     path, a, b = unit.source
     if not path:
         return _fail(why, cur)
@@ -490,7 +500,6 @@ def stack_model(unit: leftovers.Contract, entry: int, effects, why: list | None 
     work = [(index[entry], init)]
     rets: list[tuple] = []
     steps = 0
-    cur = "start"
     while work:
         steps += 1
         if steps > 5000:

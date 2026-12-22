@@ -146,6 +146,16 @@ def synthetic() -> frozenset[str]:
     return frozenset(p.parent.name for p in SNAPSHOTS.glob("*/snap_synth_0.bin"))
 
 
+def too_long(name: str, unit: Any, max_bytes: int) -> bool:
+    """Is the function's code longer than MAX_BYTES? A unit's span runs to the next function, over any data in between
+    (28 of the 38 units "over 400 bytes" on 2026-12-22 were 6 to 34 instructions in front of a table), so past the
+    limit the instructions decide."""
+    if unit.hi - unit.lo <= max_bytes:
+        return False
+    lifted, _ = farm.find_lifted(name)
+    return lifted is None or 2 * len(re.findall(r"/\* [0-9A-F]{8}: ", lifted)) > max_bytes
+
+
 # ── candidates ────────────────────────────────────────────────────────────────────────────────────────────
 
 @dataclasses.dataclass(frozen=True)
@@ -209,7 +219,7 @@ def candidates(source: str | None = None, prefix: str | None = None, max_bytes: 
     for name in executed | (synthetic() & set(units)):
         unit = units[name]
         src = (unit.asm or "?").split(":")[0]
-        if (name in readable) != retype or name not in have_snapshots or unit.hi - unit.lo > max_bytes:
+        if (name in readable) != retype or name not in have_snapshots or too_long(name, unit, max_bytes):
             continue
         if retype and name not in parts:
             continue
@@ -264,7 +274,7 @@ def idiomatic_candidates(source: str | None = None, prefix: str | None = None, m
     for name in executed:
         unit = units[name]
         src = (unit.asm or "?").split(":")[0]
-        if name not in parts or name not in have_snapshots or unit.hi - unit.lo > max_bytes or parts[name][0] in BLOCKED_FILES:
+        if name not in parts or name not in have_snapshots or too_long(name, unit, max_bytes) or parts[name][0] in BLOCKED_FILES:
             continue
         fails = north_star.part_failures(name)
         if not fails:

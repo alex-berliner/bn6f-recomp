@@ -179,12 +179,12 @@ def write_states(work, bases, pool, seed, d, io, states):
                     f.write(bytes(hi - lo))
 
 
-def run_original(d):
+def run_original(d, steps=200000):
     """The original game's side: mGBA runs every state in D to its return (snap_*.exit.bin)."""
     try:   # calls without an exit snapshot (no return, or cut off here) are not counted
         subprocess.run([gamepaths.MGBA_RUN, gamepaths.ORIG_ROM, "--quiet",
                         "--frames", "1", "--bios", gamepaths.GBA_BIOS,
-                        "--call-snaps", d, "200000"], capture_output=True, text=True,
+                        "--call-snaps", d, str(steps)], capture_output=True, text=True,
                        timeout=300)   # seconds normally; a call stuck inside one emulator step never ends
     except subprocess.TimeoutExpired:
         pass
