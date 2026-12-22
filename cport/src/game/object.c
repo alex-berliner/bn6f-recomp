@@ -2432,16 +2432,25 @@ Next battle_updatePanels_800C746(void) {
 
 /* ── battle_setPanelState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 panel_data_ptr(u32 column, u32 row);
-/* generated wrapper: battle_getPanelDataPtr_800C6E0 calls its typed function panel_data_ptr directly (C values, no guest registers) */
-static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 column, u32 row) {
-    return panel_data_ptr(column, row);
+/* register form: generated wrapper: battle_getPanelDataPtr_800C6E0 has no typed C interface yet */
+static inline u32 call_battle_getPanelDataPtr_800C6E0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_getPanelDataPtr_800C6E0);
+    return R0;
 }
 
-void update_panel_parameters(u32 panel_x, u32 panel_y);
-/* generated wrapper: object_updatePanelParameters calls its typed function update_panel_parameters directly (C values, no guest registers) */
-static inline void call_object_updatePanelParameters_battle_setPanelState(u32 panel_x, u32 panel_y, u32 unused_r4, u32 unused_r5, u32 unused_r6, u32 unused_r7) {
-    update_panel_parameters(panel_x, panel_y);
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_object_updatePanelParameters_result_battle_setPanelState;
+/* register form: generated wrapper: object_updatePanelParameters has no typed C interface yet */
+static inline call_object_updatePanelParameters_result_battle_setPanelState call_object_updatePanelParameters_battle_setPanelState(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(object_updatePanelParameters);
+    return (call_object_updatePanelParameters_result_battle_setPanelState){ R2, R3, R4, R5, R6, R7 };
 }
 
 #define PANEL_DATA_STATE 0x03        /* byte: the panel's state */
@@ -2462,6 +2471,7 @@ static void set_column_panel_states(u32 panelX, u32 rowMask, u32 state) {
             u32 panel = call_battle_getPanelDataPtr_800C6E0(panelX, panelY);
             ST8(panel + PANEL_DATA_STATE, state);
             ST8(panel + PANEL_DATA_STATE_TIMER, PANEL_STATE_DURATION);
+            /* the panel update's handler reads r4 (panel X), so pass r4-r7 as the original holds them */
             call_object_updatePanelParameters_battle_setPanelState(panelX, panelY, panelX, panelY, state, rowsLeft);
         }
         panelY++;
@@ -3144,11 +3154,13 @@ static inline call_object_getPanelDataOffset_result_object_breakPanel_dup3 call_
     return (call_object_getPanelDataOffset_result_object_breakPanel_dup3){ R0, R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect_object_breakPanel_dup3(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_object_breakPanel_dup3;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_breakPanel_dup3 call_PlaySoundEffect_object_breakPanel_dup3(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_breakPanel_dup3){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define PANEL_FLAG_SOLID_object_breakPanel_dup3      0x10        /* panel can be broken or cracked */
@@ -3161,7 +3173,24 @@ typedef struct {
     u32 changed;  /* 1 if the panel was broken or cracked, else 0 */
     u32 r1;       /* leftover r1 and r2, which callers can see */
     u32 r2;
+    u32 flag_a;   /* flag_a + flag_b == changed, with the C and V the original leaves */
+    u32 flag_b;
 } BreakPanelResult;
+
+/* Pick addends that give the result `changed` and the wanted carry and overflow.
+ * (Overflow without carry cannot occur with a result of 0 or 1.) */
+static void set_exit_flag_operands(BreakPanelResult *result, bool carry, bool overflow) {
+    if (carry && overflow) {
+        result->flag_a = 0x80000000u;
+        result->flag_b = 0x80000000u + result->changed;
+    } else if (carry) {
+        result->flag_a = 0xFFFFFFFFu;
+        result->flag_b = result->changed + 1;
+    } else {
+        result->flag_a = result->changed;
+        result->flag_b = 0;
+    }
+}
 
 /* Break the panel at (x, y). A panel with something on it is only cracked. */
 static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
@@ -3169,11 +3198,11 @@ static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
     call_object_getPanelDataOffset_result_object_breakPanel_dup3 lookup = call_object_getPanelDataOffset_object_breakPanel_dup3(x, y);
     u32 panel = lookup.r0;
     u32 flags, type;
-    u32 sound;
 
     result.changed = 0;
     result.r1 = lookup.r1;
     result.r2 = lookup.r2;
+    set_exit_flag_operands(&result, lookup.c, lookup.v);
     if (panel == 0)
         return result;
 
@@ -3195,10 +3224,11 @@ static BreakPanelResult break_or_crack_panel(u32 x, u32 y) {
     G(PanelData, panel)->Type = type;
     G(PanelData, panel)->Animation = type;
 
-    sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
+    call_PlaySoundEffect_result_object_breakPanel_dup3 sound = call_PlaySoundEffect_object_breakPanel_dup3(SFX_PANEL_BREAK, type);
     result.changed = 1;
     result.r1 = flags;      /* PlaySoundEffect preserves r1: the new panel flags remain */
-    result.r2 = sound;
+    result.r2 = sound.r2;
+    set_exit_flag_operands(&result, sound.c, sound.v);
     return result;
 }
 
@@ -3208,7 +3238,7 @@ Next object_breakPanel_dup3(void) {
     R0 = result.changed;
     R1 = result.r1;
     R2 = result.r2;
-    SET_FLAGS_NZ(R0);
+    SET_FLAGS_ADD(result.flag_a, result.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -4477,6 +4507,16 @@ typedef struct {
     u32 column;
 } PanelScanResult_object_getPanelsIgnoreRowFiltered;
 
+/* register form: the row to skip must be in r4 while object_checkPanelParameters runs, because
+ * the callee can return r4 unchanged and the wrapper only sets r0-r3. */
+static call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered check_panel_with_skip_row(u32 skip, u32 row, u32 column, u32 r2, u32 r3) {
+    u32 saved_r4 = R4;
+    R4 = skip;
+    call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered check = call_object_checkPanelParameters_object_getPanelsIgnoreRowFiltered(row, column, r2, r3);
+    R4 = saved_r4;
+    return check;
+}
+
 /* Scan rows 1..6, skipping the row given by skipRow (which checkPanelParameters can
  * change), and columns 1..3. For each valid panel, store one byte at outBuf[count]
  * holding row | (column << 4). Returns the count and the final column. */
@@ -4492,7 +4532,7 @@ static PanelScanResult_object_getPanelsIgnoreRowFiltered scan_panels_ignore_row(
 
         for (column = 1; column <= 3; column++) {
             call_object_checkPanelParameters_result_object_getPanelsIgnoreRowFiltered check =
-                call_object_checkPanelParameters_object_getPanelsIgnoreRowFiltered(row, column, r2, r3);
+                check_panel_with_skip_row(skip, row, column, r2, r3);
             skip = check.r4;
 
             if (check.r0 != 0) {
@@ -4509,7 +4549,7 @@ static PanelScanResult_object_getPanelsIgnoreRowFiltered scan_panels_ignore_row(
 
 /* object_getPanelsIgnoreRowFiltered(r0 = row to ignore, r2, r3, r7 = output buffer)
  * -> r0 = count, r1 = column. r2 and r3 are restored to their entry values, as the
- * original's push/pop around each call does. r5 is not written. */
+ * original's push/pop around each call does. r5 is left as the last callee set it. */
 Next object_getPanelsIgnoreRowFiltered(void) {
     u32 entry_r2 = R2;
     u32 entry_r3 = R3;

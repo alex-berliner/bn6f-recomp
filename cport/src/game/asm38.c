@@ -737,7 +737,7 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
     if (shader != 0) {
         copy_palette_words(A_iPallete3001750, src);
         call_palette_addOrSubtractColor_result shaded =
-            call_palette_addOrSubtractColor(src, (shader >> 15) << 2, 0x20,
+            call_palette_addOrSubtractColor(shader, (shader >> 15) << 2, 0x20,
                                             A_iPallete3001750);
         src = A_iPallete3001750;
         obj = shaded.r5;
@@ -1364,16 +1364,37 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     return result;
 }
 
+typedef struct {
+    SpriteUpdateResult regs;
+    u32 carry_overflow;     /* x such that x + x produces the final C and V flags */
+} SpriteUpdateOutputs;
+
+/* Run the update and work out the carry and overflow flags it leaves behind. */
+static SpriteUpdateOutputs update_sprite_with_flags(ObjectSprite *sprite, u32 r3_in) {
+    SpriteUpdateOutputs out;
+    out.regs = update_sprite_animation(sprite, r3_in);
+
+    /* V: signed overflow of (record offset + resource base), which gave the record address.
+     * C: the last bit shifted out of the palette byte (bit 3). */
+    u32 record = out.regs.r2;
+    u32 base = sprite->AnimationResourcePtr + out.regs.r0;
+    u32 record_offset = record - base;
+    u32 overflow = (~(record_offset ^ base) & (base ^ record)) >> 31;
+    u32 carry = (LD8(record + 4) >> 3) & 1;
+
+    out.carry_overflow = (carry << 31) | ((carry ^ overflow) << 30);
+    return out;
+}
+
 /* _sprite_update: r5 = sprite -> r0..r3, flags */
 Next _sprite_update(void) {
-    /* Carry (LSR bit 3) and overflow (ADD of record base) are not set here:
-     * the flag macros available can only express NZ for this result. */
-    SpriteUpdateResult res = update_sprite_animation(G(ObjectSprite, R5), R3);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    SET_FLAGS_NZ(res.r1);
+    SpriteUpdateOutputs res = update_sprite_with_flags(G(ObjectSprite, R5), R3);
+    R0 = res.regs.r0;
+    R1 = res.regs.r1;
+    R2 = res.regs.r2;
+    R3 = res.regs.r3;
+    SET_FLAGS_ADD(res.carry_overflow, res.carry_overflow);  /* C and V */
+    SET_FLAGS_NZ(res.regs.r1);                              /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -3199,20 +3220,24 @@ typedef struct {
     u32 flagRhs;
 } RemoveCollisionExit;
 
-/* object_getFlipDirection(r0 = alliance, r1 = flip) -> r0, called through a code pointer. */
+/* object_getFlipDirection(r0 = alliance, r1 = flip) -> r0, called through a code pointer.
+ * The pointer is loaded into r2, where the original leaves it. */
 static u32 object_getFlipDirection_call(u32 alliance, u32 flip) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = alliance;
     R1 = flip;
+    R2 = A_object_getFlipDirection + 1;
     GUEST_CALL_ADDR(A_object_getFlipDirection + 1);
     return R0;
 }
 
-/* object_isValidPanel(r0 = panel X, r1 = panel Y, r2 = collision data).
+/* object_isValidPanel(r0 = panel X, r1 = panel Y, r2 = collision data), called through a
+ * code pointer that is loaded into r3, where the original leaves it.
  * Returns the Z flag, which is set when the panel is NOT valid. */
 static bool object_isValidPanel_zero(u32 panelX, u32 panelY, u32 collision) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = panelX;
     R1 = panelY;
     R2 = collision;
+    R3 = A_object_isValidPanel + 1;
     GUEST_CALL_ADDR(A_object_isValidPanel + 1);
     return ZERO_FLAG();
 }

@@ -1559,8 +1559,7 @@ Next battle_dispatchActorTurnByTypeAndAIIdx_800F404(void) {
 /* indexByActorTypeAndAIIdxThenDispatch_800F420: 0800F420-0800F436 THUMB
  * Looks up the AI handler for a battle object by actor type, then by AI index,
  * and calls it. r0 = actor table, r5 = battle object.
- * Returns the handler's r0 and the aiIndex << 2 offset, whose N/Z/C flags
- * the original's last lsl leaves behind. */
+ * Returns the handler's r0; the flags are left as the handler leaves them. */
 typedef struct {
     u32 handlerResult;   /* r0 returned by the handler */
     u32 aiIndexOffset;   /* aiIndex << 2, the value of the last lsl */
@@ -1568,6 +1567,7 @@ typedef struct {
 
 /* Calls the AI handler at a code address through a register-form helper.
  * Sets r0 = handler and r1..r3 to the lookup values the original passes on,
+ * and the flags of the original's last lsl (N/Z from the offset, C = 0, V kept),
  * then returns the handler's r0. */
 /* register form: the handler is a guest code address reached through mov lr, pc; bx r0 */
 static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 handler, u32 aiIndexOffset, u32 indexTable, u32 aiData) {
@@ -1575,6 +1575,12 @@ static u32 call_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(u32 hand
     R1 = aiIndexOffset;
     R2 = indexTable;
     R3 = aiData;
+    if (OVERFLOW_FLAG()) {
+        SET_FLAGS_ADD(0x7FFFFFFF, 1);       /* C = 0, V = 1 */
+        SET_FLAGS_NZ(aiIndexOffset);
+    } else {
+        SET_FLAGS_ADD(aiIndexOffset, 0);    /* C = 0, V = 0 */
+    }
     GUEST_CALL_ADDR(handler);
     return R0;
 }
@@ -1597,14 +1603,11 @@ static AiDispatchResult run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F
     return out;
 }
 
-/* Flags: the original's last flag-setting instruction is the lsl by 2, so N/Z
- * come from the offset and C is 0 (aiIndex is a byte, so its bit 30 is 0).
- * ADDS offset, 0 gives exactly those N/Z/C values. It also forces V to 0,
- * which the lsl does not do; this is the one known difference. */
+/* Flags: the handler runs after the original's last lsl and pop {pc} sets none,
+ * so the handler's flags are passed back to the caller untouched. */
 Next indexByActorTypeAndAIIdxThenDispatch_800F420(void) {
     AiDispatchResult r = run_ai_handler_indexByActorTypeAndAIIdxThenDispatch_800F420(R0, G(BattleObject, R5));
     R0 = r.handlerResult;
-    SET_FLAGS_ADD(r.aiIndexOffset, 0);
     RETURN_TO_CALLER();
 }
 
@@ -1824,6 +1827,13 @@ typedef struct {
     u32 flag_b;
 } SpendBugfragsResult;
 
+/* register form: TakeBugfrags can leave r3 (and the flags) untouched, so it must be entered with
+ * the original's leftover r3 (the new alliance total) and the flags of "cmp r0, #0" with r0 == 0. */
+static void set_take_bugfrags_entry_state(u32 remaining) {
+    R3 = remaining;
+    SET_FLAGS_CMP(0, 0);
+}
+
 /* Deduct `amount` from the battle object's alliance total. If that alliance is the one
  * played on this console, also take the bugfrags from the player's own stock. */
 static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *object) {
@@ -1837,6 +1847,7 @@ static SpendBugfragsResult spend_alliance_bugfrags(u32 amount, BattleObject *obj
     result.r3 = remaining;
 
     if (call_battle_networkInvert(object->Alliance).r0 == 0) {
+        set_take_bugfrags_entry_state(remaining);
         call_TakeBugfrags_result taken = call_TakeBugfrags(amount);
         result.r3 = taken.r3;
         carry = taken.c;
@@ -5279,16 +5290,19 @@ static inline call_battle_aiActorKind_getBeastOutCostBase_800FD0A_result call_ba
 /* Result of picking a navi palette index.
  * palette:    the value the original returns in r0.
  * table_mask: all ones if the original leaves r1 as the byte-table address
- *             (the table-lookup path), zero otherwise. */
+ *             (the table-lookup path), zero otherwise.
+ * bonus_mask: all ones if the original leaves r1 as 5, the bonus multiplier
+ *             (non-zero stat 0x10), zero otherwise. */
 typedef struct {
     u32 palette;
     u32 table_mask;
+    u32 bonus_mask;
 } NaviPaletteChoice;
 
 /* Palette index for a type-2 (navi) battle object. Stat indices (0x29, 0x2C,
  * 0x0E, 0x10) are the ones the original passes to the stats lookup. */
 static NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj) {
-    NaviPaletteChoice result = {0, 0};
+    NaviPaletteChoice result = {0, 0, 0};
     AIData *ai_data;
     u32 palette;
     u32 stat;
@@ -5329,8 +5343,10 @@ static NaviPaletteChoice pick_palette_index_for_navi(BattleObject *battle_obj) {
 
     /* Add a bonus derived from stat 0x10 (stat * 5 + 0x12 when non-zero). */
     stat = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_pickPaletteIndexForNavi_801002C(0x10, (uintptr_t)battle_obj).r0;
-    if (stat != 0)
+    if (stat != 0) {
         palette += stat * 5 + 0x12;
+        result.bonus_mask = 0xFFFFFFFFu;        /* r1 is left holding the 5 */
+    }
 
     result.palette = palette;
     return result;
@@ -5341,8 +5357,10 @@ Next battle_pickPaletteIndexForNavi_801002C(void) {
     NaviPaletteChoice choice = pick_palette_index_for_navi(G(BattleObject, R5));
     R0 = choice.palette;
     /* Select without branching: on the table path r1 becomes the table address,
-     * otherwise r1 keeps whatever the last callee left in it. */
-    R1 = (A_naviPaletteIndexTable_80203EA & choice.table_mask) | (R1 & ~choice.table_mask);
+     * on the non-zero bonus path it becomes 5, otherwise r1 keeps whatever the
+     * last callee left in it. */
+    R1 = (A_naviPaletteIndexTable_80203EA & choice.table_mask) | (5 & choice.bonus_mask)
+       | (R1 & ~(choice.table_mask | choice.bonus_mask));
     RETURN_TO_CALLER();
 }
 
@@ -5484,22 +5502,39 @@ static inline call_battleObject_clearAIDataUnknown_80E1662_result call_battleObj
 /* ai_clearPwrAtkStateFromBattleObject_801011A: 0801011A-0801012C THUMB, bn6f asm00_2.s:3121
  *
  * Clears the power-attack state and the unknown halfword in a battle object's AI attack
- * variables, then runs the generic AI-data clear. The callee's wrapper leaves r0, r1, lr and
- * its N/Z flags in place. Carry and overflow from the original ADDS are not reproduced here:
- * they survive only if the callee leaves C/V alone, which the wrapper does not expose.
+ * variables, then runs the generic AI-data clear. The callee's wrapper leaves r0, r1 and lr
+ * in place. Carry and overflow come from the original ADDS (AI data pointer + 0xA0), which
+ * the callee leaves alone; N/Z come from the callee.
  */
-static void clear_pwr_atk_state(BattleObject *battleObj) {
-    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)battleObj->AIDataPtr + 0xA0);
+typedef struct {
+    u32 aiDataPtr;  /* left operand of the ADDS that produces C/V */
+    u32 calleeNz;   /* a value with the same N/Z as the callee left */
+} ClearPwrAtkFlags;
+
+static ClearPwrAtkFlags clear_pwr_atk_state_with_flags(BattleObject *battleObj) {
+    u32 aiDataPtr = (u32)(uintptr_t)battleObj->AIDataPtr;
+    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiDataPtr + 0xA0);
 
     attackVars->PwrAtkState = 0;
     ST16((uintptr_t)attackVars + oAIAttackVars_Unk_1e, 0);
 
-    (void)call_battleObject_clearAIDataUnknown_80E1662((u32)(uintptr_t)battleObj);
+    call_battleObject_clearAIDataUnknown_80E1662_result cleared =
+        call_battleObject_clearAIDataUnknown_80E1662((u32)(uintptr_t)battleObj);
+
+    u32 calleeNz = cleared.z ? 0 : (cleared.n ? 0x80000000u : 1);
+    return (ClearPwrAtkFlags){ aiDataPtr, calleeNz };
+}
+
+/* Entry for direct C callers, which do not use the flags. */
+static void clear_pwr_atk_state(BattleObject *battleObj) {
+    clear_pwr_atk_state_with_flags(battleObj);
 }
 
 /* ai_clearPwrAtkStateFromBattleObject_801011A(r5 = battle object) -> r0 r1 nz c v lr */
 Next ai_clearPwrAtkStateFromBattleObject_801011A(void) {
-    clear_pwr_atk_state(G(BattleObject, R5));
+    ClearPwrAtkFlags flags = clear_pwr_atk_state_with_flags(G(BattleObject, R5));
+    SET_FLAGS_ADD(flags.aiDataPtr, 0xA0);
+    SET_FLAGS_NZ(flags.calleeNz);
     RETURN_TO_CALLER();
 }
 
@@ -6493,6 +6528,7 @@ FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit) {
 /* battle_findPlayer(r0 = alliance, r10 = toolkit) -> r0 = actor or NULL.
  * Sets C and V as the original does on each exit path. */
 Next battle_findPlayer(void) {
+    R1 = 0x10;  /* the original leaves the per-side stride in r1 unless the unpack call overwrites it */
     FindPlayerResult found = find_player_actor(R0, G(Toolkit, R10));
     R0 = found.actor;
     SET_FLAGS_CMP(found.flags_lhs, found.flags_rhs);
@@ -6746,20 +6782,25 @@ static inline call_sub_80E1D7A_result_battle_onHit call_sub_80E1D7A_battle_onHit
     return (call_sub_80E1D7A_result_battle_onHit){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-static void handle_battle_hit(BattleObject *object) {
+typedef struct { u32 r1, r3; } battle_hit_result;
+
+static battle_hit_result handle_battle_hit(BattleObject *object) {
     AIAttackVars *attack = G(AIAttackVars, (uintptr_t)object->AIDataPtr + oAIData_AttackVars);
 
     if (attack->IsInvincible) {
         /* Accumulate the hit damage in the alliance's selected damage slot. */
         u32 alliance = object->Alliance;
         u32 entry = call_getEntryPtr_2036120_1D0_802E070(alliance).r0;
-        u32 slot = entry + 0x36 + 2 * attack->AttackBoost2;
+        u32 slotOffset = 0x36 + 2 * attack->AttackBoost2;
+        u32 slot = entry + slotOffset;
         u32 damage = attack->Damage
                    + LD16((uintptr_t)attack + oAIAttackVars_SubStepIndex);
+        u32 total = LD16(slot) + damage;
 
-        ST16(slot, LD16(slot) + damage);
+        ST16(slot, total);
         call_PlaySoundEffect_battle_onHit(0x157, damage);
-        return;
+        /* The original leaves the slot offset in r1 and the new total in r3. */
+        return (battle_hit_result){ slotOffset, total };
     }
 
     /* Place the hit effect four pixels toward the enemy, 48 pixels above the panel. */
@@ -6773,12 +6814,16 @@ static void handle_battle_hit(BattleObject *object) {
         call_sub_80E1D7A_battle_onHit(hitX, position.r1, 48u << 16, 0);
 
     call_PlaySoundEffect_battle_onHit(0x90, effect.r2);
+    /* The sound call preserves r1 and r3, so they keep what the effect spawn left there. */
+    return (battle_hit_result){ effect.r1, effect.r3 };
 }
 
 Next battle_onHit(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
-    handle_battle_hit(G(BattleObject, R5));
+    battle_hit_result result = handle_battle_hit(G(BattleObject, R5));
+    R1 = result.r1;
+    R3 = result.r3;
     R4 = savedR4;
     R7 = savedR7;
     RETURN_TO_CALLER();
@@ -7942,9 +7987,26 @@ static inline void call_battleObject_SetSecondaryElementWeakness_8019F9E(u32 wea
 #define NAVI_STAT_SECONDARY_ELEMENT  0x2C
 #define NAVI_STAT_FALLBACK_ELEMENT   0x10
 
-static void setup_secondary_element_weakness(u32 battle_object) {
+/* A CMP lhs, rhs whose C and V flags are the ones the function returns with. */
+typedef struct { u32 lhs, rhs; } WeaknessSetupFlags;
+
+/* Operands of a compare that produces the given C and V flags. */
+static WeaknessSetupFlags compare_operands_for_flags_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(bool c, bool v) {
+    WeaknessSetupFlags flags;
+    if (v) {
+        flags.lhs = c ? 0x80000000u : 0x7FFFFFFFu;
+        flags.rhs = c ? 1u : 0xFFFFFFFFu;
+    } else {
+        flags.lhs = 0;
+        flags.rhs = c ? 0u : 1u;
+    }
+    return flags;
+}
+
+static WeaknessSetupFlags setup_secondary_element_weakness(u32 battle_object) {
     u32 element;
     u32 weakness_index;
+    WeaknessSetupFlags flags;
 
     /* Element: the primary stat indexes the element table; if it is zero, try the
      * secondary stat; if that is also zero, use the fallback stat as the element. */
@@ -7969,16 +8031,26 @@ static void setup_secondary_element_weakness(u32 battle_object) {
     weakness_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
         NAVI_STAT_SECONDARY_ELEMENT, battle_object).r0;
     if (weakness_index == 0) {
-        weakness_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-            NAVI_STAT_PRIMARY_ELEMENT, battle_object).r0;
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C fallback =
+            call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
+                NAVI_STAT_PRIMARY_ELEMENT, battle_object);
+        weakness_index = fallback.r0;
+        /* The fallback lookup's C and V stand. */
+        flags = compare_operands_for_flags_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(fallback.c, fallback.v);
+    } else {
+        /* C and V come from comparing the secondary stat with zero. */
+        flags.lhs = weakness_index;
+        flags.rhs = 0;
     }
     call_battleObject_SetSecondaryElementWeakness_8019F9E(
         byte_80108D1[weakness_index], battle_object);
+    return flags;
 }
 
-/* Thin adapter: r5 = battle object. Registers and flags left by the final callee stand. */
+/* Thin adapter: r5 = battle object. Registers left by the callees stand; sets C and V. */
 Next battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(void) {
-    setup_secondary_element_weakness(R5);
+    WeaknessSetupFlags flags = setup_secondary_element_weakness(R5);
+    SET_FLAGS_CMP(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 

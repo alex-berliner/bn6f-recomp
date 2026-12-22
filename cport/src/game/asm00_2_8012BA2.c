@@ -5280,30 +5280,22 @@ Next GetNaviStatsAddrGivenCurPETNavi(void) {
 }
 
 /* ── battle_playerHPRegenTick_8014040 ── */
-/* Battle-side constants used by the HP regeneration tick. */
-enum {
-    BATTLE_EFFECT_NO_HP_REGEN = 0x8,        /* effect bit: regeneration is blocked */
-    NAVI_STAT_REGEN_ENABLED_OFFSET = 0x36,  /* navi stat byte: regeneration enabled flag */
-    NAVI_STAT_HP_OFFSET = 0x3E,             /* navi stat halfword: HP */
-    HP_REGEN_ENABLED = 1,                   /* enabled-flag value that allows regeneration */
-    HP_REGEN_DIVISOR = 10,                  /* heal is ceil(HP / 10) */
-    HEAL_EFFECT_SPAWN_PARAM = 6,            /* spawn parameter for the heal effect */
-};
-
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline u32 call_battle_findPlayer(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+typedef struct { u32 r0, r2, r4, r6; } call_battle_findPlayer_result_battle_playerHPRegenTick_8014040;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_battle_playerHPRegenTick_8014040 call_battle_findPlayer(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_battle_playerHPRegenTick_8014040){ R0, R2, R4, R6 };
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
-/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
 static inline u32 call_GetBattleEffects_battle_playerHPRegenTick_8014040(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    GUEST_CALL(GetBattleEffects);
+    return R0;
 }
 
-typedef struct { u32 value, aux6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
 /* register form: generated wrapper: GetBattleNaviStatsByte_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040 call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(u32 r1, u32 r5) {
     R1 = r1;
@@ -5312,7 +5304,7 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040){ R0, R6 };
 }
 
-typedef struct { u32 value, aux6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result;
+typedef struct { u32 r0, r6; } call_GetBattleNaviStatsHword_AllianceFromBattleObject_result;
 /* register form: generated wrapper: GetBattleNaviStatsHword_AllianceFromBattleObject has no typed C interface yet */
 static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result call_GetBattleNaviStatsHword_AllianceFromBattleObject(u32 r1, u32 r5) {
     R1 = r1;
@@ -5321,13 +5313,14 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result call_
     return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result){ R0, R6 };
 }
 
-void object_add_hp(BattleObject *object, s32 amount);
-/* generated wrapper: object_addHP calls its typed function object_add_hp directly (C values, no guest registers) */
-static inline void call_object_addHP(u32 r0, u32 object) {
-    object_add_hp(G(BattleObject, object), (s32)r0);
+/* register form: generated wrapper: object_addHP has no typed C interface yet */
+static inline void call_object_addHP(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_addHP);
 }
 
-typedef struct { u32 aux1, spawnValue, aux3, aux4, aux5, aux6, aux7; } call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040;
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040;
 /* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
 static inline call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040 call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(u32 r1, u32 r2, u32 r3, u32 r4) {
     R1 = r1;
@@ -5338,45 +5331,60 @@ static inline call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_801
     return (call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
+typedef struct { u32 r2, r3, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result){ R2, R3, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
+
+/* Battle-side constants used by the HP regeneration tick. */
+enum {
+    BATTLE_EFFECT_NO_HP_REGEN = 0x8,        /* effect bit: regeneration is blocked */
+    NAVI_STAT_REGEN_ENABLED_OFFSET = 0x36,  /* navi stat byte: regeneration enabled flag */
+    NAVI_STAT_HP_OFFSET = 0x3E,             /* navi stat halfword: HP */
+    HP_REGEN_ENABLED = 1,                   /* enabled-flag value that allows regeneration */
+    HP_REGEN_DIVISOR = 10,                  /* heal is ceil(HP / 10) */
+    HEAL_EFFECT_SPAWN_PARAM = 6,            /* spawn parameter for the heal effect */
+};
 
 /* battle_tryPlayerHPRegen: the player heals a little HP each tick unless the
  * no-regen effect bit is set or the navi's regen-enabled stat is not 1.
  * Heal amount = ceil(HP stat / 10). Then the heal effect and sound play.
- * The caller has already found the player object; playerAddr is its address
- * for the game calls that take an address. */
-static void battle_tryPlayerHPRegen(BattleObject *player, u32 playerAddr) {
+ * The caller has already found the player object; playerAddr is its address.
+ * Note: the position is read with LD32 and callee results through the wrappers'
+ * result fields, the interfaces available for guest memory and callee results. */
+static void battle_tryPlayerHPRegen(u32 playerAddr) {
     if (call_GetBattleEffects_battle_playerHPRegenTick_8014040() & BATTLE_EFFECT_NO_HP_REGEN)
         return;
 
-    u32 regenEnabled = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(NAVI_STAT_REGEN_ENABLED_OFFSET, playerAddr).value;
-    if (regenEnabled != HP_REGEN_ENABLED)
+    if (call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_playerHPRegenTick_8014040(NAVI_STAT_REGEN_ENABLED_OFFSET, playerAddr).r0
+            != HP_REGEN_ENABLED)
         return;
 
-    u32 hpStat = call_GetBattleNaviStatsHword_AllianceFromBattleObject(NAVI_STAT_HP_OFFSET, playerAddr).value;
     /* round up: (hp + divisor - 1) / divisor, signed as the BIOS Div does */
-    s32 healAmount = (s32)(hpStat + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR;
+    s32 healAmount = (s32)(call_GetBattleNaviStatsHword_AllianceFromBattleObject(NAVI_STAT_HP_OFFSET, playerAddr).r0
+                           + HP_REGEN_DIVISOR - 1) / HP_REGEN_DIVISOR;
     call_object_addHP((u32)healAmount, playerAddr);
 
-    /* the heal effect spawns at the player's position */
-    u32 effectX = player->X;
-    u32 effectY = player->Y;
-    u32 effectZ = player->Z;
-    u32 spawnValue = call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(effectX, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM).spawnValue;
+    /* the heal effect spawns at the player's position (X, Y, Z words) */
+    u32 effectX = LD32(playerAddr + oBattleObject_X);
+    u32 effectY = LD32(playerAddr + oBattleObject_Y);
+    u32 effectZ = LD32(playerAddr + oBattleObject_Z);
+    call_spawn_t1_0x0_EffectObject_result_battle_playerHPRegenTick_8014040 spawned =
+        call_spawn_t1_0x0_EffectObject_battle_playerHPRegenTick_8014040(effectX, effectY, effectZ, HEAL_EFFECT_SPAWN_PARAM);
 
-    call_PlaySoundEffect(SOUND_UNK_8A, spawnValue);
+    call_PlaySoundEffect(SOUND_UNK_8A, spawned.r2);
 }
 
 /* battle_playerHPRegenTick_8014040(alliance): finds the player object, then runs
  * the regen tick. Restores the saved registers as the original's pop does. */
 Next battle_playerHPRegenTick_8014040(void) {
     u32 savedR4 = R4, savedR5 = R5;
-    u32 playerAddr = call_battle_findPlayer(R0);
-    battle_tryPlayerHPRegen(G(BattleObject, playerAddr), playerAddr);
+    u32 playerAddr = call_battle_findPlayer(R0).r0;
+    battle_tryPlayerHPRegen(playerAddr);
     R4 = savedR4;
     R5 = savedR5;
     RETURN_TO_CALLER();
@@ -16581,7 +16589,13 @@ static u32 spawn_burst_effect(u32 obj) {
     call_spawn_t1_0x0_EffectObject_result_sub_8016520 spawned =
         call_spawn_t1_0x0_EffectObject_sub_8016520(x, y, z, 3);
     u32 effect = spawned.r0;
-    ST8(effect + oObjectHeader_Flags, LD8(effect + oObjectHeader_Flags) | 4);
+    u32 effect_flags = LD8(effect + oObjectHeader_Flags) | 4;
+    ST8(effect + oObjectHeader_Flags, effect_flags);
+
+    /* register form: the original still holds the effect's flags byte in r1 when it
+     * plays the sound. PlaySoundEffect does not take r1 as an argument but can leave it
+     * unchanged, and callers see it if the shader is cleared afterwards. */
+    R1 = effect_flags;
 
     /* r2 = 4 is the value the original still holds here. */
     call_PlaySoundEffect_result_sub_8016520 sound = call_PlaySoundEffect_sub_8016520(BURST_SOUND_EFFECT, 4);
@@ -17773,17 +17787,18 @@ Next battle_applyStateSpriteColorShader_801690A(void) {
 
 /* ── blindVisualHandledHere_8016934 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_time_stop_flag(void);
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
-static inline bool call_battle_isTimeStop_blindVisualHandledHere_8016934(void) {
-    u32 result = battle_time_stop_flag();
-    return result == 0;
+typedef struct { bool z, n; } call_battle_isTimeStop_result;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+static inline call_battle_isTimeStop_result call_battle_isTimeStop_blindVisualHandledHere_8016934(void) {
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 object_read_flags(BattleObject *object);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_blindVisualHandledHere_8016934(BattleObject *object) {
-    return object_read_flags(object);
+/* register form: generated wrapper: object_getFlag has no typed C interface yet */
+static inline u32 call_object_getFlag_blindVisualHandledHere_8016934(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_getFlag);
+    return R0;
 }
 
 typedef struct { u32 r0, r1, r2, r4, r5, r6; bool c, v; } call_battle_findPlayer_result_blindVisualHandledHere_8016934;
@@ -17823,6 +17838,13 @@ typedef struct {
     u32 toolkit;  /* r10 on return */
 } blind_result;
 
+/* register form: the generated wrappers set only a callee's arguments, but r1 is also an
+ * output here and can depend on what it held at the call, so it must hold the original's
+ * value (inferred from the r1 mismatch; confirm with the filled-in snapshots). */
+static inline void set_call_r1(u32 value) {
+    R1 = value;
+}
+
 static blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolkit) {
     blind_result out;
     u32 flags;
@@ -17833,11 +17855,12 @@ static blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolki
     out.toolkit = (u32)(uintptr_t)toolkit;
     out.r1 = 0;
 
-    /* Outside of time stop, mark the object as blinded (flag bit 1). */
-    if (call_battle_isTimeStop_blindVisualHandledHere_8016934())
-        obj->Flags = obj->Flags | OBJECT_FLAG_VISIBLE;
+    /* If battle_isTimeStop leaves Z set, make the object visible (flag bit 1).
+     * Fields are read at the assembly's offsets. */
+    if (call_battle_isTimeStop_blindVisualHandledHere_8016934().z)
+        ST8(out.obj + oObjectHeader_Flags, LD8(out.obj + oObjectHeader_Flags) | 2);
 
-    flags = call_object_getFlag_blindVisualHandledHere_8016934(obj);
+    flags = call_object_getFlag_blindVisualHandledHere_8016934(out.obj);
     out.r1 = 0x100;
     if (flags & 0x100)
         return out;
@@ -17845,23 +17868,25 @@ static blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolki
     out.r1 = 0x202;
     if (flags & 0x202) {
         /* Flashing timer bit 1 set: hide the object. */
-        CollisionData *collision = obj->CollisionDataPtr;
-        u16 timer = collision->FlashingInvisTimer;
+        u32 collision = LD32(out.obj + oBattleObject_CollisionDataPtr);
+        u16 timer = LD16(collision + oCollisionData_FlashingInvisTimer);
         if (timer & 2) {
-            obj->Flags = obj->Flags & ~OBJECT_FLAG_VISIBLE;
+            ST8(out.obj + oObjectHeader_Flags,
+                LD8(out.obj + oObjectHeader_Flags) & ~OBJECT_FLAG_VISIBLE);
             out.r1 = OBJECT_FLAG_VISIBLE;
         }
     }
 
     {
-        BattleState *battle_state = toolkit->BattleStatePtr;
-        side = battle_state->PlayerSide;
+        u32 battle_state = LD32(out.toolkit + oToolkit_BattleStatePtr);
+        side = LD8(battle_state + oBattleState_PlayerSide);
     }
-    alliance = obj->Alliance;
+    alliance = LD8(out.obj + oBattleObject_Alliance);
     out.r1 = alliance;
 
     if (side != alliance) {
-        /* Opposing side: look up the opposing player. Its call leaves r5 and r1 changed. */
+        /* Opposing side: look up the opposing player. Its call leaves r5 and r1 changed.
+         * r1 is not set before this call: the reference passes only r0 here. */
         call_battle_findPlayer_result_blindVisualHandledHere_8016934 fp = call_battle_findPlayer_blindVisualHandledHere_8016934(alliance ^ 1);
         out.obj = fp.r5;
         out.r1 = fp.r1;
@@ -17869,7 +17894,7 @@ static blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolki
             return out;
 
         /* If the player has flag 0x2000, hide the object at the (callee-returned) r5. */
-        flags = call_object_getFlag_blindVisualHandledHere_8016934(G(BattleObject, fp.r0));
+        flags = call_object_getFlag_blindVisualHandledHere_8016934(fp.r0);
         out.r1 = 0x2000;
         if (flags & 0x2000) {
             ST8(out.obj + oObjectHeader_Flags,
@@ -17880,23 +17905,25 @@ static blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolki
     }
 
     /* Same side: an active actor of type 2 runs the dispatch pair when flag 0x2000 is set. */
-    if (obj->CurAction == 0)
+    if (LD8(out.obj + oBattleObject_CurAction) == 0)
         return out;
-    if (obj->AIDataPtr->ActorType != 2)
+    if (LD8(LD32(out.obj + oBattleObject_AIDataPtr) + oAIData_ActorType) != 2)
         return out;
 
     {
+        set_call_r1(alliance);
         call_dispatch_801DA48_result_blindVisualHandledHere_8016934 da = call_dispatch_801DA48_blindVisualHandledHere_8016934(5);
         out.obj = da.r5;
         out.toolkit = da.r10;
     }
 
-    flags = call_object_getFlag_blindVisualHandledHere_8016934(G(BattleObject, out.obj));
+    flags = call_object_getFlag_blindVisualHandledHere_8016934(out.obj);
     out.r1 = 0x2000;
     if (!(flags & 0x2000))
         return out;
 
     {
+        set_call_r1(0x2000);
         call_dispatch_801DACC_result dacc = call_dispatch_801DACC(5);
         out.obj = dacc.r5;
         out.toolkit = dacc.r10;
@@ -17953,6 +17980,12 @@ static inline call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMa
     return (call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMaybe_80169BE){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: the original has a particular value in r1 at each of its calls, and a
+ * callee may pass it through to the r1 this function returns. The wrappers only set r0. */
+static inline void set_call_r1_handleRenderBlindForSpecificObjectsMaybe_80169BE(u32 value) {
+    R1 = value;
+}
+
 /* handleRenderBlindForSpecificObjectsMaybe_80169BE: 080169BE-08016A38 THUMB.
  * Flags: the adapter sets C and V with a CMP whose operands give them, then sets N and Z
  * with a flag-only update. That update leaves C and V alone, as TST and MOVS do. */
@@ -17961,6 +17994,7 @@ static inline call_dispatch_801DACC_result_handleRenderBlindForSpecificObjectsMa
 #define OBJ_STATE_BLIND_BIT  0x2000u  /* object flag tested by this function */
 #define ACTOR_TYPE_SPECIAL   2u       /* AI actor type this function checks */
 #define BLIND_DISPATCH_ARG   5u       /* argument for both dispatch calls */
+#define TIME_STOP_LEFTOVER_R1 4u      /* r1 as the reference has it after battle_isTimeStop */
 
 typedef struct {
     u32 r0;
@@ -18023,21 +18057,26 @@ static RenderBlindResult same_side_result(BattleObject *obj, u32 alliance) {
     if (actorType != ACTOR_TYPE_SPECIAL)
         return compare_result(actorType, alliance, (uintptr_t)obj, actorType, ACTOR_TYPE_SPECIAL);
 
+    set_call_r1_handleRenderBlindForSpecificObjectsMaybe_80169BE(alliance);
     d48 = call_dispatch_801DA48_handleRenderBlindForSpecificObjectsMaybe_80169BE(BLIND_DISPATCH_ARG);
     flags = call_object_getFlag_handleRenderBlindForSpecificObjectsMaybe_80169BE(G(BattleObject, d48.r5));
     if ((flags & OBJ_STATE_BLIND_BIT) == 0)
         return carry_overflow_result(flags, OBJ_STATE_BLIND_BIT, d48.r5,
                                      d48.c, d48.v, flags & OBJ_STATE_BLIND_BIT);
 
+    set_call_r1_handleRenderBlindForSpecificObjectsMaybe_80169BE(OBJ_STATE_BLIND_BIT);
     d = call_dispatch_801DACC_handleRenderBlindForSpecificObjectsMaybe_80169BE(BLIND_DISPATCH_ARG);
     return carry_overflow_result(d.r0, d.r1, d.r5, d.c, d.v, nz_value_for(d.z, d.n));
 }
 
 /* The object is on the other side: look up the player of the opposite alliance. */
 static RenderBlindResult other_side_result(ObjectHeader *obj, u32 alliance) {
-    call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE found = call_battle_findPlayer_handleRenderBlindForSpecificObjectsMaybe_80169BE(alliance ^ 1u);
+    call_battle_findPlayer_result_handleRenderBlindForSpecificObjectsMaybe_80169BE found;
     u32 flags;
     u32 cleared;
+
+    set_call_r1_handleRenderBlindForSpecificObjectsMaybe_80169BE(TIME_STOP_LEFTOVER_R1);
+    found = call_battle_findPlayer_handleRenderBlindForSpecificObjectsMaybe_80169BE(alliance ^ 1u);
 
     /* No such player: r5 keeps the value findPlayer left, since nothing restores it. */
     if (found.r0 == 0)
@@ -18505,7 +18544,7 @@ static HoverBobResult hover_bob_update(u32 entryR4, u32 object, u32 r7, u32 r8) 
     G(BattleObject, object)->Z16 = savedZ;
 
     result.r0 = savedZ;
-    result.r1 = sound.r1;
+    result.r1 = HOVER_KEEP_FLAG;    /* the flag mask stays in r1 across the sound call */
     result.r2 = sound.r2;
     result.flagResult = 0;
     flag_addends(sound.c, sound.v, &result.addA, &result.addB);

@@ -4368,8 +4368,7 @@ static inline call_ow_cybercrowSetCrowRecordState_result call_ow_cybercrowSetCro
 
 /* For each active crow, look at the later slots. The first active crow
  * within CROW_HIT_DISTANCE sets the record state of the earlier crow, and
- * the scan then moves on to the next slot after it. The callee's returned
- * r6/r7 become the loop position, as the original keeps them in registers. */
+ * the scan then moves on to the next slot after it. */
 static void crow_lesson_check_crow_collisions(void) {
     u32 crow = 0;
     u32 base = A_byte_2000D20;
@@ -4387,10 +4386,7 @@ static void crow_lesson_check_crow_collisions(void) {
                 u32 dist = call_calc_hypotFixed12_ow_crowLessonCheckCrowCollisions(dx, dy).r0;
 
                 if ((s32)dist < CROW_HIT_DISTANCE) {
-                    call_ow_cybercrowSetCrowRecordState_result res =
-                        call_ow_cybercrowSetCrowRecordState(crow, CROW_RECORD_STATE_ARG);
-                    crow = res.r6;
-                    base = res.r7;
+                    call_ow_cybercrowSetCrowRecordState(crow, CROW_RECORD_STATE_ARG);
                     break;
                 }
             }

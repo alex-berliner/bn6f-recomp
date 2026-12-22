@@ -9408,15 +9408,39 @@ static inline call_rfu_waitREQComplete_result call_rfu_waitREQComplete(void) {
     return (call_rfu_waitREQComplete_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* Exit flags, encoded so the adapter can set them without branching:
+ * ADDS addA, addB gives C and V, then nzValue gives N and Z. */
+typedef struct { u32 addA, addB, nzValue; } battle_exitFlags;
+
+static battle_exitFlags battle_encodeExitFlags(bool z, bool n, bool c, bool v) {
+    battle_exitFlags flags = { 0, 0, 1 };
+
+    if (c && v) {
+        flags.addA = 0x80000000;
+        flags.addB = 0x80000000;
+    } else if (c) {
+        flags.addA = 0xFFFFFFFF;
+        flags.addB = 1;
+    } else if (v) {
+        flags.addA = 0x7FFFFFFF;
+        flags.addB = 1;
+    }
+
+    if (z)
+        flags.nzValue = 0;
+    else if (n)
+        flags.nzValue = 0x80000000;
+
+    return flags;
+}
+
 /* battle_frameUpdateAndStopRfuAfterFade (0812956C):
  * Runs the per-frame entity and sprite updates. Once the screen fade has
  * finished, clears the fade-pending byte and sets the flag at +0xD. If the
  * jump offset is non-zero, stops RFU mode and waits for the request to finish.
  *
- * Known gap: on the path where the jump offset is zero, the original's final
- * flags come from `cmp r0, #0` (Z=1 N=0 C=1 V=0). This adapter cannot set
- * them without a branch, so flags on that path are not reproduced. */
-static void battle_stopRfuAfterFade(void) {
+ * Returns the flags the original leaves on the path taken. */
+static battle_exitFlags battle_stopRfuAfterFade(void) {
     call_entity_runAllUpdateHandlers_80465BC_result_battle_frameUpdateAndStopRfuAfterFade updates =
         call_entity_runAllUpdateHandlers_80465BC_battle_frameUpdateAndStopRfuAfterFade();
     call_battle_updateEStructSprites_80465F8_result_battle_frameUpdateAndStopRfuAfterFade sprites =
@@ -9425,7 +9449,7 @@ static void battle_stopRfuAfterFade(void) {
     /* The fade is still running (Z set), so there is nothing to finish. */
     call_IsScreenFadeActive_result_battle_frameUpdateAndStopRfuAfterFade fade = call_IsScreenFadeActive_battle_frameUpdateAndStopRfuAfterFade();
     if (fade.z)
-        return;
+        return battle_encodeExitFlags(fade.z, fade.n, fade.c, fade.v);
 
     /* updates.r5 is the battle-state record pointer. */
     ST8(updates.r5 + 2, 0);
@@ -9434,15 +9458,18 @@ static void battle_stopRfuAfterFade(void) {
     /* Only stop RFU if the jump offset is non-zero. */
     call_eStruct200BC30_getJumpOffset00_result_battle_frameUpdateAndStopRfuAfterFade jump = call_eStruct200BC30_getJumpOffset00_battle_frameUpdateAndStopRfuAfterFade();
     if (jump.r0 == 0)
-        return;
+        return battle_encodeExitFlags(true, false, true, false); /* cmp r0, #0 with r0 = 0 */
 
     call_rfu_REQ_stopMode(sprites.r6, sprites.r7, sprites.r8,
                           sprites.r9, sprites.r11, sprites.r12);
-    call_rfu_waitREQComplete();
+    call_rfu_waitREQComplete_result wait = call_rfu_waitREQComplete();
+    return battle_encodeExitFlags(wait.z, wait.n, wait.c, wait.v);
 }
 
 Next battle_frameUpdateAndStopRfuAfterFade(void) {
-    battle_stopRfuAfterFade();
+    battle_exitFlags flags = battle_stopRfuAfterFade();
+    SET_FLAGS_ADD(flags.addA, flags.addB);
+    SET_FLAGS_NZ(flags.nzValue);
     RETURN_TO_CALLER();
 }
 
@@ -16712,33 +16739,56 @@ static bool is_parked_cursor(SubMenu *obj) {
            obj->JumpOffset03 == SUBSTATE_PARKED;
 }
 
+/* Registers the handler leaves behind that the frame update takes. */
+typedef struct { u32 r4, r5, r6; } SubstateHandlerResult_sub_812B80C;
+
 /* Calls the state's handler through the table. The handler gets r0 = its own
- * address and r1 = the state byte. Its r2-r12 results are not visible to C. */
+ * address and r1 = the state byte. It also reads the flags: those of the last
+ * compare (compared, against), or, if set_flags is false, the ones the bottom
+ * bar call left. Returns the handler's r4-r6. */
 /* register form: indirect call through a table entry (mov lr, pc; bx r0) */
-static void call_substate_handler_sub_812B80C(u32 handler, u32 state) {
+static SubstateHandlerResult_sub_812B80C call_substate_handler_sub_812B80C(u32 handler, u32 state,
+                                                                          bool set_flags,
+                                                                          u32 compared, u32 against) {
     R0 = handler;
     R1 = state;
+    if (set_flags)
+        SET_FLAGS_CMP(compared, against);
     GUEST_CALL_ADDR(handler);
+    return (SubstateHandlerResult_sub_812B80C){ R4, R5, R6 };
 }
 
 /* Returns the value of r0 on exit. */
 static u32 battle_object_frame(u32 r2, u32 r3, u32 r4, u32 obj, u32 r6,
                                u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* Draw the bottom bar on jump offset 8, unless the cursor is parked. */
-    if (call_eStruct200BC30_getJumpOffset00_sub_812B80C().r0 == JUMP_OFFSET_DRAW_BAR &&
-        !is_parked_cursor(G(SubMenu, obj))) {
-        call_battle_drawBattleBottomBar_result_sub_812B80C bar =
-            call_battle_drawBattleBottomBar_sub_812B80C(r2, r3, r4, r6, r7, r8, r9, r11, r12);
-        obj = bar.r5;
+    u32 jump_offset = call_eStruct200BC30_getJumpOffset00_sub_812B80C().r0;
+    bool set_flags = true;
+    u32 compared = jump_offset;
+    u32 against = JUMP_OFFSET_DRAW_BAR;
+    if (jump_offset == JUMP_OFFSET_DRAW_BAR) {
+        if (!is_parked_cursor(G(SubMenu, obj))) {
+            call_battle_drawBattleBottomBar_result_sub_812B80C bar =
+                call_battle_drawBattleBottomBar_sub_812B80C(r2, r3, r4, r6, r7, r8, r9, r11, r12);
+            obj = bar.r5;
+            set_flags = false;
+        } else {
+            /* The last compare was the matching substate. */
+            compared = SUBSTATE_PARKED;
+            against = SUBSTATE_PARKED;
+        }
     }
 
     /* Run the handler for the current state. */
     u32 state = LD8(obj + BATTLE_OBJ_STATE);
-    call_substate_handler_sub_812B80C(off_812B858[state / sizeof(*off_812B858)], state);
+    SubstateHandlerResult_sub_812B80C after =
+        call_substate_handler_sub_812B80C(off_812B858[state / sizeof(*off_812B858)], state,
+                                          set_flags, compared, against);
+    obj = after.r5;
 
     /* Run the frame update unless the cursor is parked. */
     if (!is_parked_cursor(G(SubMenu, obj)))
-        call_battle_runFrameUpdate_sub_812B80C(FRAME_UPDATE_MODE, r4, obj, r6);
+        call_battle_runFrameUpdate_sub_812B80C(FRAME_UPDATE_MODE, after.r4, obj, after.r6);
 
     /* If the jump offset is nonzero, set up the custom cursor chip.
      * Otherwise r0 stays 0 (the compared value). */
@@ -16812,11 +16862,12 @@ static inline call_battleObject_setupCustomChipCursorState_803C59C_result call_b
  * The final compare sees the jump offset read in step 4.
  *
  * Open issues (not resolved by this code):
- *  - The state handler is assumed to keep r4-r6 (callee-saved) across the call, so the
- *    frame update uses the values from before the handler. Not verified against the handler.
  *  - If the cursor setup runs, the flags the original leaves are the callee's. The adapter's
  *    SET_FLAGS_CMP matches only the path where the cursor setup does not run.
  */
+
+/* Registers the state handler leaves for the rest of the frame. */
+typedef struct { u32 r4, r5, r6; } StateHandlerRegs;
 
 /* Special screen: [screen+2] == 0x14 and [screen+3] == 4. */
 static bool is_special_screen(SubMenu *screen_state) {
@@ -16824,17 +16875,36 @@ static bool is_special_screen(SubMenu *screen_state) {
 }
 
 /* Register form: the handler is reached through a code address (mov lr, pc; bx r0).
- * r0 holds the handler address and r1 the byte offset, as in the original. */
+ * r0 holds the handler address and r1 the byte offset, as in the original.
+ * The flags are left as the bottom bar drawing set them. */
 static void run_state_handler(u32 handler, u32 offset) {
     R0 = handler;
     R1 = offset;
     GUEST_CALL_ADDR(handler);
 }
 
+/* register form: the handler leaves r4, r5 and r6 in registers for the rest of the frame. */
+static StateHandlerRegs run_state_handler_keep_regs(u32 handler, u32 offset) {
+    run_state_handler(handler, offset);
+    return (StateHandlerRegs){ R4, R5, R6 };
+}
+
+/* Register form: same call when the bottom bar was not drawn. The handler reads the flags
+ * of the compare that skipped the drawing. */
+static StateHandlerRegs run_state_handler_after_compare(u32 handler, u32 offset, u32 lhs, u32 rhs) {
+    R0 = handler;
+    R1 = offset;
+    SET_FLAGS_CMP(lhs, rhs);
+    GUEST_CALL_ADDR(handler);
+    return (StateHandlerRegs){ R4, R5, R6 };
+}
+
 static u32 run_custom_screen_frame(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
                                    u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* Draw the bottom bar at jump offset 8, unless the screen is special. */
-    if (call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0 == 8 && !is_special_screen(G(SubMenu, r5))) {
+    u32 bar_offset = call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0;
+    bool draw_bar = bar_offset == 8 && !is_special_screen(G(SubMenu, r5));
+    if (draw_bar) {
         call_battle_drawBattleBottomBar_result bar =
             call_battle_drawBattleBottomBar(r2, r3, r4, r6, r7, r8, r9, r11, r12);
         r5 = bar.r5;
@@ -16843,11 +16913,16 @@ static u32 run_custom_screen_frame(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
     /* Run the handler for the current screen state. */
     u32 handler_offset = LD8(r5 + 2);
     u32 handler = off_812B8C0[handler_offset / sizeof(*off_812B8C0)];
-    run_state_handler(handler, handler_offset);
+    StateHandlerRegs regs;
+    if (draw_bar)
+        regs = run_state_handler_keep_regs(handler, handler_offset);
+    else
+        /* On the special screen at offset 8, the equal compare with 4 gives the same flags. */
+        regs = run_state_handler_after_compare(handler, handler_offset, bar_offset, 8);
 
     /* Frame update runs on every screen except the special one (re-read after the handler). */
-    if (!is_special_screen(G(SubMenu, r5)))
-        call_battle_runFrameUpdate_battle_runCustomScreenFrame(0x12, r4, r5, r6);
+    if (!is_special_screen(G(SubMenu, regs.r5)))
+        call_battle_runFrameUpdate_battle_runCustomScreenFrame(0x12, regs.r4, regs.r5, regs.r6);
 
     /* Cursor setup while the jump offset is nonzero. */
     u32 jump_offset = call_eStruct200BC30_getJumpOffset00_battle_runCustomScreenFrame().r0;
@@ -17910,6 +17985,13 @@ static void stop_rfu_link(u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_rfu_waitREQComplete_sub_812BD60();
 }
 
+/* register form: only the "no link to stop" exit ends on this function's own cmp r0,#0
+ * (r0 = 0); every other exit keeps the last callee's flags, so the branch-free adapter
+ * cannot set them. */
+static void set_flags_no_link(void) {
+    SET_FLAGS_CMP(0, 0);
+}
+
 /* Battle object update for the RFU link: if A or B is held, advance the link
  * shutdown according to the object's phase byte. */
 static void battle_link_check(SubMenu *battle_obj, u32 r6, u32 r7, u32 r8, u32 r9,
@@ -17929,15 +18011,16 @@ static void battle_link_check(SubMenu *battle_obj, u32 r6, u32 r7, u32 r8, u32 r
     }
 
     enter_phase(battle_obj, 0x14);
-    if (call_eStruct200BC30_getJumpOffset00_sub_812BD60().r0 == 0)
+    if (call_eStruct200BC30_getJumpOffset00_sub_812BD60().r0 == 0) {
+        set_flags_no_link();
         return;
+    }
     stop_rfu_link(r6, r7, r8, r9, r11, r12);
 }
 
 /* sub_812BD60: battle object update, r5 = battle object.
- * Flags: the original's cmp r0,#0 on the early-exit path after the first
- * jump-offset check is not reproduced; the adapter sets no flags, so the
- * flags stay as the last callee left them. Verify if callers branch on them. */
+ * Flags: left as the last callee set them, except on the exit where the jump
+ * offset is 0 after entering phase 0x14, which leaves the flags of cmp r0,#0. */
 Next sub_812BD60(void) {
     battle_link_check(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
@@ -18251,8 +18334,9 @@ static inline call_sub_8132614_result_rfu_menuHandleCancelBtn call_sub_8132614_r
 }
 
 /* rfu_menuHandleCancelBtn: 0812BF10-0812BF6C, bn6f.
- * Handles a B/A press in the RFU menu. Flags and the remaining registers are
- * left as the last callee left them, as in the original (push/pop omitted). */
+ * Handles a B/A press in the RFU menu. Flags are those of the last callee or of
+ * the jump-offset compare, and the remaining registers are left as the last
+ * callee left them, as in the original (push/pop omitted). */
 
 /* Menu state byte (+0x10) that marks the cancel-confirm prompt. */
 #define RFU_CANCEL_STATE_PROMPT 0x11
@@ -18264,6 +18348,12 @@ static inline call_sub_8132614_result_rfu_menuHandleCancelBtn call_sub_8132614_r
 /* SetScreenFade arguments used when leaving the menu on cancel. */
 #define CANCEL_FADE_KIND  0x0C
 #define CANCEL_FADE_LEVEL 0x10
+
+/* register form: the original's `cmp r0, #0` flags reach the caller on the early
+ * return only, so they must be set mid-function rather than in the adapter. */
+static void leave_jump_offset_flags(u32 jumpOffset) {
+    SET_FLAGS_CMP(jumpOffset, 0);
+}
 
 /* Store the next state, clear the sub-state byte (+3), and start the fade. */
 static void start_cancel_fade(SubMenu *obj, u32 nextState) {
@@ -18286,14 +18376,18 @@ static void handle_cancel_button(SubMenu *obj, u32 r6, u32 r7, u32 r8, u32 r9,
 
     if (obj->TextParam != RFU_CANCEL_STATE_PROMPT) {
         start_cancel_fade(obj, RFU_NEXT_STATE_CANCEL_A);
-        if (call_eStruct200BC30_getJumpOffset00_rfu_menuHandleCancelBtn().r0 == 0)
+        u32 jumpOffset = call_eStruct200BC30_getJumpOffset00_rfu_menuHandleCancelBtn().r0;
+        leave_jump_offset_flags(jumpOffset);
+        if (jumpOffset == 0)
             return;
         stop_rfu_session(r6, r7, r8, r9, r11, r12);
         return;
     }
 
     /* Prompt state: if the jump offset is zero, run the alternate handler. */
-    if (call_eStruct200BC30_getJumpOffset00_rfu_menuHandleCancelBtn().r0 == 0) {
+    u32 jumpOffset = call_eStruct200BC30_getJumpOffset00_rfu_menuHandleCancelBtn().r0;
+    leave_jump_offset_flags(jumpOffset);
+    if (jumpOffset == 0) {
         call_sub_8132614_rfu_menuHandleCancelBtn((u32)(uintptr_t)obj);
         return;
     }
@@ -18301,7 +18395,7 @@ static void handle_cancel_button(SubMenu *obj, u32 r6, u32 r7, u32 r8, u32 r9,
     stop_rfu_session(r6, r7, r8, r9, r11, r12);
 }
 
-/* Thin entry point: the typed handler does the work; flags come from the last callee. */
+/* Thin entry point: the typed handler does the work and leaves the flags. */
 Next rfu_menuHandleCancelBtn(void) {
     handle_cancel_button(G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();

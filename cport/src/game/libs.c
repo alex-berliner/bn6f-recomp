@@ -204,16 +204,16 @@ static inline call_link_initAndClear_8144158_result call_link_initAndClear_81441
     return (call_link_initAndClear_8144158_result){ R4 };
 }
 
-void update_timer_enable(void);
-/* generated wrapper: ereader_updateTimerEnable_8144380 calls its typed function update_timer_enable directly (C values, no guest registers) */
+/* register form: generated wrapper: ereader_updateTimerEnable_8144380 has no typed C interface yet */
 static inline void call_ereader_updateTimerEnable_8144380(void) {
-    update_timer_enable();
+    GUEST_CALL(ereader_updateTimerEnable_8144380);
 }
 
-void arm_timer3_irq(void);
-/* generated wrapper: sub_81443AC calls its typed function arm_timer3_irq directly (C values, no guest registers) */
-static inline void call_sub_81443AC(void) {
-    arm_timer3_irq();
+typedef struct { u32 r4; } call_sub_81443AC_result;
+/* register form: generated wrapper: sub_81443AC has no typed C interface yet */
+static inline call_sub_81443AC_result call_sub_81443AC(void) {
+    GUEST_CALL(sub_81443AC);
+    return (call_sub_81443AC_result){ R4 };
 }
 
 typedef struct { u32 r4, r6, r8, r9, r10; } call_sub_81443FC_result;
@@ -286,14 +286,14 @@ static LinkStepResult link_packStatus(void) {
 static LinkStepResult link_runStateMachineStep(u32 requestAddr, u32 sendArg, u32 receiveArg) {
     switch (LD8(A_byte_200F461)) {
     case LINK_STEP_RESET:
-        /* the request pointer is whatever the callee leaves in r4 */
-        requestAddr = call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250().r4;
+        /* the callee preserves the request pointer */
+        call_link_resetHardwareAndClearLinkBuffers_81440D8_link_stateMachineRunStep_8144250();
         ST8(A_byte_200F461, LINK_STEP_WAIT_FOR_START);
         break;
 
     case LINK_STEP_WAIT_FOR_START:
         if (LD8(requestAddr) == LINK_REQUEST_START) {
-            requestAddr = call_link_initAndClear_8144158_link_stateMachineRunStep_8144250().r4;
+            call_link_initAndClear_8144158_link_stateMachineRunStep_8144250();
             ST8(A_byte_200F461, LINK_STEP_HANDSHAKE);
         }
         break;
@@ -317,14 +317,11 @@ static LinkStepResult link_runStateMachineStep(u32 requestAddr, u32 sendArg, u32
         call_sub_81443AC();
         ST8(A_byte_200F461, LINK_STEP_TRANSFER);
         /* fallthrough */
-    case LINK_STEP_TRANSFER: {
-        u32 nextReceiveArg = call_sub_81443FC(sendArg).r6;
-
-        /* sub_81443FC may replace r6, which held receiveArg */
-        receiveArg = nextReceiveArg;
-        requestAddr = call_sub_81444E4(receiveArg).r4;
+    case LINK_STEP_TRANSFER:
+        /* both callees preserve the request pointer and receiveArg */
+        call_sub_81443FC(sendArg);
+        call_sub_81444E4(receiveArg);
         break;
-    }
 
     case LINK_STEP_FAIL:
         ST8(A_byte_200F475, 2);
@@ -17135,37 +17132,36 @@ static void cgb_sound_tick(void) {
             /* Initialize halted channel */
             ST8(ptr, 3);
             ST8(ptr + CH_FLAGS, 3);
-            r8 = call_soundChannel_tickPanVolume_814F4A0(ptr).r4;
+            call_soundChannel_tickPanVolume_814F4A0(ptr);
 
             if (ch == 1) {
                 ST8(nr_a, LD8(ptr + CH_SWEEP_PER));
-                ST8(nr_extra, (LD32(ptr + CH_WAVE_PTR) << 6) | LD8(ptr + CH_WAVE_ACTIVE));
+                ST8(nr_extra, (LD32(ptr + CH_WAVE_PTR) << 6) + LD8(ptr + CH_WAVE_ACTIVE));
             } else if (ch == 2) {
-                ST8(nr_extra, (LD32(ptr + CH_WAVE_PTR) << 6) | LD8(ptr + CH_WAVE_ACTIVE));
+                ST8(nr_extra, (LD32(ptr + CH_WAVE_PTR) << 6) + LD8(ptr + CH_WAVE_ACTIVE));
             } else if (ch == 3) {
                 u32 wptr = LD32(ptr + CH_WAVE_PTR);
                 if (wptr != LD32(ptr + CH_LAST_WAVE)) {
                     ST8(nr_a, r7);
                     u32 ram = A_Channel3WavePatternRAM_2banks___;
-                    for (u32 i = 0; i < 16; i++)
-                        ST8(ram + i, LD8(wptr + i));
+                    for (u32 i = 0; i < 16; i += 4)
+                        ST32(ram + i, LD32(wptr + i));
                     ST32(ptr + CH_LAST_WAVE, wptr);
                 }
                 ST8(nr_a, 0);  /* stop: r5==0 */
                 ST8(nr_extra, LD8(ptr + CH_WAVE_ACTIVE));
-                if (LD8(ptr + CH_WAVE_ACTIVE) != 0) {
+                if (LD8(ptr + CH_WAVE_ACTIVE) != 0)
                     ST8(ptr + CH_VOLUME, 0xC0);
-                } else {
+                else
                     ST8(ptr + CH_VOLUME, 0x80);
-                    goto timer_check;
-                }
+                goto timer_check;
             } else {
                 /* ch4 */
                 ST8(nr_extra, LD8(ptr + CH_WAVE_ACTIVE));
                 ST8(nr_c, LD32(ptr + CH_WAVE_PTR) << 3);
             }
 
-            /* Common post for ch1, ch2, ch4, and ch3 with wave_active!=0 */
+            /* Common post for ch1, ch2 and ch4 */
             r8 = LD8(ptr + CH_LENGTH) + 8;
             ST8(ptr + CH_VOLUME, LD8(ptr + CH_WAVE_ACTIVE) ? 0x40 : 0);
 
@@ -17202,104 +17198,98 @@ timer_check:
 frame_step_do:
         /* Trigger bit processing (NR52 enabled but bit2 clear) */
         ctrl = LD8(ptr);
-        if (ctrl & 0x40) {
+        if ((ctrl & 0x40) && (ctrl & 3) != 0) {
             /* Trigger set: reload envelope */
-            if ((ctrl & 3) != 0) {
-                ST8(ptr, ctrl & 0xFC);
-                ST8(ptr + CH_TIMER, LD8(ptr + CH_ENV_RELOAD));
-                if (LD8(ptr + CH_TIMER) != 0) {
-                    ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-                    goto post;
-                }
-                if (ch != 3)
-                    r8 = LD8(ptr + CH_ENV_RELOAD);
-                goto post;
-            }
-        } else {
-            /* Trigger clear: skip if timer still running */
-            if (LD8(ptr + CH_TIMER) != 0)
-                goto post;
-            if (ch == 3)
-                ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
+            ST8(ptr, ctrl & 0xFC);
+            ST8(ptr + CH_TIMER, LD8(ptr + CH_ENV_RELOAD));
+            if (LD8(ptr + CH_TIMER) == 0)
+                goto envelope_calc;
+            ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
+            if (ch != 3)
+                r8 = LD8(ptr + CH_ENV_RELOAD);
+            goto post;
         }
 
+timer_tick:
+        /* Skip if timer still running */
+        if (LD8(ptr + CH_TIMER) != 0)
+            goto post;
+        if (ch == 3)
+            ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
+
         /* ----- Envelope / length tick ----- */
-        r8 = call_soundChannel_tickPanVolume_814F4A0(ptr).r4;
+        call_soundChannel_tickPanVolume_814F4A0(ptr);
         ctrl = LD8(ptr);
         u32 mode = ctrl & 3;
 
         if (mode == 0) {
-            u32 len = LD8(ptr + CH_LENGTH) - 1;
-            ST8(ptr + CH_LENGTH, len);
-            if ((s32)((len & 0xFF) << 24) > 0) {
-                r8 = LD8(ptr + CH_ENV_RELOAD);
+            u32 vol = LD8(ptr + CH_ENV_VOL) - 1;
+            ST8(ptr + CH_ENV_VOL, vol);
+            if ((s32)((vol & 0xFF) << 24) > 0) {
+                ST8(ptr + CH_TIMER, LD8(ptr + CH_ENV_RELOAD));
                 goto post;
             }
             goto envelope_calc;
         }
         if (mode == 1) {
-            r8 = LD8(ptr + CH_ENV_STEP);
-            ST8(ptr + CH_LENGTH, r8);
+hold_level:
+            ST8(ptr + CH_ENV_VOL, LD8(ptr + CH_ENV_STEP));
+            ST8(ptr + CH_TIMER, 7);
             goto post;
         }
         if (mode == 2) {
-            u32 len = LD8(ptr + CH_LENGTH) - 1;
-            ST8(ptr + CH_LENGTH, len);
-            if ((s32)(len << 24) > LDS8(ptr + CH_ENV_STEP)) {
-                r8 = LD8(ptr + CH_ENV_RELOAD);
+            u32 vol = LD8(ptr + CH_ENV_VOL) - 1;
+            ST8(ptr + CH_ENV_VOL, vol);
+            if ((s8)vol > LDS8(ptr + CH_ENV_STEP)) {
+                ST8(ptr + CH_TIMER, LD8(ptr + CH_LEN_RELOAD));
                 goto post;
             }
+sustain_start:
             if (LD8(ptr + CH_ENV_DIR) == 0) {
                 ST8(ptr, LD8(ptr) & 0xFC);
                 goto envelope_calc;
             }
             ST8(ptr, LD8(ptr) - 1);
             ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-            if (ch == 3) {
-                r8 = LD8(ptr + CH_ENV_STEP);
-                goto post;
-            }
-            r8 = 8;
-            goto post;
+            if (ch != 3)
+                r8 = 8;
+            goto hold_level;
         }
         /* mode 3: increment */
         {
-            u32 len = LD8(ptr + CH_LENGTH) + 1;
-            ST8(ptr + CH_LENGTH, len);
-            if ((len & 0xFF) >= LD8(ptr + CH_ENV_PERIOD))
+            u32 vol = LD8(ptr + CH_ENV_VOL) + 1;
+            ST8(ptr + CH_ENV_VOL, vol);
+            if ((vol & 0xFF) >= LD8(ptr + CH_ENV_PERIOD))
                 goto length_expired;
-            r8 = LD8(ptr + CH_ENV_DIR);
+            ST8(ptr + CH_TIMER, LD8(ptr + CH_LENGTH));
             goto post;
         }
 
         /* ----- Envelope calculation (shared tail) ----- */
 envelope_calc:
-        r8 = (LD8(ptr + CH_TIMER) * LD8(ptr + CH_ENV_PERIOD) + 0xFF) >> 8;
-        ST8(ptr + CH_ENV_VOL, r8);
-        if ((r8 & 0xFF) == 0) {
-            call_soundStartChannel_814F44C(ch);
-            ST8(ptr, 0);
-            goto flags_clear;
+        {
+            u32 level = (LD8(ptr + CH_ENV_DIV) * LD8(ptr + CH_ENV_PERIOD) + 0xFF) >> 8;
+            ST8(ptr + CH_ENV_VOL, level);
+            if ((level & 0xFF) == 0) {
+                call_soundStartChannel_814F44C(ch);
+                ST8(ptr, 0);
+                goto flags_clear;
+            }
         }
         ST8(ptr, LD8(ptr) | 4);
         ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-        if (ch == 3) {
+        if (ch != 3)
             r8 = 8;
-            goto freq_write;
-        }
-        r8 = 8;
         goto freq_write;
 
         /* ----- Length expired (shared tail) ----- */
 length_expired:
-        ctrl = LD8(ptr);
-        r8 = ctrl - 1;
-        ST8(ptr, r8);
-        r8 = LD8(ptr + CH_LEN_RELOAD);
-        ST8(ptr + CH_TIMER, r8);
-        if ((r8 & 0xFF) == 0) {
-            ST8(ptr + CH_ENV_VOL, 0);
-            goto freq_write;
+        ST8(ptr, LD8(ptr) - 1);
+        {
+            u32 reload = LD8(ptr + CH_LEN_RELOAD);
+            ST8(ptr + CH_TIMER, reload);
+            if (reload == 0)
+                goto sustain_start;
         }
         ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
         ST8(ptr + CH_ENV_VOL, LD8(ptr + CH_ENV_PERIOD));
@@ -17309,21 +17299,12 @@ length_expired:
 
         /* ----- Post: decrement timer, frame-sequencer interlock ----- */
 post:
-        r8 = LD8(ptr + CH_TIMER) - 1;
-        ST8(ptr + CH_TIMER, r8);
+        ST8(ptr + CH_TIMER, LD8(ptr + CH_TIMER) - 1);
         if (ftick != 0)
             goto freq_write;
+        /* sequencer wrapped: run one extra tick */
         ftick = (u32)-1;
-        /* frame-tick wrapped: check if timer reached zero */
-        if (LD8(ptr + CH_TIMER) != 0) {
-            /* one more tick */
-            r8 = LD8(ptr + CH_TIMER) - 1;
-            ST8(ptr + CH_TIMER, r8);
-            goto freq_write;
-        }
-        if (ch == 3)
-            ST8(ptr + CH_FLAGS, LD8(ptr + CH_FLAGS) | 1);
-        goto post;
+        goto timer_tick;
 
         /* ----- Hardware register writes (frequency/PWM) ----- */
 freq_write:
@@ -17348,7 +17329,7 @@ freq_write:
             ST8(nr_c, freq);
 
             u32 vol = (LD8(ptr + CH_VOLUME) & 0xC0)
-                    | ((LD32(ptr + CH_FREQ_SHADOW) >> 8) & 0xFC);
+                    + ((LD32(ptr + CH_FREQ_SHADOW) & 0x3F00) >> 8);
             ST8(ptr + CH_VOLUME, vol);
             ST8(nr_d, vol & 0xFF);
         }

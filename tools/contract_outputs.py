@@ -416,6 +416,8 @@ class Analysis:
         self.isites: dict[str, list[tuple[str, int]]] = {}           # a table function -> the calls that reach it
         self._address_taken()
         self._rom_pointers()
+        if prog.texts is not None:
+            self._inputs()              # _tables() asks what a callee reads; the lifted headers say it for the game
         self._tables()
         self._must_kill()
         self._unwinding()
@@ -516,6 +518,7 @@ class Analysis:
         make an indirect call: their call sites are those calls (2026-12-22). The words of a table run from its label to
         the next one. A function that loads a table and makes no indirect call itself hands it on: unknown, as is a table
         read from anywhere but a literal pool or another table (one level up, whose readers must qualify the same way),
+        a table whose address or words leave the function that loads them (_handed_on(): kept in the object, called later),
         and a function whose address the ROM holds more often than the source's `.word`s say (a packed script)."""
         p = self.p
         words: dict[str, list[str]] = {}            # data label -> the symbols in its .word lines
@@ -585,7 +588,7 @@ class Analysis:
                     return None
                 if loads.get(lab):
                     for d in loads[lab]:
-                        if not indirect.get(d):
+                        if not indirect.get(d) or self._handed_on(d, lab, words):
                             return None
                         out.add(d)
                 else:
@@ -625,12 +628,14 @@ class Analysis:
                 targets.setdefault(d, set()).add(f)
         # a call whose register comes straight out of a table: exactly that table's functions
         traced: dict[tuple[str, int], set[str]] = {}
-        for d in targets:
+        for d in indirect:
             for i in indirect[d]:
                 pool = self._table_of(d, i, loads)
                 if pool:
                     ws = {w for t in words.get(pool, []) for w in self._closure(t, words) if w in p.fns}
-                    if ws and all(w in reach for w in ws):
+                    if ws:                  # what the call reads: also when one of them has other, unknown callers
+                        self.itargets[d, i] = tuple(sorted(ws))
+                    if ws and d in targets and all(w in reach for w in ws):
                         traced[d, i] = ws
         # everything the tables D reads can hold must be known for D's calls to have known inputs
         for d, fs in targets.items():
@@ -638,9 +643,7 @@ class Analysis:
             full = all(w in reach or w not in p.fns for w in all_words)
             rest = [i for i in indirect[d] if (d, i) not in traced]
             for i in indirect[d]:
-                if (d, i) in traced:
-                    self.itargets[d, i] = tuple(sorted(traced[d, i]))
-                elif full and len(rest) == 1:
+                if (d, i) not in self.itargets and full and len(rest) == 1:
                     self.itargets[d, i] = tuple(sorted(fs))
                 for f in traced.get((d, i), fs):
                     self.isites.setdefault(f, []).append((d, i))
@@ -649,6 +652,94 @@ class Analysis:
                     self.isites.setdefault(f, []).extend((d, i) for i in indirect[d])
         for f in reach:
             del self.taken[f]
+
+    def _reads(self, name: str) -> int:
+        """The registers NAME reads before it writes them: its lifted header's inputs, or worked out here (tests)."""
+        c = contracts().get(name) if self.p.texts is None else None
+        return mask(x for x in c["inputs"] if x in BIT) if c else (self.live0.get(name) or [ALL])[0]
+
+    def _handed_on(self, name: str, pool: str, words: dict[str, list[str]]) -> bool:
+        """Does NAME let the table it loads from POOL, or a word read from it, out of its own code: stored outside the
+        stack, given to a function that stores it or calls through it, returned to a caller that may read it? Then
+        someone else may make the call (battleObject_initPanelTrail_80E25F0 keeps its record in the object,
+        battle_panelTrailStepUpdate calls it)."""
+        f = self.p.funcs[name]
+        named = re.compile(r"=\s*" + re.escape(pool[1:]) + r"\b" if pool.startswith("=") else r"(?<![\w.])" + re.escape(pool) + r"(?![\w.])")
+        loads = {i for i, (s, x) in enumerate(zip(f.steps, f.fn.ins))
+                 if s.kind == "op" and x.op.startswith(("ld", "adr")) and named.search(x.args)}
+        handlers = tuple(sorted({h for t in words.get(pool, []) for h in self._closure(t, words) if h in self.p.funcs}))
+        back = self._follow(name, {i + 1: f.steps[i].writes & ALL & ~NZCV for i in loads}, loads, handlers, {})
+        c = contracts().get(name) if self.p.texts is None else None
+        return back is None or bool(back & (mask(c["outputs"]) if c else ALL))
+
+    def _follow(self, name: str, state: dict[int, int], loads: set[int], handlers: tuple[str, ...] | None,
+                seen: dict[tuple[str, int], int | None]) -> int | None:
+        """Follow a pointer through NAME from STATE (instruction -> the registers that hold it): which of r0-r3 hold it
+        when NAME returns, None when it leaves the code followed here. HANDLERS is what NAME's own indirect calls may
+        reach; None in a callee, whose call through the pointer is the call that must not be missed."""
+        f = self.p.funcs.get(name)
+        if f is None or f.arm:
+            return None
+        steps, ins, stack, low = f.steps, f.fn.ins, 1 << len(NAMES), sum(BIT[f"r{i}"] for i in range(4))
+
+        def into(callee: str, regs: int) -> int | None:
+            given = regs & self._reads(callee)
+            if not given:
+                return 0
+            if (callee, given) not in seen:
+                seen[callee, given] = 0             # a recursive call adds nothing new
+                seen[callee, given] = self._follow(callee, {0: given}, set(), None, seen)
+            return seen[callee, given]
+        work, back = list(state), 0
+        while work:
+            i = work.pop()
+            if i >= len(steps):
+                return None
+            have, s, x = state[i], steps[i], ins[min(i, len(ins) - 1)]     # one step more: falling into the next function
+            regs, out = have & ALL, []
+            if s.kind == "op":
+                on_stack = "sp" in x.args or x.op in ("push", "pop")
+                if x.op.startswith("st") or x.op == "push":
+                    stored = mask(full_reglist(x.args[x.args.index("{"):]) if "{" in x.args else operands(x.args)[:1])
+                    if stored & regs and x.op not in ("strb", "strh"):
+                        if not on_stack:
+                            return None
+                        have |= stack
+                elif i not in loads:
+                    if x.op.startswith("ld") or x.op == "pop":
+                        held = x.op in ("ldr", "ldmia", "pop") and (have & stack if on_stack else s.reads & regs)
+                    else:
+                        held = s.reads & regs
+                    have = have & ~(s.writes | s.popped) | (s.writes & ALL & ~NZCV if held else 0)
+                out = [i + 1]
+            elif s.kind in ("call", "tail", "ctail"):
+                got = into(s.target[0], regs) if s.target and s.target[1] == 0 else None if regs else 0
+                if got is None:
+                    return None
+                if s.kind != "call":
+                    back |= got
+                    out = [i + 1] if s.kind == "ctail" else []
+                else:
+                    have, out = have & ~low | got, [i + 1]
+            elif s.kind == "icall" or s.kind == "opaque" and x.op == "bx":
+                reg = mask([operands(x.args)[0]])
+                if handlers is None and regs & (reg | low):
+                    return None
+                if any(into(h, regs & ~reg) is None for h in handlers or ()):
+                    return None
+                out = [i + 1] if s.kind == "icall" else []
+                have &= ~low
+            elif s.kind in ("jmp", "cjmp"):
+                out = [s.local] + ([i + 1] if s.kind == "cjmp" else [])
+            elif s.kind == "ret":
+                back |= regs & low & ~s.popped
+            elif regs:
+                return None
+            for j in out:
+                if j not in state or state[j] | have != state[j]:
+                    state[j] = state.get(j, 0) | have
+                    work.append(j)
+        return back
 
     def _table_of(self, name: str, i: int, loads: dict[str, set[str]]) -> str:
         """The pool label of the table that the register of the indirect call at NAME's instruction I was loaded from

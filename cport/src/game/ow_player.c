@@ -1220,19 +1220,31 @@ Next ow_player_processAction_809D75E(void) {
 
 /* ── owPlayer_triggerNpcChat ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 cutscene_script_position(void);
-/* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
-static inline u32 call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
-    return cutscene_script_position();
+typedef struct { u32 r0; } call_IsCutsceneScriptNonNull_result;
+/* register form: generated wrapper: IsCutsceneScriptNonNull has no typed C interface yet */
+static inline call_IsCutsceneScriptNonNull_result call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat(void) {
+    GUEST_CALL(IsCutsceneScriptNonNull);
+    return (call_IsCutsceneScriptNonNull_result){ R0 };
 }
 
-/* Start an NPC chat from the overworld player. Does nothing while a cutscene
- * script is running. Otherwise copies the player's facing into its animation
+/* register form: the original pushes lr and then branches (not bl) to loc_809D7E2,
+ * which pops that stack slot itself. */
+static void continue_at_loc_809D7E2(void) {
+    SP -= 4;
+    ST32(SP, LR);
+    GUEST_CALL(loc_809D7E2);
+}
+
+/* Start an NPC chat from the overworld player. While a cutscene script is
+ * running, continues at loc_809D7E2 instead (its body is not part of this
+ * function's listing). Otherwise copies the player's facing into its animation
  * select and, unless the NPC is interaction-locked, flags the NPC's chat as
  * triggered and moves the player to action sub-state 4. */
 static void trigger_npc_chat(OWPlayerObject *player) {
-    if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat() != 0)
+    if (call_IsCutsceneScriptNonNull_owPlayer_triggerNpcChat().r0 != 0) {
+        continue_at_loc_809D7E2();
         return;
+    }
 
     player->AnimationSelect = player->FacingDirection;
 
@@ -1413,8 +1425,12 @@ static bool is_event_flag_clear(u32 flag_high, u32 flag_low) {
 
 /* Per-frame overworld player update: restore the working position, pick the animation,
  * resolve wall collision, then update height, map layer and sprite priority. */
+/* register form: the callees must run at the original's stack depth (one pushed word),
+ * because a stack address they work with is left behind in an output register (r8). */
 static void update_player_collision_and_pos(u32 player) {
     S200ace0 *shared = &eStruct200ace0;
+
+    SP -= 4;
 
     /* Stash the object's current position, then load the one kept in the shared struct. */
     u32 old_x = G(OWPlayerObject, player)->X;
@@ -1475,6 +1491,8 @@ static void update_player_collision_and_pos(u32 player) {
         priority = layer.r0;
     }
     call_sprite_setPriority_8002E14(priority, player);
+
+    SP += 4;
 }
 
 /* ow_player_updateCollisionAndPos_809D800(r5 = overworld player object) */
@@ -1580,8 +1598,9 @@ static u32 dispatch_advance_substate(u32 object_addr) {
 
     /* check.r7 is the state pointer returned by the check. */
     ST8(check.r7 + 1, 0);
-    call_ClearEventFlagFromImmediate(EVENT_1717_PLAYER_ADVANCE_FORWARD,
-                                     EVENT_1717_PLAYER_ADVANCE_FORWARD);
+    /* The flag number is passed split: high byte in r0, low byte in r1. */
+    call_ClearEventFlagFromImmediate(EVENT_1717_PLAYER_ADVANCE_FORWARD >> 8,
+                                     EVENT_1717_PLAYER_ADVANCE_FORWARD & 0xFF);
     call_owPlayer_setJumptableIndex09AndOthers_809e004(0x10, (uintptr_t)object);
     return (uintptr_t)object;
 }

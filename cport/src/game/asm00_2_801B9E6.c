@@ -981,8 +981,8 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
 #define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* skips the time-stop check */
 
 /* How one tick ended. The two flag exits leave the flag test behind in the
- * registers; the callee exits and the animation paths leave what the last
- * callee left. */
+ * registers; the callee exits and the advance path leave what the last callee
+ * left; the changed path also leaves the current animation number in r0. */
 typedef enum {
     ANIM_SKIP_NOT_ACTIVE,  /* object's active bit is clear */
     ANIM_SKIP_HIDDEN,      /* object's hidden bit is set */
@@ -994,6 +994,7 @@ typedef enum {
 typedef struct {
     AnimTickOutcome outcome;
     u8 flags;              /* the object's flags byte, read before the tests */
+    u8 loadedAnim;         /* animation number recorded on the changed path */
 } AnimTickResult;
 
 /* Advance a battle object's sprite animation unless the battle is paused,
@@ -1007,6 +1008,7 @@ static AnimTickResult tick_object_sprite_anim(BattleObject *obj, u32 objAddr) {
 
     result.outcome = ANIM_SKIP_CALLEE;
     result.flags = 0;
+    result.loadedAnim = 0;
 
     /* Nothing animates while the battle is paused. */
     if (!call_battle_isPaused_battleObject_tickSpriteAnim_801BC24().z)
@@ -1035,7 +1037,8 @@ static AnimTickResult tick_object_sprite_anim(BattleObject *obj, u32 objAddr) {
         /* Animation changed: load the new one and remember it as current. */
         call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, objAddr);
         call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(objAddr);
-        obj->CurAnimCopy = obj->CurAnim;
+        result.loadedAnim = obj->CurAnim;
+        obj->CurAnimCopy = result.loadedAnim;
         result.outcome = ANIM_CHANGED;
     } else {
         /* Same animation: just advance it. */
@@ -1047,7 +1050,8 @@ static AnimTickResult tick_object_sprite_anim(BattleObject *obj, u32 objAddr) {
 
 /* register form: the two flag exits must leave the flags byte in R0, the
  * tested bit in R1 and the NZ flags of the test, which no single C value gives
- * for every exit. The other exits keep what the callees left in the registers. */
+ * for every exit. The changed path leaves the animation number in R0. The
+ * other exits keep what the callees left in the registers. */
 Next battleObject_tickSpriteAnim_801BC24(void) {
     AnimTickResult tick = tick_object_sprite_anim(G(BattleObject, R5), R5);
 
@@ -1059,6 +1063,8 @@ Next battleObject_tickSpriteAnim_801BC24(void) {
         R0 = tick.flags;
         R1 = OBJ_FLAG_HIDDEN;
         SET_FLAGS_NZ(tick.flags & OBJ_FLAG_HIDDEN);
+    } else if (tick.outcome == ANIM_CHANGED) {
+        R0 = tick.loadedAnim;
     }
     RETURN_TO_CALLER();
 }
@@ -4337,7 +4343,7 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
         }
     }
 
-    /* Run the chosen routine and store its result as the shown form. */
+    /* Run the chosen routine and store the r0 it leaves as the shown form. */
     if (load_beast_gfx) {
         call_battleObject_loadBeastOutFormGfx_801CC34_result gfx =
             call_battleObject_loadBeastOutFormGfx_801CC34(gfx_arg, reg4, obj, reg6);
@@ -4348,7 +4354,9 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
     } else {
         call_battle_updateObjectAnim_801CB38_result anim =
             call_battle_updateObjectAnim_801CB38(reg4, obj, reg6);
-        anim_result = anim.r0;
+        /* The original keeps its own r0 (0 on this path) across this call;
+         * the wrapper does not set r0, so anim.r0 is not that value. */
+        anim_result = gfx_arg;
         reg4 = anim.r4;
         obj = anim.r5;
         reg6 = anim.r6;
@@ -5289,26 +5297,24 @@ static inline call_dispatch_801DACC_result_req_countdownDispatch call_dispatch_8
  * Decrements the countdown byte at byte_2036857. When it reaches zero, it clears
  * the event bit (1 << 16) and dispatches with that bit set.
  * r0 is the decremented count while the countdown runs, otherwise dispatch's r0.
- *
- * Known gap: on the dispatched path the original's N/Z/C/V are whatever
- * dispatch_801DACC's last flag-setting instruction left. The adapter's
- * SET_FLAGS_CMP reproduces only the decrement's flags, so nz/c/v differ on that
- * path. Matching them needs the callee's final flags (the wrapper reports them as
- * .z/.n/.c/.v), and no macro sets arbitrary flags. */
+ * N/Z/C/V are the decrement's while the countdown runs, otherwise whatever
+ * dispatch_801DACC leaves. */
 
 #define COUNTDOWN_EVENT_BIT (1u << 16)
 
 typedef struct {
     u32 r0;      /* value for r0 */
-    u32 before;  /* countdown value before the decrement; the flags compare against it */
 } CountdownStep;
 
+/* register form: the decrement's flags must be set before the calls, so that
+ * they remain while the countdown runs and the callee's flags replace them when
+ * it dispatches */
 static CountdownStep countdown_tick_and_dispatch(void) {
     CountdownStep step;
     u32 before = byte_2036857;
     u32 remaining = before - 1;
     byte_2036857 = remaining;
-    step.before = before;
+    SET_FLAGS_CMP(before, 1);
     if (remaining != 0) {
         step.r0 = remaining;
         return step;
@@ -5326,7 +5332,6 @@ Next req_countdownDispatch(void) {
     R3 = A_unk_2036850;
     CountdownStep step = countdown_tick_and_dispatch();
     R0 = step.r0;
-    SET_FLAGS_CMP(step.before, 1);
     RETURN_TO_CALLER();
 }
 
@@ -5922,50 +5927,66 @@ Next sprite_queueZeroedGfxBlocks(void) {
 
 /* ── battle_advanceAnimCounters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattlePauseQuery query_battle_paused(void);
-typedef struct { u32 paused; u32 value; } call_battle_isPaused_result_battle_advanceAnimCounters;
-/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+typedef struct { u32 r0, r1; } call_battle_isPaused_result_battle_advanceAnimCounters;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_battle_advanceAnimCounters call_battle_isPaused_battle_advanceAnimCounters(void) {
-    BattlePauseQuery result = query_battle_paused();
-    return (call_battle_isPaused_result_battle_advanceAnimCounters){ result.paused, (u32)(uintptr_t)result.game_state };
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_advanceAnimCounters){ R0, R1 };
 }
 
-u32 battle_time_stop_flag(void);
-typedef struct { u32 value; bool z; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battle_advanceAnimCounters call_battle_isTimeStop_battle_advanceAnimCounters(void) {
-    u32 result = battle_time_stop_flag();
-    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ 4, result == 0 };
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
+
+/* r0/r1 as the original leaves them, plus what its flags come from. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 nz_value;      /* value that N and Z reflect */
+    bool compared;     /* true if a counter was compared with 6 (which sets C and V) */
+    u32 compared_value;
+} AnimCounterResult;
 
 /* Advance the six-frame animation cycle every six active battle ticks. */
-static u32 advance_anim_counters(u32 battle) {
+static AnimCounterResult advance_anim_counters(u32 battle) {
     call_battle_isPaused_result_battle_advanceAnimCounters paused = call_battle_isPaused_battle_advanceAnimCounters();
-    if (paused.paused != 0)
-        return paused.value;
+    if (paused.r0 != 0)
+        return (AnimCounterResult){ paused.r0, paused.r1, paused.r0, false, 0 };
 
     call_battle_isTimeStop_result_battle_advanceAnimCounters timeStop = call_battle_isTimeStop_battle_advanceAnimCounters();
-    if (!timeStop.z)
-        return timeStop.value;
-
-    u32 ticks = LD16(battle + 0x34) + 1;
-    u32 frame = timeStop.value;
-
-    if (ticks >= 6) {
-        frame = LD16(battle + 0x36) + 1;
-        if (frame >= 6)
-            frame = 0;
-
-        ST16(battle + 0x36, frame);
-        ticks = 0;
+    if (!timeStop.z) {
+        u32 nz_value = timeStop.n ? 0x80000000u : 1u;
+        return (AnimCounterResult){ timeStop.r0, timeStop.r1, nz_value, false, 0 };
     }
 
-    ST16(battle + 0x34, ticks);
-    return frame;
+    u32 ticks = LD16(battle + 0x34) + 1;
+    if (ticks < 6) {
+        ST16(battle + 0x34, ticks);
+        return (AnimCounterResult){ ticks, timeStop.r1, ticks - 6, true, ticks };
+    }
+
+    u32 next_frame = LD16(battle + 0x36) + 1;
+    u32 frame = next_frame;
+    if (frame >= 6)
+        frame = 0;
+
+    ST16(battle + 0x36, frame);
+    ST16(battle + 0x34, 0);
+    return (AnimCounterResult){ 0, frame, 0, true, next_frame };
 }
 
+/* register form: C and V must stay untouched on the paused and time-stop paths
+ * and come from the last counter comparison otherwise, which needs a branch. */
 Next battle_advanceAnimCounters(void) {
-    R1 = advance_anim_counters(R5);
+    AnimCounterResult result = advance_anim_counters(R5);
+    R0 = result.r0;
+    R1 = result.r1;
+    if (result.compared)
+        SET_FLAGS_CMP(result.compared_value, 6);
+    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -6059,27 +6080,41 @@ static inline call_dispatch_801DACC_result_sub_801D514 call_dispatch_801DACC_sub
 /* Alternate the effect every 16 ticks and clear its flag when the timer expires. */
 static u32 update_timed_effect(u32 object) {
     const u32 effectFlag = 0x100000;
-    u32 ticks = LD16(object + 0x32) - 1;
+    u32 previousTicks = LD16(object + 0x32);
+    u32 ticks = previousTicks - 1;
     ST16(object + 0x32, ticks);
+
+    /* register form: the flags are outputs that come from the decrement and bit
+     * tests on the early return, but from the callees on the other paths. */
+    SET_FLAGS_CMP(previousTicks, 1);
 
     if (ticks == 0) {
         call_flags_clearBits_eStruct2035280_801BED6_sub_801D514(effectFlag);
     } else {
-        if (ticks & 0xF)
-            return ticks & 0xF;
+        u32 phase = ticks & 0xF;
+        SET_FLAGS_NZ(phase);
+        if (phase) {
+            /* register form: r1 is an output, and only r0 is returned. */
+            R1 = phase;
+            return ticks;
+        }
 
-        /* register form: Both dispatchers can leave r1 unchanged, and their
-         * generated wrappers have no parameter for the incoming r1 value. */
+        /* register form: Both dispatchers can leave r1 and the flags unchanged, and their
+         * generated wrappers have no parameter for the incoming values. */
         R1 = 0x10;
-        if (ticks & 0x10)
-            return call_dispatch_801DA48_sub_801D514(effectFlag).r1;
+        SET_FLAGS_NZ(ticks & 0x10);
+        if (ticks & 0x10) {
+            call_dispatch_801DA48_result_sub_801D514 shown = call_dispatch_801DA48_sub_801D514(effectFlag);
+            return shown.r0;
+        }
     }
 
-    return call_dispatch_801DACC_sub_801D514(effectFlag).r1;
+    call_dispatch_801DACC_result_sub_801D514 hidden = call_dispatch_801DACC_sub_801D514(effectFlag);
+    return hidden.r0;
 }
 
 Next sub_801D514(void) {
-    R1 = update_timed_effect(R5);
+    R0 = update_timed_effect(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6975,6 +7010,8 @@ static void call_table_routine(u32 entry, u32 remaining_mask) {
     R5 = A_eStruct2035280;
     R6 = entry;
     R7 = remaining_mask;
+    /* routines see the flags of the mask shift: C set, Z if no bits remain, N and V clear */
+    SET_FLAGS_CMP(remaining_mask, 0);
     GUEST_CALL_ADDR(routine);
     SP += DISPATCH_FRAME_SIZE;
 
@@ -7010,14 +7047,21 @@ typedef struct {
 } DispatchResult;
 
 /* register form: the handlers take the HUD state in r5, and the dispatcher's
- * table cursor and remaining bits are live in r6/r7; r5-r7 are restored afterwards. */
-static u32 call_update_handler_dispatch_801DACC(u32 handler, u32 table_entry, u32 remaining) {
+ * table cursor and remaining bits are live in r6/r7; r5-r7 are restored afterwards.
+ * They are entered with the flags of the bit test: C set, Z/N from the remaining bits. */
+static u32 call_update_handler_dispatch_801DACC(u32 handler, u32 table_entry, u32 remaining,
+                                                bool overflow) {
     u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
 
     R0 = handler;
     R5 = A_eStruct2035280;
     R6 = table_entry;
     R7 = remaining;
+    if (overflow)
+        SET_FLAGS_CMP(0x80000000, 1); /* C = 1, V = 1 */
+    else
+        SET_FLAGS_CMP(0, 0);          /* C = 1, V = 0 */
+    SET_FLAGS_NZ(remaining);
     GUEST_CALL_ADDR(handler);
 
     R5 = saved_r5;
@@ -7042,8 +7086,12 @@ static DispatchResult run_update_handlers(u32 requested, bool entry_overflow) {
         bool wanted = (pending & 1) != 0;
 
         pending >>= 1;
-        if (wanted)
-            result.r0 = call_update_handler_dispatch_801DACC(LD32(entry), entry, pending);
+        if (wanted) {
+            /* only the first table entry still sees the caller's V; advancing the cursor clears it */
+            bool overflow = entry == A_off_801DAF0 && entry_overflow;
+
+            result.r0 = call_update_handler_dispatch_801DACC(LD32(entry), entry, pending, overflow);
+        }
     }
     return result;
 }

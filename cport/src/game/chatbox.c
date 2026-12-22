@@ -3845,6 +3845,7 @@ static void confirm_choice(u32 chatbox, EdSelectResult *result) {
         u32 flags = LD8(result->script + 2);
 
         result->script += length;
+        result->r2 = 0x80;   /* the flag mask stays in r2 */
         if (flags & 0x80) {
             call_chatbox_resetAndClearBuffers_8045F60_chatbox_ED_select(chatbox);
             ST32(chatbox + oChatbox_TextScriptTimer, 0);
@@ -3858,7 +3859,7 @@ static void confirm_choice(u32 chatbox, EdSelectResult *result) {
 
     ST8(chatbox + oChatbox_TextScriptState_04, SELECT_STATE_INIT);
     ST32(chatbox + oChatbox_PrintDelay, 4);
-    result->r2 = call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x20).r2;
+    call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x20);
 }
 
 /* B button: skip the menu, or jump to the last option, depending on the command's flags. */
@@ -3867,7 +3868,8 @@ static void cancel_choice(u32 chatbox, EdSelectResult *result) {
 
     if (flags & 0x20) {
         /* cancelling leaves the menu immediately */
-        result->r2 = call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x130).r2;
+        call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x130);
+        result->r2 = 0x20;   /* the flag mask stays in r2 */
         result->script += LD8(result->script + 1);
         result->finished = 1;
         return;
@@ -3875,16 +3877,16 @@ static void cancel_choice(u32 chatbox, EdSelectResult *result) {
 
     if (!(flags & 0x40)) {
         /* select the last option and start closing */
-        u32 count, r2;
+        u32 count;
 
         call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x110);
         call_chatbox_clear_eFlags2009F38_chatbox_ED_select(7);
         count = LD32(chatbox + CHOICE_COUNT);
         ST8(chatbox + oChatbox_ChoicesPageTag, count);
         ST8(chatbox + oChatbox_ChoiceCursorPos, count - 1);
-        r2 = call_chatbox_set_eFlags2009F38_chatbox_ED_select(count - 1).r2;
+        call_chatbox_set_eFlags2009F38_chatbox_ED_select(count - 1);
         if (call_chatbox_maskFlags_3e_chatbox_ED_select(0x80, chatbox).r0 == 0)
-            call_PlaySoundEffect_chatbox_ED_select(LD16(chatbox + CHOICE_SOUND_CANCEL), r2);
+            call_PlaySoundEffect_chatbox_ED_select(LD16(chatbox + CHOICE_SOUND_CANCEL), 0x40);   /* r2 still holds 0x40 */
         ST8(chatbox + oChatbox_TextScriptState_04, SELECT_STATE_CLOSING);
         ST16(chatbox + oChatbox_BoxYX, 3);   /* frames to wait before closing */
         call_chatbox_clearFlags_3e_chatbox_ED_select(FLAGS_3E_UNK_0010, chatbox);
@@ -4386,7 +4388,8 @@ typedef struct {
 /* Pick the script byte for the current map and, if one exists, run the chatbox config.
  * The entry record holds a map range at +2/+3 (min/max) and script IDs at +4 (in range)
  * or +5 (out of range). Each entry is 6 bytes; the caller's pointer advances past it.
- * When a script is present, r2, r3 and r4 come back from the configuration call. */
+ * r2 and r3 end as the range maximum and map number; when a script is present,
+ * r4 comes back from the configuration call. */
 static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, Toolkit *toolkit) {
     chatbox_result out;
     u32 range_min = LD8(entry + 2);
@@ -4404,8 +4407,6 @@ static chatbox_result chatbox_80416C4_body(u32 entry, u32 r5, Toolkit *toolkit) 
 
     if (script_id != 0xFF) {
         call_chatbox_config_80408D0_result cfg = call_chatbox_config_80408D0(script_id, r5);
-        out.r2 = cfg.r2;
-        out.r3 = cfg.r3;
         out.r4 = cfg.r4;
     }
     return out;
@@ -5792,9 +5793,16 @@ enum {
 
 typedef struct {
     u32 status;   /* always 1 */
-    u32 r2, r3;   /* left behind: by the script change, or by the range check */
+    u32 r2, r3;   /* left behind by the range check */
     u32 cursor;   /* script position afterwards */
 } ChipCountBranch;
+
+/* register form: chatbox_config_80408D0 saves and restores r2/r3, so the range check's
+ * values must be in them at the call; its generated wrapper only sets r1 and r5. */
+static inline void leave_range_check_registers(u32 max_count, u32 script_offset) {
+    R2 = max_count;
+    R3 = script_offset;
+}
 
 /* Chatbox command: branch to a script depending on whether the number of
  * event-flag chips in a group lies within [min, max]. */
@@ -5814,19 +5822,18 @@ static ChipCountBranch branch_on_chip_count(u32 cursor, u32 chatbox) {
 
     ChipCountBranch result;
     result.status = 1;
+    result.r2 = max_count;
+    result.r3 = script_offset;
 
     u32 script_id = LD8(cursor + script_offset);
     if (script_id != CMD_CHIP_NO_SCRIPT) {
         /* switch to the chosen script; it sets the new cursor */
+        leave_range_check_registers(max_count, script_offset);
         call_chatbox_config_80408D0_result_chatbox_8041A7C jumped =
             call_chatbox_config_80408D0_chatbox_8041A7C(script_id, counted.r5);
-        result.r2 = jumped.r2;
-        result.r3 = jumped.r3;
         result.cursor = jumped.r4;
     } else {
         /* no script for this outcome: continue after the command */
-        result.r2 = max_count;
-        result.r3 = script_offset;
         result.cursor = cursor + CMD_CHIP_LENGTH;
     }
     return result;
@@ -5973,10 +5980,11 @@ static u32 bios_div_quotient(u32 numerator, u32 denominator) {
     return R0;
 }
 
-/* Runs the chatbox config routine for a script ID. Its r2..r4 results become the jump's. */
-static ChatboxJumpRegs run_config(u32 script_id, u32 chat, u32 r6, u32 r7) {
+/* Runs the chatbox config routine for a script ID. Its r4 result becomes the jump's;
+ * r2 and r3 stay as they were before the call. */
+static ChatboxJumpRegs run_config(u32 script_id, u32 chat, u32 r2, u32 r3, u32 r6, u32 r7) {
     call_chatbox_config_80408D0_result_chatbox_F0_jump cfg = call_chatbox_config_80408D0_chatbox_F0_jump(script_id, chat);
-    return (ChatboxJumpRegs){cfg.r2, cfg.r3, cfg.r4, r6, r7};
+    return (ChatboxJumpRegs){r2, r3, cfg.r4, r6, r7};
 }
 
 /* Dispatches a script ID: an empty ID skips the 3-byte entry at ptr, otherwise runs the config. */
@@ -5984,7 +5992,7 @@ static ChatboxJumpRegs dispatch_script_id(u32 ptr, u32 chat, u32 script_id,
                                           u32 r2, u32 r3, u32 r6, u32 r7) {
     if (script_id == CHAT_NO_SCRIPT)
         return (ChatboxJumpRegs){r2, r3, ptr + 3, r6, r7};
-    return run_config(script_id, chat, r6, r7);
+    return run_config(script_id, chat, r2, r3, r6, r7);
 }
 
 static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, Chatbox *chat, Toolkit *toolkit,
@@ -6005,7 +6013,7 @@ static ChatboxJumpRegs chatbox_F0_jump_body(u32 script, Chatbox *chat, Toolkit *
         u32 script_id = chat->Unk_9c;
         if (script_id == CHAT_NO_SCRIPT)
             return (ChatboxJumpRegs){CHAT_PENDING_SCRIPT, r3_in, script + 2, r6_in, r7_in};
-        return run_config(script_id, (uintptr_t)chat, r6_in, r7_in);
+        return run_config(script_id, (uintptr_t)chat, CHAT_PENDING_SCRIPT, r3_in, r6_in, r7_in);
     }
 
     if (type == 0)
@@ -7087,8 +7095,12 @@ Next chatbox_scriptStepSyncPlayerTextState_8041F44(void) {
 
 /* ── chatbox_FA_print ── */
 /* Calls the chatbox handler at the given Thumb code address. The handler
- * reads its inputs from the guest registers and leaves its results there. */
-static void call_chatbox_handler_chatbox_FA_print(u32 handler_address) { /* register form: calls through a guest code address (noted by the tool) */
+ * reads its inputs from the guest registers and leaves its results there.
+ * As in the original, it is entered with R0 = its own address and
+ * R1 = its byte offset in the jump table. */
+static void call_chatbox_handler_chatbox_FA_print(u32 handler_address, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler_address;
+    R1 = table_offset;
     GUEST_CALL_ADDR(handler_address);
 }
 
@@ -7097,7 +7109,7 @@ static void call_chatbox_handler_chatbox_FA_print(u32 handler_address) { /* regi
 static void dispatch_fa_print(u32 param_block) {
     u8 command = LD8(param_block + 1);
     u32 handler_address = jt_FA_print_8041F7C[command];
-    call_chatbox_handler_chatbox_FA_print(handler_address);
+    call_chatbox_handler_chatbox_FA_print(handler_address, (u32)command << 2);
 }
 
 /* chatbox_FA_print: r4 = parameter block pointer. Dispatches to the handler
@@ -7525,13 +7537,16 @@ Next chatbox_804228C(void) {
 /* chatbox_FD_sound: 08042290-080422D4 THUMB, bn6f chatbox.s:5505
  *
  * Script command handler: the byte at script_ptr+1 selects one of 12 handlers
- * from the jump table at A_off_80422A4, and that handler is called with the
- * current registers. Its results are left in the registers, as the original does.
+ * from the jump table at A_off_80422A4, and that handler is called with
+ * r0 = its address, r1 = the table offset and the other registers unchanged.
+ * Its results are left in the registers, as the original does.
  */
 
 /* register form: calls a handler through a code address (mov lr, pc; bx rN);
  * the handler's own register results are left in place for the caller */
-static void call_sound_cue_handler(u32 handler_address) {
+static void call_sound_cue_handler(u32 handler_address, u32 table_offset) {
+    R0 = handler_address;
+    R1 = table_offset;
     GUEST_CALL_ADDR(handler_address);
 }
 
@@ -7539,7 +7554,7 @@ static void call_sound_cue_handler(u32 handler_address) {
 static void play_sound_cue(u32 script_ptr) {
     u32 command = LD8(script_ptr + 1);
     u32 handler = off_80422A4[command];
-    call_sound_cue_handler(handler);
+    call_sound_cue_handler(handler, command << 2);
 }
 
 /* chatbox_FD_sound: inputs r4 (script pointer); the handler sets the outputs */
@@ -8737,6 +8752,8 @@ Next chatbox_launchMailOption_80425F0(void) {
 /* Calls the handler at `handler` with r0 = handler and r1 = table byte offset,
  * as the original leaves them. Register form: the call goes through a code address. */
 static void call_chatbox_handler_chatbox_FC_interface(u32 handler, u32 table_offset) {
+    R0 = handler;
+    R1 = table_offset;
     GUEST_CALL_ADDR(handler);
 }
 
@@ -12092,6 +12109,13 @@ typedef struct {
     u32 r2;       /* r2 as left by the last call or branch index */
 } NaviCustCmdResult;
 
+/* register form: chatbox_config_80408D0 saves and restores r2, so r2 must hold the
+ * branch index going into the call, and its wrapper has no r2 parameter */
+static call_chatbox_config_80408D0_result_chatbox_8043A5C jump_to_branch_script(u32 target, u32 chatbox, u32 index) {
+    R2 = index;
+    return call_chatbox_config_80408D0_chatbox_8043A5C(target, chatbox);
+}
+
 static NaviCustCmdResult run_navi_cust_command(u32 script, Chatbox *chatbox, u32 entry_r2,
                                                u32 r7, u32 r9, u32 r11, u32 r12) {
     NaviCustCmdResult res;
@@ -12157,9 +12181,9 @@ static NaviCustCmdResult run_navi_cust_command(u32 script, Chatbox *chatbox, u32
             res.r2 = index;
             return res;
         }
-        call_chatbox_config_80408D0_result_chatbox_8043A5C jmp = call_chatbox_config_80408D0_chatbox_8043A5C(target, (u32)(uintptr_t)chatbox);
+        call_chatbox_config_80408D0_result_chatbox_8043A5C jmp = jump_to_branch_script(target, (u32)(uintptr_t)chatbox, index);
         res.script = jmp.r4;
-        res.r2 = jmp.r2;
+        res.r2 = index;
         return res;
     }
 }

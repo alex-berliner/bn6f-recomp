@@ -152,9 +152,9 @@ Next battle_clearSubstateFlag_801FE64(void) {
 
 static bool test_event_flag(u16 flag) {
     /* Register form: calls TestEventFlagFromImmediate outside this file, which has no typed C
-     * interface yet. The original loads r0 = 0x17 (section) then r1 = flag as the flag id. */
-    R0 = 0x17;
-    R1 = flag;
+     * interface yet. The original loads r0 = the flag's high byte then r1 = its low byte. */
+    R0 = flag >> 8;
+    R1 = flag & 0xFF;
     GUEST_CALL(TestEventFlagFromImmediate);
     return !ZERO_FLAG();          /* Z set => flag is clear */
 }
@@ -176,8 +176,12 @@ static u32 sub_8144D04_call(u32 arg) {
 
 static u8 sub_803DEB4_call(void) {
     /* Register form: calls battle_updateLinkState_803DEB4 outside this file, which has no typed C interface yet.
+     * The callee reads r4 as the pointer to eStruct203F7D8; the caller's r4 is restored afterwards.
      * Returns the chosen step byte (the original stores r0 as a byte). */
+    u32 caller_r4 = R4;
+    R4 = A_eStruct203F7D8;
     GUEST_CALL(battle_updateLinkState_803DEB4);
+    R4 = caller_r4;
     return (u8)R0;
 }
 
@@ -190,9 +194,9 @@ static void copy_words(u32 src, u32 dst, u32 size) {
 }
 
 /* Reads/writes the small struct at eStruct203F7D8 used by this routine. */
-static u8  e_state_byte0(void)      { return eStruct203F7D8.Unk_00; }
-static u8  e_state_byte1(void)      { return eStruct203F7D8.Unk_01; }
-static void e_state_set_byte1(u8 v) { eStruct203F7D8.Unk_01 = v; }
+static u8  e_state_byte0(void)      { return LD8(A_eStruct203F7D8); }
+static u8  e_state_byte1(void)      { return LD8(A_eStruct203F7D8 + 1); }
+static void e_state_set_byte1(u8 v) { ST8(A_eStruct203F7D8 + 1, v); }
 
 enum {
     E_STEP_DEFAULT = 2,            /* not busy; nothing decided yet */
@@ -202,7 +206,8 @@ enum {
 /* One step of the bus/deck transition driver. Saves the previous step byte, force-sets the
  * state to E_STEP_DEFAULT, then either kicks off a transition or copies fresh defaults
  * depending on the current day-1 flag and the current battle-effects mask. */
-static void do_step(u8 prev_step) {
+static void do_step(void) {
+    u8 prev_step = e_state_byte1();
     e_state_set_byte1(E_STEP_DEFAULT);
 
     if (e_state_byte0() == 0) {
@@ -243,8 +248,7 @@ static void do_step(u8 prev_step) {
 }
 
 Next battle_updateCustomGauge_801FE6C(void) {
-    u8 prev_step = e_state_byte1();
-    do_step(prev_step);
+    do_step();
     RETURN_TO_CALLER();
 }
 

@@ -2614,6 +2614,7 @@ static void call_battle_state_handler(u32 tableOffset, u32 handler, u32 battleSt
     R0 = tableOffset;
     R1 = handler;
     R5 = battleState;
+    SET_FLAGS_ADD(battleState, 0);      /* the flags of the original's move to r5, which a handler reads */
     GUEST_CALL_ADDR(handler);
     R5 = callerR5;
 }
@@ -3520,10 +3521,11 @@ static inline call_PlaySoundEffect_result_battle_panelTargetCursorUpdate call_Pl
     return (call_PlaySoundEffect_result_battle_panelTargetCursorUpdate){ R3, R4, R5, R6, R7, R10 };
 }
 
-u32 get_enemy_sprite_by_slot(u32 object);
-/* generated wrapper: battle_getEnemySpriteBySlot calls its typed function get_enemy_sprite_by_slot directly (C values, no guest registers) */
-static inline u32 call_battle_getEnemySpriteBySlot(u32 object) {
-    return get_enemy_sprite_by_slot(object);
+/* register form: generated wrapper: battle_getEnemySpriteBySlot has no typed C interface yet */
+static inline u32 call_battle_getEnemySpriteBySlot(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_getEnemySpriteBySlot);
+    return R0;
 }
 
 typedef struct { u32 r1, r2, r5; } call_object_setFlag80000_result;
@@ -3543,10 +3545,12 @@ static inline call_chatbox_runScript_result_battle_panelTargetCursorUpdate call_
     return (call_chatbox_runScript_result_battle_panelTargetCursorUpdate){ R3, R4, R5, R6, R7 };
 }
 
-void place_enemy_on_slot_panel(u32 slot_record);
-/* generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E calls its typed function place_enemy_on_slot_panel directly (C values, no guest registers) */
-static inline void call_sub_802AF0E(u32 slot_record) {
-    place_enemy_on_slot_panel(slot_record);
+typedef struct { u32 r0, r1, r2, r5; bool z, n, c, v; } call_battle_placeEnemyOnSlotPanel_802AF0E_result;
+/* register form: generated wrapper: battle_placeEnemyOnSlotPanel_802AF0E has no typed C interface yet */
+static inline call_battle_placeEnemyOnSlotPanel_802AF0E_result call_battle_placeEnemyOnSlotPanel_802AF0E(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_placeEnemyOnSlotPanel_802AF0E);
+    return (call_battle_placeEnemyOnSlotPanel_802AF0E_result){ R0, R1, R2, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Button bits of Joypad_LowSensitivityHeld */
@@ -3585,16 +3589,16 @@ static u32 update_panel_target_cursor(S20364C0 *menu, Toolkit *toolkit, u32 r2) 
     /* A direction that would leave the 3x3 area falls through to the next key */
     if ((keys & CURSOR_KEY_UP) && (u32)menu->Unk_09 > 1) {
         menu->Unk_09 = (u32)menu->Unk_09 - 1;
-        r3 = call_sound_playSfx66(r2).r3;
+        call_sound_playSfx66(r2);
     } else if ((keys & CURSOR_KEY_DOWN) && (u32)menu->Unk_09 < 3) {
         menu->Unk_09 = (u32)menu->Unk_09 + 1;
-        r3 = call_sound_playSfx66(r2).r3;
+        call_sound_playSfx66(r2);
     } else if ((keys & CURSOR_KEY_LEFT) && (u32)menu->NumChipsSelected > 1) {
         menu->NumChipsSelected = (u32)menu->NumChipsSelected - 1;
-        r3 = call_sound_playSfx66(r2).r3;
+        call_sound_playSfx66(r2);
     } else if ((keys & CURSOR_KEY_RIGHT) && (u32)menu->NumChipsSelected < 3) {
         menu->NumChipsSelected = (u32)menu->NumChipsSelected + 1;
-        r3 = call_sound_playSfx66(r2).r3;
+        call_sound_playSfx66(r2);
     } else if (keys & CURSOR_KEY_A) {
         call_object_getPanelParameters_result panel =
             call_object_getPanelParameters(menu->NumChipsSelected,
@@ -3604,11 +3608,11 @@ static u32 update_panel_target_cursor(S20364C0 *menu, Toolkit *toolkit, u32 r2) 
 
         if ((panel.r0 & TARGET_PANEL_BLOCKING_FLAGS) != 0 ||
             (panel.r0 & TARGET_PANEL_REQUIRED_FLAG) == 0) {
-            r3 = call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_CANT_JACK_IN, r2).r3;
+            call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_CANT_JACK_IN, r2);
         } else {
             u32 enemy = call_battle_getEnemySpriteBySlot((u32)(uintptr_t)menu);
             r2 = call_object_setFlag80000(enemy).r2;
-            r3 = call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_SELECT_67, r2).r3;
+            call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_SELECT_67, r2);
 
             u32 picks = (u32)menu->Unk_05 + 1;
             menu->Unk_05 = picks;
@@ -3627,13 +3631,13 @@ static u32 update_panel_target_cursor(S20364C0 *menu, Toolkit *toolkit, u32 r2) 
             }
         }
     } else if (keys & CURSOR_KEY_B) {
-        r3 = call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_UNSELECT_68, r2).r3;
+        call_PlaySoundEffect_battle_panelTargetCursorUpdate(SOUND_UNSELECT_68, r2);
         set_targeting_state(menu, 0x10);
     }
 
     /* Draw the cursor. (The original also builds a position word from the panel
      * coordinates in r0, but battle_placeEnemyOnSlotPanel_802AF0E only takes r5.) */
-    call_sub_802AF0E((u32)(uintptr_t)menu);
+    call_battle_placeEnemyOnSlotPanel_802AF0E((u32)(uintptr_t)menu);
     return r3;
 }
 
@@ -5335,14 +5339,18 @@ Next loc_802B6F6(void) {
 #define STATE_BLOCK_FRAME_COUNT 0xC   /* u32: incremented on every update */
 
 /* register form: the state handlers take the state block's address in r5, which
- * no typed call can pass; the caller's r5 is restored afterwards. */
+ * no typed call can pass; the caller's r5 is restored afterwards. They also run
+ * below the original's 8-byte {r5, lr} stack frame, and the stack addresses they
+ * leave in registers depend on that depth. */
 static void call_state_handler_sub_802B734(u32 state, u32 handler, u32 block) {
     u32 caller_r5 = R5;
 
     R0 = state;
     R1 = handler;
     R5 = block;
+    SP -= 8;
     GUEST_CALL_ADDR(handler);
+    SP += 8;
     R5 = caller_r5;
 }
 
@@ -8394,20 +8402,27 @@ Next battle_drawChipSelectRowTilemapBlock_802C810(void) {
 
 /* ── battle_chipSelectDrawMeterBlocks_802C85C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 copy_tile_block_rows(u32 column, u32 row, u32 src, u32 width, u32 height);
-/* generated wrapper: blitTileBlockToRowBuffer_802C4B6 calls its typed function copy_tile_block_rows directly (C values, no guest registers) */
-static inline void call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 column, u32 row, u32 src, u32 width, u32 height) {
-    copy_tile_block_rows(column, row, src, width, height);
+typedef struct { u32 r5, r6, r7; } call_blitTileBlockToRowBuffer_802C4B6_result;
+/* register form: generated wrapper: blitTileBlockToRowBuffer_802C4B6 has no typed C interface yet */
+static inline call_blitTileBlockToRowBuffer_802C4B6_result call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(blitTileBlockToRowBuffer_802C4B6);
+    return (call_blitTileBlockToRowBuffer_802C4B6_result){ R5, R6, R7 };
 }
 
 /* battle_chipSelectDrawMeterBlocks_802C85C: 0802C85C-0802C8B0 THUMB, bn6f asm03_0.s:14067 */
 
 /* Draws one row of meter blocks for a battle object.
  * Does nothing when the object's visible byte (+0xF) is zero. Otherwise it picks
- * one of two 4-entry tile-block sets from bit 4 of the toolkit's current frame flags. */
-static void draw_meter_blocks(S20364C0 *object, Toolkit *toolkit) {
+ * one of two 4-entry tile-block sets from bit 4 of the toolkit's current frame flags.
+ * Returns the value left in r7: the current frame pointer if it drew, else r7 unchanged. */
+static u32 draw_meter_blocks(S20364C0 *object, Toolkit *toolkit, u32 r7) {
     if (object->PulsePhase == 0)
-        return;
+        return r7;
 
     u32 frame = toolkit->CurFramePtr;
     u16 frame_flags = LD16(frame);
@@ -8416,11 +8431,12 @@ static void draw_meter_blocks(S20364C0 *object, Toolkit *toolkit) {
     u32 tile_blocks = LD32(A_off_802C888 + table_index);
 
     call_blitTileBlockToRowBuffer_802C4B6_battle_chipSelectDrawMeterBlocks_802C85C(0xA, 4, tile_blocks, 4, 2);
+    return frame;
 }
 
-/* battle_chipSelectDrawMeterBlocks_802C85C(r5 = object, r10 = toolkit) */
+/* battle_chipSelectDrawMeterBlocks_802C85C(r5 = object, r10 = toolkit) -> r7 */
 Next battle_chipSelectDrawMeterBlocks_802C85C(void) {
-    draw_meter_blocks(G(S20364C0, R5), G(Toolkit, R10));
+    R7 = draw_meter_blocks(G(S20364C0, R5), G(Toolkit, R10), R7);
     RETURN_TO_CALLER();
 }
 
@@ -8863,16 +8879,16 @@ typedef struct {
 /* If the battle effect bit is set, copy the slot from the source buffer to the
  * destination buffer. If the source slot is empty (0xFFFF), refill the destination
  * slot from sub_80AABA4. Buffers swap by loser side.
- * Early-return caveat: the original keeps the C/V that GetBattleEffects left.
- * The typed wrapper does not return those, so C/V are approximated as (0, 0). */
-static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, Toolkit *battle_obj) {
+ * On the early return the original keeps C/V as they were, so they are passed in
+ * and handed back unchanged. */
+static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, bool c_in, bool v_in, Toolkit *battle_obj) {
     SyncResult out;
 
     u32 effects = call_GetBattleEffects_battle_syncEffectSlotBetweenBuffers_802C9EA();   /* uses the battle object in r10 */
     out.r1 = 8;
     out.r6 = r6_in;
     out.r7 = r7_in;
-    carry_overflow_operands(false, false, &out.flags_a, &out.flags_b);
+    carry_overflow_operands(c_in, v_in, &out.flags_a, &out.flags_b);
 
     if ((effects & 8) == 0)
         return out;
@@ -8902,8 +8918,8 @@ static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, Toolkit *battle_obj) {
         return out;
     }
 
-    /* Empty: ask sub_80AABA4 for a replacement. Its leftover r1 and C/V
-     * are the final state. */
+    /* Empty: ask sub_80AABA4 for a replacement. Its leftover r1 and C/V are part
+     * of the final state; r6 and r7 stay the source and destination buffers. */
     call_sub_80AABA4_result refill = call_sub_80AABA4(LD8(dst + 1));
     out.r1 = refill.r1;
     carry_overflow_operands(refill.c, refill.v, &out.flags_a, &out.flags_b);
@@ -8911,10 +8927,10 @@ static SyncResult sync_effect_slot(u32 r6_in, u32 r7_in, Toolkit *battle_obj) {
     return out;
 }
 
-/* battle_syncEffectSlotBetweenBuffers_802C9EA: r10 (battle object), r6, r7 -> r1 r6 r7, flags c v.
+/* battle_syncEffectSlotBetweenBuffers_802C9EA: r10 (battle object), r6, r7, flags c v -> r1 r6 r7, flags c v.
  * lr and r2-r5 are left as the wrapper calls left them. */
 Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
-    SyncResult res = sync_effect_slot(R6, R7, G(Toolkit, R10));
+    SyncResult res = sync_effect_slot(R6, R7, CARRY_FLAG(), OVERFLOW_FLAG(), G(Toolkit, R10));
     R1 = res.r1;
     R6 = res.r6;
     R7 = res.r7;
@@ -12477,15 +12493,15 @@ static inline call_chip_class_lookup_800FC9E_result call_chip_class_lookup_800FC
     return (call_chip_class_lookup_800FC9E_result){ R1, R2 };
 }
 
-typedef struct { u32 r4, r5; } call_sprite_load_result_battle_initNaviObjectFromStats;
+typedef struct { u32 r4, r5; } call_sprite_load_result;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battle_initNaviObjectFromStats call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
+static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R5 = r5;
     GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battle_initNaviObjectFromStats){ R4, R5 };
+    return (call_sprite_load_result){ R4, R5 };
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5; } call_sprite_loadAnimationData_result;
@@ -12497,7 +12513,7 @@ static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData
 }
 
 /* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline void call_sprite_hasShadow_battle_initNaviObjectFromStats(u32 r5) {
+static inline void call_sprite_hasShadow(u32 r5) {
     R5 = r5;
     GUEST_CALL(sprite_hasShadow);
 }
@@ -12526,12 +12542,12 @@ static inline call_sprite_setPalette_result call_sprite_setPalette(u32 r0, u32 r
     return (call_sprite_setPalette_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; } call_object_getFlip_result_battle_initNaviObjectFromStats;
+typedef struct { u32 r0; } call_object_getFlip_result;
 /* register form: generated wrapper: object_getFlip has no typed C interface yet */
-static inline call_object_getFlip_result_battle_initNaviObjectFromStats call_object_getFlip(u32 r5) {
+static inline call_object_getFlip_result call_object_getFlip(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_getFlip);
-    return (call_object_getFlip_result_battle_initNaviObjectFromStats){ R0 };
+    return (call_object_getFlip_result){ R0 };
 }
 
 typedef struct { u32 r2, r3; } call_sprite_setFlip_result;
@@ -12598,10 +12614,10 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battl
     return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battle_initNaviObjectFromStats){ R0, R1, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void set_struct2035280_byte_1c(u8 value);
-/* generated wrapper: sub_801E0D0 calls its typed function set_struct2035280_byte_1c directly (C values, no guest registers) */
-static inline void call_sub_801E0D0(u32 value) {
-    set_struct2035280_byte_1c((u8)value);
+/* register form: generated wrapper: sub_801E0D0 has no typed C interface yet */
+static inline void call_sub_801E0D0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_801E0D0);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_battleRefreshTrackedObjectArmPos_801DBD4_result;
@@ -12628,21 +12644,21 @@ static inline call_battle_clearCollisionData_result call_battle_clearCollisionDa
     return (call_battle_clearCollisionData_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_object_clearFlag_result_battle_initNaviObjectFromStats;
+typedef struct { u32 r2; } call_object_clearFlag_result;
 /* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result_battle_initNaviObjectFromStats call_object_clearFlag(u32 r0, u32 r5) {
+static inline call_object_clearFlag_result call_object_clearFlag(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result_battle_initNaviObjectFromStats){ R2 };
+    return (call_object_clearFlag_result){ R2 };
 }
 
-typedef struct { u32 r2, r4, r6; bool c, v; } call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result_battle_initNaviObjectFromStats;
+typedef struct { u32 r2, r4, r6; bool c, v; } call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result;
 /* register form: generated wrapper: battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C has no typed C interface yet */
-static inline call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result_battle_initNaviObjectFromStats call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_battle_initNaviObjectFromStats(u32 r5) {
+static inline call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(u32 r5) {
     R5 = r5;
     GUEST_CALL(battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C);
-    return (call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result_battle_initNaviObjectFromStats){ R2, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result){ R2, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_beginTurnForSide_result;
@@ -12661,12 +12677,12 @@ static inline call_battle_beginTurnForSide_result call_battle_beginTurnForSide(u
     return (call_battle_beginTurnForSide_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result_battle_initNaviObjectFromStats;
+typedef struct { u32 r1, r2; } call_object_clearInvulnerableTime_result;
 /* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
-static inline call_object_clearInvulnerableTime_result_battle_initNaviObjectFromStats call_object_clearInvulnerableTime(u32 r5) {
+static inline call_object_clearInvulnerableTime_result call_object_clearInvulnerableTime(u32 r5) {
     R5 = r5;
     GUEST_CALL(object_clearInvulnerableTime);
-    return (call_object_clearInvulnerableTime_result_battle_initNaviObjectFromStats){ R1, R2 };
+    return (call_object_clearInvulnerableTime_result){ R1, R2 };
 }
 
 /* Stored in the AI attack vars after init (the original writes 8 to the hit element). */
@@ -12679,6 +12695,12 @@ typedef struct {
     u32 r0;
     u32 r4;
 } NaviInitResult;
+
+/* register form: the original keeps the AI data pointer in r4 across the following calls, and
+ * handlers reached from them read r4; the wrappers of those calls take no r4 argument */
+static inline void keep_ai_data_in_r4(u32 ai_data) {
+    R4 = ai_data;
+}
 
 /* Initialize a navi battle object from its stats table. Each wrapper's returned
  * registers are the values the next call consumes, so they are kept in locals where
@@ -12695,6 +12717,7 @@ static NaviInitResult init_navi_object_from_stats(u32 obj, u32 entry_r4) {
 
     /* AI index comes from the stats; the navi name ID is the AI index plus 0x1A0. */
     u32 ai_data = LD32(obj + oBattleObject_AIDataPtr);
+    keep_ai_data_in_r4(ai_data);
     u32 ai_index = call_GetBattleNaviStatsByte_battle_initNaviObjectFromStats(alliance, 0x29).r0;
     ST8(ai_data + oAIData_AIIndex, ai_index);
     ST16(obj + oBattleObject_NameID, ai_index + 0x1A0);
@@ -12706,7 +12729,7 @@ static NaviInitResult init_navi_object_from_stats(u32 obj, u32 entry_r4) {
         call_chip_class_lookup_800FC9E(second_stat, first_stat);
     call_sprite_load(0x80, chip.r1, chip.r2, obj);
     call_sprite_loadAnimationData(obj);
-    call_sprite_hasShadow_battle_initNaviObjectFromStats(obj);
+    call_sprite_hasShadow(obj);
     ST8(obj + oBattleObject_CurAnim, 3);     /* the original stores this twice; one store writes the same byte */
     call_sprite_setAnimation(3, obj);
     call_sprite_loadAnimationData(obj);
@@ -12741,8 +12764,8 @@ static NaviInitResult init_navi_object_from_stats(u32 obj, u32 entry_r4) {
         call_battle_processChipRangeInHand(LD8(obj + oBattleObject_Alliance));
     call_battle_clearCollisionData(obj);
     call_object_clearFlag(0x08000000, obj);
-    call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result_battle_initNaviObjectFromStats weakness =
-        call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_battle_initNaviObjectFromStats(obj);
+    call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C_result weakness =
+        call_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(obj);
 
     /* Begin the side's turn with the registers the earlier calls left behind. */
     call_battle_beginTurnForSide_result side = call_battle_beginTurnForSide(
@@ -19150,12 +19173,16 @@ static FrontSearchResult pick_front_object_for_side(u32 side, u32 wanted_field) 
     if (call_battle_testFlag0x40_800A8F8_sub_802EF74().r0 == 0)
         return (FrontSearchResult){ .r0 = 0, .cmp_lhs = 0, .cmp_rhs = 0, .nz_value = 0 };
 
-    field = call_getBattleObjectEntryField44(other_side).r0;
+    call_getBattleObjectEntryField44_result entry = call_getBattleObjectEntryField44(other_side);
+    field = entry.r0;
 
-    /* Empty field: r0 = 0. The original's tst leaves C/V as the callee left them;
-     * this uses cmp 0, 0 for C/V, which matches only if the callee left C=1, V=0. */
-    if (field == 0)
-        return (FrontSearchResult){ .r0 = 0, .cmp_lhs = 0, .cmp_rhs = 0, .nz_value = 0 };
+    /* Empty field: r0 = 0. The original's tst leaves C/V as the callee left them,
+     * so pick compare operands that produce that same C/V pair. */
+    if (field == 0) {
+        u32 lhs = entry.v ? (entry.c ? 0x80000000u : 0x7FFFFFFFu) : 0;
+        u32 rhs = entry.c ? (entry.v ? 1u : 0u) : (entry.v ? 0xFFFFFFFFu : 1u);
+        return (FrontSearchResult){ .r0 = 0, .cmp_lhs = lhs, .cmp_rhs = rhs, .nz_value = 0 };
+    }
 
     /* Field does not match: r0 = field, flags from cmp field, wanted. */
     if (field != wanted_field)

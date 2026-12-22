@@ -4027,18 +4027,19 @@ Next sprite_setPositionByFlags_811A5BC(void) {
 
 /* ── sprite_setEntityAnimation ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct { u32 address; bool z; bool v; } call_getStructFrom2008450_result_sprite_setEntityAnimation;
-/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
-static inline call_getStructFrom2008450_result_sprite_setEntityAnimation call_getStructFrom2008450_sprite_setEntityAnimation(u32 index) {
-    StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_setEntityAnimation){ result.address, result.flagByte == 0, ((~((u32)((u32)A_eStructArr2008450) ^ (u32)result.offset) & ((u32)((u32)A_eStructArr2008450) ^ ((u32)((u32)A_eStructArr2008450) + (u32)result.offset))) >> 31) != 0 };
+typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_getStructFrom2008450_result_sprite_setEntityAnimation;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result_sprite_setEntityAnimation call_getStructFrom2008450_sprite_setEntityAnimation(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result_sprite_setEntityAnimation){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_sprite_setEntityAnimation(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sprite_setEntityAnimation(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_setEntityAnimation;
@@ -4049,11 +4050,12 @@ static inline call_sprite_loadAnimationData_result_sprite_setEntityAnimation cal
     return (call_sprite_loadAnimationData_result_sprite_setEntityAnimation){ R2, R4, R5 };
 }
 
-SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
-/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
-static inline bool call_sprite_noShadow_sprite_setEntityAnimation(u32 object) {
-    SpriteNoShadowResult result = set_sprite_no_shadow(G(ObjectHeader, object));
-    return ((~((u32)result.spriteBlockOffset ^ (u32)object) & ((u32)result.spriteBlockOffset ^ ((u32)result.spriteBlockOffset + (u32)object))) >> 31) != 0;
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_sprite_noShadow_result_sprite_setEntityAnimation;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_sprite_setEntityAnimation call_sprite_noShadow_sprite_setEntityAnimation(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_sprite_setEntityAnimation){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* sprite_setEntityAnimation (0811A610): switch an entity's animation when the entity
@@ -4063,20 +4065,20 @@ static inline bool call_sprite_noShadow_sprite_setEntityAnimation(u32 object) {
 
 /* What the adapter writes after the typed call:
  *   SET_FLAGS_CMP(flag_a, flag_b) leaves V as the original does (N, Z, C are clobbered).
- *   r2 = (r2 & ~r2_force) | (8 & r2_force): r2 becomes 8 where the original sets it,
- *   and otherwise keeps the value the last callee left in r2. */
+ *   r2 is 8 where the original sets it, and otherwise the value the last callee
+ *   that writes r2 left in it. */
 typedef struct {
     u32 flag_a;
     u32 flag_b;
-    u32 r2_force;
+    u32 r2;
 } SetEntityAnimResult;
 
 /* A result whose SET_FLAGS_CMP leaves V equal to v: 0x80000000 - 1 overflows, 0 - 0 does not. */
-static SetEntityAnimResult result_keep_v(bool v, u32 r2_force) {
+static SetEntityAnimResult result_keep_v(bool v, u32 r2) {
     SetEntityAnimResult out;
     out.flag_a = v << 31;
     out.flag_b = v;
-    out.r2_force = r2_force;
+    out.r2 = r2;
     return out;
 }
 
@@ -4088,29 +4090,29 @@ static SetEntityAnimResult set_entity_animation(u32 animation, u32 entity) {
 
     /* No matching entity: return with the lookup's flags and r2. */
     if (found.z)
-        return result_keep_v(found.v, 0);
+        return result_keep_v(found.v, found.r2);
 
     /* From here on the original has set r2 = 8. The tst does not change V. */
-    entity_ptr = found.address;
+    entity_ptr = found.r1;
     if (LD8(entity_ptr) & 8)
-        return result_keep_v(found.v, 0xFFFFFFFF);
+        return result_keep_v(found.v, 8);
 
     /* Already on this animation: V comes from the compare. */
     current = LD8(entity_ptr + 0xC);
     if (animation == current) {
         out.flag_a = animation;
         out.flag_b = current;
-        out.r2_force = 0xFFFFFFFF;
+        out.r2 = 8;
         return out;
     }
 
     /* Change the animation and reload its data. noShadow's flags are the last ones set. */
     ST8(entity_ptr + 0xC, animation);
     call_sprite_setAnimation_sprite_setEntityAnimation(animation, entity_ptr);
-    call_sprite_loadAnimationData_sprite_setEntityAnimation(entity_ptr);
     {
-        bool shadow = call_sprite_noShadow_sprite_setEntityAnimation(entity_ptr);
-        return result_keep_v(shadow, 0);
+        call_sprite_loadAnimationData_result_sprite_setEntityAnimation loaded = call_sprite_loadAnimationData_sprite_setEntityAnimation(entity_ptr);
+        call_sprite_noShadow_result_sprite_setEntityAnimation shadow = call_sprite_noShadow_sprite_setEntityAnimation(entity_ptr);
+        return result_keep_v(shadow.v, loaded.r2);
     }
 }
 
@@ -4120,7 +4122,7 @@ Next sprite_setEntityAnimation(void) {
     SetEntityAnimResult res = set_entity_animation(R0, R1);
     R4 = saved_r4;
     R5 = saved_r5;
-    R2 = (R2 & ~res.r2_force) | (8u & res.r2_force);
+    R2 = res.r2;
     SET_FLAGS_CMP(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }

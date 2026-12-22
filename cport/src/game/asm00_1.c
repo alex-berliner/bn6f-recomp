@@ -2171,20 +2171,24 @@ static inline call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90 call_Zer
 }
 
 /* Calls a minigame's custom end handler (guest code at `handler`). The original sets
- * r1 = 0x10, r5 = state base and r7 = table entry before the call. Returns the r5 the
- * handler leaves behind, because the original clears memory at that pointer next.
+ * r0 = handler, r1 = 0x10, r5 = state base and r7 = table entry before the call, with C/V
+ * from adding the entry offset to the table base and N/Z from testing the handler. Returns
+ * the r5 the handler leaves behind, because the original clears memory at that pointer next.
  * The original's pop restores r4-r7 afterwards, so they are put back here. */
-/* register form: the handler is guest code that reads r1, r5 and r7 as inputs, and the
- * original restores r4-r7 when the function returns */
+/* register form: the handler is guest code that reads r0, r1, r5, r7 and the flags as
+ * inputs, and the original restores r4-r7 when the function returns */
 static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
 
+    R0 = handler;
     R1 = 0x10;
     R5 = state_base;
     R7 = table_entry;
+    SET_FLAGS_ADD(A_off_80039F8, table_entry - A_off_80039F8);
+    SET_FLAGS_NZ(handler);
     GUEST_CALL_ADDR(handler);
 
     u32 handler_r5 = R5;

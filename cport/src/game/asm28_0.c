@@ -84,7 +84,7 @@ Next deliverCutsceneMail_8098BE8(void) {
  * index byte in the work area, copy its fixed fields into the work area, and
  * if the record names a partner character, write that id plus the 0xFF
  * terminator into the partner state block (state+0x3C).
- * Always ends with r0 = 0 and Z set; r2 keeps the partner state pointer. */
+ * Always ends with r0 = 0 and Z set, r1 = 0xFF; r2 keeps the partner state pointer. */
 static u32 load_cross_entry(CutsceneState *work, Toolkit *state) {
     const Rec_off_8098C28 *entry = &off_8098C28[(u32)work->CutsceneParam32];
     work->DefaultScriptTable = (u32)(uintptr_t)entry;
@@ -102,9 +102,10 @@ static u32 load_cross_entry(CutsceneState *work, Toolkit *state) {
     return (u32)(uintptr_t)partner;
 }
 
-/* cross_loadEntryFields_8098CCC(r5 = work area, r10 = state block) -> nz, r2, r0 = 0 */
+/* cross_loadEntryFields_8098CCC(r5 = work area, r10 = state block) -> nz, r1 = 0xFF, r2, r0 = 0 */
 Next cross_loadEntryFields_8098CCC(void) {
     R2 = load_cross_entry(G(CutsceneState, R5), G(Toolkit, R10));
+    R1 = 0xFF;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -346,8 +347,10 @@ static inline call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry call_
  * cutscene table, optionally decompresses its text archive, advances the index,
  * and (if the entry's flag bit 0 is set) configures the player and camera.
  * Always stores bit 7 of the flags byte to context+8 (direction-lock status).
- * Returns 0, so the caller sees Z set and N clear. */
-static s32 ow_cutsceneLoadEntry_logic(u32 context) {
+ * Returns 0, so the caller sees Z set and N clear.
+ * *outR1 gets the value left in r1: 1 if the setup block is skipped, else the
+ * r1 returned by the event flag clear. */
+static s32 ow_cutsceneLoadEntry_logic(u32 context, u32 *outR1) {
     u32 entryIdx = LD8(context + 6);
     const Rec_byte_8098E9C *tableEntry = &byte_8098E9C[entryIdx];
 
@@ -364,6 +367,7 @@ static s32 ow_cutsceneLoadEntry_logic(u32 context) {
 
     /* Bit 0 of the flags field (byte +7) gates the player/camera setup block */
     u32 flags = tableEntry->unk_07;
+    *outR1 = 1;
     if (flags & 1) {
         /* Set the player's facing direction from field +5 */
         call_SetOWPlayerFacingDirection_ow_cutsceneLoadEntry(tableEntry->unk_05);
@@ -388,7 +392,9 @@ static s32 ow_cutsceneLoadEntry_logic(u32 context) {
         call_SetCameraXYZ_ow_cutsceneLoadEntry(cx, cy, cz);
 
         /* Unlock the player's facing direction */
-        call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(0x17, EVENT_EVENT_CUR_DIR_LOCKED);
+        call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry cleared =
+            call_ClearEventFlagFromImmediate_ow_cutsceneLoadEntry(0x17, EVENT_EVENT_CUR_DIR_LOCKED);
+        *outR1 = cleared.r1;
     }
 
     /* Store bit 7 of the flags field as the direction-lock indicator */
@@ -398,7 +404,9 @@ static s32 ow_cutsceneLoadEntry_logic(u32 context) {
 }
 
 Next ow_cutsceneLoadEntry(void) {
-    R0 = ow_cutsceneLoadEntry_logic(R5);
+    u32 r1;
+    R0 = ow_cutsceneLoadEntry_logic(R5, &r1);
+    R1 = r1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -572,7 +580,7 @@ static inline call_ClearEventFlagFromImmediate_result_ow_applySpawnEntry call_Cl
 /* ow_applySpawnEntry: applies a scripted player/camera state from the spawn table to the OW state.
  * r5 points to the overworld state; the script entry is selected by state[4] (0x14 bytes each). */
 
-/* camera_writeUnk03_14 wrapper that preserves r10/r11 in the caller frame. */
+/* camera_writeUnk03_14 wrapper that preserves r10 in the caller frame. */
 static void call_camera_writeUnk03_preserve(u32 r0, u32 r1) {
     /* register form: camera_writeUnk03_14 uses r10 as a base pointer; the caller must not have
      * r10 shifted into its slot.  A single push of r10 around the call prevents the trampoline
@@ -585,10 +593,13 @@ static void call_camera_writeUnk03_preserve(u32 r0, u32 r1) {
 }
 
 /* Apply one script entry; returns 0 (always).  If the entry's coord flag is set, also calls
- * SetOWPlayerFacingDirection / owPlayer coords / camera write / SetCameraXYZ / ClearEventFlag. */
-static u32 apply_spawn_script(CutsceneState *state) {
+ * SetOWPlayerFacingDirection / owPlayer coords / camera write / SetCameraXYZ / ClearEventFlag.
+ * *r1_out receives the value left in r1: the entry's table offset if the flag is clear, else
+ * what ClearEventFlag leaves there. */
+static u32 apply_spawn_script(CutsceneState *state, u32 *r1_out) {
     u8 index = state->CutsceneParam32;
     const Rec_byte_809929C *entry = &byte_809929C[index];
+    *r1_out = 0x14u * index;
 
     u32 dest = entry->unk_00;
     if (dest != 0)
@@ -613,13 +624,15 @@ static u32 apply_spawn_script(CutsceneState *state) {
     s32 cz = (u32)entry->unk_12 << 16;
     call_SetCameraXYZ_ow_applySpawnEntry(cx, cy, cz);
 
-    call_ClearEventFlagFromImmediate_ow_applySpawnEntry(0x17u, 0x15u);
+    *r1_out = call_ClearEventFlagFromImmediate_ow_applySpawnEntry(0x17u, 0x15u).r1;
     return 0;
 }
 
-/* ow_applySpawnEntry(r5 = OW state ptr, r10 = global, lr) -> nz r2 r3 r4 r5 r7; clobbers c v r0 r1 */
+/* ow_applySpawnEntry(r5 = OW state ptr, r10 = global, lr) -> nz r1 r2 r3 r4 r5 r7; clobbers c v r0 */
 Next ow_applySpawnEntry(void) {
-    R0 = apply_spawn_script(G(CutsceneState, R5));
+    u32 r1;
+    R0 = apply_spawn_script(G(CutsceneState, R5), &r1);
+    R1 = r1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3888,18 +3901,22 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
  * map object is spawned through SpawnOverworldMapObject, taking its position
  * data from the map state block reached via toolkit->+0x3C.
  *
- * Register contract: outputs nz (set from the final r0 = 1), r2/r3 are left
- * behind by SpawnOverworldMapObject on the spawn path (the wrapper leaves
- * them in place), and r4-r7 are restored to their entry values by the
- * original's push/pop — so they are passed in and handed back unchanged even
- * though the callee runs over them. */
+ * Register contract: outputs nz (set from the final r0 = 1), r1 is unchanged
+ * when not armed, 7 (the period mask) when armed between spawns, and the
+ * callee's r1 on the spawn path; r2/r3 are left behind by
+ * SpawnOverworldMapObject on the spawn path (the wrapper leaves them in
+ * place), and r4-r7 are restored to their entry values by the original's
+ * push/pop — so they are passed in and handed back unchanged even though the
+ * callee runs over them. */
 typedef struct {
+    u32 r1;                /* period mask or callee's r1, else entry value */
     u32 r4, r5, r6, r7;    /* saved-register values to restore afterwards */
 } OwPeriodicSpawnRegs;
 
-static OwPeriodicSpawnRegs periodic_object_spawn(u32 r4, CutsceneState *r5, u32 r6, u32 r7, Toolkit *toolkit)
+static OwPeriodicSpawnRegs periodic_object_spawn(u32 r1, u32 r4, CutsceneState *r5, u32 r6, u32 r7, Toolkit *toolkit)
 {
     OwPeriodicSpawnRegs regs;
+    regs.r1 = r1;
     regs.r4 = r4; regs.r5 = (u32)(uintptr_t)r5; regs.r6 = r6; regs.r7 = r7;
 
     /* Count the signed lifetime down; the decrement is done in 32 bits but
@@ -3919,6 +3936,7 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r4, CutsceneState *r5, u32 
     /* Period gate: bump the tick counter at +0x18, act on every 8th tick. */
     u32 tick = (u32)r5->CutsceneScript3LongPauseTimer + 1;
     r5->CutsceneScript3LongPauseTimer = tick;
+    regs.r1 = 7;
     if (tick & 7)
         return regs;
 
@@ -3929,18 +3947,19 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r4, CutsceneState *r5, u32 
     OWPlayerObject *spawn_data = map_state->OverworldPlayerObjectPtr;
     u32 kind       = 0x48000001u | ((u32)r5->Unk_07 << 16);
 
-    call_SpawnOverworldMapObject(0xB,
-                                 spawn_data->X,
-                                 spawn_data->Y,
-                                 spawn_data->Z,
-                                 kind);
+    regs.r1 = call_SpawnOverworldMapObject(0xB,
+                                           spawn_data->X,
+                                           spawn_data->Y,
+                                           spawn_data->Z,
+                                           kind).r1;
     return regs;
 }
 
 /* ow_periodicObjectSpawner (0x0809B0D8)
- * inputs: r5 r10 lr; outputs: nz r2 r3 r4 r5 r7; preserved: r4 r5 r6 r7 */
+ * inputs: r5 r10 lr; outputs: nz r1 r2 r3 r4 r5 r7; preserved: r4 r5 r6 r7 */
 Next ow_periodicObjectSpawner(void) {
-    OwPeriodicSpawnRegs regs = periodic_object_spawn(R4, G(CutsceneState, R5), R6, R7, G(Toolkit, R10));
+    OwPeriodicSpawnRegs regs = periodic_object_spawn(R1, R4, G(CutsceneState, R5), R6, R7, G(Toolkit, R10));
+    R1 = regs.r1;
     R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
     R0 = 1;
     SET_FLAGS_NZ(R0);
@@ -5232,11 +5251,13 @@ Next owPlayer_setFixedAnimationFromLookup(void) {
  *   byte 0xD indexes into the word that was picked.
  * The byte read that way is stored at [r5+5].
  *
- * Register contract: r5 in (work object); r2 left holding the selected
- * table word and r3 the state pointer for the caller; r4-r7 restored;
- * flags end as "mov r0,#0" leaves them (Z set, N clear); r0/r1 scratch.
+ * Register contract: r5 in (work object); r1 left holding the byte index,
+ * r2 the selected table word and r3 the state pointer for the caller;
+ * r4-r7 restored; flags end as "mov r0,#0" leaves them (Z set, N clear);
+ * r0 scratch.
  */
 struct Sub809C830Result {
+    u32 r1;   /* byte index into the table word */
     u32 r2;   /* selected table word */
     u32 r3;   /* state pointer loaded from [r5+0x70] */
 };
@@ -5250,6 +5271,7 @@ static struct Sub809C830Result lookup_work_byte(u32 obj) {
 
     ST8(obj + 5, LD8(table_word + index));
 
+    out.r1 = index;
     out.r2 = table_word;
     out.r3 = state;
     return out;
@@ -5257,6 +5279,7 @@ static struct Sub809C830Result lookup_work_byte(u32 obj) {
 
 Next loadWorkByteFromStepTable_809C830(void) {
     struct Sub809C830Result out = lookup_work_byte(R5);
+    R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
     SET_FLAGS_NZ(0);

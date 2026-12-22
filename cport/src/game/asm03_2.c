@@ -3065,10 +3065,11 @@ static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAll
     return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-EStructLastValues update_estruct_sprites(void);
-/* generated wrapper: battle_updateEStructSprites_80465F8 calls its typed function update_estruct_sprites directly (C values, no guest registers) */
-static inline void call_battle_updateEStructSprites_80465F8(void) {
-    update_estruct_sprites();
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_dispatchStateHandler_81179AE_result;
@@ -3086,40 +3087,50 @@ static inline call_battle_clearMatchedQueue_result call_battle_clearMatchedQueue
     return (call_battle_clearMatchedQueue_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 build_shop_list(u32 target, u32 state_ptr, Toolkit *toolkit_ptr);
-/* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
-static inline u32 call_sub_8047B88(u32 target, u32 state_ptr) {
-    return build_shop_list(target, state_ptr, G(Toolkit, A_eToolkit));
+typedef struct { u32 r0, r5; } call_shop_buildFilteredList_8047B88_result;
+/* register form: generated wrapper: shop_buildFilteredList_8047B88 has no typed C interface yet */
+static inline call_shop_buildFilteredList_8047B88_result call_shop_buildFilteredList_8047B88_shopBuyMenu_updateFrame_8047134(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(shop_buildFilteredList_8047B88);
+    return (call_shop_buildFilteredList_8047B88_result){ R0, R5 };
 }
 
-void clamp_list_scroll_after_count_change(u32 list);
-/* generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 calls its typed function clamp_list_scroll_after_count_change directly (C values, no guest registers) */
-static inline void call_menu_clampListScrollAfterCountChange_8047CB6(u32 list) {
-    clamp_list_scroll_after_count_change(list);
+/* register form: generated wrapper: menu_clampListScrollAfterCountChange_8047CB6 has no typed C interface yet */
+static inline void call_menu_clampListScrollAfterCountChange_8047CB6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(menu_clampListScrollAfterCountChange_8047CB6);
 }
 
-void copy_table_to_work_buffer(void);
-/* generated wrapper: copy_table_80469F0_to_202F800_8047CEC calls its typed function copy_table_to_work_buffer directly (C values, no guest registers) */
+/* register form: generated wrapper: copy_table_80469F0_to_202F800_8047CEC has no typed C interface yet */
 static inline void call_copy_table_80469F0_to_202F800_8047CEC(void) {
-    copy_table_to_work_buffer();
+    GUEST_CALL(copy_table_80469F0_to_202F800_8047CEC);
 }
 
-u32 draw_chip_list_rows(u32 first, u32 entries, u32 menu, u32 toolkit);
-/* generated wrapper: drawChipListFiveRows_8047594 calls its typed function draw_chip_list_rows directly (C values, no guest registers) */
-static inline void call_drawChipListFiveRows_8047594(u32 first, u32 entries, u32 menu) {
-    draw_chip_list_rows(first, entries, menu, A_eToolkit);
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_drawChipListFiveRows_8047594_result;
+/* register form: generated wrapper: drawChipListFiveRows_8047594 has no typed C interface yet */
+static inline call_drawChipListFiveRows_8047594_result call_drawChipListFiveRows_8047594(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(drawChipListFiveRows_8047594);
+    return (call_drawChipListFiveRows_8047594_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-u32 run_event_step(u32 object);
-/* generated wrapper: ow_runEventStepFromStateTable calls its typed function run_event_step directly (C values, no guest registers) */
-static inline void call_ow_runEventStepFromStateTable(u32 object) {
-    run_event_step(object);
+typedef struct { u32 r5; } call_ow_runEventStepFromStateTable_result;
+/* register form: generated wrapper: ow_runEventStepFromStateTable has no typed C interface yet */
+static inline call_ow_runEventStepFromStateTable_result call_ow_runEventStepFromStateTable(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(ow_runEventStepFromStateTable);
+    return (call_ow_runEventStepFromStateTable_result){ R5 };
 }
 
-void redraw_selected_entry(u32 entry_index);
-/* generated wrapper: mail_redrawSelectedEntry_804758C calls its typed function redraw_selected_entry directly (C values, no guest registers) */
-static inline void call_mail_redrawSelectedEntry_804758C(u32 entry_index) {
-    redraw_selected_entry(entry_index);
+typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_mail_redrawSelectedEntry_804758C_result;
+/* register form: generated wrapper: mail_redrawSelectedEntry_804758C has no typed C interface yet */
+static inline call_mail_redrawSelectedEntry_804758C_result call_mail_redrawSelectedEntry_804758C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(mail_redrawSelectedEntry_804758C);
+    return (call_mail_redrawSelectedEntry_804758C_result){ R5, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r1, r2, r3, r5; } call_background_LoadAreaTiles_8047800_result;
@@ -3196,7 +3207,7 @@ static ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit) {
             redraw_list = false;
         } else {
             ST8(menu + SHOPMENU_REBUILD_FLAG, 0);
-            u32 item_count = call_sub_8047B88(0, menu);
+            u32 item_count = call_shop_buildFilteredList_8047B88_shopBuyMenu_updateFrame_8047134(0, menu).r0;
             ST16(menu + SHOPMENU_ITEM_COUNT, item_count);
         }
     }
@@ -4128,11 +4139,11 @@ static inline call_chatbox_runScript_result_battleMenu_navigate_8047950 call_cha
     return (call_chatbox_runScript_result_battleMenu_navigate_8047950){ R2, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r5, r7; } call_sub_80478B8_result;
+typedef struct { u32 r2, r5, r7; } call_initChapterSlots_80478B8_result;
 /* register form: generated wrapper: initChapterSlots_80478B8 has no typed C interface yet */
-static inline call_sub_80478B8_result call_sub_80478B8(void) {
+static inline call_initChapterSlots_80478B8_result call_initChapterSlots_80478B8(void) {
     GUEST_CALL(initChapterSlots_80478B8);
-    return (call_sub_80478B8_result){ R2, R5, R7 };
+    return (call_initChapterSlots_80478B8_result){ R2, R5, R7 };
 }
 
 typedef struct { u32 r2, r5, r10; } call_battleMenu_showChipInfo_result;
@@ -4193,7 +4204,7 @@ static NavState show_chip_info(NavState s, u32 r3) {
 static NavState toggle_panel(NavState s) {
     u8 open;
     call_chatbox_runScript_result_battleMenu_navigate_8047950 chat;
-    call_sub_80478B8_result tail;
+    call_initChapterSlots_80478B8_result tail;
 
     s = play_menu_sound(s);
     open = LD8(s.menu + oBattleMenu_PanelOpen) ^ 0xFF;
@@ -4202,7 +4213,7 @@ static NavState toggle_panel(NavState s) {
         chat = call_chatbox_runScript_battleMenu_navigate_8047950(LD32(s.menu + oBattleMenu_ScriptArchive), 1);
         s.menu = chat.r5;
         s.r2 = chat.r2;
-        tail = call_sub_80478B8();
+        tail = call_initChapterSlots_80478B8();
         s.menu = tail.r5;
         s.r2 = tail.r2;
     }
@@ -4210,8 +4221,9 @@ static NavState toggle_panel(NavState s) {
     return s;
 }
 
-/* Up/Down and L/R movement of the cursor and the scroll window. */
-static void move_selection(u32 menu, u32 mode, u16 held) {
+/* Up/Down and L/R movement of the cursor and the scroll window.
+ * Returns r2 as the movement leaves it: the cursor sound call receives it. */
+static u32 move_selection(u32 menu, u32 mode, u16 held, u32 r2) {
     s32 count = LD16(menu + oBattleMenu_ItemCount);
     s32 cursor;
     s32 scroll;
@@ -4228,7 +4240,7 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
             if (scroll != 0)
                 ST16(menu + oBattleMenu_Scroll, scroll - 1);
         }
-        return;
+        return r2;
     }
 
     if (count > 5 && mode == 2 && (held & MENU_KEY_L)) {
@@ -4238,7 +4250,7 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
             ST16(menu + oBattleMenu_Scroll, scroll - 5);
         else
             ST16(menu + oBattleMenu_Scroll, 0);
-        return;
+        return r2;
     }
 
     if (held & MENU_KEY_DOWN) {
@@ -4247,15 +4259,17 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
         ST16(menu + oBattleMenu_Cursor, cursor);
         limit = (count <= 5) ? count : 5;
         if (cursor < limit)
-            return;
+            return 5;
 
         ST16(menu + oBattleMenu_Cursor, limit - 1);
         scroll = LD16(menu + oBattleMenu_Scroll) + 1;
         ST16(menu + oBattleMenu_Scroll, scroll);
         max_scroll = count - limit;
-        if (scroll > max_scroll)
+        if (scroll > max_scroll) {
             ST16(menu + oBattleMenu_Scroll, max_scroll);
-        return;
+            return max_scroll;
+        }
+        return max_scroll + 1;
     }
 
     if (count > 5 && mode == 2 && (held & MENU_KEY_R)) {
@@ -4265,7 +4279,10 @@ static void move_selection(u32 menu, u32 mode, u16 held) {
         max_scroll = count - 5;
         if (scroll >= max_scroll)
             ST16(menu + oBattleMenu_Scroll, max_scroll);
+        return max_scroll;
     }
+
+    return r2;
 }
 
 static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, Toolkit *toolkit) {
@@ -4301,7 +4318,7 @@ static u32 battle_menu_navigate(u32 menu, u32 r2, u32 r3, Toolkit *toolkit) {
         else
             s = show_chip_info(s, r3);
     } else {
-        move_selection(s.menu, mode, joypad->LowSensitivityHeld);  /* 4: held buttons */
+        s.r2 = move_selection(s.menu, mode, joypad->LowSensitivityHeld, s.r2);  /* 4: held buttons */
     }
 
     /* If the selection moved, play the cursor sound and request a redraw. */
@@ -16016,18 +16033,18 @@ static inline call_PlaySoundEffect_result_sub_804C818 call_PlaySoundEffect_sub_8
 }
 
 /* Countdown tick for an object's action delay at [obj+0x14]. While the timer
- * is still positive after decrementing, store it and stop. Once it expires,
- * roll a fresh delay of 300..555 frames (GetRNG & 0xFF, plus 0x12C) and, if
- * the sound table entry selected by this object's type byte at [obj+0xE] is
- * non-zero, play that sound effect.
+ * is still positive (signed) before decrementing, store it minus one and stop.
+ * Once it expires, roll a fresh delay of 300..555 frames (GetRNG & 0xFF, plus
+ * 0x12C) and, if the sound table entry selected by this object's type byte at
+ * [obj+0xE] is non-zero, play that sound effect.
  *
  * Returns the r10 value the original leaves: entry r10 untouched, or the r10
  * PlaySoundEffect produces when it runs. Note that r2 passed to
  * PlaySoundEffect is whatever GetRNG left there, not the value on entry. */
 static u32 timer_tick(u32 obj, u32 r10_in) {
-    s32 timer = LD32(obj + 0x14) - 1;
-    if (timer >= 0) {
-        ST32(obj + 0x14, timer);
+    s32 timer = (s32)LD32(obj + 0x14);
+    if (timer > 0) {
+        ST32(obj + 0x14, timer - 1);
         return r10_in;
     }
 
@@ -16035,7 +16052,7 @@ static u32 timer_tick(u32 obj, u32 r10_in) {
     call_GetRNG_result rng = call_GetRNG();
     ST32(obj + 0x14, (rng.result & 0xFF) + 0x12C);
 
-    u32 sound_id = byte_804C858[(LD8(obj + 0xE)) / sizeof(*byte_804C858)];
+    u32 sound_id = LD16(A_byte_804C858 + LD8(obj + 0xE));
     if (sound_id != 0)
         return call_PlaySoundEffect_sub_804C818(sound_id, rng.shifted).r10;
 

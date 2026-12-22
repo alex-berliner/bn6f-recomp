@@ -636,7 +636,7 @@ Next npc_waitMysteryDataTaken_809eaa0(void) {
 
 /* ── npc_inChatbox_809EADA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratch_value, area_param, sprite_value, object; bool carry, overflow; } call_sprite_update_result;
+typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
 static inline call_sprite_update_result call_sprite_update(u32 r5) {
     R5 = r5;
@@ -644,7 +644,7 @@ static inline call_sprite_update_result call_sprite_update(u32 r5) {
     return (call_sprite_update_result){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 area_value, range_value, object, toolkit, extra_value; } call_npc_createInteractionAreas_809F526_result;
+typedef struct { u32 r2, r3, r5, r10, r11; } call_npc_createInteractionAreas_809F526_result;
 /* register form: generated wrapper: npc_createInteractionAreas_809F526 has no typed C interface yet */
 static inline call_npc_createInteractionAreas_809F526_result call_npc_createInteractionAreas_809F526(u32 r3, u32 r5) {
     R3 = r3;
@@ -653,10 +653,12 @@ static inline call_npc_createInteractionAreas_809F526_result call_npc_createInte
     return (call_npc_createInteractionAreas_809F526_result){ R2, R3, R5, R10, R11 };
 }
 
-void record_capsule(u32 value);
-/* generated wrapper: recordCapsule_809F922 calls its typed function record_capsule directly (C values, no guest registers) */
-static inline void call_recordCapsule_809F922(u32 value) {
-    record_capsule(value);
+typedef struct { u32 r3; } call_recordCapsule_809F922_result;
+/* register form: generated wrapper: recordCapsule_809F922 has no typed C interface yet */
+static inline call_recordCapsule_809F922_result call_recordCapsule_809F922(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(recordCapsule_809F922);
+    return (call_recordCapsule_809F922_result){ R3 };
 }
 
 /* Chatbox NPC per-frame update: runs the handler for the current action,
@@ -664,36 +666,38 @@ static inline void call_recordCapsule_809F922(u32 value) {
  * the object's flag 0x40 is set. */
 
 /* Calls the action handler whose code address comes from the table at
- * A_off_809EAFC. The handler is expected to leave the NPC object unchanged. */
+ * A_off_809EAFC. The handler is expected to leave the NPC object unchanged.
+ * The handler's address is also left in r7, which is read further down its call chain. */
 static void call_chatbox_action(u32 handler, u32 action_index, u32 npc) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = action_index;
     R5 = npc;
+    R7 = handler;
     GUEST_CALL_ADDR(handler);
 }
 
+/* The interaction areas take a value that the sprite update leaves behind. */
+static void refresh_sprite_and_areas(u32 npc_addr) { /* register form: sprite_update's leftover r3 and r5 are handed straight to the next callee */
+    call_sprite_update(npc_addr);
+    call_npc_createInteractionAreas_809F526(R3, R5);
+}
+
 /* npc and npc_addr are the same NPC object: the struct view and the address
- * the callees take. Returns the object address as the last callees left it. */
-static u32 npc_inChatbox_update(OverworldNPCObject *npc, u32 npc_addr) {
+ * the callees take. */
+static void npc_inChatbox_update(OverworldNPCObject *npc, u32 npc_addr) {
     u32 action_index = npc->CurAction;
     u32 handler = off_809EAFC[action_index / sizeof(*off_809EAFC)]; /* Action handler table */
     call_chatbox_action(handler, action_index, npc_addr);
 
-    /* The interaction areas take a value that the sprite update leaves behind. */
-    call_sprite_update_result sprite = call_sprite_update(npc_addr);
-    call_npc_createInteractionAreas_809F526_result areas =
-        call_npc_createInteractionAreas_809F526(sprite.area_param, sprite.object);
+    refresh_sprite_and_areas(npc_addr);
 
     /* Record a capsule only when flag 0x40 is set in UnkFlags_60. */
-    u32 object_addr = areas.object;
     if (npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_0x40)
-        call_recordCapsule_809F922(object_addr);
-
-    return object_addr;
+        call_recordCapsule_809F922(npc_addr);
 }
 
 /* npc_inChatbox_809EADA(r5 = OverworldNPCObject) */
 Next npc_inChatbox_809EADA(void) {
-    R5 = npc_inChatbox_update(G(OverworldNPCObject, R5), R5);
+    npc_inChatbox_update(G(OverworldNPCObject, R5), R5);
     RETURN_TO_CALLER();
 }
 
@@ -702,6 +706,7 @@ Next npc_inChatbox_809EADA(void) {
  * register form: the callee reads r3, r5, r10 and leaves results in r5, r10, r11,
  * so those registers must stay as they are across the call. */
 void call_action_handler(u32 handler) {
+    R7 = handler;
     GUEST_CALL_ADDR(handler);
 }
 

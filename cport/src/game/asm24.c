@@ -1082,25 +1082,32 @@ enum {
 
 /* Leaving an area: spawn the departure map object, set the BBS flag, switch
  * the game state mode, and play the departure sound unless the current map
- * group is the excluded one. Always returns 0. */
-static u32 leave_area_event(u32 spawn_param) {
+ * group is the excluded one. Always returns 0. *last_r1 receives the value the
+ * original leaves in r1: the map group, or the sound argument if it played. */
+static u32 leave_area_event(u32 spawn_param, u32 *last_r1) {
     call_SpawnOverworldMapObject_result spawn =
         call_SpawnOverworldMapObject(DEPARTURE_MAP_OBJECT_ID, 0, 0, 0, spawn_param);
 
     call_reqBBS_setFlag_e17b0f7_8140A00();
     call_gameState_setUnk09_8001172_sub_808CBD8(DEPARTURE_GAME_STATE_UNK09);
 
-    if (eToolkit.GameStatePtr->MapGroup != MAP_GROUP_OVERWORLD)
+    u32 map_group = eToolkit.GameStatePtr->MapGroup;
+    *last_r1 = map_group;
+    if (map_group != MAP_GROUP_OVERWORLD) {
         call_sound_8000672(DEPARTURE_SOUND_TABLE_INDEX, DEPARTURE_SOUND_ARG, spawn.pos_y);
+        *last_r1 = DEPARTURE_SOUND_ARG;
+    }
 
     return 0;
 }
 
-/* overworld_leaveArea_808CBD8(r4 = passed to SpawnOverworldMapObject, r10 = toolkit) -> r0=0, nz.
+/* overworld_leaveArea_808CBD8(r4 = passed to SpawnOverworldMapObject, r10 = toolkit) -> r0=0, r1, nz.
  * Preserved: r4 r5 r6 r7 r10. Outputs from callees: r2 (Spawn), r3 (gameState/sound). */
 Next overworld_leaveArea_808CBD8(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    u32 r0val = leave_area_event(saved_r4);
+    u32 last_r1;
+    u32 r0val = leave_area_event(saved_r4, &last_r1);
+    R1 = last_r1;
     R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     SET_FLAGS_NZ(r0val);
     RETURN_TO_CALLER();

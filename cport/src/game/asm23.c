@@ -1270,7 +1270,8 @@ static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
 
     /* Compare the scenario effect state against the object's expected value. */
     effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
-    if (effect_active != LD32(obj_addr + 0xC)) {
+    out.r1 = LD32(obj_addr + 0xC);
+    if (effect_active != out.r1) {
         ST8(state_addr, BEAST_SP_STATE_MISMATCH);
         return out;
     }

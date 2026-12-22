@@ -119,6 +119,23 @@ def test_a_table_handed_on_is_unknown():
     assert regs(a, "F") is None
 
 
+def test_a_table_kept_in_the_object_is_unknown():
+    # Top makes an indirect call too, but it also stores the table: someone else may call through it later
+    kept = "push {lr}\nldr r1, pool\n%s\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\nmov r0, #0\nmov r1, #0\npop {pc}"
+    rest = "pool:\n\t.word off_T\n" + TABLE + fn("F", LEAF) + fn("G", LEAF)
+    assert regs(analyse(fn("Top", kept % "str r1, [r5,#4]") + rest), "F") is None
+    assert regs(analyse(fn("Top", kept % "str r1, [sp]") + rest), "F") is not None
+    assert regs(analyse(fn("Top", kept % "ldr r2, [r1,#4]\nstr r2, [r5]") + rest), "F") is None      # a word of it
+    assert regs(analyse(fn("Top", kept % "ldrb r2, [r1,#4]\nstr r2, [r5]") + rest), "F") is not None
+
+
+def test_a_table_given_to_a_reader_is_unknown():
+    given = fn("Top", "push {lr}\nldr r1, pool\nbl H\nldr r1, pool\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\nmov r0, #0\nmov r1, #0\npop {pc}")
+    rest = "pool:\n\t.word off_T\n" + TABLE + fn("F", LEAF) + fn("G", LEAF)
+    assert regs(analyse(given + rest + fn("H", "ldr r0, [r1]\nbx r0")), "F") is None
+    assert regs(analyse(given + rest + fn("H", LEAF)), "F") is not None
+
+
 def test_an_address_kept_outside_a_table_is_unknown():
     a = analyse(dispatcher("mov r0, #0\nmov r1, #0", fn("K", "ldr r0, other\nbx lr") + "other:\n\t.word F+1\n") + TABLE
                 + fn("F", LEAF) + fn("G", LEAF))

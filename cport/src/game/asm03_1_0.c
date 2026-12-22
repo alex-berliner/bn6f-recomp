@@ -3244,12 +3244,13 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result call_IsNotSlipRunning
     return (call_IsNotSlipRunningAndNotInCutscene_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
-typedef struct { u32 mask; bool z; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
-/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
-static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 high, u32 low) {
-    EventFlagByte result = story_flag_test_from_immediate(high, low);
-    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ result.mask, (result.value & result.mask) == 0 };
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlagFromImmediate_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result;
@@ -3260,27 +3261,30 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
     return (call_checkCoordinateTrigger_8031a7a_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-EventFlagByte story_flag_test(u32 flag);
-/* generated wrapper: TestEventFlag calls its typed function story_flag_test directly (C values, no guest registers) */
-static inline bool call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 flag) {
-    EventFlagByte result = story_flag_test(flag);
-    return (result.value & result.mask) == 0;
+typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
+static inline call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6 call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(TestEventFlag);
+    return (call_TestEventFlag_result_cutscene_tryJackInOrJackOut_8034CB6){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2; } call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6;
+typedef struct { u32 r2; } call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
+static inline call_StartCutscene_result call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6){ R2 };
+    return (call_StartCutscene_result){ R2 };
 }
 
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline u32 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
-    return sound_param;
+typedef struct { u32 r2, r10; } call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6 call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_cutscene_tryJackInOrJackOut_8034CB6){ R2, R10 };
 }
 
 /* cutscene_tryJackInOrJackOut_8034CB6: 08034CB6-08034D7C THUMB, bn6f asm03_1_0.s:2198
@@ -3316,20 +3320,32 @@ static u32 find_jack_in_offset(u16 map_key) {
 
 /* Checks the player's position against the jack-in tiles.
  * register form: checkCoordinateTrigger takes the guest address of a 3-word
- * block, so the block is built in guest stack memory. */
+ * block, so the block is built in guest stack memory. The address must match
+ * the original's (below its 0x14 bytes of saved registers), and r2 holds z
+ * at the call. */
 static coord_trigger_result check_player_coordinate(u32 x, u32 y, u32 z) {
-    SP -= 0xC;
+    SP -= 0x14 + 0xC;
     ST32(SP, x);
     ST32(SP + 4, y);
     ST32(SP + 8, z);
+    R2 = z;
     call_checkCoordinateTrigger_8031a7a_result check = call_checkCoordinateTrigger_8031a7a(SP);
-    SP += 0xC;
+    SP += 0x14 + 0xC;
     return (coord_trigger_result){ check.r0, check.r2 };
+}
+
+/* Starts a cutscene and returns the r2 it leaves.
+ * register form: StartCutscene saves and restores r2, so r2 must hold the
+ * original's value at the call, and that value is still there afterwards. */
+static u32 start_cutscene_keeping_r2(u32 script, u32 param, u32 r2) {
+    R2 = r2;
+    call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(script, param);
+    return r2;
 }
 
 /* Plays the "can't jack in" sound and refuses the request (r0 = 1). */
 static jack_in_result refuse_jack_in(u32 r2) {
-    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2);
+    u32 r2_after_sound = call_PlaySoundEffect_cutscene_tryJackInOrJackOut_8034CB6(SOUND_CANT_JACK_IN, r2).r2;
     return (jack_in_result){ 1, r2_after_sound };
 }
 
@@ -3356,8 +3372,8 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     /* High map groups (0x80 and up) offer a jack-out instead.
      * The original passes r1 from the flag check unchanged. */
     if (map_group >= MAP_GROUP_REAL_WORLD_START) {
-        call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 ask = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(A_CutsceneScriptAskJackOut_80988E4, immediate.mask);
-        return (jack_in_result){ 1, ask.r2 };
+        u32 r2_after_ask = start_cutscene_keeping_r2(A_CutsceneScriptAskJackOut_80988E4, immediate.r1, buttons);
+        return (jack_in_result){ 1, r2_after_ask };
     }
 
     /* Find the map's offset, then check the player's Z position with it. */
@@ -3369,13 +3385,13 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
         player->Z + map_offset);
 
     /* The tile index is trigger.value - 0x40 and must be in 0..0x17. */
-    if (trigger.value < 0x40 || trigger.value >= 0x58)
+    if ((s32)trigger.value < 0x40 || (s32)trigger.value >= 0x58)
         return refuse_jack_in(trigger.r2);
 
     u32 index = trigger.value - 0x40;
 
     /* Flag 0x16D0 + index set means this tile is already used. */
-    bool blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index);
+    bool blocked = call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(0x16D0 + index).z;
     if (!blocked)
         return refuse_jack_in(0x16D0);
 
@@ -3386,10 +3402,11 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
         return refuse_jack_in(0x16D0);
 
     /* Start the jack-in cutscene with (index << 8) | tile_value. */
-    call_StartCutscene_result_cutscene_tryJackInOrJackOut_8034CB6 jacked = call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(
+    u32 r2_after_jack_in = start_cutscene_keeping_r2(
         A_CutsceneScriptJackIn_8098824,
-        tile_value | (index << 8));
-    return (jack_in_result){ 0, jacked.r2 };
+        tile_value | (index << 8),
+        0x16D0);
+    return (jack_in_result){ 0, r2_after_jack_in };
 }
 
 /* Thin adapter: r10 is the toolkit pointer, r2 is passed in so it can be returned unchanged. */
@@ -4977,22 +4994,29 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
     return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 load_gfx_anim_list(u32 *gfxAnimList);
-/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+typedef struct { u32 r1, r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_LoadGFXAnims_result;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result){ R1, R2, R3, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Table at byte_8035670: 4-byte entries of { u16 key, u16 event flag },
  * terminated by a zero key. Find the entry whose key matches the u16 at
  * offset 4 of the object's info block (object + 0x3C). If that entry's
- * event flag is set, load the GFX anims from off_8035688. */
-static void load_gfx_anims_for_object(Toolkit *object) {
+ * event flag is set, load the GFX anims from off_8035688.
+ * *comparedMapId gets the u16 last compared against a key (the original
+ * leaves it in r1); it is not written if the table is empty. */
+static void load_gfx_anims_for_object(Toolkit *object, u32 *comparedMapId) {
     GameState *info = object->GameStatePtr;
     const Rec_byte_8035670 *entry = byte_8035670;
     u16 key = entry->unk_00;
 
-    while (key != 0 && key != info->MapId) {
+    while (key != 0) {
+        *comparedMapId = info->MapId;
+        if (key == info->MapId)
+            break;
         entry += 1;
         key = entry->unk_00;
     }
@@ -5004,9 +5028,10 @@ static void load_gfx_anims_for_object(Toolkit *object) {
         call_LoadGFXAnims(A_off_8035688);
 }
 
-/* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> nothing; callees' results are left in registers by their wrappers */
+/* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> r1 = last map id compared;
+ * callees' results are left in registers by their wrappers */
 Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
-    load_gfx_anims_for_object(G(Toolkit, R10));
+    load_gfx_anims_for_object(G(Toolkit, R10), &R1);
     RETURN_TO_CALLER();
 }
 

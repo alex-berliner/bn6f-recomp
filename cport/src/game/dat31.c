@@ -1092,10 +1092,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelecte
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
-/* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
+/* register form: generated wrapper: battle_getStateUnk40_800A704 has no typed C interface yet */
 static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChip(void) {
-    return battle_get_chip_use_frame_counter(G(Toolkit, A_eToolkit));
+    GUEST_CALL(battle_getStateUnk40_800A704);
+    return R0;
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip;
@@ -1132,6 +1132,7 @@ static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battl
  * the original pops them from the stack before returning. */
 typedef struct {
     u32 result;   /* 1 if the selected chip was used, else 0 */
+    u32 r1;       /* r1 as the original leaves it on the path taken */
     u32 r4;
     u32 r6;
 } UseChipResult;
@@ -1139,34 +1140,37 @@ typedef struct {
 /* Use the chip selected for this turn, if one is selected and the battle state allows it.
  * Returns the outcome together with the saved registers to restore. */
 static UseChipResult use_selected_chip(u32 selector, u32 entry_r4, u32 entry_r6) {
-    UseChipResult out = { 0, entry_r4, entry_r6 };
+    UseChipResult out = { 0, 0, entry_r4, entry_r6 };
 
     call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip sel =
         call_battle_getSelectedChipForUse_800ED90_battle_useSelectedChip(selector);
+    out.r1 = sel.r1;
     if (sel.r3 == 0)                       /* no chip selected */
         return out;
 
     u32 chip_index = sel.r0 & CHIP_INDEX_MASK;
 
-    if ((s32)call_battle_getStateUnk40_800A704_battle_useSelectedChip() < CHIP_USE_MIN_STATE)
+    if ((s32)call_battle_getStateUnk40_800A704_battle_useSelectedChip() < CHIP_USE_MIN_STATE) {
+        out.r1 = CHIP_USE_MIN_STATE;       /* the compared value stays in r1 */
         return out;                        /* battle state too low to use a chip */
+    }
 
     call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip wrote =
         call_somethingWriteChipParams_80126E4_battle_useSelectedChip(chip_index, sel.r5, sel.r7);
-    call_object_setAttack0_battle_useSelectedChip(wrote.r0, wrote.r5);
+    call_object_setAttack0_result_battle_useSelectedChip attack = call_object_setAttack0_battle_useSelectedChip(wrote.r0, wrote.r5);
     call_battleObject_decrementChipHeldAndClearChip_800F322_battle_useSelectedChip(wrote.r5);
 
+    out.r1 = attack.r1;
     out.result = 1;
     return out;
 }
 
 /* battle_useSelectedChip: 0810C820-0810C850 THUMB.
- * Returns r0 = 1 if a chip was used, else 0. r4 and r6 are restored to their entry values.
- * Known gap: the original sets r1 = 0x12C on the battle-state early-out path; this adapter
- * cannot branch, so r1 is left as the last callee wrote it. */
+ * Returns r0 = 1 if a chip was used, else 0. r4 and r6 are restored to their entry values. */
 Next battle_useSelectedChip(void) {
     UseChipResult res = use_selected_chip(R5, R4, R6);
     R0 = res.result;
+    R1 = res.r1;
     R4 = res.r4;
     R6 = res.r6;
     RETURN_TO_CALLER();
@@ -3074,16 +3078,19 @@ Next aiScript_emptyStateHandler_810D168(void) {
 /* ── aiAttack_dispatchHitElementHandler_810D258 ── */
 /* Calls the attack handler at code address `handler` with r0 = hit element and
  * r1 = handler address, as the original sets them. The handler may clobber r6 and
- * lr, so both are restored afterwards: r6 for the caller, lr for the return. */
-/* register form: calls through a code address (mov lr, pc; bx r1) */
+ * lr, so both are pushed on the guest stack around the call and popped afterwards
+ * (r6 for the caller, lr for the return); the handler sees the same SP as in the original. */
+/* register form: calls through a code address (mov lr, pc; bx r1) with r6 and lr pushed on the guest stack */
 static void call_attack_handler_sub_810D258(u32 handler, u32 hit_element) {
-    u32 saved_r6 = R6;
-    u32 saved_lr = LR;
+    SP -= 8;
+    ST32(SP, R6);
+    ST32(SP + 4, LR);
     R0 = hit_element;
     R1 = handler;
     GUEST_CALL_ADDR(handler);
-    R6 = saved_r6;
-    LR = saved_lr;
+    R6 = LD32(SP);
+    LR = LD32(SP + 4);
+    SP += 8;
 }
 
 /* Picks the attack handler by the attack's hit element and runs it.
@@ -3863,10 +3870,10 @@ static inline call_battle_getAttackTargetCountByNameRange_result call_battle_get
     return (call_battle_getAttackTargetCountByNameRange_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-void clear_invulnerable_time(BattleObject *object);
-/* generated wrapper: object_clearInvulnerableTime calls its typed function clear_invulnerable_time directly (C values, no guest registers) */
-static inline void call_object_clearInvulnerableTime(u32 object) {
-    clear_invulnerable_time(G(BattleObject, object));
+/* register form: generated wrapper: object_clearInvulnerableTime has no typed C interface yet */
+static inline void call_object_clearInvulnerableTime(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_clearInvulnerableTime);
 }
 
 /* Registers the original leaves behind after clearing the AI attack's invulnerabilities. */
@@ -3880,8 +3887,9 @@ typedef struct {
  * targetBuf is the 0x20-byte stack buffer that the battle call fills with target ids.
  * The saved lr sits directly above it, where the original's push {lr} puts it.
  * Returns the registers the original leaves: r3 is the end of the target list when
- * targets were visited, otherwise the r3 passed in. r2 is the battle call's r2 on
- * every path that reaches the call, since the original's loop restores it. */
+ * targets were visited, the battle call's r3 when it found none, and otherwise the
+ * r3 passed in. r2 is the battle call's r2 on every path that reaches the call,
+ * since the original's loop restores it. */
 static ClearAiAttackResult clear_ai_attack_invulnerables(u32 attackVars, u32 nameRange,
                                                          u32 targetBuf, u32 r2In,
                                                          u32 r3In, u32 r5In, u32 linkReg) {
@@ -3907,6 +3915,7 @@ static ClearAiAttackResult clear_ai_attack_invulnerables(u32 attackVars, u32 nam
     battle = call_battle_getAttackTargetCountByNameRange(targetBuf, nameRange);
     count = battle.r0;
     result.r2 = battle.r2;
+    result.r3 = battle.r3;
     if (count == 0)
         return result;
 
@@ -4120,7 +4129,11 @@ static inline call_sub_810D4BA_result_sub_810D5A6 call_sub_810D4BA_sub_810D5A6(u
  *   2. Run the object's AI.
  *   3. Unless the object is in action 4, or has no extra vars, run the post-AI routine.
  * Returns the object pointer as the original leaves it in r5. */
+/* register form: the callees leave stack addresses in output registers (r3), so they must run at the
+ * original's stack depth (one word pushed). */
 static u32 battle_object_ai_step(u32 r4, u32 object, u32 r7, u32 r8) {
+    SP -= 4;
+
     /* First-pass setup: clear attack invulnerabilities. */
     if (LD8(object + oBattleObject_PhaseInitialized) == 0 &&
         LD32(object + oBattleObject_ExtraVars) != 0) {
@@ -4143,6 +4156,8 @@ static u32 battle_object_ai_step(u32 r4, u32 object, u32 r7, u32 r8) {
         call_sub_810D4BA_result_sub_810D5A6 post = call_sub_810D4BA_sub_810D5A6(object, r7);
         object = post.r5;
     }
+
+    SP += 4;
     return object;
 }
 
@@ -4743,11 +4758,19 @@ static inline call_battleObject_spawnOwnedObjectOnce_810DCCE_result call_battleO
     return (call_battleObject_spawnOwnedObjectOnce_810DCCE_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
+/* register form: the original calls the spawn routine with the scratch pointer still in r1, and the
+ * callee can return with r1 untouched, so r1 must hold that pointer on entry (the wrapper only sets r5). */
+static void spawn_owned_object_once_sub_810D8EA(u32 battleObject, u32 scratchVar) {
+    R1 = scratchVar;
+    call_battleObject_spawnOwnedObjectOnce_810DCCE(battleObject);
+}
+
 /* sub_810D8EA: AI attack step. Counts down the step timer and the charge counter. When the
  * charge counter runs out, it stops the object's animation, arms the scratch flag, spawns the
  * owned object once, and sets the hit element to 0xC.
- * r5 = battle object, r7 = AI attack vars. r1 and r3 are left as the callee sets them (or
- * unchanged when the charge counter has not run out), so the adapter does not write them. */
+ * r5 = battle object, r7 = AI attack vars. When the charge counter has run out, r1 is the scratch
+ * pointer unless the callee changes it, and r3 is as the callee leaves it; otherwise both are
+ * unchanged. The adapter does not write them. */
 static void run_attack_step_sub_810D8EA(u32 battleObject, u32 attackVars) {
     u16 stepTimer = LD16(attackVars + oAIAttackVars_StepTimer);
     ST16(attackVars + oAIAttackVars_StepTimer, stepTimer - 1);
@@ -4762,7 +4785,7 @@ static void run_attack_step_sub_810D8EA(u32 battleObject, u32 attackVars) {
     u32 scratchVar = LD32(attackVars + oAIAttackVars_ScratchVar);
     ST32(scratchVar, 1);
 
-    call_battleObject_spawnOwnedObjectOnce_810DCCE(battleObject);
+    spawn_owned_object_once_sub_810D8EA(battleObject, scratchVar);
 
     ST16(attackVars + oAIAttackVars_HitElement, 0xC);
 }

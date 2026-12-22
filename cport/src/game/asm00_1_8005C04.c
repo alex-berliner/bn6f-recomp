@@ -5950,6 +5950,46 @@ Next battle_addObjectToAllianceEntryList_80077D2(void) {
 }
 
 /* ── battle_main_8007800 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateCustomGauge_801FE6C_result;
+/* register form: generated wrapper: battle_updateCustomGauge_801FE6C has no typed C interface yet */
+static inline call_battle_updateCustomGauge_801FE6C_result call_battle_updateCustomGauge_801FE6C(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R5 = r5;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_updateCustomGauge_801FE6C);
+    return (call_battle_updateCustomGauge_801FE6C_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_checkTerminateFlagAndDispatch_8020140_result;
+/* register form: generated wrapper: battleObject_checkTerminateFlagAndDispatch_8020140 has no typed C interface yet */
+static inline call_battleObject_checkTerminateFlagAndDispatch_8020140_result call_battleObject_checkTerminateFlagAndDispatch_8020140(u32 r4, u32 r5, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battleObject_checkTerminateFlagAndDispatch_8020140);
+    return (call_battleObject_checkTerminateFlagAndDispatch_8020140_result){ R2, R3, R4, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+static inline u32 call_GetBattleEffects_battle_main_8007800(void) {
+    GUEST_CALL(GetBattleEffects);
+    return R0;
+}
+
+typedef struct { u32 r0, r1; } call_battle_getStateByteNibbles_800A832_result_battle_main_8007800;
+/* register form: generated wrapper: battle_getStateByteNibbles_800A832 has no typed C interface yet */
+static inline call_battle_getStateByteNibbles_800A832_result_battle_main_8007800 call_battle_getStateByteNibbles_800A832_battle_main_8007800(void) {
+    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    return (call_battle_getStateByteNibbles_800A832_result_battle_main_8007800){ R0, R1 };
+}
+
 /* battle_main_8007800: per-frame battle dispatcher.
  * Runs two pre-frame hooks, dispatches to the active battle-state handler
  * via a jump table (indexed by a byte stored at offset 0 of the BattleState),
@@ -5957,55 +5997,70 @@ Next battle_addObjectToAllianceEntryList_80077D2(void) {
  * battle effects, extract state-byte nibbles.
  *
  * Preserved: r4, r5 (saved/restored via push/pop in original).
- * Flags on return: N,Z from TST(R0,R0); C=0; V from last callee. */
-Next battle_main_8007800(void) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
+ * Flags on return: N,Z from TST(R0,R0); C=0; V=0. */
+
+typedef struct {
+    u32 pauseFlag;
+    u32 nibbleLo;
+    u32 nibbleHi;
+    u32 effectsCount;
+} BattleMainResult;
+
+/* Call a battle-state handler through its jump table address (self in r5).
+ * Returns r5 as the handler leaves it, which the bookkeeping afterwards uses. */
+static u32 run_state_handler(u32 stateByte, u32 handler, u32 battleState) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = stateByte;
+    R1 = handler;
+    R5 = battleState;
+    GUEST_CALL_ADDR(handler);
+    return R5;
+}
+
+static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
+    BattleMainResult result;
 
     /* Pre-frame global state updates */
-    GUEST_CALL(battle_updateCustomGauge_801FE6C);
-    GUEST_CALL(battleObject_checkTerminateFlagAndDispatch_8020140);
+    call_battle_updateCustomGauge_801FE6C_result gauge =
+        call_battle_updateCustomGauge_801FE6C(r5, r8, r9, r11, r12);
+    call_battleObject_checkTerminateFlagAndDispatch_8020140(
+        gauge.r4, gauge.r5, gauge.r6, gauge.r8, gauge.r9, gauge.r11, gauge.r12);
 
     /* Fetch BattleState pointer from Toolkit */
-    R5 = LD32(R10 + oToolkit_BattleStatePtr);
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
 
     /* Dispatch to the handler selected by the state-byte jump table.
      * The byte at offset 0 is used directly as a table byte-offset
      * (entries at 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14). */
-    u32 stateByte = LD8(R5 + oBattleState_Index_00);
-    switch (stateByte) {
-    case 0x00: GUEST_CALL(battle_finishBattle_8007850);           break;
-    case 0x04: GUEST_CALL(battle_update_8007A44); break;
-    case 0x08: GUEST_CALL(battle_dispatchStateHandler_8007B80);           break;
-    case 0x0C: GUEST_CALL(battle_runFrame);           break;
-    case 0x10: GUEST_CALL(sub_8007F4E);           break;
-    default: break; /* 0x14: handler was removed from the ROM */
-    }
+    u32 stateByte = LD8(battleState + oBattleState_Index_00);
+    battleState = run_state_handler(stateByte, LD32(A_JumpTable8007838 + stateByte), battleState);
 
     /* Increment the per-frame battle counter */
-    ST32(R5 + oBattleState_FrameCounter, LD32(R5 + oBattleState_FrameCounter) + 1);
+    ST32(battleState + oBattleState_FrameCounter, LD32(battleState + oBattleState_FrameCounter) + 1);
 
     /* Query how many battle effects are currently active */
-    GUEST_CALL(GetBattleEffects);
-    u32 effectsCount = R0;
+    result.effectsCount = call_GetBattleEffects_battle_main_8007800();
 
     /* Get low byte and upper nibble of the current state byte */
-    GUEST_CALL(battle_getStateByteNibbles_800A832);
+    call_battle_getStateByteNibbles_800A832_result_battle_main_8007800 nibbles = call_battle_getStateByteNibbles_800A832_battle_main_8007800();
+    result.nibbleLo = nibbles.r0;
+    result.nibbleHi = nibbles.r1;
 
+    /* Raw state byte at offset 0x0A */
+    result.pauseFlag = LD8(battleState + oBattleState_PauseFlag);
+    return result;
+}
+
+Next battle_main_8007800(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    BattleMainResult result = battle_main(R5, R8, R9, R11, R12);
     /* Rearrange for caller: R2 = nibble_hi, R1 = nibble_lo,
      * R0 = raw state byte at offset 0x0A, R3 = effects count */
-    R2 = R1;
-    R1 = R0;
-    R0 = LD8(R5 + oBattleState_PauseFlag);
-    R3 = effectsCount;
-
-    /* TST R0, R0: sets N, Z from R0; C cleared; V unchanged */
-    SET_FLAGS_NZ(R0);
-
+    R0 = result.pauseFlag, R1 = result.nibbleLo;
+    R2 = result.nibbleHi, R3 = result.effectsCount;
+    /* N, Z from R0 (TST R0, R0); C and V cleared by the preceding MOV R3, R4 */
+    SET_FLAGS_ADD(R0, 0);
     /* Restore preserved registers */
-    R4 = saved_r4;
-    R5 = saved_r5;
-
+    R4 = saved_r4, R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 

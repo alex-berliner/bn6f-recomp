@@ -396,6 +396,13 @@ static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 r0, u32
     return (call_TestEventFlagRange_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
+/* register form: the script reads do not write guest registers, but TestEventFlagRange
+ * can hand r1 and r4 back as it received them, and both are outputs of this command. */
+static inline void set_range_test_entry_registers(u32 range_length, u32 range_start) {
+    R1 = range_length;
+    R4 = range_start;
+}
+
 MapScriptWord map_script_word_at(u32 offset, u32 script);
 /* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
 static inline u32 call_ReadMapScriptWord_MapScriptCutsceneCmd_jump_if_flag_range_clear(u32 offset, u32 script) {
@@ -419,6 +426,7 @@ static CutsceneJumpResult_MapScriptCutsceneCmd_jump_if_flag_range_clear cutscene
         call_ReadMapScriptHalfword_MapScriptCutsceneCmd_jump_if_flag_range_clear(RANGE_START_OPERAND_OFFSET, range_length_read.cursor);
     u32 range_start = range_start_read;
 
+    set_range_test_entry_registers(range_length, range_start);
     call_TestEventFlagRange_result range_test =
         call_TestEventFlagRange(range_start, range_length);
 
@@ -2784,7 +2792,7 @@ static GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims term
         /* Terminate every GFX animation slot, in order. */
         u32 slot = 0;
         do {
-            /* register form: TerminateGFXAnim also reads its slot index from guest r4 */
+            /* register form: TerminateGFXAnim carries the caller's guest r4 through, so it must hold the slot index */
             R4 = slot;
             call_TerminateGFXAnim_result t = call_TerminateGFXAnim(slot);
             slot = t.r4 + 1;
@@ -2793,6 +2801,8 @@ static GfxAnimCmdResult_MapScriptCutsceneCmd_terminate_one_or_all_gfx_anims term
         out.r4 = slot;
     } else {
         /* Terminate just the one slot named by the script. */
+        /* register form: TerminateGFXAnim carries the caller's guest r4 through, so it must hold the script byte */
+        R4 = read.result;
         call_TerminateGFXAnim_result t = call_TerminateGFXAnim(read.result);
         out.r4 = t.r4;
         out.r7 = t.r7;
@@ -9052,15 +9062,16 @@ Next MapScriptCutsceneCmd_sound_cmd_80380ea(void) {
 
 /* ── MapScriptCutsceneCmd_sound_cmd_803810e ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u8 read_map_script_byte(u32 base, u32 offset);
-typedef struct { u32 value; u32 script_pos; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 offset, u32 base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){ result, base };
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e){ R4, R7 };
 }
 
-typedef struct { u32 handler_result, handler_context, cue_id, handler_arg, scratch, script_pos, toolkit; } call_sound_dispatchCueHandler_800068A_result;
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_sound_dispatchCueHandler_800068A_result;
 /* register form: generated wrapper: sound_dispatchCueHandler_800068A has no typed C interface yet */
 static inline call_sound_dispatchCueHandler_800068A_result call_sound_dispatchCueHandler_800068A(u32 r0, u32 r1) {
     R0 = r0;
@@ -9087,21 +9098,30 @@ typedef struct {
     u32 cue_id;
 } CutsceneSoundCmdResult;
 
+/* register form: the second script byte is still in r4 when the cue is dispatched,
+ * and the handler passes r4 through to this command's caller (or overwrites it);
+ * the script-byte wrapper does not leave it there. */
+static call_sound_dispatchCueHandler_800068A_result dispatch_script_cue(u32 cue, u32 arg, u32 live_r4) {
+    R4 = live_r4;
+    return call_sound_dispatchCueHandler_800068A(cue, arg);
+}
+
 static CutsceneSoundCmdResult map_script_cutscene_sound_cmd(u32 script_pos) {
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e first =
         call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_FIRST_ARG_OFFSET, script_pos);
+
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_sound_cmd_803810e second =
-        call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_SECOND_ARG_OFFSET, first.script_pos);
+        call_ReadMapScriptByte_MapScriptCutsceneCmd_sound_cmd_803810e(SOUND_CMD_SECOND_ARG_OFFSET, first.r7);
 
     /* The cue handler takes the second byte first and the first byte second. */
     call_sound_dispatchCueHandler_800068A_result sound =
-        call_sound_dispatchCueHandler_800068A(second.value, first.value);
+        dispatch_script_cue(second.r4, first.r4, second.r4);
 
     /* Read the game state after the cue, as the original does. */
     GameState *state = eToolkit.GameStatePtr;
     state->BGMusicIndicator = BGM_INDICATOR_CHANGED;
 
-    CutsceneSoundCmdResult result = { state, sound.script_pos + SOUND_CMD_LENGTH, sound.handler_result, sound.cue_id };
+    CutsceneSoundCmdResult result = { state, sound.r7 + SOUND_CMD_LENGTH, sound.r2, sound.r4 };
     return result;
 }
 
@@ -10850,15 +10870,16 @@ Next CutsceneCmd_cutscene_run_or_end_secondary_continuous_map_script(void) {
 
 /* ── CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u8 read_map_script_byte(u32 base, u32 offset);
-typedef struct { u32 byte_value; u32 script_pos; } call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c;
-/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(u32 offset, u32 base) {
-    u32 result = read_map_script_byte(base, offset);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c){ result, base };
+typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c;
+/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
+static inline call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(u32 r6, u32 r7) {
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(ReadMapScriptByte);
+    return (call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c){ R4, R7 };
 }
 
-typedef struct { u32 value, aux, scratch, script_pos; } call_storeGameProgressToGameProgressBuffer_8035364_result;
+typedef struct { u32 r4, r5, r6, r7; } call_storeGameProgressToGameProgressBuffer_8035364_result;
 /* register form: generated wrapper: storeGameProgressToGameProgressBuffer_8035364 has no typed C interface yet */
 static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_storeGameProgressToGameProgressBuffer_8035364(u32 r0) {
     R0 = r0;
@@ -10866,7 +10887,7 @@ static inline call_storeGameProgressToGameProgressBuffer_8035364_result call_sto
     return (call_storeGameProgressToGameProgressBuffer_8035364_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 value, aux, scratch, script_pos; } call_loadGameProgressFromGameProgressBuffer_8035354_result;
+typedef struct { u32 r4, r5, r6, r7; } call_loadGameProgressFromGameProgressBuffer_8035354_result;
 /* register form: generated wrapper: loadGameProgressFromGameProgressBuffer_8035354 has no typed C interface yet */
 static inline call_loadGameProgressFromGameProgressBuffer_8035354_result call_loadGameProgressFromGameProgressBuffer_8035354(u32 r0) {
     R0 = r0;
@@ -10874,63 +10895,44 @@ static inline call_loadGameProgressFromGameProgressBuffer_8035354_result call_lo
     return (call_loadGameProgressFromGameProgressBuffer_8035354_result){ R4, R5, R6, R7 };
 }
 
-/* Cutscene script command: reads a 2-byte progress-slot ID and a 1-byte selector
+/* Cutscene script command: reads a 1-byte progress-slot ID and a 1-byte selector
  * from the map script, then either stores or loads game progress.
  * Selector == 0 -> store; otherwise -> load.
- * The game-state pointer, the toolkit address, the store/load results and the
- * advanced script position are all returned to the caller. */
+ * The game-state pointer and the toolkit address are returned to the caller;
+ * the store/load routine leaves its own results behind, and the script position
+ * is advanced past the command. */
 
 enum {
-    PROGRESS_SLOT_SCRIPT_OFFSET = 2,   /* script byte offset of the 2-byte progress-slot ID */
-    SELECTOR_SCRIPT_OFFSET = 1,        /* script byte offset of the 1-byte selector */
+    PROGRESS_SLOT_SCRIPT_OFFSET = 2,   /* script byte offset of the progress-slot ID */
+    SELECTOR_SCRIPT_OFFSET = 1,        /* script byte offset of the selector */
     PROGRESS_CMD_LENGTH = 3,           /* bytes this command occupies in the script */
 };
 
 typedef struct {
     u32 game_state_addr;   /* game state pointer read from the toolkit */
     u32 toolkit_addr;      /* address of the toolkit */
-    u32 value;             /* store/load result value */
-    u32 aux;               /* store/load auxiliary result */
-    u32 script_pos;        /* script position after store/load, past this command */
 } ProgressCmdResult;
 
 static ProgressCmdResult execute_progress_cmd(u32 script_pos) {
-    GameState *game_state = eToolkit.GameStatePtr;
+    u32 game_state_addr = LD32(A_eToolkit + oToolkit_GameStatePtr);
 
-    /* Read the 2-byte progress-slot ID from the script */
+    /* Read the progress-slot ID from the script */
     call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c slot_read =
         call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(PROGRESS_SLOT_SCRIPT_OFFSET, script_pos);
-    u32 progress_slot = slot_read.byte_value;
+    u32 progress_slot = slot_read.r4;
 
-    /* Read the 1-byte selector: 0 = store, nonzero = load */
-    call_ReadMapScriptByte_result_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c selector_read =
-        call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(SELECTOR_SCRIPT_OFFSET, slot_read.script_pos);
-    u32 selector = selector_read.byte_value;
+    /* Read the selector: 0 = store, nonzero = load */
+    u32 selector = call_ReadMapScriptByte_CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(SELECTOR_SCRIPT_OFFSET, slot_read.r7).r4;
 
-    u32 value, aux, next_script_pos;
     if (selector == 0) {
-        call_storeGameProgressToGameProgressBuffer_8035364_result stored =
-            call_storeGameProgressToGameProgressBuffer_8035364(progress_slot);
-        value = stored.value;
-        aux = stored.aux;
-        next_script_pos = stored.script_pos;
+        call_storeGameProgressToGameProgressBuffer_8035364(progress_slot);
     } else {
-        call_loadGameProgressFromGameProgressBuffer_8035354_result loaded =
-            call_loadGameProgressFromGameProgressBuffer_8035354(progress_slot);
-        value = loaded.value;
-        aux = loaded.aux;
-        next_script_pos = loaded.script_pos;
+        call_loadGameProgressFromGameProgressBuffer_8035354(progress_slot);
     }
 
-    /* Advance past this command's script bytes */
-    next_script_pos += PROGRESS_CMD_LENGTH;
-
     return (ProgressCmdResult){
-        .game_state_addr = (u32)(uintptr_t)game_state,
+        .game_state_addr = game_state_addr,
         .toolkit_addr = A_eToolkit,
-        .value = value,
-        .aux = aux,
-        .script_pos = next_script_pos,
     };
 }
 
@@ -10939,9 +10941,7 @@ Next CutsceneCmd_store_or_load_game_progress_buffer_maybe_803843c(void) {
     ProgressCmdResult res = execute_progress_cmd(R7);
     R2 = res.game_state_addr;
     R3 = res.toolkit_addr;
-    R4 = res.value;
-    R5 = res.aux;
-    R7 = res.script_pos;
+    R7 += PROGRESS_CMD_LENGTH;  /* advance past this command's script bytes */
     SET_FLAGS_NZ(1);  /* result 1: Z=0, N=0 */
     RETURN_TO_CALLER();
 }

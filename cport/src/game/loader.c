@@ -6064,12 +6064,12 @@ static inline void call_SetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim
     GUEST_CALL(SetRenderInfoLCDControl);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim;
-/* register form: generated wrapper: LoadBGAnimData has no typed C interface yet */
-static inline call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(u32 r0) {
-    R0 = r0;
+/* register form: LoadBGAnimData can return with r1 untouched and r1 is an output of the caller,
+ * so r1 must hold the animation table offset at the call */
+static inline void load_bg_anim_data_GraveyardImmortalArea_LoadBGAnim(u32 anim_data, u32 table_offset) {
+    R0 = anim_data;
+    R1 = table_offset;
     GUEST_CALL(LoadBGAnimData);
-    return (call_LoadBGAnimData_result_GraveyardImmortalArea_LoadBGAnim){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Size of one per-map entry in the scroll table: three callbacks and the LCD control bits. */
@@ -6088,7 +6088,7 @@ void load_graveyard_bg_anim(Toolkit *toolkit) {
 
     /* The map number is read again to pick this map's animation data. */
     u32 map_number = game_state->MapNumber;
-    call_LoadBGAnimData_GraveyardImmortalArea_LoadBGAnim(off_807EE40[map_number]);
+    load_bg_anim_data_GraveyardImmortalArea_LoadBGAnim(off_807EE40[map_number], map_number << 2);
 }
 
 /* GraveyardImmortalArea_LoadBGAnim(r10 = toolkit)

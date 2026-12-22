@@ -10120,18 +10120,37 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
 /* Queue every OAM request in the table at dword_3002180 (count in byte_3000EA8).
  * Each 16-byte record holds four words, passed to the thunk as r0..r3.
  * Returns the address of the last record processed, or the table start if none. */
+/* register form: the thunk and its handler run below the original's stack frames,
+ * with the remaining count in r6 and the record pointer in r7 */
 static u32 queue_all_oam_records(void) {
-    u32 remaining = byte_3000EA8;
-    u32 *record = dword_3002180;
-    u32 last_record = (u32)(uintptr_t)record;
+    u32 remaining = LD32(A_byte_3000EA8);
+    u32 record = A_dword_3002180;
+    u32 last_record = record;
+
+    SP -= 16;
+    ST32(SP, R5);
+    ST32(SP + 4, R6);
+    ST32(SP + 8, R7);
+    ST32(SP + 12, LR);
 
     while (remaining != 0) {
         remaining--;
-        call_sprite_queueOamEntryThunk_802FE28(*record, record[1],
-                                               record[2], record[3]);
-        last_record = (u32)(uintptr_t)record;
-        record += 4;
+        R6 = remaining;
+        R7 = record;
+        SP -= 8;
+        ST32(SP, remaining);
+        ST32(SP + 4, record);
+        call_sprite_queueOamEntryThunk_802FE28(LD32(record), LD32(record + 4),
+                                               LD32(record + 8), LD32(record + 0xC));
+        remaining = LD32(SP);
+        record = LD32(SP + 4);
+        SP += 8;
+        last_record = record;
+        record += 0x10;
     }
+
+    LR = LD32(SP + 12);
+    SP += 16;
     return last_record;
 }
 
@@ -14124,8 +14143,8 @@ static inline call_eStruct2035280_DrawMessageMode_801E228_result call_eStruct203
 
 /* Battle phase message pacing, run once per frame on the battle state.
  * r4 is saved on entry and returned unchanged, as the original's push/pop does.
- * The battle state pointer is only used locally, and the DrawMessageMode call
- * may leave a different r4, so the timer uses the pointer it returns. */
+ * The battle state pointer is only used locally and stays valid across the
+ * DrawMessageMode call. */
 static u32 update_phase_state(Toolkit *toolkit, u32 saved_r4) {
     u32 state = (uintptr_t)toolkit->BattleStatePtr;
     u8 delay_counter = G(BattleState, state)->PhaseMessageDelayCounter;
@@ -14137,9 +14156,7 @@ static u32 update_phase_state(Toolkit *toolkit, u32 saved_r4) {
 
         /* Show the phase message only for delays of 2 or more, outside battle mode 6. */
         if (delay_counter >= 2 && call_GetBattleMode_battle_updatePhaseState_800AE0C() != 6) {
-            call_eStruct2035280_DrawMessageMode_801E228_result drawn =
-                call_eStruct2035280_DrawMessageMode_801E228(delay_counter - 2);
-            state = drawn.r4;
+            call_eStruct2035280_DrawMessageMode_801E228(delay_counter - 2);
         }
     }
 

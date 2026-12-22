@@ -42,7 +42,6 @@
   "battle_getStateByteNibbles_800A832": {"cpu": 1, "flags": 1, "regs": 5, "return": 1},
   "battle_initOverlayScene_8049EBC": {"guest_call": 15, "regs": 7, "return": 1},
   "battle_loadBackgroundTileBlockByIndex_803B674": {"guest_call": 2, "regs": 16, "return": 1},
-  "battle_main_8007800": {"flags": 1, "guest_call": 9, "regs": 18, "return": 1},
   "battle_panelGridFinalizeOrPickDimension_800C488": {"guest_call": 1, "regs": 8, "return": 1},
   "battle_panels.c:advance_panel_animations": {"guest_call": 1, "regs": 5},
   "battle_panels.c:draw_panel": {"guest_call": 1, "regs": 6},

@@ -593,15 +593,35 @@ static inline call_sound_8000808_result_main_drainPendingRequestQueueAndForwardS
 #define GENERATION_COUNT         26
 
 /* register form: calls a queued handler through its code address; like the original,
- * keeps r10 (the toolkit) intact across the handler. */
-static void run_queued_request(u32 arg0, u32 arg1, u32 arg2, u32 handler) {
+ * keeps r10 (the toolkit) intact across the handler. Handlers can see the drain loop's
+ * r4-r7 and flags, so those are set as the original has them at the call. */
+static void run_queued_request(u32 arg0, u32 arg1, u32 arg2, u32 handler,
+                               u32 next_entry, u32 remaining, bool first) {
     u32 toolkit = R10;
     R0 = arg0;
     R1 = arg1;
     R2 = arg2;
     R3 = handler;
+    R4 = A_loc_80007E8 + 1;
+    R5 = REQUEST_QUEUE_COUNT;
+    R6 = next_entry;
+    R7 = remaining;
+    if (first)
+        SET_FLAGS_ADD(REQUEST_QUEUE_ENTRIES - REQUEST_QUEUE_COUNT, REQUEST_QUEUE_COUNT);
+    else
+        SET_FLAGS_CMP(remaining + 1, 1);
     GUEST_CALL_ADDR(handler);
+    R4 = toolkit;
     R10 = toolkit;
+}
+
+/* register form: the sound call can see the queue registers and the flags of
+ * "cmp request, 0", so those are set as the original has them at the call. */
+static void prepare_sound_request(u32 sound_request) {
+    R5 = REQUEST_QUEUE_COUNT;
+    R6 = sound_request + REQUEST_ENTRY_SIZE;
+    R7 = 0;
+    SET_FLAGS_CMP(sound_request, 0);
 }
 
 /* register form: only when there is no deferred sound request does this function set
@@ -620,6 +640,7 @@ static void drain_pending_requests(void) {
     if (remaining != 0) {
         u32 entry = REQUEST_QUEUE_ENTRIES;
         u32 generation = LD8(REQUEST_QUEUE_GENERATION) + 1;
+        bool first = true;
 
         if (generation >= GENERATION_COUNT)
             generation = 0;
@@ -634,7 +655,8 @@ static void drain_pending_requests(void) {
             u32 handler = LD32(entry + 12);
 
             entry += REQUEST_ENTRY_SIZE;
-            run_queued_request(arg0, arg1, arg2, handler);
+            run_queued_request(arg0, arg1, arg2, handler, entry, remaining, first);
+            first = false;
         } while (--remaining != 0);
     }
 
@@ -642,6 +664,7 @@ static void drain_pending_requests(void) {
 
     sound_request = LD32(REQUEST_QUEUE_SOUND);
     if (sound_request != 0) {
+        prepare_sound_request(sound_request);
         call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(LD32(sound_request), LD32(sound_request + 4),
                            LD32(sound_request + 8), LD32(sound_request + 12));
     } else {
@@ -715,24 +738,38 @@ Next sound_8000808(void) {
 /* sound_8000822: change the background music index, or store r6 - 16 into the caller's
  * struct when the song index already matches byte_2010B90.
  *
- * Known gap: on the music-routine path, r1-r3 and the flags are whatever the called sound
- * routine leaves. The typed port cannot read those back, so it returns the pre-call values
- * instead, and those outputs may differ from the original. */
+ * On the music-routine path, the flags are the ones the called sound routine leaves. */
+
+/* The return address a routine sees when it is called through GUEST_CALL_ADDR. */
+#define HOST_RETURN_ADDRESS 0xFFFFFFF1u
+
+/* Condition flags as the original leaves them. */
+typedef struct {
+    bool n, z, c, v;
+} SoundFlags;
 
 /* Registers and flags the original leaves behind. r10 is the toolkit (A_eToolkit) except
- * on the music-routine path, where the original pops the saved r4 and copies it into r10.
- * The flags are compared as SET_FLAGS_CMP(flagLhs, flagRhs). */
+ * on the music-routine path, where the original pops the saved r4 and copies it into r10. */
 typedef struct {
     u32 r0, r1, r2, r3, r10;
-    u32 flagLhs, flagRhs;
+    SoundFlags flags;
 } SoundResult;
+
+/* What the music routine leaves in r0-r3 and the flags. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    SoundFlags flags;
+} MusicRoutineRegs;
 
 /* Calls the music routine at code address `target` the way the original does (bx r3, with
  * r4 holding the return address loc_800084E+1). The routine's r4-r7 are restored afterwards,
- * because the original's epilogue pops them back to their entry values.
+ * because the original's epilogue pops them back to their entry values. LR is restored too,
+ * because the original returns to the address it pushed on entry.
  * register form: calls through a code address, which no generated wrapper covers. */
-static u32 call_music_routine(u32 target, u32 newBgIndex, u32 oldIndicator, u32 gameState) {
+static MusicRoutineRegs call_music_routine(u32 target, u32 newBgIndex, u32 oldIndicator,
+                                           u32 gameState) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
+    u32 entryLr = LR;
 
     R0 = newBgIndex;
     R1 = oldIndicator;
@@ -743,11 +780,25 @@ static u32 call_music_routine(u32 target, u32 newBgIndex, u32 oldIndicator, u32 
     R7 = gameState;
     GUEST_CALL_ADDR(target);
 
-    u32 result = R0;
+    MusicRoutineRegs result;
+    result.flags.n = NEGATIVE_FLAG();
+    result.flags.z = ZERO_FLAG();
+    result.flags.c = CARRY_FLAG();
+    result.flags.v = OVERFLOW_FLAG();
+    result.r0 = R0;
+    /* A routine that returns with `pop {r0}; bx r0` leaves its return address in r0:
+     * give back the one the original passes. */
+    if (result.r0 == HOST_RETURN_ADDRESS) {
+        result.r0 = A_loc_800084E + 1;
+    }
+    result.r1 = R1;
+    result.r2 = R2;
+    result.r3 = R3;
     R4 = entryR4;
     R5 = entryR5;
     R6 = entryR6;
     R7 = entryR7;
+    LR = entryLr;
     return result;
 }
 
@@ -765,8 +816,11 @@ static SoundResult change_bg_music(u32 newBgIndex, u32 songIndex, u32 savedR4,
         res.r2 = storedSongIndex;
         res.r3 = A_byte_2010B90;
         res.r10 = A_eToolkit;
-        res.flagLhs = r6;       /* SUBS r0, r6, #0x10 sets flags like CMP r6, 0x10 */
-        res.flagRhs = 0x10;
+        /* flags of SUBS r0, r6, #0x10 */
+        res.flags.n = (s32)value < 0;
+        res.flags.z = value == 0;
+        res.flags.c = r6 >= 0x10;
+        res.flags.v = ((r6 ^ 0x10) & (r6 ^ value) & 0x80000000u) != 0;
         return res;
     }
 
@@ -782,8 +836,11 @@ static SoundResult change_bg_music(u32 newBgIndex, u32 songIndex, u32 savedR4,
     /* Nothing to do if the BG music index is unchanged. */
     if (newBgIndex == oldIndicator) {
         res.r0 = newBgIndex;
-        res.flagLhs = newBgIndex;   /* CMP r0, r1 */
-        res.flagRhs = oldIndicator;
+        /* flags of CMP r0, r1 with equal values */
+        res.flags.n = false;
+        res.flags.z = true;
+        res.flags.c = true;
+        res.flags.v = false;
         return res;
     }
 
@@ -796,21 +853,47 @@ static SoundResult change_bg_music(u32 newBgIndex, u32 songIndex, u32 savedR4,
         target = A_m4a_SongNumStart + 1;
     }
 
-    res.r0 = call_music_routine(target, newBgIndex, oldIndicator, gameState);
+    MusicRoutineRegs left = call_music_routine(target, newBgIndex, oldIndicator, gameState);
+    res.r0 = left.r0;
+    res.r1 = left.r1;
+    res.r2 = left.r2;
+    res.r3 = left.r3;
     res.r10 = savedR4;              /* the original pops r4 and copies it into r10 */
-    res.flagLhs = newBgIndex;       /* approximation: the routine's flags are not visible here */
-    res.flagRhs = 0x63;
+    res.flags = left.flags;
     return res;
+}
+
+/* A value whose N and Z flags are the given ones. */
+static u32 nz_value(SoundFlags flags) {
+    if (flags.z) {
+        return 0;
+    }
+    return flags.n ? 0x80000000u : 1;
+}
+
+/* Left operand of an addition that produces the given C and V flags. */
+static u32 cv_add_lhs(SoundFlags flags) {
+    if (flags.c) {
+        return flags.v ? 0x80000000u : 0xFFFFFFFFu;
+    }
+    return flags.v ? 0x7FFFFFFFu : 0;
+}
+
+/* Right operand of that addition. */
+static u32 cv_add_rhs(SoundFlags flags) {
+    if (flags.c) {
+        return flags.v ? 0x80000000u : 1;
+    }
+    return flags.v ? 1 : 0;
 }
 
 Next sound_8000822(void) {
     SoundResult res = change_bg_music(R0, R1, R4, R5, R6);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = res.r0, R1 = res.r1;
+    R2 = res.r2, R3 = res.r3;
     R10 = res.r10;
-    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
+    SET_FLAGS_ADD(cv_add_lhs(res.flags), cv_add_rhs(res.flags));   /* C and V */
+    SET_FLAGS_NZ(nz_value(res.flags));                             /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -3108,7 +3191,7 @@ static inline call_GetCurPETNaviStatsHword_result_GetMaxAndCurHPForCurPETNavi_80
 }
 
 /* GetMaxAndCurHPForCurPETNavi: returns the Navi's current HP (r0) and max HP (r1).
- * Flags and r3 are left as the second stat read left them. */
+ * r3 is left as the second stat read left it; C and V end up clear. */
 
 NaviHp get_max_and_cur_hp(u32 which_navi) {
     NaviHp hp;
@@ -3122,6 +3205,7 @@ Next GetMaxAndCurHPForCurPETNavi_80010D4(void) {
     NaviHp hp = get_max_and_cur_hp(R0);
     R0 = hp.cur_hp;
     R1 = hp.max_hp;
+    SET_FLAGS_ADD(hp.max_hp, 0);    /* `mov r1, r6` is `adds r1, r6, #0` */
     RETURN_TO_CALLER();
 }
 
@@ -4504,13 +4588,13 @@ Next zeroFill_e2009740(void) {
 
 /* ── zeroFill_e200F3A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_zeroFill_e200F3A0;
+typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
 /* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_e200F3A0 call_ZeroFillByWord_zeroFill_e200F3A0(u32 r0, u32 r1) {
+static inline call_ZeroFillByWord_result call_ZeroFillByWord_zeroFill_e200F3A0(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_e200F3A0){ R2, R3 };
+    return (call_ZeroFillByWord_result){ R2, R3 };
 }
 
 /* Zero the 12-byte block whose pointer is stored in the toolkit's
@@ -4520,9 +4604,10 @@ void zero_fill_unk200f3a0_block(Toolkit *toolkit) {
     call_ZeroFillByWord_zeroFill_e200F3A0((uintptr_t)block, 0xC);
 }
 
-/* zeroFill_e200F3A0(r10 = toolkit). r2 and r3 are left as ZeroFillByWord returns them. */
+/* zeroFill_e200F3A0(r10 = toolkit) -> r2 = toolkit (ZeroFillByWord keeps it). */
 Next zeroFill_e200F3A0(void) {
     zero_fill_unk200f3a0_block(G(Toolkit, R10));
+    R2 = R10;
     RETURN_TO_CALLER();
 }
 
@@ -5389,7 +5474,10 @@ static void run_gfx_anim_handler(u32 handler, u32 entry, u32 command, u32 state,
  * advance its script to the next entry and run the command's frame handler. */
 static void step_gfx_anim(u32 state_addr, u32 index) {
     GFXAnimState *state = G(GFXAnimState, state_addr);
-    if (--state->Timer != 0)
+    /* signed test: a timer already at 0 goes to -1 and also counts as run out */
+    s32 timer = (s32)state->Timer - 1;
+    state->Timer = timer;
+    if (timer > 0)
         return;
 
     u32 command = state->Command;

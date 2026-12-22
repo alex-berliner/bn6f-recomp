@@ -1572,6 +1572,7 @@ static u32 start_beast_out_hit(u32 soundArg2, u32 savedR5) {
 }
 
 Next ow_startBeastOutHit(void) {
+    R1 = A_byte_808FD14;      /* the original leaves the table address in r1 going into the sound call */
     R5 = start_beast_out_hit(R2, R5);
     SET_FLAGS_NZ(0);          /* movs r0, #0 before the return */
     RETURN_TO_CALLER();

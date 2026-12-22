@@ -4910,6 +4910,8 @@ Next battle_gfx_renderLatticeOrSpinner_811E0BA(void) {
  * (bit 0 set) and returns through LR, which this call clobbers.
  * register form: the call goes through a code address, not a wrapper. */
 static void call_state_handler_battle_aiState_dispatchStateMachine_811E168(u32 handler_addr, u32 state) {
+    R0 = handler_addr;
+    R1 = state;
     GUEST_CALL_ADDR(handler_addr);
 }
 
@@ -5521,7 +5523,10 @@ Next battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314(void) {
 /* Call the guest handler at `target` (a Thumb address from the table, bit 0 set).
  * The original passes the target in r0 and branches with lr set to the return point.
  * The handler reads the battle object from r5, which this call leaves untouched. */
-static void call_state_handler(u32 target) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_state_handler(u32 target, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = target;
+    R1 = state;
+    R6 = A_eScenarioEffectState2000780;     /* the handlers find their state through r6 */
     GUEST_CALL_ADDR(target);
 }
 
@@ -5531,7 +5536,7 @@ static void call_state_handler(u32 target) { /* register form: calls through a g
 static void dispatch_cur_state_action(u32 battleObject) {
     u8 state = LD8(battleObject + 8);
     u32 handler = off_811E374[state / sizeof(*off_811E374)];
-    call_state_handler(handler);
+    call_state_handler(handler, state);
 }
 
 /* battleObject_dispatchCurStateAction_811E360: takes the battle object in r5.
@@ -5766,8 +5771,17 @@ Next sprite_clearScenarioEffectScale(void) {
 
 #define OBJECT_MODE_OFFSET 8
 
-/* mov lr, pc; bx r0: call the guest code at `address` (Thumb address, bit 0 set). */
+/* mov lr, pc; bx r0: call the guest code at `address` (Thumb address, bit 0 set),
+ * with the address in r0. */
 static void call_mode_handler(u32 address) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = address;
+    GUEST_CALL_ADDR(address);
+}
+
+/* The same call, with the mode in r1 as well, as this dispatcher's handlers receive it. */
+static void call_mode_handler_with_mode(u32 address, u32 mode) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = address;
+    R1 = mode;
     GUEST_CALL_ADDR(address);
 }
 
@@ -5775,7 +5789,7 @@ static void call_mode_handler(u32 address) { /* register form: calls through a g
 static void run_object_mode_handler(u32 object) {
     u32 mode = LD8(object + OBJECT_MODE_OFFSET);
     u32 handler = LD32(A_off_811E42C + mode);
-    call_mode_handler(handler);
+    call_mode_handler_with_mode(handler, mode);
 }
 
 Next object_dispatchModeHandler(void) {
@@ -6626,9 +6640,13 @@ Next sprite_setMaskFromCrowLessonFlag_811E6A0(void) {
 
 /* ── e_dispatchByState ── */
 /* Call the state handler at the given Thumb code address.
- * The handler address goes in r0, as the original's bx r0 leaves it.
+ * As at the original's bx r0, the handler address goes in r0, the state byte
+ * in r1 and eStruct2001010 in r6.
  * The handler's own results are left in r2 r3 r5 r10 r11 for the caller. */
-static void call_state_handler_e_dispatchByState(u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
+static void call_state_handler_e_dispatchByState(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = state;
+    R6 = A_eStruct2001010;
     GUEST_CALL_ADDR(handler);
 }
 
@@ -6639,7 +6657,7 @@ static void dispatch_by_state(BattleObject *object) {
     u8 state = object->CurState;
     /* ROM table of state handler addresses, indexed by the raw state byte */
     u32 handler = off_811E6D4[state / sizeof(*off_811E6D4)];
-    call_state_handler_e_dispatchByState(handler);
+    call_state_handler_e_dispatchByState(handler, state);
 }
 
 /* e_dispatchByState: dispatches on the object's state. Returns to the caller

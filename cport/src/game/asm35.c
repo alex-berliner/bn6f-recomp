@@ -373,10 +373,10 @@ Next battleSetSelectedWindow(void) {
 
 /* ── sub_812ECAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 submenu_state_address(void);
-/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+/* register form: generated wrapper: submenu_getStatePtr has no typed C interface yet */
 static inline u32 call_submenu_getStatePtr(void) {
-    return submenu_state_address();
+    GUEST_CALL(submenu_getStatePtr);
+    return R0;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r6, r8, r9, r10, r12; } call_menu_adjustCursorOrValue_811F7F8_result;
@@ -429,8 +429,16 @@ static u32 held_low_sensitivity(void) {
     return joypad->LowSensitivityHeld;
 }
 
-/* input_r2 is the caller's r2 and item is the caller's r5. The render call returns
- * r5 and r7, and the original keeps using those values, so the code does too. */
+/* register form: the original keeps values in r4, r5 and r7 across calls whose wrappers
+ * do not take them, and those callees can hand them back (r4, r5, r7 are their outputs). */
+static void set_live_registers(u32 scroll_step, u32 item, u32 state) {
+    R4 = scroll_step;
+    R5 = item;
+    R7 = state;
+}
+
+/* input_r2 is the caller's r2 and item is the caller's r5. The render and scroll-step calls
+ * return r5 and r7, and the original keeps using those values, so the code does too. */
 static void submenu_tick(u32 input_r2, u32 item) {
     u32 state = call_submenu_getStatePtr();
     u32 r2 = input_r2;
@@ -441,12 +449,15 @@ static void submenu_tick(u32 input_r2, u32 item) {
     ST16(state + 0x26, LD16(state + 0x24));
 
     if (LD16(state + 0x1E) != 0) {
-        u32 scroll_step = 0;
+        u32 scroll_step;
 
+        set_live_registers(0, state, state);
         call_menu_adjustCursorOrValue_811F7F8_result menu =
             call_menu_adjustCursorOrValue_811F7F8(held_low_sensitivity(), 6, 0, 0, state);
         r2 = menu.r2;
+        scroll_step = menu.r4;
         if (menu.r0 != 0) {
+            set_live_registers(menu.r1, item, state);
             call_submenu_renderSelectedWindow_result render =
                 call_submenu_renderSelectedWindow(item);
             scroll_step = render.r4;
@@ -457,9 +468,12 @@ static void submenu_tick(u32 input_r2, u32 item) {
 
         /* Advance the scroll step unless it is already at its limit (0x0C). */
         if (LD8(state + 0x0C) != 0x0C) {
+            set_live_registers(scroll_step, item, state);
             call_submenu_getScrollStep_result scroll = call_submenu_getScrollStep(scroll_step);
-            ST8(state + 0x0C, scroll.r0);
             r2 = scroll.r2;
+            item = scroll.r5;
+            state = scroll.r7;
+            ST8(state + 0x0C, scroll.r0);
         }
 
         ST16(state + 0x3E, LD16(state + 0x24));
@@ -484,12 +498,15 @@ static void submenu_tick(u32 input_r2, u32 item) {
     call_PlaySoundEffect(result == 4 ? 0x81 : 0x83, r2);
 }
 
-/* sub_812ECAC: r2 = input, r5 = item. The original pops r5 back to its entry value
- * on every return path, so the adapter restores it. No register results. */
+/* sub_812ECAC: r2 = input, r5 = item. The original pops r4-r7 back to their entry values
+ * on every return path, so the adapter restores them. No register results. */
 Next sub_812ECAC(void) {
-    u32 item = R5;
+    u32 r4 = R4, item = R5, r6 = R6, r7 = R7;
     submenu_tick(R2, item);
+    R4 = r4;
     R5 = item;
+    R6 = r6;
+    R7 = r7;
     RETURN_TO_CALLER();
 }
 

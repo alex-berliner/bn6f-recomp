@@ -800,22 +800,25 @@ static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copy
     return (call_camera_copyLinkStateToEnd_result_sub_812F858){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 write_sprite_fields(u32 dst, SubMenu *obj);
-/* generated wrapper: sub_81306F0 calls its typed function write_sprite_fields directly (C values, no guest registers) */
-static inline void call_sub_81306F0(u32 dst, u32 obj) {
-    write_sprite_fields(dst, G(SubMenu, obj));
+typedef struct { u32 r3, r5; } call_sub_81306F0_result;
+/* register form: generated wrapper: sub_81306F0 has no typed C interface yet */
+static inline call_sub_81306F0_result call_sub_81306F0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sub_81306F0);
+    return (call_sub_81306F0_result){ R3, R5 };
 }
 
-u32 eLinkState_address(void);
-/* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
+/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
 static inline u32 call_link_getELinkStateAddress_803E8F8_sub_812F858(void) {
-    return eLinkState_address();
+    GUEST_CALL(link_getELinkStateAddress_803E8F8);
+    return R0;
 }
 
-u32 get_link_state_unk38(void);
-/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
+/* register form: generated wrapper: get_eLinkStateUnk38 has no typed C interface yet */
 static inline u32 call_get_eLinkStateUnk38_sub_812F858(void) {
-    return get_link_state_unk38();
+    GUEST_CALL(get_eLinkStateUnk38);
+    return R0;
 }
 
 typedef struct { u32 r0, r2, r3, r6; } call_sub_81323B0_result_sub_812F858;

@@ -339,6 +339,7 @@ typedef struct {
 typedef struct {
     u32 r0;           /* timer after the tick, or the value stored in HitElement; N/Z follow it */
     u32 r1;           /* updateCollisionPanels' r1, or ScratchVar once the move has ended */
+    u32 r2;           /* updateCollisionPanels' r2, or the object's flags once the move has ended */
     u32 compareLeft;  /* operands of the last compare, which decides C and V */
     u32 compareRight;
 } MoveStepResult_aiAttack_advanceMoveAndCommitPanel_80F4384;
@@ -710,6 +711,7 @@ typedef struct {
     u32 panel_y;   /* output r1 */
     u32 extra_r2;  /* output r2 – own panel X or callee data */
     u32 self;      /* output r5 – passed through unchanged */
+    u32 extra_r3;  /* output r3 - own panel Y or callee data */
 } ForwardPanelResult;
 
 /* battle_findMatchingPanelForward */
