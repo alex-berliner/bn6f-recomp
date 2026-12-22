@@ -952,16 +952,36 @@ def recheck(name: str) -> dict[str, Any] | None:
     return result if tried else None
 
 
+def recheck_passed(name: str) -> dict[str, Any] | None:
+    """Test a passing result that is not installed yet again, with today's harness, before the batch loop installs
+    it: one that fails now is a failed result (its report says why). None when NAME has no such result."""
+    result = load_result(name)
+    if not result or not result.get("passed") or result.get("installed") or result.get("retype"):
+        return None
+    model, number = result["winner"]
+    ok, report = check(name, (rdir(name) / f"{model}.attempt{number}.c").read_text().rstrip("\n"))
+    if not ok:
+        (rdir(name) / f"{model}.report{number}.txt").write_text(report + "\n")
+        for a in result["attempts"]:
+            if (a["model"], a["round"]) == (model, number):
+                a.update(passed=False, failure=failure_kind(report))
+        result.update(passed=False, winner=None)
+    result["rechecked"] = time.strftime("%Y-%m-%d %H:%M")
+    (rdir(name) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return result
+
+
 def cmd_recheck(args: argparse.Namespace) -> None:
     import scheduler
     done = set(funcindex.readable_functions(funcindex.GAME_DIR))
     names = args.names or sorted(n for n in (set(funcindex.lifted_units(funcindex.LIFTED_DIR)) & scheduler.snapshots()) - done
-                                 if (r := load_result(n)) and not r.get("passed"))
+                                 if (r := load_result(n)) and bool(r.get("passed")) == args.passed)
     with futures.ThreadPoolExecutor(args.jobs) as pool:
-        rows = [(n, r) for n, r in zip(names, pool.map(recheck, names)) if r]
+        rows = [(n, r) for n, r in zip(names, pool.map(recheck_passed if args.passed else recheck, names)) if r]
     for n, r in rows:
         print(n, "passes: " + f"{r['winner'][0]} round {r['winner'][1]}" if r["passed"] else r["attempts"][-1]["failure"], sep="\t")
-    print(f"{sum(r['passed'] for _, r in rows)} of {len(rows)} failed functions pass with a stored attempt")
+    print(f"{sum(r['passed'] for _, r in rows)} of {len(rows)} " +
+          ("waiting results still pass" if args.passed else "failed functions pass with a stored attempt"))
 
 
 def passed_code(name: str) -> str | None:
@@ -1537,6 +1557,8 @@ def main() -> None:
             p.add_argument("--show-existing", action="store_true", help="retype: the register body goes in the prompt")
     p = sub.add_parser("recheck", help="test the stored attempts of failed functions again (after a harness fix; no model)")
     p.add_argument("names", nargs="*", help="default: every failed function with captured calls")
+    p.add_argument("--passed", action="store_true", help="instead the passing results that are not installed yet: one that "
+                   "fails today's test is marked failed")
     p.add_argument("-j", "--jobs", type=int, default=4)
     p.set_defaults(fn=cmd_recheck)
     p = sub.add_parser("install")
