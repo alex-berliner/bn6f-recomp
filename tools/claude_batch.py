@@ -581,7 +581,7 @@ def sync_header(blocked: str) -> None:
         "; held", ", ".join(r["held"]) or "-", f"; {r['typed_total']} typed pointer fields")
 
 
-def uninstall(names: list[str], why: str, blocked: str = "") -> None:
+def uninstall(names: list[str], why: str | dict[str, str], blocked: str = "") -> None:
     names = [n for n in names if res(n)["installed"]]
     for group, flag in (([n for n in names if n not in IDIOM | UNWRAP | STRUCTS | SIGS | CASTS | CONSTS | PTRS], []), ([n for n in names if n in IDIOM], ["--idiomatic"]),
                         ([n for n in names if n in UNWRAP], ["--unwrap"]), ([n for n in names if n in STRUCTS], ["--structs"]),
@@ -589,7 +589,7 @@ def uninstall(names: list[str], why: str, blocked: str = "") -> None:
         if group:
             cc("uninstall", *flag, *group, blocked=blocked)
     for n in names:
-        put(n, passed=False, installed=False, taken_out=why)
+        put(n, passed=False, installed=False, taken_out=why if isinstance(why, str) else why[n])
     reexport()
     sync_header(blocked)
 
@@ -621,6 +621,33 @@ def reached(name: str, depth: int) -> set[str]:
     return seen
 
 
+DIRECT_CALL = re.compile(r"/\* generated wrapper: (\w+) calls its typed function \w+ directly")
+
+
+def direct_calls() -> dict[str, set[str]]:
+    """Per part of cport/src/game, the functions whose typed C its call helpers call directly (tools/unwrap.py's note)."""
+    import layout
+    out: dict[str, set[str]] = {}
+    for file, body in layout.read_game(game_dir=str(ROOT / "cport/src/game")).items():
+        if layout.PART.search(body):
+            for part in layout.parts_of(file, body)[1]:
+                out.setdefault(part.owner, set()).update(DIRECT_CALL.findall(part.text))
+    return out
+
+
+def take_out(bad: list[str], why: dict[str, str], batch: list[str], blocked: str) -> None:
+    """Uninstall BAD. The batch's parts that call a typed function of BAD directly would no longer link (batch 419:
+    tryShowCommErrorAndSetState calls run_comm_error_script), so they are installed again: their call helpers are then
+    generated for what the callee is now, a guest call. One that still needs a function of BAD stays out."""
+    inst = [n for n in batch if res(n)["installed"]]
+    direct = direct_calls()
+    callers = [n for n in inst if n not in bad and direct.get(n, set()) & set(bad)]
+    uninstall([*bad, *callers], {**why, **{n: "gate: calls a typed function that was taken out" for n in callers}}, blocked)
+    if callers:
+        say("installed again, they called a part taken out directly:", *callers)
+        reinstall(callers, blocked)
+
+
 def gate_fix(batch: list[str], blocked: str) -> None:
     """tools/gate.py --all; the batch's functions it names are taken out (up to 6 rounds)."""
     for _ in range(6):
@@ -640,8 +667,7 @@ def gate_fix(batch: list[str], blocked: str) -> None:
                         for l in g.splitlines()
                         if "FAIL" in l and re.search(rf"(:\d+ {n}[: ]|symbols/db/{n}\.yaml:)", l)), "check failed")
                for n in bad}
-        for n in sorted(bad):
-            uninstall([n], "gate: " + why[n], blocked)
+        take_out(sorted(bad), {n: "gate: " + why[n] for n in bad}, batch, blocked)
     raise Stop("the gate did not settle in 6 rounds")
 
 
