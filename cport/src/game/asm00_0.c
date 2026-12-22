@@ -5914,15 +5914,13 @@ typedef struct {
     u32 cmp_b;
 } frame_sound_result;
 
-/* Returns operands a, b such that CMP a, b (SUBS a - b) sets the given flags.
- * Only flag combinations a real SUBS can produce are needed. */
-static frame_sound_result_operands_placeholder_unused_must_not_exist(void);
-
 typedef struct {
     u32 a;
     u32 b;
 } cmp_operands;
 
+/* Returns operands a, b such that CMP a, b (SUBS a - b) sets the given flags.
+ * Only flag combinations a real SUBS can produce are needed. */
 static cmp_operands cmp_operands_for_flags(bool n, bool z, bool c, bool v) {
     cmp_operands ops;
 

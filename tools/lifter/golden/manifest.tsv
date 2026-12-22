@@ -72,7 +72,7 @@ a542c488f475b1d7b50f3dedaaa51745ebe1a01e	2786	src/lifted/dat33.c
 891a5b1a0051af5dc2f9259f2348930cfdf436dd	826	src/lifted/data.c
 116dba630dedce66113542ada4670022c9aa519f	115982	src/lifted/difftest_lifted_00.c
 0887240fb6c4b231de6abba76fead7483626d9e0	107634	src/lifted/difftest_lifted_01.c
-079dae1b63ca17cd53a7cca834a18c74fdafb64c	642350	src/lifted/difftest_lifted_02.c
+4d167503d380f3aa59d5c1d8f49c068824f7e377	642350	src/lifted/difftest_lifted_02.c
 54eade2723a97fda08913c433441e80e86eae898	13979	src/lifted/dispatch_table.c
 91cfe100d4716fcba50545f6a38e22237ab2662a	15812	src/lifted/libs_00.c
 ee62105e09176256f04dd1906a2791771c8dc309	10492	src/lifted/libs_01.c

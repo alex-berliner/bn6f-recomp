@@ -267,7 +267,8 @@ def restore_worktree(tree: Path, snapshot: str, bn6f: Path) -> None:
 def stage_changes(tree: Path, env: dict[str, str] | None = None) -> None:
     """`git add -A` of what changed in the worktree, except the links (SHARED and bn6f, which the index holds as
     a gitlink): named one by one, because git refuses a pathspec that names an ignored path."""
-    done = subprocess.run(["git", "-C", str(tree), "status", "--porcelain", "-z", "--untracked-files=all"],
+    done = subprocess.run(["git", "-C", str(tree), "status", "--porcelain", "-z", "--untracked-files=all",
+                           "--ignore-submodules=all"],     # git 2.53 refuses a linked bn6f; it is left out below anyway
                           capture_output=True, text=True, check=True, env={**os.environ, **env} if env else None)
     paths = [entry[3:] for entry in done.stdout.split("\0") if len(entry) > 3]    # "XY path": not stripped
     mine = [path for path in paths if path.split("/")[0] not in (*SHARED, "bn6f")]
