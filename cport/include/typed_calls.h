@@ -2031,4 +2031,104 @@ typedef struct {
     u32 row;
 } PanelCell;
 
+/* STWI_poll_CommandEnd */
+typedef struct {
+    u32 state_value;   /* last command-state byte read; the final compare uses it */
+    u32 state_addr;    /* address of the command-state byte */
+    u32 result;        /* command result halfword */
+} CommandEndPoll;
+
+/* STWI_start_Command */
+typedef struct {
+    u32 carry;     /* carry out of the IRQ-bit shift: 1 or 0 */
+    u32 old_ime;   /* InterruptMasterEnable before it was cleared (zero-extended) */
+} StwiStartResult;
+
+/* aiAttack_spawnLinkedHitObject_80D4C0A */
+typedef struct {
+    u32 object;      /* r0: the spawned object, or 0 if no slot was free */
+    u32 r1, r2, r3;  /* leftover register values, which differ per path */
+    u32 parent;      /* r5: the spawning object, restored */
+    u32 flag_value;  /* value that N/Z reflect on return */
+} SpawnResult_sub_80D4C0A;
+
+/* ai_getChargeThroughPanelX */
+typedef struct {
+    u32 x;
+    u32 y;
+} PanelPos_ai_getChargeThroughPanelX;
+
+/* battle_addBarrierHitAdjust_800F1DC */
+typedef struct {
+    u32 r0;       /* damage, adjusted or unchanged */
+    u32 r2;       /* hit ID or barrier byte, as the original leaves it */
+    u32 r3;       /* exempt-ID constant or collision data pointer, as the original leaves it */
+    u32 cmpLhs;   /* the last compare the original made: flags are those of cmpLhs - cmpRhs */
+    u32 cmpRhs;
+} BarrierHitAdjustResult;
+
+/* battle_setupObjectSpriteFromEntry */
+typedef struct {
+    u32 r0, r1;
+    u32 flag_lhs, flag_rhs;   /* an addition that yields the exit flags */
+} SpriteSetupResult_battle_setupObjectSpriteFromEntry;
+
+/* get_isAdjacentPos */
+typedef struct {
+    u32 adjacent;   /* 1 when the Manhattan distance is at most 1, else 0 */
+    u32 distance;   /* |dx| + |dy| */
+    u32 absDy;      /* |dy| */
+} AdjacencyResult;
+
+/* logoScreen_init_803D1A8 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} LogoInitResult;
+
+/* object_consumeUseCounter_803BB80 */
+typedef struct {
+    u32 result;   /* 0 = counter decremented, 1 = already exhausted */
+    u32 old;      /* counter value before the attempted decrement */
+} DecResult;
+
+/* object_testAndClearCollisionIndexBit */
+typedef struct {
+    u32 oldWord;   /* word before the clear (r0) */
+    u32 newWord;   /* word after the clear (r1) */
+    u32 bitMask;   /* collision index bit read from the collision data (r2) */
+    u32 wordAddr;  /* address of the table word (r3) */
+} CollisionBitClear;
+
+/* owPlayer_copyPositionOffset */
+typedef struct {
+    u32 a;
+    u32 b;
+    u32 c;
+} OffsetTriple;
+
+/* panelFlagCheck_8015D80 */
+typedef struct {
+    u32 resultBits;   /* result: low 3 bits of the picked entry, or 0 */
+    u32 pickedY;      /* y nibble of the picked entry */
+    u32 quotient;     /* |quotient| of random value / count */
+    u32 keepMask;     /* all-ones: write pickedY/quotient from this struct; zero: keep callee leftovers */
+    u32 flagA;        /* SET_FLAGS_ADD operands that reproduce the original N/Z/C/V */
+    u32 flagB;
+} PanelFlagResult_panelFlagCheck_8015D80;
+
+/* screenFade_resetSecondSlot_80062EC */
+typedef struct {
+    u32 reset_status;
+    u32 slot;
+} sub_80062EC_result;
+
+/* sub_81323B0 */
+typedef struct {
+    u32 result;     /* matched slot address, or SLOT_NOT_FOUND */
+    u32 r2;         /* always set by the original */
+    u32 r3;         /* counter value, used only when r3_mask is all ones */
+    u32 r3_mask;    /* 0xFFFFFFFF: r3 becomes the counter; 0: r3 keeps the callee's value */
+} SlotScanResult_sub_81323B0;
+
 #endif

@@ -880,7 +880,7 @@ def commit(st: dict[str, Any], p: dict[str, Any], tag: str, blocked: str) -> str
         f = line[3:].strip().strip('"')
         if f.startswith(GAME + "/") and os.path.basename(f) not in blocked.split(","):
             paths.append(f)
-    for hf in ("cport/include/bn6f_structs.h", "cport/bn6f_globals.ld"):       # tools/header_sync.py's output
+    for hf in ("cport/include/bn6f_structs.h", "cport/include/typed_calls.h", "cport/bn6f_globals.ld"):       # tools/header_sync.py's output
         if sh(["git", "status", "--porcelain", "--", hf]).stdout.strip():
             paths.append(hf)
     paths += ["tools/abi/retype_queue.tsv", "tools/abi/lint_baseline.json", str(CONV_LOG.relative_to(ROOT))]
