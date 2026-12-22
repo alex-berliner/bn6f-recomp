@@ -686,11 +686,12 @@ def run_suite(st: dict[str, Any], prefix: str, blocked: str, routes: str = "") -
     sh(f"rm -rf {stg}")
     if sync.returncode:
         raise Stop("rsync to the spare failed: " + sync.stderr[-300:])
-    # the build's headers and linker scripts (bn6f_structs.h, bn6f_globals.ld) change outside the batches
-    sync = sh("git ls-files -z cport/include cport/gba.ld cport/bn6f_globals.ld cport/Makefile | "
+    # the build's headers and linker scripts (bn6f_structs.h, bn6f_globals.ld) change outside the batches, and so do
+    # the suite's scripts (the sound check of 2026-12-21 was missing on the spare until they were sent along)
+    sync = sh("git ls-files -z cport/include cport/gba.ld cport/bn6f_globals.ld cport/Makefile tools/verify | "
               f"rsync -a --from0 --files-from=- ./ {SPARE}:recomp/", 600)
     if sync.returncode:
-        raise Stop("rsync of cport/include and the linker scripts to the spare failed: " + sync.stderr[-300:])
+        raise Stop("rsync of cport/include, the linker scripts and tools/verify to the spare failed: " + sync.stderr[-300:])
     sh(["ssh", "-n", "-o", "ConnectTimeout=10", SPARE,
         f"cat > {script} <<'EOS'\n{body}\nEOS\nnohup bash -c 'exec 9>/tmp/claude-batch-suite.lock; flock 9; bash {script}' "
         f"> /dev/null 2>&1 &"], 60)
