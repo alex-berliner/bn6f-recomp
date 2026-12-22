@@ -2,10 +2,10 @@ name: sub_8092F1E
 address: '0x08092F1E'
 kind: function
 status: hypothesis
-summary: 'Proposed name: groundmanMinigame_tickPlayerMoveAndFace_8092F1E. GroundMan minigame step: shifts
-  the overworld player by the offsets at r7 each call. When the countdown expires, it snaps the player
-  to the current grid cell, faces the player toward the cell in the word at [r7], sets the fixed animation
-  for that facing and sets the state byte at r5 to 8. Returns 1.'
+summary: 'Proposed name: groundmanMinigame_tickPlayerMoveAndFace_8092F1E. GroundMan minigame step: shifts the overworld
+  player by the offsets at r7 each call. When the countdown expires, it snaps the player to the current grid cell,
+  faces the player toward the cell in the word at [r7], sets the fixed animation for that facing and sets the state
+  byte at r5 to 8. Returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,21 +35,21 @@ evidence:
     is passed to owPlayer_setS200ace0_fixedAnimationSelect_809e13c, then 8 is stored at [r5] and r0 = 1 is returned.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The routine calls sub_8093258 every frame, and only when e_countdownExpired reports expiry does
-    it run the snap path with grid index conversion and coordinate write.
+  detail: The routine calls sub_8093258 every frame, and only when e_countdownExpired reports expiry does it run
+    the snap path with grid index conversion and coordinate write.
   refs:
   - cport/src/game/dat26.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The snap path computes a direction with groundmanMinigameGridDirBetween, sets the facing with
-    SetOWPlayerFacingDirection, looks up an animation byte from a table by facing, and writes state 8
-    to [r5]. It returns 1 on the non-expired path.
+  detail: The snap path computes a direction with groundmanMinigameGridDirBetween, sets the facing with SetOWPlayerFacingDirection,
+    looks up an animation byte from a table by facing, and writes state 8 to [r5]. It returns 1 on the non-expired
+    path.
   refs:
   - cport/src/game/dat26.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callees are all Groundman minigame grid, countdown, or overworld player helpers, which fits
-    a Groundman minigame movement step.
+  detail: The callees are all Groundman minigame grid, countdown, or overworld player helpers, which fits a Groundman
+    minigame movement step.
   refs:
   - cport/src/game/dat26.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8092F1E|groundmanMinigame_tickPlayerMoveAndFace_8092F1E'
@@ -75,6 +75,10 @@ changes:
 - date: '2026-12-22'
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2dc0e7d0
   tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step: shifts the overworld player
   by the offsets at r7; once the countdown expires, snaps the player to its grid cell, faces it toward the cell

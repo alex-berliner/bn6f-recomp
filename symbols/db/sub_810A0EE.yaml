@@ -13,21 +13,20 @@ evidence:
   result: 'bl GetPositiveSignedRNG, and r0,r1, cmp r0, #2 at lines 8-11 of the body, mov r0, #0x32 at line 19'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: On the first frame, the flag oAIState_AttackDecisionFlag is set and GetPositiveSignedRNG is
-    masked with 0xF. A value below 2 sets the script id to 0x0C, and otherwise the timer is set to 0x32
-    (50).
+  detail: On the first frame, the flag oAIState_AttackDecisionFlag is set and GetPositiveSignedRNG is masked with
+    0xF. A value below 2 sets the script id to 0x0C, and otherwise the timer is set to 0x32 (50).
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Each later call decrements oAIState_Timer, and when it reaches zero the script id and sub state
-    are cleared, returning to script 0.
+  detail: Each later call decrements oAIState_Timer, and when it reaches zero the script id and sub state are cleared,
+    returning to script 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_810A0BA is the Mettaur AI sub-state dispatcher, which places this per-frame decision step
-    in the Mettaur AI.
+  detail: sub_810A0BA is the Mettaur AI sub-state dispatcher, which places this per-frame decision step in the Mettaur
+    AI.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A0EE|battle_aiMettaurDecideAttackTick_810A0EE'
@@ -44,4 +43,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f 868e75cf
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2dc0e7d0
   tool: tools/symdoc.py

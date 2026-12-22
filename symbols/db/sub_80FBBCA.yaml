@@ -3,8 +3,8 @@ address: '0x080FBBCA'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: ai_protoManAdvanceAttackPlan_80FBBCA. ProtoMan AI step: GetPositiveSignedRNG
-  & 0xF < 0xE gates the branch (a second roll follows).'
+summary: 'Proposed name: ai_protoManAdvanceAttackPlan_80FBBCA. ProtoMan AI step: GetPositiveSignedRNG & 0xF < 0xE
+  gates the branch (a second roll follows).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -14,12 +14,12 @@ evidence:
     line 24
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_aiDispatchScriptHandler calls this routine each frame for the boss AI script, so it is
-    the per-tick plan step for the boss.
+  detail: battle_aiDispatchScriptHandler calls this routine each frame for the boss AI script, so it is the per-tick
+    plan step for the boss.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBBCA|ai_protoManAdvanceAttackPlan_80FBBCA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBBCA|ai_protoManAdvanceAttackPlan_80FBBCA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -29,14 +29,14 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: At the end it compares half of MaxHP with HP and, when HP is lower, sets the script id to 0x0C
-    and clears the counters. That is a low-health phase change.
+  detail: At the end it compares half of MaxHP with HP and, when HP is lower, sets the script id to 0x0C and clears
+    the counters. That is a low-health phase change.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callees named ai_initProtoManAttack0A and ai_protoManInitAttack set up ProtoMan attacks,
-    which matches the attack selection role.
+  detail: The callees named ai_initProtoManAttack0A and ai_protoManInitAttack set up ProtoMan attacks, which matches
+    the attack selection role.
   refs:
   - cport/src/game/asm31_80EBE00.c
 refs:
@@ -50,4 +50,8 @@ changes:
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f 6d36e952
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2dc0e7d0
   tool: tools/symdoc.py

@@ -1,0 +1,62 @@
+name: enemySetup_list1_19_80B1A14
+address: '0x080B1A14'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_list1_19_80B1A14. Battle object setup list of record 0x19 of BattleSettingsList1:
+  4 entries of 4 bytes (spawnMegaMan x2, spawnRock x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Setup block of four 4-byte records ending in 0xF0,
+  pointed to by a battle settings list entry.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 17 bytes form four 4-byte records (type/param pairs with zero padding) followed by an 0xF0
+    terminator, a layout typical of a short per-battle setup script or stage list.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B1A14|battleSettingsStageSetup_80B1A14)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B1A14:: / .byte 0x1, 0x25, 0x0, 0x0, 0x0, 0x22, 0x0, 0x0,
+    0x30, 0x35,  / .byte 0x12, 0x0, 0x0, 0xF0 / // symdb: Proposed name: battleSettingsStageSetup_80B1A25.
+    1 / // symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: BattleSettingsList1 references it with .word at two places, each time right after a shared 12-byte
+    header, so it acts as one selectable stage setup for a battle entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B1A14|battleSettingsStageSetup_80B1A14'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    battle_lists format gets here from the pointer at 0x080B0F24 in BattleSettingsList1. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B1A14
+  result: explained by the battle_lists walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80B1A14 -> enemySetup_list1_19_80B1A14
+  where: bn6f 281aaace
+  tool: tools/rename_symbol.py
+open_questions:
+- What the individual record fields (0x01/0x25, 0x00/0x22, 0x30/0x35, 0x30/0x12) control in game.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B1A14

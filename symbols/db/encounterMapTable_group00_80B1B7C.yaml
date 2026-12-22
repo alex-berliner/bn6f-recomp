@@ -1,0 +1,55 @@
+name: encounterMapTable_group00_80B1B7C
+address: '0x080B1B7C'
+kind: data
+status: probable
+summary: 'Proposed name: encounterMapTable_group00_80B1B7C. Random encounter tables of map group 0x00:
+  one pointer per map number, each to that map''s list of 0x10-byte battle settings records.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'off_80B1B7C sits at 0x080B1B7C in bn6f/data/dat30.s, 64 bytes up to byte_80B1BBC; 16 x .word;
+    names byte_80B1BBC, byte_80B1C80. Neighbours: byte_80B1B46 (Proposed name: battleSettingsScript_80B1B46.
+    Longer command script blo) before, byte_80B1BBC (Proposed name: battleSettingsDefaultListA_80B1BBC.
+    Battle settings rec) after.'
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^off_80B1B7C::?' bn6f/data/dat30.s
+  result: 'definition and first lines: off_80B1B7C: // [*const FFStop32<[BattleSettings]>; 16] / .word
+    byte_80B1BBC / .word byte_80B1C80 / .word byte_80B1BBC / .word byte_80B1BBC'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 57 reference lines name it, from eStruct2038160_getBattleTerminate01.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_80B1B7C' bn6f | grep -v '// symdb:'
+  result: '58 lines in 2 files: bn6f/asm/asm01.s, bn6f/data/dat30.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter map table. The walk of the encounters
+    format gets here from the pointer at 0x08020190 in off_8020190. 57 pointers lead to it; every one
+    is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why off_80B1B7C
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename off_80B1B7C -> encounterMapTable_group00_80B1B7C
+  where: bn6f 281aaace
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+previous_names:
+- off_80B1B7C

@@ -1,0 +1,62 @@
+name: enemySetup_list1_17_80B19F2
+address: '0x080B19F2'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_list1_17_80B19F2. Battle object setup list of record 0x17 of BattleSettingsList1:
+  4 entries of 4 bytes (spawnMegaMan x2, spawnRock x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: A 17-byte per-setting data block in the same rotating
+  family of ID-like values, ended by 0xF0, that a battle setting entry points to.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: BattleSettingsList1 references this block at lines 1553 and 1761 after the shared 10-byte header,
+    so it is a sub-record of a battle settings entry.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B19F2|battleSettingsSlotRecord_80B19F2'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/BattleSettings.s; referenced from BattleSettingsList1; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its bytes are the same values as the neighbouring blocks in a shifted order, with 0x30 separators
+    and a closing 0xF0.
+  refs:
+  - bn6f/data/BattleSettings.s
+  reproduce: grep -n -A8 -E '^(byte_80B19F2|battleSettingsSlotRecord_80B19F2)::' bn6f/data/BattleSettings.s
+  result: 'definition and first lines: byte_80B19F2:: / .byte 0x1, 0x25, 0x0, 0x0, 0x0, 0x22, 0x0, 0x0,
+    0x30, 0x15,  / .byte 0x32, 0x0, 0x0, 0xF0 / byte_80B1A03:: / .byte 0x0, 0x22, 0x0, 0x0, 0x1, 0x25,
+    0x0, 0x0, 0x30, 0x12, '
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    battle_lists format gets here from the pointer at 0x080B0F04 in BattleSettingsList1. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B19F2
+  result: explained by the battle_lists walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80B19F2 -> enemySetup_list1_17_80B19F2
+  where: bn6f 281aaace
+  tool: tools/rename_symbol.py
+open_questions:
+- What the values refer to in game terms.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B19F2

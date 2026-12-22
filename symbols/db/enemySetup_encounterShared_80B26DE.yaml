@@ -1,0 +1,61 @@
+name: enemySetup_encounterShared_80B26DE
+address: '0x080B26DE'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_encounterShared_80B26DE. Battle object setup list of record 1 of the
+  random encounter list of 14 map slots (first 0x82:0x00, 0x82:0x03, 0x82:0x04): 3 entries of 4 bytes
+  (spawnMegaMan x1, spawnEnemy x2), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Small 13-byte block with an 0xF0 end marker, used as
+  a word entry inside the default battle settings list byte_80B2408, next to byte_80B26D1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B2408 references this block as a .word pointer in the same record sequence as byte_80B26D1,
+    so the two are parallel sub-blocks.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B26DE|battleSettingsSubBlock_80B26DE'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B2408; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Its layout (short byte run, 0xF0 marker, trailing 0x0) matches byte_80B26D1.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B26DE|battleSettingsSubBlock_80B26DE)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B26DE:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x24, 0x7F, 0x0,
+    0x11, 0x35 / .byte 0x0, 0xF0 / byte_80B26EB:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x9D, 0x0,
+    0x11, 0x16'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B2424 in byte_80B2408. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B26DE
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: rename byte_80B26DE -> enemySetup_encounterShared_80B26DE
+  where: bn6f 281aaace
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of its bytes and which setting record uses it are not shown in the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B26DE

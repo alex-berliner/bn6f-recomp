@@ -2,10 +2,9 @@ name: sub_809319C
 address: '0x0809319C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: groundmanMinigame_startMotionToPlayerCell_809319C. GroundMan minigame step: once
-  the countdown expires, sets up a 0x40-step motion between the grid cell in the word at [r7] and the
-  player''s current grid cell, restarts the countdown at 0x10 and sets state [r5] to 0x30; always returns
-  1.'
+summary: 'Proposed name: groundmanMinigame_startMotionToPlayerCell_809319C. GroundMan minigame step: once the countdown
+  expires, sets up a 0x40-step motion between the grid cell in the word at [r7] and the player''s current grid cell,
+  restarts the countdown at 0x10 and sets state [r5] to 0x30; always returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,16 +32,16 @@ evidence:
     1.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The function returns early unless e_countdownExpired reports the timer has expired. It then
-    converts the grid word at [r7] and the player's cell to map coordinates, passes both to sub_809323A
-    with r4 = 0x40, and calls sub_80931FA with 0x10.
+  detail: The function returns early unless e_countdownExpired reports the timer has expired. It then converts the
+    grid word at [r7] and the player's cell to map coordinates, passes both to sub_809323A with r4 = 0x40, and calls
+    sub_80931FA with 0x10.
   refs:
   - cport/src/game/dat26.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callees agree on the purpose. sub_809323A computes a linear velocity over a step count,
-    sub_80931FA stores the frame countdown, and the grid helpers map cells to coordinates. Together they
-    describe a timed move toward the player's cell.
+  detail: The callees agree on the purpose. sub_809323A computes a linear velocity over a step count, sub_80931FA
+    stores the frame countdown, and the grid helpers map cells to coordinates. Together they describe a timed move
+    toward the player's cell.
   refs:
   - cport/src/game/dat26.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809319C|groundmanMinigame_startMotionToPlayerCell_809319C'
@@ -68,6 +67,10 @@ changes:
 - date: '2026-12-22'
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2dc0e7d0
   tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step that waits for the countdown,
   then sets up a 0x40-step motion between the player''s grid cell and the grid position in the word at r7, calls
