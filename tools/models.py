@@ -280,7 +280,6 @@ def period_budget(reset: float, days: float, now: float | None = None) -> float:
 SPRINT = (time.mktime((2026, 12, 21, 16, 40, 0, 0, 0, -1)), time.mktime((2026, 12, 25, 2, 59, 0, 0, 0, -1)))
 SPRINT_CAP = 98.0          # the rest is for the user and for the message that asks for the reset
 SPRINT_DROP = 10
-SPRINT_5H_NIGHT = 95       # the 5-hour pause from 23:00 to 08:00; by day the normal one, the user works then too
 SPRINT_STATE = Path(__file__).resolve().parent.parent / "build" / "claude-sprint.json"
 
 

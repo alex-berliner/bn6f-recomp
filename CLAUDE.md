@@ -24,7 +24,7 @@ Readable-C port of Mega Man Battle Network 6 Falzar (GBA). The process, decision
   elapsed share of the week by the hour, minus 2 points kept for the user, so it nears 100% only at the reset
   (user, 2026-12-21; `models.period_budget()`). Exception (user, 2026-12-21): from 2026-12-21
   16:40, use Claude's week as fast as possible, up to 98%, until the user applies the free holiday reset (deadline
-  2026-12-25 02:59), then the normal line again (`models.sprint_on()`). My own subagents follow the same line:
+  2026-12-25 02:59), then the normal line again (`models.sprint_on()`). The 80% stop per 5-hour window holds in that time too. My own subagents follow the same line:
   `python3 tools/models.py usage`.
 
 ## Machines

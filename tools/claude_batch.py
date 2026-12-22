@@ -126,12 +126,8 @@ def weekly_budget(line: str, now: datetime.datetime | None = None) -> float | No
 
 
 def claude_limit_5h(line: str, now: datetime.datetime | None = None) -> int:
-    """Claude's 5-hour pause: limit_5h(), higher at night during the sprint (models.SPRINT)."""
-    import models as backends
-    now = now or datetime.datetime.now()
-    reset = week_reset(line, now)
-    if reset and (now.hour >= 23 or now.hour < 8) and backends.sprint_on(reset, None, now.timestamp()):
-        return max(limit_5h(), backends.SPRINT_5H_NIGHT)
+    """Claude's 5-hour pause: limit_5h() at every hour, in the sprint too (user, 2026-12-22: "Stop at 80% again in the
+    5-hour context"; from 2026-12-21 16:40 until then it was 95% from 23:00 to 08:00)."""
     return limit_5h()
 
 

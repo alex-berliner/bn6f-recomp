@@ -359,14 +359,14 @@ _meter_lock = threading.Lock()
 
 
 def quota_out() -> bool:
-    """True once Claude's 5-hour meter is at 80% (08:00 to 23:00) or 95% (at night), or the week at 98%. Read at most every
+    """True once Claude's 5-hour meter is at 80%, or the week at 98%. Read at most every
     90 seconds, before each batch of calls: a run stops within the calls in flight (2026-12-22: a check per 300 functions
     let one run use up the window). An unreadable meter stops the run too."""
     with _meter_lock:
         if not _meter["out"] and time.monotonic() - _meter["at"] > 90 or _meter["at"] == 0:
             out = sh(str(ROOT / "tools" / "claude_usage.sh"))
             m = re.search(r"session (\d+)%.*week (\d+)%", out)
-            limit = 80 if 8 <= datetime.datetime.now().hour < 23 else 95
+            limit = 80
             _meter["at"] = time.monotonic()
             if not m or int(m[1]) >= limit or int(m[2]) >= 98:
                 _meter["out"] = True
