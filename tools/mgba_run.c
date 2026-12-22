@@ -77,11 +77,14 @@ static int open_bus_message(const char *msg) {
  *   pcs    the instructions run in [entry, entry + 0x4000) (the function's own blocks)
  *   loads  the first load of each RAM address outside the call's own stack: address:size:value:own
  *          (own = 1 when the loading instruction is in that range)
- *   bad    stores outside RAM, I/O, palette, VRAM, OAM and save memory: a null or garbage pointer */
+ *   bad    stores outside RAM, I/O, palette, VRAM, OAM and save memory: a null or garbage pointer
+ *   next, jump   the instructions in that range after which the next one ran, and after which another did: both
+ *          outcomes of a conditional branch (an `if` without an else has a path that no block of its own shows) */
 static int g_call_trace;
 static struct {
     uint32_t entry, sp, pc;
-    uint8_t pcs[0x2000];
+    uint8_t pcs[0x2000];              /* 1 run, 2 followed by the next halfword, 4 by something else */
+    uint32_t prev;
     struct { uint32_t addr, value; uint8_t size, own; } loads[512];
     unsigned nloads, nbad;
     uint32_t bad;
@@ -1429,7 +1432,10 @@ int main(int argc, char **argv) {
                     snprintf(nm, sizeof nm, "%08x_%u", g_ct.pc, (unsigned)(*snapf_counter(g_ct.pc))++);
                     save_snapshot_named(core, callcap_dir, nm, g_ct.pc, (uint32_t)c1);
                 }
-                if (g_ct.pc - g_ct.entry < 0x4000) g_ct.pcs[(g_ct.pc - g_ct.entry) >> 1] = 1;
+                if (n && g_ct.prev - g_ct.entry < 0x4000)
+                    g_ct.pcs[(g_ct.prev - g_ct.entry) >> 1] |= g_ct.pc == g_ct.prev + 2 ? 2 : 4;
+                g_ct.prev = g_ct.pc;
+                if (g_ct.pc - g_ct.entry < 0x4000) g_ct.pcs[(g_ct.pc - g_ct.entry) >> 1] |= 1;
                 g_watch_bus = 1;
                 core->step(core);
                 g_watch_bus = 0;
@@ -1449,7 +1455,11 @@ int main(int argc, char **argv) {
                         fprintf(o, "\nloads");
                         for (unsigned k = 0; k < g_ct.nloads; k++)
                             fprintf(o, " %x:%u:%x:%u", g_ct.loads[k].addr, g_ct.loads[k].size, g_ct.loads[k].value, g_ct.loads[k].own);
-                        fprintf(o, "\nbad %u %x\nsteps %lu\n", g_ct.nbad, g_ct.bad, n);
+                        fprintf(o, "\nbad %u %x\nsteps %lu\nnext", g_ct.nbad, g_ct.bad, n);
+                        for (unsigned k = 0; k < sizeof g_ct.pcs; k++) if (g_ct.pcs[k] & 2) fprintf(o, " %x", g_ct.entry + 2 * k);
+                        fprintf(o, "\njump");
+                        for (unsigned k = 0; k < sizeof g_ct.pcs; k++) if (g_ct.pcs[k] & 4) fprintf(o, " %x", g_ct.entry + 2 * k);
+                        fprintf(o, "\n");
                         fclose(o);
                     }
                 }

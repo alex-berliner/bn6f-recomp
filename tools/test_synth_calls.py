@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """python3 tools/test_synth_calls.py: the static parts of tools/synth_calls.py."""
 import os
+import random
 import sys
 import tempfile
 import unittest
@@ -51,6 +52,27 @@ class TestSynthCalls(unittest.TestCase):
         self.assertEqual(sc.JUMP.match("bne loc_8001440")[1], "loc_8001440")
         self.assertIsNone(sc.JUMP.match("bl sub_80013AA"))
         self.assertIsNone(sc.JUMP.match("bx r1"))
+
+    def test_goals_are_blocks_and_both_outcomes_of_a_branch(self):
+        t = {"blocks": [0x100, 0x106, 0x10A], "conds": [0x104]}
+        want = sc.goals(t)
+        self.assertEqual(len(want), 5)
+        # `if` without an else: every block runs, and still the path that skips the middle one does not
+        r = {"pcs": {0x100, 0x102, 0x104, 0x106, 0x108, 0x10A}, "next": {0x100, 0x102, 0x104, 0x106, 0x108}, "jump": set()}
+        self.assertEqual(want - sc.reached(r, want), {("jump", 0x104)})
+
+    def test_scramble_leaves_what_the_original_reads(self):
+        hdr = [sc.MAGIC, 1, *range(100, 115), 0x08001234, 0x2000001F]
+        got = sc.scramble(hdr, {"r5", "r10", "lr"}, random.Random(1))
+        self.assertEqual([got[2 + 5], got[2 + 10], got[2 + 13], got[2 + 14], got[17]], [105, 110, 113, 114, 0x08001234])
+        self.assertTrue(all(got[2 + r] >> 24 == 0xA5 for r in (0, 1, 4, 6, 12)))
+        self.assertEqual(sc.scramble(hdr, {"c"}, random.Random(1))[18], hdr[18])
+
+    def test_fill_calls_are_not_captured_ones(self):
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("snap_battle_0.bin", "snap_fill_0.bin"):
+                open(os.path.join(d, f), "w").close()
+            self.assertEqual([os.path.basename(p) for p in sc.calls(d)], ["snap_battle_0.bin"])
 
 
 if __name__ == "__main__":

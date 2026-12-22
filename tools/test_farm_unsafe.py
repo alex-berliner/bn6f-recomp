@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""python3 tools/test_farm_unsafe.py: farm.unsafe_reads() on the two bugs it is for (needs a lift, as farm.py does)."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/convert")]
+import farm  # noqa: E402
+
+BELOW = """static void sort(u32 sp) { ST32(sp - 20, 1); }
+Next shellSortByKey(void) {
+    %ssort(SP);
+    RETURN_TO_CALLER();
+}
+"""
+RESTORED = """static u32 match(u32 id, u32 start) {
+    call_encryption_applyPackAndSetEventFlag_802963C_result applied =
+        call_encryption_applyPackAndSetEventFlag_802963C(id);
+    return %s;
+}
+Next custMenu_matchChipComboPattern(void) {
+    R1 = match(R0, R1);
+    RETURN_TO_CALLER();
+}
+"""
+
+
+class TestUnsafeReads(unittest.TestCase):
+    def test_memory_below_the_stack_pointer(self):
+        self.assertIn("below the stack pointer", farm.unsafe_reads("shellSortByKey", BELOW % ""))
+        self.assertEqual("", farm.unsafe_reads("shellSortByKey", BELOW % "SP -= 72; "))
+
+    def test_a_register_the_callee_only_restores(self):
+        name = "custMenu_matchChipComboPattern"
+        self.assertIn("saves r1 and restores it", farm.unsafe_reads(name, RESTORED % "applied.r1"))
+        self.assertEqual("", farm.unsafe_reads(name, RESTORED % "start"))
+
+
+if __name__ == "__main__":
+    unittest.main()

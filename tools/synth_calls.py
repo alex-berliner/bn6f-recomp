@@ -9,6 +9,8 @@
   tools/synth_calls.py entries DIR --snaps SNAPS [--names FILE] [-j J]   the other entry points of a unit: states of
                                                        calls that run into the label, taken at the label
   tools/synth_calls.py install DIR [NAME...]           copy the kept calls to build-snapshots/NAME/snap_synth_N.bin
+  tools/synth_calls.py fill [DIR] [--names FILE] [-j J]   what a function's own calls (captured or synthetic) leave
+                                                       untested: DIR/calls/NAME/snap_fill_N.bin, DIR build-snapshots-fill
 
 A never-run function gets entry states made from real ones; the original game's code then runs it in the emulator
 (mgba_run --call-snaps --call-trace), which says whether the call is one the game could make:
@@ -24,6 +26,12 @@ code, to reach the blocks the seeds do not. A call counts only when the original
 misaligned or open-bus load and no store outside RAM and video memory, and no input register points into the free
 stack. Per function the calls that reach every block reached are kept, up to KEEP.
 
+`fill` starts from a function's own calls and keeps only states that add something: a block or an outcome of a branch none of them reaches, or a
+second value for a word the function loads that was the same in every one of them. Without the second, C that reads the
+wrong field passes when both fields hold the same value (sub_8092F76, sub_8083C6C: batch 417, 2026-12-22). The registers
+the original does not read hold garbage in all of them (scramble()). They stay in a folder of their own; the function
+test (tools/convert/farm.py) runs them after the captured calls, and filled() makes them for a function that has none yet.
+
 Synthetic calls are named snap_synth_*.bin: a pass on them says that the C does what the original does on states made
 from real ones, not that the game ever makes that call. No model.
 """
@@ -31,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as futures
+import functools
 import glob
 import json
 import os
@@ -41,6 +50,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -49,6 +59,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import gamepaths  # noqa: E402
 
 KEEP = 12
+FILL_KEEP = 10             # `fill`: states kept beside the captured calls,
+FILL_ROUNDS = 24
+FILL_PATHS = 4             # of them for a path that is new only as a whole (another round of a loop, two branches together)
 SEEDS = 24                 # entry states a function starts from
 BATCH = 24                 # fuzz inputs per round
 MAGIC = 0x53364E42
@@ -59,6 +72,8 @@ REGIONS = ((0x02000000, 0x40000), (0x03000000, 0x8000), (0x04000000, 0x400), (0x
 NEIGHBOURS = os.environ.get("SYNTH_NEIGHBOURS") == "1"      # run --neighbours sets it for the workers
 GENERIC = (0, 1, 2, 3, 4, 8, 0xFF, 0x80, 0x100, 0xFFFF, 0x10000)
 MAX_STEPS = 200000
+SNAPSHOTS = ROOT / "build-snapshots"
+FILL = ROOT / "build-snapshots-fill"
 
 UNIT = re.compile(r"^Next (\w+)\(void\) \{\s*$")
 SHARED = re.compile(r"^static Next U_([0-9A-F]{8})\(u32 \w+\) \{\s*$")          # the body of a unit with several entries
@@ -85,13 +100,13 @@ def lifted_bodies() -> dict[str, dict]:
                     continue
                 if m := UNIT.match(line) or SHARED.match(line):
                     name = m[1].removeprefix("L_")
-                    cur, after = {"insns": [], "leaders": set(), "dict": set(), "calls": [], "jumps": []}, True
+                    cur, after = {"insns": [], "leaders": set(), "dict": set(), "calls": [], "jumps": [], "conds": []}, True
                 continue
             if line.rstrip("\n") == "}":
                 addrs = {a for a in cur["insns"]}
                 if addrs and name not in out:
                     out[name] = {"insns": sorted(addrs), "blocks": sorted(cur["leaders"] & addrs),
-                                 "dict": sorted(cur["dict"]), "calls": cur["calls"], "jumps": cur["jumps"]}
+                                 "dict": sorted(cur["dict"]), "calls": cur["calls"], "jumps": cur["jumps"], "conds": cur["conds"]}
                 cur = None
                 continue
             if m := LABEL.match(line):
@@ -103,6 +118,8 @@ def lifted_bodies() -> dict[str, dict]:
                     cur["leaders"].add(a)
                     after = False
                 after = bool(COND.match(m[2]))
+                if after:
+                    cur["conds"].append(a)
                 if c := CALL.match(m[2]):
                     cur["calls"].append(c[1])
                 if c := JUMP.match(m[2]):
@@ -223,7 +240,7 @@ def calls(path: str) -> list[str]:
         return []
     return sorted(os.path.join(path, f) for f in os.listdir(path)
                   if f.startswith("snap_") and f.endswith(".bin") and not f.endswith(".exit.bin")
-                  and not f.startswith("snap_synth_"))
+                  and not f.startswith(("snap_synth_", "snap_fill_")))
 
 
 def synthetic(path: str) -> list[str]:
@@ -282,6 +299,9 @@ def trace(states: list, entry: int, work: str, funcs: str, nested: str, most: in
             continue
         loads = [tuple(int(x, 16) if i != 1 else int(x) for i, x in enumerate(l.split(":"))) for l in lines[1].split()[1:]]
         out[k] = {"pcs": {int(x, 16) for x in lines[0].split()[1:]}, "loads": loads, "steps": int(lines[3].split()[1])}
+        for l in lines[4:]:                             # next, jump: where control went after an instruction
+            if l:
+                out[k][l.split()[0]] = {int(x, 16) for x in l.split()[1:]}
     return out
 
 
@@ -392,6 +412,207 @@ def one(name: str, t: dict, snaps: str, nested_in: str, out: str, funcs: str, ne
                 **({} if keep else {"why": "no state returned cleanly"})}
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def scramble(hdr: list[int], inputs: set[str], rng: random.Random) -> list[int]:
+    """HDR with garbage in every register and flag the original does not read (its contract INPUTS): it does what it did,
+    and C that reads one, because the assembly had set it itself, does not (battle_beastOutTransformUpdate)."""
+    h = list(hdr)
+    for r in range(13):
+        if r != 10 and f"r{r}" not in inputs:
+            h[2 + r] = 0xA5000000 | rng.randrange(1 << 24)
+    if not inputs & {"nz", "c", "v"}:
+        h[18] = h[18] & 0x0FFFFFFF | rng.randrange(16) << 28
+    return h
+
+
+def goals(t: dict) -> frozenset:
+    """What the calls of a function should show: every block, and both outcomes of every conditional branch."""
+    return frozenset(t["blocks"]) | {(k, a) for a in t["conds"] for k in ("next", "jump")}
+
+
+def reached(r: dict, want: frozenset) -> frozenset:
+    return want & (r["pcs"] | {(k, a) for k in ("next", "jump") for a in r.get(k, ())})
+
+
+def fill_one(name: str, t: dict, snaps: str, out: str, funcs: str, rounds: int) -> dict:
+    """States beside NAME's own calls (captured or synthetic): blocks they miss, and other values of what it loads."""
+    rng = random.Random(name)
+    work = tempfile.mkdtemp(dir=os.environ.get("SYNTH_TMP", "/dev/shm"), prefix="fill-")
+    try:
+        here = os.path.join(snaps, name)
+        mine = (calls(here) + synthetic(here))
+        plain = [entry_state(*load(p), t["addr"]) for p in mine[:2 * SEEDS]]
+        leaders, inputs = goals(t), set(t["contract"])
+        states = [(scramble(h, inputs, rng), mem) for h, mem in plain]
+        runs = []
+        # a null object is one the game had (the function test answers it), so its calls count here
+        got = trace(states, t["addr"], work, funcs, work, most=0, null=True)
+        if len(got) < len(states) / 2:                   # it reads more than its contract says: leave the registers
+            again = trace(plain, t["addr"], work, funcs, work, most=0, null=True)
+            if len(again) > len(got):
+                got, states, inputs = again, plain, {f"r{r}" for r in range(13)} | {"nz", "c", "v"}
+        for k, r in got.items():
+            runs.append((states[k], r, reached(r, leaders)))
+        rec = {"name": name, "blocks": len(leaders), "own": len(mine), "own_ok": len(runs)}
+        if not runs:
+            return {**rec, "kept": 0, "covered": 0, "why": "no own call the emulator returns from cleanly"}
+        covered = set().union(*(r[2] for r in runs))
+        rec["own_covered"] = len(covered)
+        values: dict[tuple[int, int], set[int]] = defaultdict(set)       # a load site is where it reads
+        def note(run: dict) -> bool:
+            new = False
+            for a, size, v, own in run["loads"]:
+                if own and not pointer(v) and offset(a) is not None and v not in values[(a, size)]:
+                    new |= len(values[(a, size)]) == 1
+                    values[(a, size)].add(v)
+            return new
+        for r in runs:
+            note(r[1])
+        single = sum(len(v) == 1 for v in values.values())
+        rec["single"] = single
+        words = sorted({c + d & 0xFFFFFFFF for c in t["dict"] for d in (-1, 0, 1)} | set(GENERIC))
+        scalars = [int(r[1:]) for r in t["inputs"] if r != "r10"]
+        # one unchanged call with the scrambled registers, whatever else is found
+        kept: list[tuple] = [max(runs, key=lambda r: len(r[2]))] if "nz" not in inputs or "r0" not in inputs else []
+        dry, paths, extra = 0, {(r[2], r[1]["steps"]) for r in runs}, 0
+        for n in range(rounds):
+            left = {k for k, v in values.items() if len(v) == 1}
+            if covered >= leaders and not left and (extra >= FILL_PATHS or not t["conds"]) \
+                    or dry >= (8 if covered < leaders else 3) or len(kept) >= FILL_KEEP:
+                break
+            cands = []
+            for c in range(BATCH):
+                (hdr, mem), run, _ = rng.choice(runs[-40:])
+                hdr, mem = list(hdr), bytearray(mem)
+                loads = [l for l in run["loads"] if not pointer(l[2]) and offset(l[0]) is not None]
+                own = [l for l in loads if l[3]]
+                regs = [r for r in scalars if not pointer(hdr[2 + r])]
+                fresh = [l for l in own if (l[0], l[1]) in left]
+                put = {}
+                if fresh and c % 2:                       # other values: all of them at once, then fewer
+                    some = fresh if c < BATCH // 3 else rng.sample(fresh, rng.randint(1, len(fresh)))
+                    for a, size, v, _o in some:
+                        put[(a, size)] = rng.choice((v ^ 1, v + 1, v - 1, rng.randrange(16), rng.randrange(256), rng.choice(words)))
+                else:                                     # other blocks: constants the code compares with
+                    pool = own if own and rng.random() < 0.6 else loads
+                    for a, size, v, _o in rng.sample(pool, min(len(pool), rng.choice((1, 1, 2, 3)))):
+                        # a constant, or one bit of it (an event flag that a callee tests)
+                        put[(a, size)] = rng.choice(words) if rng.random() < 0.6 else v ^ 1 << rng.randrange(8 * size)
+                    if regs and (not put or rng.random() < 0.4):
+                        hdr[2 + rng.choice(regs)] = rng.choice(words)
+                for (a, size), v in put.items():
+                    off = offset(a)
+                    mem[off:off + size] = (v & (1 << 8 * size) - 1).to_bytes(size, "little")
+                cands.append((hdr, mem))
+            got = trace(cands, t["addr"], work, funcs, work, most=0, null=True)
+            gained = False
+            for k, r in sorted(got.items(), key=lambda kr: -len(reached(kr[1], leaders) - covered)):
+                blocks = reached(r, leaders)
+                new = blocks - covered
+                more = note(r)
+                path = (blocks, r["steps"])
+                other = not new and not more and path not in paths and extra < FILL_PATHS
+                extra += other
+                paths.add(path)
+                if (new or more or other) and len(kept) < FILL_KEEP:
+                    kept.append((cands[k], r, blocks))
+                    runs.append(kept[-1])
+                    covered |= blocks
+                    gained = True
+            dry = 0 if gained else dry + 1
+        d = os.path.join(out, "calls", name)
+        shutil.rmtree(d, ignore_errors=True)
+        if kept:
+            os.makedirs(d)
+            for k, (state, *_r) in enumerate(kept):
+                save(os.path.join(d, f"snap_fill_{k}.bin"), *state)
+        return {**rec, "kept": len(kept), "covered": len(covered), "single_left": sum(len(v) == 1 for v in values.values()),
+                "missing": sorted(hex(g) if isinstance(g, int) else f"{g[0]} {g[1]:#x}" for g in leaders - covered)[:20]}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _fill(args: tuple) -> dict:
+    try:
+        return fill_one(*args)
+    except Exception as e:   # noqa: BLE001  as _one()
+        return {"name": args[0], "blocks": len(args[1]["blocks"]), "kept": 0, "covered": 0, "why": f"error: {e!r}"[:300]}
+
+
+def target(unit, body: dict) -> dict:
+    return {"addr": unit.lo, "contract": list(unit.contract.inputs), "blocks": body["blocks"], "conds": body["conds"],
+            "inputs": [r for r in unit.contract.inputs if re.fullmatch(r"r\d+", r)], "dict": body["dict"][:400]}
+
+
+@functools.lru_cache(maxsize=1)
+def _all_targets() -> dict[str, dict]:
+    import funcindex
+    units, bodies = funcindex.lifted_units(funcindex.LIFTED_DIR), lifted_bodies()
+    return {n: target(units[n], bodies[n]) for n in units if n in bodies}
+
+
+_filled_lock = threading.Lock()
+
+
+@functools.lru_cache(maxsize=1)
+def _traces() -> bool:
+    """Is this checkout's mgba_run new enough to say which way a branch went (`make -C tools mgba_run`)?"""
+    try:
+        return b"\njump" in Path(gamepaths.MGBA_RUN).read_bytes()
+    except OSError:
+        return False
+
+
+def filled(name: str, out: Path = FILL) -> Path | None:
+    """The folder with NAME's fill states, made now when nothing was tried for it; None when it has none."""
+    d = out / "calls" / name
+    if not d.is_dir() and not (out / "none" / name).exists():
+        if not _traces():
+            return None
+        with _filled_lock:
+            t = _all_targets().get(name)
+        if t is None or not (SNAPSHOTS / name).is_dir():
+            return None
+        (out / "none").mkdir(parents=True, exist_ok=True)
+        (out / "calls").mkdir(exist_ok=True)
+        funcs = out / "funcs.txt"
+        funcs.write_text("0\n")
+        r = _fill((name, t, str(SNAPSHOTS), str(out), str(funcs), FILL_ROUNDS))
+        with _filled_lock, open(out / "results.jsonl", "a") as log:
+            log.write(json.dumps(r) + "\n")
+        if not r["kept"]:
+            (out / "none" / name).touch()
+    return d if d.is_dir() else None
+
+
+def fill(a: argparse.Namespace) -> None:
+    if not _traces():
+        sys.exit("build-tools/mgba_run is too old for this: make -C tools mgba_run")
+    targets = _all_targets()
+    want = open(a.names).read().split() if a.names else sorted(targets)
+    out = os.path.abspath(a.out)
+    os.makedirs(os.path.join(out, "calls"), exist_ok=True)
+    funcs = os.path.join(out, "funcs.txt")
+    open(funcs, "w").write("0\n")
+    path = os.path.join(out, "results.jsonl")
+    done = {json.loads(l)["name"] for l in open(path)} if os.path.exists(path) else set()
+    todo = [(n, targets[n], a.snaps, out, funcs, a.rounds)
+            for n in want if n in targets and n not in done and os.path.isdir(os.path.join(a.snaps, n))]
+    kept = 0
+    with futures.ProcessPoolExecutor(a.jobs) as ex, open(path, "a") as log:
+        for k, r in enumerate(ex.map(_fill, todo, chunksize=2), 1):
+            log.write(json.dumps(r) + "\n")
+            log.flush()
+            kept += r["kept"]
+            if k % 500 == 0:
+                print(f"{k} of {len(todo)}: {kept} states kept", flush=True)
+    rows = [json.loads(l) for l in open(path)]
+    ok = [r for r in rows if r.get("own_ok")]
+    total = sum(r["blocks"] for r in ok) or 1
+    print(f"{len(rows)} functions, {len(ok)} with an own call that runs; blocks and branch outcomes: own calls {sum(r['own_covered'] for r in ok)}, "
+          f"with the new states {sum(r['covered'] for r in ok)} of {total}; loaded words with one value: "
+          f"{sum(r['single'] for r in ok)} -> {sum(r['single_left'] for r in ok)}; {sum(r['kept'] for r in rows)} states kept")
 
 
 def _one(args: tuple) -> dict:
@@ -637,6 +858,12 @@ def main() -> None:
     p.add_argument("--names")
     p.add_argument("--plan-only", action="store_true")
     p.add_argument("-j", "--jobs", type=int, default=5)
+    p = sub.add_parser("fill")
+    p.add_argument("out", nargs="?", default=str(FILL))
+    p.add_argument("--snaps", default=str(SNAPSHOTS))
+    p.add_argument("--names")
+    p.add_argument("-j", "--jobs", type=int, default=5)
+    p.add_argument("--rounds", type=int, default=FILL_ROUNDS)
     p = sub.add_parser("report")
     p.add_argument("out")
     p = sub.add_parser("check")
@@ -655,6 +882,8 @@ def main() -> None:
         check(a.out, a.jobs)
     elif a.cmd == "entries":
         entries(a)
+    elif a.cmd == "fill":
+        fill(a)
     elif a.cmd == "report":
         report(a.out)
     else:

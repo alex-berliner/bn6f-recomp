@@ -35,6 +35,7 @@ CFLAGS = ["-m32", "-O1", "-fPIC", "-shared", "-DTARGET_FLAT", "-DDIFFTEST", f"-I
 #     (tools/abi/leftovers.py --deep) allows; the test runs that lint too (69 typed candidates had been taken
 #     out at install for wrappers that copied back everything the callee can leave).
 PROMPT_VERSION = "typed-2"
+FILL_CALLS = os.environ.get("FARM_FILL", "1") == "1"      # the test's filled-in calls (_difftest); FARM_FILL=0: without them
 
 SYSTEM = (
     "You convert functions of the Game Boy Advance game Mega Man Battle Network 6 from machine-"
@@ -469,15 +470,16 @@ def finished(name, code):
 SECTIONS = (
     ("entry", re.compile(r"^the code must define", re.M)),
     ("compile", re.compile(r"^compile errors:", re.M)),
-    ("behaviour", re.compile(r"^(?:captured calls|random inputs):|^difftest timed out", re.M)),
+    ("behaviour", re.compile(r"^(?:captured calls|filled-in calls[^:\n]*|random inputs):|^difftest timed out", re.M)),
     ("registers", re.compile(r"^guest registers used where", re.M)),
     ("leftovers", re.compile(r"^leftover reads:", re.M)),
     ("preserves", re.compile(r"^(?:leaves a register or flag changed|reads a register the original has set)", re.M)),
+    ("unsafe", re.compile(r"^reads a value nothing has put there:", re.M)),
     ("style", re.compile(r"^the code still uses machine-translated style", re.M)),
     ("review", re.compile(r"^line \d+: (?:struct offsets and constants|use LDS16)", re.M)),
 )
 # the order typed-1's test stopped at (the first failing check was its whole report)
-FIRST_FAILURE_ORDER = ("entry", "style", "review", "registers", "compile", "behaviour", "leftovers", "preserves")
+FIRST_FAILURE_ORDER = ("entry", "style", "review", "registers", "compile", "behaviour", "leftovers", "preserves", "unsafe")
 
 
 def report_sections(report):
@@ -495,7 +497,8 @@ def behaviour_ok(text):
     lines = text.splitlines()
     captured = next((l for l in lines if l.startswith("captured calls:")), "")
     rand = next((l for l in lines if l.startswith("random inputs:")), "")
-    return " ok " in f" {captured} " and " ok " in f" {rand} " and "out of domain: nothing was compared" not in text
+    filled = next((l for l in lines if l.startswith("filled-in calls")), " ok ")      # not every function has some
+    return " ok " in f" {captured} " and " ok " in f" {filled} " and " ok " in f" {rand} " and "out of domain: nothing was compared" not in text
 
 
 def first_failure(report):
@@ -508,6 +511,14 @@ def first_failure(report):
 
 
 _CALLS = re.compile(r"\((\d+) snapshots, (\d+) runs, (\d+) failures, (\d+) out-of-domain\)")
+
+
+def _calls(text):
+    """(runs compared, failures) over the captured and the filled-in calls of a behaviour section."""
+    rows = _CALLS.findall(text)
+    return sum(int(r[1]) - int(r[3]) for r in rows), sum(int(r[2]) for r in rows)
+
+
 _TRIALS = re.compile(r"\((\d+) trials, (\d+) failures, (\d+) out-of-domain\)")
 
 
@@ -518,7 +529,7 @@ def rank(passed, report):
     if passed:
         return (0, 0.0, 0)
     sections = report_sections(report)
-    form = sum(1 for kind in ("registers", "leftovers", "preserves") for line in sections.get(kind, "").splitlines()
+    form = sum(1 for kind in ("registers", "leftovers", "preserves", "unsafe") for line in sections.get(kind, "").splitlines()
                if line.startswith("- ")) \
         + ("style" in sections) + len(re.findall(r"^line \d+: ", sections.get("review", ""), re.M))
     if "entry" in sections:
@@ -528,10 +539,10 @@ def rank(passed, report):
     text = sections.get("behaviour", "")
     if behaviour_ok(text):
         return (1, 0.0, form)
-    calls, trials = _CALLS.search(text), _TRIALS.search(text)
-    if calls and int(calls[3]) and int(calls[2]) > int(calls[4]):
-        return (3, int(calls[3]) / max(1, int(calls[2]) - int(calls[4])), form)
-    if calls and trials and int(trials[2]):
+    (runs, failed), trials = _calls(text), _TRIALS.search(text)
+    if failed and runs:
+        return (3, failed / runs, form)
+    if runs and trials and int(trials[2]):
         return (2, int(trials[2]) / max(1, int(trials[1])), form)
     return (4, 1.0, form)
 
@@ -542,14 +553,14 @@ def verdict(passed, report):
         return "passes"
     sections = report_sections(report)
     form = [what for kind, what in (("registers", "the register check"), ("leftovers", "the leftover check"),
-                                    ("preserves", "the preserves check"),
+                                    ("preserves", "the preserves check"), ("unsafe", "the check for unset values"),
                                     ("style", "lifted style"), ("review", "a review rule")) if kind in sections]
     place, share, _ = rank(passed, report)
     text = sections.get("behaviour", "")
-    calls, trials = _CALLS.search(text), _TRIALS.search(text)
+    (runs, failed), trials = _calls(text), _TRIALS.search(text)
     words = {6: "no entry point", 5: f"does not compile ({sections.get('compile', '').count(chr(10) + 'line ') or 1} errors)",
              1: "behaves the same", 4: "compares nothing" if "out of domain" in text else "the difftest failed",
-             3: f"differs on {calls[3]} of {int(calls[2]) - int(calls[4])} captured calls" if calls else "",
+             3: f"differs on {failed} of {runs} captured calls",
              2: f"differs on {trials[2]} of {trials[1]} random inputs" if trials else ""}[place]
     return words + (f"; fails {' and '.join(form)}" if form else "")
 
@@ -630,16 +641,23 @@ def _difftest(name, snaps, contract, workdir, code=""):
     ok = True
     if not os.path.isdir(snaps):
         raise FileNotFoundError(f"no snapshot folder {snaps}")
-    for extra in (["-S", os.path.join(snaps, name)], ["-n", "300"]):
+    runs = [["-S", os.path.join(snaps, name)], ["-n", "300"]]
+    if FILL_CALLS:      # the branches and field values the captured calls never vary (tools/synth_calls.py fill)
+        import synth_calls
+        if more := synth_calls.filled(name):
+            runs.insert(1, ["-S", str(more)])
+    for k, extra in enumerate(runs):
         r = subprocess.run(base + extra + [name], capture_output=True, text=True, cwd=HOST, env=env, timeout=900)
         line = (r.stdout.strip().splitlines() or [""])[-1]
         diag = "\n".join(r.stderr.strip().splitlines()[:12])
-        reports.append(f"{'captured calls' if extra[0] == '-S' else 'random inputs'}: {line}\n{diag}".strip())
+        kind = "random inputs" if extra[0] == "-n" else "filled-in calls (the captured ones with other values, to reach " \
+            "every branch; registers the original does not read hold 0xA5......)" if k else "captured calls"
+        reports.append(f"{kind}: {line}\n{diag}".strip())
         if r.returncode != 0 or " ok " not in f" {line} ":
             ok = False
             break
         m = _CALLS.search(line)
-        if m and int(m.group(2)) == int(m.group(4)):
+        if m and not k and int(m.group(2)) == int(m.group(4)):
             ok = False
             reports.append("every captured call was out of domain: nothing was compared")
             break
@@ -741,6 +759,42 @@ def preserves_problems(name, code):
     return "\n".join(out + reads)
 
 
+BELOW_SP = re.compile(r"\b(?:SP|\w*sp|stack(?:_?ptr|_top)?)\s*-\s*\w+")
+BELOW_SP_REVIEWED = {"sub_80DCA38": "only reads a word its original reads uninitialized"}
+
+
+def unsafe_reads(name, code):
+    """What the behaviour test cannot see, because it needs an interrupt or the right caller, on conversions:
+    - memory below SP used without lowering SP: an interrupt handler pushes there (shellSortByKey: its scratch entry was
+      overwritten now and then, 4 routes of the suite);
+    - r0-r3 taken from the result of a callee that only saves and restores them: what comes back is whatever the caller had
+      left there (custMenu_matchChipComboPattern, batch 417). tools/abi/stale_regs.py has r4-r11."""
+    out = []
+    bare = blank_comments(code)
+    if name not in BELOW_SP_REVIEWED and not re.search(r"\bSP\s*(?:-=|=[^=])", bare):
+        for m in list(BELOW_SP.finditer(bare))[:3]:
+            out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: `{m[0]}` is below the stack pointer, where an interrupt "
+                       "writes at any time. In the adapter lower SP over the call (`SP -= n; ...; SP += n;`), or drop the "
+                       "scratch word: a push of lr or of a saved register need not be reproduced")
+    wrappers = callee_wrappers(name)
+    for w in wrappers.values():
+        lifted = find_lifted(w.name)[0]
+        kept = set(contract_of(lifted).get("preserved", ())) if lifted else set()
+        sets = set(re.findall(r"\bR(\d+) =", w.definition))
+        fields = re.search(r"typedef struct \{([^}]*)\} (\w+);", w.definition)
+        if not fields:
+            continue
+        for r in "123":
+            if f"r{r}" not in kept or r in sets or not re.search(rf"\br{r}\b", fields[1]):
+                continue
+            used = re.search(rf"\bcall_{w.name}\([^;{{}}]*\)\.r{r}\b", bare) or any(
+                re.search(rf"\b{v[1]}\.r{r}\b", bare) for v in re.finditer(rf"\b{fields[2]}\s+(\w+)\b", bare))
+            if used:
+                out.append(f"- `call_{w.name}(...).r{r}`: {w.name} saves r{r} and restores it, so this is what your own code "
+                           f"left in the register, not a result. Use the value the assembly has in r{r} at that call")
+    return "\n".join(["reads a value nothing has put there:", *out]) if out else ""
+
+
 def test(name, code, snaps, contract, workdir, check_registers=True, legacy=False, leftovers=False):
     """(ok, report): the acceptance test of a candidate. Every check runs and the report lists every
     problem, worst first (review 3 Area 3 step 3): the entry point, compile errors, behaviour (the
@@ -781,6 +835,9 @@ def test(name, code, snaps, contract, workdir, check_registers=True, legacy=Fals
         kept = preserves_problems(name, code)
         if kept:
             sections["preserves"] = kept
+        unsafe = unsafe_reads(name, code)
+        if unsafe:
+            sections["unsafe"] = unsafe
     if legacy:
         for kind in ("style", "review", "registers"):
             if kind in sections:
