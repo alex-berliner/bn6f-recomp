@@ -2253,4 +2253,82 @@ typedef struct {
     u32 table_base;     /* r5: table base, dword_2011A20 */
 } EntryHeaderRegs;
 
+/* _sprite_loadAnimationData */
+typedef struct {
+    u32 palette_offset; /* r0: palette offset from the sub-frame header (+0xC) */
+    u32 palette_row;    /* r1: high nibble of the palette byte */
+    u32 sum;            /* r2: palette table pointer after the add */
+    u32 subframe;       /* r3: current sub-frame header pointer */
+    u32 flag_a;         /* ADDS operands: sum = palette_row, C = bit 3, V = overflow */
+    u32 flag_b;
+} AnimLoadResult;
+
+/* ai_pickRandomPanelFromTableB_8114AA4 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r5;
+} panel_pick_result_ai_pickRandomPanelFromTableB_8114AA4;
+
+/* battle_queueEffectRequest */
+typedef struct {
+    u32 r1;
+    u32 r3;
+} QueueResult;
+
+/* ow_getEventFlagIds */
+typedef struct {
+    u32 first_flag_id;
+    u32 second_flag_id;
+} event_flag_ids_result;
+
+/* snakearm_pickAllianceRandomPanel */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} PanelPick_snakearm_pickAllianceRandomPanel;
+
+/* sub_80A5EC8 */
+typedef struct {
+    u32 r5;
+    u32 r6;
+} BeastOutRegs;
+
+/* battle_smashFx_SetParams_814E87C */
+typedef struct {
+    u32 value;
+    u32 object;
+    u32 tag;
+} SmashFxSetParamsResult;
+
+/* e_setField13FromChipAtIndex */
+typedef struct { u32 r5, r6; } call_e_setField13_result_e_setField13FromChipAtIndex;
+
+/* getWorkBufTriplePtrs */
+typedef struct {
+    u32 buf_a;
+    u32 buf_b;
+    u32 buf_c;
+} WorkBufTriplePtrs;
+
+/* screenFade_80062C8 */
+typedef struct {
+    u32 fade_mode;
+    u32 active_flag;
+} ScreenFadeBytes;
+
+/* sub_811DC00 */
+typedef struct {
+    u32 position;   /* r1 */
+    u32 scratch;    /* r2 */
+} NudgeResult;
+
+/* sub_812D310 */
+typedef struct { u32 r4, r5, r6, r7; } call_decompAndCopyData_result_sub_812D310;
+
+/* sub_81380E0 */
+typedef struct {
+    u32 r4, r5, r6, r7;
+} SummonRegs;
+
 #endif

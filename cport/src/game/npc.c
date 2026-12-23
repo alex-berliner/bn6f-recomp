@@ -4108,33 +4108,23 @@ Next sub_809F66C(void) {
 }
 
 /* ── npc_clearAllBusyFlags_809F68C ── */
-/* Result registers the original leaves behind for its callers. */
+enum { NPC_ARRAY_BYTES = 0xD80 };
 
-/* Clear the "busy" bit (bit 0 of field Unk_50) of every overworld NPC object,
- * so no NPC stays flagged as mid-interaction across a scene change.
- * Mirrors the original's do/while: the body always runs at least once.
- * (The array size constant is the literal 0xD80 from off_809F6A8; no named
- * macro for it exists in this port's headers.) */
+/* Release every overworld NPC from its current interaction. */
 Sub809F68C_Result clear_npc_busy_flags(void) {
+    OverworldNPCObject *npc = (OverworldNPCObject *)eOverworldNPCObjects;
     u32 cursor = A_eOverworldNPCObjects;
-    u32 end = cursor + 0xD80;
+    u32 end = cursor + NPC_ARRAY_BYTES;
 
     do {
-        u32 flags = G(OverworldNPCObject, cursor)->BusyFlag;
-        G(OverworldNPCObject, cursor)->BusyFlag = flags & ~1u;
+        npc->BusyFlag &= ~1u;
+        ++npc;
         cursor += sizeof(OverworldNPCObject);
     } while (cursor < end);
 
-    Sub809F68C_Result result;
-    result.r1 = 1;
-    result.r2 = end;
-    result.r3 = cursor;
-    return result;
+    return (Sub809F68C_Result){ 1, end, cursor };
 }
 
-/* npc_clearAllBusyFlags_809F68C: clear bit 0 of Unk_50 for all overworld NPC objects.
- * Outputs: r1 = 1, r2 = array end, r3 = loop exit cursor,
- * c/v from the final CMP r3, r2 (r0, nz clobbered). */
 Next npc_clearAllBusyFlags_809F68C(void) {
     Sub809F68C_Result result = clear_npc_busy_flags();
     R1 = result.r1;

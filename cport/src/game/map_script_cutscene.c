@@ -7083,7 +7083,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_DecompressTextArchiveF
  * compressed text archive. Strip the flag, LZ77-decompress it into the shared
  * cutscene buffer, and return the text pointer 4 bytes into that buffer. Any other
  * value is an uncompressed pointer and is returned unchanged. */
-static u32 decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
+u32 decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
     if ((s32)archive_ptr >= 0)
         return archive_ptr;
 

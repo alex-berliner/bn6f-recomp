@@ -404,8 +404,8 @@ static void submenu_dispatchByCurAction(u32 r5_addr) {
     u8 action = r5->CurAction;
     u32 handler = off_81196DC[action / sizeof(*off_81196DC)];
 
-    r5 = G(S2008450, call_action_handler(handler, action, (u32)(uintptr_t)r5));
-    call_sprite_setUnk0x2cFromLoader_81198E8((u32)(uintptr_t)r5);
+    r5 = G(S2008450, call_action_handler(handler, action, (uintptr_t)r5));
+    call_sprite_setUnk0x2cFromLoader_81198E8((uintptr_t)r5);
 }
 
 /* submenu_dispatchByCurAction_81196C4: inputs nz r5 r10 lr; outputs r5 r10 r11 */
@@ -532,16 +532,19 @@ Next sprite_setupScaledSprite_8119730(void) {
 }
 
 /* ── submenu_clearBusyFlagAndSetMode_811974C ── */
-/* Clears bit 1 of the status byte at the object's base, then sets the byte at +9 to 0x0C. */
-static void clear_status_bit1_and_set_byte9(S2008450 *object) {
-    u8 status = object->Flags;
-    object->Flags = status & ~2;
-    object->CurAction = 0x0C;
+enum {
+    SUBMENU_FLAG_BUSY = 1 << 1,
+    /* Submenu mode, distinct from battle actions and NPC movement states. */
+    SUBMENU_MODE_AFTER_BUSY = 0x0C
+};
+
+static void clear_busy_flag_and_set_mode(S2008450 *submenu) {
+    submenu->Flags &= ~SUBMENU_FLAG_BUSY;
+    submenu->CurAction = SUBMENU_MODE_AFTER_BUSY;
 }
 
-/* submenu_clearBusyFlagAndSetMode_811974C(r5 = object) -> nothing; r0/r1 are clobbered and unused by callers. */
 Next submenu_clearBusyFlagAndSetMode_811974C(void) {
-    clear_status_bit1_and_set_byte9(G(S2008450, R5));
+    clear_busy_flag_and_set_mode(G(S2008450, R5));
     RETURN_TO_CALLER();
 }
 
@@ -888,44 +891,36 @@ static inline bool call_submenu_is_open_sub_8119880(void) {
 
 u32 submenu_get_state_block_ptr(void);
 /* generated wrapper: submenu_getStateBlockPtr_81312F4 calls its typed function submenu_get_state_block_ptr directly (C values, no guest registers) */
-static inline u32 call_get_active_submenu(void) {
-    return submenu_get_state_block_ptr();
+static inline SubMenu *call_get_active_submenu(void) {
+    return G(SubMenu, submenu_get_state_block_ptr());
 }
 
-/*
- * Gate on the incoming Z flag (ldrb does not set flags in Thumb, so the beq
- * at +0x08 tests whatever Z the caller left).  When Z is clear: r6 = &sSubmenu,
- * probe whether a specific submenu is open (submenu_getStateBlockPtr_81312F4 returns the active one),
- * then compare the two status bytes at +0xE and +0xF via cmp.
- * Returns (field_E - field_F) for SET_FLAGS_NZ; *out_r6 gets the submenu pointer.
- */
-static u32 check_submenu_diff(S2008450 *r5, u32 r6_in, bool incoming_z, u32 *out_r6) {
-    /* Perform the memory reads the original executes (values go to clobbered r0/r1) */
-    u32 idx = r5->Param2;
-    (void)byte_811935C[idx];
+/* Compare the target selection slots unless the caller's comparison was equal. */
+static u32 check_submenu_diff(S2008450 *context, u32 previous_submenu,
+                              bool incoming_z, u32 *out_submenu) {
+    u32 press_index = context->Param2;
+    (void)byte_811935C[press_index];
 
     if (incoming_z) {
-        /* Early return: r6 passes through, flags pass through (Z=1 ⇒ N=0 ⇒ result 0) */
-        *out_r6 = r6_in;
+        *out_submenu = previous_submenu;
         return 0;
     }
 
-    SubMenu *submenu = G(SubMenu, A_sSubmenu);
-    if (call_submenu_is_open_sub_8119880()) {
-        submenu = G(SubMenu, call_get_active_submenu());
-    }
-    *out_r6 = (uintptr_t)submenu;
+    SubMenu *submenu = &sSubmenu;
+    if (call_submenu_is_open_sub_8119880())
+        submenu = call_get_active_submenu();
 
-    u32 field_e = submenu->PaletteStep;
-    u32 field_f = submenu->FrameCounter;
-    return field_e - field_f;
+    *out_submenu = (uintptr_t)submenu;
+
+    u32 selection = submenu->PaletteStep;
+    u32 switch_target = submenu->FrameCounter;
+    return selection - switch_target;
 }
 
-/* battleObject_checkPwrAtkTargetSwitch_8119880(r5 = context ptr, r6 = submenu ptr in/out, incoming nz) -> r6, nz */
 Next battleObject_checkPwrAtkTargetSwitch_8119880(void) {
-    u32 out_r6;
-    u32 result = check_submenu_diff(G(S2008450, R5), R6, ZERO_FLAG(), &out_r6);
-    R6 = out_r6;
+    u32 submenu;
+    u32 result = check_submenu_diff(G(S2008450, R5), R6, ZERO_FLAG(), &submenu);
+    R6 = submenu;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -940,51 +935,42 @@ static inline bool call_submenu_is_open_sub_81198B0(void) {
 
 u32 submenu_get_state_block_ptr(void);
 /* generated wrapper: submenu_getStateBlockPtr_81312F4 calls its typed function submenu_get_state_block_ptr directly (C values, no guest registers) */
-static inline u32 call_get_active_submenu_ptr(void) {
-    return submenu_get_state_block_ptr();
+static inline SubMenu *call_get_active_submenu_ptr(void) {
+    return G(SubMenu, submenu_get_state_block_ptr());
 }
 
-/* Comparison result for the submenu state check. */
+enum {
+    ALWAYS_CHANGED_STATE_COUNT = 5
+};
+
 typedef struct {
-    u32 r1_out;     /* value to write into r1 on return */
-    u32 left;       /* byte at +0xE of the active submenu */
-    u32 right;      /* byte at +0xF of the active submenu */
+    u32 frame_counter_out;
+    u32 palette_step;
+    u32 frame_counter;
 } SubmenuCheckResult;
 
-/* Check whether the submenu state at [r5+5] is 1..5 (meaning "skip comparison").
- * If not, determine the active submenu pointer (submenu_getStateBlockPtr_81312F4 if the popup is open,
- * otherwise the global sSubmenu) and compare the byte pair at +0xE / +0xF.
- * r1_in is passed through unchanged on the "skip" path. */
-static SubmenuCheckResult check_submenu_state(S2008450 *submenu_ptr, u32 r1_in) {
-    SubmenuCheckResult res;
-    u32 state = submenu_ptr->Param2;
+static SubmenuCheckResult check_submenu_state(S2008450 *submenu, u32 previous_frame_counter) {
+    u32 state = submenu->Param2;
 
-    /* States 1–5: "always different" sentinel (original: tst 1,1 → Z=0). */
-    if (state >= 1 && state <= 5) {
-        res.left = 1;
-        res.right = 0;
-        res.r1_out = r1_in;
-        return res;
-    }
+    /* The first five nonzero states always count as changed. */
+    if (state >= 1 && state <= ALWAYS_CHANGED_STATE_COUNT)
+        return (SubmenuCheckResult){previous_frame_counter, 1, 0};
 
-    /* Pick the submenu structure whose state bytes we compare. */
     SubMenu *target;
     if (call_submenu_is_open_sub_81198B0())
-        target = G(SubMenu, call_get_active_submenu_ptr());
+        target = call_get_active_submenu_ptr();
     else
-        target = G(SubMenu, A_sSubmenu);
+        target = &sSubmenu;
 
-    res.left = target->PaletteStep;
-    res.right = target->FrameCounter;
-    res.r1_out = res.right;
-    return res;
+    u32 palette_step = target->PaletteStep;
+    u32 frame_counter = target->FrameCounter;
+    return (SubmenuCheckResult){frame_counter, palette_step, frame_counter};
 }
 
-/* submenu_isStateChanged_81198B0(r5 = submenu ptr, lr) → nz, c, v, r1, lr */
 Next submenu_isStateChanged_81198B0(void) {
-    SubmenuCheckResult res = check_submenu_state(G(S2008450, R5), R1);
-    R1 = res.r1_out;
-    SET_FLAGS_CMP(res.left, res.right);
+    SubmenuCheckResult result = check_submenu_state(G(S2008450, R5), R1);
+    R1 = result.frame_counter_out;
+    SET_FLAGS_CMP(result.palette_step, result.frame_counter);
     RETURN_TO_CALLER();
 }
 
@@ -1106,6 +1092,28 @@ static void beast_sp_charge_tick(u32 battleObject, u32 chargeState) {
 
 Next battleObject_beastSpChargeTick(void) {
     beast_sp_charge_tick(R5, R6);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_clearSpriteScaleState_81199DC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+/* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_clearSpriteScaleState_81199DC(u32 scale_counter_addr) {
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
+}
+
+/* Clear the scale state of the sprite passed in r5. The callee's results
+ * (r0-r7 and the flags) are left in the guest registers by the call itself. */
+static void clear_sprite_scale_state(u32 sprite) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_clearSpriteScaleState_81199DC(sprite);
+}
+
+/* submenu_clearSpriteScaleState_81199DC(r5 = sprite) -> returns to lr */
+Next submenu_clearSpriteScaleState_81199DC(void) {
+    u32 return_address = LR;   /* the original pops the saved lr back into pc */
+    clear_sprite_scale_state(R5);
+    LR = return_address;
     RETURN_TO_CALLER();
 }
 
@@ -1802,41 +1810,44 @@ static inline bool call_TestEventFlagFromImmediate_sub_8119C94(u32 high, u32 low
     return (result.value & result.mask) == 0;
 }
 
-/* Pair of signed halfwords returned by the stats lookup (r0, r1). */
+enum {
+    PET_NAVI_ROW_BASE = 0xB,
+    NAVI_STATS_ROW_SELECTOR = 0x17,
+    ALTERNATE_ROW_SET_OFFSET = 0x17,
+    OFFSETS_PER_ROW = 2
+};
+
 typedef struct {
-    u32 r0;
-    u32 r1;
+    u32 x;
+    u32 y;
 } navi_stats_pair;
 
-/* Picks the stats-table row for the current PET navi.
- * If the first navi slot is empty, the row comes from the navi's stats byte
- * (+0x17 when EVENT_163 is set). Otherwise the row is 0x0B + the slot value. */
+/* Navi zero selects a row from one of two sets using its stats byte. */
 static u32 navi_stats_row(void) {
-    u32 slot = call_GetCurPETNavi_sub_8119C94();
-    if (slot != 0)
-        return 0xB + slot;
+    u32 navi = call_GetCurPETNavi_sub_8119C94();
+    if (navi != 0)
+        return PET_NAVI_ROW_BASE + navi;
 
-    u32 row = call_GetCurPETNaviStatsByte_sub_8119C94(0, 0x17);
-    /* EVENT_163 is 0x163: r0 = 1, r1 = 0x63. Z clear means the flag is set. */
-    if (!call_TestEventFlagFromImmediate_sub_8119C94(1, 0x63))
-        row += 0x17;
+    u32 row = call_GetCurPETNaviStatsByte_sub_8119C94(0, NAVI_STATS_ROW_SELECTOR);
+    if (!call_TestEventFlagFromImmediate_sub_8119C94(EVENT_163 >> 8, EVENT_163 & 0xFF))
+        row += ALTERNATE_ROW_SET_OFFSET;
+
     return row;
 }
 
-/* Reads the two signed halfwords at table[row * 4] and table[row * 4 + 2]. */
+/* Each row contains signed horizontal and vertical offsets. */
 static navi_stats_pair navi_stats_lookup(void) {
-    u32 offset = navi_stats_row() << 2;
+    u32 index = navi_stats_row() * OFFSETS_PER_ROW;
     navi_stats_pair pair;
-    pair.r0 = byte_8119CCC[offset / sizeof(*byte_8119CCC)];
-    pair.r1 = byte_8119CCC[offset / sizeof(*byte_8119CCC) + 1];
+    pair.x = byte_8119CCC[index];
+    pair.y = byte_8119CCC[index + 1];
     return pair;
 }
 
-/* battle_petNaviGetOffsetPair_8119C94(-> r0 r1): returns the navi stats pair in r0 and r1 */
 Next battle_petNaviGetOffsetPair_8119C94(void) {
     navi_stats_pair pair = navi_stats_lookup();
-    R0 = pair.r0;
-    R1 = pair.r1;
+    R0 = pair.x;
+    R1 = pair.y;
     RETURN_TO_CALLER();
 }
 
@@ -3055,35 +3066,36 @@ Next sprite_moveSlotGroupXY_811A220(void) {
 }
 
 /* ── submenu_compareCursorBytes_811A24C ── */
-/* Result of the compare: SET_FLAGS_CMP(a, b) reproduces the original's N/Z flags. */
+enum {
+    CURSOR_COMPARE_SKIP_FIRST = 2,
+    CURSOR_COMPARE_SKIP_LAST = 3
+};
+
 typedef struct {
-    u32 a;
-    u32 b;
+    u32 paletteStep;
+    u32 frameCounter;
 } CursorCompare;
 
-/* Compares the two cursor bytes of sSubmenu, unless the cursor block's mode byte
- * is 2 or 3. In those cases the original's taken branch leaves Z set, so return
- * equal operands. */
+/* The two skip states leave the cursor comparison equal. */
 static CursorCompare compare_cursor_bytes(S2008450 *cursorBlock) {
     CursorCompare result;
     u32 mode = cursorBlock->Param2;
 
-    if (mode == 2 || mode == 3) {
-        result.a = mode;
-        result.b = mode;
+    if (mode == CURSOR_COMPARE_SKIP_FIRST || mode == CURSOR_COMPARE_SKIP_LAST) {
+        result.paletteStep = mode;
+        result.frameCounter = mode;
         return result;
     }
 
-    SubMenu *submenu = G(SubMenu, A_sSubmenu);
-    result.a = submenu->PaletteStep;  /* sSubmenu.unk_0E */
-    result.b = submenu->FrameCounter;  /* sSubmenu.unk_0F */
+    result.paletteStep = sSubmenu.PaletteStep;
+    result.frameCounter = sSubmenu.FrameCounter;
     return result;
 }
 
 /* submenu_compareCursorBytes_811A24C: r5 = cursor block -> nz */
 Next submenu_compareCursorBytes_811A24C(void) {
     CursorCompare cmp = compare_cursor_bytes(G(S2008450, R5));
-    SET_FLAGS_CMP(cmp.a, cmp.b);
+    SET_FLAGS_CMP(cmp.paletteStep, cmp.frameCounter);
     RETURN_TO_CALLER();
 }
 
@@ -3198,36 +3210,36 @@ static inline void call_sprite_setUnk0x2c(u32 script_param, u32 header) {
     store_script_param(G(ObjectHeader, header), script_param);
 }
 
-/* Masks for the sprite word read and written by sprite_getUnk0x2c / sprite_setUnk0x2c. */
-#define SPRITE_MASK_1FC0  0x1FC0u
-#define SPRITE_MASK_0F80  0x0F80u
-#define SPRITE_BIT_BASE   0x1000u
+#define SPRITE_STATE_FIELD_MASK  0x1FC0u
+#define SPRITE_STATE_DEFAULT     0x0F80u
+#define SPRITE_STATE_TOP_BIT     0x1000u
+#define SPRITE_SCRIPT_PARAM_BITS 32u
 
-/* Updates one bit of the sprite word based on the menu table entry, then writes it back.
- * Returns the sprite pointer unchanged (the original restores r5 on return). */
+/* Fill the sprite state field and clear the selected bit, or restore its default. */
 static u32 update_sprite_state_bits(u32 sprite) {
     call_menu_getTableEntryForStateIndex_811A268_result menu =
         call_menu_getTableEntryForStateIndex_811A268();
-    u32 bits;
+    u32 script_param;
 
-    /* Take the "set" path only when the entry is present and either r2 is set or r1 is clear. */
     if (menu.first_half != 0 && (menu.third_byte != 0 || menu.second_byte == 0)) {
-        /* The bit index is r2 + 1; a register shift by 32 or more yields 0. */
+        /* Only the low byte of the shift count is used. */
         u32 shift = (menu.third_byte + 1) & 0xFF;
-        u32 flag_bit = (shift < 32) ? (SPRITE_BIT_BASE >> shift) : 0;
+        u32 selected_bit = shift < SPRITE_SCRIPT_PARAM_BITS
+            ? SPRITE_STATE_TOP_BIT >> shift
+            : 0;
 
-        bits = call_sprite_getUnk0x2c(sprite);
-        bits = (bits | SPRITE_MASK_1FC0) & ~flag_bit;
+        script_param = call_sprite_getUnk0x2c(sprite);
+        script_param = (script_param | SPRITE_STATE_FIELD_MASK) & ~selected_bit;
     } else {
-        bits = call_sprite_getUnk0x2c(sprite);
-        bits = (bits & ~SPRITE_MASK_1FC0) | SPRITE_MASK_0F80;
+        script_param = call_sprite_getUnk0x2c(sprite);
+        script_param = (script_param & ~SPRITE_STATE_FIELD_MASK) | SPRITE_STATE_DEFAULT;
     }
 
-    call_sprite_setUnk0x2c(bits, sprite);
+    call_sprite_setUnk0x2c(script_param, sprite);
     return sprite;
 }
 
-/* menu_setStateSpriteAttrField_811A2EC: r5 = sprite -> r5 (unchanged). Flags are not part of the output contract. */
+/* menu_setStateSpriteAttrField_811A2EC: r5 = sprite -> r5 (unchanged). */
 Next menu_setStateSpriteAttrField_811A2EC(void) {
     R5 = update_sprite_state_bits(R5);
     RETURN_TO_CALLER();
@@ -6147,29 +6159,19 @@ static inline u32 call_sprite_setCoordinates_object_setPositionIfEntryActive(u32
     return set_sprite_coordinates(x, y, G(BattleObject, sprite)).block;
 }
 
-/* object_setPositionIfEntryActive: 0811AD18-0811AD38 THUMB, bn6f asm32.s:28292
- *
- * Looks up the entry for entry_index. If it is active (the lookup's Z flag is
- * clear), places the object with sprite_setCoordinates, using the pair of
- * values this function received and the entry's struct pointer as its third
- * argument. Otherwise does nothing.
- *
- * Returns the r3 that sprite_setCoordinates leaves behind, or r3 unchanged
- * when the entry is inactive (the original does not touch r3 on that path). */
-static u32 set_position_if_entry_active(u32 coord0, u32 coord1, u32 entry_index, u32 r3) {
-    call_getStructFrom2008450_result_object_setPositionIfEntryActive entry = call_getStructFrom2008450_object_setPositionIfEntryActive(entry_index);
-    if (entry.z)
-        return r3;
+/* Set the sprite coordinates for an active entry.
+ * Inactive entries leave the previous sprite block value unchanged. */
+static u32 set_position_if_entry_active(u32 x, u32 y, u32 entry_index, u32 previous_block) {
+    call_getStructFrom2008450_result_object_setPositionIfEntryActive entry =
+        call_getStructFrom2008450_object_setPositionIfEntryActive(entry_index);
 
-    u32 placed =
-        call_sprite_setCoordinates_object_setPositionIfEntryActive(coord0, coord1, entry.address);
-    return placed;
+    if (entry.z)
+        return previous_block;
+
+    return call_sprite_setCoordinates_object_setPositionIfEntryActive(x, y, entry.address);
 }
 
-/* 0811AD18: object_setPositionIfEntryActive(r0, r1, r2) -> r3
- * The wrapper calls overwrite r5, so the caller's r5 is saved on entry and
- * restored before returning, as the original's pop {r4-r7,pc} does.
- * r4, r6 and r7 are not touched by this code. */
+/* object_setPositionIfEntryActive(r0 = x, r1 = y, r2 = entry index) -> r3 */
 Next object_setPositionIfEntryActive(void) {
     u32 caller_r5 = R5;
     R3 = set_position_if_entry_active(R0, R1, R2, R3);
@@ -7463,8 +7465,8 @@ static void sprite_run_state(S2008450 *sprite) {
     u32 handler = jt_811B58C[state_index / sizeof(*jt_811B58C)];
 
     call_state_handler_sprite_updateStateDispatch(handler);
-    call_sprite_updateFlashShader((u32)(uintptr_t)sprite);
-    call_sprite_update_sprite_updateStateDispatch((u32)(uintptr_t)sprite);
+    call_sprite_updateFlashShader((uintptr_t)sprite);
+    call_sprite_update_sprite_updateStateDispatch((uintptr_t)sprite);
 }
 
 /* sprite_updateStateDispatch(r5 = sprite) -> results left by sprite_update */
@@ -7910,42 +7912,38 @@ Next sub_811B6D8(void) {
 }
 
 /* ── sub_811B6E0 ── */
-/* sub_811B6E0: 0811B6E0-0811B71C THUMB, bn6f asm32.s:29670
- *
- * Sets the state byte of the object at r5 (byte +0): 0x23 when the object's
- * signed halfword at +0x14 lies in (0x14, 0x80] and the battle counters allow
- * it, otherwise 1. Returns the value the original leaves in r2: the battle
- * state base on the counter checks, 0x14 once the position has been read.
- */
+enum {
+    MIN_BATTLE_COUNT = 2,
+    VISIBLE_Y_MIN_EXCLUSIVE = 0x14,
+    VISIBLE_Y_MAX = 0x80
+};
+
+/* Show the object only when the battle counters and vertical position allow it. */
 u32 update_object_state_sub_811B6E0(S2008450 *obj) {
-    const u32 battle_state = A_unk_2037780;
-    const u16 counter = word_20377A4;       /* battle counter, +0x24 */
-    const s32 active = (counter != 0) ? 1 : 0;
+    const u16 counter = word_20377A4;
+    const bool active = counter != 0;
     const s32 side = obj->Param1;
 
-    /* Reject unless active + side is at least 2. */
-    if (active + side < 2) {
-        obj->Flags = 1;
-        return battle_state;
+    if (active + side < MIN_BATTLE_COUNT) {
+        obj->Flags = OBJECT_FLAG_ACTIVE;
+        return A_unk_2037780;
     }
 
-    /* Reject unless counter + side - 2 is below the limit (+0x1E). */
-    if (counter + side - 2 >= (s32)word_203779E) {
-        obj->Flags = 1;
-        return battle_state;
+    if (counter + side - MIN_BATTLE_COUNT >= word_203779E) {
+        obj->Flags = OBJECT_FLAG_ACTIVE;
+        return A_unk_2037780;
     }
 
-    /* Position must lie in (0x14, 0x80]. */
-    const s32 pos = obj->PosY;
-    if (pos > 0x14 && pos <= 0x80) {
-        obj->Flags = 0x23;
+    const s32 y = obj->PosY;
+    if (y > VISIBLE_Y_MIN_EXCLUSIVE && y <= VISIBLE_Y_MAX) {
+        obj->Flags = OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20;
     } else {
-        obj->Flags = 1;
+        obj->Flags = OBJECT_FLAG_ACTIVE;
     }
-    return 0x14;
+
+    return VISIBLE_Y_MIN_EXCLUSIVE;
 }
 
-/* sub_811B6E0(r5 = object) -> r2. Flags and r0/r1 are clobbered, not outputs. */
 Next sub_811B6E0(void) {
     R2 = update_object_state_sub_811B6E0(G(S2008450, R5));
     RETURN_TO_CALLER();
@@ -8893,7 +8891,7 @@ static inline u32 call_battleObject_getByIndex_813B780(u32 index) {
  * Returns the adjusted count. */
 static u32 adjusted_count_from_object(S2008450 *obj) {
     /* Index is the 16-bit field at +0xE minus 0x90 (wraps as in the original). */
-    u32 index = (u32)obj->ChipIndex - 0x90;
+    u32 index = obj->ChipIndex - 0x90;
     u32 target = call_battleObject_getByIndex_813B780(index);
     /* Read the count only after the lookup, as the original does. */
     u32 count = obj->Animation;
@@ -9653,9 +9651,9 @@ static void setup_navi_sprite(S2008450 *sprite) {
     }
 
     sprite->AnimationWord = frame;                  /* store the frame index */
-    call_petSprite_setVisualForSelectedNavi_811BE1C(frame, (u32)(uintptr_t)sprite);
+    call_petSprite_setVisualForSelectedNavi_811BE1C(frame, (uintptr_t)sprite);
     sprite->CurState = 4;                       /* set sprite state 4 */
-    call_sprite_dispatchObjectUpdate_811BDCC((u32)(uintptr_t)sprite);
+    call_sprite_dispatchObjectUpdate_811BDCC((uintptr_t)sprite);
 }
 
 /* petSprite_setupSelectedNaviSprite_811BD88: r5 = sprite state pointer. Results are left in r2 r3 r5 r10 r11 by the callees. */
@@ -9735,6 +9733,27 @@ static u32 forward_adjust_sprite_offset(u32 object_addr) {
 /* sub_811BDEC(r5) -> r3 */
 Next sub_811BDEC(void) {
     R3 = forward_adjust_sprite_offset(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_makeSpriteUnscalableMode_811BDF4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+/* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_makeSpriteUnscalableMode_811BDF4(u32 scale_counter_addr) {
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
+}
+
+/* Clears the sprite's scale counter and makes it unscalable. The original is a pure
+ * tail-forward: it calls the sprite routine and returns straight to its caller, so the
+ * callee's registers and flags are left as they are. */
+static void sprite_make_unscalable_mode(u32 sprite) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_submenu_makeSpriteUnscalableMode_811BDF4(sprite);
+}
+
+/* submenu_makeSpriteUnscalableMode_811BDF4(r5 = sprite) -> callee's r0-r7, flags, lr */
+Next submenu_makeSpriteUnscalableMode_811BDF4(void) {
+    sprite_make_unscalable_mode(R5);
     RETURN_TO_CALLER();
 }
 
@@ -11180,8 +11199,8 @@ static inline call_sprite_setCoordinates_result_sprite_setCoordinatesFromTable c
 /* Position the sprite relative to (176, 64) using the selected offset pair. */
 void set_sprite_coordinates_from_table(u32 index, u32 sprite) {
     const Rec_byte_811C460 *entry = &byte_811C460[index];
-    s32 x = (u32)entry->unk_00 + 0xB0;
-    s32 y = (u32)entry->unk_02 + 0x40;
+    s32 x = entry->unk_00 + 0xB0;
+    s32 y = entry->unk_02 + 0x40;
 
     call_sprite_setCoordinates_sprite_setCoordinatesFromTable(x, y, sprite);
 }

@@ -2782,7 +2782,7 @@ static ExitReqBBSOutput exit_req_bbs_menu(ReqBBSGui *r5, Toolkit *r10) {
     render_info->LCDControl = 0x1F40;
 
     /* Drive the BBS request state machine; it may modify r10 and r11. */
-    call_reqBBS_813F8F0_result reqBBS_res = call_reqBBS_813F8F0((u32)(uintptr_t)r5);
+    call_reqBBS_813F8F0_result reqBBS_res = call_reqBBS_813F8F0((uintptr_t)r5);
 
     ExitReqBBSOutput out;
     out.r10 = reqBBS_res.r10;
@@ -3182,8 +3182,8 @@ static struct bbs_req_out reqBBS_813F754_impl(ReqBBSGui *r5, Toolkit *r10) {
         init_fade_block(r10);
     }
 
-    call_reqBBS_813F8F0_result_reqBBS_813F754 res = call_reqBBS_813F8F0_reqBBS_813F754((u32)(uintptr_t)r5);
-    return (struct bbs_req_out){ (u32)(uintptr_t)r10, res.r11 };
+    call_reqBBS_813F8F0_result_reqBBS_813F754 res = call_reqBBS_813F8F0_reqBBS_813F754((uintptr_t)r5);
+    return (struct bbs_req_out){ (uintptr_t)r10, res.r11 };
 }
 
 /* reqBBS_813F754(r5 = caller buffer, r10 = toolkit) -> r10 r11 */
@@ -3798,41 +3798,44 @@ static inline void call_reqBBS_813F8F0_reqBBS_813FA54(u32 panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
-/* reqBBS_813FA54: 0813FA54-0813FAB0 THUMB, bn6f reqBBS.s:2905.
- * Sets up the BBS display registers in the toolkit, and when a screen fade
- * is in progress also primes the fade state and writes 0x30 to the request
- * byte. Then forwards the request to reqBBS_813F8F0. */
+enum {
+    BBS_DISPLAY_SETTING_09 = 0x1A,
+    BBS_DISPLAY_SETTING_0A = 0x36,
+    BBS_DISPLAY_MASK = 0xFF,
+    BBS_DISPLAY_SETTING_06_07 = 0x50,
+    BBS_FADE_MASK = 0xF7,
+    BBS_POST_FADE_STATE_OFFSET = 0x30
+};
 
-/* Writes the BBS display register block in the toolkit's Unk200f3a0 struct. */
+/* Configure the request board display. */
 static void write_bbs_display_regs(void) {
     S200F3A0 *regs = eToolkit.Unk200f3a0_Ptr;
-    regs->Unk_09 = 0x1A;
-    regs->Unk_0a = 0x36;
+
+    regs->Unk_09 = BBS_DISPLAY_SETTING_09;
+    regs->Unk_0a = BBS_DISPLAY_SETTING_0A;
     regs->Unk_03 = 0;
-    regs->Unk_02 = 0xFF;
-    regs->Unk_07 = 0x50;
-    regs->Unk_06 = 0x50;
+    regs->Unk_02 = BBS_DISPLAY_MASK;
+    regs->Unk_07 = BBS_DISPLAY_SETTING_06_07;
+    regs->Unk_06 = BBS_DISPLAY_SETTING_06_07;
 }
 
-/* request_byte: the caller's byte (r5) that receives the 0x30 request code. */
-static void request_bbs(ReqBBSGui *request_byte) {
+static void request_bbs(ReqBBSGui *panel) {
     write_bbs_display_regs();
 
-    /* Original branches (beq) past this block when Z is set, i.e. when no fade is active. */
+    /* Advance the request panel once the screen fade has finished. */
     if (!call_IsScreenFadeActive_reqBBS_813FA54()) {
         S2009740 *fade_regs = eToolkit.Unk2009740_Ptr;
-        fade_regs->Unk_00 = 0xF7;
+
+        fade_regs->Unk_00 = BBS_FADE_MASK;
         fade_regs->Unk_04 = 0;
         fade_regs->Unk_06 = 0;
-        request_byte->SubsystemJumpTableOffset = 0x30;
-        /* The fade path re-primes the display registers, reloading the pointer. */
+        panel->SubsystemJumpTableOffset = BBS_POST_FADE_STATE_OFFSET;
         write_bbs_display_regs();
     }
 
-    call_reqBBS_813F8F0_reqBBS_813FA54((u32)(uintptr_t)request_byte);
+    call_reqBBS_813F8F0_reqBBS_813FA54((u32)(uintptr_t)panel);
 }
 
-/* reqBBS_813FA54: r5 = request byte address; r10 is the toolkit (implicit). */
 Next reqBBS_813FA54(void) {
     request_bbs(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
@@ -4766,6 +4769,21 @@ Next reqBBS_renderRequestNames(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813FF30 ── */
+/* sub_813FF30: 0813FF30-0813FF32 THUMB. A bare push {r4-r7,lr} / pop {r4-r7,pc} pair.
+ * The callee-saved registers are restored to their entry values and control returns
+ * to the caller, so there is no game-state effect. The byte tables that follow
+ * (byte_813FF48, byte_813FFC8) are data, not code, and are not part of this routine. */
+static void return_to_caller_unchanged_sub_813FF30(void) {
+    /* Nothing to do: the saved registers are restored unchanged on the way out. */
+}
+
+/* sub_813FF30(lr) -> returns to lr, r4-r7 preserved */
+Next sub_813FF30(void) {
+    return_to_caller_unchanged_sub_813FF30();
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_anim_814004C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 EventFlagByte story_flag_test(u32 flag);
@@ -5440,6 +5458,43 @@ Next reqBBS_drawSelectChatbox(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81404D0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
+static inline void call_call_sub_3005EBA_sub_81404D0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(call_sub_3005EBA);
+}
+
+/* Caller values of r4 and r5, returned so the adapter can restore them.
+ * The callee changes both registers, and the original pops them back. */
+typedef struct {
+    u32 r4;
+    u32 r5;
+} SavedRegs;
+
+/* Fixed request to sub_3005EBA: r0=3, r1=5, r2=1, r3=0, r4=0x18, r5=0xA.
+ * Returns the caller's r4 and r5 unchanged, for the adapter to write back. */
+static SavedRegs request_fixed_sub_3005EBA(u32 callerR4, u32 callerR5) {
+    call_call_sub_3005EBA_sub_81404D0(3, 5, 1, 0, 0x18, 0xA);
+    SavedRegs restored = { callerR4, callerR5 };
+    return restored;
+}
+
+/* sub_81404D0: no inputs or outputs. Issues the fixed sub_3005EBA request,
+ * then restores r4 and r5 to their values on entry, as the original's pop does. */
+Next sub_81404D0(void) {
+    SavedRegs restored = request_fixed_sub_3005EBA(R4, R5);
+    R4 = restored.r4;
+    R5 = restored.r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── reqBBS_renderSelectedEntry_HeaderText ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r8, r9, r10, r11, r12; bool c, v; } call_renderTextGfx_8045F8C_result_reqBBS_renderSelectedEntry_HeaderText;
@@ -5823,6 +5878,65 @@ static u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u3
 /* reqBBS_8140604(r0 preserved, r3 = flag base, r5 = request, r7 = entry pointer) */
 Next reqBBS_8140604(void) {
     R0 = update_request_slot(R0, G(ReqBBSGui, R5), R3, R7);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814063C ── */
+/* Cursor movement on the D-pad for the menu object at obj (r5).
+ * Field layout (from the assembly):
+ *   obj+0x1E: last valid index (the value minus 1 is used as the bottom limit)
+ *   obj+0x20: column, 0..7
+ *   obj+0x24: row
+ * Input state: toolkit+4 holds a pointer whose +4 halfword is the held-key mask.
+ * Up (0x40): step the column back if it is nonzero, else step the row back if it is nonzero.
+ * Down (0x80): step the column forward unless it is at the limit or at 7, else step the row
+ * forward unless col+row already equals the limit. */
+#define KEY_UP_MASK         0x40
+#define KEY_DOWN_MASK       0x80
+#define CURSOR_MAX_COLUMN   7
+#define OBJ_LAST_INDEX_OFF  0x1E
+#define OBJ_COLUMN_OFF      0x20
+#define OBJ_ROW_OFF         0x24
+
+static void move_cursor_by_dpad(u32 obj) {
+    /* Values are kept as u32 so the wrap-around of "last_index - 1" matches the 32-bit registers. */
+    u32 last_index = LD16(obj + OBJ_LAST_INDEX_OFF);
+    u32 column = LD16(obj + OBJ_COLUMN_OFF);
+    u32 row = LD16(obj + OBJ_ROW_OFF);
+
+    u32 input_state = LD32(A_eToolkit + 4);
+    u32 held_keys = LD16(input_state + 4);
+
+    if (held_keys & KEY_UP_MASK) {
+        if (column != 0) {
+            column -= 1;
+            ST16(obj + OBJ_COLUMN_OFF, column);
+        } else if (row != 0) {
+            row -= 1;
+            ST16(obj + OBJ_ROW_OFF, row);
+        }
+        return;
+    }
+
+    if (!(held_keys & KEY_DOWN_MASK))
+        return;
+
+    last_index -= 1;
+    if (column != last_index && column != CURSOR_MAX_COLUMN) {
+        column += 1;
+        ST16(obj + OBJ_COLUMN_OFF, column);
+        return;
+    }
+    /* At the end of the column range: move down unless the cursor is already on the last cell. */
+    if (column + row == last_index)
+        return;
+    row += 1;
+    ST16(obj + OBJ_ROW_OFF, row);
+}
+
+/* sub_814063C(r5 = menu object) */
+Next sub_814063C(void) {
+    move_cursor_by_dpad(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6275,7 +6389,7 @@ Next reqBBS_81408B4(void) {
  * halfword 0x24 the per-page offset; their sum indexes the ID table.
  * Returns the table byte in r0 and passes r5 through unchanged. */
 u32 reqBBS_selected_entry_id(ReqBBSGui *board_state) {
-    u32 entry_index = (u32)board_state->PagePos + (u32)board_state->CursorPos;
+    u32 entry_index = board_state->PagePos + board_state->CursorPos;
     return reqBBS_eRequestEntriesIDs[entry_index];
 }
 

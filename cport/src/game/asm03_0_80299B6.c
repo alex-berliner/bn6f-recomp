@@ -1521,12 +1521,14 @@ Next battle_getNaviStatWithBonusSaturated(void) {
 }
 
 /* ── battle_setUnk20349A5Flag_802A210 ── */
-/* Sets the byte at 0x20349A5 to 0xFF when the battle state has a pending field change.
- * The original leaves r0 and r3 as scratch values, so nothing is returned. */
+enum { FIELD_CHANGE_FLAG_SET = 0xFF };
+
+/* Signal a pending battle field change. */
 void flag_field_change_if_pending(BattleState *battleState) {
     if (battleState->PendingFieldChange == 0)
         return;
-    byte_20349A5 = 0xFF;
+
+    byte_20349A5 = FIELD_CHANGE_FLAG_SET;
 }
 
 /* battle_setUnk20349A5Flag_802A210(r5 = battle state), returns to lr */
@@ -2550,21 +2552,21 @@ Next battle_clearActiveChipState2(void) {
 }
 
 /* ── expireBattleFlag_802A646 ── */
-/* If the battle-state flag at offset 0x44 is set and the counter at offset 0x45
- * is strictly less than the byte at r5+6, clear the flag. */
-static void expire_battle_flag(BattleState *battle_state_ptr, S20364C0 *source) {
-    if (battle_state_ptr->Unk_44 == 0)
+static void expire_battle_flag(u32 battleObject) {
+    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+
+    if (!LD8(battleState + 0x44))
         return;
-    if ((u32)battle_state_ptr->Unk_45 >= (u32)source->Unk_06)
-        return;
-    battle_state_ptr->Unk_44 = 0;
+
+    /* Clear the flag once the object's counter passes the expiration threshold. */
+    u8 threshold = LD8(battleState + 0x45);
+    u8 counter = LD8(battleObject + 6);
+    if (counter > threshold)
+        ST8(battleState + 0x44, 0);
 }
 
-/* register form: r5, r10 and lr arrive in guest registers; the body dereferences
- * a guest struct pointer (battle state) and a guest object, which has no typed
- * C interface, so the typed helper takes raw guest addresses. */
 Next expireBattleFlag_802A646(void) {
-    expire_battle_flag(G(BattleState, LD32(R10 + oToolkit_BattleStatePtr)), G(S20364C0, R5));
+    expire_battle_flag(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7193,11 +7195,11 @@ static u32 reset_shuffled_order_table(S20364C0 *object) {
     for (u32 i = 0; i < SHUFFLE_ORDER_COUNT; i++)
         table[i] = i;
 
-    call_ShuffleByteList_PrimaryRNG((u32)(uintptr_t)table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
+    call_ShuffleByteList_PrimaryRNG((uintptr_t)table, SHUFFLE_ORDER_COUNT, SHUFFLE_ORDER_COUNT);
 
     object->CustMenuStepTimer = 0;
     object->CustMenuStep = 4;
-    return (u32)(uintptr_t)table;
+    return (uintptr_t)table;
 }
 
 /* initShuffledOrderTable42_802C1F0: r5 = object pointer (preserved).
@@ -8734,54 +8736,36 @@ static inline u32 call_battle_getStateByte0d_800A7E2(void) {
     return battle_player_side(&eToolkit);
 }
 
-u32 find_boss_on_opposing_side(u32 side, Toolkit *toolkit_addr);
-/* generated wrapper: battle_findSpecificBossOnOpposingSide_802CA1E calls its typed function find_boss_on_opposing_side directly (C values, no guest registers) */
-static inline u32 call_battle_findSpecificBossOnOpposingSide_802CA1E(u32 side) {
-    return find_boss_on_opposing_side(side, &eToolkit);
-}
+u32 find_boss_on_opposing_side(u32 side, Toolkit *toolkit);
 
-/* Values stored in the battle state's timer-window byte (+0x0E). */
 enum {
-    TIMER_WINDOW_NONE = 0,             /* no matching boss, or the best time was not beaten */
-    TIMER_WINDOW_UNDER_BEST_TIME = 1,  /* under the best time, but not under the unk_20018C0 one */
-    TIMER_WINDOW_UNDER_TARGET_TIME = 2 /* under the time in the unk_20018C0 table */
+    TIMER_WINDOW_NONE = 0,
+    TIMER_WINDOW_UNDER_BEST_TIME = 1,
+    TIMER_WINDOW_UNDER_TARGET_TIME = 2,
+    NO_BOSS_FOUND = 0xFF
 };
 
-#define NO_BOSS_FOUND 0xFF
-#define BATTLE_STATE_TIMER_WINDOW 0x0E
-#define BATTLE_STATE_TIMER_BEATEN 0x0F
-#define BATTLE_STATE_BATTLE_TIME  0x1C
-
-/* If a specific boss is on the opposing side, compare the battle time with that
- * boss's two time records and store which window it falls in. The "beaten" flag
- * is set when the time is under either record. */
+/* Classify the battle time against the opposing boss's two records.
+ * Only set the beaten flag when at least one record is beaten. */
 void check_timer_window(S20364C0 *battle_state) {
     u32 window = TIMER_WINDOW_NONE;
-    u32 state_byte = call_battle_getStateByte0d_800A7E2();
-    u32 boss = call_battle_findSpecificBossOnOpposingSide_802CA1E(state_byte);
+    u32 player_side = call_battle_getStateByte0d_800A7E2();
+    u32 boss = find_boss_on_opposing_side(player_side, &eToolkit);
 
     if (boss != NO_BOSS_FOUND) {
-        u32 record_offset = boss * 2; /* both tables hold u16 times */
-        bool beaten = true;
-
-        if ((s32)battle_state->Unk_1c <
-            unk_20018C0[record_offset / sizeof(*unk_20018C0)]) {
+        if ((s32)battle_state->Unk_1c < unk_20018C0[boss]) {
             window = TIMER_WINDOW_UNDER_TARGET_TIME;
-        } else if ((s32)battle_state->Unk_1c <
-                   battleBestTimes[record_offset / sizeof(*battleBestTimes)]) {
+        } else if ((s32)battle_state->Unk_1c < battleBestTimes[boss]) {
             window = TIMER_WINDOW_UNDER_BEST_TIME;
-        } else {
-            beaten = false;
         }
 
-        if (beaten)
+        if (window != TIMER_WINDOW_NONE)
             battle_state->PulsePhase = 1;
     }
 
     battle_state->ActorIndex = window;
 }
 
-/* battle_checkTimerWindowSubstate_802C97E(r5 = battle state); r5 is left unchanged */
 Next battle_checkTimerWindowSubstate_802C97E(void) {
     check_timer_window(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -9482,7 +9466,7 @@ void clear_alliance_target_slot_if_self(BattleObject *battle_object) {
     Rec_dword_203CFB0 *target_slot = dword_203CFB0;
     if (battle_object->Alliance != 0)
         target_slot += 1;
-    if (target_slot->unk_08 == (u32)(uintptr_t)battle_object)
+    if (target_slot->unk_08 == battle_object)
         target_slot->unk_08 = 0;
 }
 
@@ -14501,12 +14485,10 @@ static inline bool call_battle_testFlag0x40_800A8F8_battle_setupAllianceEntryKin
     return result == 0;
 }
 
-typedef struct { u32 r2; } call_battle_initAllianceEntryDefaults_result;
-/* register form: generated wrapper: battle_initAllianceEntryDefaults has no typed C interface yet */
-static inline call_battle_initAllianceEntryDefaults_result call_battle_initAllianceEntryDefaults(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_initAllianceEntryDefaults);
-    return (call_battle_initAllianceEntryDefaults_result){ R2 };
+u32 init_alliance_entry_defaults(u32 entryIndex);
+/* generated wrapper: battle_initAllianceEntryDefaults calls its typed function init_alliance_entry_defaults directly (C values, no guest registers) */
+static inline void call_battle_initAllianceEntryDefaults(u32 entryIndex) {
+    init_alliance_entry_defaults(entryIndex);
 }
 
 /* Alliance entry object offsets, used by setup_alliance_entry_kind3 */
@@ -14574,6 +14556,44 @@ void init_battle_work_area(void) {
 /* battle_initWorkArea_802DFFC: no arguments. */
 Next battle_initWorkArea_802DFFC(void) {
     init_battle_work_area();
+    RETURN_TO_CALLER();
+}
+
+/* ── zeroFill_802E014 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord_zeroFill_802E014(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
+}
+
+void clear_work_buffer_20000A0(void);
+/* generated wrapper: zeroFill_802E544 calls its typed function clear_work_buffer_20000A0 directly (C values, no guest registers) */
+static inline void call_zeroFill_802E544_zeroFill_802E014(void) {
+    clear_work_buffer_20000A0();
+}
+
+/* Size in bytes of each battle scratch buffer cleared at startup. */
+#define BATTLE_SCRATCH_BYTES 0x60
+
+/* Clear the two battle scratch buffers, point the battle object's
+ * owner slot at eT1BattleObject0, then run the follow-up clear.
+ * The follow-up clear preserves r2, so r2 keeps the value the
+ * ZeroFillByWord call left there. */
+static void clear_battle_scratch_buffers(void) {
+    call_ZeroFillByWord_zeroFill_802E014(A_unk_2036120, BATTLE_SCRATCH_BYTES);
+    call_ZeroFillByWord_zeroFill_802E014(A_unk_20362F0, BATTLE_SCRATCH_BYTES);
+
+    /* Store the first battle object pointer at offset 0x44 of the second buffer. */
+    ST32(A_dword_2036334, A_eT1BattleObject0);
+
+    call_zeroFill_802E544_zeroFill_802E014();
+}
+
+/* zeroFill_802E014(lr) -> r2
+ * r2 is not written here: it is the value left by the last ZeroFillByWord call. */
+Next zeroFill_802E014(void) {
+    clear_battle_scratch_buffers();
     RETURN_TO_CALLER();
 }
 
@@ -14987,17 +15007,17 @@ Next aiAttack_startStatsAttack(void) {
 }
 
 /* ── battle_setBeastLinkFlag_0802E112 ── */
-/* Flag bit (from battle_setFlags) set on the battle state when the run qualifies. */
-#define BATTLE_FLAG_0x40  0x40
-
-/* Effect bit in GetBattleEffects() checked at offset 0x21 (0x200000). */
-#define BATTLE_EFFECT_0x200000  0x200000
-
-/* Network-battle effect bit in GetBattleEffects(). */
+#define BATTLE_FLAG_BEAST_LINK  0x40
+#define BATTLE_EFFECT_BLOCK_BEAST_LINK  0x200000
 #define BATTLE_EFFECT_NETWORK  0x08
-
-/* Event flag queried by TestEventFlagFromImmediate when not network-flagged. */
 #define EVENT_1722_BEAST_LINK_GATE_RELATED  0x1722
+
+enum {
+    BEAST_LINK_MODE_CROSSOVER = 1,
+    BEAST_LINK_MODE_TOMAHAWK = 7,
+    BEAST_LINK_MODE_DUSTMAN = 9,
+    BEAST_LINK_MODE_VIRUS_BATTLER = 6
+};
 
 u32 get_battle_mode(void);
 /* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
@@ -15032,33 +15052,29 @@ static inline void call_battle_setFlags(u32 flags) {
 }
 
 void maybe_set_battle_flag_0x40(void) {
-    /* Skip when the current mode disallows it. */
+    /* Beast Link is unavailable in crossover and minigame battles. */
     u32 mode = call_GetBattleMode();
-    if (mode == 1 || mode == 7 || mode == 9 || mode == 6)
+    if (mode == BEAST_LINK_MODE_CROSSOVER ||
+        mode == BEAST_LINK_MODE_TOMAHAWK ||
+        mode == BEAST_LINK_MODE_DUSTMAN ||
+        mode == BEAST_LINK_MODE_VIRUS_BATTLER)
         return;
 
-    /* Skip while the 0x200000 effect is active. */
-    if (call_GetBattleEffects() & BATTLE_EFFECT_0x200000)
+    if (call_GetBattleEffects() & BATTLE_EFFECT_BLOCK_BEAST_LINK)
         return;
 
-    /* Set the flag if the gate byte is non-zero, or this is a network battle with the gate event set. */
-    bool qualify = call_notZero_eByte200AD04();
-    if (!qualify) {
-        if ((call_GetBattleEffects() & BATTLE_EFFECT_NETWORK) == 0)
+    /* With the gate byte clear, require a network battle and the event flag. */
+    if (!call_notZero_eByte200AD04()) {
+        if (!(call_GetBattleEffects() & BATTLE_EFFECT_NETWORK))
             return;
         if (!call_TestEventFlagFromImmediate(EVENT_1722_BEAST_LINK_GATE_RELATED >> 16,
                                              EVENT_1722_BEAST_LINK_GATE_RELATED))
             return;
     }
 
-    call_battle_setFlags(BATTLE_FLAG_0x40);
+    call_battle_setFlags(BATTLE_FLAG_BEAST_LINK);
 }
 
-/* battle_setBeastLinkFlag_0802E112: gate control for setting battle flag 0x40.
- *   Skips in crossover, tomahawk, dustman, or virus-battler modes, and while the
- *   0x200000 battle effect is active. Otherwise sets flag 0x40 via battle_setFlags,
- *   either immediately (if the gate byte is non-zero) or after confirming this is a
- *   network battle with event flag 0x1722 set. */
 Next battle_setBeastLinkFlag_0802E112(void) {
     maybe_set_battle_flag_0x40();
     RETURN_TO_CALLER();

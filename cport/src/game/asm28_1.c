@@ -981,34 +981,21 @@ Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
 }
 
 /* ── goldMysteryData_GetEntryDataIfIdMatches_809FE44 ── */
-/* byte_2000210 record: byte +2 is copied to r3, byte +3 selects an entry of
- * GoldMysteryDataEntries (12 bytes each), halfword +6 is the ID that must match,
- * and the entry's word at +4 is returned as r4. */
-#define GOLD_MYSTERY_ENTRY_SIZE         12
-#define GOLD_MYSTERY_ENTRY_DATA_OFFSET  4
+/* Keep the previous content byte and data pointer if the registered ID differs. */
+GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 content, u32 data) {
+    if (id == byte_2000210.Unk_06) {
+        u8 entry_index = byte_2000210.Unk_03;
+        data = GoldMysteryDataEntries[entry_index].unk_04;
+        content = byte_2000210.Unk_02;
+    }
 
-
-/* If the record's ID matches `id`, return the entry's data pointer in r4 and the
- * record's byte in r3. Otherwise return r3 and r4 unchanged. */
-GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4) {
-    GoldMysteryLookup out = { r3, r4 };
-    S2000210 *record = G(S2000210, A_byte_2000210);
-
-    if (id != record->Unk_06)
-        return out;
-
-    u32 entry_index = record->Unk_03;
-    const Rec_GoldMysteryDataEntries *entry = &GoldMysteryDataEntries[entry_index];
-    out.r4 = entry->unk_04;
-    out.r3 = record->Unk_02;
-    return out;
+    return (GoldMysteryLookup){ content, data };
 }
 
-/* goldMysteryData_GetEntryDataIfIdMatches_809FE44(r0 = id, r3, r4 passed in) -> r3, r4 */
 Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
-    GoldMysteryLookup res = lookup_gold_mystery_entry(R0, R3, R4);
-    R3 = res.r3;
-    R4 = res.r4;
+    GoldMysteryLookup result = lookup_gold_mystery_entry(R0, R3, R4);
+    R3 = result.r3;
+    R4 = result.r4;
     RETURN_TO_CALLER();
 }
 

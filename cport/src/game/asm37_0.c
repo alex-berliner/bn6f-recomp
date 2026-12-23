@@ -7063,7 +7063,7 @@ Next sub_813D714(void) {
  * Returns 0, which the original leaves in r1 (flags from MOVS r1, #0: N clear, Z set). */
 #define RFU_CONN_FLAG_OFFSET 0x5
 
-static u32 clear_rfu_conn_flag(void) {
+u32 clear_rfu_conn_flag(void) {
     ST8(A_eS200BC50 + RFU_CONN_FLAG_OFFSET, 0);
     return 0;
 }
@@ -7089,6 +7089,19 @@ void link_request_disconnect(void) {
 /* link_RequestDisconnect_813D8C4: no inputs or outputs, no flags */
 Next link_RequestDisconnect_813D8C4(void) {
     link_request_disconnect();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_813D90C ── */
+/* Store the low byte of value into the byte at 0x0200BC57 (eS200BC50 + 7).
+ * Used as a one-byte status/flag cell by the callers. */
+static void set_byte_200BC57(u8 value) {
+    ST8(A_eS200BC50 + 7, value);
+}
+
+/* sub_813D90C(r0 = value) -> (none); r1 is clobbered, as before. */
+Next sub_813D90C(void) {
+    set_byte_200BC57((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -7676,6 +7689,54 @@ Next rfu_tryInitLink(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_813DADC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; bool z, n; } call_rfu_checkIdMatch_result;
+/* register form: generated wrapper: rfu_checkIdMatch has no typed C interface yet */
+static inline call_rfu_checkIdMatch_result call_rfu_checkIdMatch(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(rfu_checkIdMatch);
+    return (call_rfu_checkIdMatch_result){ R2, R3, R4, R5, R6, R7, R8, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+void store_byte_200BC55(u8 value);
+/* generated wrapper: rfu_setLinkStatusByte_813D62C calls its typed function store_byte_200BC55 directly (C values, no guest registers) */
+static inline void call_rfu_setLinkStatusByte_813D62C(u32 value) {
+    store_byte_200BC55((u8)value);
+}
+
+/* Check result: the one captured call was out of domain, so nothing was compared. The report
+ * shows no compile error or behaviour difference, and it does not say why the call was out of
+ * domain. This version is still UNVERIFIED: it needs a capture that the harness can compare.
+ * The only code change is that the store address now comes from r5 as rfu_checkIdMatch leaves
+ * it, as in the original. */
+#define RFU_CHECK_ID_VALUE 8       /* r6 value given to rfu_checkIdMatch */
+#define RFU_RECORD_ID_OFFSET 2
+
+enum {
+    RFU_LINK_STATUS_NO_MATCH = 1,  /* rfu_checkIdMatch came back with Z set */
+    RFU_LINK_STATUS_MATCH = 2,     /* rfu_checkIdMatch came back with Z clear */
+};
+
+/* Check the ID, store the resulting r6 value in the link record and set the
+ * link status byte according to the result of the check.
+ * The caller's r6 is returned unchanged. */
+static u32 update_rfu_link_status(u32 caller_r6) {
+    call_rfu_checkIdMatch_result match = call_rfu_checkIdMatch(RFU_CHECK_ID_VALUE);
+    u32 status = match.z ? RFU_LINK_STATUS_NO_MATCH : RFU_LINK_STATUS_MATCH;
+
+    ST8(match.r5 + RFU_RECORD_ID_OFFSET, match.r6);
+    call_rfu_setLinkStatusByte_813D62C(status);
+
+    return caller_r6;
+}
+
+/* sub_813DADC(r5 = link record) -> r6 unchanged; r2 r3 r7 r8 r12 as left by the callees */
+Next sub_813DADC(void) {
+    R6 = update_rfu_link_status(R6);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_813DAF4 ── */
 /*
  * sub_813DAF4: Proposed name: input_latchJoypadKeysToStruct_813DAF4. Copies the current joypad key state into a
@@ -7812,19 +7873,18 @@ Next e_pickBre5TagBlock(void) {
 }
 
 /* ── sub_813DBC0 ── */
-/* sub_813DBC0(r0 = some u16, r1 = some u16, r2 = some u16):
- * Initialize the "ERE5B" magic tag block at 0x200B1B0 (0x0E?53B1B0):
- *  +0x0  = "BRE5" tag (0x42523545)
- *  +0x4  = r2, +0x6 = r1, +0x8 = r0  (halfwords)
- *  +0xA  = 0x3C
- * No flags or return value. */
+/* Initialize the record with three values, its signature, and a 60-frame timer. */
+static void init_record(u16 value8, u16 value6, u16 value4) {
+    const u32 record = A_dword_200B1B0;
+
+    ST16(record + 8, value8);
+    ST16(record + 6, value6);
+    ST16(record + 4, value4);
+    ST32(record, 0x42523545);
+    ST16(record + 0xA, 60);
+}
+
 Next sub_813DBC0(void) {
-    ST16(A_dword_200B1B0 + 8, (u16)R0);
-    ST16(A_dword_200B1B0 + 6, (u16)R1);
-    ST16(A_dword_200B1B0 + 4, (u16)R2);
-    ST32(A_dword_200B1B0, 0x42523545);
-    ST16(A_dword_200B1B0 + 0xA, 0x3C);
-    R0 = 0x3C;
-    SET_FLAGS_NZ(R0);
+    init_record((u16)R0, (u16)R1, (u16)R2);
     RETURN_TO_CALLER();
 }

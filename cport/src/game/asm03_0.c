@@ -1450,7 +1450,7 @@ static void init_custom_screen(BattleState *actor) {
     u32 tile = 0x9B;
     u32 height;
     do {
-        tile = (tile & 0xFFF) | ((u32)rect->unk_04 << 12);
+        tile = (tile & 0xFFF) | (rect->unk_04 << 12);
         u32 x = rect->unk_00;
         u32 y = rect->unk_01;
         u32 width = rect->unk_02;
@@ -1523,7 +1523,7 @@ static void init_custom_screen(BattleState *actor) {
     }
 
     call_battleObject_runCustomScreenChipPickerEffect_8028476_battle_initCustomScreen_8026840(
-        redraw.r2, redraw.r3, height, screen, (u32)(uintptr_t)rect);
+        redraw.r2, redraw.r3, height, screen, (uintptr_t)rect);
     call_sub_8015940();
     call_battle_ClearPendingEventFlag_802A0EC_battle_initCustomScreen_8026840();
 }
@@ -3403,6 +3403,170 @@ Next battleObject_chipSelectWaitFadeThenAdvance_8027118(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── triggerScreenFadeOut ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_IsScreenFadeActive_result_triggerScreenFadeOut;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_triggerScreenFadeOut call_IsScreenFadeActive_triggerScreenFadeOut(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_triggerScreenFadeOut){ R0 };
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_triggerScreenFadeOut;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_triggerScreenFadeOut call_SetScreenFade_triggerScreenFadeOut(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_triggerScreenFadeOut){ R5 };
+}
+
+void push_object_record(u32 object);
+/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+static inline void call_sub_80298D8_triggerScreenFadeOut(u32 object) {
+    push_object_record(object);
+}
+
+/* Fade-out state written into the object at offset 2 (u16) when a fade-out starts. */
+#define OBJ_FADE_STATE_OFFSET   2
+#define FADE_STATE_FADING_OUT   0x14
+#define FADE_OUT_MODE           4
+#define FADE_OUT_PARAM          0x20
+
+/* Start a fade-out if no fade is running, then run the per-frame update (sub_80298D8)
+ * on the object. SetScreenFade returns the object pointer in r5, and the original
+ * writes the fade state through that returned value, so use it.
+ * Returns the object pointer (r5) as it stands after the call. */
+static u32 trigger_screen_fade_out(u32 object) {
+    if (call_IsScreenFadeActive_triggerScreenFadeOut().r0 == 0) {
+        object = call_SetScreenFade_triggerScreenFadeOut(FADE_OUT_MODE, FADE_OUT_PARAM).r5;
+        ST16(object + OBJ_FADE_STATE_OFFSET, FADE_STATE_FADING_OUT);
+    }
+    call_sub_80298D8_triggerScreenFadeOut(object);
+    return object;
+}
+
+/* triggerScreenFadeOut: 08027134-08027150 THUMB, bn6f asm03_0.s:1912
+ * inputs: r5 lr   outputs: r2 r3 r4 r5 r6 r7 lr   clobbers: c nz r0 r1 v */
+Next triggerScreenFadeOut(void) {
+    R5 = trigger_screen_fade_out(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_shiftChipSelectUp ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_IsScreenFadeActive_result_submenu_shiftChipSelectUp;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result_submenu_shiftChipSelectUp call_IsScreenFadeActive_submenu_shiftChipSelectUp(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result_submenu_shiftChipSelectUp){ R0 };
+}
+
+typedef struct { u32 r0; } call_getLocOfActiveChips_8027E1C_result_submenu_shiftChipSelectUp;
+/* register form: generated wrapper: getLocOfActiveChips_8027E1C has no typed C interface yet */
+static inline call_getLocOfActiveChips_8027E1C_result_submenu_shiftChipSelectUp call_getLocOfActiveChips_8027E1C_submenu_shiftChipSelectUp(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getLocOfActiveChips_8027E1C);
+    return (call_getLocOfActiveChips_8027E1C_result_submenu_shiftChipSelectUp){ R0 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_CopyObjTilesToVramSlot_80281D4_result_submenu_shiftChipSelectUp;
+/* register form: generated wrapper: sprite_CopyObjTilesToVramSlot_80281D4 has no typed C interface yet */
+static inline call_sprite_CopyObjTilesToVramSlot_80281D4_result_submenu_shiftChipSelectUp call_sprite_CopyObjTilesToVramSlot_80281D4_submenu_shiftChipSelectUp(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sprite_CopyObjTilesToVramSlot_80281D4);
+    return (call_sprite_CopyObjTilesToVramSlot_80281D4_result_submenu_shiftChipSelectUp){ R4, R5, R6, R7 };
+}
+
+void queue_indexed_tile_block(u32 src_index, u32 dest_index);
+/* generated wrapper: sprite_queueIndexedTileBlock calls its typed function queue_indexed_tile_block directly (C values, no guest registers) */
+static inline void call_sprite_queueIndexedTileBlock(u32 src_index, u32 dest_index) {
+    queue_indexed_tile_block(src_index, dest_index);
+}
+
+u32 customScreen_exitSequence(u32 selectedSlot);
+/* generated wrapper: customScreen_ExitSequence_8028E32 calls its typed function customScreen_exitSequence directly (C values, no guest registers) */
+static inline void call_customScreen_ExitSequence_8028E32_submenu_shiftChipSelectUp(u32 selectedSlot) {
+    customScreen_exitSequence(selectedSlot);
+}
+
+typedef struct { u32 r1, r2, r3, r5; } call_SetScreenFade_result_submenu_shiftChipSelectUp;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_submenu_shiftChipSelectUp call_SetScreenFade_submenu_shiftChipSelectUp(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_submenu_shiftChipSelectUp){ R1, R2, R3, R5 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_submenu_shiftChipSelectUp;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_shiftChipSelectUp call_PlaySoundEffect_submenu_shiftChipSelectUp(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_shiftChipSelectUp){ R4, R5, R6, R7, R10 };
+}
+
+void push_object_record(u32 object);
+/* generated wrapper: sub_80298D8 calls its typed function push_object_record directly (C values, no guest registers) */
+static inline void call_sub_80298D8_submenu_shiftChipSelectUp(u32 object) {
+    push_object_record(object);
+}
+
+/* Slides the chip-select list up one slot and starts the fade-out, unless a fade is already running.
+ * Input: r5 = chip-select menu object. */
+static void shift_chip_select_up(u32 menu) {
+    if (call_IsScreenFadeActive_submenu_shiftChipSelectUp().r0 == 0) {
+        /* Move each listed chip one slot up, starting from the end of the list,
+         * and upload its sprite tiles into the matching VRAM slot. */
+        u32 remaining = LD8(menu + 8) - 1;
+        u32 slot = menu + 0x48 + remaining;
+        while (remaining != 0) {
+            slot -= 1;
+            u32 chip = LD8(slot);
+            ST8(slot + 1, chip);
+
+            /* Tile index is the low 9 bits of the 16-bit word the chip's info block points to. */
+            u32 chip_info = call_getLocOfActiveChips_8027E1C_submenu_shiftChipSelectUp(chip).r0;
+            u32 sprite_data = LD32(chip_info + 8);
+            u32 tile_index = LD16(sprite_data) & 0x1FF;
+            call_sprite_CopyObjTilesToVramSlot_80281D4_submenu_shiftChipSelectUp(tile_index, remaining);
+            remaining -= 1;
+        }
+
+        /* Mark the freed top slot with end-of-list marker 0x0B. */
+        ST8(slot, 0x0B);
+
+        /* Set up the cursor entry and queue its icon tiles. */
+        u32 cursor_info = call_getLocOfActiveChips_8027E1C_submenu_shiftChipSelectUp(0x0B).r0;
+        ST8(cursor_info + 7, 2);
+        u32 icon;
+        if (LD8(cursor_info + 6) != 0)
+            icon = 0x0D;
+        else
+            icon = LD8(cursor_info + 5);
+        call_sprite_queueIndexedTileBlock(icon, 0);
+
+        call_customScreen_ExitSequence_8028E32_submenu_shiftChipSelectUp(menu);
+
+        /* Start the fade-out, then play the shift sound, passing along r2 left by the fade call. */
+        u32 r2_after_fade = call_SetScreenFade_submenu_shiftChipSelectUp(0, 0x20).r2;
+        call_PlaySoundEffect_submenu_shiftChipSelectUp(0x92, r2_after_fade);
+
+        /* Set the menu state to 0x18. */
+        ST16(menu + 2, 0x18);
+    }
+    call_sub_80298D8_submenu_shiftChipSelectUp(menu);
+}
+
+/* submenu_shiftChipSelectUp: 08027150-080271C2 THUMB */
+Next submenu_shiftChipSelectUp(void) {
+    shift_chip_select_up(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80271C2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_sub_80271C2;
@@ -3798,19 +3962,18 @@ Next chatbox_dispatchStateHandler_802728C(void) {
 }
 
 /* ── battle_loadObjTableEntryAndSetState4_80272B8 ── */
-/* Set the object's table entry pointer from its table index, then set its state to 4.
- * The index is the byte at +0xC, scaled to a 4-byte entry in the table at off_8027BEC.
- * The entry pointer goes to +0x40 and the state halfword at +2 becomes 4. */
-static void battle_loadObjTableEntryAndSetState4(S20364C0 *obj) {
-    u32 table_index = obj->FirstBattleTutorialStep;
-    u32 table_offset = table_index << 2;
-    u32 entry = off_8027BEC[table_offset / sizeof(*off_8027BEC)];
+enum {
+    BATTLE_STATE_TABLE_ENTRY_LOADED = 4
+};
 
-    obj->StepTimer = entry;
-    obj->StateHandledAndCustMenuStep = 4;
+/* Load the table entry for the current tutorial step and advance the state. */
+static void battle_loadObjTableEntryAndSetState4(S20364C0 *obj) {
+    u8 table_index = obj->FirstBattleTutorialStep;
+
+    obj->StepTimer = off_8027BEC[table_index];
+    obj->StateHandledAndCustMenuStep = BATTLE_STATE_TABLE_ENTRY_LOADED;
 }
 
-/* Inputs: r5 = object. Outputs: none. r0, r1 and the flags are clobbered. */
 Next battle_loadObjTableEntryAndSetState4_80272B8(void) {
     battle_loadObjTableEntryAndSetState4(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -4072,14 +4235,16 @@ Next battleObject_dispatchModeHandler_80273A4(void) {
 }
 
 /* ── battle_object_SelectHandlerByMode_80273CC ── */
-/* Look up the handler for this object's mode in the handler table and store it
- * in the object. Also sets the object's state field (offset 2) to 4. */
+enum {
+    HANDLER_SELECTED_STATE = 4
+};
+
+/* Select the next routine for the object's mode and advance its state. */
 static void battle_object_select_handler_by_mode(S20364C0 *object) {
     u8 mode = object->FirstBattleTutorialStep;
-    u32 handler = off_8027C84[mode];
 
-    object->StepTimer = handler;
-    object->StateHandledAndCustMenuStep = 4;
+    object->StepTimer = off_8027C84[mode];
+    object->StateHandledAndCustMenuStep = HANDLER_SELECTED_STATE;
 }
 
 /* battle_object_SelectHandlerByMode_80273CC: r5 = battle object, lr = return address */
@@ -4089,12 +4254,14 @@ Next battle_object_SelectHandlerByMode_80273CC(void) {
 }
 
 /* ── battleObject_setStateByteTo8_80273E4 ── */
-/* Store 8 into the byte at addr. Called with addr in r5 (the original leaves r0 clobbered). */
-static void store_byte_eight(S20364C0 *addr) {
-    addr->JumpOffset00 = 8;
+enum {
+    THIRD_STATE_HANDLER_OFFSET = 8
+};
+
+void store_byte_eight(S20364C0 *state) {
+    state->JumpOffset00 = THIRD_STATE_HANDLER_OFFSET;
 }
 
-/* battleObject_setStateByteTo8_80273E4(r5 = address) -> no results */
 Next battleObject_setStateByteTo8_80273E4(void) {
     store_byte_eight(G(S20364C0, R5));
     RETURN_TO_CALLER();
@@ -4126,7 +4293,7 @@ static void reset_text_state_if_hidden(S20364C0 *chatbox) {
         chatbox->JumpOffset01 = chatbox->Unk_0d;
         chatbox->StateHandledAndCustMenuStep = 0;
     }
-    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC((u32)(uintptr_t)chatbox);
+    call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTextStateIfHidden_80273EC((uintptr_t)chatbox);
 }
 
 /* chatbox_resetTextStateIfHidden_80273EC: r5 = chatbox. No results of its own;
@@ -4186,7 +4353,7 @@ void update_chip_select(S20364C0 *self_addr) {
 
     run_chip_select_state(self_addr, active_chips);
 
-    u32 chip_select_object = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406((u32)(uintptr_t)self_addr).ChipSelectObjectAddr;
+    u32 chip_select_object = call_battleObject_chipSelectAnimTick_8029C08_sub_8027406((uintptr_t)self_addr).ChipSelectObjectAddr;
     call_battleStreamingGfxTransfer_802899C_sub_8027406(chip_select_object);
 }
 
@@ -4207,7 +4374,7 @@ enum {
  * halfword list and set the halfword at +2 to 4.
  * Returns the address of the list (the original leaves it in r2). */
 static u32 reset_work_state(S20364C0 *work) {
-    u32 list = (u32)(uintptr_t)work + LIST_OFFSET;
+    u32 list = (uintptr_t)work + LIST_OFFSET;
 
     work->StepTimer = 0x18;
     work->StepTimer2 = 0;
@@ -4314,8 +4481,8 @@ static u32 bios_div(u32 num, u32 den) {
 /* Nothing left to consume: tidy the folder, refill it and advance the screen to state 8. */
 static void finish_chip_consumption(S20364C0 *screen) {
     call_battle_compactFolderChipList_802945A();
-    call_battle_refillFolderFromDiscardPile((u32)(uintptr_t)screen);
-    call_battle_clearActiveChipState2((u32)(uintptr_t)screen);
+    call_battle_refillFolderFromDiscardPile((uintptr_t)screen);
+    call_battle_clearActiveChipState2((uintptr_t)screen);
     screen->StateHandledAndCustMenuStep = 8;
 }
 
@@ -4452,7 +4619,7 @@ static void confirm_chip_selection(S20364C0 *screen) {
 
     /* PlaySoundEffect also receives r2, which still holds the flag value here */
     call_PlaySoundEffect_customScreen_confirmChipSelection(SOUND_CONFIRM_SELECTION, expiredFlag);
-    call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection((u32)(uintptr_t)screen);
+    call_customScreen_ExitSequence_8028E32_customScreen_confirmChipSelection((uintptr_t)screen);
 }
 
 /* customScreen_confirmChipSelection(r5 = custom screen state) */
@@ -4706,7 +4873,7 @@ static void battle_object_step(S20364C0 *self) {
     u32 handler = off_8027604[stateOffset / sizeof(*off_8027604)];
 
     call_state_handler(stateOffset, handler);
-    call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep((u32)(uintptr_t)self);
+    call_battleObject_chipSelectAnimTick_8029C08_battleObjectStep((uintptr_t)self);
 }
 
 /* battleObjectStep(r5 = battle object) */
@@ -6368,19 +6535,20 @@ Next tilemap_stampTileIndexRect_8027CCC(void) {
 }
 
 /* ── chip_SelectNameTextTable_8027D10 ── */
-/* Pick a chip-name text table from a 9-bit chip id.
- * Ids up to 0xFF use the first table (TextScriptChipNames0); larger ids use the
- * second (TextScriptChipNames1) and the index is truncated to 8 bits.
- * Returns the table pointer and the index into it. */
+enum {
+    CHIP_NAME_ID_MASK = 0x1FF,
+    CHIP_NAME_INDEX_MASK = 0xFF
+};
 
+/* The ninth bit of the chip ID selects the second chip-name table. */
 NameTextTableSelection select_name_text_table(u32 chip_id) {
     NameTextTableSelection sel;
-    const u32 *table_slot = off_8027D2C;      /* slot holding the pointer to TextScriptChipNames0 */
+    const u32 *table_slot = off_8027D2C;
 
-    sel.index = chip_id & 0x1FF;
-    if (sel.index > 0xFF) {
-        table_slot += 1;                 /* slot holding the pointer to TextScriptChipNames1 */
-        sel.index &= 0xFF;
+    sel.index = chip_id & CHIP_NAME_ID_MASK;
+    if (sel.index > CHIP_NAME_INDEX_MASK) {
+        ++table_slot;
+        sel.index &= CHIP_NAME_INDEX_MASK;
     }
     sel.text_table = *table_slot;
     return sel;
@@ -6395,24 +6563,26 @@ Next chip_SelectNameTextTable_8027D10(void) {
 }
 
 /* ── chip_getScript_8027D34 ── */
-/* Chip description script lookup. Chip IDs 0..255 use the first description table
- * (pointer at off_8027D50), and IDs 256..511 use the second (pointer at off_8027D54).
- * Only the low 9 bits of the ID are used. Returns the script pointer and the index
- * within its table (low 8 bits). */
+enum {
+    CHIP_DESCRIPTION_ID_MASK = 0x1FF,
+    CHIP_DESCRIPTION_INDEX_MASK = 0xFF
+};
+
 typedef struct {
     u32 script;
     u32 index;
 } ChipScriptLookup;
 
+/* Look up the description table and the chip's index within it. */
 static ChipScriptLookup chip_script_lookup(u32 chip_id) {
     ChipScriptLookup result;
     const u32 *table_entry = off_8027D50;
-    u32 index = chip_id & 0x1FF;
+    u32 index = chip_id & CHIP_DESCRIPTION_ID_MASK;
 
-    if (index > 0xFF) {
-        /* Second half of the chip list: use the next table slot, index within it. */
-        table_entry += 1;
-        index &= 0xFF;
+    if (index > CHIP_DESCRIPTION_INDEX_MASK) {
+        /* The upper half of the chip list uses the second table. */
+        ++table_entry;
+        index &= CHIP_DESCRIPTION_INDEX_MASK;
     }
 
     result.script = *table_entry;
@@ -6420,8 +6590,6 @@ static ChipScriptLookup chip_script_lookup(u32 chip_id) {
     return result;
 }
 
-/* chip_getScript_8027D34(r0 = chip id) -> r0 = script pointer, r1 = index.
- * Flags are not preserved, so no flag outputs are set. */
 Next chip_getScript_8027D34(void) {
     ChipScriptLookup lookup = chip_script_lookup(R0);
     R0 = lookup.script;
@@ -7596,7 +7764,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_sprite_queueIndexedTi
 
 /* Queue one 0x80-byte icon tile block from ROM to the sprite VRAM slot.
  * The transfer queue's registers are left as the callee set them. */
-static void queue_indexed_tile_block(u32 src_index, u32 dest_index) {
+void queue_indexed_tile_block(u32 src_index, u32 dest_index) {
     u32 src = A_chipIconTileBlocks_8725894 + src_index * TILE_BLOCK_BYTES;
     u32 dest = SPRITE_TILE_VRAM_BASE + dest_index * TILE_BLOCK_BYTES;
     call_QueueEightWordAlignedGFXTransfer_sprite_queueIndexedTileBlock(src, dest, TILE_BLOCK_BYTES);
@@ -9486,28 +9654,35 @@ static inline void call_fifo_pushRecord16_8009FF8(u32 word0, u32 word1, u32 word
     fifo_push_record16(word0, word1, word2, word3);
 }
 
-/* Push a strip of 18 sixteen-bit OAM FIFO records describing a sprite
- * animation for the object at r5. The strip's tile base shifts by one
- * after the 5th entry (i == 0x10), and the XY origin is computed from
- * the object's column byte and a bank-select flag. */
-static void push_sprite_strip(S20364C0 *r5) {
-    u32 obj_col   = r5->SelectedColumn;
-    u32 obj_flags = r5->StepTimer;
+enum {
+    STRIP_ORIGIN_PX = 8,
+    STRIP_INSET_PX = 3,
+    STRIP_COLUMN_WIDTH_PX = 16,
+    STRIP_TILE_BASE = 0xE792,
+    STRIP_TILE_BANK_STRIDE = 2,
+    STRIP_SPRITE_COUNT = 18,
+    STRIP_TILE_CHANGE_INDEX = 4
+};
 
-    /* Base XY offset: ((8-3) << 16) + (8 + obj_col*0x10 - 3) */
-    u32 base_xy = ((8 - 3) << 16) + (8 + obj_col * 0x10 - 3);
+/* Queue one animation frame at the selected column. */
+static void push_sprite_strip(S20364C0 *state) {
+    u32 column = state->SelectedColumn;
+    u32 step_timer = state->StepTimer;
 
-    /* Tile-bank base: 0xE792 + 2 * bit3 of obj_flags */
-    u32 flag = (obj_flags >> 3) & 1;
-    u32 tile_base = 0xE792 + flag + flag;
+    u32 y = STRIP_ORIGIN_PX - STRIP_INSET_PX;
+    u32 x = STRIP_ORIGIN_PX + column * STRIP_COLUMN_WIDTH_PX - STRIP_INSET_PX;
+    u32 base_xy = (y << 16) + x;
 
-    /* Walk the 0x48-byte table (18 u32 entries), one record per entry. */
-    for (u32 i = 0; i < 0x48; i += 4) {
-        u32 attr = byte_8028A30[i / sizeof(*byte_8028A30)] + base_xy;
+    /* The step timer selects between two tile banks. */
+    u32 tile_bank = (step_timer >> 3) & 1;
+    u32 tile_base = STRIP_TILE_BASE + tile_bank * STRIP_TILE_BANK_STRIDE;
 
-        /* After the 5th entry the tile index shifts up by one row. */
-        if (i == 0x10)
-            tile_base += 1;
+    for (u32 i = 0; i < STRIP_SPRITE_COUNT; ++i) {
+        u32 attr = byte_8028A30[i] + base_xy;
+
+        /* The fifth sprite and all subsequent sprites use the next tile. */
+        if (i == STRIP_TILE_CHANGE_INDEX)
+            ++tile_base;
 
         call_fifo_pushRecord16_8009FF8(attr, tile_base, 1, 0);
     }

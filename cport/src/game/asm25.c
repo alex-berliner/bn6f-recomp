@@ -1947,14 +1947,14 @@ static inline void call_ZeroFillByWord_sub_808FE64(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Clear the 0x80-byte work area whose address is stored at dword_808FDBC. */
+enum { WORK_AREA_SIZE = 0x80 };
+
+/* Clear the work area whose address is stored in dword_808FDBC. */
 void clear_work_area_clearWorkArea_808FE64(void) {
-    u32 area = dword_808FDBC;   /* off_808FDB8 + 4 */
-    call_ZeroFillByWord_sub_808FE64(area, 0x80);
+    u32 area = dword_808FDBC;
+    call_ZeroFillByWord_sub_808FE64(area, WORK_AREA_SIZE);
 }
 
-/* clearWorkArea_808FE64: zero the work area and return 0 in r0 (clobbered, not an output).
- * inputs: lr; outputs: none; clobbers: nz c v r0 r1 lr; preserved: r2 r3 */
 Next clearWorkArea_808FE64(void) {
     clear_work_area_clearWorkArea_808FE64();
     RETURN_TO_CALLER();

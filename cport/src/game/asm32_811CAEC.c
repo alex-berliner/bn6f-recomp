@@ -2293,6 +2293,57 @@ Next sub_811D15C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811D19C ── */
+/* Countdown timer at [r5+0xC]. While it is still running, store the decremented value.
+ * When it reaches zero, reload it to 1, set [r5+9] = 0xC and [r5+0xA] = 1,
+ * and return 1 in r0 and 0xC in r1. Otherwise r1 is returned unchanged. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 cmp_a;   /* operands of a CMP that reproduces the flags the original leaves */
+    u32 cmp_b;
+} TimerTickResult_sub_811D19C;
+
+static TimerTickResult_sub_811D19C tick_countdown_timer(u32 obj, u32 r1_in) {
+    u32 timer = LD16(obj + 0xC);
+    u32 remaining = timer - 1;          /* 32-bit subtract, as the original's SUBS */
+    ST16(obj + 0xC, remaining);
+
+    if (remaining != 0) {
+        /* Flags from SUBS: same as CMP(timer, 1). */
+        return (TimerTickResult_sub_811D19C){ remaining, r1_in, timer, 1 };
+    }
+
+    /* Timer expired: restart it at 1 and set the state bytes. */
+    ST16(obj + 0xC, 1);
+    ST8(obj + 9, 0xC);
+    ST8(obj + 0xA, 1);
+    /* Flags left by MOVS r1,#0xC (NZ from 0xC) with C=1 from the earlier SUBS, V=0.
+     * CMP(0xC, 0) produces exactly that. */
+    return (TimerTickResult_sub_811D19C){ 1, 0xC, 0xC, 0 };
+}
+
+Next sub_811D19C(void) {
+    TimerTickResult_sub_811D19C res = tick_countdown_timer(R5, R1);
+    R0 = res.r0;
+    R1 = res.r1;
+    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811D1B4 ── */
+/* sub_811D1B4: does nothing. The original pushes lr and pops it straight back into pc,
+ * so control returns to the caller with every register and the stack unchanged.
+ * The push/pop scratch write is not reproduced, as the conventions allow. */
+static void return_without_effect(void) {
+}
+
+/* sub_811D1B4(): no inputs, no outputs, no flags. */
+Next sub_811D1B4(void) {
+    return_without_effect();
+    RETURN_TO_CALLER();
+}
+
 /* ── objectDispatch ── */
 /* Dispatch table for object states: one Thumb handler address per state.
  * The state byte is used as a byte offset into the table, as in the original code. */
@@ -2316,6 +2367,30 @@ static void dispatch_object_state_objectDispatch(u32 object) {
  * Returns to the caller through the saved LR. */
 Next objectDispatch(void) {
     dispatch_object_state_objectDispatch(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811D1DC ── */
+/* Look up the 4-byte table row selected by the byte at obj+5, store its low
+ * halfword at obj+0xC, and set the state byte at obj+9 to 4.
+ * Returns the row offset (index << 2), which the original leaves in r1. */
+static u32 set_timer_from_table(u32 obj) {
+    u32 row_offset = (u32)LD8(obj + 5) << 2;
+    u32 value = LD32(A_byte_811D1F4 + row_offset);
+    ST16(obj + 0xC, (u16)value);
+    ST8(obj + 9, 4);
+    return row_offset;
+}
+
+/* sub_811D1DC(r5 = entry object) -> r0 = 4, r1 = row offset.
+ * The original's last flag writes are: C from the LSL #2 (bit 30 of a
+ * zero-extended byte, so always 0), then N/Z from MOVS #4 (N = 0, Z = 0).
+ * V is never written, so only N, Z and C are set here. */
+Next sub_811D1DC(void) {
+    R1 = set_timer_from_table(R5);
+    R0 = 4;
+    SET_FLAGS_NZ(4);
+    cpu.c = 0;
     RETURN_TO_CALLER();
 }
 
@@ -2421,6 +2496,32 @@ Next object_countdownFinishVariantAnim(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811D2C0 ── */
+/* sub_811D2C0: push {lr} / pop {pc}. Saves LR and returns straight to it, so there is no
+ * work to do beyond returning to the caller. The saved-register push and pop are not
+ * reproduced. */
+static void return_to_saved_lr(void) {
+}
+
+/* sub_811D2C0(lr = return address): returns to the caller with no other effect. */
+Next sub_811D2C0(void) {
+    return_to_saved_lr();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811D2C4 ── */
+/* sub_811D2C4: an empty leaf routine. The original pushes LR and pops it straight
+ * into PC, which is a plain return to the caller. It changes no registers, flags,
+ * or game state. */
+static void empty_leaf_routine(void) {
+    /* Nothing to do: the return itself is made by the adapter. */
+}
+
+Next sub_811D2C4(void) {
+    empty_leaf_routine();
+    RETURN_TO_CALLER();
+}
+
 /* ── object_waitTimerGotoState23 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_object_waitTimerGotoState23;
@@ -2455,6 +2556,31 @@ static void object_countWaitTimer(u32 object) {
 
 Next object_waitTimerGotoState23(void) {
     object_countWaitTimer(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811D2E0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result;
+/* register form: generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A has no typed C interface yet */
+static inline call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result call_sprite_clearScaleCounterAndMakeUnscalable_804668A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_clearScaleCounterAndMakeUnscalable_804668A);
+    return (call_sprite_clearScaleCounterAndMakeUnscalable_804668A_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Tail-call the sprite routine, then return to the original caller.
+ * The original pushes LR, calls sprite_clearScaleCounterAndMakeUnscalable_804668A,
+ * and pops the saved LR into PC. The callee's results (r0-r7, flags) are left as they are. */
+static void clear_scale_counter_and_unscalable(u32 spriteR5) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A(spriteR5);
+}
+
+/* sub_811D2E0(r5 = sprite, lr = return address) -> r0-r7, flags, lr */
+Next sub_811D2E0(void) {
+    u32 return_addr = LR;                     /* the bl below overwrites LR, so keep the caller's */
+    clear_scale_counter_and_unscalable(R5);
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -2515,6 +2641,302 @@ static void sprite_unscaleActiveEntry_typed(u32 index) {
 Next sprite_unscaleActiveEntry(void) {
     sprite_unscaleActiveEntry_typed(R0);
     return DONE;
+}
+
+/* ── sub_811D2F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SWI_LZ77UnCompReadNormalWrite8bit_result;
+/* register form: generated wrapper: SWI_LZ77UnCompReadNormalWrite8bit has no typed C interface yet */
+static inline call_SWI_LZ77UnCompReadNormalWrite8bit_result call_SWI_LZ77UnCompReadNormalWrite8bit(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SWI_LZ77UnCompReadNormalWrite8bit);
+    return (call_SWI_LZ77UnCompReadNormalWrite8bit_result){ R3 };
+}
+
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_sub_811D2F8;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_sub_811D2F8 call_initGuiSprite_8002770_sub_811D2F8(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_sub_811D2F8){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_811D2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811D2F8;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811D2F8 call_sprite_loadAnimationData_sub_811D2F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811D2F8){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result call_sprite_noShadow_sub_811D2F8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result){ R1 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sub_811D2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sub_811D2F8;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_811D2F8 call_sprite_setPriority_8002E14_sub_811D2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_811D2F8){ R1, R2 };
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D2F8;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D2F8 call_sprite_setSubEntryPaletteBank_800304A_sub_811D2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D2F8){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_811D2F8(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r1, r2, r4; } call_sub_811DC00_result_sub_811D2F8;
+/* register form: generated wrapper: sub_811DC00 has no typed C interface yet */
+static inline call_sub_811DC00_result_sub_811D2F8 call_sub_811DC00_sub_811D2F8(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(sub_811DC00);
+    return (call_sub_811DC00_result_sub_811D2F8){ R1, R2, R4 };
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sub_811D2F8(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_setFlip_result;
+/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
+static inline call_sprite_setFlip_result call_sprite_setFlip(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setFlip);
+    return (call_sprite_setFlip_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit 31 of a sprite-source table entry marks an LZ77-compressed blob. */
+#define SPRITE_SOURCE_LZ77_FLAG 0x80000000u
+
+/* Sets up one battle sprite. The kind byte (+5) selects the source and GUI-id
+ * entries, and the variant byte (+6) selects the slot, palette and position entries.
+ * The variant offset is kept in a local: the value initGuiSprite returns in r6
+ * is not the variant, so it is never read back. */
+static void init_battle_sprite(u32 sprite) {
+    ST8(sprite, 0x23);
+
+    u32 kind_off = LD8(sprite + 5) << 2;     /* byte offset into the word tables, by kind */
+    u32 variant_off = LD8(sprite + 6) << 2;  /* byte offset into the word tables, by variant */
+
+    /* Decompress LZ77 sprite graphics if the source entry is flagged; the GUI
+     * sprite then gets the data just past the 4-byte header. Otherwise pass the
+     * source table address. */
+    u32 source = LD32(A_off_811D3C8 + kind_off);
+    u32 gui_source;
+    if (source & SPRITE_SOURCE_LZ77_FLAG) {
+        u32 dest = LD32(A_off_811D3BC + variant_off);
+        call_SWI_LZ77UnCompReadNormalWrite8bit(source & ~SPRITE_SOURCE_LZ77_FLAG, dest);
+        gui_source = dest + 4;
+    } else {
+        gui_source = A_off_811D3C8;
+    }
+
+    call_initGuiSprite_8002770_result_sub_811D2F8 gui =
+        call_initGuiSprite_8002770_sub_811D2F8(LD32(A_byte_811D39C + kind_off), gui_source, sprite);
+    sprite = gui.r5;
+
+    call_sprite_setAnimation_sub_811D2F8(LD8(A_byte_811D404 + (variant_off >> 2)), sprite);
+
+    call_sprite_loadAnimationData_result_sub_811D2F8 anim = call_sprite_loadAnimationData_sub_811D2F8(sprite);
+    sprite = anim.r5;
+
+    call_sprite_noShadow_sub_811D2F8(sprite);
+    call_sprite_setPalette_sub_811D2F8(0, sprite);
+    call_sprite_setPriority_8002E14_sub_811D2F8(2, sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811D2F8(LD32(A_byte_811D390 + variant_off), sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811D2F8(LD8(A_byte_811D40B + (variant_off >> 2)), sprite);
+    call_sprite_setSubRecordFieldA_8003060_sub_811D2F8(3, sprite);
+
+    /* Position: x comes from the table, y is computed from the table's second halfword. */
+    u32 pos_x = LD16(A_byte_811D3FC + variant_off);
+    u32 pos_y = call_sub_811DC00_sub_811D2F8(LD16(A_byte_811D3FC + variant_off + 2)).r1;
+    ST16(sprite + 0x1A, pos_x);
+    ST16(sprite + 0x1E, pos_y);
+    call_sprite_setCoordinates_sub_811D2F8(pos_x, pos_y, sprite);
+
+    ST16(sprite + 0x14, LD32(A_off_811D3F4 + variant_off));
+    ST16(sprite + 0x16, 0);
+
+    /* Flip the sprite horizontally for the non-zero variant. */
+    call_sprite_setFlip(variant_off != 0 ? 1 : 0, sprite);
+}
+
+Next sub_811D2F8(void) {
+    /* The original pops r4-r7 back to their entry values on return. */
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
+    init_battle_sprite(entry_r5);
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    R7 = entry_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811D410 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_sub_811D410;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_sub_811D410 call_initGuiSprite_8002770_sub_811D410(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_sub_811D410){ R4, R5, R6 };
+}
+
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_sub_811D410(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811D410;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811D410 call_sprite_loadAnimationData_sub_811D410(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811D410){ R2, R4, R5 };
+}
+
+typedef struct { u32 r1; } call_sprite_noShadow_result_sub_811D410;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_sub_811D410 call_sprite_noShadow_sub_811D410(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_sub_811D410){ R1 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sub_811D410(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sub_811D410;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_811D410 call_sprite_setPriority_8002E14_sub_811D410(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_811D410){ R1, R2 };
+}
+
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D410(u32 value, u32 slot) {
+    slot_store_halfword_and_clear_field((u16)value, slot);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D410;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D410 call_sprite_setSubEntryPaletteBank_800304A_sub_811D410(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D410){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_811D410(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r1, r2, r4; } call_sub_811DC00_result_sub_811D410;
+/* register form: generated wrapper: sub_811DC00 has no typed C interface yet */
+static inline call_sub_811DC00_result_sub_811D410 call_sub_811DC00_sub_811D410(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(sub_811DC00);
+    return (call_sub_811DC00_result_sub_811D410){ R1, R2, R4 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_sub_811D410;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sub_811D410 call_sprite_setCoordinates_sub_811D410(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sub_811D410){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_811D410: sets up the sprite object at r5. Stores 0x23 at the object's
+ * first byte, initialises the sprite graphics, animation, palette, priority,
+ * slot list, and coordinates, then stores 0x15 at object+0x12.
+ * Returns 0x15. The adapter sets N/Z from it; C/V stay as the last callee left them. */
+static u32 init_sprite_object(u32 object) {
+    ST8(object, 0x23);
+    call_initGuiSprite_8002770_sub_811D410(0x8E, 0x23, object);
+    call_sprite_setAnimation_sub_811D410(0, object);
+    call_sprite_loadAnimationData_sub_811D410(object);
+    call_sprite_noShadow_sub_811D410(object);
+    call_sprite_setPalette_sub_811D410(0, object);
+    call_sprite_setPriority_8002E14_sub_811D410(2, object);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811D410(0x180, object);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811D410(3, object);
+    call_sprite_setSubRecordFieldA_8003060_sub_811D410(5, object);
+
+    /* sub_811DC00 takes r1 = 0x70; its r1 result is the x/y argument for setCoordinates */
+    call_sub_811DC00_result_sub_811D410 coords = call_sub_811DC00_sub_811D410(0x70);
+    call_sprite_setCoordinates_sub_811D410(0x78, coords.r1, object);
+
+    ST8(object + 0x12, 0x15);
+    return 0x15;
+}
+
+/* sub_811D410(r5 = sprite object) -> r0 = 0x15, N/Z from r0 */
+Next sub_811D410(void) {
+    R0 = init_sprite_object(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
 }
 
 /* ── initSpriteVariant ── */
@@ -2942,6 +3364,69 @@ Next object_updatePosition(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811D66C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+StructEntryLookup lookup_struct_entry(u32 index);
+typedef struct { u32 flagByte; u32 address; bool z; } call_getStructFrom2008450_result_sub_811D66C;
+/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
+static inline call_getStructFrom2008450_result_sub_811D66C call_getStructFrom2008450_sub_811D66C(u32 index) {
+    StructEntryLookup result = lookup_struct_entry(index);
+    return (call_getStructFrom2008450_result_sub_811D66C){ result.flagByte, result.address, result.flagByte == 0 };
+}
+
+/* Results the original leaves in r0, r1 and r3. */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r3;
+} ScaleStoreResult;
+
+/* The original multiplies the value by 0x32 << 1 (= 100), then divides by that same 100 (BIOS Div). */
+#define SCALE_FACTOR 100
+/* Offset of the 16-bit scaled-value field in the struct returned by getStructFrom2008450. */
+#define SCALED_VALUE_OFFSET 0x14
+
+/* Looks up the struct for `key`. If found, stores the scaled value into it (negated when key != 0)
+ * and returns the values the original leaves in r0, r1 and r3. If not found, stores nothing.
+ * getStructFrom2008450 does not report r3, so r3 is passed in and returned unchanged on that path. */
+static ScaleStoreResult scale_and_store_value(s32 value, u32 key, u32 r3_in) {
+    call_getStructFrom2008450_result_sub_811D66C found = call_getStructFrom2008450_sub_811D66C(key);
+    ScaleStoreResult out;
+
+    if (found.z) {
+        out.r0 = found.flagByte;
+        out.r1 = found.address;
+        out.r3 = r3_in;
+        return out;
+    }
+
+    /* Division by the same factor gives back the value, unless the 32-bit product wrapped. */
+    s32 scaled = (s32)((u32)value * SCALE_FACTOR);
+    s32 quotient = scaled / SCALE_FACTOR;
+    s32 remainder = scaled % SCALE_FACTOR;
+    u32 magnitude = (quotient < 0) ? (0u - (u32)quotient) : (u32)quotient;
+
+    /* A nonzero key flips the sign of the stored value. */
+    bool negate = (key != 0);
+    u32 stored = negate ? (0u - (u32)quotient) : (u32)quotient;
+
+    ST16(found.address + SCALED_VALUE_OFFSET, (u16)stored);
+
+    out.r0 = stored;
+    out.r1 = negate ? 0xFFFFFFFFu : (u32)remainder;
+    out.r3 = magnitude;
+    return out;
+}
+
+/* sub_811D66C(r0 = value, r1 = key) -> r0, r1, r3 */
+Next sub_811D66C(void) {
+    ScaleStoreResult res = scale_and_store_value((s32)R0, R1, R3);
+    R0 = res.r0;
+    R1 = res.r1;
+    R3 = res.r3;
+    RETURN_TO_CALLER();
+}
+
 /* ── e_setEntryField14Signed ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -3058,6 +3543,173 @@ static void sync_sprite_position(u32 object) {
 /* object_syncSpritePosition: r5 = object. Returns to the caller; r0, r1 and r3 are left as the callee leaves them. */
 Next object_syncSpritePosition(void) {
     sync_sprite_position(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811D6F4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+/* generated wrapper: initGuiSprite_8002770 calls its typed function init_gui_sprite_initGuiSprite_8002770 directly (C values, no guest registers) */
+static inline void call_initGuiSprite_8002770_sub_811D6F4(u32 spriteId, u32 fallbackSprite, u32 object) {
+    init_gui_sprite_initGuiSprite_8002770(spriteId, fallbackSprite, object, 0x80);
+}
+
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_sub_811D6F4(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811D6F4;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811D6F4 call_sprite_loadAnimationData_sub_811D6F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811D6F4){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_811D6F4(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D6F4;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D6F4 call_sprite_setSubEntryPaletteBank_800304A_sub_811D6F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811D6F4){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sub_811D6F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811D6F4(u32 value, u32 slot) {
+    slot_store_halfword_and_clear_field((u16)value, slot);
+}
+
+typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_sub_811D6F4;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_811D6F4 call_sprite_setPriority_8002E14_sub_811D6F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_811D6F4){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_811D6F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+NudgeResult nudge_position_for_state(u32 position);
+/* generated wrapper: sub_811DC00 calls its typed function nudge_position_for_state directly (C values, no guest registers) */
+static inline u32 call_sub_811DC00_sub_811D6F4(u32 position) {
+    return nudge_position_for_state(position).position;
+}
+
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline void call_sprite_setCoordinates_sub_811D6F4(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setColorShader_result_sub_811D6F4;
+/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
+static inline call_sprite_setColorShader_result_sub_811D6F4 call_sprite_setColorShader_sub_811D6F4(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setColorShader);
+    return (call_sprite_setColorShader_result_sub_811D6F4){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Field offsets of the GUI sprite object this routine initializes. */
+#define oGuiSprite_Mode       0x00  /* set to 0x23 once the sprite is live */
+#define oGuiSprite_Kind       0x05  /* index into the per-kind tables */
+#define oGuiSprite_Disabled   0x07  /* set to 1 when the kind's enable entry is 0 */
+#define oGuiSprite_Depth      0x0C  /* draw depth, set to 0x10 */
+
+typedef struct {
+    bool early_exit;  /* true: the kind is disabled, so nothing was set up */
+    u32 nz_result;    /* value whose N and Z flags match the original's final flags */
+} GuiSpriteSetup;
+
+/* Encode a callee's N/Z flags as a value that SET_FLAGS_NZ reproduces. */
+static u32 nz_from_flags(bool z, bool n) {
+    if (z)
+        return 0;
+    if (n)
+        return 0x80000000u;
+    return 1;
+}
+
+static u8 kind_of(u32 obj) {
+    return (u8)LD8(obj + oGuiSprite_Kind);
+}
+
+/* Set up the GUI sprite for the object at obj. Returns whether it exited early,
+ * and the flag source the adapter needs (see nz_from_flags). */
+static GuiSpriteSetup init_gui_sprite(u32 obj) {
+    GuiSpriteSetup out = {false, 0};
+
+    ST8(obj + oGuiSprite_Mode, 1);
+
+    u32 enabled = LD8(A_byte_811D7B0 + kind_of(obj));
+    if (enabled == 0) {
+        ST8(obj + oGuiSprite_Disabled, 1);
+        out.early_exit = true;
+        out.nz_result = 1;  /* MOV r0,#1 leaves N=0, Z=0 */
+        return out;
+    }
+
+    call_initGuiSprite_8002770_sub_811D6F4(enabled, 1, obj);
+    ST8(obj + oGuiSprite_Mode, 0x23);
+
+    call_sprite_setAnimation_sub_811D6F4(0, obj);
+    call_sprite_loadAnimationData_sub_811D6F4(obj);
+    call_sprite_noShadow_sub_811D6F4(obj);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811D6F4(4, obj);
+    call_sprite_setPalette_sub_811D6F4(LD8(A_byte_811D7C4 + kind_of(obj)), obj);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811D6F4(0x1A0, obj);
+    call_sprite_setPriority_8002E14_sub_811D6F4(2, obj);
+    call_sprite_setSubRecordFieldA_8003060_sub_811D6F4(LD8(A_byte_811D7BA + kind_of(obj)), obj);
+
+    /* Screen position for this kind, from a table of signed halfword pairs. */
+    u32 offset = (u32)kind_of(obj) << 2;
+    s32 x = LDS16(A_byte_811D788 + offset) + 0x78;
+    s32 y = LDS16(A_byte_811D788 + offset + 2) + 0x80;
+    u32 adjusted = call_sub_811DC00_sub_811D6F4((u32)y);
+    call_sprite_setCoordinates_sub_811D6F4((u32)x, adjusted, obj);
+
+    ST8(obj + oGuiSprite_Depth, 0x10);
+
+    call_sprite_setColorShader_result_sub_811D6F4 shade = call_sprite_setColorShader_sub_811D6F4(0x7FFF, obj);
+    out.nz_result = nz_from_flags(shade.z, shade.n);
+    return out;
+}
+
+/* Adapter: on the early exit, the original leaves r0=1, r1=1, r2=&byte_811D7B0;
+ * on the normal path those are left by the callees, so they are only written
+ * when the early exit ran. */
+Next sub_811D6F4(void) {
+    GuiSpriteSetup setup = init_gui_sprite(R5);
+    u32 early = 0u - (u32)setup.early_exit;  /* all ones when the early exit ran */
+    R0 = (R0 & ~early) | (1u & early);
+    R1 = (R1 & ~early) | (1u & early);
+    R2 = (R2 & ~early) | (A_byte_811D7B0 & early);
+    SET_FLAGS_NZ(setup.nz_result);
     RETURN_TO_CALLER();
 }
 
@@ -3865,6 +4517,126 @@ Next sprite_spawnEffect(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811DB7C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_sub_811DB7C;
+/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
+static inline call_initGuiSprite_8002770_result_sub_811DB7C call_initGuiSprite_8002770_sub_811DB7C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(initGuiSprite_8002770);
+    return (call_initGuiSprite_8002770_result_sub_811DB7C){ R4, R5, R6 };
+}
+
+/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
+static inline void call_sprite_setAnimation_sub_811DB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setAnimation);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811DB7C;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811DB7C call_sprite_loadAnimationData_sub_811DB7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811DB7C){ R2, R4, R5 };
+}
+
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline void call_sprite_noShadow_sub_811DB7C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+}
+
+typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_811DB7C;
+/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
+static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_811DB7C call_sprite_setSubEntryPaletteBank_800304A_sub_811DB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
+    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_811DB7C){ R2 };
+}
+
+/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
+static inline void call_sprite_setPalette_sub_811DB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPalette);
+}
+
+/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_811DB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+}
+
+typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_sub_811DB7C;
+/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+static inline call_sprite_setPriority_8002E14_result_sub_811DB7C call_sprite_setPriority_8002E14_sub_811DB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setPriority_8002E14);
+    return (call_sprite_setPriority_8002E14_result_sub_811DB7C){ R1, R2 };
+}
+
+/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_811DB7C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+}
+
+typedef struct { u32 r3; bool z, n, c, v; } call_sprite_setCoordinates_result_sub_811DB7C;
+/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
+static inline call_sprite_setCoordinates_result_sub_811DB7C call_sprite_setCoordinates_sub_811DB7C(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(sprite_setCoordinates);
+    return (call_sprite_setCoordinates_result_sub_811DB7C){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_811DB7C: 0811DB7C-0811DBD0 THUMB, bn6f asm32.s:34233.
+ * Sets up a GUI sprite at the given sprite record: stores the active flag byte,
+ * then applies animation, palette, priority, and screen-position settings.
+ * initArg is the caller's r1, passed through to initGuiSprite. */
+enum {
+    GUI_SPRITE_INIT_TYPE   = 0x1E,
+    GUI_SPRITE_PALETTE_BANK = 0x0C,
+    GUI_SPRITE_SLOT_LIST   = 0x3A0,
+    GUI_SPRITE_X_sub_811DB7C           = 0x38,
+    GUI_SPRITE_Y_sub_811DB7C           = 0x8C,
+};
+
+static void setup_gui_sprite(u32 initArg, u32 sprite) {
+    call_initGuiSprite_8002770_sub_811DB7C(GUI_SPRITE_INIT_TYPE, initArg, sprite);
+
+    /* Mark the sprite record as active (strb r1, [r5] with r1 = 1). */
+    ST8(sprite, 1);
+
+    call_sprite_setAnimation_sub_811DB7C(0, sprite);
+    call_sprite_loadAnimationData_sub_811DB7C(sprite);
+    call_sprite_noShadow_sub_811DB7C(sprite);
+    call_sprite_setSubEntryPaletteBank_800304A_sub_811DB7C(GUI_SPRITE_PALETTE_BANK, sprite);
+    call_sprite_setPalette_sub_811DB7C(0, sprite);
+    call_slotList_storeHalfwordAndClearField_800306C_sub_811DB7C(GUI_SPRITE_SLOT_LIST, sprite);
+    call_sprite_setPriority_8002E14_sub_811DB7C(2, sprite);
+    call_sprite_setSubRecordFieldA_8003060_sub_811DB7C(1, sprite);
+
+    /* sprite_setCoordinates is the last flag-setting call, so the condition
+     * flags it leaves are the ones the original returns with. */
+    call_sprite_setCoordinates_sub_811DB7C(GUI_SPRITE_X_sub_811DB7C, GUI_SPRITE_Y_sub_811DB7C, sprite);
+}
+
+/* sub_811DB7C(r1 = init argument, r5 = sprite record) -> flags and r0..r6 as left by the callees */
+Next sub_811DB7C(void) {
+    setup_gui_sprite(R1, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_recordEmotionChange ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r4, r5, r6, r7; bool c, v; } call_battle_initEmotionTableEntry_8046670_result_battle_recordEmotionChange;
@@ -3894,6 +4666,61 @@ static u32 record_emotion_change(u32 block) {
 /* battle_recordEmotionChange(r5 = block) -> r1 */
 Next battle_recordEmotionChange(void) {
     R1 = record_emotion_change(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811DBF0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+StructEntryLookup lookup_struct_entry(u32 index);
+typedef struct { u32 address; bool z; } call_getStructFrom2008450_result_sub_811DBF0;
+/* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
+static inline call_getStructFrom2008450_result_sub_811DBF0 call_getStructFrom2008450_sub_811DBF0(u32 index) {
+    StructEntryLookup result = lookup_struct_entry(index);
+    return (call_getStructFrom2008450_result_sub_811DBF0){ result.address, result.flagByte == 0 };
+}
+
+/* Looks up a struct by key. If the lookup finds nothing (Z set), does nothing.
+ * Otherwise writes 0x0C to the byte at offset 0x0C of the found struct. */
+static void set_struct_state_if_found(u32 key) {
+    call_getStructFrom2008450_result_sub_811DBF0 found = call_getStructFrom2008450_sub_811DBF0(key);
+    if (found.z)
+        return;
+    ST8(found.address + 0xC, 0xC);
+}
+
+/* sub_811DBF0(r0 = key) -> no results */
+Next sub_811DBF0(void) {
+    set_struct_state_if_found(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811DC00 ── */
+/* sub_811DC00: nudge a position by a table offset while the state code is 4, 8 or 0xC.
+ * Returns the (possibly adjusted) position in r1 and the table address, or the
+ * loaded table entry when the nudge applies, in r2. r4 is restored by the original's pop. */
+
+NudgeResult nudge_position_for_state(u32 position) {
+    NudgeResult out;
+    u32 table = A_byte_811DC28;
+    u8 stateCode = LD8(A_byte_2011E42);
+
+    out.position = position;
+    out.scratch = table;
+
+    if (stateCode == 4 || stateCode == 8 || stateCode == 0xC) {
+        /* Table is indexed by halfword: byte index * 2. */
+        u32 index = LD8(A_byte_2011E46);
+        s32 delta = LDS16(table + (index << 1));
+        out.scratch = (u32)delta;
+        out.position = position + (u32)delta;
+    }
+    return out;
+}
+
+Next sub_811DC00(void) {
+    NudgeResult result = nudge_position_for_state(R1);
+    R1 = result.position;
+    R2 = result.scratch;
     RETURN_TO_CALLER();
 }
 
@@ -4026,6 +4853,29 @@ Next sprite_updateIfFlagSet(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811DC80 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
+/* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(u32 scale_counter_addr) {
+    clear_scale_counter_and_make_unscalable(scale_counter_addr);
+}
+
+/* Tail-style forwarder: clears the sprite's scale counter and makes it unscalable.
+ * The callee leaves its results in r0-r7 and the flags, so nothing else is needed here. */
+static void tail_clear_scale_counter_and_make_unscalable(u32 sprite_arg) {
+    call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811DC80(sprite_arg);
+}
+
+/* sub_811DC80(r5 = sprite) -> r0-r7, flags. The original saves lr, calls the helper and
+ * returns to the saved lr, so lr comes back unchanged. */
+Next sub_811DC80(void) {
+    u32 return_addr = LR;
+    tail_clear_scale_counter_and_make_unscalable(R5);
+    LR = return_addr;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_loadEnemySprite ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -4101,11 +4951,10 @@ static inline void call_sprite_setSubRecordFieldA_8003060_battle_loadEnemySprite
     set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, obj), (u8)value);
 }
 
-/* register form: generated wrapper: sprite_setCursorPosFromCoordTable has no typed C interface yet */
-static inline void call_sprite_setCursorPosFromCoordTable(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setCursorPosFromCoordTable);
+void set_cursor_pos_from_table(u32 entry, u32 sprite);
+/* generated wrapper: sprite_setCursorPosFromCoordTable calls its typed function set_cursor_pos_from_table directly (C values, no guest registers) */
+static inline void call_sprite_setCursorPosFromCoordTable(u32 entry, u32 sprite) {
+    set_cursor_pos_from_table(entry, sprite);
 }
 
 #define GFX_COMPRESSED_FLAG 0x80000000u
@@ -4170,7 +5019,7 @@ static inline void call_sprite_setCoordinates_sprite_setCursorPosFromCoordTable(
 
 /* Table of cursor offsets: 4 bytes per entry, a little-endian s16 x then s16 y.
  * Each entry is offset by (+0xB0, +0x40) to get the screen position. */
-static void set_cursor_pos_from_table(u32 entry, u32 sprite) {
+void set_cursor_pos_from_table(u32 entry, u32 sprite) {
     u32 entry_addr = A_byte_811DE94 + (entry << 2);
     u32 x = (u32)LDS16(entry_addr) + 0xB0;
     u32 y = (u32)LDS16(entry_addr + 2) + 0x40;
@@ -5329,7 +6178,7 @@ void call_loc_8002774(u32 a, u32 b) { /* register form: calls through a guest co
  * object_addr: the battle object, loader_arg: passed through to loc_8002774,
  * owner: passed to the update. */
 static u32 init_beastSp(BattleObject *object_addr, u32 loader_arg, u32 owner) {
-    u32 sprite_object = (u32)(uintptr_t)object_addr;   /* loading the animation data hands the object back */
+    u32 sprite_object = (uintptr_t)object_addr;   /* loading the animation data hands the object back */
     u8 anim;
 
     object_addr->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
@@ -6624,6 +7473,28 @@ Next object_initSpriteType23Tail(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811E698 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_byte_and_make_unscalable(u32 ptr);
+/* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E698(u32 ptr) {
+    clear_byte_and_make_unscalable(ptr);
+}
+
+/* sprite_clearScaleAndMakeUnscalable_80468E0 does the work. This function only
+ * forwards the sprite argument to it; the callee's r0-r7 and flags are kept. */
+static void forward_clear_scale_and_unscalable(u32 sprite) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E698(sprite);
+}
+
+/* sub_811E698(r5 = sprite) -> r0-r7, flags (tail call to sprite_clearScaleAndMakeUnscalable_80468E0) */
+Next sub_811E698(void) {
+    u32 return_lr = LR;
+    forward_clear_scale_and_unscalable(R5);
+    LR = return_lr;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_setMaskFromCrowLessonFlag_811E6A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 lessonFlag, object; } call_ow_crowLessonFlagCheck_result;
@@ -7582,6 +8453,26 @@ Next groundmanMinigame_placeCountdownMarker_811E980(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811E998 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void clear_byte_and_make_unscalable(u32 ptr);
+/* generated wrapper: sprite_clearScaleAndMakeUnscalable_80468E0 calls its typed function clear_byte_and_make_unscalable directly (C values, no guest registers) */
+static inline void call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E998(u32 ptr) {
+    clear_byte_and_make_unscalable(ptr);
+}
+
+/* Forwards to the sprite scale-clear routine. Its results (r0-r7 and the flags)
+ * are exactly what the callee leaves behind, so nothing is rewritten here. */
+static void sprite_forward_clear_scale(u32 r5_arg) {
+    call_sprite_clearScaleAndMakeUnscalable_80468E0_sub_811E998(r5_arg);
+}
+
+/* sub_811E998(r5 = sprite, lr = return) -> whatever the callee leaves in r0-r7 and the flags */
+Next sub_811E998(void) {
+    sprite_forward_clear_scale(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_dispatchKind23Sprite67_811E9A0 ── */
 /* Call a handler whose code address was read from the dispatch table.
  * The original's bx r0 passes the handler address in r0 and the table index
@@ -7822,7 +8713,7 @@ static DivMod10 div_mod_10(s32 value) {
 /* top_bit shifted right by amount, using the low byte of amount as a
  * register-specified LSR: shifts of 32 or more leave nothing. */
 static u32 shifted_bit(u32 top_bit, s32 amount) {
-    u32 shift = (u32)amount & 0xFF;
+    u32 shift = amount & 0xFF;
     if (shift >= 32)
         return 0;
     return top_bit >> shift;
@@ -7842,8 +8733,8 @@ static u32 clear_digit_bits(u32 mask, s32 value, u32 tens_bit, u32 ones_bit) {
 static void store_digit_bitmask(void) {
     call_countSetEventFlags_result count = call_countSetEventFlags();
     u32 mask = 0x1FFFFFFF;
-    mask = clear_digit_bits(mask, (s32)count.r0, 1u << 28, 1u << 23);
-    mask = clear_digit_bits(mask, (s32)count.r1, 1u << 13, 1u << 8);
+    mask = clear_digit_bits(mask, count.r0, 1u << 28, 1u << 23);
+    mask = clear_digit_bits(mask, count.r1, 1u << 13, 1u << 8);
     call_sprite_setUnk0x2c_sprite_storeDigitBitmask(mask, count.r5);
 }
 
@@ -7877,13 +8768,11 @@ Next TestPETMenuDataFlag(void) {
 }
 
 /* ── SetPETMenuDataFlag ── */
-/* SetPETMenuDataFlag: sets bits in the PET menu flags byte.
- * ePETMenuData + 0x5 is eFlags200DF25; the byte is OR-ed with the flag mask in r0.
- * Clobbers r1 and r2 (scratch only). */
+enum { PET_MENU_DATA_FLAGS_INDEX = 5 };
+
+/* Mark the selected PET menu options as available. */
 void set_pet_menu_data_flags(u32 flag_mask) {
-    u8 *flags_addr = &ePETMenuData[5];
-    u8 current_flags = *flags_addr;
-    *flags_addr = current_flags | flag_mask;
+    ePETMenuData[PET_MENU_DATA_FLAGS_INDEX] |= flag_mask;
 }
 
 /* SetPETMenuDataFlag(r0 = flag mask) -> no results */
@@ -10587,7 +11476,7 @@ Next submenu_ConfirmExitAndFade_811FB64(void) {
  * offset is passed in rather than written as a bare number in the access. */
 static void clear_s2001c04_field_byte(u32 field_offset) {
     S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
-    ST8((u32)(uintptr_t)s2001c04 + field_offset, 0);
+    ST8((uintptr_t)s2001c04 + field_offset, 0);
 }
 
 /* clearS2001c04Byte6_811FB78() -> nothing (zeroes byte 6 of the S2001c04 block) */
@@ -10940,7 +11829,7 @@ static inline void call_TakeChips_sub_811FDB8(u32 chip_idx, u32 chip_code, u32 a
 
 /* Take one copy of each chip in every folder except the selected one.
  * Stop at the first empty slot or invalid chip code. */
-static u32 take_chips_from_other_folders(u32 selectedFolder) {
+u32 take_chips_from_other_folders(u32 selectedFolder) {
     enum { FOLDER_SIZE_sub_811FDB8 = 0x3C, CHIP_CODE_COUNT_sub_811FDB8 = 4 };
 
     S2001c04 *state = eToolkit.S2001c04_Ptr;
@@ -11248,6 +12137,76 @@ Next classifyChipElement_811FF80(void) {
     u32 entry_r3 = R3;
     R0 = chip_code_for(R0);
     R3 = entry_r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811FFC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8_sub_811FFC0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0, R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_GiveChips_result;
+/* register form: generated wrapper: GiveChips has no typed C interface yet */
+static inline call_GiveChips_result call_GiveChips_sub_811FFC0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(GiveChips);
+    return (call_GiveChips_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* Chip-table scan: for each chip id 1..0x13F, if the chip is flagged (see
+ * chip_is_flagged), give every non-empty item slot of its chip data to the player
+ * via GiveChips with argument 0x5A. */
+#define CHIP_ID_FIRST          1
+#define CHIP_ID_END            0x140
+#define CHIP_ID_MAX_FLAGGED    0x136   /* ids above this are never flagged */
+#define CHIP_FLAGS_OFFSET_sub_811FFC0      9       /* byte offset of the flags field in ChipData */
+#define CHIP_FLAG_MASK         0x60
+#define CHIP_SLOT_COUNT        4       /* item slots at ChipData[0..3] */
+#define CHIP_SLOT_EMPTY        0xFF
+#define GIVE_CHIPS_ARG         0x5A
+
+/* Ids 0x137 and 0x138 are above CHIP_ID_MAX_FLAGGED, so they are never flagged. */
+static bool chip_is_flagged(u32 chip, u32 chip_id) {
+    if (chip_id > CHIP_ID_MAX_FLAGGED)
+        return false;
+    return (LD8(chip + CHIP_FLAGS_OFFSET_sub_811FFC0) & CHIP_FLAG_MASK) != 0;
+}
+
+/* Give every non-empty slot of one chip, last slot first. */
+static void give_chip_slots(u32 chip, u32 chip_id) {
+    for (s32 slot = CHIP_SLOT_COUNT - 1; slot >= 0; slot--) {
+        u8 item = LD8(chip + slot);
+        if (item == CHIP_SLOT_EMPTY)
+            continue;
+        call_GiveChips_sub_811FFC0(chip_id, item, GIVE_CHIPS_ARG);
+    }
+}
+
+static void give_chips_for_flagged_ids(void) {
+    for (u32 chip_id = CHIP_ID_FIRST; chip_id < CHIP_ID_END; chip_id++) {
+        u32 chip = call_getChip8021DA8_sub_811FFC0(chip_id).r0;
+        if (chip_is_flagged(chip, chip_id))
+            give_chip_slots(chip, chip_id);
+    }
+}
+
+/* sub_811FFC0: no arguments. The original's push/pop restores r4-r7 to their
+ * entry values; the callee wrappers clobber them, so the adapter restores them.
+ * r2 is left as the last callee set it. */
+Next sub_811FFC0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    give_chips_for_flagged_ids();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -13099,34 +14058,26 @@ static inline u32 call_GetPositiveSignedRNG(void) {
     return step_positive_rng().value;
 }
 
-/* battle_pickElementAndBias_81209DC(r0 = index) -> r0, r1
- * Picks a range from a 3-word table by index, rolls an offset inside it, adds 0x60
- * when the index is 2 or more, and returns the offset's low byte (r0) and one byte
- * from a 21-entry table (r1). r6 and r7 are restored by the original's pop, so they
- * are not touched here. */
+enum {
+    FIRST_SHIFTED_ELEMENT_CATEGORY = 2,
+    ELEMENT_POOL_OFFSET = 0x60,
+    BIAS_TABLE_SIZE = 21
+};
 
+/* Pick an element from the category's pool and a weighted bias modifier. */
 RollResult roll_table_entry(u32 index) {
-    /* Range for this index, from the word table at off_8120A14. Read before any call. */
-    u32 range = off_8120A14[index];
+    s32 pool_size = off_8120A14[index];
+    s32 element_roll = call_GetPositiveSignedRNGSecondary();
+    u32 element = element_roll % pool_size;
 
-    /* Roll an offset in [0, range). The BIOS Div leaves a remainder with the sign of
-     * the numerator, which matches C's % for signed values. */
-    u32 first = call_GetPositiveSignedRNGSecondary();
-    u32 offset = (s32)first % (s32)range;
+    if ((s32)index >= FIRST_SHIFTED_ELEMENT_CATEGORY)
+        element += ELEMENT_POOL_OFFSET;
 
-    /* Indices 2 and up shift the offset by 0x60. The original compares the index it
-     * kept in r7 on entry, not any value the callee leaves behind. */
-    if ((s32)index >= 2)
-        offset += 0x60;
+    s32 bias_roll = call_GetPositiveSignedRNG();
+    s32 bias_slot = bias_roll % BIAS_TABLE_SIZE;
+    u8 bias = byte_8120A20[bias_slot];
 
-    /* Pick one of the 21 table bytes. */
-    u32 second = call_GetPositiveSignedRNG();
-    s32 slot = (s32)second % 21;
-
-    RollResult result;
-    result.r0 = offset & 0xFF;
-    result.r1 = byte_8120A20[slot];
-    return result;
+    return (RollResult){element & 0xFF, bias};
 }
 
 Next battle_pickElementAndBias_81209DC(void) {
@@ -14242,7 +15193,7 @@ static inline u32 call_GetCurPETNavi_battle_getCurNaviStatDelta_8121198(void) {
 
 /* Navi stat delta: the current navi's base stat from the toolkit's navi block,
  * minus a per-navi table entry (halfword, indexed by the navi's id * 2). */
-static u32 navi_stat_delta(void) {
+u32 navi_stat_delta(void) {
     u32 navi_block = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
     u32 base_stat = LD32(navi_block + 0x30);
 

@@ -977,44 +977,84 @@ Next sprite_queueOamByFrameIndex_8033B80(void) {
 }
 
 /* ── battleObject_queueRealWorldNaviIconOAM_8033BE8 ── */
-/* battleObject_queueRealWorldNaviIconOAM_8033BE8: swap in the current PET navi's battle graphic set.
- *
- * Queues the 0x80-byte graphics chunk belonging to the navi currently set on
- * the PET into VRAM at 0x06017380, then triggers the accompanying change
- * through sprite_queueOamEntryThunk_802FE28.  Normally the graphic index comes straight from
- * GetCurPETNavi(); before event flag EVENT_163 has been set, a nonzero value
- * in byte_200AD04 overrides it with slot 12 instead. */
-Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
-    /* Which navi is currently set on the PET? */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNavi_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_GetCurPETNavi_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
     GUEST_CALL(GetCurPETNavi);
-    u32 navi = R0;
+    return (call_GetCurPETNavi_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R0 };
+}
 
-    /* EVENT_163 (passed to the callee as its bank/index pair).  While it is
-     * clear, byte 200AD04 being nonzero forces the alternate slot 12. */
-    R0 = 1;
-    R1 = 0x63;
+typedef struct { u32 r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_TestEventFlagFromImmediate_battleObject_queueRealWorldNaviIconOAM_8033BE8(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (ZERO_FLAG()) {
-        GUEST_CALL(notZero_eByte200AD04);
-        if (!ZERO_FLAG())
-            navi = 0xC;
-    }
+    return (call_TestEventFlagFromImmediate_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Queue the navi's graphics chunk (source taken from the 13-entry table
-     * at off_8033C24, indexed by navi id) into VRAM. */
-    R4 = navi << 2;
-    R0 = LD32(A_off_8033C24 + R4);
-    R1 = 0x6017380;
-    R2 = 0x80;
+typedef struct { bool z, n; } call_notZero_eByte200AD04_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
+/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
+static inline call_notZero_eByte200AD04_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_notZero_eByte200AD04_battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
+    GUEST_CALL(notZero_eByte200AD04);
+    return (call_notZero_eByte200AD04_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_QueueWordAlignedGFXTransfer_result;
+/* register form: generated wrapper: QueueWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueWordAlignedGFXTransfer_result call_QueueWordAlignedGFXTransfer_battleObject_queueRealWorldNaviIconOAM_8033BE8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(QueueWordAlignedGFXTransfer);
+    return (call_QueueWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
+}
 
-    /* Kick off the change. */
-    R0 = 0x40120006;
-    R1 = 0xC79C;
-    R2 = 1;
-    R3 = 0;
+typedef struct { u32 r0, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8 call_sprite_queueOamEntryThunk_802FE28_battleObject_queueRealWorldNaviIconOAM_8033BE8(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Upload the current PET navi's icon graphics to VRAM and queue its OAM entry.
+ * Falls back to icon slot 0xC when the navi lookup is invalid, unless the
+ * event flag is set. Returns the table offset (index * 4), which the original
+ * leaves in r4. */
+#define NAVI_ICON_FALLBACK_INDEX  0xC
+#define NAVI_ICON_VRAM_DEST       0x6017380
+#define NAVI_ICON_TILE_BYTES      0x80
+#define NAVI_ICON_OAM_ATTR        0x40120006
+#define NAVI_ICON_OAM_POS         0xC79C
+
+static u32 queue_real_world_navi_icon_oam(void) {
+    u32 icon_index = call_GetCurPETNavi_battleObject_queueRealWorldNaviIconOAM_8033BE8().r0;
+
+    /* EVENT_163 (movflag: r0 = 1, r1 = 99). The fallback check runs only
+     * while the flag is clear. */
+    bool event_flag_set = !call_TestEventFlagFromImmediate_battleObject_queueRealWorldNaviIconOAM_8033BE8(1, 0x63).z;
+    if (!event_flag_set && !call_notZero_eByte200AD04_battleObject_queueRealWorldNaviIconOAM_8033BE8().z)
+        icon_index = NAVI_ICON_FALLBACK_INDEX;
+
+    /* Table entries are one word each, so the offset is index * 4. */
+    u32 table_offset = icon_index << 2;
+    u32 icon_gfx = LD32(A_off_8033C24 + table_offset);
+    call_QueueWordAlignedGFXTransfer_battleObject_queueRealWorldNaviIconOAM_8033BE8(icon_gfx, NAVI_ICON_VRAM_DEST, NAVI_ICON_TILE_BYTES);
+
+    call_sprite_queueOamEntryThunk_802FE28_battleObject_queueRealWorldNaviIconOAM_8033BE8(NAVI_ICON_OAM_ATTR, NAVI_ICON_OAM_POS, 1, 0);
+    return table_offset;
+}
+
+/* 08033BE8: battleObject_queueRealWorldNaviIconOAM_8033BE8 */
+Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
+    /* The original's last write to r4 is the table offset (mov/lsl), and the
+     * callee wrappers clobber it, so set it here after all calls. */
+    R4 = queue_real_world_navi_icon_oam();
     RETURN_TO_CALLER();
 }
 

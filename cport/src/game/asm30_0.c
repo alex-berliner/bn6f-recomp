@@ -9,27 +9,44 @@
 #include "runtime.h"
 
 /* ── resolveEnemyAiRecord_80AED50 ── */
-/* resolveEnemyAiRecord_80AED50(r0 = enemy index): resolve an enemy's AI data record.
- *
- * GetVerActorTyAndAIIdx_80182B4 maps the enemy index to its
- * { version, actor_type, ai_index } triple. The triple indexes the two-level
- * table at off_80AED74 — actor type picks a sub-table, AI index picks an
- * entry — and version * 0x20 steps to the version's record within it.
- * Returns r0 = record pointer, r2 = ai_index * 4, r3 = version * 0x20.
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
+}
+
+typedef struct {
+    u32 record;
+    u32 aiOffset;
+    u32 versionOffset;
+} EnemyAiRecordResult;
+
+/* Look up the enemy's chip record by actor type, AI index, and version. */
+static EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
+    u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex);
+    u8 actorType = LD8(info + 1);
+    u8 aiIndex = LD8(info + 2);
+    u8 version = LD8(info);
+
+    u32 aiTable = LD32(A_off_80AED74 + actorType * 4);
+    u32 aiOffset = aiIndex * 4;
+    u32 versionTable = LD32(aiTable + aiOffset);
+    u32 versionOffset = version * 0x20;
+
+    return (EnemyAiRecordResult){
+        .record = versionTable + versionOffset,
+        .aiOffset = aiOffset,
+        .versionOffset = versionOffset,
+    };
+}
+
 Next resolveEnemyAiRecord_80AED50(void) {
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-
-    /* *const (version: u8, actor_type: ActorType, ai_index: u8) */
-    u32 version    = LD8(R0 + 0);
-    u32 actor_type = LD8(R0 + 1);
-    u32 ai_index   = LD8(R0 + 2);
-
-    u32 sub_table = LD32(A_off_80AED74 + actor_type * 4);
-    u32 record    = LD32(sub_table + ai_index * 4) + version * 0x20;
-
-    R0 = record;
-    R2 = ai_index * 4;
-    R3 = version * 0x20;
+    EnemyAiRecordResult result = resolve_enemy_ai_record(R0);
+    R0 = result.record;
+    R2 = result.aiOffset;
+    R3 = result.versionOffset;
     RETURN_TO_CALLER();
 }

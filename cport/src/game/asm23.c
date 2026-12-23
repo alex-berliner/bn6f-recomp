@@ -294,6 +294,76 @@ Next sub_8089234(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_loadSelectedEntryGfx ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; } call_CopyWords_result_submenu_loadSelectedEntryGfx;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_submenu_loadSelectedEntryGfx call_CopyWords_submenu_loadSelectedEntryGfx(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_submenu_loadSelectedEntryGfx){ R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_submenu_loadSelectedEntryGfx;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result_submenu_loadSelectedEntryGfx call_decompAndCopyData_submenu_loadSelectedEntryGfx(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result_submenu_loadSelectedEntryGfx){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx call_PlaySoundEffect_submenu_loadSelectedEntryGfx(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* submenu_loadSelectedEntryGfx: 08089244-08089280 THUMB, bn6f asm23.s:571 */
+
+/* Registers the function leaves behind after its last call. */
+typedef struct {
+    u32 r1, r2, r3, r10;
+} SelectedEntryGfxRegs;
+
+/* Copy the 0x20-word graphics block for the selected menu entry into the
+ * decompression work buffer, decompress the menu graphics, then play the
+ * menu cursor-move sound. */
+static SelectedEntryGfxRegs load_selected_entry_gfx(u32 entryIndex) {
+    u32 srcBlock = (entryIndex << 5) + A_byte_87DE44C;
+
+    call_CopyWords_submenu_loadSelectedEntryGfx(srcBlock, A_gfxDecompressWorkBuffer, 0x20);
+
+    call_decompAndCopyData_result_submenu_loadSelectedEntryGfx decomp = call_decompAndCopyData_submenu_loadSelectedEntryGfx(A_byte_8089268);
+
+    /* The sound call's r2 argument is whatever decompAndCopyData left in r2. */
+    call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx sound = call_PlaySoundEffect_submenu_loadSelectedEntryGfx(SOUND_MENU_CUR_MOVE, decomp.r2);
+
+    SelectedEntryGfxRegs regs;
+    /* PlaySoundEffect preserves r1 and r3, so they still hold the values
+     * decompAndCopyData left in them. */
+    regs.r1 = decomp.r1;
+    regs.r2 = sound.r2;
+    regs.r3 = decomp.r3;
+    regs.r10 = sound.r10;
+    return regs;
+}
+
+/* submenu_loadSelectedEntryGfx(r0 = entry index) -> r1 r2 r3 r10, flags c v */
+Next submenu_loadSelectedEntryGfx(void) {
+    /* The c and v flags come from the sound call's wrapper and are left untouched here. */
+    SelectedEntryGfxRegs regs = load_selected_entry_gfx(R0);
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
+    R10 = regs.r10;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_runFrameAlternatingLists ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result;
@@ -2707,7 +2777,7 @@ static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(CutsceneStat
     u32 entryOffset;
     u32 entryAddr;
 
-    lockout = call_battle_tickChipLockout_8089CB4_sub_8089C78((u32)(uintptr_t)battleObject);
+    lockout = call_battle_tickChipLockout_8089CB4_sub_8089C78((uintptr_t)battleObject);
     if (lockout) {
         out.r0 = 1;
         out.r1 = 0;

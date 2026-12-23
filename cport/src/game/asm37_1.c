@@ -122,6 +122,33 @@ Next clear_eStruct2001010_flagByte0D_81418B6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81418C2 ── */
+/* Clear the byte at eStruct2001010+0xE (dword_200101C+2) and return 0.
+ * Returns 0 in r0, as the original leaves it. */
+static u32 clear_struct2001010_byte_e(void) {
+    ST8(A_eStruct2001010 + (A_dword_200101C + 2 - 0x2001010), 0);
+    return 0;
+}
+
+/* sub_81418C2(void) -> r0 = 0 */
+Next sub_81418C2(void) {
+    R0 = clear_struct2001010_byte_e();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81418CE ── */
+/* Sets the byte at eStruct2001010 + 0xE (dword_200101C + 2) to 1. */
+static void set_struct_2001010_flag(void) {
+    ST8(A_eStruct2001010 + (A_dword_200101C + 2 - 0x2001010), 1);
+}
+
+/* sub_81418CE: sets the flag byte, returns r0 = 0 */
+Next sub_81418CE(void) {
+    set_struct_2001010_flag();
+    R0 = 0;
+    RETURN_TO_CALLER();
+}
+
 /* ── beast_setSpawnCoords ── */
 /* Store the two spawn coordinate bytes in the eStruct2001010 block
  * (offsets 0x14 and 0x15, i.e. dword_2001024 and the byte after it).
@@ -803,8 +830,8 @@ static void beast_spawnObjectsAndSetup(Toolkit *battle_obj) {
     GameState *spawn_data = battle_obj->GameStatePtr;
     u32 saved_a = spawn_data->MapGroup;
     u32 saved_b = spawn_data->LastMapGroup;
-    u32 saved_x = (u32)spawn_data->MapNumber << 2;
-    u32 saved_y = (u32)spawn_data->LastMapNumber << 2;
+    u32 saved_x = spawn_data->MapNumber << 2;
+    u32 saved_y = spawn_data->LastMapNumber << 2;
 
     /* Reset the saved buffer unless EVENT_700 is clear and both pairs match. */
     bool event700_set = !call_TestEventFlagFromImmediate(FLAG_EVENT_700_R0, FLAG_EVENT_700_R1).z;
@@ -862,6 +889,19 @@ Next beast_spawnObjectsAndSetup_8141F7C(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814204C ── */
+/* sub_814204C: push {r4-r7,lr} / pop {r4-r7,pc}.
+ * Saves and restores r4-r7 and returns to the caller through lr.
+ * The saved registers are never changed, so the body does nothing. */
+static void return_to_caller_unchanged_sub_814204C(void) {
+}
+
+/* sub_814204C(lr) -> (none). Preserves r4-r7 and returns. */
+Next sub_814204C(void) {
+    return_to_caller_unchanged_sub_814204C();
     RETURN_TO_CALLER();
 }
 
@@ -1231,34 +1271,30 @@ Next battle_checkScenarioEffectActive_8142190(void) {
 }
 
 /* ── e_scenarioEffectStateCountersAnySet ── */
-/* e_scenarioEffectStateCountersAnySet: 0814219C-081421B2 THUMB, bn6f asm37_1.s:955
- *
- * Sums the four counter bytes at offsets 0x10..0x13 of the scenario effect
- * state block. Returns r0 = the sum and r1 = the last byte read, and sets
- * the Z flag from the sum (tst r0, r0). The original saves and restores
- * r4-r7, so r5 and r7 come back unchanged. */
+enum {
+    FIRST_EFFECT_COUNTER = 0x10,
+    EFFECT_COUNTER_COUNT = 4
+};
 
 typedef struct {
-    u32 sum;        /* r0: total of the four counters */
-    u32 last_byte;  /* r1: the final counter byte read */
+    u32 sum;
+    u32 last_byte;
 } EffectCounterTotals;
 
+/* Sum all four scenario effect counters, retaining the last counter read. */
 static EffectCounterTotals sum_effect_state_counters(void) {
-    u8 *base = eScenarioEffectState2000780;
-    u32 sum = 0;
-    u32 last_byte = 0;
+    EffectCounterTotals totals = { 0, 0 };
 
-    for (u32 offset = 0x10; offset <= 0x13; offset++) {
-        last_byte = base[offset];
-        sum += last_byte;
+    for (u32 i = FIRST_EFFECT_COUNTER;
+         i < FIRST_EFFECT_COUNTER + EFFECT_COUNTER_COUNT; ++i) {
+        totals.last_byte = eScenarioEffectState2000780[i];
+        totals.sum += totals.last_byte;
     }
 
-    EffectCounterTotals totals = { sum, last_byte };
     return totals;
 }
 
-/* e_scenarioEffectStateCountersAnySet(void): returns r0 = sum, r1 = last byte,
- * with N/Z set from the sum. */
+/* Return the sum and final counter, with Z set when all counters are zero. */
 Next e_scenarioEffectStateCountersAnySet(void) {
     EffectCounterTotals totals = sum_effect_state_counters();
     R0 = totals.sum;
@@ -1390,6 +1426,31 @@ Next scenarioEffect_isEntryRegistered_81421E8(void) {
     R0 = search.found;
     R1 = search.last;
     SET_FLAGS_NZ(search.found);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8142204 ── */
+/* Table of 4 bytes stored little-endian at dword_8142220: 0x00, 0x0A, 0x14, 0x1E. */
+
+/* Append one entry to the scenario effect log. The log counter lives at
+ * offset 0x28 of the scenario effect state; each entry is a 32-bit word at
+ * 0x2C + counter * 4 and holds the table byte selected by `index`. */
+static void append_scenario_effect_entry(u32 index) {
+    u32 state = A_eScenarioEffectState2000780;
+    u32 counterOffset = A_byte_20007A8 - 0x2000780;
+
+    u32 counter = LD32(state + counterOffset);
+    ST32(state + counterOffset, counter + 1);
+
+    u32 entryOffset = (counter << 2) + 0x2C;
+    u32 value = LD8(A_dword_8142220 + index);
+    ST32(state + entryOffset, value);
+}
+
+/* sub_8142204(r0 = index). The original pushes and pops r5, so the caller's
+ * r5 is returned unchanged; this adapter does not write R5. */
+Next sub_8142204(void) {
+    append_scenario_effect_entry(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2893,7 +2954,7 @@ PanelChipLookup find_player_panel_chip(OverworldMapObject *obj) {
     /* Compare the object's stored position with the player's current coordinates. */
     call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIndexAtPlayerPos_8142B28 coords = call_ReadOWPlayerObjectCoords_battleObject_getPanelChipByIndexAtPlayerPos_8142B28();
     out.r1 = coords.r1;
-    if ((u32)obj->Z != coords.r2)
+    if (obj->Z != coords.r2)
         return out;
 
     /* Look up the panel object by index and read its chip index. */
@@ -3087,7 +3148,7 @@ static void trigger_slot_effects(void) {
             continue;
 
         slot->unk_06 = SLOT_STATE_TRIGGERED;
-        spawn_slot_effect((u32)(uintptr_t)slot);
+        spawn_slot_effect((uintptr_t)slot);
         play_effect_sound();
     }
 }
@@ -3095,6 +3156,31 @@ static void trigger_slot_effects(void) {
 /* battle_tickSoulWeaponCursorSlots_8142BB6(): r1-r3 are left as the last callee (or the caller) had them */
 Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
     trigger_slot_effects();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8142BF4 ── */
+/* UNVERIFIED: the body of this function, loc_8142BFE, was not supplied, so it could not be
+ * converted to typed C or checked. Please send its assembly, along with the definitions of
+ * GUEST_CALL and RETURN_TO_CALLER.
+ *
+ * sub_8142BF4 is an alternate entry into loc_8142BFE with r7 = 0x14.
+ *
+ * register form: the entry pushes r4-r7 and lr, and the shared code it branches to pops that
+ * frame, so the guest stack has to be built here. A typed function cannot express this.
+ *
+ * Risk: the original branches (no link) and the shared code returns straight to our caller.
+ * GUEST_CALL followed by RETURN_TO_CALLER assumes that this return comes back here and leaves
+ * LR usable. If the test fails on control flow, lr or SP, check this first. */
+Next sub_8142BF4(void) {
+    SP -= 20;
+    ST32(SP, R4);
+    ST32(SP + 4, R5);
+    ST32(SP + 8, R6);
+    ST32(SP + 12, R7);
+    ST32(SP + 16, LR);
+    R7 = 0x14;
+    GUEST_CALL(loc_8142BFE);
     RETURN_TO_CALLER();
 }
 
@@ -3932,13 +4018,9 @@ static inline u32 call_ow_crowLessonGetAreaIndex_8143088_ow_getEventFlagIds(void
     return crow_lesson_area_index();
 }
 
-typedef struct {
-    u32 first_flag_id;
-    u32 second_flag_id;
-} event_flag_ids_result;
 
 /* Apply the base offset to both event flags for the current crow lesson area. */
-static event_flag_ids_result event_flag_ids_for_area(u32 base) {
+event_flag_ids_result event_flag_ids_for_area(u32 base) {
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_ow_getEventFlagIds();
     const Rec_byte_81430D4 *entry = &byte_81430D4[area];
 
@@ -4111,12 +4193,10 @@ static inline u32 call_e_getFlagTotal(void) {
     return read_flag_total();
 }
 
-typedef struct { u32 first_flag_id; u32 second_value; } call_ow_getEventFlagIds_result;
-/* register form: generated wrapper: ow_getEventFlagIds has no typed C interface yet */
-static inline call_ow_getEventFlagIds_result call_ow_getEventFlagIds(u32 index) {
-    R0 = index;
-    GUEST_CALL(ow_getEventFlagIds);
-    return (call_ow_getEventFlagIds_result){ R0, R6 };
+event_flag_ids_result event_flag_ids_for_area(u32 base);
+/* generated wrapper: ow_getEventFlagIds calls its typed function event_flag_ids_for_area directly (C values, no guest registers) */
+static inline u32 call_ow_getEventFlagIds(u32 base) {
+    return event_flag_ids_for_area(base).first_flag_id;
 }
 
 typedef struct { u32 result_value; u32 second_value; bool z, n; } call_TestEventFlag_result_e_countSetEventFlags;
@@ -4137,7 +4217,7 @@ typedef struct {
 static FlagCount count_set_event_flags_e_countSetEventFlags(void) {
     FlagCount result;
     u32 remaining = call_e_getFlagTotal();
-    u32 flag_id = call_ow_getEventFlagIds(0).first_flag_id;
+    u32 flag_id = call_ow_getEventFlagIds(0);
     u32 set_count = 0;
     s32 remaining_before;
 
@@ -4345,13 +4425,10 @@ static inline call_calc_hypotFixed12_result_ow_crowLessonCheckCrowCollisions cal
     return (call_calc_hypotFixed12_result_ow_crowLessonCheckCrowCollisions){ R0, R2, R3 };
 }
 
-typedef struct { u32 r6, r7; } call_ow_cybercrowSetCrowRecordState_result;
-/* register form: generated wrapper: ow_cybercrowSetCrowRecordState has no typed C interface yet */
-static inline call_ow_cybercrowSetCrowRecordState_result call_ow_cybercrowSetCrowRecordState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ow_cybercrowSetCrowRecordState);
-    return (call_ow_cybercrowSetCrowRecordState_result){ R6, R7 };
+void set_crow_record_state(u32 crowId, u8 newState);
+/* generated wrapper: ow_cybercrowSetCrowRecordState calls its typed function set_crow_record_state directly (C values, no guest registers) */
+static inline void call_ow_cybercrowSetCrowRecordState(u32 crowId, u32 newState) {
+    set_crow_record_state(crowId, (u8)newState);
 }
 
 /* Crow slot layout: 0x14 bytes per slot, slots start at A_byte_2000D20.
@@ -4457,19 +4534,20 @@ Next t3_tickCrows(void) {
 }
 
 /* ── getCybercrowCrowsState3 ── */
-/* Cybercrow slot table: 8 records of 0x14 bytes each, state byte at offset 0. */
+/* Cybercrow lesson slots have their state byte at the start of each record. */
 #define CROW_SLOT_COUNT   8
 #define CROW_SLOT_SIZE    0x14
 #define CROW_STATE_3      3
 
-/* Number of crow slots whose state byte equals 3. */
+/* Count crows in state 3. */
 static u32 count_crows_in_state3(void) {
     u32 count = 0;
     u8 *slot = byte_2000D20;
+
     for (u32 i = 0; i < CROW_SLOT_COUNT; i++) {
         if (*slot == CROW_STATE_3)
             count++;
-        slot += 20;
+        slot += CROW_SLOT_SIZE;
     }
     return count;
 }
@@ -4974,41 +5052,28 @@ static inline bool call_TestEventFlag_ow_crowLessonTestAvailable_81434BA(u32 fla
     return (result.value & result.mask) == 0;
 }
 
-/* Result of the availability test. r4 and r5 are returned as the caller had them:
- * the callees clobber them, and the original restores them from the stack on every path. */
-typedef struct {
-    u32 r0;
-    u32 r4;
-    u32 r5;
-} crow_lesson_test_result;
+enum {
+    CROW_LESSON_NO_AREA = 0xFF
+};
 
-/* Crow lesson is unavailable (returns 1) if the PET menu data flag is set, if no
- * area index is found (0xFF), or if the lesson's event flag is set. Otherwise 0. */
-static crow_lesson_test_result ow_crow_lesson_test_available(u32 entry_r4, u32 entry_r5) {
-    crow_lesson_test_result unavailable = { 1, entry_r4, entry_r5 };
-    crow_lesson_test_result available   = { 0, entry_r4, entry_r5 };
-
-    /* PET menu data flag set: not available */
+/* Return 0 if the Cybercrow lesson can be offered here, or 1 otherwise. */
+static u32 ow_crow_lesson_test_available(void) {
     if (!call_TestPETMenuDataFlag_ow_crowLessonTestAvailable_81434BA(1))
-        return unavailable;
+        return 1;
 
-    /* No area index for this lesson: not available */
-    if (call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonTestAvailable_81434BA() == 0xFF)
-        return unavailable;
+    if (call_ow_crowLessonGetAreaIndex_8143088_ow_crowLessonTestAvailable_81434BA() == CROW_LESSON_NO_AREA)
+        return 1;
 
-    /* Lesson event flag already set: not available */
-    if (!call_TestEventFlag_ow_crowLessonTestAvailable_81434BA(call_ow_crowLessonGetTextId_ow_crowLessonTestAvailable_81434BA()))
-        return unavailable;
+    /* The lesson's text ID also identifies its event flag. */
+    u32 text_id = call_ow_crowLessonGetTextId_ow_crowLessonTestAvailable_81434BA();
+    if (!call_TestEventFlag_ow_crowLessonTestAvailable_81434BA(text_id))
+        return 1;
 
-    return available;
+    return 0;
 }
 
-/* sub_81434BA(void) -> r0, with r4/r5 restored and flags set from r0 */
 Next ow_crowLessonTestAvailable_81434BA(void) {
-    crow_lesson_test_result res = ow_crow_lesson_test_available(R4, R5);
-    R0 = res.r0;
-    R4 = res.r4;
-    R5 = res.r5;
+    R0 = ow_crow_lesson_test_available();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5125,11 +5190,10 @@ static inline call_StartCutscene_result_ow_groundmanMinigameTick call_StartCutsc
     return (call_StartCutscene_result_ow_groundmanMinigameTick){ R1, R2, R3, R5 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_e_setCutsceneActive_result;
-/* register form: generated wrapper: e_setCutsceneActive has no typed C interface yet */
-static inline call_e_setCutsceneActive_result call_e_setCutsceneActive(void) {
-    GUEST_CALL(e_setCutsceneActive);
-    return (call_e_setCutsceneActive_result){ R4, R5, R6, R7 };
+u32 set_cutscene_active_head(void);
+/* generated wrapper: e_setCutsceneActive calls its typed function set_cutscene_active_head directly (C values, no guest registers) */
+static inline void call_e_setCutsceneActive(void) {
+    set_cutscene_active_head();
 }
 
 typedef struct { u32 r1, r3; bool c, v; } call_ClearEventFlagFromImmediate_result_ow_groundmanMinigameTick;
@@ -6412,7 +6476,7 @@ static u32 write_cutscene_active(u8 active) {
 }
 
 /* Head of e_setCutsceneActive (08143F38): marks the cutscene active (r0 = 1), then runs the shared body. */
-static u32 set_cutscene_active_head(void) {
+u32 set_cutscene_active_head(void) {
     return write_cutscene_active(1);
 }
 
@@ -6433,6 +6497,19 @@ Next e_setCutsceneActive(void) {
 Next call_8143F3C(void) {
     R0 = call_cutscene_active_clear();
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8143F48 ── */
+/* Store the low byte of value into the 8-bit game variable byte_2001018
+ * (eStruct2001010 + 0x8). */
+static void set_byte_2001018(u8 value) {
+    ST8(A_byte_2001018, value);
+}
+
+/* sub_8143F48(r0 = value): store r0 (low byte) to byte_2001018. Registers are preserved. */
+Next sub_8143F48(void) {
+    set_byte_2001018((u8)R0);
     RETURN_TO_CALLER();
 }
 

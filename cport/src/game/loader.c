@@ -1505,7 +1505,7 @@ static void aquarium_comp_enter_map_group(GameState *state) {
     call_uncompSprite_8002906_AquariumComp_EnterMapGroup(G(u32, A_off_8067BC0)[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_AquariumComp_EnterMapGroup();
-    call_AquariumComp_SpawnMapObjectsForMap((u32)(uintptr_t)state);
+    call_AquariumComp_SpawnMapObjectsForMap((uintptr_t)state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8();
 }
 
@@ -1821,7 +1821,7 @@ static void judge_tree_comp_enter_map_group(GameState *gameState) {
     call_uncompSprite_8002906_JudgeTreeComp_EnterMapGroup(G(u32, A_off_806909C)[mapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_JudgeTreeComp_EnterMapGroup();
-    call_JudgeTreeComp_SpawnMapObjectsForMap((u32)(uintptr_t)gameState);
+    call_JudgeTreeComp_SpawnMapObjectsForMap((uintptr_t)gameState);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_JudgeTreeComp_EnterMapGroup();
 }
 
@@ -2809,7 +2809,7 @@ static void homepages_enter_map_group(GameState *game_state) {
 
     call_chatbox_uncompMapTextArchives_803FD08_HomePages_EnterMapGroup();
 
-    call_HomePages_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_HomePages_SpawnMapObjectsForMap((uintptr_t)game_state);
 
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_HomePages_EnterMapGroup();
 }
@@ -3750,7 +3750,7 @@ static void enter_map_group_Comps2_EnterMapGroup(GameState *game_state) {
     call_uncompSprite_8002906_Comps2_EnterMapGroup(G(u32, A_off_806FC6C)[number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Comps2_EnterMapGroup();
-    call_Comps2_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_Comps2_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Comps2_EnterMapGroup();
 }
 
@@ -4183,7 +4183,7 @@ static void central_area_enter_map_group(GameState *game_state) {
     call_uncompSprite_8002906_CentralArea_EnterMapGroup(sprite_load_table[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CentralArea_EnterMapGroup();
-    call_CentralArea_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_CentralArea_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralArea_EnterMapGroup();
 }
 
@@ -4470,7 +4470,7 @@ static void enter_seaside_map_group(GameState *game_state) {
     call_uncompSprite_8002906_SeasideArea_EnterMapGroup(sprite_list);
 
     call_chatbox_uncompMapTextArchives_803FD08_SeasideArea_EnterMapGroup();
-    call_SeasideArea_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_SeasideArea_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_SeasideArea_EnterMapGroup();
 }
 
@@ -5073,7 +5073,7 @@ static void enter_underground_map_group(GameState *gameState) {
     call_uncompSprite_8002906_Underground_EnterMapGroup(G(u32, A_off_8079380)[mapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Underground_EnterMapGroup();
-    call_Underground_SpawnMapObjectsForMap((u32)(uintptr_t)gameState);
+    call_Underground_SpawnMapObjectsForMap((uintptr_t)gameState);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_Underground_EnterMapGroup();
 }
 
@@ -6032,7 +6032,7 @@ static void enter_graveyard_immortal_area(GameState *game_state) {
     call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(G(u32, A_off_807ED34)[game_state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_GraveyardImmortalArea_EnterMapGroup();
-    call_GraveyardImmortalArea_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
+    call_GraveyardImmortalArea_SpawnMapObjectsForMap((uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GraveyardImmortalArea_EnterMapGroup();
 }
 

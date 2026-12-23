@@ -1188,7 +1188,7 @@ static u32 call_set_jumptable(u32 index, u32 game_state) {
  * consume any pending animation it requested, then attempt a scene transition. */
 static u32 ow_player_process_action(OWPlayerObject *player_obj, Toolkit *toolkit) {
     /* Run the action handler (dispatch via jump table) */
-    ow_player_dispatch_action((u32)(uintptr_t)player_obj);
+    ow_player_dispatch_action((uintptr_t)player_obj);
 
     /* Consume pending animation written by the handler, if any */
     u32 pending = LD8(A_eStruct200ace0 + oAnimState_PendingAnimation);
@@ -1208,7 +1208,7 @@ static u32 ow_player_process_action(OWPlayerObject *player_obj, Toolkit *toolkit
     game_state->OWPlayerBusyOrCutscene = 0;
     player_obj->Unk_07 = 0;
 
-    return call_set_jumptable(0x10, (u32)(uintptr_t)game_state);
+    return call_set_jumptable(0x10, (uintptr_t)game_state);
 }
 
 /* ow_player_processAction_809D75E(r5 = player object, r10 = toolkit) -> r0, nz, c, v */
@@ -1932,31 +1932,39 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-/* Slip-run reward check. If the object's status halfword at +0x4C has bit 0x20 set, the
- * reward is not yet taken, and the slip-run events are in the right state, mark the reward
- * events as taken and play the reward sound. Returns status & 0x20, which the original leaves
- * in r0 on every path. r2 is passed through to PlaySoundEffect. */
-static u32 check_sliprun_reward(OWPlayerObject *obj, u32 r2_in) {
-    u32 status_bit = obj->Unk_4c & 0x20;
+enum {
+    SLIPRUN_STATUS_BIT = 0x20,
+    SLIPRUN_FLAG_GROUP = 0x17,
+    SLIPRUN_PREREQUISITE_FLAG = 0x16,
+    SLIPRUN_REWARD_TAKEN_FLAG = 0x3D,
+    SLIPRUN_UNLOCK_FLAG = 0x3E,
+    SLIPRUN_REWARD_BLOCKED_FLAG = 0x3F,
+    SLIPRUN_REWARD_SFX = 0x135
+};
+
+/* Unlock the Sliprun reward when eligible and return the player's masked status. */
+static u32 check_sliprun_reward(OWPlayerObject *obj, u32 sound_param) {
+    u32 status_bit = obj->Unk_4c & SLIPRUN_STATUS_BIT;
 
     if (status_bit == 0)
         return status_bit;
 
-    /* Flags are (group, index) pairs in r0/r1, as the movflag macros expand them. */
-    /* Bail out if the slip-run state flag is already set. */
-    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x3D))
-        return status_bit;
-    /* Bail out if flag 0x173F is already set. */
-    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x3F))
-        return status_bit;
-    /* Bail out unless flag 0x1716 is set. */
-    if (call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(0x17, 0x16))
+    /* The event test returns true when the flag is clear. */
+    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(
+            SLIPRUN_FLAG_GROUP, SLIPRUN_REWARD_TAKEN_FLAG))
         return status_bit;
 
-    /* Mark the reward as taken and play the reward sound (0x36 + 0xFF). */
-    call_SetEventFlagFromImmediate(0x17, 0x3D);
-    call_SetEventFlagFromImmediate(0x17, 0x3E);
-    call_PlaySoundEffect(0x36 + 0xFF, r2_in);
+    if (!call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(
+            SLIPRUN_FLAG_GROUP, SLIPRUN_REWARD_BLOCKED_FLAG))
+        return status_bit;
+
+    if (call_TestEventFlagFromImmediate_owPlayer_checkSliprunRewardAndPlaySfx_809DB02(
+            SLIPRUN_FLAG_GROUP, SLIPRUN_PREREQUISITE_FLAG))
+        return status_bit;
+
+    call_SetEventFlagFromImmediate(SLIPRUN_FLAG_GROUP, SLIPRUN_REWARD_TAKEN_FLAG);
+    call_SetEventFlagFromImmediate(SLIPRUN_FLAG_GROUP, SLIPRUN_UNLOCK_FLAG);
+    call_PlaySoundEffect(SLIPRUN_REWARD_SFX, sound_param);
 
     return status_bit;
 }
@@ -3399,23 +3407,24 @@ Next owPlayer_enableWallCollision_809e248(void) {
 }
 
 /* ── owPlayer_disableWallCollision_809e254 ── */
-/* Clear the wall-collision flag on the overworld player object, letting the player
- * walk through walls. Returns the player object.
- * The toolkit is always read from its global address. The parameter is unused and
- * remains only because other files call this signature; removing it requires
- * updating those callers too. */
-u32 owPlayer_clearWallCollision(u32 callerToolkit) {
-    (void)callerToolkit;
-
+/* Let the overworld player walk through walls. */
+static u32 disablePlayerWallCollision(void) {
     GameState *gameState = eToolkit.GameStatePtr;
-    OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
-    playerObject->wallCollision_0c = FALSE;
-    return (uintptr_t)playerObject;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
+
+    player->wallCollision_0c = FALSE;
+    return (uintptr_t)player;
+}
+
+/* Preserve the calling convention used by other files. */
+u32 owPlayer_clearWallCollision(u32 unused) {
+    (void)unused;
+    return disablePlayerWallCollision();
 }
 
 /* owPlayer_disableWallCollision_809e254() -> r3 = player object */
 Next owPlayer_disableWallCollision_809e254(void) {
-    R3 = owPlayer_clearWallCollision(A_eToolkit);
+    R3 = disablePlayerWallCollision();
     RETURN_TO_CALLER();
 }
 
@@ -4308,71 +4317,115 @@ Next DisableOWPlayerAlpha(void) {
 }
 
 /* ── owPlayer_toggleUsingCopybot_809e4bc ── */
-/* owPlayer_toggleUsingCopybot_809e4bc (0x0809E4BC):
- * Toggle EVENT_COPYBOT_ACTIVE, then reload the overworld player sprite showing
- * the copybot companion (sprite 0x37) if the flag is now set, or sprite 0 otherwise.
- * Sets the player's animation, loads animation frames, disables shadow, refreshes sprite.
- *
- * inputs:   r10 = toolkit pointer
- * outputs:  r1, r2 (left by sprite_update/sprite_load)
- *           r4, r5, r7 (preserved – restored from stack as original does)
- * clobbers: r0, r3, nz, c, v, lr
- * preserved: r4, r5, r6, r7
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+EventFlagByte story_flag_toggle_from_immediate(u32 high, u32 low);
+/* generated wrapper: ToggleEventFlagFromImmediate calls its typed function story_flag_toggle_from_immediate directly (C values, no guest registers) */
+static inline void call_ToggleEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_toggle_from_immediate(high, low);
+}
 
-#define EVENT_COPYBOT_ENTRY   0x17  /* event-flag byte index for COPYBOT_ACTIVE */
-#define EVENT_COPYBOT_BIT     0x29  /* event-flag bit index within that byte    */
-#define OW_SPRITE_SLOT        0x80  /* overworld sprite slot for the player     */
-#define OW_SPRITE_INDEX       0x18  /* sprite entry index within that slot      */
-#define SPRITE_ID_COPYBOT     0x37  /* copybot companion sprite ID              */
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_owPlayer_toggleUsingCopybot_809e4bc(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
+}
+
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+/* generated wrapper: sprite_load calls its typed function load_object_sprite_sprite_load directly (C values, no guest registers) */
+static inline u32 call_sprite_load_owPlayer_toggleUsingCopybot_809e4bc(u32 flags2, u32 category, u32 index, u32 object) {
+    load_object_sprite_sprite_load(flags2, category, index, G(ObjectHeader, object));
+    return object;
+}
+
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc){ R2, R4, R5 };
+}
+
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,
+ * then reload the overworld player sprite with the variant that matches it.
+ * The original restores r4, r5 and r7 from the stack, so the entry values are
+ * passed in and returned unchanged. */
+
+/* movflag EVENT_COPYBOT_ACTIVE expands to r0 = 0x17, r1 = 0x29 */
+#define EVENT_COPYBOT_ACTIVE_ENTRY_IDX 0x17
+#define EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX 0x29
+
+typedef struct {
+    u32 r1, r2, r3, r4, r5, r7;
+} CopybotToggleRegs;
+
+static CopybotToggleRegs copybot_toggle_sprite(u32 toolkit, u32 entry_r4, u32 entry_r5, u32 entry_r7) {
+    CopybotToggleRegs out;
+    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
+    u32 player_obj = LD32(game_state + oGameState_OverworldPlayerObjectPtr);
+    u32 variant = 0;
+
+    /* Flip the flag, then check whether it is now set. */
+    call_ToggleEventFlagFromImmediate(EVENT_COPYBOT_ACTIVE_ENTRY_IDX,
+                                      EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX);
+    bool flag_set =
+        call_TestEventFlagFromImmediate_owPlayer_toggleUsingCopybot_809e4bc(EVENT_COPYBOT_ACTIVE_ENTRY_IDX,
+                                        EVENT_COPYBOT_ACTIVE_BYTE_FLAG_IDX);
+    if (!flag_set)
+        variant = 0x37;
+
+    /* Reload the sprite; the callee's r5 is the object we keep using. */
+    u32 loaded = call_sprite_load_owPlayer_toggleUsingCopybot_809e4bc(0x80, 0x18, variant, player_obj);
+    player_obj = loaded;
+
+    /* Animation and shadow setup on the player object. */
+    u8 anim_select = LD8(player_obj + oOWPlayerObject_AnimationSelect);
+    call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(anim_select, player_obj);
+    call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc anim = call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc(player_obj);
+    player_obj = anim.r5;
+    call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc(player_obj);
+
+    /* The final update's results are what the caller sees in r1-r3. */
+    call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc updated = call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(player_obj);
+    out.r1 = updated.r1;
+    out.r2 = updated.r2;
+    out.r3 = updated.r3;
+
+    /* The original pops r4, r5 and r7 back to their entry values. */
+    out.r4 = entry_r4;
+    out.r5 = entry_r5;
+    out.r7 = entry_r7;
+    return out;
+}
 
 Next owPlayer_toggleUsingCopybot_809e4bc(void) {
-    /* Save callee-saved registers (original: push {r4-r7,lr}) */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    /* Toggle the "copybot active" event flag */
-    R0 = EVENT_COPYBOT_ENTRY;
-    R1 = EVENT_COPYBOT_BIT;
-    GUEST_CALL(ToggleEventFlagFromImmediate);
-
-    /* Toolkit → GameState → OverworldPlayerObject (original: r5 = [[r10]] chain) */
-    u32 playerObj = LD32(LD32(R10 + oToolkit_GameStatePtr)
-                         + oGameState_OverworldPlayerObjectPtr);
-
-    /* Determine sprite ID: 0x37 if flag is now set, 0 otherwise.
-     * (original: mov r4,#0x37; bl Test; bne keep; mov r4,#0) */
-    R0 = EVENT_COPYBOT_ENTRY;
-    R1 = EVENT_COPYBOT_BIT;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    u32 spriteId = ZERO_FLAG() ? 0 : SPRITE_ID_COPYBOT;
-
-    /* Load the player's overworld sprite slot with the chosen companion sprite.
-     * Original passes spriteId in R2 (via r4) and has R5 = playerObj; sprite_load
-     * reads these from the register file. */
-    R0 = OW_SPRITE_SLOT;
-    R1 = OW_SPRITE_INDEX;
-    R2 = spriteId;
-    R4 = spriteId;
-    R5 = playerObj;
-    R6 = savedR6;
-    R7 = savedR7;
-    GUEST_CALL(sprite_load);
-
-    /* Apply the player's current animation selection */
-    R0 = LD8(playerObj + oOWPlayerObject_AnimationSelect);
-    GUEST_CALL(sprite_setAnimation);
-
-    /* Build animation frames, suppress shadow, push updated sprite to display */
-    GUEST_CALL(sprite_loadAnimationData);
-    GUEST_CALL(sprite_noShadow);
-    GUEST_CALL(sprite_update);
-
-    /* Restore callee-saved registers (original: pop {r4-r7,pc}) */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-
+    CopybotToggleRegs out = copybot_toggle_sprite(R10, R4, R5, R7);
+    R1 = out.r1;
+    R2 = out.r2;
+    R3 = out.r3;
+    R4 = out.r4;
+    R5 = out.r5;
+    R7 = out.r7;
     RETURN_TO_CALLER();
 }
 

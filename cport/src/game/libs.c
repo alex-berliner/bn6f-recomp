@@ -362,28 +362,29 @@ Next ereader_updateTimerEnable_8144380(void) {
 }
 
 /* ── sub_81443AC ── */
-/* Arms Timer 3 with the battle tick reload and unmasks its IRQ (IE bit 6).
- * Does nothing unless the enable byte is set. The IME value is saved in
- * word_2006DFC and restored at the end, so the interrupt-enable state the
- * caller sees is unchanged. */
+enum {
+    LINK_TIMER3_RELOAD = 0xFF7C,
+    LINK_TIMER3_PRESCALE_64 = 0x01,
+    LINK_TIMER3_IRQ_ON_OVERFLOW = 0x40,
+    LINK_TIMER3_IE_BIT = 0x40,
+};
+
 void arm_timer3_irq(void) {
     if (eTimerEnable200F460.unk_00 == 0)
         return;
 
-    /* Timer 3: reload 0xFF7C, control 0x41 (IRQ on overflow, 64-cycle prescaler, not started). */
-    REG_TM3CNT_L = 0xFF7C;
-    REG_TM3CNT_H = 0x41;
+    /* Configure Timer 3 for the link battle tick without starting it. */
+    REG_TM3CNT_L = LINK_TIMER3_RELOAD;
+    REG_TM3CNT_H = LINK_TIMER3_PRESCALE_64 | LINK_TIMER3_IRQ_ON_OVERFLOW;
 
-    /* Mask interrupts while IE is updated, then restore the saved IME. */
+    /* Mask interrupts while enabling the Timer 3 interrupt. */
     u16 saved_ime = REG_IME;
     word_2006DFC = saved_ime;
     REG_IME = 0;
-    REG_IE = REG_IE | 0x40;
+    REG_IE |= LINK_TIMER3_IE_BIT;
     REG_IME = saved_ime;
 }
 
-/* sub_81443AC(): no arguments. r4 is saved and restored by the original's
- * push/pop, so it is left untouched here. */
 Next sub_81443AC(void) {
     arm_timer3_irq();
     RETURN_TO_CALLER();
@@ -475,7 +476,7 @@ static void zero_timer_rows(u32 rows) {
 static void copy_timer_rows(u32 rows) {
     for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
         u32 entries = eTimerEnable200F460.unk_03;
-        u32 phase = (u32)byte_200FDF4 << 1;
+        u32 phase = byte_200FDF4 << 1;
         u32 src_row = A_eTimerEnable200F460 + TIMERBLK_SOURCE_TABLE + phase + row * 60;
         u32 dst = rows + row * TIMERBLK_ROW_BYTES;
         for (u32 j = 0; j < entries; j++) {
@@ -500,7 +501,7 @@ void refresh_timer_rows(u32 rows) {
     } else {
         copy_timer_rows(rows);
 
-        timer->unk_995 = (u32)timer->unk_995 - 1;
+        timer->unk_995 = timer->unk_995 - 1;
 
         u32 cycle = ((u32)timer->unk_994 + 1) & 0xFF;
         timer->unk_994 = cycle;
@@ -1162,6 +1163,39 @@ Next sio_timer3EnableUpdate(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8144C24 ── */
+/* Timer table: 8 rows of 30 halfwords, starting 0x30 into the timer block.
+ * Each row is 60 bytes. Two status bytes sit just past the table, at 0x210 and 0x211. */
+#define TIMER_STATUS_B_OFFSET   0x210
+#define TIMER_STATUS_A_OFFSET   0x211
+#define TIMER_TABLE_OFFSET      0x30
+#define TIMER_TABLE_ROWS        8
+#define TIMER_TABLE_COLS        30
+#define TIMER_TABLE_ROW_BYTES   60
+/* Halfword written to every table slot (the literal-pool word is 0xEFFF, not 0xFF). */
+#define TIMER_SLOT_EMPTY        0xEFFF
+
+/* Clear both status bytes and mark every table slot as empty. */
+static void reset_timer_table(void) {
+    u32 timer_base = A_eTimerEnable200F460;
+    ST8(timer_base + TIMER_STATUS_A_OFFSET, 0);
+    ST8(timer_base + TIMER_STATUS_B_OFFSET, 0);
+
+    u32 table = timer_base + TIMER_TABLE_OFFSET;
+    for (u32 row = 0; row < TIMER_TABLE_ROWS; row++) {
+        u32 row_addr = table + row * TIMER_TABLE_ROW_BYTES;
+        for (u32 col = 0; col < TIMER_TABLE_COLS; col++) {
+            ST16(row_addr + col * 2, TIMER_SLOT_EMPTY);
+        }
+    }
+}
+
+/* sub_8144C24(lr) -> (no outputs) */
+Next sub_8144C24(void) {
+    reset_timer_table();
+    RETURN_TO_CALLER();
+}
+
 /* ── timer_IsEnabled_8144CE0 ── */
 /* Returns the timer-enable byte: the byte at offset 1 of eTimerEnable200F460
  * (byte_200F461). Non-zero means timers are enabled. */
@@ -1172,6 +1206,31 @@ u32 timer_is_enabled(void) {
 /* timer_IsEnabled_8144CE0(void) -> r0 */
 Next timer_IsEnabled_8144CE0(void) {
     R0 = timer_is_enabled();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8144CEC ── */
+/* Read the timer-enable byte at eTimerEnable200F460 + 0x29.
+ * Returns the byte; the original leaves it in r0. */
+static u32 read_timer_enable_flag_sub_8144CEC(void) {
+    return LD8(A_eTimerEnable200F460 + 0x29);
+}
+
+/* sub_8144CEC(void) -> r0 = timer enable flag byte */
+Next sub_8144CEC(void) {
+    R0 = read_timer_enable_flag_sub_8144CEC();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8144CF8 ── */
+/* Store the low byte of the argument at byte_200F454 (the original's strb r0, [r1]). */
+static void store_byte_200F454(u8 value) {
+    ST8(A_byte_200F454, value);
+}
+
+/* sub_8144CF8(r0 = value) -> no results; r1 is scratch and left as the address. */
+Next sub_8144CF8(void) {
+    store_byte_200F454((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -1234,6 +1293,23 @@ static u32 enable_timer5(void) {
 /* eEnableTimer5(void) -> r1 = timer-enable block address (r0 is clobbered) */
 Next eEnableTimer5(void) {
     R1 = enable_timer5();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8144D3C ── */
+/* Returns 1 if either battle-state byte (byte_200F440 or byte_200F448) is above 5, else 0.
+ * The original loads the second byte only when the first is in range. */
+static u32 is_either_state_byte_above_five(void) {
+    if (LD8(A_byte_200F440) > 5)
+        return 1;
+    if (LD8(A_byte_200F448) > 5)
+        return 1;
+    return 0;
+}
+
+/* sub_8144D3C: returns 1 in r0 if either state byte is above 5, else 0. */
+Next sub_8144D3C(void) {
+    R0 = is_either_state_byte_above_five();
     RETURN_TO_CALLER();
 }
 
@@ -1560,7 +1636,7 @@ Next rfu_clearConnState(void) {
 
 /* ── eStruct200FE00_setUnk04To15h ── */
 /* Set the byte at eStruct200FE00 + 0x04 to 0x15 (the stored value is 0x15). */
-static void set_eStruct200FE00_unk04_to_15h(void) {
+void set_eStruct200FE00_unk04_to_15h(void) {
     ST8(A_byte_200FE04, 0x15);   /* same address as eStruct200FE00 + 0x4 */
 }
 
@@ -2245,6 +2321,118 @@ Next rfu_setCallbackArg(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81463F4 ── */
+/* Sets the byte at eStruct200FE00+9 and the halfword at +0x32 with the interrupt
+ * master enable cleared around the writes. Returns 5 without writing when the
+ * byte at +9 is set, the state argument is 0, and the byte at +0x30 is set. */
+static u32 set_battle_state_guarded(u8 state, u16 param) {
+    if (LD8(A_eStruct200FE00 + 0x9) != 0 && state == 0 && LD8(A_eStruct200FE00 + 0x30) != 0)
+        return 5;
+
+    u16 savedIme = LD16(A_InterruptMasterEnableRegister);
+    ST16(A_InterruptMasterEnableRegister, 0);      /* disable interrupts while updating state */
+    ST8(A_eStruct200FE00 + 0x9, state);
+    ST16(A_eStruct200FE00 + 0x32, param);
+    ST16(A_InterruptMasterEnableRegister, savedIme); /* restore interrupt master enable */
+    return 0;
+}
+
+/* sub_81463F4(r0 = state, r1 = param) -> r0 (5 if skipped, else 0) */
+Next sub_81463F4(void) {
+    R0 = set_battle_state_guarded((u8)R0, (u16)R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81464FC ── */
+/* Byte and halfword fields of the state block at 0x0200FE00 used by this routine. */
+#define oStruct200FE00_Mode   0x4   /* byte: mode 5..11 selects a transition */
+#define oStruct200FE00_Stage  0x7   /* byte: stage, 0 = idle */
+#define oStruct200FE00_Timer  0x1A  /* halfword: timer / parameter */
+
+typedef struct {
+    u32 r0;        /* the saved return address, popped back into r0 */
+    u32 r1;        /* value left in r1 */
+    u32 r2;        /* state block base */
+    u32 flag_lhs;  /* the N/Z/C/V flags are those of CMP(flag_lhs, flag_rhs) */
+    u32 flag_rhs;
+} StateMachineExit;
+
+/* Advance the state machine one step. The original's flags come from the last
+ * flag-setting instruction on each path; the exit struct carries the operands
+ * of the equivalent compare. */
+static StateMachineExit advance_state_machine(u32 return_address) {
+    u32 base = A_eStruct200FE00;
+    u32 stage = LD8(base + oStruct200FE00_Stage);
+    u32 mode;
+    u32 index;
+    u32 last_imm;  /* last MOVS immediate before exit; it sets N and Z */
+    StateMachineExit out;
+
+    out.r0 = return_address;
+    out.r2 = base;
+
+    if (stage == 0) {                       /* idle: cmp r1, #0 left the flags */
+        out.r1 = stage;
+        out.flag_lhs = stage;
+        out.flag_rhs = 0;
+        return out;
+    }
+
+    mode = LD8(base + oStruct200FE00_Mode);
+    index = mode - 5;
+    if (index > 6) {                        /* no transition for this mode: cmp r0, #6 left the flags */
+        out.r1 = stage;
+        out.flag_lhs = index;
+        out.flag_rhs = 6;
+        return out;
+    }
+
+    switch (index) {
+    case 0:                                 /* mode 5: stage 3, then mode 9 */
+        ST8(base + oStruct200FE00_Stage, 3);
+        ST8(base + oStruct200FE00_Mode, 9);
+        last_imm = 9;
+        break;
+    case 1:                                 /* mode 6: stage 2, timer 1 */
+        ST8(base + oStruct200FE00_Stage, 2);
+        ST16(base + oStruct200FE00_Timer, 1);
+        last_imm = 1;
+        break;
+    case 2:                                 /* mode 7 */
+    case 3:                                 /* mode 8: stage 2 */
+        ST8(base + oStruct200FE00_Stage, 2);
+        last_imm = 2;
+        break;
+    case 4:                                 /* mode 9 */
+    case 5:                                 /* mode 10: timer 0x28 */
+        ST16(base + oStruct200FE00_Timer, 0x28);
+        last_imm = 0x28;
+        break;
+    default:                                /* mode 11: timer 0x28, then mode 0xA */
+        ST16(base + oStruct200FE00_Timer, 0x28);
+        ST8(base + oStruct200FE00_Mode, 0xA);
+        last_imm = 0xA;
+        break;
+    }
+
+    /* On this path r1 holds the jump-table address. The table-address ADDS
+     * leaves C = V = 0, and the final MOVS sets N/Z from last_imm. CMP(0, -imm)
+     * gives the same N = (imm bit 31), Z = (imm == 0), C = 0, V = 0. */
+    out.r1 = A_jpt_8146518;
+    out.flag_lhs = 0;
+    out.flag_rhs = 0u - last_imm;
+    return out;
+}
+
+Next sub_81464FC(void) {
+    StateMachineExit exit = advance_state_machine(LR);
+    R0 = exit.r0;
+    R1 = exit.r1;
+    R2 = exit.r2;
+    SET_FLAGS_CMP(exit.flag_lhs, exit.flag_rhs);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_isNotConnected ── */
 /* rfu connection state value meaning the link is fully connected. */
 #define RFU_STATE_CONNECTED 3
@@ -2389,6 +2577,39 @@ Next rfu_initLinkSession(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81465FC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sub_813D924 has no typed C interface yet */
+static inline u32 call_sub_813D924(void) {
+    GUEST_CALL(sub_813D924);
+    return R0;
+}
+
+/* Fill in the 0x16-byte record at `record` with the default values for a new entry.
+ * The original leaves r4 unchanged, so `saved_r4` is passed in and returned as is. */
+static u32 fill_record(u32 record, u32 saved_r4) {
+    u32 timer = call_sub_813D924();            /* value stored at +0x06 */
+
+    ST8(record + 0x00, 4);                     /* state = 4 */
+    ST8(record + 0x01, LD8(A_byte_2010160));
+    ST8(record + 0x04, 0);
+    ST16(record + 0x06, timer);
+    ST32(record + 0x08, A_unk_2010150);        /* pointer to the buffer */
+    ST32(record + 0x0C, A_unk_200FE63);        /* pointer to the name */
+    ST8(record + 0x11, LD8(A_byte_2010164));
+    ST16(record + 0x12, LD16(A_word_200FE50));
+    ST16(record + 0x14, 0x96 << 2);            /* 0x258 */
+    ST8(record + 0x10, 0);
+    ST16(record + 0x02, 4 - LD8(A_byte_200FFE4));
+    return saved_r4;
+}
+
+/* sub_81465FC(r0 = record pointer) -> r4 (unchanged) */
+Next sub_81465FC(void) {
+    R4 = fill_record(R0, R4);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_collectActivePeerSlots_814665C ── */
 /* Peer-slot table used by the RFU (wireless link) code. */
 #define RFU_PEER_COUNT_ADDR        A_byte_2010288   /* number of collected peer slots */
@@ -2459,6 +2680,38 @@ Next get_lookupEntryField15Ptr(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81466E4 ── */
+/* Address of entry `index` in the 8-byte-per-entry table at unk_2009750.
+ * Only the low byte of the index is used. */
+static u32 table_entry_address(u32 index) {
+    u32 byte_index = index & 0xFF;
+    return A_unk_2009750 + byte_index * 8;
+}
+
+/* sub_81466E4(r0 = index) -> r0 = table entry address */
+Next sub_81466E4(void) {
+    R0 = table_entry_address(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81466F4 ── */
+/* Table lookup: slot index (low byte of the argument) indexes a byte table at
+ * unk_2010330. The entry, times 32, plus 0x14, is added to the pointer stored
+ * at dword_2010CC0; the result is that address plus 6.
+ * Returns the computed address. */
+static u32 get_slot_field_address(u32 slot_arg) {
+    u32 slot = (u8)slot_arg;
+    u32 entry = LD8(A_unk_2010330 + slot);
+    u32 base = LD32(A_dword_2010CC0);
+    return base + ((entry << 5) + 0x14) + 6;
+}
+
+/* sub_81466F4(r0 = slot) -> r0 = field address */
+Next sub_81466F4(void) {
+    R0 = get_slot_field_address(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── ow_getOverworldEntry ── */
 /* Address of an overworld entry: the low byte of the index, scaled by 16, offset from unk_20098B0. */
 u32 ow_entry_address(u32 index) {
@@ -2481,6 +2734,34 @@ static u32 struct0BHalfptr_address(u32 struct_base) {
 /* getStruct0BHalfptr(r0 = struct base) -> r0 */
 Next getStruct0BHalfptr(void) {
     R0 = struct0BHalfptr_address(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146728 ── */
+/* Reads a little-endian 16-bit value stored at base + 0x0B (an unaligned
+ * halfword, since the two bytes are loaded separately). */
+static u32 read_u16_le_at_offset_0B(u32 base) {
+    u32 low_byte = LD8(base + 0xB);
+    u32 high_byte = LD8(base + 0xC);
+    return low_byte | (high_byte << 8);
+}
+
+/* sub_8146728(r0 = base) -> r0 = 16-bit value at base + 0x0B */
+Next sub_8146728(void) {
+    R0 = read_u16_le_at_offset_0B(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146738 ── */
+/* Read the byte at offset 0x0A of the object at `object` (ldrb r0, [r0,#0xa]).
+ * No named struct field is known for this offset, so the name describes the access. */
+static u32 read_object_byte_0A(u32 object) {
+    return LD8(object + 0xA);
+}
+
+/* sub_8146738(r0 = object pointer) -> r0 = byte at object+0x0A */
+Next sub_8146738(void) {
+    R0 = read_object_byte_0A(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2711,6 +2992,57 @@ Next clearDualTables(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8146888 ── */
+/* Result of sub_8146888: the r0 and r2 values, plus the 8-bit mode index
+ * that the original's final CMP compares against 2 (sets the C and V flags). */
+typedef struct {
+    u32 r0;
+    u32 r2;
+    u32 cmp;
+} Sub8146888Result;
+
+/* If the current mode index (byte_200FE04 - 9, as an unsigned byte) is 0..2,
+ * latch the request: set the field at eS200BC50+8 to 7 and store the argument
+ * byte into byte_20103E4. Returns 0 if latched, 1 otherwise. */
+static Sub8146888Result latch_mode_request(u32 arg) {
+    u8 request = (u8)arg;
+    u8 mode_index = (u8)(LD8(A_byte_200FE04) - 9);
+    Sub8146888Result res;
+
+    res.r2 = request;
+    res.cmp = mode_index;
+    if (mode_index <= 2) {
+        ST16(A_eS200BC50 + 8, 7);
+        ST8(A_byte_20103E4, request);
+        res.r0 = 0;
+    } else {
+        res.r0 = 1;
+    }
+    return res;
+}
+
+/* sub_8146888(r0 = request byte, lr = return address) -> r0 = status, r1 = return address, r2 = request byte */
+Next sub_8146888(void) {
+    Sub8146888Result res = latch_mode_request(R0);
+    R0 = res.r0;
+    R1 = LR;
+    R2 = res.r2;
+    SET_FLAGS_CMP(res.cmp, 2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81468BC ── */
+/* Reads the byte at 0x02010293, which is offset 3 into the block at 0x02010290. Returns it zero-extended. */
+static u8 read_byte_2010293(void) {
+    return LD8(A_byte_2010290 + 0x3);
+}
+
+/* sub_81468BC(void) -> r0 = byte at 0x02010293 */
+Next sub_81468BC(void) {
+    R0 = read_byte_2010293();
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_getTextStateEntryPtr ── */
 /* Text state entries are 10 bytes each. The slot index is the low byte of the argument. */
 #define CHATBOX_TEXT_STATE_ENTRY_SIZE 10
@@ -2724,6 +3056,20 @@ static u32 chatbox_text_state_entry_ptr(u32 slot_index) {
 /* chatbox_getTextStateEntryPtr: r0 = slot index -> r0 = entry address */
 Next chatbox_getTextStateEntryPtr(void) {
     R0 = chatbox_text_state_entry_ptr(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81468E0 ── */
+/* Address of the 13-byte record for a table index. Only the low byte of the
+ * index is used, matching the original's lsl/lsr #24 pair. */
+static u32 record_address(u32 index) {
+    u8 slot = (u8)index;
+    return A_unk_20102E0 + (u32)slot * 13;
+}
+
+/* sub_81468E0(r0 = index) -> r0 = record address */
+Next sub_81468E0(void) {
+    R0 = record_address(R0);
     RETURN_TO_CALLER();
 }
 
@@ -2833,6 +3179,41 @@ Next rfu_checkStateChanged(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_814695C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 copy_peer_buffer_bytes(u32 src, u32 dst, u32 byteCount);
+/* generated wrapper: rfu_copyPeerBufferBytes_81469F0 calls its typed function copy_peer_buffer_bytes directly (C values, no guest registers) */
+static inline void call_rfu_copyPeerBufferBytes_81469F0_sub_814695C(u32 src, u32 dst, u32 byteCount) {
+    copy_peer_buffer_bytes(src, dst, byteCount);
+}
+
+/* Fetch 8 bytes of peer data into the name/text buffer, measure the
+ * zero-terminated string in it, and flag the block as ready.
+ * The length starts at 1 and only grows if byte 1 is non-zero, so byte 0
+ * is never tested for the terminator. */
+static void receive_peer_string(u32 source) {
+    u32 text = A_unk_200FE63;
+    u8 length;
+
+    call_rfu_copyPeerBufferBytes_81469F0_sub_814695C(source, text, 8);
+
+    ST8(A_byte_200FE62, 1);
+    if (LD8(A_byte_200FE64) != 0) {
+        do {
+            length = LD8(A_byte_200FE62) + 1;
+            ST8(A_byte_200FE62, length);
+        } while (LD8(text + length) != 0);
+    }
+
+    ST8(A_byte_200FE60, 1);
+}
+
+/* sub_814695C(r0 = peer data source); r4 is preserved */
+Next sub_814695C(void) {
+    receive_peer_string(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── getRfuGlobalStatePtr ── */
 /* Address of the RFU (wireless adapter) global state block. */
 u32 get_rfu_global_state_ptr(void) {
@@ -2846,6 +3227,53 @@ Next getRfuGlobalStatePtr(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_81469A8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void copy_bytes_sub_8146A48(u32 src, u32 dst, u8 count);
+/* generated wrapper: sub_8146A48 calls its typed function copy_bytes_sub_8146A48 directly (C values, no guest registers) */
+static inline void call_sub_8146A48(u32 src, u32 dst, u32 count) {
+    copy_bytes_sub_8146A48(src, dst, (u8)count);
+}
+
+/* Forward a call to sub_8146A48 with the unk_2010150 table and index 0xB,
+ * then hand back the caller's return address (the original pops it into r0
+ * and does bx r0). */
+static u32 forward_to_sub_8146A48(u32 arg0, u32 return_addr) {
+    call_sub_8146A48(arg0, A_unk_2010150, 0xB);
+    return return_addr;
+}
+
+/* sub_81469A8(r0 = arg, lr = return address) -> returns to the saved lr */
+Next sub_81469A8(void) {
+    R0 = forward_to_sub_8146A48(R0, LR);
+    LR = R0;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81469BC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void copy_bytes_sub_8146A48(u32 src, u32 dst, u8 count);
+/* generated wrapper: sub_8146A48 calls its typed function copy_bytes_sub_8146A48 directly (C values, no guest registers) */
+static inline void call_sub_8146A48_sub_81469BC(u32 src, u32 dst, u32 count) {
+    copy_bytes_sub_8146A48(src, dst, (u8)count);
+}
+
+/* Stores the low two bytes of a 16-bit value into the record at unk_2010150:
+ * low byte at +0xB, next byte at +0xC. sub_8146A48 is called with r2 = 0xB
+ * and its result is not used. The record base is the constant unk_2010150,
+ * which the original keeps in r4 for both stores. */
+static void store_value_bytes(u32 callee_r0, u32 value) {
+    call_sub_8146A48_sub_81469BC(callee_r0, A_unk_2010150, 0xB);
+    ST8(A_byte_201015B, (u8)(value & 0xFF));
+    ST8(A_byte_201015C, (u8)((value >> 8) & 0xFF));
+}
+
+/* sub_81469BC(r0 = callee argument, r1 = value) */
+Next sub_81469BC(void) {
+    store_value_bytes(R0, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── e_setPackScreenNaviId ── */
 /* Store the pack screen navi ID (low byte of the argument) into the pack screen state. */
 void set_pack_screen_navi_id(u8 navi_id) {
@@ -2855,6 +3283,19 @@ void set_pack_screen_navi_id(u8 navi_id) {
 /* e_setPackScreenNaviId(r0 = navi id) */
 Next e_setPackScreenNaviId(void) {
     set_pack_screen_navi_id((u8)R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81469E8 ── */
+/* Returns the address of the unk_2010150 data block (the original loads it from a literal pool). */
+static u32 unk_2010150_address(void) {
+    return A_unk_2010150;
+}
+
+/* sub_81469E8: 081469E8-081469F0 THUMB, bn6f libs.s:6044
+ * Returns the address of unk_2010150 in r0. */
+Next sub_81469E8(void) {
+    R0 = unk_2010150_address();
     RETURN_TO_CALLER();
 }
 
@@ -2875,6 +3316,65 @@ Next rfu_copyPeerBufferBytes_81469F0(void) {
     u32 count = copy_peer_buffer_bytes(R0, R1, R2);
     R2 = count;
     R3 = count;
+    RETURN_TO_CALLER();
+}
+
+/* ── t3_compareBytes ── */
+/* t3_compareBytes: compare the first `len` bytes at `a` and `b`.
+ * Returns result 0 if they match, 1 at the first mismatch.
+ * `index` is the position of the first mismatch, the match length when all
+ * bytes match, or 0 when len is 0. `len` is the length masked to one byte. */
+typedef struct {
+    u32 result;
+    u32 len;
+    u32 index;
+} CompareBytesResult;
+
+static CompareBytesResult compare_bytes(u32 a, u32 b, u32 len_arg) {
+    CompareBytesResult res;
+    u32 len = len_arg & 0xFF;
+    u32 index = 0;
+
+    res.result = 0;
+    res.len = len;
+
+    while (index < len) {
+        u8 byte_a = LD8(a + index);
+        u8 byte_b = LD8(b + index);
+        if (byte_a != byte_b) {
+            res.result = 1;
+            res.index = index;
+            return res;
+        }
+        index++;
+    }
+
+    res.index = index;
+    return res;
+}
+
+/* t3_compareBytes(r0 = a, r1 = b, r2 = len) -> r0 = result, r2 = len, r3 = index.
+ * r4 and r5 are restored by the original's pop, so they are left untouched. */
+Next t3_compareBytes(void) {
+    CompareBytesResult res = compare_bytes(R0, R1, R2);
+    R0 = res.result;
+    R2 = res.len;
+    R3 = res.index;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146A48 ── */
+/* Copy `count` bytes from `src` to `dst`, one byte at a time, front to back.
+ * A count of 0 copies nothing. The original pops r4 back off the stack,
+ * so the caller's r4 is preserved. */
+void copy_bytes_sub_8146A48(u32 src, u32 dst, u8 count) {
+    for (u8 i = 0; i < count; i++)
+        ST8(dst + i, LD8(src + i));
+}
+
+/* sub_8146A48(r0 = src, r1 = dst, r2 = count); r4 preserved, flags clobbered */
+Next sub_8146A48(void) {
+    copy_bytes_sub_8146A48(R0, R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 
@@ -2908,6 +3408,19 @@ static void clear_slot_buffer(u32 slot_buffer) {
 /* rfu_clearSlotBuffer(r0 = slot buffer) */
 Next rfu_clearSlotBuffer(void) {
     clear_slot_buffer(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146B64 ── */
+/* Returns the byte at EWRAM 0x02010480 (zero-extended, as ldrb does).
+ * The game-state meaning of this byte is not known yet, so it is named by address. */
+static u8 read_byte_2010480(void) {
+    return LD8(A_byte_2010480);
+}
+
+/* sub_8146B64(lr) -> r0 = byte at 0x02010480 */
+Next sub_8146B64(void) {
+    R0 = read_byte_2010480();
     RETURN_TO_CALLER();
 }
 
@@ -2948,6 +3461,30 @@ Next e_copyStateIfChanged_8146B70(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8146BB8 ── */
+/* Look up the entry byte for the current slot index and classify it.
+ * Returns 4 if the byte is above 0xE5, 3 if it is 0x80..0xE5,
+ * 2 if it is 0x1A..0x7F, and 1 otherwise. */
+static u32 classify_slot_entry(void) {
+    u32 table_base = LD32(A_dword_2010CC0);
+    u32 slot_index = LD8(A_byte_200AF80 + 4);
+    u8 entry = LD8(table_base + 0xA + slot_index);
+
+    if (entry > 0xE5)
+        return 4;
+    if (entry >= 0x80)     /* sign bit set once shifted to bit 31 */
+        return 3;
+    if (entry > 0x19)
+        return 2;
+    return 1;
+}
+
+/* sub_8146BB8(void) -> r0 */
+Next sub_8146BB8(void) {
+    R0 = classify_slot_entry();
+    RETURN_TO_CALLER();
+}
+
 /* ── library_isCommsBusy_8146BF4 ── */
 /* Returns 1 when the comms state byte is 0 or 1, else 0.
  * The state byte is read through the pointer stored at dword_2010CC0. */
@@ -2964,6 +3501,193 @@ static u32 is_comms_busy(void) {
 Next library_isCommsBusy_8146BF4(void) {
     R0 = is_comms_busy();
     SET_FLAGS_CMP(R0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146C20 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void copy_words_from_request(u32 request);
+/* generated wrapper: sub_8146CE4 calls its typed function copy_words_from_request directly (C values, no guest registers) */
+static inline void call_sub_8146CE4(u32 request) {
+    copy_words_from_request(request);
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_sub_8146C60_result;
+/* register form: generated wrapper: sub_8146C60 has no typed C interface yet */
+static inline call_sub_8146C60_result call_sub_8146C60(u32 r0, u32 r7, u32 r8, u32 r9) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    GUEST_CALL(sub_8146C60);
+    return (call_sub_8146C60_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r5, r6, r7, r8, r9, r10; bool c, v; } call_rfu_handleDisconnectMsg_result;
+/* register form: generated wrapper: rfu_handleDisconnectMsg has no typed C interface yet */
+static inline call_rfu_handleDisconnectMsg_result call_rfu_handleDisconnectMsg(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(rfu_handleDisconnectMsg);
+    return (call_rfu_handleDisconnectMsg_result){ R1, R2, R3, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Link-state step for the RFU/link handler. Reads the state byte at the
+ * object pointer and runs the matching step. Returns the CMP operands that
+ * reproduce the carry and overflow flags the original leaves behind. */
+
+/* Operands of a CMP lhs, rhs. Used to reproduce C and V (N and Z are clobbered). */
+typedef struct {
+    u32 lhs;
+    u32 rhs;
+} CmpOperands_sub_8146C20;
+
+static CmpOperands_sub_8146C20 make_cmp(u32 lhs, u32 rhs) {
+    CmpOperands_sub_8146C20 ops;
+    ops.lhs = lhs;
+    ops.rhs = rhs;
+    return ops;
+}
+
+/* Operands of a CMP whose C flag is c and whose V flag is v.
+ * CMP sets C when lhs >= rhs (unsigned) and V on signed overflow of lhs - rhs. */
+static CmpOperands_sub_8146C20 cmp_operands_for_cv(bool c, bool v) {
+    if (c) {
+        if (v)
+            return make_cmp(0x80000000u, 1u);
+        return make_cmp(1u, 0u);
+    }
+    if (v)
+        return make_cmp(0x7FFFFFFFu, 0x80000000u);
+    return make_cmp(0u, 1u);
+}
+
+/* State 1: run the state step (sub_8146C60). */
+static CmpOperands_sub_8146C20 run_state_step(u32 state_addr, u32 r7, u32 r8, u32 r9) {
+    call_sub_8146C60_result res = call_sub_8146C60(state_addr, r7, r8, r9);
+    return cmp_operands_for_cv(res.c, res.v);
+}
+
+/* State 2: handle the disconnect message. */
+static CmpOperands_sub_8146C20 run_disconnect_handler(u32 state_addr) {
+    call_rfu_handleDisconnectMsg_result res = call_rfu_handleDisconnectMsg(state_addr);
+    return cmp_operands_for_cv(res.c, res.v);
+}
+
+static CmpOperands_sub_8146C20 link_state_step(u32 state_addr, u32 r7, u32 r8, u32 r9) {
+    u32 state = LD8(state_addr);
+
+    if (state == 1)
+        return run_state_step(state_addr, r7, r8, r9);
+
+    if (state == 2)
+        return run_disconnect_handler(state_addr);
+
+    if (state == 0 || state == 3) {
+        /* State 3 is reset to 0 before the common path. */
+        if (state == 3)
+            ST8(state_addr, 0);
+
+        /* Byte at +2 nonzero: run the extra cleanup (sub_8146CE4) first. */
+        u32 link_flag = LD8(state_addr + 2);
+        if (link_flag == 0)
+            return make_cmp(link_flag, 0u);   /* last flag setter: cmp flag, #0 */
+
+        call_sub_8146CE4(state_addr);
+        return run_state_step(state_addr, r7, r8, r9);
+    }
+
+    /* Any other state: the last compare is cmp state, #3. */
+    return make_cmp(state, 3u);
+}
+
+/* sub_8146C20(r0 = state object, r7, r8, r9) -> flags only */
+Next sub_8146C20(void) {
+    CmpOperands_sub_8146C20 flags = link_state_step(R0, R7, R8, R9);
+    SET_FLAGS_CMP(flags.lhs, flags.rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146C60 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; } call_rfu_NI_setSendData_result_sub_8146C60;
+/* register form: generated wrapper: rfu_NI_setSendData has no typed C interface yet */
+static inline call_rfu_NI_setSendData_result_sub_8146C60 call_rfu_NI_setSendData_sub_8146C60(u32 r0, u32 r1, u32 r2, u32 r3, u32 r7, u32 r8, u32 r9) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    GUEST_CALL(rfu_NI_setSendData);
+    return (call_rfu_NI_setSendData_result_sub_8146C60){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12 };
+}
+
+#define oRfuSend_State    0x00  /* u8: send progress */
+#define oRfuSend_DataSize 0x10  /* u32: bytes to send */
+
+/* rfu_NI_setSendData returns by popping its return address into r1, so callers
+ * of sub_8146C60 see the address following the original call (Thumb bit set). */
+#define RFU_NI_SEND_RETURN_ADDRESS 0x08146C7F
+
+enum {
+    RFU_SEND_STATE_STARTED = 2,
+    RFU_SEND_STATE_FAILED = 4
+};
+
+/* Start an NI (guaranteed delivery) send of the buffer at byte_200DD10 to the
+ * current RFU slot and record whether the library accepted it.
+ * r7-r9 are only handed through to the library call.
+ * Returns the library's error code, shifted into the upper halfword as the
+ * original compares it. */
+static u32 start_rfu_ni_send(u32 transfer, u32 r7, u32 r8, u32 r9) {
+    u32 slot = LD8(A_rfuSlotId);
+    u32 slotMask = slot < 8 ? 1u << slot : 0;
+    u32 dataSize = LD32(transfer + oRfuSend_DataSize);
+    u32 subFrameSize = (u8)(dataSize + 2);
+    u32 error;
+
+    error = call_rfu_NI_setSendData_sub_8146C60(slotMask, subFrameSize, A_byte_200DD10, dataSize,
+                                    r7, r8, r9).r0 << 16;
+
+    if (error != 0)
+        ST8(transfer + oRfuSend_State, RFU_SEND_STATE_FAILED);
+    else
+        ST8(transfer + oRfuSend_State, RFU_SEND_STATE_STARTED);
+
+    return error;
+}
+
+/* sub_8146C60(r0 = transfer struct) -> r1 = library return address,
+ * c, v from comparing the error code with 0 */
+Next sub_8146C60(void) {
+    u32 error = start_rfu_ni_send(R0, R7, R8, R9);
+    R1 = RFU_NI_SEND_RETURN_ADDRESS;
+    SET_FLAGS_CMP(error, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146CE4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline void call_CopyWords_sub_8146CE4(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+}
+
+/* Copy a block of words described by a request struct into the shared buffer at byte_200DD10.
+ * The request holds the source address at +0x08 and the word count at +0x10. */
+void copy_words_from_request(u32 request) {
+    u32 src = LD32(request + 0x08);
+    u32 word_count = LD32(request + 0x10);
+    call_CopyWords_sub_8146CE4(src, A_byte_200DD10, word_count);
+}
+
+/* sub_8146CE4(r0 = request) -> - */
+Next sub_8146CE4(void) {
+    copy_words_from_request(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3015,6 +3739,90 @@ Next mem_fillZeroSharedStateBlock_8146CFC(void) {
     ZeroFillOut out = zero_fill_shared_state_block(SP, LR);
     R2 = out.r2;
     R3 = out.r3;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146D20 ── */
+/* Claim the one-shot flag at byte_200AF82. Returns the flag's previous value.
+ * If it was clear, the function sets it; if it was already set, it leaves it alone. */
+static u8 claim_flag(void) {
+    u8 old = LD8(A_byte_200AF82);
+    if (old == 0)
+        ST8(A_byte_200AF82, 1);
+    return old;
+}
+
+/* sub_8146D20(r1 = return address in LR) -> r0 = 0 if the flag was claimed here,
+ * 1 if it was already set. r1 gets back the saved LR (the original pushes LR and
+ * pops it into r1 before bx r1). C is set and V clear, as after CMP r0, #0 with an
+ * unsigned value that cannot borrow. */
+Next sub_8146D20(void) {
+    u8 old = claim_flag();
+    R0 = (u32)(old != 0);
+    R1 = LR;
+    SET_FLAGS_CMP((u32)old, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146D40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8146D40;
+/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
+static inline call_rfu_clearSlot_result_sub_8146D40 call_rfu_clearSlot_sub_8146D40(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_clearSlot);
+    return (call_rfu_clearSlot_result_sub_8146D40){ R4, R5, R6, R7, R8, R9, R10 };
+}
+
+typedef struct { u32 r0, r2, r3, r4, r5, r6; } call_rfu_setRecvBuffer_result_sub_8146D40;
+/* register form: generated wrapper: rfu_setRecvBuffer has no typed C interface yet */
+static inline call_rfu_setRecvBuffer_result_sub_8146D40 call_rfu_setRecvBuffer_sub_8146D40(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(rfu_setRecvBuffer);
+    return (call_rfu_setRecvBuffer_result_sub_8146D40){ R0, R2, R3, R4, R5, R6 };
+}
+
+/* Offset of the receive-size field in the RFU context passed in r0. */
+#define RFU_CTX_RECV_SIZE 0x14
+/* Byte whose bits (2 << slot) mark each RFU slot as active. */
+#define RFU_SLOT_ACTIVE_BYTE (A_byte_2010290 + 2)
+/* Receive pool; each slot's buffer follows the previous one. */
+#define RFU_RECV_POOL A_unk_2009480
+
+/* Arms the receive buffer of every active RFU slot, advancing through the
+ * receive pool by the receive size (rounded down to 4 bytes) after each slot.
+ * Returns 1 as soon as one slot's setup reports an error, otherwise 0. */
+static u32 arm_recv_buffers(u32 ctx) {
+    u32 buffer = RFU_RECV_POOL;
+
+    for (u32 slot = 0; slot <= 3; slot++) {
+        u8 active = LD8(RFU_SLOT_ACTIVE_BYTE);
+
+        if (active & (2u << slot)) {
+            call_rfu_clearSlot_sub_8146D40(8, slot);
+
+            u32 size = LD32(ctx + RFU_CTX_RECV_SIZE);
+            call_rfu_setRecvBuffer_result_sub_8146D40 recv =
+                call_rfu_setRecvBuffer_sub_8146D40(0x20, slot, buffer, size);
+            if ((u16)recv.r0 != 0)
+                return 1;
+        }
+
+        buffer += LD32(ctx + RFU_CTX_RECV_SIZE) & ~3u;
+    }
+    return 0;
+}
+
+/* sub_8146D40(r0 = rfu context) -> r0 = 1 on a failed arm, else 0.
+ * Flags: C set and V clear on every path, as in the original's final compare. */
+Next sub_8146D40(void) {
+    u32 result = arm_recv_buffers(R0);
+    R0 = result;
+    SET_FLAGS_CMP(result, 0);
     RETURN_TO_CALLER();
 }
 
@@ -3158,6 +3966,41 @@ Next rfu_reinitRecvSlots(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8146E78 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8146F90_result;
+/* register form: generated wrapper: sub_8146F90 has no typed C interface yet */
+static inline call_sub_8146F90_result call_sub_8146F90(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_8146F90);
+    return (call_sub_8146F90_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_8146E78: tail-calls sub_8146F90 with r0 = byte_20101E0 (buffer), r1 = rfuPerSlotRecvBuffers
+ * (per-slot receive buffers) and r2 = 0xC (length). The other registers pass straight through,
+ * and the callee's results are left in place for the caller. */
+static void forward_to_rfu_recv_buffers(u32 r4, u32 r5, u32 r6, u32 r7,
+                                        u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_sub_8146F90(A_byte_20101E0, A_rfuPerSlotRecvBuffers, 0xC,
+                     r4, r5, r6, r7, r8, r9, r11, r12);
+}
+
+/* sub_8146E78 (r4..r12, lr as inputs; results come from sub_8146F90) */
+Next sub_8146E78(void) {
+    forward_to_rfu_recv_buffers(R4, R5, R6, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_resetRecvSlots ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_resetRecvSlots;
@@ -3283,6 +4126,385 @@ Next rfu_resetRecvSlots(void) {
     /* The original's last flag-setting instruction is `mov r0, #0` after
      * `cmp r4, #3` with r4 = 4, leaving N=0 Z=1 C=1 V=0. */
     SET_FLAGS_CMP(0, 0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8146F90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result;
+/* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
+static inline call_rfu_stepConnectionStateMachine_81453F0_result call_rfu_stepConnectionStateMachine_81453F0(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
+    return (call_rfu_stepConnectionStateMachine_81453F0_result){ R3, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_disconnect_result_sub_8146F90;
+/* register form: generated wrapper: rfu_REQ_disconnect has no typed C interface yet */
+static inline call_rfu_REQ_disconnect_result_sub_8146F90 call_rfu_REQ_disconnect_sub_8146F90(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_REQ_disconnect);
+    return (call_rfu_REQ_disconnect_result_sub_8146F90){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3; } call_rfu_waitREQComplete_result_sub_8146F90;
+/* register form: generated wrapper: rfu_waitREQComplete has no typed C interface yet */
+static inline call_rfu_waitREQComplete_result_sub_8146F90 call_rfu_waitREQComplete_sub_8146F90(void) {
+    GUEST_CALL(rfu_waitREQComplete);
+    return (call_rfu_waitREQComplete_result_sub_8146F90){ R3 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_sendLinkState_result_sub_8146F90;
+/* register form: generated wrapper: rfu_sendLinkState has no typed C interface yet */
+static inline call_rfu_sendLinkState_result_sub_8146F90 call_rfu_sendLinkState_sub_8146F90(u32 r0, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_sendLinkState);
+    return (call_rfu_sendLinkState_result_sub_8146F90){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81472F8_result;
+/* register form: generated wrapper: sub_81472F8 has no typed C interface yet */
+static inline call_sub_81472F8_result call_sub_81472F8(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_81472F8);
+    return (call_sub_81472F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814713C_result;
+/* register form: generated wrapper: sub_814713C has no typed C interface yet */
+static inline call_sub_814713C_result call_sub_814713C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_814713C);
+    return (call_sub_814713C_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void set_eStruct200FE00_unk04_to_15h(void);
+/* generated wrapper: eStruct200FE00_setUnk04To15h calls its typed function set_eStruct200FE00_unk04_to_15h directly (C values, no guest registers) */
+static inline void call_eStruct200FE00_setUnk04To15h(void) {
+    set_eStruct200FE00_unk04_to_15h();
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_sub_8146F90;
+/* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
+static inline call_rfu_clearAllSlot_result_sub_8146F90 call_rfu_clearAllSlot_sub_8146F90(void) {
+    GUEST_CALL(rfu_clearAllSlot);
+    return (call_rfu_clearAllSlot_result_sub_8146F90){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 clear_rfu_conn_flag(void);
+typedef struct { u32 result; bool z; bool n; } call_rfu_clearConnFlag_result;
+/* generated wrapper: rfu_clearConnFlag calls its typed function clear_rfu_conn_flag directly (C values, no guest registers) */
+static inline call_rfu_clearConnFlag_result call_rfu_clearConnFlag(void) {
+    u32 result = clear_rfu_conn_flag();
+    return (call_rfu_clearConnFlag_result){ result, result == 0, (s32)result < 0 };
+}
+
+typedef struct { u32 r2, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result;
+/* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
+static inline call_rfu_updateConnState_result call_rfu_updateConnState(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_updateConnState);
+    return (call_rfu_updateConnState_result){ R2, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Bit of the link status halfword that makes the whole update a no-op. */
+#define LINK_STATUS_HALT 0x80
+#define LINK_STATUS_OFFSET 8
+
+/* The status values that need extra work are offsets from this one in the jump table. */
+#define LINK_STATUS_FIRST_CASE 9
+#define LINK_STATUS_LAST_CASE_INDEX 0x37
+
+/* Code addresses stored in the jump table for the statuses that do something. */
+#define CASE_REPORT_CONNECTED 0x08147104
+#define CASE_SET_UNK04        0x08147108
+#define CASE_CLEAR_SLOTS      0x08147118
+#define CASE_REPORT_CLEARED   0x08147122
+
+/* (a, b) pairs whose addition produces the wanted carry and overflow flags. */
+static const u32 sCarryOverflowOperands[4][2] = {
+    { 0, 0 },                   /* C=0 V=0 */
+    { 0xFFFFFFFF, 1 },          /* C=1 V=0 */
+    { 0x7FFFFFFF, 1 },          /* C=0 V=1 */
+    { 0x80000000, 0x80000000 }, /* C=1 V=1 */
+};
+
+typedef struct {
+    u32 r1;       /* value the original leaves in r1 */
+    u32 nzValue;  /* value with the final N/Z flags */
+    u32 cvIndex;  /* final C (bit 0) and V (bit 1) flags */
+} LinkUpdateResult_sub_8146F90;
+
+/* Run one tick of the wireless link: step the connection state machine, service
+ * pending disconnect / link-state requests, exchange data, then react to the
+ * resulting link status. r4, r9, r11 and r12 are only handed on to the callees. */
+static LinkUpdateResult_sub_8146F90 update_wireless_link(u32 linkArg0, u32 linkArg1, u32 linkArg2,
+                                             u32 r4, u32 r9, u32 r11, u32 r12) {
+    LinkUpdateResult_sub_8146F90 result;
+    u32 buffer = A_byte_200AF80;
+    u32 disconnectPending = A_byte_2010340;
+    u32 status = LD16(A_eS200BC50 + LINK_STATUS_OFFSET);
+    u32 disconnectRequest, caseIndex, tableOffset, target;
+
+    if (status & LINK_STATUS_HALT) {
+        result.r1 = status;
+        result.nzValue = LINK_STATUS_HALT;
+        result.cvIndex = 1;
+        return result;
+    }
+
+    /* wait until the previous link state change has been consumed */
+    while (LD8(A_rfuLinkStateChangeFlag) == 1) {
+    }
+
+    call_rfu_stepConnectionStateMachine_81453F0_result step =
+        call_rfu_stepConnectionStateMachine_81453F0(0, r4, linkArg2, linkArg0, linkArg1,
+                                                    buffer, r9, r11, r12);
+    r9 = step.r9;
+    r11 = step.r11;
+    r12 = step.r12;
+
+    disconnectRequest = LD8(disconnectPending);
+    if (disconnectRequest != 0) {
+        call_rfu_REQ_disconnect_result_sub_8146F90 disconnect =
+            call_rfu_REQ_disconnect_sub_8146F90(disconnectRequest, linkArg1, buffer, r9, r11, r12);
+        r9 = disconnect.r9;
+        r11 = disconnect.r11;
+        r12 = disconnect.r12;
+        call_rfu_waitREQComplete_sub_8146F90();
+        ST8(disconnectPending, 0);
+    }
+
+    u32 linkStateRequest = LD8(LD32(A_dword_2010CC0));
+    if (linkStateRequest == 1) {
+        ST8(A_rfuLinkStateChangeFlag, linkStateRequest);
+        call_rfu_sendLinkState_result_sub_8146F90 sent =
+            call_rfu_sendLinkState_sub_8146F90(1, linkArg1, buffer, r9, r11, r12);
+        r9 = sent.r9;
+        r11 = sent.r11;
+        r12 = sent.r12;
+    }
+
+    call_sub_81472F8_result first =
+        call_sub_81472F8(buffer, linkArg0, linkArg2, disconnectPending, linkArg2, linkArg0,
+                         linkArg1, buffer, r9, r11, r12);
+    call_sub_814713C_result second =
+        call_sub_814713C(buffer, linkArg1, first.r2, first.r3, first.r11, first.r12);
+
+    caseIndex = LD16(A_eS200BC50 + LINK_STATUS_OFFSET) - LINK_STATUS_FIRST_CASE;
+    if (caseIndex > LINK_STATUS_LAST_CASE_INDEX) {
+        result.r1 = second.r1;
+        result.nzValue = caseIndex - LINK_STATUS_LAST_CASE_INDEX;
+        result.cvIndex = 1;
+        return result;
+    }
+
+    tableOffset = caseIndex << 2;
+    target = LD32(tableOffset + A_jpt_814700A) & ~1u;
+
+    if (target == CASE_REPORT_CONNECTED || target == CASE_REPORT_CLEARED) {
+        /* report the new connection state, then move to status 0xA */
+        call_rfu_updateConnState_result updated =
+            call_rfu_updateConnState(target == CASE_REPORT_CONNECTED ? 1 : 0, second.r3,
+                                     disconnectPending, linkArg2, linkArg0, linkArg1,
+                                     buffer, second.r9, second.r11, second.r12);
+        ST16(A_eS200BC50 + LINK_STATUS_OFFSET, 0xA);
+        result.r1 = A_eS200BC50;
+        result.nzValue = 0xA;
+        result.cvIndex = (u32)updated.c | ((u32)updated.v << 1);
+    } else if (target == CASE_SET_UNK04) {
+        call_eStruct200FE00_setUnk04To15h();
+        ST16(A_eS200BC50 + LINK_STATUS_OFFSET, 0xC);
+        result.r1 = A_eS200BC50;
+        result.nzValue = 0xC;
+        result.cvIndex = 0;
+    } else if (target == CASE_CLEAR_SLOTS) {
+        /* drop every slot and connection flag */
+        call_rfu_clearAllSlot_result_sub_8146F90 slots = call_rfu_clearAllSlot_sub_8146F90();
+        call_rfu_clearConnFlag_result flags = call_rfu_clearConnFlag();
+        result.r1 = flags.result;
+        result.nzValue = flags.z ? 0 : (flags.n ? 0x80000000 : 1);
+        result.cvIndex = (u32)slots.c | ((u32)slots.v << 1);
+    } else {
+        /* nothing to do for this status */
+        result.r1 = A_jpt_814700A;
+        result.nzValue = tableOffset + A_jpt_814700A;
+        result.cvIndex = 0;
+    }
+    return result;
+}
+
+/* sub_8146F90(r0, r1, r2 = link arguments) */
+Next sub_8146F90(void) {
+    /* the epilogue leaves the return address in r0 and the entry r8 in r3 */
+    u32 returnAddress = LR, savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7, savedR8 = R8;
+    LinkUpdateResult_sub_8146F90 result = update_wireless_link(R0, R1, R2, R4, R9, R11, R12);
+    R0 = returnAddress, R1 = result.r1, R3 = savedR8;
+    R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7, R8 = savedR8;
+    SET_FLAGS_ADD(sCarryOverflowOperands[result.cvIndex][0], sCarryOverflowOperands[result.cvIndex][1]);
+    SET_FLAGS_NZ(result.nzValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814713C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_814713C;
+/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
+static inline call_rfu_clearSlot_result_sub_814713C call_rfu_clearSlot_sub_814713C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_clearSlot);
+    return (call_rfu_clearSlot_result_sub_814713C){ R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+}
+
+typedef struct { u32 r1, r2, r10, r11, r12; } call_t1StepSequence_result;
+/* register form: generated wrapper: t1StepSequence has no typed C interface yet */
+static inline call_t1StepSequence_result call_t1StepSequence(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(t1StepSequence);
+    return (call_t1StepSequence_result){ R1, R2, R10, R11, R12 };
+}
+
+#define RFU_SLOT_COUNT_sub_814713C         4
+#define RFU_SLOT_STATE_OFFSET  0x34
+#define SLOT_STATE_MASK_RESET  0x46   /* clear the slot and count it in the reset mask */
+#define SLOT_STATE_FLAG_RESET  0x47   /* clear the slot and report 2 in the connection byte */
+#define SLOT_STATE_FLAG_RESET2 0x48   /* same handling as 0x47 */
+#define SLOT_CLEAR_REASON      8
+#define RFU_LINK_CONST         2      /* slot i tests bit (2 << i); also the value reported to conn+1 */
+#define STEP_CONN_DONE         1      /* value stored to conn+1 once every link is covered */
+
+/* Registers the adapter writes back. */
+typedef struct {
+    u32 r1, r3, r4, r6, r8, r9;
+} rfu_scan_regs;
+
+static rfu_scan_regs scan_rfu_slots_and_step(u32 conn, u32 base,
+                                             u32 in_r2, u32 in_r3,
+                                             u32 caller_r4, u32 caller_r6,
+                                             u32 caller_r8, u32 caller_r9,
+                                             u32 in_r11, u32 in_r12) {
+    rfu_scan_regs out;
+    u32 reset_mask = 0;
+    u32 r2 = in_r2;         /* scratch values, as the last callee left them */
+    u32 r3 = in_r3;
+    u32 slot;
+    u32 link_flags;
+    call_rfu_clearSlot_result_sub_814713C cleared;
+    call_t1StepSequence_result step;
+
+    /* The original pushes and pops r4, r6, r8 and r9, and its final pop
+     * leaves r3 holding the caller's r8. Set those results up front. */
+    out.r1 = 1;
+    out.r3 = caller_r8;
+    out.r4 = caller_r4;
+    out.r6 = caller_r6;
+    out.r8 = caller_r8;
+    out.r9 = caller_r9;
+
+    for (slot = 0; slot < RFU_SLOT_COUNT_sub_814713C; slot++) {
+        u32 slot_bit = RFU_LINK_CONST << slot;
+        u32 slot_ptr;
+        u32 state;
+
+        if ((LD8(A_byte_2010292) & slot_bit) == 0)
+            continue;
+
+        slot_ptr = LD32(A_rfuConnectionSlots + slot * 4);
+        state = LD16(slot_ptr + RFU_SLOT_STATE_OFFSET);
+        if (state != SLOT_STATE_MASK_RESET &&
+            state != SLOT_STATE_FLAG_RESET &&
+            state != SLOT_STATE_FLAG_RESET2)
+            continue;
+
+        cleared = call_rfu_clearSlot_sub_814713C(SLOT_CLEAR_REASON, slot);
+        r2 = cleared.r2;
+        r3 = cleared.r3;
+
+        if (state == SLOT_STATE_MASK_RESET)
+            reset_mask |= slot_bit;
+        else
+            ST8(conn + 1, RFU_LINK_CONST);
+    }
+
+    /* Every link flag must be covered; flag 0 is always added. */
+    link_flags = LD8(A_byte_2010292);
+    reset_mask = (reset_mask | 1u) & link_flags;
+    if (reset_mask != link_flags)
+        return out;
+
+    ST8(conn + 1, STEP_CONN_DONE);
+
+    /* The step-table entry is selected by the byte at byte_2010328 (4 bytes each). */
+    step = call_t1StepSequence(base + (LD8(A_byte_2010328) << 2),
+                               r2, r3,
+                               RFU_SLOT_COUNT_sub_814713C,   /* loop index left in r4 */
+                               reset_mask,
+                               RFU_LINK_CONST,   /* r8 */
+                               base,             /* r9 */
+                               in_r11, in_r12);
+    out.r1 = step.r1;
+    return out;
+}
+
+Next sub_814713C(void) {
+    rfu_scan_regs regs = scan_rfu_slots_and_step(R0, R1, R2, R3, R4, R6, R8, R9, R11, R12);
+    R1 = regs.r1;
+    R3 = regs.r3;
+    R4 = regs.r4;
+    R6 = regs.r6;
+    R8 = regs.r8;
+    R9 = regs.r9;
     RETURN_TO_CALLER();
 }
 
@@ -3488,6 +4710,220 @@ Next rfu_processLinkClose(void) {
     R2 = result.r2;
     SET_FLAGS_CMP(result.cmpA, result.cmpB);
     SET_FLAGS_NZ(result.flagValue);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814728C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_814728C;
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline call_SWI_CpuSet_result_sub_814728C call_SWI_CpuSet_sub_814728C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+    return (call_SWI_CpuSet_result_sub_814728C){ R3 };
+}
+
+typedef struct { u32 r3; } call_CopyWords_result_sub_814728C;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_sub_814728C call_CopyWords_sub_814728C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_sub_814728C){ R3 };
+}
+
+/* sub_814728C: clears the 12-byte link-state block at byte_20101E0, then, while the
+ * link is up, copies the shared block into it for each slot whose bit is set in
+ * byte_2010292. Finally bumps the counter byte if the link is up. */
+static void refresh_link_slots(u32 zero_halfword_addr) {
+    u8 old_counter = LD8(A_byte_20101E0);
+
+    /* Source for the fill: a halfword of zero in the caller's stack frame. */
+    ST16(zero_halfword_addr, 0);
+    /* Fill mode, 16-bit units, 6 units: clears 12 bytes at byte_20101E0. */
+    call_SWI_CpuSet_sub_814728C(zero_halfword_addr, A_byte_20101E0, 0x1000006);
+
+    for (u32 slot = 0; slot <= 3; slot++) {
+        bool slot_flagged = (LD8(A_byte_2010292) & (2u << slot)) != 0;
+        if (!slot_flagged)
+            continue;
+        if (LD8(A_uniConnectionState) != 1)
+            continue;
+        call_CopyWords_sub_814728C(A_byte_200DD10, A_byte_20101E0, 12);
+    }
+
+    if (LD8(A_uniConnectionState) == 1)
+        ST8(A_byte_20101E0, (u8)(old_counter + 1));
+}
+
+/* sub_814728C: the caller's frame (push r4,r5,lr plus 4 bytes) is reserved in SP
+ * so the fill source keeps the same stack address as the original. */
+Next sub_814728C(void) {
+    /* register form: the BIOS fill reads its source halfword from guest stack memory,
+     * so SP is moved to reserve that frame and its address is passed on. */
+    SP -= 16;
+    refresh_link_slots(SP);
+    SP += 16;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81472F8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5; } call_sub_814728C_result;
+/* register form: generated wrapper: sub_814728C has no typed C interface yet */
+static inline call_sub_814728C_result call_sub_814728C(void) {
+    GUEST_CALL(sub_814728C);
+    return (call_sub_814728C_result){ R4, R5 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r12; bool z, n, c, v; } call_rfu_requestSendData_result;
+/* register form: generated wrapper: rfu_requestSendData has no typed C interface yet */
+static inline call_rfu_requestSendData_result call_rfu_requestSendData(u32 r0, u32 r1, u32 r7, u32 r8, u32 r9) {
+    R0 = r0;
+    R1 = r1;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    GUEST_CALL(rfu_requestSendData);
+    return (call_rfu_requestSendData_result){ R1, R2, R3, R6, R7, R8, R9, R10, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10; bool z, n, c, v; } call_rfu_processLinkClose_result;
+/* register form: generated wrapper: rfu_processLinkClose has no typed C interface yet */
+static inline call_rfu_processLinkClose_result call_rfu_processLinkClose(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_processLinkClose);
+    return (call_rfu_processLinkClose_result){ R1, R2, R3, R6, R7, R8, R9, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* States of the link send/close sequence (byte 0 of the control block). */
+enum {
+    LINK_SEND_WAIT    = 0, /* wait until byte 2 is set, then start sending */
+    LINK_SEND_REQUEST = 1, /* keep requesting the data send */
+    LINK_SEND_CLOSE   = 2, /* process the link close */
+    LINK_SEND_RESTART = 3, /* reset to LINK_SEND_WAIT and run it at once */
+    LINK_SEND_IDLE    = 4
+};
+
+/* Two addends whose ADDS produces the flags this step ends with. */
+typedef struct {
+    u32 a, b;
+} FlagSum;
+
+typedef struct {
+    u32 r1;
+    u32 r3;
+    FlagSum flags;
+} LinkSendStep;
+
+static FlagSum flag_sum(u32 a, u32 b) {
+    FlagSum sum;
+    sum.a = a;
+    sum.b = b;
+    return sum;
+}
+
+/* Express the flags left by a callee as an addition, so they can be handed back. */
+static FlagSum flag_sum_from(bool n, bool z, bool c, bool v) {
+    if (v) {
+        if (!c)
+            return flag_sum(0x7FFFFFFF, 1);
+        return flag_sum(0x80000000, z ? 0x80000000 : 0x80000001);
+    }
+    if (c) {
+        if (z)
+            return flag_sum(1, 0xFFFFFFFF);
+        return flag_sum(n ? 0xFFFFFFFF : 2, 0xFFFFFFFF);
+    }
+    if (z)
+        return flag_sum(0, 0);
+    return flag_sum(n ? 0x80000000 : 1, 0);
+}
+
+/* register form: sub_814728C takes no arguments but hands r4/r5 back, so they must
+ * hold the control block and send argument during the call. */
+static call_sub_814728C_result prepare_link_send(u32 control, u32 sendArg) {
+    u32 savedR4 = R4;
+    u32 savedR5 = R5;
+    call_sub_814728C_result prepared;
+
+    R4 = control;
+    R5 = sendArg;
+    prepared = call_sub_814728C();
+    R4 = savedR4;
+    R5 = savedR5;
+    return prepared;
+}
+
+/* Advance the wireless link's send/close sequence by one step.
+ * r1 and r3 are returned as the original leaves them. */
+static LinkSendStep step_link_send(u32 control, u32 closeArg, u32 sendArg,
+                                   u32 r7, u32 r8, u32 r9) {
+    LinkSendStep step;
+    u32 state = LD8(control);
+    u32 target = control;
+    u32 size = sendArg;
+
+    step.r1 = closeArg;
+    step.r3 = closeArg;
+    if (state > LINK_SEND_IDLE) {
+        step.flags = flag_sum(state, (u32)-LINK_SEND_IDLE); /* flags of "state > 4" */
+        return step;
+    }
+
+    step.r1 = A_jpt_814730E;
+    step.flags = flag_sum(state * 4, A_jpt_814730E);
+
+    switch (state) {
+    case LINK_SEND_RESTART:
+        ST8(control, LINK_SEND_WAIT);
+        /* fall through */
+    case LINK_SEND_WAIT: {
+        call_sub_814728C_result prepared;
+
+        if (LD8(control + 2) == 0) {
+            step.flags = flag_sum(1, 0xFFFFFFFF); /* flags of "0 == 0" */
+            break;
+        }
+        prepared = prepare_link_send(control, sendArg);
+        target = prepared.r4;
+        size = prepared.r5;
+    }
+        /* fall through */
+    case LINK_SEND_REQUEST: {
+        call_rfu_requestSendData_result sent =
+            call_rfu_requestSendData(target, size, r7, r8, r9);
+
+        step.r1 = sent.r1;
+        step.r3 = sent.r3;
+        step.flags = flag_sum_from(sent.n, sent.z, sent.c, sent.v);
+        break;
+    }
+    case LINK_SEND_CLOSE: {
+        call_rfu_processLinkClose_result closed =
+            call_rfu_processLinkClose(control, closeArg);
+
+        step.r1 = closed.r1;
+        step.r3 = closed.r3;
+        step.flags = flag_sum_from(closed.n, closed.z, closed.c, closed.v);
+        break;
+    }
+    }
+    return step;
+}
+
+/* sub_81472F8(r0 = control block, r1 = close argument, r2 = send argument) */
+Next sub_81472F8(void) {
+    u32 returnAddress = LR;
+    LinkSendStep step = step_link_send(R0, R1, R2, R7, R8, R9);
+    R0 = returnAddress; /* the original pops its return address into r0 */
+    R1 = step.r1;
+    R3 = step.r3;
+    SET_FLAGS_ADD(step.flags.a, step.flags.b);
     RETURN_TO_CALLER();
 }
 
@@ -3965,6 +5401,41 @@ Next rfu_initCommStateCall(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8147B3C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_8147C20_result;
+/* register form: generated wrapper: sub_8147C20 has no typed C interface yet */
+static inline call_sub_8147C20_result call_sub_8147C20(u32 r0, u32 r1, u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(sub_8147C20);
+    return (call_sub_8147C20_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Calls sub_8147C20 with the two buffers at byte_2010390 and unk_20103A0 and a length of 0xC.
+ * The callee's results stay in the guest registers, so nothing is returned here. */
+static void call_sub_8147C20_with_buffers(u32 r4, u32 r5, u32 r6, u32 r7,
+                                          u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_sub_8147C20(A_byte_2010390, A_unk_20103A0, 0xC,
+                     r4, r5, r6, r7, r8, r9, r11, r12);
+}
+
+/* sub_8147B3C: pushes lr, calls sub_8147C20 with the buffers, then returns to the saved lr.
+ * Registers r2..r12 and the flags are left as sub_8147C20 set them. */
+Next sub_8147B3C(void) {
+    call_sub_8147C20_with_buffers(R4, R5, R6, R7, R8, R9, R11, R12);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_initCommState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3; } call_SWI_CpuSet_result_rfu_initCommState;
@@ -4054,6 +5525,92 @@ Next rfu_initCommState(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8147DE0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8147DE0;
+/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
+static inline call_rfu_clearSlot_result_sub_8147DE0 call_rfu_clearSlot_sub_8147DE0(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_clearSlot);
+    return (call_rfu_clearSlot_result_sub_8147DE0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r7, r8, r9, r10, r11, r12; } call_t1StepSequence_result_sub_8147DE0;
+/* register form: generated wrapper: t1StepSequence has no typed C interface yet */
+static inline call_t1StepSequence_result_sub_8147DE0 call_t1StepSequence_sub_8147DE0(u32 r0, u32 r2, u32 r3, u32 r4, u32 r6, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(t1StepSequence);
+    return (call_t1StepSequence_result_sub_8147DE0){ R1, R2, R3, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+#define RFU_SLOT_COMMAND_OFFSET 0x34   /* halfword in the connection slot's data */
+#define RFU_CLEAR_SLOT_FLAGS    8
+/* rfu_clearSlot returns through r1, so r1 is left holding the address (Thumb
+ * bit set) that this call site returns to. */
+#define CLEAR_SLOT_RETURN_R1    0x08147E2Du
+
+/* What sub_8147DE0 leaves in r1/r2, which its callers can see. */
+typedef struct {
+    u32 r1;
+    u32 r2;
+} LinkStepLeftovers;
+
+/* While the link step (state[1]) is still 0, react to the command held by the
+ * current wireless connection slot:
+ *   0x46        - clear the slot, move to step 1 and run the step sequence;
+ *   0x47 / 0x48 - clear the slot, then move to step 2 if eS200BC50 reports 0x31.
+ * r1/r2 are the incoming values, kept when nothing touches them. */
+static LinkStepLeftovers update_link_step(u32 state, u32 sequence, u32 r2, u32 r11, u32 r12) {
+    LinkStepLeftovers left = { sequence, r2 };
+
+    if (LD8(state + 1) != 0)
+        return left;
+
+    u32 slot_id = LD8(A_rfuSlotId);
+    u32 slot = LD32(A_rfuConnectionSlots + slot_id * 4);
+    u32 command = LD16(slot + RFU_SLOT_COMMAND_OFFSET);
+
+    left.r1 = A_rfuConnectionSlots;
+    left.r2 = slot_id;
+
+    if (command == 0x46) {
+        call_rfu_clearSlot_result_sub_8147DE0 cleared = call_rfu_clearSlot_sub_8147DE0(RFU_CLEAR_SLOT_FLAGS, slot_id);
+        ST8(state + 1, 1);
+        call_t1StepSequence_result_sub_8147DE0 stepped = call_t1StepSequence_sub_8147DE0(
+            sequence, cleared.r2, cleared.r3, state, cleared.r6,
+            cleared.r8, cleared.r9, r11, r12);
+        left.r1 = stepped.r1;
+        left.r2 = stepped.r2;
+    } else if (command == 0x47 || command == 0x48) {
+        call_rfu_clearSlot_result_sub_8147DE0 cleared = call_rfu_clearSlot_sub_8147DE0(RFU_CLEAR_SLOT_FLAGS, slot_id);
+        left.r1 = CLEAR_SLOT_RETURN_R1;
+        left.r2 = cleared.r2;
+        if (LD16(A_eS200BC50 + 8) == 0x31)
+            ST8(state + 1, 2);
+    }
+
+    return left;
+}
+
+/* sub_8147DE0(r0 = link state, r1 = step sequence argument) */
+Next sub_8147DE0(void) {
+    u32 saved_r4 = R4;
+    LinkStepLeftovers left = update_link_step(R0, R1, R2, R11, R12);
+    R1 = left.r1;
+    R2 = left.r2;
+    R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_niSendPacket ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r6, r7, r8, r9, r10, r12; } call_rfu_NI_setSendData_result;
@@ -4077,7 +5634,7 @@ static inline call_rfu_NI_setSendData_result call_rfu_NI_setSendData(u32 r0, u32
  *       (otherwise *status is left alone on refusal).
  * Any refusal also sets uniConnectionState to 0x83.
  * r7-r9 are only handed through to rfu_NI_setSendData. */
-static void rfu_ni_send_packet(u32 status, u32 size, u32 r7, u32 r8, u32 r9) {
+void rfu_ni_send_packet(u32 status, u32 size, u32 r7, u32 r8, u32 r9) {
     u32 slot = LD8(A_rfuSlotId);
     /* one-bit slot mask; slots 8 and up give an empty mask */
     u32 slot_mask = slot < 32 ? (0x01000000u << slot) >> 24 : 0;
@@ -4098,6 +5655,321 @@ static void rfu_ni_send_packet(u32 status, u32 size, u32 r7, u32 r8, u32 r9) {
 /* rfu_niSendPacket(r0 = status byte pointer, r1 = packet size) */
 Next rfu_niSendPacket(void) {
     rfu_ni_send_packet(R0, R1, R7, R8, R9);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8147E98 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8147E98;
+/* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
+static inline call_rfu_clearSlot_result_sub_8147E98 call_rfu_clearSlot_sub_8147E98(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_clearSlot);
+    return (call_rfu_clearSlot_result_sub_8147E98){ R2, R3, R4, R5, R6, R7, R8, R9, R10 };
+}
+
+Table32Entry table32_entry_address(u32 index);
+/* generated wrapper: getTableEntryPtr32_802D064 calls its typed function table32_entry_address directly (C values, no guest registers) */
+static inline u32 call_getTableEntryPtr32_802D064_sub_8147E98(u32 index) {
+    return table32_entry_address(index).entry;
+}
+
+typedef struct { u32 r2; } call_rfu_setEntryFlagBit_result_sub_8147E98;
+/* register form: generated wrapper: rfu_setEntryFlagBit has no typed C interface yet */
+static inline call_rfu_setEntryFlagBit_result_sub_8147E98 call_rfu_setEntryFlagBit_sub_8147E98(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_setEntryFlagBit);
+    return (call_rfu_setEntryFlagBit_result_sub_8147E98){ R2 };
+}
+
+/* Connection-state codes the RFU slot's state word can hold (game-side meaning not yet known). */
+#define RFU_STATE_CODE_26        0x26
+#define RFU_STATE_CODE_27        0x27
+#define RFU_STATE_CODE_31        0x31
+
+/* Handles the RFU slot's state word for the current slot.
+ * Writes the status byte(s) at status_ptr and returns the value the original leaves in r2:
+ * the last RFU call's r2 when a call was made, else the slot id. */
+static u32 update_rfu_slot_state(u32 status_ptr, u32 msg_ptr) {
+    u32 slot_id = LD8(A_rfuSlotId);
+    u32 slot_entry_ptr = LD32(A_rfuConnectionSlots + (slot_id << 2));
+    u32 state = LD16(slot_entry_ptr);
+
+    if (state == RFU_STATE_CODE_26) {
+        /* Reset the slot, mark the status byte, then set the entry flag from the message. */
+        call_rfu_clearSlot_sub_8147E98(4, slot_id);
+        ST8(status_ptr, 3);
+        ST8(status_ptr + 2, 0);
+        u32 flag_index = LD8(msg_ptr + 1);
+        u32 table_entry_ptr = call_getTableEntryPtr32_802D064_sub_8147E98(0);
+        return call_rfu_setEntryFlagBit_sub_8147E98(flag_index, table_entry_ptr).r2;
+    }
+
+    if (state == RFU_STATE_CODE_27) {
+        /* Reset the slot; if the global state word is 0x31, mark the status byte. */
+        call_rfu_clearSlot_result_sub_8147E98 cleared = call_rfu_clearSlot_sub_8147E98(4, slot_id);
+        if (LD16(A_eS200BC50 + 8) == RFU_STATE_CODE_31) {
+            ST8(status_ptr, 4);
+        }
+        return cleared.r2;
+    }
+
+    return slot_id;
+}
+
+/* sub_8147E98(r0 = status ptr, r1 = message ptr) -> r2 */
+Next sub_8147E98(void) {
+    R2 = update_rfu_slot_state(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8147F00 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_8147F00;
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline call_SWI_CpuSet_result_sub_8147F00 call_SWI_CpuSet_sub_8147F00(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+    return (call_SWI_CpuSet_result_sub_8147F00){ R3 };
+}
+
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline void call_CopyWords_sub_8147F00(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+}
+
+/* CpuSet mode bit 24: fill mode, repeat one source unit across the destination. */
+#define CPUSET_FILL_BIT 0x01000000u
+
+/* Clears 'size' bytes' worth of halfwords at byte_2010390 with a fill from a zero halfword.
+ * Then, if the link state is 1, bumps the counter byte and copies the block to 'dest'.
+ * The stack slot is written to match the original frame: its guest address is passed to CpuSet.
+ * register form: the CpuSet source is a zero halfword in a stack slot, so its guest address is passed. */
+static void clear_block_and_maybe_copy(u32 dest, u32 size) {
+    /* Original frame: 20 bytes of saved registers (not reproduced) plus a 4-byte scratch slot. */
+    SP -= 24;
+    u32 counter = LD8(A_byte_2010390);       /* value read before the clear */
+    u32 halfword_count = (size << 10) >> 11; /* size / 2, keeping the low 21 bits */
+
+    ST16(SP, 0);                             /* zero halfword used as the fill source */
+    call_SWI_CpuSet_sub_8147F00(SP, A_byte_2010390, halfword_count | CPUSET_FILL_BIT);
+    SP += 24;
+
+    if (LD8(A_uniConnectionState) == 1) {
+        ST8(A_byte_2010390, counter + 1);    /* counter is advanced after the clear */
+        call_CopyWords_sub_8147F00(A_byte_200DD10, dest, size);
+    }
+}
+
+/* sub_8147F00(r0 = dest, r1 = size) -> nothing; r4-r7 are preserved. */
+Next sub_8147F00(void) {
+    clear_block_and_maybe_copy(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8147F50 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sub_8147F00_result;
+/* register form: generated wrapper: sub_8147F00 has no typed C interface yet */
+static inline call_sub_8147F00_result call_sub_8147F00(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_8147F00);
+    return (call_sub_8147F00_result){ R4, R5, R6, R7 };
+}
+
+void rfu_ni_send_packet(u32 status, u32 size, u32 r7, u32 r8, u32 r9);
+/* generated wrapper: rfu_niSendPacket calls its typed function rfu_ni_send_packet directly (C values, no guest registers) */
+static inline void call_rfu_niSendPacket(u32 status, u32 size, u32 r7, u32 r8, u32 r9) {
+    rfu_ni_send_packet(status, size, r7, r8, r9);
+}
+
+typedef struct { u32 r2, r3, r6, r7, r8, r9, r10; } call_sub_8147E98_result;
+/* register form: generated wrapper: sub_8147E98 has no typed C interface yet */
+static inline call_sub_8147E98_result call_sub_8147E98(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_8147E98);
+    return (call_sub_8147E98_result){ R2, R3, R6, R7, R8, R9, R10 };
+}
+
+enum {
+    NI_SEND_WAIT    = 0,  /* start sending once the ready byte is set */
+    NI_SEND_ACTIVE  = 1,  /* send the next packet */
+    NI_SEND_FINISH  = 2,  /* handled by sub_8147E98 */
+    NI_SEND_RESTART = 3   /* go back to WAIT and check the ready byte right away */
+};
+
+#define NI_SEND_STATE 0  /* u8: one of the NI_SEND_* values */
+#define NI_SEND_READY 2  /* u8: nonzero when there is something to send */
+
+/* Advance one step of the wireless adapter's NI send state machine.
+ * arg1 and arg2 are passed on to the callees; r7-r9 are only forwarded to rfu_niSendPacket. */
+static void update_ni_send(u32 transfer, u32 arg1, u32 arg2, u32 r7, u32 r8, u32 r9) {
+    u32 state = LD8(transfer + NI_SEND_STATE);
+
+    if (state == NI_SEND_FINISH) {
+        call_sub_8147E98(transfer, arg1);
+        return;
+    }
+
+    if (state == NI_SEND_RESTART) {
+        ST8(transfer + NI_SEND_STATE, NI_SEND_WAIT);
+        state = NI_SEND_WAIT;
+    }
+
+    if (state == NI_SEND_WAIT) {
+        if (LD8(transfer + NI_SEND_READY) == 0)
+            return;
+        r7 = call_sub_8147F00(arg1, arg2).r7;
+    } else if (state != NI_SEND_ACTIVE) {
+        return;
+    }
+
+    call_rfu_niSendPacket(transfer, arg2, r7, r8, r9);
+}
+
+/* sub_8147F50(r0 = transfer, r1, r2) */
+Next sub_8147F50(void) {
+    update_ni_send(R0, R1, R2, R7, R8, R9);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8147F98 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void reset_link_state_for_new_use(u32 state_ptr);
+/* generated wrapper: eLinkState_ResetForNewUse_803DE88 calls its typed function reset_link_state_for_new_use directly (C values, no guest registers) */
+static inline void call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(u32 state_ptr) {
+    reset_link_state_for_new_use(state_ptr);
+}
+
+typedef struct { u32 r4; } call_sub_81465FC_result_sub_8147F98;
+/* register form: generated wrapper: sub_81465FC has no typed C interface yet */
+static inline call_sub_81465FC_result_sub_8147F98 call_sub_81465FC_sub_8147F98(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_81465FC);
+    return (call_sub_81465FC_result_sub_8147F98){ R4 };
+}
+
+void zero_fill_keep_byte(void);
+/* generated wrapper: zeroFill_813D960 calls its typed function zero_fill_keep_byte directly (C values, no guest registers) */
+static inline void call_zeroFill_813D960_sub_8147F98(void) {
+    zero_fill_keep_byte();
+}
+
+typedef struct { u32 r4, r5, r6; bool c, v; } call_rfu_initREQ_result_sub_8147F98;
+/* register form: generated wrapper: rfu_initREQ has no typed C interface yet */
+static inline call_rfu_initREQ_result_sub_8147F98 call_rfu_initREQ_sub_8147F98(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_initREQ);
+    return (call_rfu_initREQ_result_sub_8147F98){ R4, R5, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r3; } call_SWI_CpuSet_result_sub_8147F98;
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline call_SWI_CpuSet_result_sub_8147F98 call_SWI_CpuSet_sub_8147F98(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+    return (call_SWI_CpuSet_result_sub_8147F98){ R3 };
+}
+
+typedef struct { u32 r2, r3; } call_mem_fillZeroSharedStateBlock_8146CFC_result;
+/* register form: generated wrapper: mem_fillZeroSharedStateBlock_8146CFC has no typed C interface yet */
+static inline call_mem_fillZeroSharedStateBlock_8146CFC_result call_mem_fillZeroSharedStateBlock_8146CFC(void) {
+    GUEST_CALL(mem_fillZeroSharedStateBlock_8146CFC);
+    return (call_mem_fillZeroSharedStateBlock_8146CFC_result){ R2, R3 };
+}
+
+/* Initialise the RFU link: reset the link state, sub_81465FC's buffer, the link
+ * flags and slot id, the Timer2 link timer, and the shared link state block.
+ *
+ * The original pushes r4-r6 and lr, then reserves 4 scratch bytes. The saved
+ * registers are not reproduced, but the 4-byte scratch sits at the same guest
+ * address, so the CpuSet source buffer matches. */
+/* register form: the SWI_CpuSet source is a halfword in the stack scratch, so
+ * its guest address (SP) is passed to the BIOS call. */
+static void init_link_hardware(void) {
+    SP -= 20;
+
+    call_eLinkState_ResetForNewUse_803DE88_sub_8147F98(4);
+
+    /* The original keeps its own copy of the buffer pointer in r4 and uses that
+     * constant after the call, so the port does the same. Clear the halfword at +2. */
+    call_sub_81465FC_sub_8147F98(A_unk_2010350);
+    ST16(A_unk_2010350 + 2, 0);
+
+    call_zeroFill_813D960_sub_8147F98();
+    call_rfu_initREQ_sub_8147F98(A_rfu_handleLinkCommand + 1, A_sub_8148208 + 1);
+
+    /* Timer2: clear the counter, then start it with control value 0x83. */
+    ST16(A_Timer2Counter_Reload, 0);
+    ST16(A_Timer2Control, 0x83);
+
+    /* Link state block: halfword at +8 = 1, byte at +5 = 1. */
+    ST16(A_eS200BC50 + 8, 1);
+    ST8(A_eS200BC50 + 5, 1);
+
+    /* Clear the link flag byte and the RFU slot id. */
+    ST8(A_byte_2010288, 0);
+    ST8(A_rfuSlotId, 0);
+
+    /* Fill the buffer at byte_2010290 using the zeroed halfword in the stack scratch. */
+    ST16(SP, 0);
+    call_SWI_CpuSet_sub_8147F98(SP, A_byte_2010290, 0x1000020);
+
+    call_mem_fillZeroSharedStateBlock_8146CFC();
+
+    SP += 20;
+}
+
+/* sub_8147F98: link init. The original pops r4-r6 back to their entry values,
+ * so the adapter restores them. C and V come from the last callee and are not
+ * set here. */
+Next sub_8147F98(void) {
+    u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6;
+    init_link_hardware();
+    R4 = entry_r4;
+    R5 = entry_r5;
+    R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8148208 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_REQ_recvData_result_sub_8148208;
+/* register form: generated wrapper: rfu_REQ_recvData has no typed C interface yet */
+static inline call_rfu_REQ_recvData_result_sub_8148208 call_rfu_REQ_recvData_sub_8148208(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_REQ_recvData);
+    return (call_rfu_REQ_recvData_result_sub_8148208){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Ask the wireless adapter for the data it has received (librfu REQ_recvData).
+ * Returns return_address: the original pops its saved LR into r0 to return,
+ * so that is what callers find there. The other registers and flags are left
+ * as rfu_REQ_recvData sets them. */
+static u32 request_received_data(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12, u32 return_address) {
+    call_rfu_REQ_recvData_sub_8148208(r7, r8, r9, r11, r12);
+    return return_address;
+}
+
+/* sub_8148208() -> r0 = caller's return address */
+Next sub_8148208(void) {
+    R0 = request_received_data(R7, R8, R9, R11, R12, LR);
     RETURN_TO_CALLER();
 }
 
@@ -4384,6 +6256,174 @@ static u32 start_data_receive(u32 arg_r7, u32 arg_r8, u32 arg_r9,
 /* rfu_startDataReceive_8148878(r7, r8, r9, r10, r11, r12, lr) -> r0 = saved lr */
 Next rfu_startDataReceive_8148878(void) {
     R0 = start_data_receive(R7, R8, R9, R11, R12, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8148A80 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void prepare_link_state(u32 arg0, u32 arg1);
+/* generated wrapper: rfu_prepareLinkState calls its typed function prepare_link_state directly (C values, no guest registers) */
+static inline void call_rfu_prepareLinkState_sub_8148A80(u32 arg0, u32 arg1) {
+    prepare_link_state(arg0, arg1);
+}
+
+typedef struct { u32 r2, r3; } call_SWI_CpuSet_result_sub_8148A80;
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline call_SWI_CpuSet_result_sub_8148A80 call_SWI_CpuSet_sub_8148A80(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+    return (call_SWI_CpuSet_result_sub_8148A80){ R2, R3 };
+}
+
+typedef struct { u32 r2, r3; } call_CopyWords_result_sub_8148A80;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_sub_8148A80 call_CopyWords_sub_8148A80(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_sub_8148A80){ R2, R3 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_rfu_queuePushEntry_result_sub_8148A80;
+/* register form: generated wrapper: rfu_queuePushEntry has no typed C interface yet */
+static inline call_rfu_queuePushEntry_result_sub_8148A80 call_rfu_queuePushEntry_sub_8148A80(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(rfu_queuePushEntry);
+    return (call_rfu_queuePushEntry_result_sub_8148A80){ R0, R3, R4, R5, R6, R7 };
+}
+
+void advance_tick_counter(void);
+/* generated wrapper: rfu_advanceTickCounter calls its typed function advance_tick_counter directly (C values, no guest registers) */
+static inline void call_rfu_advanceTickCounter_sub_8148A80(void) {
+    advance_tick_counter();
+}
+
+/* Wireless-link (RFU) state refresh: sub_8148A80, 08148A80-08148B4E.
+ * Runs as a pure update step: it does nothing unless the link is up and all
+ * required peers are ready. */
+
+#define RFU_CONN_INACTIVE       0x8F  /* uniConnectionState: link is torn down */
+#define RFU_CONN_CONNECTED      1     /* uniConnectionState: link is up */
+#define RFU_LINK_PEER_MASK      (A_byte_2010290 + 2)  /* peer slots that must be ready */
+#define RFU_LINK_PLAYER_COUNT   (A_byte_2010290 + 3)  /* number of linked players */
+#define RFU_BLOCK_PEND_COUNT    0x3C  /* outgoing block: pending entry count */
+#define RFU_BLOCK_PLAYER_COUNT  0x3D  /* outgoing block: copy of player count */
+#define RFU_CPUSET_FILL_32      0x01000020  /* CpuSet: fixed source (fill), 0x20 words */
+#define RFU_SLOT_RECV_STRIDE    16    /* rfuPerSlotRecvBuffers bytes per slot */
+#define RFU_SLOT_STATE_STRIDE   12    /* unk_20101EC bytes per slot */
+#define RFU_SLOT_COUNT_sub_8148A80          4
+#define RFU_QUEUE_ENTRY_SIZE    0xC
+
+/* scratch is a 4-byte stack word (SP-20 on entry) used as the CpuSet fill source.
+ * The caller's pushed r4-r6 and lr sit just above it, at scratch+4..scratch+16. */
+static void refresh_rfu_link_state(u32 scratch, u32 savedR4, u32 savedR5,
+                                   u32 savedR6, u32 savedLr) {
+    u32 block = A_byte_20101E0;
+    u8 connState = LD8(A_uniConnectionState);
+    u8 peerMask;
+    u8 pendingCount;
+
+    /* Prologue: the original pushes r4-r6 and lr onto the stack. */
+    ST32(scratch + 4, savedR4);
+    ST32(scratch + 8, savedR5);
+    ST32(scratch + 12, savedR6);
+    ST32(scratch + 16, savedLr);
+
+    if (connState == RFU_CONN_INACTIVE)
+        return;
+
+    /* Every peer in the required mask must be marked ready. */
+    peerMask = LD8(RFU_LINK_PEER_MASK);
+    if ((LD8(A_byte_20101D0) & peerMask) != peerMask)
+        return;
+
+    /* Pending count of the outgoing block, read before any further calls. */
+    pendingCount = LD8(block + RFU_BLOCK_PEND_COUNT);
+
+    /* Re-prepare the link once when connected and the start-up flag is set. */
+    if (connState == RFU_CONN_CONNECTED && LD8(A_byte_20103F0) == 1)
+        call_rfu_prepareLinkState_sub_8148A80(block, 0x40);
+
+    ST8(A_eRfuLinkFlags, 0);
+
+    /* Clear the outgoing block by filling it from a zeroed stack word.
+     * The upper half of that word is whatever the stack already held. */
+    ST16(scratch, 0);
+    call_SWI_CpuSet_sub_8148A80(scratch, block, RFU_CPUSET_FILL_32);
+    ST8(block + RFU_BLOCK_PLAYER_COUNT, LD8(RFU_LINK_PLAYER_COUNT));
+
+    /* Copy the receive buffer of every slot whose peer bit is set. */
+    for (u32 slot = 0; slot < RFU_SLOT_COUNT_sub_8148A80; slot++) {
+        u32 slotBit = 1u << (slot + 1);
+        if ((LD8(RFU_LINK_PEER_MASK) & slotBit) != 0 &&
+            LD8(A_uniConnectionState) == RFU_CONN_CONNECTED) {
+            call_CopyWords_sub_8148A80(A_rfuPerSlotRecvBuffers + slot * RFU_SLOT_RECV_STRIDE,
+                           A_unk_20101EC + slot * RFU_SLOT_STATE_STRIDE,
+                           0xC);
+        }
+    }
+
+    /* While connected, queue the outgoing block. The original keeps r4 = connState
+     * (1 here), r5 = block and r6 = pendingCount across the call, so those values
+     * come from locals rather than from the wrapper's pass-through registers. */
+    connState = LD8(A_uniConnectionState);
+    if (connState == RFU_CONN_CONNECTED) {
+        call_rfu_queuePushEntry_result_sub_8148A80 queue =
+            call_rfu_queuePushEntry_sub_8148A80(block, RFU_QUEUE_ENTRY_SIZE);
+
+        if (queue.r0 == 0) {
+            /* Entry queued: mark the block as sent, bump the pending count, tick. */
+            ST8(A_byte_20103F0, connState);
+            ST8(block + RFU_BLOCK_PEND_COUNT, pendingCount + 1);
+            call_rfu_advanceTickCounter_sub_8148A80();
+        }
+        ST8(A_byte_20101D0, connState);
+        ST8(A_rfuPeerChangeBitmask, connState);
+    }
+
+    /* Flag the link as multiplayer when more than one player is linked. */
+    if (LD8(RFU_LINK_PLAYER_COUNT) > 1)
+        ST8(A_eRfuLinkFlags, 1);
+}
+
+Next sub_8148A80(void) {
+    /* register form: the original pushes r4-r6 and lr, then lowers SP by 4 more
+     * for a stack scratch word. The scratch word sits at SP-20, so SP is moved
+     * around the typed call, and r4-r6 are restored as the original's pop does. */
+    u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryLr = LR;
+    SP -= 20;
+    refresh_rfu_link_state(SP, entryR4, entryR5, entryR6, entryLr);
+    SP += 20;
+    R4 = entryR4;
+    R5 = entryR5;
+    R6 = entryR6;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8148B80 ── */
+/* Fold the link-state bits from byte_200FE03 into the pending byte at byte_20101D0.
+ * If every bit in byte_2010292 is now set, clear the link flags; otherwise mark the link as pending. */
+static void update_rfu_link_state(void) {
+    u8 pending = LD8(A_byte_20101D0);
+    u8 bits = (u8)((LD8(A_byte_200FE03) << 1) | pending);
+    ST8(A_byte_20101D0, bits);
+
+    u8 required = LD8(A_byte_2010292);
+    if ((bits & required) == required) {
+        ST8(A_byte_2010270, 0);
+        ST8(A_eRfuLinkFlags, 0);
+    } else {
+        ST8(A_byte_2010270, 1);
+    }
+}
+
+/* sub_8148B80(lr) -> no outputs */
+Next sub_8148B80(void) {
+    update_rfu_link_state();
     RETURN_TO_CALLER();
 }
 
@@ -4689,6 +6729,198 @@ Next rfu_initWirelessSession(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8148E74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_readyUniSendIfFlagged_result;
+/* register form: generated wrapper: rfu_readyUniSendIfFlagged has no typed C interface yet */
+static inline call_rfu_readyUniSendIfFlagged_result call_rfu_readyUniSendIfFlagged(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_readyUniSendIfFlagged);
+    return (call_rfu_readyUniSendIfFlagged_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2; bool z, n, c, v; } call_rfu_setLinkCommand_result;
+/* register form: generated wrapper: rfu_setLinkCommand has no typed C interface yet */
+static inline call_rfu_setLinkCommand_result call_rfu_setLinkCommand(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(rfu_setLinkCommand);
+    return (call_rfu_setLinkCommand_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Link command dispatcher (sub_8148E74). Maps the command byte to the RFU call it
+ * needs and the value it stages in the link command slot. The result carries the
+ * r1/r2 values and the flags the original leaves behind.
+ *
+ * Flags are described as "CMP(cmp_lhs, cmp_rhs) for C and V, then N and Z from
+ * nz_value", which covers both a compare and a MOVS that follows one. */
+
+#define LINK_CMD_SLOT      (A_eS200BC50 + 0x8)   /* halfword the link state machine reads */
+#define SAVED_LINK_CMD     A_word_2010338        /* holds the slot value saved by command 0x31 */
+#define LINK_STATUS_BASE   A_eStruct200FE00
+#define LINK_STATUS_14     (A_eStruct200FE00 + 0x14)
+#define LINK_STATUS_16     (A_eStruct200FE00 + 0x16)
+
+typedef struct {
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+    u32 nz_value;
+} CondFlags;
+
+typedef struct {
+    u32 r1;
+    u32 r2;
+    CondFlags flags;
+} LinkCmdOutcome;
+
+static CondFlags flags_from_compare(u32 lhs, u32 rhs) {
+    CondFlags f = { lhs, rhs, lhs - rhs };
+    return f;
+}
+
+/* A MOVS after the last flag setter: only N and Z change. */
+static CondFlags flags_after_move(CondFlags before, u32 value) {
+    before.nz_value = value;
+    return before;
+}
+
+/* Flags left by a callee, rebuilt from its Z, N, C, V. */
+static CondFlags flags_from_call(bool z, bool n, bool c, bool v) {
+    CondFlags f;
+    f.cmp_lhs = c ? (v ? 0x80000000u : 1u) : (v ? 0x7FFFFFFFu : 0u);
+    f.cmp_rhs = c ? (v ? 1u : 0u) : (v ? 0xFFFFFFFFu : 1u);
+    f.nz_value = z ? 0u : (n ? 0x80000000u : 1u);
+    return f;
+}
+
+static LinkCmdOutcome make_outcome(u32 r1, u32 r2, CondFlags flags) {
+    LinkCmdOutcome out;
+    out.r1 = r1;
+    out.r2 = r2;
+    out.flags = flags;
+    return out;
+}
+
+static LinkCmdOutcome outcome_of_link_call(call_rfu_setLinkCommand_result link) {
+    return make_outcome(link.r1, link.r2, flags_from_call(link.z, link.n, link.c, link.v));
+}
+
+/* The value the dispatch last compared against for commands that do nothing. */
+static u32 idle_compare_value(u32 command) {
+    if (command < 0x30) return 0x30;
+    if (command < 0x40) return 0x33;
+    if (command <= 0x41) return 0x40;
+    if (command == 0x43) return 0x43;
+    if (command < 0x50) return 0x44;
+    if (command < 0xF0) return 0xF0;
+    return 0xFF;
+}
+
+static LinkCmdOutcome handle_link_command(u32 command, u32 r2_in,
+                                          u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    call_rfu_readyUniSendIfFlagged_result ready;
+    call_rfu_setLinkCommand_result link;
+
+    if (command == 0x50) {
+        /* Ask the RFU whether a send is ready. */
+        ready = call_rfu_readyUniSendIfFlagged(r7, r8, r9, r11, r12);
+        return make_outcome(ready.r1, ready.r2,
+                            flags_from_call(ready.z, ready.n, ready.c, ready.v));
+    }
+
+    if (command == 0x30 || command == 0x33) {
+        /* Stage 0x32 in the slot, then send link command 0x0F. */
+        ST16(LINK_CMD_SLOT, 0x32);
+        link = call_rfu_setLinkCommand(0xF);
+        return outcome_of_link_call(link);
+    }
+
+    if (command == 0x31) {
+        /* Send link command 0x0E, saving the old slot value first. */
+        link = call_rfu_setLinkCommand(0xE);
+        ST16(SAVED_LINK_CMD, LD16(LINK_CMD_SLOT));
+        ST16(LINK_CMD_SLOT, 0xE);
+        return make_outcome(A_eS200BC50, A_word_2010338,
+                            flags_after_move(flags_from_call(link.z, link.n, link.c, link.v), 0xE));
+    }
+
+    if (command == 0x32) {
+        /* Restore the saved slot value. */
+        u32 saved = LD16(SAVED_LINK_CMD);
+        ST16(LINK_CMD_SLOT, saved);
+        return make_outcome(saved, r2_in, flags_from_compare(command, 0x32));
+    }
+
+    if (command == 0x42) {
+        ST16(LINK_CMD_SLOT, 0x34);
+        return make_outcome(A_eS200BC50, r2_in,
+                            flags_after_move(flags_from_compare(command, 0x43), 0x34));
+    }
+
+    if (command == 0x44) {
+        ST16(LINK_CMD_SLOT, 0xB);
+        return make_outcome(A_eS200BC50, r2_in,
+                            flags_after_move(flags_from_compare(command, 0x44), 0xB));
+    }
+
+    if (command == 0xF0) {
+        if (LD16(LINK_STATUS_14) == 0x30 && LD8(A_uniConnectionState) == 0x8F &&
+            LD16(LINK_STATUS_16) == 3) {
+            /* Handshake complete: clear the counter, stage 0x32, send 0x15. */
+            ST16(LINK_STATUS_16, 0);
+            ST16(LINK_CMD_SLOT, 0x32);
+            link = call_rfu_setLinkCommand(0x15);
+            /* The original re-tests the counter afterwards; it is now 0. */
+            return make_outcome(link.r1, link.r2, flags_from_compare(0, 0));
+        }
+        if (LD16(LINK_STATUS_16) != 0) {
+            ST16(LINK_CMD_SLOT, 0x32);
+            link = call_rfu_setLinkCommand(0x15);
+            return outcome_of_link_call(link);
+        }
+        return make_outcome(LINK_STATUS_BASE, r2_in, flags_from_compare(0, 0));
+    }
+
+    if (command == 0xF1) {
+        ST16(LINK_CMD_SLOT, 0x32);
+        link = call_rfu_setLinkCommand(0xD);
+        return outcome_of_link_call(link);
+    }
+
+    if (command == 0xF2) {
+        ST16(LINK_CMD_SLOT, 0x32);
+        link = call_rfu_setLinkCommand(0x13);
+        return outcome_of_link_call(link);
+    }
+
+    if (command == 0xFF) {
+        ST16(LINK_CMD_SLOT, 0x3F);
+        link = call_rfu_setLinkCommand(1);
+        return outcome_of_link_call(link);
+    }
+
+    /* Nothing to do: r1 still holds the command, r2 is untouched, and the
+     * flags come from the last compare the dispatch made. */
+    return make_outcome(command, r2_in,
+                        flags_from_compare(command, idle_compare_value(command)));
+}
+
+/* sub_8148E74(r0 = command, r2, r7, r8, r9, r11, r12) -> r0 = return address,
+ * r1, r2, flags. The final pop in the original puts the saved LR into r0. */
+Next sub_8148E74(void) {
+    u32 return_address = LR;
+    LinkCmdOutcome out = handle_link_command(R0 & 0xFF, R2, R7, R8, R9, R11, R12);
+    R0 = return_address;
+    R1 = out.r1;
+    R2 = out.r2;
+    SET_FLAGS_CMP(out.flags.cmp_lhs, out.flags.cmp_rhs);
+    SET_FLAGS_NZ(out.flags.nz_value);
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_recvData ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_REQ_recvData_result_rfu_recvData;
@@ -4722,6 +6954,202 @@ Next rfu_recvData(void) {
     u32 return_addr = rfu_recvData_tail(R7, R8, R9, R11, R12, LR);
     R0 = return_addr;                             /* pop {r0} leaves the saved address in r0 */
     LR = return_addr;                             /* bx r0: jump to the saved address */
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8148FC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0;
+/* register form: generated wrapper: rfu_stepConnectionStateMachine_81453F0 has no typed C interface yet */
+static inline call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0 call_rfu_stepConnectionStateMachine_81453F0_sub_8148FC0(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_stepConnectionStateMachine_81453F0);
+    return (call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void set_eStruct200FE00_unk04_to_15h(void);
+/* generated wrapper: eStruct200FE00_setUnk04To15h calls its typed function set_eStruct200FE00_unk04_to_15h directly (C values, no guest registers) */
+static inline void call_eStruct200FE00_setUnk04To15h_sub_8148FC0(void) {
+    set_eStruct200FE00_unk04_to_15h();
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8; bool c, v; } call_rfu_clearAllSlot_result_sub_8148FC0;
+/* register form: generated wrapper: rfu_clearAllSlot has no typed C interface yet */
+static inline call_rfu_clearAllSlot_result_sub_8148FC0 call_rfu_clearAllSlot_sub_8148FC0(void) {
+    GUEST_CALL(rfu_clearAllSlot);
+    return (call_rfu_clearAllSlot_result_sub_8148FC0){ R2, R3, R4, R5, R6, R7, R8, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_softResetLinkState_result;
+/* register form: generated wrapper: rfu_softResetLinkState has no typed C interface yet */
+static inline call_rfu_softResetLinkState_result call_rfu_softResetLinkState(u32 r6) {
+    R6 = r6;
+    GUEST_CALL(rfu_softResetLinkState);
+    return (call_rfu_softResetLinkState_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 clear_rfu_conn_flag(void);
+typedef struct { u32 result; bool z; bool n; } call_rfu_clearConnFlag_result_sub_8148FC0;
+/* generated wrapper: rfu_clearConnFlag calls its typed function clear_rfu_conn_flag directly (C values, no guest registers) */
+static inline call_rfu_clearConnFlag_result_sub_8148FC0 call_rfu_clearConnFlag_sub_8148FC0(void) {
+    u32 result = clear_rfu_conn_flag();
+    return (call_rfu_clearConnFlag_result_sub_8148FC0){ result, result == 0, (s32)result < 0 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_rfu_updateConnState_result_sub_8148FC0;
+/* register form: generated wrapper: rfu_updateConnState has no typed C interface yet */
+static inline call_rfu_updateConnState_result_sub_8148FC0 call_rfu_updateConnState_sub_8148FC0(u32 r0, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(rfu_updateConnState);
+    return (call_rfu_updateConnState_result_sub_8148FC0){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Result of one connection-state step, written back by the adapter. */
+typedef struct {
+    u32 return_address;  /* saved LR; the original pops it into r0 and returns through it */
+    u32 r1;              /* r1 as the original leaves it on this path */
+    u32 cmp_a, cmp_b;    /* CMP operands that reproduce the final N, Z, C, V */
+} ConnStepResult;
+
+/* The four condition flags. */
+typedef struct {
+    bool negative, zero, carry, overflow;
+} Nzcv;
+
+/* Flags that CMP a, b sets: N, Z, C (no borrow), V (signed overflow). */
+static Nzcv cmp_flags(u32 a, u32 b) {
+    u32 diff = a - b;
+    Nzcv f;
+    f.negative = (diff >> 31) != 0;
+    f.zero = diff == 0;
+    f.carry = a >= b;
+    f.overflow = (((a ^ b) & (a ^ diff)) >> 31) != 0;
+    return f;
+}
+
+static bool same_flags(Nzcv x, Nzcv y) {
+    return x.negative == y.negative && x.zero == y.zero &&
+           x.carry == y.carry && x.overflow == y.overflow;
+}
+
+/* Finds CMP operands that set exactly the wanted flags. Some combinations
+ * (e.g. Z set with C clear) cannot be produced by a CMP at all; those fall
+ * back to a pair giving N = Z = C = V = 0, which is not exact. */
+static void cmp_operands_for(Nzcv want, u32 *a_out, u32 *b_out) {
+    static const u32 pool[8] = {0, 1, 2, 0x7FFFFFFF, 0x80000000, 0x80000001, 0xFFFFFFFE, 0xFFFFFFFF};
+    for (int i = 0; i < 8; i++) {
+        for (int j = 0; j < 8; j++) {
+            if (same_flags(cmp_flags(pool[i], pool[j]), want)) {
+                *a_out = pool[i];
+                *b_out = pool[j];
+                return;
+            }
+        }
+    }
+    *a_out = 0;
+    *b_out = 0x80000001;
+}
+
+/* One step of the RFU connection state machine (sub_8148FC0 body).
+ * Steps the state machine, then acts on the connection state stored at
+ * eS200BC50 + 0x8: states 0x09, 0x0B, 0x30 and 0x32 have handlers and any
+ * other state does nothing. */
+static ConnStepResult connection_state_step(u32 return_address,
+                                            u32 r4, u32 r5, u32 r6, u32 r7,
+                                            u32 r8, u32 r9, u32 r11, u32 r12) {
+    ConnStepResult out;
+    Nzcv flags = {false, false, false, false};
+    call_rfu_stepConnectionStateMachine_81453F0_result_sub_8148FC0 step =
+        call_rfu_stepConnectionStateMachine_81453F0_sub_8148FC0(0, r4, r5, r6, r7, r8, r9, r11, r12);
+    u32 state = LD16(A_eS200BC50 + 0x8);
+
+    out.return_address = return_address;
+
+    /* States above the jump table: the original's CMP sets the flags. */
+    if (state > 0x3F) {
+        out.r1 = step.r1;
+        out.cmp_a = state;
+        out.cmp_b = 0x3F;
+        return out;
+    }
+
+    /* Table dispatch: the final ADDS of the table address leaves N, Z, C, V clear. */
+    out.r1 = A_jpt_8148FDA;
+
+    switch (state) {
+    case 0x09: {
+        /* Connection update: state becomes 0x0A; flags come from the update call. */
+        call_rfu_updateConnState_result_sub_8148FC0 update =
+            call_rfu_updateConnState_sub_8148FC0(1, step.r3, step.r4, step.r5, step.r6,
+                                     step.r7, step.r8, step.r9, step.r11, step.r12);
+        ST16(A_eS200BC50 + 0x8, 0x0A);
+        flags.carry = update.c;
+        flags.overflow = update.v;
+        out.r1 = A_eS200BC50;
+        break;
+    }
+    case 0x0B: {
+        /* Callback step: state becomes 0x0C. */
+        call_eStruct200FE00_setUnk04To15h_sub_8148FC0();
+        ST16(A_eS200BC50 + 0x8, 0x0C);
+        out.r1 = A_eS200BC50;
+        break;
+    }
+    case 0x30: {
+        /* Reset the link: clear slots, soft-reset, set state to 0, clear the connection flag. */
+        call_rfu_clearAllSlot_result_sub_8148FC0 cleared = call_rfu_clearAllSlot_sub_8148FC0();
+        call_rfu_softResetLinkState_result reset = call_rfu_softResetLinkState(cleared.r6);
+        ST16(A_eS200BC50 + 0x8, 0);
+        call_rfu_clearConnFlag_result_sub_8148FC0 conn = call_rfu_clearConnFlag_sub_8148FC0();
+        flags.negative = conn.n;
+        flags.zero = conn.z;
+        flags.carry = reset.c;
+        flags.overflow = reset.v;
+        out.r1 = conn.result;
+        break;
+    }
+    case 0x32: {
+        /* Clear slots and the connection flag; state is unchanged. */
+        call_rfu_clearAllSlot_result_sub_8148FC0 cleared = call_rfu_clearAllSlot_sub_8148FC0();
+        call_rfu_clearConnFlag_result_sub_8148FC0 conn = call_rfu_clearConnFlag_sub_8148FC0();
+        flags.negative = conn.n;
+        flags.zero = conn.z;
+        flags.carry = cleared.c;
+        flags.overflow = cleared.v;
+        out.r1 = conn.result;
+        break;
+    }
+    default:
+        break;
+    }
+
+    cmp_operands_for(flags, &out.cmp_a, &out.cmp_b);
+    return out;
+}
+
+/* sub_8148FC0 thin adapter: r4-r12 and lr are passed in, r10 is the toolkit. */
+Next sub_8148FC0(void) {
+    ConnStepResult result = connection_state_step(LR, R4, R5, R6, R7, R8, R9, R11, R12);
+    R0 = result.return_address;
+    R1 = result.r1;
+    SET_FLAGS_CMP(result.cmp_a, result.cmp_b);
     RETURN_TO_CALLER();
 }
 
@@ -7045,10 +9473,10 @@ static inline call_rfu_NI_checkCommFailCounter_result call_rfu_NI_checkCommFailC
     return (call_rfu_NI_checkCommFailCounter_result){ R6, R7, R12 };
 }
 
-/* register form: generated wrapper: rfu_getMasterSlave has no typed C interface yet */
+u32 get_master_slave_status(void);
+/* generated wrapper: rfu_getMasterSlave calls its typed function get_master_slave_status directly (C values, no guest registers) */
 static inline u32 call_rfu_getMasterSlave(void) {
-    GUEST_CALL(rfu_getMasterSlave);
-    return R0;
+    return get_master_slave_status();
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; } call_rfu_STC_removeLinkData_result;
@@ -7831,7 +10259,7 @@ static inline u32 call_STWI_read_status_rfu_getMasterSlave(u32 raw_index) {
 /* Returns the STWI link status byte. If the status is 1 (connected) and the link is
  * active in one of the three known states, returns 0 instead (the original's r2 = 0 path).
  * Otherwise returns the status byte unchanged. */
-static u32 get_master_slave_status(void) {
+u32 get_master_slave_status(void) {
     u32 status = call_STWI_read_status_rfu_getMasterSlave(1) & 0xFF;
 
     if (status != 1)
@@ -13919,6 +16347,84 @@ Next ply_pend(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_814E12C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C;
+/* register form: generated wrapper: battleObject_runUpdateRoutineAndAdvancePC_814E0D0 has no typed C interface yet */
+static inline call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sub_814E12C(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(battleObject_runUpdateRoutineAndAdvancePC_814E0D0);
+    return (call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C){ R2, R3 };
+}
+
+enum {
+    OBJECT_STEP_TIMER = 0x03,
+    OBJECT_SCRIPT_PTR = 0x40,
+    SCRIPT_STEP_SIZE = 5
+};
+
+/* register form: the early paths continue into loc_814E0DE, which pops the return address
+ * this function pushed on the guest stack and leaves its own registers and flags behind. */
+static void continue_at_814E0DE(void) {
+    u32 lr = LR;
+    GUEST_CALL(loc_814E0DE);
+    LR = lr;
+}
+
+/* register form: shares its guest stack frame and live registers with loc_814E0DE.
+ * Timed step of a battle object's script (script pointer at +0x40, frame timer at +3).
+ * A zero duration byte is skipped. Otherwise the step's update routine runs each frame,
+ * and the script moves to the next 5-byte step once the timer reaches the duration. */
+static void run_timed_script_step(u32 object) {
+    SP -= 4;
+    ST32(SP, LR);
+
+    u32 script = LD32(object + OBJECT_SCRIPT_PTR);
+    u32 duration = LD8(script);
+
+    if (duration == 0) {
+        ST32(object + OBJECT_SCRIPT_PTR, script + 1);
+        R2 = script + 1;
+        R3 = duration;
+        SET_FLAGS_ADD(script, 1);
+        continue_at_814E0DE();
+        return;
+    }
+
+    u32 timer = LD8(object + OBJECT_STEP_TIMER) + 1;
+    ST8(object + OBJECT_STEP_TIMER, timer);
+    R3 = timer;
+    R12 = timer;
+
+    call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_sub_814E12C step =
+        call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_sub_814E12C(object);
+
+    R2 = step.r2;
+    R3 = step.r3;
+    SET_FLAGS_CMP(timer, step.r3);
+
+    if (timer < step.r3) {
+        continue_at_814E0DE();
+        return;
+    }
+
+    /* step finished: reset the timer and advance to the next step */
+    ST8(object + OBJECT_STEP_TIMER, 0);
+    ST32(object + OBJECT_SCRIPT_PTR, step.r2 + SCRIPT_STEP_SIZE);
+    R2 = step.r2 + SCRIPT_STEP_SIZE;
+    R3 = 0;
+    SET_FLAGS_ADD(step.r2, SCRIPT_STEP_SIZE);
+
+    R0 = LD32(SP);
+    SP += 4;
+}
+
+/* sub_814E12C(r1 = battle object) */
+Next sub_814E12C(void) {
+    run_timed_script_step(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_setScriptByteToObj1D ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3; bool z, n, c, v; } call_battleObject_runUpdateRoutineAndAdvancePC_814E0D0_result_battle_setScriptByteToObj1D;
@@ -15052,15 +17558,10 @@ Next sound_m4aMPlayContinue(void) {
 #define SMASHFX_TAG 0x68736D53u
 
 /* Registers the caller reads back: r1 = truncated value, r2 = object, r3 = tag word. */
-typedef struct {
-    u32 value;
-    u32 object;
-    u32 tag;
-} SmashFxSetParamsResult;
 
 /* If the object at `object` carries the smash tag, store `value` (truncated to 16 bits)
  * at +0x24 and +0x26, and set +0x28 to 0x100. Otherwise leave the object untouched. */
-static SmashFxSetParamsResult battle_smashFx_SetParams(u32 object, u32 value_arg) {
+SmashFxSetParamsResult battle_smashFx_SetParams(u32 object, u32 value_arg) {
     u16 value = value_arg;
     u32 tag = LD32(object + 0x34);
     SmashFxSetParamsResult result;
@@ -15359,6 +17860,33 @@ Next sub_814E9F0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_814EA24 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void mplay_continue(u32 player);
+/* generated wrapper: sound_m4aMPlayContinue calls its typed function mplay_continue directly (C values, no guest registers) */
+static inline void call_sound_m4aMPlayContinue_sub_814EA24(u32 player) {
+    mplay_continue(player);
+}
+
+/* Resume a music track's player if the table entry for this track still matches the
+ * player that owns it. Each entry in sound_MusicTable is 8 bytes: a word at +0 and a
+ * halfword player index at +4. Each player in gMPlayTable is 12 bytes; its first word
+ * is compared against the entry's first word. */
+static void resume_music_track(u16 trackId) {
+    u32 entry = A_sound_MusicTable + ((u32)trackId << 3);
+    u16 playerIndex = LD16(entry + 4);
+    u32 player = LD32(A_gMPlayTable + (u32)playerIndex * 12);
+
+    if (LD32(player) == LD32(entry))
+        call_sound_m4aMPlayContinue_sub_814EA24(player);
+}
+
+/* sub_814EA24(r0 = track id) -> - */
+Next sub_814EA24(void) {
+    resume_music_track((u16)R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sound_tickAllMusicPlayers_814EA58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sound_musicPlayerSetStopFlag_814F1E8_result_sound_tickAllMusicPlayers_814EA58;
@@ -15475,6 +18003,45 @@ Next sound_stopAllMusicPlayers(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_814EABC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+SmashFxSetParamsResult battle_smashFx_SetParams(u32 object, u32 value_arg);
+/* generated wrapper: battle_smashFx_SetParams_814E87C calls its typed function battle_smashFx_SetParams directly (C values, no guest registers) */
+static inline void call_battle_smashFx_SetParams_814E87C(u32 object, u32 value_arg) {
+    battle_smashFx_SetParams(object, value_arg);
+}
+
+/* sub_814EABC(r0 = pass-through, r1 = parameter). Forwards r0 unchanged and
+ * truncates r1 to its low halfword (lsl/lsr #16) before calling the SetParams routine. */
+static void forward_smash_fx_params(u32 arg0, u32 param) {
+    call_battle_smashFx_SetParams_814E87C(arg0, (u16)param);
+}
+
+Next sub_814EABC(void) {
+    forward_smash_fx_params(R0, R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814EACC ── */
+/* Magic tag "Shms" (little-endian bytes 'S','m','s','h') marking objects that carry position fields. */
+#define OBJECT_TAG_SHMS 0x68736D53u
+
+/* Sets the 16-bit position value at +0x24 and +0x26 of a tagged object and writes 0x101 to +0x28.
+ * Objects without the tag are left untouched. */
+static void set_tagged_object_position(u32 object, u16 value) {
+    if (LD32(object + 0x34) != OBJECT_TAG_SHMS)
+        return;
+    ST16(object + 0x26, value);
+    ST16(object + 0x24, value);
+    ST16(object + 0x28, 0x101);
+}
+
+/* sub_814EACC(r0 = object, r1 = value) -> nothing */
+Next sub_814EACC(void) {
+    set_tagged_object_position(R0, (u16)R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_814EAF0 ── */
 /* Tag word in the object's Coords slot (+0x34) that identifies the object type this routine patches. */
 #define SHADOW_OBJECT_TAG 0x68736D53u
@@ -15527,13 +18094,10 @@ Next sub_814EAF0(void) {
 
 /* ── sound_mplayStop ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_mplay_trackHandler_814ECB4_result_sound_mplayStop;
-/* register form: generated wrapper: mplay_trackHandler_814ECB4 has no typed C interface yet */
-static inline call_mplay_trackHandler_814ECB4_result_sound_mplayStop call_mplay_trackHandler_814ECB4_sound_mplayStop(u32 r0, u32 r4) {
-    R0 = r0;
-    R4 = r4;
-    GUEST_CALL(mplay_trackHandler_814ECB4);
-    return (call_mplay_trackHandler_814ECB4_result_sound_mplayStop){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_track_handler(u32 arg0, u32 arg4);
+/* generated wrapper: mplay_trackHandler_814ECB4 calls its typed function run_track_handler directly (C values, no guest registers) */
+static inline void call_mplay_trackHandler_814ECB4_sound_mplayStop(u32 arg0, u32 arg4) {
+    run_track_handler(arg0, arg4);
 }
 
 enum {
@@ -15754,7 +18318,7 @@ static inline call_rfufunc_tailCallStub_814DA64_result_mplay_trackHandler_814ECB
  * r0 and r4 are the handler's arguments, passed through untouched; the stub
  * branches to the address given in r1.  Everything the handler leaves in the
  * output registers goes straight back to our caller. */
-static void run_track_handler(u32 arg0, u32 arg4) {
+void run_track_handler(u32 arg0, u32 arg4) {
     u32 handler = LD32(A_off_30055FC);
 
     call_rfufunc_tailCallStub_814DA64_mplay_trackHandler_814ECB4(arg0, handler, arg4);
@@ -16173,13 +18737,10 @@ Next m4aSoundVSync(void) {
 
 /* ── mplay_initPlayer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_mplay_trackHandler_814ECB4_result;
-/* register form: generated wrapper: mplay_trackHandler_814ECB4 has no typed C interface yet */
-static inline call_mplay_trackHandler_814ECB4_result call_mplay_trackHandler_814ECB4(u32 r0, u32 r4) {
-    R0 = r0;
-    R4 = r4;
-    GUEST_CALL(mplay_trackHandler_814ECB4);
-    return (call_mplay_trackHandler_814ECB4_result){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void run_track_handler(u32 arg0, u32 arg4);
+/* generated wrapper: mplay_trackHandler_814ECB4 calls its typed function run_track_handler directly (C values, no guest registers) */
+static inline void call_mplay_trackHandler_814ECB4(u32 arg0, u32 arg4) {
+    run_track_handler(arg0, arg4);
 }
 
 /* mplay_initPlayer (0x0814F08C) — link a music player into the m4a driver.
@@ -16947,7 +19508,7 @@ Next soundStartChannel_814F44C(void) {
  * stores it at +0x1B, computes avg = (a+b)>>4 and stores at +0xA (clamped to
  * 0xF only on the 0xF0/0x0F path), then writes (vol*avg + 0xF)>>4 at +0x19 and
  * updates +0x1B with (LD8(+0x1B) & LD8(+0x1C)) — the channel mute mask. */
-static void sub_814F4A0_impl(u32 channel) {
+void sub_814F4A0_impl(u32 channel) {
     u8 a = LD8(channel + 2);
     u8 b = LD8(channel + 3);
 
@@ -17016,12 +19577,10 @@ Next soundChannel_tickPanVolume_814F4A0(void) {
 
 /* ── CgbSound ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_soundChannel_tickPanVolume_814F4A0_result;
-/* register form: generated wrapper: soundChannel_tickPanVolume_814F4A0 has no typed C interface yet */
-static inline call_soundChannel_tickPanVolume_814F4A0_result call_soundChannel_tickPanVolume_814F4A0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(soundChannel_tickPanVolume_814F4A0);
-    return (call_soundChannel_tickPanVolume_814F4A0_result){ R4 };
+void sub_814F4A0_impl(u32 channel);
+/* generated wrapper: soundChannel_tickPanVolume_814F4A0 calls its typed function sub_814F4A0_impl directly (C values, no guest registers) */
+static inline void call_soundChannel_tickPanVolume_814F4A0(u32 channel) {
+    sub_814F4A0_impl(channel);
 }
 
 struct SoundChanResult configure_channel(u32 channel);
@@ -17651,6 +20210,53 @@ Next sub_814FA14(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_814FA88 ── */
+/* Guard word kept in the object's +0x34 field. The routine only runs while the field holds it,
+ * and it sets the field to guard+1 while working so the update cannot re-enter. */
+#define OBJ_GUARD_OFFSET   0x34
+#define OBJ_GUARD_WORD     0x68736D53u
+
+#define OBJ_ENTRY_COUNT    0x08   /* u8: number of entries in the table */
+#define OBJ_ENTRY_TABLE    0x2C   /* pointer to the entry table */
+
+#define ENTRY_SIZE_sub_814FA88         0x50
+#define ENTRY_FLAGS        0x00   /* u8 status flags */
+#define ENTRY_VALUE        0x15   /* u8 value written to matching entries */
+#define ENTRY_ACTIVE_BIT_sub_814FA88   0x80   /* entry is in use */
+#define ENTRY_DIRTY_BITS   0x03   /* bits set on every entry that gets updated */
+
+/* For each active entry whose layer bit is set in layer_mask, store value and mark it dirty. */
+static void mark_layer_entries(u32 obj, u16 layer_mask, u8 value) {
+    const u32 guard = OBJ_GUARD_WORD;
+    if (LD32(obj + OBJ_GUARD_OFFSET) != guard)
+        return;
+
+    ST32(obj + OBJ_GUARD_OFFSET, guard + 1);
+
+    s32 remaining = LD8(obj + OBJ_ENTRY_COUNT);
+    u32 entry = LD32(obj + OBJ_ENTRY_TABLE);
+    u32 layer_bit = 1;
+
+    for (; remaining > 0; remaining--) {
+        if (layer_mask & layer_bit) {
+            u8 flags = LD8(entry + ENTRY_FLAGS);
+            if (flags & ENTRY_ACTIVE_BIT_sub_814FA88) {
+                ST8(entry + ENTRY_VALUE, value);
+                ST8(entry + ENTRY_FLAGS, flags | ENTRY_DIRTY_BITS);
+            }
+        }
+        entry += ENTRY_SIZE_sub_814FA88;
+        layer_bit <<= 1;
+    }
+
+    ST32(obj + OBJ_GUARD_OFFSET, guard);
+}
+
+Next sub_814FA88(void) {
+    mark_layer_entries(R0, (u16)R1, (u8)R2);
+    RETURN_TO_CALLER();
+}
+
 /* ── setEntryStateFromFlag ── */
 /* Object offsets used by setEntryStateFromFlag. */
 #define ENTRY_STATE_BITS   0x00  /* state byte: mode mask is OR-ed into it */
@@ -17662,7 +20268,7 @@ Next sub_814FA14(void) {
 #define MODE_MASK_FLAG_SET   0x03
 
 /* Reset the entry's two counters, then merge the mode mask into its state byte. */
-static void set_entry_state_from_flag(u32 entry) {
+void set_entry_state_from_flag(u32 entry) {
     u8 mode_mask;
 
     ST8(entry + ENTRY_FIELD_1A, 0);
@@ -17679,6 +20285,107 @@ static void set_entry_state_from_flag(u32 entry) {
 /* setEntryStateFromFlag(r0 = entry object) -> no results */
 Next setEntryStateFromFlag(void) {
     set_entry_state_from_flag(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FB14 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_entry_state_from_flag(u32 entry);
+/* generated wrapper: setEntryStateFromFlag calls its typed function set_entry_state_from_flag directly (C values, no guest registers) */
+static inline void call_setEntryStateFromFlag(u32 entry) {
+    set_entry_state_from_flag(entry);
+}
+
+/* Table layout used by sub_814FB14 (offsets from the table header pointer). */
+#define TABLE_SENTINEL_OFF  0x34   /* lock word: SENTINEL when idle, SENTINEL+1 while walking */
+#define TABLE_COUNT_OFF     0x08   /* u8: number of entries */
+#define TABLE_ENTRIES_OFF   0x2C   /* u32: pointer to the first entry */
+#define TABLE_ENTRY_SIZE    0x50   /* bytes per entry */
+#define ENTRY_FLAG_OFF      0x00   /* u8: bit 7 marks the entry as active */
+#define ENTRY_VALUE_OFF     0x17   /* u8: value written by the update */
+#define TABLE_SENTINEL      0x68736D53u
+
+/* Walk every entry of the table. An entry is updated when its bit in slot_mask is set
+ * (bit 0 is entry 0) and its active flag (bit 7 of its first byte) is set. The update
+ * stores `value` in the entry; if `value` is 0, the entry's state is also refreshed
+ * via setEntryStateFromFlag. The lock word is held at SENTINEL+1 during the walk and
+ * restored afterwards. Nothing happens if the table is not idle when called. */
+static void update_flagged_entries(u32 table, u16 slot_mask, u8 value) {
+    if (LD32(table + TABLE_SENTINEL_OFF) != TABLE_SENTINEL)
+        return;
+
+    ST32(table + TABLE_SENTINEL_OFF, TABLE_SENTINEL + 1);
+
+    u32 count = LD8(table + TABLE_COUNT_OFF);
+    u32 entry = LD32(table + TABLE_ENTRIES_OFF);
+    u32 slot_bit = 1;
+
+    for (u32 i = 0; i < count; i++) {
+        bool selected = (slot_mask & slot_bit) != 0;
+        bool active = (LD8(entry + ENTRY_FLAG_OFF) & 0x80) != 0;
+
+        if (selected && active) {
+            ST8(entry + ENTRY_VALUE_OFF, value);
+            if (value == 0)
+                call_setEntryStateFromFlag(entry);
+        }
+
+        entry += TABLE_ENTRY_SIZE;
+        slot_bit <<= 1;
+    }
+
+    ST32(table + TABLE_SENTINEL_OFF, TABLE_SENTINEL);
+}
+
+/* sub_814FB14(r0 = table, r1 = slot mask (16-bit), r2 = value (8-bit)) */
+Next sub_814FB14(void) {
+    update_flagged_entries(R0, (u16)R1, (u8)R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FB88 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_entry_state_from_flag(u32 entry);
+/* generated wrapper: setEntryStateFromFlag calls its typed function set_entry_state_from_flag directly (C values, no guest registers) */
+static inline void call_setEntryStateFromFlag_sub_814FB88(u32 entry) {
+    set_entry_state_from_flag(entry);
+}
+
+/* Sentinel at object+0x34 meaning "entry list is idle". */
+#define ENTRY_LIST_IDLE_MARKER  0x68736D53u
+#define ENTRY_STRIDE_sub_814FB88           0x50u   /* bytes per entry in the list */
+#define ENTRY_BUSY_BIT         0x80u   /* set in the entry's first byte while active */
+#define ENTRY_FLAG_OFFSET      0x19u   /* byte in the entry that receives the flag value */
+
+/* Walk the entry list of an object. For each entry selected by slot_mask (bit i = entry i)
+ * that is active, store flag into it. When flag is 0, also re-derive that entry's state.
+ * Does nothing unless the list is idle (marker present); the marker is held during the walk. */
+static void update_flagged_entries_sub_814FB88(u32 object, u16 slot_mask, u8 flag) {
+    if (LD32(object + 0x34) != ENTRY_LIST_IDLE_MARKER)
+        return;
+
+    ST32(object + 0x34, ENTRY_LIST_IDLE_MARKER + 1);   /* mark the list as being walked */
+
+    s32 entry_count = (s32)LD8(object + 0x08);
+    u32 entry = LD32(object + 0x2C);
+    u32 slot_bit = 1;
+
+    for (s32 i = 0; i < entry_count; i++) {
+        if ((slot_mask & slot_bit) && (LD8(entry) & ENTRY_BUSY_BIT)) {
+            ST8(entry + ENTRY_FLAG_OFFSET, flag);
+            if (flag == 0)
+                call_setEntryStateFromFlag_sub_814FB88(entry);
+        }
+        entry += ENTRY_STRIDE_sub_814FB88;
+        slot_bit <<= 1;
+    }
+
+    ST32(object + 0x34, ENTRY_LIST_IDLE_MARKER);       /* release the list */
+}
+
+/* sub_814FB88(r0 = object, r1 = slot mask (16-bit), r2 = flag (8-bit)) */
+Next sub_814FB88(void) {
+    update_flagged_entries_sub_814FB88(R0, (u16)R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 
@@ -17726,6 +20433,202 @@ Next m4a_plyXcmdDispatch_814FD54(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_814FD74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_callFuncByPtr_814DA68_result_sub_814FD74;
+/* register form: generated wrapper: rfu_callFuncByPtr_814DA68 has no typed C interface yet */
+static inline call_rfu_callFuncByPtr_814DA68_result_sub_814FD74 call_rfu_callFuncByPtr_814DA68_sub_814FD74(u32 r1, u32 r2) {
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(rfu_callFuncByPtr_814DA68);
+    return (call_rfu_callFuncByPtr_814DA68_result_sub_814FD74){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the first routine in the sound driver's function table, forwarding arg.
+ * The original pops its saved return address into r0 to return, so that address
+ * is also what callers find in r0. All other registers and flags are whatever
+ * the table routine left behind. */
+static u32 call_first_sound_driver_func(u32 arg, u32 returnAddress) {
+    u32 func = LD32(A_iSoundDriverFunctionTable);
+
+    call_rfu_callFuncByPtr_814DA68_sub_814FD74(arg, func);
+    return returnAddress;
+}
+
+/* sub_814FD74(r1 = argument for the table routine) -> r0 = entry lr */
+Next sub_814FD74(void) {
+    R0 = call_first_sound_driver_func(R1, LR);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FD88 ── */
+/* Reads four bytes at the stream pointer object+0x40 as one little-endian word
+ * and stores it at object+0x28. Advances the stream pointer by 4 and returns
+ * the pointer as it was before advancing. */
+static u32 read_stream_word(u32 object) {
+    u32 stream = LD32(object + 0x40);
+    u32 word = (u32)LD8(stream)
+             | ((u32)LD8(stream + 1) << 8)
+             | ((u32)LD8(stream + 2) << 16)
+             | ((u32)LD8(stream + 3) << 24);
+    ST32(object + 0x28, word);
+    ST32(object + 0x40, stream + 4);
+    return stream;
+}
+
+/* sub_814FD88(r1 = object) -> r0 = return address (LR), r2 = 0xFFFFFF,
+ * r3 = advanced stream pointer, flags from ADDS r3, #4. r4 is preserved. */
+Next sub_814FD88(void) {
+    u32 old_stream = read_stream_word(R1);
+    SET_FLAGS_ADD(old_stream, 4);
+    R0 = LR;
+    R2 = 0xFFFFFF;
+    R3 = old_stream + 4;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FDD0 ── */
+/* Reads the byte at the object's stream cursor (+0x40), saves it to +0x24,
+ * and advances the cursor by one byte. */
+typedef struct {
+    u32 cursor_before;  /* cursor value before advancing */
+    u32 value;          /* byte that was read and saved */
+} CursorStep;
+
+static CursorStep read_and_advance_cursor(u32 obj) {
+    CursorStep step;
+    u32 cursor = LD32(obj + 0x40);
+
+    step.cursor_before = cursor;
+    step.value = LD8(cursor);
+
+    /* Save the byte to the object's latch field */
+    ST8(obj + 0x24, step.value);
+
+    /* Advance the stream cursor by one byte */
+    ST32(obj + 0x40, cursor + 1);
+    return step;
+}
+
+/* sub_814FDD0(r1 = object) -> r0 = advanced cursor, r2 = byte read.
+ * Flags are those of the cursor + 1 addition. */
+Next sub_814FDD0(void) {
+    CursorStep step = read_and_advance_cursor(R1);
+    R0 = step.cursor_before + 1;
+    R2 = step.value;
+    SET_FLAGS_ADD(step.cursor_before, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FDE4 ── */
+/* Result of stepping a byte cursor: the byte read, and the cursor before and after the increment. */
+typedef struct {
+    u8 byte_value;
+    u32 cursor_before;
+    u32 cursor_after;
+} CursorStep_sub_814FDE4;
+
+/* Copies the byte at the cursor stored at obj+0x40 into obj+0x2C, then advances the cursor by one. */
+static CursorStep_sub_814FDE4 read_byte_and_advance(u32 obj) {
+    CursorStep_sub_814FDE4 step;
+    u32 cursor = LD32(obj + 0x40);
+
+    step.byte_value = LD8(cursor);
+    ST8(obj + 0x2C, step.byte_value);
+
+    step.cursor_before = cursor;
+    step.cursor_after = cursor + 1;
+    ST32(obj + 0x40, step.cursor_after);
+    return step;
+}
+
+/* r1 = object. Returns r0 = advanced cursor, r2 = byte read; flags as from ADDS cursor, #1. */
+Next sub_814FDE4(void) {
+    CursorStep_sub_814FDE4 step = read_byte_and_advance(R1);
+    R0 = step.cursor_after;
+    R2 = step.byte_value;
+    SET_FLAGS_ADD(step.cursor_before, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FDF8 ── */
+/* Result of advancing the cursor: the pointer value before the increment, and
+ * the address of the byte field that received the copied value. */
+typedef struct {
+    u32 old_ptr;
+    u32 byte_addr;
+} CursorAdvance;
+
+/* Copy the byte at the object's cursor into the object's byte field at +0x2D,
+ * then advance the cursor pointer at +0x40 by one. */
+static CursorAdvance advance_cursor(u32 obj) {
+    CursorAdvance adv;
+    u32 cursor = LD32(obj + 0x40);
+    u8 value = LD8(cursor);
+    adv.byte_addr = obj + 0x2D;
+    ST8(adv.byte_addr, value);
+    adv.old_ptr = cursor;
+    ST32(obj + 0x40, cursor + 1);
+    return adv;
+}
+
+/* sub_814FDF8(r1 = obj) -> r0 = advanced cursor, r2 = byte field address */
+Next sub_814FDF8(void) {
+    CursorAdvance adv = advance_cursor(R1);
+    SET_FLAGS_ADD(adv.old_ptr, 1);
+    R0 = adv.old_ptr + 1;
+    R2 = adv.byte_addr;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FE0C ── */
+/* Copy the byte at the object's cursor into its byte field at +0x2E, then advance the
+ * cursor pointer (stored at +0x40) by one byte. Returns the cursor value from before
+ * the advance. */
+#define OBJ_CURSOR_PTR_OFF   0x40
+#define OBJ_CURSOR_BYTE_OFF  0x2E
+
+static u32 copy_cursor_byte_and_advance(u32 obj) {
+    u32 cursor = LD32(obj + OBJ_CURSOR_PTR_OFF);
+    ST8(obj + OBJ_CURSOR_BYTE_OFF, LD8(cursor));
+    ST32(obj + OBJ_CURSOR_PTR_OFF, cursor + 1);
+    return cursor;
+}
+
+/* sub_814FE0C(r1 = object) -> r0 = advanced cursor, r2 = &object->byte_field.
+ * Flags are those of ADDS r0, #1 (cursor + 1). */
+Next sub_814FE0C(void) {
+    u32 cursor = copy_cursor_byte_and_advance(R1);
+    R0 = cursor + 1;
+    R2 = R1 + OBJ_CURSOR_BYTE_OFF;
+    SET_FLAGS_ADD(cursor, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FE20 ── */
+/* Byte-stream cursor fields of the object (bn6f sub_814FE20). */
+#define OBJ_CURSOR_PTR_OFFSET 0x40  /* pointer to the next byte to read */
+#define OBJ_BYTE_OUT_OFFSET   0x2F  /* byte slot that receives the current byte */
+
+/* Copy the byte under the object's cursor into its byte slot, then advance the cursor.
+ * Returns the cursor value from before the advance. */
+static u32 read_cursor_byte(u32 obj) {
+    u32 cursor = LD32(obj + OBJ_CURSOR_PTR_OFFSET);
+    u8 value = LD8(cursor);
+    ST8(obj + OBJ_BYTE_OUT_OFFSET, value);
+    ST32(obj + OBJ_CURSOR_PTR_OFFSET, cursor + 1);
+    return cursor;
+}
+
+/* sub_814FE20(r1 = object) -> r0 = new cursor, r2 = byte slot address, flags from cursor + 1 */
+Next sub_814FE20(void) {
+    u32 old_cursor = read_cursor_byte(R1);
+    R0 = old_cursor + 1;
+    R2 = R1 + OBJ_BYTE_OUT_OFFSET;
+    SET_FLAGS_ADD(old_cursor, 1);
+    RETURN_TO_CALLER();
+}
+
 /* ── text_ReadNextChar_814FE34 ── */
 /* Text stream fields of the object pointed to by r1. */
 #define TEXT_STREAM_PTR   0x40  /* obj+0x40: pointer to the next byte of the text stream */
@@ -17763,5 +20666,63 @@ static void read_next_stream_byte(u32 obj) {
 /* readNextStreamByte_814FE40(r1 = object) -> no results; clobbers r0, r2 and flags */
 Next readNextStreamByte_814FE40(void) {
     read_next_stream_byte(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FE4C ── */
+/* Object field offsets used by this routine (game meaning not yet identified). */
+#define OBJ_STREAM_PTR     0x40  /* pointer to a byte stream owned by the object */
+#define OBJ_LATCHED_BYTE   0x26  /* destination byte that receives the stream's next byte */
+
+typedef struct {
+    u32 latch_addr;  /* address of the latched-byte field (returned in r2) */
+    u32 old_ptr;     /* stream pointer before advancing (used for the flags) */
+    u32 new_ptr;     /* stream pointer after advancing (returned in r0) */
+} StreamLatch;
+
+/* Copy the byte at the object's stream pointer into the latch field,
+ * then advance the stream pointer by one byte. */
+static StreamLatch latch_stream_byte(u32 obj) {
+    StreamLatch result;
+    u32 stream_ptr = LD32(obj + OBJ_STREAM_PTR);
+
+    result.latch_addr = obj + OBJ_LATCHED_BYTE;
+    ST8(result.latch_addr, LD8(stream_ptr));
+
+    result.old_ptr = stream_ptr;
+    result.new_ptr = stream_ptr + 1;
+    ST32(obj + OBJ_STREAM_PTR, result.new_ptr);
+    return result;
+}
+
+/* sub_814FE4C(r1 = object) -> r0 = new stream pointer, r2 = latch address; flags from ADDS old_ptr, 1 */
+Next sub_814FE4C(void) {
+    StreamLatch latch = latch_stream_byte(R1);
+    R0 = latch.new_ptr;
+    R2 = latch.latch_addr;
+    SET_FLAGS_ADD(latch.old_ptr, 1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_814FE60 ── */
+/* Read the byte at the object's cursor pointer (obj+0x40), store it to obj+0x27,
+ * then advance the cursor by one byte. Returns the cursor value before the advance. */
+#define OBJ_LAST_BYTE_OFS 0x27
+#define OBJ_CURSOR_OFS    0x40
+
+static u32 read_byte_and_advance_cursor(u32 obj) {
+    u32 cursor = LD32(obj + OBJ_CURSOR_OFS);
+    u8 value = LD8(cursor);
+    ST8(obj + OBJ_LAST_BYTE_OFS, value);
+    ST32(obj + OBJ_CURSOR_OFS, cursor + 1);
+    return cursor;
+}
+
+/* sub_814FE60(r1 = obj) -> r0 = advanced cursor, r2 = &obj->last_byte; flags from r0 = cursor + 1 */
+Next sub_814FE60(void) {
+    u32 old_cursor = read_byte_and_advance_cursor(R1);
+    R2 = R1 + OBJ_LAST_BYTE_OFS;
+    R0 = old_cursor + 1;
+    SET_FLAGS_ADD(old_cursor, 1);
     RETURN_TO_CALLER();
 }

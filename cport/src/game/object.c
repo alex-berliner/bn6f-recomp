@@ -1558,10 +1558,6 @@ static inline call_writeByteToWorkSlots0And1_800B8AC_result_battle_queueEffectRe
 #define QUEUE_PREV_STATE    0x4   /* value written to a displaced request's +0xB field */
 
 /* r1 = 1 (request queued), r3 = the displaced request pointer (0 if none). */
-typedef struct {
-    u32 r1;
-    u32 r3;
-} QueueResult;
 
 /* Shared body (the code at loc_800BF32). Queues one request in the entry for effect_id. */
 static QueueResult queue_effect_body(u32 effect_id, u32 kind, u32 payload, u32 aux) {
@@ -1589,7 +1585,7 @@ static QueueResult queue_effect_body(u32 effect_id, u32 kind, u32 payload, u32 a
 }
 
 /* Full entry (battle_queueEffectRequest): mirror the effect id into slots 0 and 1, then queue. */
-static QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux) {
+QueueResult queue_effect_with_head(u32 effect_id, u32 kind, u32 payload, u32 aux) {
     u32 slot0 = call_byte_203CF00_getEntryPtr_800BF5C_battle_queueEffectRequest(0).r0;
     ST8(slot0 + QUEUE_ENTRY_EFFECT, effect_id);
 
@@ -2457,7 +2453,7 @@ static inline call_object_updatePanelParameters_result_battle_setPanelState call
 
 /* Give the panels in column panelX the state `state` and restart their state timer.
  * Bit n of rowMask selects row n (rows start at 1; bit 0 is ignored). */
-static void set_column_panel_states(u32 panelX, u32 rowMask, u32 state) {
+void set_column_panel_states(u32 panelX, u32 rowMask, u32 state) {
     u32 rowsLeft = rowMask >> 1;
     u32 panelY = 1;
 
@@ -8051,65 +8047,54 @@ static inline u32 call_GetBattleEffects(void) {
     return get_battle_effects_GetBattleEffects(&eToolkit);
 }
 
-/* object_setCounterTime (0800E9DC): stores r0 into the collision data at +0xD.
- * The store is skipped when the AI type is 2 and GetBattleEffects() has bit 3 clear.
- *
- * Register handling:
- *   - r0 is preserved. The callee's return value overwrites it in the guest
- *     registers, so the adapter writes the entry value back.
- *   - r3 is the collision pointer when the store runs. On the skip path the
- *     original leaves r3 as the callee left it. The port passes the entry r3 in
- *     and returns it on that path, which is exact when the callee preserves r3.
- *   - On the call path, TST leaves C and V as the callee left them. Those come
- *     from the earlier CMP(ai_type, 2), which gives C = 1 and V = 0. CMP(masked, 0)
- *     gives the same C and V, and N and Z match the TST result. */
+enum {
+    PLAYER_COUNTER_EFFECT_MASK = 1 << 3
+};
+
 typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 flag_lhs;   /* flags come from CMP(flag_lhs, flag_rhs) */
+    u32 actor_type_or_mask;
+    AIData *ai_data;
+    u32 collision_address;
+    u32 flag_lhs;
     u32 flag_rhs;
 } CounterResult;
 
-static CounterResult set_counter_time(u32 value, BattleObject *battle_obj, u32 entry_r3) {
+/* Set the counter timer. Players require the corresponding battle effect. */
+static CounterResult set_counter_time(u32 value, BattleObject *obj, u32 previous_collision_address) {
+    AIData *ai_data = obj->AIDataPtr;
+    u32 actor_type = ai_data->ActorType;
     CounterResult out;
-    AIData *ai_data = battle_obj->AIDataPtr;
-    u32 ai_type = ai_data->ActorType;
-    CollisionData *coll;
 
-    /* Default path: flags from CMP(ai_type, 2) */
-    out.r1 = ai_type;
-    out.r2 = (uintptr_t)ai_data;
-    out.flag_lhs = ai_type;
-    out.flag_rhs = 2;
-    out.r3 = entry_r3;
+    out.actor_type_or_mask = actor_type;
+    out.ai_data = ai_data;
+    out.collision_address = previous_collision_address;
+    out.flag_lhs = actor_type;
+    out.flag_rhs = ACTOR_TYPE_PLAYER;
 
-    if (ai_type == ACTOR_TYPE_PLAYER) {
-        /* Store only if bit 3 of the battle effects is set */
+    if (actor_type == ACTOR_TYPE_PLAYER) {
         u32 effects = call_GetBattleEffects();
-        u32 masked = effects & 8;
+        u32 counter_effect = effects & PLAYER_COUNTER_EFFECT_MASK;
 
-        out.r1 = 8;
-        out.flag_lhs = masked;   /* TST: N and Z from masked */
+        out.actor_type_or_mask = PLAYER_COUNTER_EFFECT_MASK;
+        out.flag_lhs = counter_effect;
         out.flag_rhs = 0;
-        if (masked == 0)
-            return out;          /* skip the store; r3 stays as the callee left it */
+        if (counter_effect == 0)
+            return out;
     }
 
-    coll = battle_obj->CollisionDataPtr;
-    coll->CounterTimer = value;
-    out.r3 = (uintptr_t)coll;
+    CollisionData *collision = obj->CollisionDataPtr;
+    collision->CounterTimer = value;
+    out.collision_address = (uintptr_t)collision;
     return out;
 }
 
-/* object_setCounterTime(r0 = value, r5 = battle object, r3 = entry r3) */
 Next object_setCounterTime(void) {
     u32 value = R0;
     CounterResult res = set_counter_time(value, G(BattleObject, R5), R3);
-    R0 = value;                  /* r0 is preserved; the callee's return clobbered it */
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
+    R0 = value;
+    R1 = res.actor_type_or_mask;
+    R2 = (uintptr_t)res.ai_data;
+    R3 = res.collision_address;
     SET_FLAGS_CMP(res.flag_lhs, res.flag_rhs);
     RETURN_TO_CALLER();
 }
@@ -8576,8 +8561,8 @@ void apply_flatten_hit_status(BattleObject *object) {
         return;
 
     collision->StatusEffectFinal = STATUS_EFFECT_FLATTEN;
-    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, (u32)(uintptr_t)object);
-    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, (u32)(uintptr_t)object);
+    call_object_setFlag2(OBJECT_FLAG2_BIT_4000, (uintptr_t)object);
+    call_object_clearFlag2_battle_applyFlattenHitStatus_800EB26(OBJECT_FLAG2_CLEAR_ID, (uintptr_t)object);
 }
 
 /* Thin adapter: no results or flags to return. */
@@ -8956,50 +8941,43 @@ Next battle_computeEnemyEncounterRarity_800EC80(void) {
 }
 
 /* ── ai_resetAIDataSlots_800ED00 ── */
-/* ai_resetAIDataSlots_800ED00: clear all AI data slots and the used-slot bitfield.
- * Each of the 8 slots gets one bit (MSB first) in its word at +0x7C, and the
- * slots are spaced 0x100 bytes apart. The used-slot bitfield is then set to 0.
- *
- * Returns the register state the original leaves behind:
- *   r1 = address of eUsedAIDataBitfield, r2 = slot count, r3 = slot stride. */
 #define AI_DATA_SLOT_COUNT_ai_resetAIDataSlots_800ED00   8
-#define AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00  0x100   /* 0x80 + 0x80 in the original */
-#define AI_DATA_FLAG_OFFSET  0x7C    /* per-slot word that holds the slot's bit */
+#define AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00  0x100
+#define AI_DATA_FIRST_OWNER_MASK  0x80000000u
 
 typedef struct {
-    u32 bitfield_addr;  /* r1 */
-    u32 slot_count;     /* r2 */
-    u32 slot_stride;    /* r3 */
+    u32 bitfield_addr;
+    u32 slot_count;
+    u32 slot_stride;
 } AIDataResetRegs;
 
+/* Assign each AI slot a unique owner bit, highest bit first, then free all slots. */
 static AIDataResetRegs reset_ai_data_slots(void) {
-    Rec_eAIData *slot_addr = eAIData;
-    u32 bit = 0x80000000;
+    u32 owner_mask = AI_DATA_FIRST_OWNER_MASK;
     u32 i;
 
     for (i = 0; i < AI_DATA_SLOT_COUNT_ai_resetAIDataSlots_800ED00; i++) {
-        slot_addr->unk_7C = bit;
-        slot_addr += 1;
-        bit >>= 1;
+        eAIData[i].unk_7C = owner_mask;
+        owner_mask >>= 1;
     }
 
     eUsedAIDataBitfield = 0;
 
-    AIDataResetRegs regs;
-    regs.bitfield_addr = A_eUsedAIDataBitfield;
-    regs.slot_count = i;
-    regs.slot_stride = AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00;
-    return regs;
+    AIDataResetRegs result;
+    result.bitfield_addr = A_eUsedAIDataBitfield;
+    result.slot_count = i;
+    result.slot_stride = AI_DATA_SLOT_STRIDE_ai_resetAIDataSlots_800ED00;
+    return result;
 }
 
 /* ai_resetAIDataSlots_800ED00(lr) -> nz c v r0 r1 r2 r3 */
 Next ai_resetAIDataSlots_800ED00(void) {
-    AIDataResetRegs regs = reset_ai_data_slots();
-    R0 = 0;                          /* final MOVS r0, #0 */
-    R1 = regs.bitfield_addr;
-    R2 = regs.slot_count;
-    R3 = regs.slot_stride;
-    SET_FLAGS_CMP(8, 8);             /* Z=1 N=0 C=1 V=0, as left by the cmp r2, #8 and the MOVS */
+    AIDataResetRegs result = reset_ai_data_slots();
+    R0 = 0;
+    R1 = result.bitfield_addr;
+    R2 = result.slot_count;
+    R3 = result.slot_stride;
+    SET_FLAGS_CMP(result.slot_count, AI_DATA_SLOT_COUNT_ai_resetAIDataSlots_800ED00);
     RETURN_TO_CALLER();
 }
 
@@ -9011,44 +8989,54 @@ static inline void call_zero_fill_by_word_object_createAIData(u32 addr, u32 num_
 }
 
 #define AI_DATA_SLOT_COUNT  8
-#define AI_DATA_SLOT_STRIDE 0x100 /* oAIData_Size: AIData + AIState + AIAttackVars */
+#define AI_DATA_SLOT_STRIDE 0x100 /* one slot: AIData + AIState + AIAttackVars */
+#define AI_DATA_FIRST_SLOT_BIT 0x80000000u /* slot 0 is the top bit of the used bitfield */
 
-/* What the original leaves in the registers its callers look at. */
+/* Where each part of a slot starts, and how many bytes of it are cleared. */
+enum {
+    AI_DATA_CLEAR_BYTES        = 0x7C,
+    AI_STATE_START             = 0x80,
+    AI_STATE_CLEAR_BYTES       = 0x20,
+    AI_ATTACK_VARS_START       = 0xA0,
+    AI_ATTACK_VARS_CLEAR_BYTES = 0x50
+};
+
+/* What the original leaves behind for its callers. */
 struct AIDataAlloc {
-    u32 block;        /* r0: the newly claimed AIData block, or NULL if all slots are taken */
-    u32 usedBits;     /* r2: eUsedAIDataBitfield value at return */
-    u32 usedBitsAddr; /* r3: address of eUsedAIDataBitfield */
-    u32 r5;           /* r5: pass-through (the original pops it unchanged) */
+    u32 block;        /* the newly claimed AIData block, or NULL if all slots are taken */
+    u32 usedBits;     /* eUsedAIDataBitfield value at return */
+    u32 usedBitsAddr; /* address of eUsedAIDataBitfield */
+    u32 passThrough;  /* caller's value, handed back unchanged */
 };
 
 /* Allocate the first free AI data slot for a battle object. The 8 slots are
  * tracked in the top byte of eUsedAIDataBitfield, bit 31 = slot 0, and live
  * back to back starting at eAIData. On success the slot's bit is set and its
  * AIData/AIState/AIAttackVars fields are cleared. */
-static struct AIDataAlloc create_ai_data(u32 r5_in) {
+static struct AIDataAlloc create_ai_data(u32 passThrough) {
     u32 *usedBitsAddr = &eUsedAIDataBitfield;
     u32 usedBits = *usedBitsAddr;
-    u32 mask = 0x80000000;          /* slot 0 lives at bit 31 */
+    u32 slotBit = AI_DATA_FIRST_SLOT_BIT;
     u32 block = A_eAIData;
 
     for (u32 slot = 0; slot < AI_DATA_SLOT_COUNT; slot++) {
-        if ((usedBits & mask) == 0) {
-            usedBits |= mask;       /* mark the slot as used */
+        if ((usedBits & slotBit) == 0) {
+            usedBits |= slotBit;    /* mark the slot as used */
             *usedBitsAddr = usedBits;
 
-            call_zero_fill_by_word_object_createAIData(block, 0x7C);         /* AIData */
-            call_zero_fill_by_word_object_createAIData(block + 0x80, 0x20);  /* AIState */
-            call_zero_fill_by_word_object_createAIData(block + 0xA0, 0x50);  /* AIAttackVars */
+            call_zero_fill_by_word_object_createAIData(block, AI_DATA_CLEAR_BYTES);
+            call_zero_fill_by_word_object_createAIData(block + AI_STATE_START, AI_STATE_CLEAR_BYTES);
+            call_zero_fill_by_word_object_createAIData(block + AI_ATTACK_VARS_START, AI_ATTACK_VARS_CLEAR_BYTES);
 
-            struct AIDataAlloc ok = { block, usedBits, (u32)(uintptr_t)usedBitsAddr, r5_in };
+            struct AIDataAlloc ok = { block, usedBits, (u32)(uintptr_t)usedBitsAddr, passThrough };
             return ok;
         }
         block += AI_DATA_SLOT_STRIDE;
-        mask >>= 1;
+        slotBit >>= 1;
     }
 
     /* No free slot: return NULL, bitfield left untouched. */
-    struct AIDataAlloc full = { 0, usedBits, (u32)(uintptr_t)usedBitsAddr, r5_in };
+    struct AIDataAlloc full = { 0, usedBits, (u32)(uintptr_t)usedBitsAddr, passThrough };
     return full;
 }
 
@@ -9058,6 +9046,6 @@ Next object_createAIData(void) {
     R0 = res.block;
     R2 = res.usedBits;
     R3 = res.usedBitsAddr;
-    R5 = res.r5;
+    R5 = res.passThrough;
     RETURN_TO_CALLER();
 }

@@ -799,45 +799,42 @@ Next sprite_acquireObjPaletteSlot(void) {
 }
 
 /* ── sub_30061A8 ── */
-/* Lookup table: entry count at dword_20093A8, then 8-byte {key, value} entries at dword_200A890. */
 typedef struct {
-    u32 r0;     /* value of the matching entry, or 1 if no entry matches */
-    u32 r3;     /* 0 on a match; else the last key examined (or the input r3 if the table is empty) */
-    u32 flags;  /* value whose N/Z flags the original leaves set: 0 on a match, 1 otherwise */
+    u32 value;
+    u32 last_key;
+    u32 not_found;
 } TableLookup;
 
-/* Find the entry whose key equals `key`. r3_in is the caller's r3, returned unchanged
- * when the table is empty. */
-static TableLookup find_table_entry(u32 key, u32 r3_in) {
+/* Search the sprite table by key. An empty table preserves the caller's last key. */
+static TableLookup find_table_entry(u32 key, u32 last_key) {
     u32 remaining = dword_20093A8;
     Rec_dword_200A890 *entry = dword_200A890;
-    u32 last_key = r3_in;
-    TableLookup res;
 
     while (remaining != 0) {
         last_key = entry->unk_00;
         if (key == last_key) {
-            res.r0 = entry->unk_04;
-            res.r3 = 0;
-            res.flags = 0;
-            return res;
+            return (TableLookup){
+                .value = entry->unk_04,
+                .last_key = 0,
+                .not_found = 0
+            };
         }
-        remaining--;
-        entry += 1;
+        --remaining;
+        ++entry;
     }
 
-    res.r0 = 1;
-    res.r3 = last_key;
-    res.flags = 1;
-    return res;
+    return (TableLookup){
+        .value = 1,
+        .last_key = last_key,
+        .not_found = 1
+    };
 }
 
-/* sub_30061A8(r7 = key, r3 = unused input) -> r0 = value or 1, r3 */
 Next sub_30061A8(void) {
-    TableLookup res = find_table_entry(R7, R3);
-    R0 = res.r0;
-    R3 = res.r3;
-    SET_FLAGS_NZ(res.flags);
+    TableLookup result = find_table_entry(R7, R3);
+    R0 = result.value;
+    R3 = result.last_key;
+    SET_FLAGS_NZ(result.not_found);
     RETURN_TO_CALLER();
 }
 
@@ -1191,19 +1188,11 @@ Next sprite_transformPieceOffsets(void) {
  * byte) and, before it, the adds (V = signed overflow of loaded + palette_base).
  * flag_a/flag_b are operands for SET_FLAGS_ADD whose sum is the palette row and
  * whose carry and overflow match those values. */
-typedef struct {
-    u32 palette_offset; /* r0: palette offset from the sub-frame header (+0xC) */
-    u32 palette_row;    /* r1: high nibble of the palette byte */
-    u32 sum;            /* r2: palette table pointer after the add */
-    u32 subframe;       /* r3: current sub-frame header pointer */
-    u32 flag_a;         /* ADDS operands: sum = palette_row, C = bit 3, V = overflow */
-    u32 flag_b;
-} AnimLoadResult;
 
 /* Loads the sub-frame and frame pointers for a sprite, stores the frame duration
  * and attribute flags, and sets the palette row index. Sprites with flag 0x80 in
  * SpriteFlags2 use the alternate sub-frame layout. */
-static AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
+AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     AnimLoadResult res;
     u32 resource = sprite->AnimationResourcePtr;
     u32 anim_offset = sprite->AnimationIndex << 2;
@@ -1289,12 +1278,10 @@ Next _sprite_loadAnimationData(void) {
 
 /* ── _sprite_update ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call__sprite_loadAnimationData_result;
-/* register form: generated wrapper: _sprite_loadAnimationData has no typed C interface yet */
-static inline call__sprite_loadAnimationData_result call__sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(_sprite_loadAnimationData);
-    return (call__sprite_loadAnimationData_result){ R3 };
+AnimLoadResult load_animation_frame(ObjectSprite *sprite);
+/* generated wrapper: _sprite_loadAnimationData calls its typed function load_animation_frame directly (C values, no guest registers) */
+static inline u32 call__sprite_loadAnimationData(u32 sprite) {
+    return load_animation_frame(G(ObjectSprite, sprite)).subframe;
 }
 
 /* Sprite animation update. sprite = r5 (the sprite object); r3 is passed through unless a
@@ -1345,7 +1332,7 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
 
         /* End marker: reload the animation data if asked, else hold one tick. */
         if (flags & FRAME_FLAG_RELOAD)
-            r3 = call__sprite_loadAnimationData((u32)(uintptr_t)sprite).r3;
+            r3 = call__sprite_loadAnimationData((u32)(uintptr_t)sprite);
         else
             sprite->AnimFrameDuration = 1;
     }
@@ -1435,28 +1422,28 @@ static void shell_sort_by_key(u32 base, s32 count, u32 keyWord, u32 sp,
 
     s32 gap = 1;
     while (gap <= count)
-        gap = (s32)((u32)gap * 3u + 1u);
+        gap = gap * 3u + 1u;
     gap /= 3;
 
     for (; gap > 0; gap /= 3) {
         for (s32 i = gap; i < count; i++) {
             /* Take entry i out, then shift larger earlier entries up by one gap. */
-            copy_entry(scratch, base + (u32)i * ENTRY_BYTES);
+            copy_entry(scratch, base + i * ENTRY_BYTES);
 
             s32 j = i - gap;
             if (j >= 0) {
                 ST32(scratch + KEY_SLOT_OFS, LD32(scratch + keyOffset));
                 while (j >= 0 &&
-                       (s32)LD32(base + (u32)j * ENTRY_BYTES + keyOffset) >
+                       (s32)LD32(base + j * ENTRY_BYTES + keyOffset) >
                            (s32)LD32(scratch + KEY_SLOT_OFS)) {
-                    copy_entry(base + (u32)(j + gap) * ENTRY_BYTES,
-                               base + (u32)j * ENTRY_BYTES);
+                    copy_entry(base + (j + gap) * ENTRY_BYTES,
+                               base + j * ENTRY_BYTES);
                     j -= gap;
                 }
             }
 
             /* Drop the saved entry into its slot. */
-            copy_entry(base + (u32)(j + gap) * ENTRY_BYTES, scratch);
+            copy_entry(base + (j + gap) * ENTRY_BYTES, scratch);
         }
     }
 }
@@ -2532,7 +2519,7 @@ static void blit_glyph(u32 character, Chatbox *chatbox, u32 position) {
 
     /* bits of the second glyph word that lie beyond the glyph's width */
     right_trim = 0x40 - width * 4;
-    color = LD32(IWRAM_ROM(A_dword_3006B84) + LD16((u32)(uintptr_t)chatbox + CHATBOX_TEXT_COLOR) * 4);
+    color = LD32(IWRAM_ROM(A_dword_3006B84) + LD16((uintptr_t)chatbox + CHATBOX_TEXT_COLOR) * 4);
 
     for (row = 0; row < GLYPH_ROWS; row++) {
         u32 left = LD32(glyph) + color;
@@ -3111,7 +3098,7 @@ static u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *oth
         return 0;
 
     BattleObject *parent = obj->ParentObjectPtr;
-    call_clearHitFlags_801A29A((u32)(uintptr_t)parent);
+    call_clearHitFlags_801A29A((uintptr_t)parent);
     return 1;
 }
 
@@ -4096,76 +4083,64 @@ Next _object_getPanelDataOffset(void) {
 }
 
 /* ── object_orHighCollisionFlagsForMaskedEntities ── */
-/* object_orHighCollisionFlagsForMaskedEntities: 03007978-030079A4 THUMB, bn6f asm38.s:4539
- *
- * Walks the collision entries selected by a 32-bit mask (bit 31 is the first entry) and ORs
- * the high halfword of each selected entry's self-collision type flags into the result.
- * Entries are 0xA8 bytes apart.
- *
- * Flags on return: carry is always clear. V is the signed overflow of the last pointer
- * add, or of the initial index add if no entry was walked. */
-
 typedef struct {
-    u32 r0;        /* OR of the masked self-collision type flags */
-    u32 r1;        /* collision-data pointer after walking the entries */
-    u32 r2;        /* the mask, exhausted to 0 */
-    u32 r3;        /* last masked flags word read, or the incoming r3 if none */
-    bool overflow; /* V flag on return */
+    u32 combinedFlags;
+    CollisionData *nextEntry;
+    u32 remainingMask;
+    u32 lastFlags;
+    bool overflow;
 } CollisionFlagsResult;
 
 #define COLLISION_ENTRY_SIZE 0xA8
+#define FIRST_ENTITY_BIT 0x80000000u
+#define HIGH_COLLISION_FLAGS_MASK 0xFFFF0000u
 
-/* Signed 32-bit overflow of a + b, as the ADDS instruction would set V. */
-static bool add_overflows_s32(u32 a, u32 b) {
+/* Detect signed overflow in a 32-bit addition. */
+bool add_overflows_s32(u32 a, u32 b) {
     u32 sum = a + b;
     return (((a ^ sum) & (b ^ sum)) >> 31) != 0;
 }
 
-static CollisionFlagsResult or_high_collision_flags_for_masked_entities(u32 index_in, u32 slot_in, u32 r3_in) {
-    CollisionFlagsResult res;
+static CollisionFlagsResult or_high_collision_flags_for_masked_entities(
+    u32 maskIndex, u32 slot, u32 previousFlags) {
+    u32 slotOffset = slot << 3;
+    u32 mask = unk_2034F60[maskIndex + slotOffset];
+    CollisionData *entry = eToolkit.CollisionDataPtr;
+    u32 combinedFlags = 0;
+    u32 lastFlags = previousFlags;
+    bool overflow = add_overflows_s32(maskIndex, slotOffset);
 
-    /* Look up the 32-bit mask for this slot (index scaled by 8, then by 4 for the word table). */
-    u32 offset = slot_in << 3;
-    u32 index = index_in + offset;
-    u32 mask = unk_2034F60[index];
-
-    u32 collisionData = (uintptr_t)eToolkit.CollisionDataPtr;
-    u32 flagsOr = 0;
-    u32 lastFlags = r3_in;
-    bool overflow = add_overflows_s32(index_in, offset); /* V from the initial add */
-
-    /* Visit every entry from the top bit down to the lowest set bit. */
+    /* The highest mask bit selects the first collision entry. */
     while (mask != 0) {
-        bool entryMasked = (mask & 0x80000000u) != 0;
+        bool selected = (mask & FIRST_ENTITY_BIT) != 0;
         mask <<= 1;
 
-        if (entryMasked) {
-            /* Keep only the high halfword of the entry's self-collision type flags. */
-            lastFlags = G(CollisionData, collisionData)->SelfCollisionTypeFlags & 0xFFFF0000u;
-            flagsOr |= lastFlags;
+        if (selected) {
+            lastFlags = entry->SelfCollisionTypeFlags & HIGH_COLLISION_FLAGS_MASK;
+            combinedFlags |= lastFlags;
         }
 
-        overflow = add_overflows_s32(collisionData, COLLISION_ENTRY_SIZE);
-        collisionData += COLLISION_ENTRY_SIZE;
+        overflow = add_overflows_s32((uintptr_t)entry, COLLISION_ENTRY_SIZE);
+        ++entry;
     }
 
-    res.r0 = flagsOr;
-    res.r1 = collisionData;
-    res.r2 = mask;
-    res.r3 = lastFlags;
-    res.overflow = overflow;
-    return res;
+    return (CollisionFlagsResult){
+        .combinedFlags = combinedFlags,
+        .nextEntry = entry,
+        .remainingMask = mask,
+        .lastFlags = lastFlags,
+        .overflow = overflow
+    };
 }
 
-/* r0 = index, r1 = slot, r10 = toolkit (A_eToolkit). Returns r0-r3 and flags. */
 Next object_orHighCollisionFlagsForMaskedEntities(void) {
-    CollisionFlagsResult res = or_high_collision_flags_for_masked_entities(R0, R1, R3);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    /* SET_FLAGS_ADD(x, x) with x = 0x40000000 gives V=1, C=0; with x = 0 it gives V=0, C=0. */
-    SET_FLAGS_ADD((u32)res.overflow << 30, (u32)res.overflow << 30);
+    CollisionFlagsResult result = or_high_collision_flags_for_masked_entities(R0, R1, R3);
+    R0 = result.combinedFlags;
+    R1 = (uintptr_t)result.nextEntry;
+    R2 = result.remainingMask;
+    R3 = result.lastFlags;
+    /* Reproduce signed overflow with carry clear. */
+    SET_FLAGS_ADD((u32)result.overflow << 30, (u32)result.overflow << 30);
     RETURN_TO_CALLER();
 }
 

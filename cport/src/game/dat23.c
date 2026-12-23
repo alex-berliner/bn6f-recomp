@@ -97,7 +97,7 @@ static u32 run_controller_state(u32 controller, Toolkit *toolkit) {
     u32 handler = cutsceneControllerStateHandlers_8089EB0[state];
 
     return call_state_handler(handler, A_cutsceneControllerStateHandlers_8089EB0, controller,
-                              (u32)(uintptr_t)player_object, context);
+                              (uintptr_t)player_object, context);
 }
 
 /* dispatch_8089E90(r5 = controller, r10 = toolkit) -> Z/N from the handler's result */
@@ -405,7 +405,7 @@ static u32 run_state_handler(u32 handler, u32 table, u32 object,
  * Returns the handler's result; the caller tests it for zero. */
 static u32 dispatch_object_state(u32 object, Toolkit *toolkit) {
     u32 object_data     = LD32(object + 4);
-    u32 game_state_data = (u32)(uintptr_t)toolkit->GameStatePtr->OverworldPlayerObjectPtr;
+    u32 game_state_data = (uintptr_t)toolkit->GameStatePtr->OverworldPlayerObjectPtr;
     u8  state           = LD8(object);
     u32 handler         = off_808A048[state];
 
@@ -520,8 +520,8 @@ typedef struct {
  * expired, switch the object's state byte to 2. Always reports 1. */
 static update_result update_countdown_state(u32 object, OverworldMapObject *params) {
     update_result result;
-    u32 target = (u32)params->Z;
-    u32 step_value = call_sub_808A0BE(object, (u32)(uintptr_t)params).r0;
+    u32 target = params->Z;
+    u32 step_value = call_sub_808A0BE(object, (uintptr_t)params).r0;
 
     u32 timer = LD16(object + 0x18);
     u32 decremented = timer - 1;

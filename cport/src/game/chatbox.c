@@ -75,7 +75,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextA
 
 /* Select the map's compressed text archive and decompress it into the shared buffer.
  * The original returns 0 in r0, which is in the clobber list, so nothing is passed back. */
-static void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void) {
+void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void) {
     u32 comp_text = call_chatbox_selectCompTextByMap_8040730_chatbox_uncompMapTextArchives_803FD3C(1);
     call_SWI_LZ77UnCompReadNormalWrite8bit_chatbox_uncompMapTextArchives_803FD3C(comp_text, A_eDecompressionBuf2034A00);
 }
@@ -1057,7 +1057,7 @@ static void emit_chatbox_grid(Chatbox *chatbox) {
 
     for (u32 row = 0; row < 3; row++) {
         u32 y_attr = LD32(y_table + row * 4);
-        u32 r_off  = (u32)row_off_tbl[row] + font_shift;
+        u32 r_off  = row_off_tbl[row] + font_shift;
 
         for (u32 col = 0; col < 6; col++) {
             u32 x      = COL_STRIDE * col + text_coord;
@@ -1135,7 +1135,7 @@ static inline call_chatbox_runScript_result_chatbox_runTrainScript call_chatbox_
 /* Run a training-tutorial text script from the TextScript2034A04 archive.
  * script_idx is passed through unchanged, as the original does. The callee
  * leaves its results in r1-r3, which the caller of this function reads. */
-static void run_train_script(u32 script_idx) {
+void run_train_script(u32 script_idx) {
     call_chatbox_runScript_chatbox_runTrainScript(A_eTextScript2034A04, script_idx);
 }
 
@@ -1301,14 +1301,10 @@ static inline void call_ZeroFillByWord_chatbox_reqBBS_80404C0(u32 dest, u32 size
     zero_fill_by_word(dest, size);
 }
 
-typedef struct { bool c; } call_CopyHalfwords_result_chatbox_reqBBS_80404C0;
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline call_CopyHalfwords_result_chatbox_reqBBS_80404C0 call_CopyHalfwords_chatbox_reqBBS_80404C0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result_chatbox_reqBBS_80404C0){ CARRY_FLAG() };
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyHalfwords calls its typed function copy_halfwords_CopyHalfwords directly (C values, no guest registers) */
+static inline void call_CopyHalfwords_chatbox_reqBBS_80404C0(u32 src, u32 dest, u32 size) {
+    copy_halfwords_CopyHalfwords(src, dest, size);
 }
 
 void chatbox_or_eFlags2009F38(u32 bits);
@@ -2520,15 +2516,15 @@ Next chatbox_advanceNextState_8040C9C(void) {
 }
 
 /* ── chatbox_8040D5C ── */
-/* One step of the chatbox decimal printer. Splits the leading digit off `value`
- * (place value 10^(digit_index-1)) and picks the tile to show for it. Leading zeros
- * stay blank until a non-zero digit or a forced flag (low nibble of started_flags)
- * appears. Each shown digit bumps started_flags unless it is already forced. */
+enum {
+    CHATBOX_DIGIT_STARTED_MASK = 0xF
+};
+
 typedef struct {
-    u32 tile;        /* digit tile (quotient + 1), or 0 for a blank */
-    u32 remainder;   /* value left for the following digits */
-    u32 started;     /* updated started-flag word */
-    u32 flag_a;      /* condition flags are those of ADDS(flag_a, flag_b) */
+    u32 tile;       /* Digit plus one, or zero for a blank. */
+    u32 remainder;
+    u32 started;
+    u32 flag_a;     /* Operands of the final flag-setting addition. */
     u32 flag_b;
 } ChatDigitStep;
 
@@ -2539,15 +2535,13 @@ static ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_
     u32 remainder = value;
     bool forced;
 
-    /* Digit index 1 always starts the number. */
+    /* Always display the units digit. */
     if (digit_index == 1)
         started_flags = 1;
 
-    /* Place value table: 10^0 .. 10^8, one word each. */
-    divisor = byte_8040D98[(digit_index - 1)];
+    divisor = byte_8040D98[digit_index - 1];
 
-    /* Repeated subtraction. The loop runs at least once; the last subtraction
-     * (the one that went negative) is then undone. */
+    /* Count whole place values, then undo the subtraction that went negative. */
     do {
         remainder -= divisor;
         quotient++;
@@ -2556,12 +2550,10 @@ static ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_
     quotient--;
 
     out.remainder = remainder;
-    forced = (started_flags & 0xF) != 0;
+    forced = (started_flags & CHATBOX_DIGIT_STARTED_MASK) != 0;
 
     if (!forced && quotient == 0) {
-        /* Leading blank. The original's last flag-setting step is the
-         * `mov r0, r3` (encoded as ADDS r0, r3, #0), which clears C, and the
-         * TST r0, r0 sets Z. ADDS(0, 0) gives N=0, Z=1, C=0, V=0. */
+        /* Leave leading zeros blank until the number starts. */
         out.tile = 0;
         out.started = started_flags;
         out.flag_a = 0;
@@ -2572,12 +2564,10 @@ static ChatDigitStep chatbox_digit_step(u32 digit_index, u32 value, u32 started_
         out.flag_a = quotient;
         out.flag_b = 1;
     }
+
     return out;
 }
 
-/* chatbox_8040D5C: r0 = digit index, r1 = value, r7 = started flags.
- * Outputs: r0 = digit tile, r1 = remainder, r7 = started flags, NZCV from the
- * ADDS that the original ends with. r2 and r3 are preserved. */
 Next chatbox_8040D5C(void) {
     ChatDigitStep step = chatbox_digit_step(R0, R1, R7);
     R0 = step.tile;
@@ -2642,30 +2632,22 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-/* Clear the chatbox work buffers at unk_200BEA0 (0x60 bytes per slot, 14 slots).
- *
- * The caller passes a size/index in r0; the original scales it by 8
- * (mul 0x10, lsr 1) and then calls ZeroFillByWord 14 times, once per slot,
- * always with that same scaled size. The fills overlap: slot i covers
- * base + i*0x60 .. +size, exactly as in the original.
- *
- * The original wraps everything in push {r0-r5,lr} / pop {r0-r5,pc}, so
- * r0-r3 leave exactly as they entered even though ZeroFillByWord's wrapper
- * clobbers r0/r1 (and leaves the callee's r3 behind); the adapter saves and
- * restores them around the call. */
-static void clear_chatbox_work_buffers(u32 index) {
-    u32 fill_size = index * 0x10 / 2;   /* mov r4,r0; mul r4,#0x10; lsr r4,#1 */
-    u32 slot;
+enum {
+    CHATBOX_WORK_SLOT_COUNT = 14,
+    CHATBOX_WORK_SLOT_BYTES = 0x60
+};
 
-    for (slot = 0; slot <= 0xD; slot++)
-        call_ZeroFillByWord(A_unk_200BEA0 + slot * 0x60, fill_size);
+/* Clear each chatbox script work slot. Larger fills can overlap adjacent slots. */
+static void clear_chatbox_work_buffers(u32 size_units) {
+    /* Preserve the original unsigned overflow before halving the size. */
+    u32 fill_size = (size_units << 4) >> 1;
+
+    for (u32 slot = 0; slot < CHATBOX_WORK_SLOT_COUNT; ++slot)
+        call_ZeroFillByWord(A_unk_200BEA0 + slot * CHATBOX_WORK_SLOT_BYTES, fill_size);
 }
 
-/* chatbox_clearWorkBuffers_8040DDC(r0 = size/index) -> r0-r5 preserved (push/pop in original) */
 Next chatbox_clearWorkBuffers_8040DDC(void) {
-    u32 in0 = R0, in1 = R1, in2 = R2, in3 = R3;
-    clear_chatbox_work_buffers(in0);
-    R0 = in0; R1 = in1; R2 = in2; R3 = in3;
+    clear_chatbox_work_buffers(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3835,7 +3817,7 @@ static void confirm_choice(u32 chatbox, EdSelectResult *result) {
     call_chatbox_set_eFlags2009F38_chatbox_ED_select(LD8(chatbox + oChatbox_ChoiceCursorPos));
 
     cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
-    if (cursor == (u32)LD8(chatbox + CHOICE_COUNT) - 1)
+    if (cursor == LD8(chatbox + CHOICE_COUNT) - 1)
         call_chatbox_set_eFlags2009F38_chatbox_ED_select(0x10);   /* last option was picked */
 
     script_id = LD8(result->script + LD8(chatbox + oChatbox_ChoiceCursorPos) + 3);

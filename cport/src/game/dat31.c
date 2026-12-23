@@ -30,7 +30,7 @@ static void call_hit_element_handler(u32 handler, u32 hitElement, u32 attackVars
 static u32 dispatch_hit_element(AIAttackVars *attackVars, u32 returnAddress) {
     u32 hitElement = attackVars->HitElement;
     u32 handler = off_810C45C[hitElement / sizeof(*off_810C45C)];
-    call_hit_element_handler(handler, hitElement, (u32)(uintptr_t)attackVars);
+    call_hit_element_handler(handler, hitElement, (uintptr_t)attackVars);
     return returnAddress;
 }
 
@@ -1421,9 +1421,9 @@ static AttackPathResult start_attack(u32 object, u32 attackVars) {
         call_battle_statusListReleaseSlot_801DD34(object);
 
     /* Step timer is the remaining timer minus 10, or 1 if that is not positive. */
-    s32 remaining = (s32)LD8(attackVars + oAIAttackVars_TimerOrCycles) - 10;
+    s32 remaining = LD8(attackVars + oAIAttackVars_TimerOrCycles) - 10;
     if (remaining > 0) {
-        ST16(attackVars + oAIAttackVars_StepTimer, (u16)remaining);
+        ST16(attackVars + oAIAttackVars_StepTimer, remaining);
     } else {
         ST16(attackVars + oAIAttackVars_StepTimer, 1);
     }
@@ -1496,7 +1496,7 @@ static PanelChoice call_panel_choose(u32 target_object, u32 callback) {
  * for a retry. The object's busy flag is cleared on every path.
  * Returns the value left in r1 (always the flag mask). */
 static u32 step_target_panel_choose(u32 object, u32 attack_vars) {
-    u32 timer = (u32)LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
+    u32 timer = LD16(attack_vars + oAIAttackVars_StepTimer) - 1;
     ST16(attack_vars + oAIAttackVars_StepTimer, timer);
 
     if (timer == 0) {
@@ -4628,7 +4628,7 @@ static SpawnRegs fire_charged_shot(u32 aiData, u32 battleObj, u32 attackVars) {
                                             battleObj, damage, scratch);
 
     ST8(attackVars + oAIAttackVars_SubStepIndex, 1);
-    ST8(battleObj + oBattleObject_CurAnim, 2);
+    ST8(battleObj + oBattleObject_CurAnim, CUR_ANIM_SETTLE);
 
     /* If the chooser has a live target, reset its timer and clear it. */
     u32 callback = LD32(attackVars + oAIAttackVars_PanelChooseCallback);
@@ -4639,7 +4639,7 @@ static SpawnRegs fire_charged_shot(u32 aiData, u32 battleObj, u32 attackVars) {
     }
 
     ST32(LD32(attackVars + oAIAttackVars_ScratchVar), 1);
-    ST16(attackVars + oAIAttackVars_HitElement, 4);
+    ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_START);
 
     SpawnRegs out = { spawn.r3, spawn.r5 };
     return out;
@@ -4787,7 +4787,7 @@ static void run_attack_step_sub_810D8EA(u32 battleObject, u32 attackVars) {
 
     spawn_owned_object_once_sub_810D8EA(battleObject, scratchVar);
 
-    ST16(attackVars + oAIAttackVars_HitElement, 0xC);
+    ST16(attackVars + oAIAttackVars_HitElement, AI_ATTACK_STEP_INTRO);
 }
 
 /* Thin adapter: r5 = battle object, r7 = AI attack vars. */

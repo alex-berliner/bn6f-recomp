@@ -2123,7 +2123,7 @@ static void run_map_group_function(u32 map_group) {
     }
 
     handler = table_base[index];
-    call_map_group_handler(handler, (u32)(uintptr_t)table_base);
+    call_map_group_handler(handler, (uintptr_t)table_base);
 }
 
 /* EnterMap_RunMapGroupAsmFunction_8030A00: r0 = map group.
@@ -3193,25 +3193,21 @@ Next battle_scrollHitTestLineVsWedge_8030F7C(void) {
 }
 
 /* ── battleObject_collisionProjectRay_8031048 ── */
-/* battleObject_collisionProjectRay_8031048: divides the ray dividend (r6) by the
- * step divisor (r7). Returns the remainder and quotient, with the sign flipped
- * when an odd number of operands were negative. A zero divisor returns quotient 0
- * and leaves the dividend unchanged. The original repeated subtraction is replaced
- * by a closed form for the ordinary case; INT_MIN operands keep the literal loop. */
-
+/* Divide the ray dividend by the step divisor. Both the quotient and
+ * remainder take the sign determined by the two operands. */
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor) {
     ProjectRayResult result;
     u32 steps = 0;
     bool negate = false;
 
-    /* A zero divisor does no work: quotient 0, dividend untouched. */
+    /* A zero divisor leaves the dividend untouched. */
     if (divisor == 0) {
         result.remainder = dividend;
         result.quotient = 0;
         return result;
     }
 
-    /* Work on magnitudes; each negative operand flips the result sign. */
+    /* Each negative operand flips the sign of both results. */
     if (dividend < 0) {
         dividend = 0u - dividend;
         negate = !negate;
@@ -3221,17 +3217,16 @@ ProjectRayResult project_ray_divide(s32 dividend, s32 divisor) {
         negate = !negate;
     }
 
-    if (dividend < 0 || divisor == 0x80000000u) {
-        /* Edge cases (INT_MIN magnitudes) follow the original's signed
-         * compare-and-subtract loop exactly. */
+    if (dividend < 0 || divisor < 0) {
+        /* INT_MIN stays negative after negation. Preserve the original
+         * signed comparison and wrapping subtraction in this case. */
         while (dividend >= divisor) {
-            dividend = dividend - divisor;
+            dividend = (u32)dividend - divisor;
             steps++;
         }
     } else {
-        /* Ordinary case: positive magnitudes, same result as repeated subtraction. */
-        steps = dividend / (u32)divisor;
-        dividend = dividend % (u32)divisor;
+        steps = dividend / divisor;
+        dividend %= divisor;
     }
 
     if (negate) {
@@ -3244,12 +3239,11 @@ ProjectRayResult project_ray_divide(s32 dividend, s32 divisor) {
     return result;
 }
 
-/* battleObject_collisionProjectRay_8031048(r6 = dividend, r7 = divisor) -> r6 remainder, r7 quotient.
- * r2 and r3 are restored by the original's pop, so they are not written here. */
+/* battleObject_collisionProjectRay_8031048(r6 = dividend, r7 = divisor) -> r6 remainder, r7 quotient. */
 Next battleObject_collisionProjectRay_8031048(void) {
     ProjectRayResult result = project_ray_divide((s32)R6, (s32)R7);
-    R6 = (u32)result.remainder;
-    R7 = (u32)result.quotient;
+    R6 = result.remainder;
+    R7 = result.quotient;
     RETURN_TO_CALLER();
 }
 
@@ -7629,24 +7623,44 @@ Next battle_aiStorySub3_8031C94(void) {
 }
 
 /* ── sub_8031CAC ── */
-/* sub_8031CAC(r0, r5):
- * Compute the relative position to the battle target, run a half-plane test against
- * a point, then perform chatbox_getCursorBlinkState_8031B7C. Acts as a thin wrapper that prepares the
- * arguments for math_pointCrossHalfPlaneTest_8031594. */
-Next sub_8031CAC(void) {
-    /* Calculate the relative position from r0 toward the current battle target. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_battle_calcRelPosToTarget_803172E_result;
+/* register form: generated wrapper: battle_calcRelPosToTarget_803172E has no typed C interface yet */
+static inline call_battle_calcRelPosToTarget_803172E_result call_battle_calcRelPosToTarget_803172E_sub_8031CAC(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(battle_calcRelPosToTarget_803172E);
+    return (call_battle_calcRelPosToTarget_803172E_result){ R0 };
+}
 
-    /* Half-plane test arguments:
-     *   r2 = 0 (unused/zero)
-     *   r4 = 0xE, r3 = 0x10, r5 = 0xE — point/normal used by the test. */
-    R2 = 0;
-    R4 = 0xE;
-    R3 = 0x10;
-    R5 = 0xE;
-
+typedef struct { u32 r0, r2, r3, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031CAC;
+/* register form: generated wrapper: math_pointCrossHalfPlaneTest_8031594 has no typed C interface yet */
+static inline call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031CAC call_math_pointCrossHalfPlaneTest_8031594_sub_8031CAC(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(math_pointCrossHalfPlaneTest_8031594);
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_math_pointCrossHalfPlaneTest_8031594_result_sub_8031CAC){ R0, R2, R3, R4, R6, R7 };
+}
 
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031CAC;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031CAC call_chatbox_getCursorBlinkState_8031B7C_sub_8031CAC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031CAC){ R0, R5 };
+}
+
+/* Test the target's relative position and update the cursor blink state. */
+static void update_target_cursor_blink(u32 target, u32 object) {
+    u32 relativePos = call_battle_calcRelPosToTarget_803172E_sub_8031CAC(target, object).r0;
+    u32 side = call_math_pointCrossHalfPlaneTest_8031594_sub_8031CAC(relativePos, 0, 16, 14, 14).r0;
+    call_chatbox_getCursorBlinkState_8031B7C_sub_8031CAC(side);
+}
+
+Next sub_8031CAC(void) {
+    update_target_cursor_blink(R0, R5);
     RETURN_TO_CALLER();
 }

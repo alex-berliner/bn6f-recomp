@@ -508,25 +508,22 @@ static inline u32 call_GetOWPlayerFacingDirection(void) {
     return get_ow_player_facing_direction(A_eToolkit);
 }
 
-#define OW_OBJECT_FACING_DIR   6      /* byte at [r5, #6]: facing direction, 0xFF = unset */
-#define FACING_DIR_UNSET       0xFF
+enum {
+    FACING_DIR_UNSET = 0xFF,
+    FACING_DIR_HALF_TURN = 4,
+    FACING_DIR_MASK = 7
+};
 
-/* If this overworld object has no facing direction yet, make it face the
- * player: take the player's facing direction, turn it half a turn
- * (+4 of 8 directions) and store it.
- * Returns the value r1 holds afterwards: 7 (the direction mask) if the
- * direction was set, otherwise r1 unchanged. */
-static u32 face_toward_player_if_unset(CutsceneState *object, u32 r1_in) {
+/* Face the player by reversing their direction if the object's facing is unset. */
+static u32 face_toward_player_if_unset(CutsceneState *object, u32 previous_value) {
     if (object->Unk_06 != FACING_DIR_UNSET)
-        return r1_in;
+        return previous_value;
 
     u32 player_dir = call_GetOWPlayerFacingDirection();
-    u32 opposite_dir = (player_dir + 4) & 7;
-    object->Unk_06 = opposite_dir;
-    return 7;
+    object->Unk_06 = (player_dir + FACING_DIR_HALF_TURN) & FACING_DIR_MASK;
+    return FACING_DIR_MASK;
 }
 
-/* ow_faceObjectTowardPlayerIfUnset_8098440(r5 = overworld object) -> r1, flags from r0 = 0 */
 Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
     R1 = face_toward_player_if_unset(G(CutsceneState, R5), R1);
     R0 = 0;
@@ -535,21 +532,16 @@ Next ow_faceObjectTowardPlayerIfUnset_8098440(void) {
 }
 
 /* ── ow_attachObjectRecordTableEntry_80988CC ── */
-/* Fields of the object in r5 that this function touches */
-#define OBJECT_RECORD_INDEX 0x04    /* u8: which table record the object uses */
-#define OBJECT_RECORD_BYTE  0x05    /* u8: copy of the record's byte at +0x10 */
-#define OBJECT_RECORD_PTR   0x34    /* u32: address of the record */
-
 /* Layout of the records in overworldObjectRecordTable_80984C8 */
 #define RECORD_SIZE         0x14
 #define RECORD_COPIED_BYTE  0x10
 
 typedef struct {
-    u32 copied_byte;    /* left in r1 */
-    u32 record_offset;  /* left in r2 */
+    u32 copied_byte;
+    u32 record_offset;
 } RecordSetup;
 
-/* Point the object at its table record and cache the record's byte at +0x10. */
+/* Attach the object's table record and cache its associated byte. */
 static RecordSetup attach_object_record(CutsceneState *object) {
     RecordSetup setup;
     u32 index = object->CutsceneParam32;
@@ -559,7 +551,7 @@ static RecordSetup attach_object_record(CutsceneState *object) {
     record = &overworldObjectRecordTable_80984C8[setup.record_offset];
     object->DefaultScriptTable = (u32)(uintptr_t)record;
 
-    setup.copied_byte = record[16];
+    setup.copied_byte = record[RECORD_COPIED_BYTE];
     object->Unk_05 = setup.copied_byte;
     return setup;
 }
@@ -579,7 +571,7 @@ Next ow_attachObjectRecordTableEntry_80988CC(void) {
 static u32 copy_toolkit_byte_to_object(CutsceneState *object, Toolkit *toolkit) {
     GameState *source = toolkit->GameStatePtr;
     object->CutsceneParam32 = source->JackOutLockState;
-    return (u32)(uintptr_t)source;
+    return (uintptr_t)source;
 }
 
 /* cutsceneScript_copyLinkedStateToObject_8098950(r5 = object, r10 = toolkit) -> r3 = source struct; flags as after "mov r0, #0" */

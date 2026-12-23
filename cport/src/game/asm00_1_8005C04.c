@@ -1525,13 +1525,9 @@ Next loc_8006274(void) {
 
 /* ── screenFade_80062C8 ── */
 /* eScreenFade holds the fade state bytes: byte +1 is the fade mode, byte +3 is the active flag. */
-typedef struct {
-    u32 fade_mode;
-    u32 active_flag;
-} ScreenFadeBytes;
 
 /* Reads the two fade state bytes (zero-extended). */
-static ScreenFadeBytes read_screen_fade_bytes(void) {
+ScreenFadeBytes read_screen_fade_bytes(void) {
     ScreenFadeBytes bytes;
     bytes.fade_mode = eScreenFade.pad_00[1];  /* byte +1: fade mode, not yet a named member */
     bytes.active_flag = eScreenFade.ActiveFlag;
@@ -2356,34 +2352,35 @@ Next e_stepColorCycle(void) {
 }
 
 /* ── effectTransformTeardown_8006580 ── */
-/* effectTransformTeardown_8006580: tear down the transform/cross-over overlay effect.
- * Frees the two hardware palettes it grabbed (0x14, 0x15), clears its
- * global state, and restores the render info of the toolkit's current
- * screen: clears the 0x40 "effect window" bits from the three halfword
- * fields at +6/+8/+0xA and zeroes the halfword at +2.
- * Inputs: R5 = effect state object, R10 = toolkit. Outputs: R2 = 0x40. */
-Next effectTransformTeardown_8006580(void) {
-    /* Release both hardware palettes used by the transform sprites. */
-    R0 = 0x14;
-    GUEST_CALL(Terminate_ePalette20097a0_Transform);
-    R0 = 0x15;
-    GUEST_CALL(Terminate_ePalette20097a0_Transform);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PaletteSlot terminate_palette_slot(u32 slotIndex);
+/* generated wrapper: Terminate_ePalette20097a0_Transform calls its typed function terminate_palette_slot directly (C values, no guest registers) */
+static inline void call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(u32 slotIndex) {
+    terminate_palette_slot(slotIndex);
+}
 
-    /* Clear the effect's global state word and the byte at state+0xD. */
+/* Stop both palette transforms and clear the effect's render settings. */
+static u32 teardown_transform_effect(u32 effect) {
+    const u32 transform_mask = 0x40;
+
+    call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x14);
+    call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x15);
+
     ST32(A_eRenderDirtyFlags, 0);
-    ST8(R5 + 0xD, 0);
+    ST8(effect + 0xD, 0);
 
-    /* Restore the render info of the screen the toolkit is showing. */
-    u32 renderInfo = LD32(R10 + oToolkit_RenderInfoPtr);
-    const u32 clearBit = ~0x40;
+    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    for (u32 offset = 6; offset <= 0xA; offset += 2) {
+        u16 settings = LD16(render_info + offset);
+        ST16(render_info + offset, settings & ~transform_mask);
+    }
+    ST16(render_info + 2, 0);
 
-    ST16(renderInfo + 6, LD16(renderInfo + 6) & clearBit);
-    ST16(renderInfo + 8, LD16(renderInfo + 8) & clearBit);
-    ST16(renderInfo + 0xA, LD16(renderInfo + 0xA) & clearBit);
-    ST16(renderInfo + 2, 0);
+    return transform_mask;
+}
 
-    /* The original leaves r2 = 0x40 behind for its caller. */
-    R2 = 0x40;
+Next effectTransformTeardown_8006580(void) {
+    R2 = teardown_transform_effect(R5);
     RETURN_TO_CALLER();
 }
 

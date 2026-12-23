@@ -349,11 +349,11 @@ static void register_new_request(void) {
     else
         flagTable = A_byte_8083CF2;
 
-    s32 requestId = (s32)call_reqBBS_81409E4().r0;
+    s32 requestId = call_reqBBS_81409E4().r0;
     if (requestId == 0 || requestId < FIRST_REQUEST_ID || requestId > LAST_REQUEST_ID)
         return;
 
-    u32 requestIndex = (u32)(requestId - FIRST_REQUEST_ID);
+    u32 requestIndex = requestId - FIRST_REQUEST_ID;
     ST8(scenarioState + 4, requestIndex);
 
     u32 requestFlag = LD16(flagTable + requestIndex * 2);
@@ -1673,7 +1673,7 @@ static EntrySetupResult setup_from_table_entry(CutsceneState *object, Toolkit *t
     u32 index = object->CutsceneParam32;
     const Rec_battleObjSetupTable_8086584 *entry = &battleObjSetupTable_8086584[index];
 
-    object->DefaultScriptTable = (u32)(uintptr_t)entry;
+    object->DefaultScriptTable = (uintptr_t)entry;
     object->Unk_05 = entry->unk_13;
     object->Unk_06 = entry->unk_10;
     object->Unk_07 = entry->unk_11;
@@ -1687,7 +1687,7 @@ static EntrySetupResult setup_from_table_entry(CutsceneState *object, Toolkit *t
     }
 
     result.r1 = value;
-    result.r2 = (u32)(uintptr_t)target;
+    result.r2 = (uintptr_t)target;
     return result;
 }
 

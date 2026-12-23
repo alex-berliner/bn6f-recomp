@@ -1975,30 +1975,30 @@ Next sub_800397A(void) {
 }
 
 /* ── pet_setEffectStateFlagIfActive_8003984 ── */
-/* Scenario effect state byte: if it is non-zero, set its top bit (0x80).
- * Returns 0x80 when the bit was set, otherwise returns caller_value unchanged. */
-static u32 set_effect_bit_if_active(u32 caller_value) {
-    u8 *state_addr = eScenarioEffectState2000780;
+enum { SCENARIO_EFFECT_STATE_HIGH_BIT = 0x80 };
 
-    if (*state_addr == 0)
+/* Set the top bit only when a scenario effect is active. */
+static u32 set_effect_bit_if_active(u32 caller_value) {
+    u8 *state = eScenarioEffectState2000780;
+
+    if (*state == 0)
         return caller_value;
 
-    *state_addr = *state_addr | 0x80;
-    return 0x80;
+    *state |= SCENARIO_EFFECT_STATE_HIGH_BIT;
+    return SCENARIO_EFFECT_STATE_HIGH_BIT;
 }
 
-/* Adapter: passes the value through the typed helper. Flags are not listed as outputs. */
 Next pet_setEffectStateFlagIfActive_8003984(void) {
     R1 = set_effect_bit_if_active(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── scenario_ClearEffectActiveFlag_800399A ── */
-/* Clear the effect-active flag (bit 7) in the scenario effect state byte. */
+enum { SCENARIO_EFFECT_ID_MASK = 0x7F };
+
+/* Deactivate the scenario effect while preserving its ID. */
 void clear_effect_active_flag(void) {
-    u8 *state_addr = eScenarioEffectState2000780;
-    u8 state = *state_addr;
-    *state_addr = state & 0x7F;
+    eScenarioEffectState2000780[0] &= SCENARIO_EFFECT_ID_MASK;
 }
 
 /* scenario_ClearEffectActiveFlag_800399A(lr) -> none */
@@ -2223,9 +2223,9 @@ static void end_minigame_effect(void) {
     Struct2001010 *clear_base = &eStruct2001010;
 
     if (end_handler != 0)
-        clear_base = G(Struct2001010, call_custom_end_handler(end_handler, A_eStruct2001010, (u32)(uintptr_t)table_entry));
+        clear_base = G(Struct2001010, call_custom_end_handler(end_handler, A_eStruct2001010, (uintptr_t)table_entry));
 
-    call_ZeroFillByWord_endMinigameEffectMaybe_8003a90((u32)(uintptr_t)clear_base, 0x48);
+    call_ZeroFillByWord_endMinigameEffectMaybe_8003a90((uintptr_t)clear_base, 0x48);
 }
 
 /* endMinigameEffectMaybe_8003a90: 08003A90-08003AB2 THUMB, bn6f asm00_1.s:1695
@@ -2893,13 +2893,20 @@ Next battleObject_projectAndQueueSprites_8003E18(void) {
 }
 
 /* ── scene_perFrame_paletteGroupRecordInit_8003E98 ── */
-/* scene_perFrame_paletteGroupRecordInit_8003E98: invoke the battle-object reset routine in mode 1
- * (the code following the pop {pc} in the original — a loop zeroing the
- * SpriteData of every eT1BattleObject slot — is unreachable and omitted).
- * No outputs; all registers may be clobbered. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 record_palette_count(u32 slot);
+/* generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 calls its typed function record_palette_count directly (C values, no guest registers) */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_scene_perFrame_paletteGroupRecordInit_8003E98(u32 slot) {
+    record_palette_count(slot);
+}
+
+/* Record the current sprite palette count in group slot 1 for this frame. */
+static void init_frame_palette_group_record(void) {
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_scene_perFrame_paletteGroupRecordInit_8003E98(1);
+}
+
 Next scene_perFrame_paletteGroupRecordInit_8003E98(void) {
-    R0 = 1;
-    GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+    init_frame_palette_group_record();
     RETURN_TO_CALLER();
 }
 

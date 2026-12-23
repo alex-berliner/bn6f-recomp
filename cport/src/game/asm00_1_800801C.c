@@ -1736,7 +1736,7 @@ static PhaseDispatchResult dispatch_next_phase(u32 flowState) {
     call_battle_getPhaseMode_800A152_result_battle_dispatchNextPhase phase = call_battle_getPhaseMode_800A152_battle_dispatchNextPhase();
 
     if (phase.r0 == 1) {
-        u32 battleState = (u32)(uintptr_t)eToolkit.BattleStatePtr;
+        u32 battleState = (uintptr_t)eToolkit.BattleStatePtr;
         u32 stepIndex = G(BattleState, battleState)->PhaseStepIndex;
         G(BattleState, battleState)->PhaseStepIndex = stepIndex + 1;
         ST32(flowState, FLOW_STATE_PHASE_STEP);
@@ -1744,7 +1744,7 @@ static PhaseDispatchResult dispatch_next_phase(u32 flowState) {
     }
 
     if (phase.r0 == 2) {
-        u32 battleState = (u32)(uintptr_t)eToolkit.BattleStatePtr;
+        u32 battleState = (uintptr_t)eToolkit.BattleStatePtr;
         u32 chargeLevel = G(BattleState, battleState)->CustGaugeChargeLevel;
         G(BattleState, battleState)->CustGaugeChargeLevel = chargeLevel + 1;
         ST32(flowState, FLOW_STATE_GAUGE_CHARGE);
@@ -12399,52 +12399,35 @@ static inline u32 call_battle_getStateUnk5c_800139A_battle_canAllianceAct_800A77
     return read_alliance_permission_flags(A_eToolkit);
 }
 
-/* battle_canAllianceAct_800A772: can the battle object's alliance act right now?
- *   - Returns 0 while the AI's chip lockout timer is running.
- *   - Otherwise checks the alliance permission flags: bit 4 for the player
- *     alliance (alliance == 0), bit 8 for the opponent alliance.
- *   r0 = 1 if the alliance may act, else 0.
- *   r2 = the alliance argument on the path that queries the flags, else r2 is
- *        left as it was on entry (the lockout path).
- */
-
 enum {
     PERMIT_PLAYER_ALLIANCE   = 4,
     PERMIT_OPPONENT_ALLIANCE = 8,
 };
 
 typedef struct {
-    u32 r0;
-    u32 r2;
+    u32 can_act;
+    u32 checked_alliance;
 } CanActResult;
 
-static CanActResult battle_canAllianceAct(u32 alliance, u32 r2_on_entry, BattleObject *battle_obj) {
-    CanActResult out;
+static CanActResult battle_canAllianceAct(u32 alliance, u32 previous_alliance, BattleObject *battle_obj) {
     AIData *ai_data = battle_obj->AIDataPtr;
-    u8 lockout_timer = ai_data->ChipLockoutTimer;
 
-    /* Chip lockout active: the alliance cannot act, and r2 is untouched. */
-    if (lockout_timer != 0) {
-        out.r0 = 0;
-        out.r2 = r2_on_entry;
-        return out;
-    }
+    /* Chip lockout prevents acting and skips the alliance permission check. */
+    if (ai_data->ChipLockoutTimer != 0)
+        return (CanActResult){0, previous_alliance};
 
-    /* The original keeps the alliance argument in r2 across the call. */
     u32 permission_flags = call_battle_getStateUnk5c_800139A_battle_canAllianceAct_800A772();
-    u32 permission_bit = (alliance == 0) ? PERMIT_PLAYER_ALLIANCE
-                                         : PERMIT_OPPONENT_ALLIANCE;
+    u32 permission_bit = alliance == 0 ? PERMIT_PLAYER_ALLIANCE
+                                       : PERMIT_OPPONENT_ALLIANCE;
 
-    out.r0 = (permission_flags & permission_bit) != 0 ? 1 : 0;
-    out.r2 = alliance;
-    return out;
+    return (CanActResult){(permission_flags & permission_bit) != 0, alliance};
 }
 
 /* battle_canAllianceAct_800A772(r0 = alliance, r2 = pass-through, r5 = battle object) -> r0, r2 */
 Next battle_canAllianceAct_800A772(void) {
     CanActResult res = battle_canAllianceAct(R0, R2, G(BattleObject, R5));
-    R0 = res.r0;
-    R2 = res.r2;
+    R0 = res.can_act;
+    R2 = res.checked_alliance;
     RETURN_TO_CALLER();
 }
 
@@ -12909,16 +12892,17 @@ static inline u32 call_GetBattleNaviStatsByte(u32 alliance, u32 offset) {
     return get_navi_stats_byte_GetBattleNaviStatsByte(alliance, offset);
 }
 
-/* Table of 12 bytes at byte_800A8EC, indexed by a navi stats byte. */
+enum {
+    NAVI_STATS_TABLE_INDEX_OFFSET = 0x29
+};
 
-/* Reads the current battle state byte, fetches the navi stats value for
- * field 0x29, then returns the table entry selected by that value. */
+/* Look up the table entry selected by the player's Navi stats. */
 navi_table_result read_navi_table_entry(void) {
-    u32 state_byte = call_battle_getStateByte0d_800A7E2_sub_800A8D4();
-    u32 stat_index = call_GetBattleNaviStatsByte(state_byte, 0x29);
+    u32 alliance = call_battle_getStateByte0d_800A7E2_sub_800A8D4();
+    u32 index = call_GetBattleNaviStatsByte(alliance, NAVI_STATS_TABLE_INDEX_OFFSET);
     const u8 *table = byte_800A8EC;
 
-    return (navi_table_result){ table[stat_index], (u32)(uintptr_t)table };
+    return (navi_table_result){ table[index], (u32)(uintptr_t)table };
 }
 
 /* sub_800A8D4: returns r0 = table entry, r1 = table base. */
@@ -13593,12 +13577,11 @@ Next clearWorkArea_2000FA0_800AB22(void) {
 }
 
 /* ── setIndexedTableByte ── */
-/* setIndexedTableByte: 0800AB2E-0800AB3A THUMB, bn6f asm00_1.s:17945
- * Stores one byte into a 16-byte row of the table at byte_203EAE0:
- * the row is selected by `index`, and the byte goes at `offset` within it.
- * Returns the row address (the original leaves it in r3). */
+enum { INDEXED_TABLE_ROW_SIZE = 16 };
+
+/* Write one byte at the given offset and return the row address. */
 u32 set_indexed_table_byte(u32 index, u32 offset, u8 value) {
-    u8 *row = &byte_203EAE0[index * 0x10];
+    u8 *row = &byte_203EAE0[index * INDEXED_TABLE_ROW_SIZE];
     row[offset] = value;
     return (u32)(uintptr_t)row;
 }
@@ -14419,50 +14402,50 @@ Next battle_fillCustGauge(void) {
 }
 
 /* ── battle_comparePhaseToCustCharge ── */
-/* battle_comparePhaseToCustCharge (0800AF50): compares the current battle phase step
- * with the customize-gauge charge level and returns 1, -1, 2 or 0.
- * The original's final flag-setting compare differs per path, so the typed function
- * returns its operands and the adapter sets C and V from them. */
+enum {
+    STATE4_EVENT_THRESHOLD = 3,
+    CUST_COMPARE_EVENT_THRESHOLD_REACHED = 2
+};
 
+/* Compare the battle phase step with the custom gauge charge level.
+ * Each state-4 event reduces the allowance between them. */
 CustChargeCompare compare_phase_to_cust_charge(void) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 phase_step   = battle_state->PhaseStepIndex;
-    u32 cust_charge  = battle_state->CustGaugeChargeLevel;
-    u32 event_count  = battle_state->State4EventCount;
-
-    /* Offset is 3 - event_count, computed modulo 2^32 as the original does. */
-    u32 offset = 3u - event_count;
+    u32 phase_step = battle_state->PhaseStepIndex;
+    u32 cust_charge = battle_state->CustGaugeChargeLevel;
+    u32 event_count = battle_state->State4EventCount;
+    u32 allowance = STATE4_EVENT_THRESHOLD - event_count;
 
     CustChargeCompare res;
     res.cust_charge = cust_charge;
     res.event_count = event_count;
 
-    /* Phase step ahead of the upper bound: result 1. */
-    u32 upper = cust_charge + offset;
-    if ((s32)phase_step > (s32)upper) {
+    /* The battle phase leads by more than the allowance. */
+    u32 phase_limit = cust_charge + allowance;
+    if ((s32)phase_step > (s32)phase_limit) {
         res.result = 1;
         res.cmp_lhs = phase_step;
-        res.cmp_rhs = upper;
+        res.cmp_rhs = phase_limit;
         return res;
     }
 
-    /* Charge level ahead of the lower bound: result -1 (the original's neg r0, r0). */
-    u32 lower = phase_step + offset;
-    if ((s32)cust_charge > (s32)lower) {
-        res.result = 0xFFFFFFFFu;
+    /* The custom gauge leads. Preserve the flags from negating one. */
+    u32 charge_limit = phase_step + allowance;
+    if ((s32)cust_charge > (s32)charge_limit) {
+        res.result = -1;
         res.cmp_lhs = 0;
-        res.cmp_rhs = 1;   /* flags of 0 - 1, as the original's neg sets them */
+        res.cmp_rhs = 1;
         return res;
     }
 
-    /* Otherwise, event count >= 3 gives 2, else 0. Both paths end on cmp event_count, 3. */
+    /* Neither leads beyond the allowance. Check the state-4 event count. */
     res.cmp_lhs = event_count;
-    res.cmp_rhs = 3;
-    res.result = (event_count >= 3) ? 2u : 0u;
+    res.cmp_rhs = STATE4_EVENT_THRESHOLD;
+    res.result = event_count >= STATE4_EVENT_THRESHOLD
+        ? CUST_COMPARE_EVENT_THRESHOLD_REACHED : 0;
     return res;
 }
 
-/* 0800AF50 battle_comparePhaseToCustCharge: r0 = result, r1/r2 = loaded charge and event count. */
 Next battle_comparePhaseToCustCharge(void) {
     CustChargeCompare res = compare_phase_to_cust_charge();
     R0 = res.result;
@@ -14948,10 +14931,10 @@ static inline u32 call_stub_false(u32 battle_buf) {
     return stub_always_returns_false();
 }
 
-/* register form: calls battle_getCurNaviStatDelta_8121198 outside this file, which has no typed C interface yet */
-static u32 get_flag_163_result(void) {
-    GUEST_CALL(battle_getCurNaviStatDelta_8121198);
-    return R0;
+u32 navi_stat_delta(void);
+/* generated wrapper: battle_getCurNaviStatDelta_8121198 calls its typed function navi_stat_delta directly (C values, no guest registers) */
+static inline u32 call_get_flag_163_result(void) {
+    return navi_stat_delta();
 }
 
 BugfragsCheck get_protected_bugfrags(u32 arg0, u32 arg1);
@@ -15051,7 +15034,7 @@ static void init_battle_state(Toolkit *toolkit_ptr, u32 r6_input) {
     /* EVENT_163 determines navi ID query result */
     u32 flag_result;
     if (call_event_flag_163_set())
-        flag_result = get_flag_163_result();
+        flag_result = call_get_flag_163_result();
     else
         flag_result = 0xFF;
     buf->Unk_c0 = flag_result;
@@ -16019,7 +16002,7 @@ Next eStruct200A008_getUnk00(void) {
 u32 store_ow_player_object_end_unk02(u8 value) {
     Rec_eOWPlayerObjectEnd *base = &eOWPlayerObjectEnd;
     base[1].unk_00 = value;
-    return (u32)(uintptr_t)base;
+    return (uintptr_t)base;
 }
 
 /* eStruct200A008_setUnk02(r0 = value, lr = return address) -> r1 */
@@ -16135,7 +16118,7 @@ Next eStruct200A008_getUnk06(void) {
 u32 set_player_object_end_byte(u8 value) {
     Rec_eOWPlayerObjectEnd *player_object_end = &eOWPlayerObjectEnd;
     player_object_end[1].unk_01 = value;
-    return (u32)(uintptr_t)player_object_end;
+    return (uintptr_t)player_object_end;
 }
 
 /* eStruct200A008_setUnk03(r0 = value) -> r1 = &eOWPlayerObjectEnd */

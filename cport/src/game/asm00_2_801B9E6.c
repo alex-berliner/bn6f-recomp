@@ -346,7 +346,7 @@ enum {
  * through object_out. leftover_value is replaced only when the clear runs. */
 static u32 battle_object_postAction4CheckClearFlags(BattleObject *obj, BattleObject *object_ref,
                                                     u32 *object_out, u32 *leftover_value) {
-    *object_out = (u32)(uintptr_t)object_ref;
+    *object_out = (uintptr_t)object_ref;
 
     if (obj->CurAction != POST_ACTION4_CHECKED_ACTION)
         return POST_ACTION4_NOT_IN_ACTION;
@@ -402,7 +402,7 @@ enum {
 /* Clear the object's hit state when action 6 has the required collision flag. */
 static u32 check_object_action6_flag(BattleObject *object, BattleObject *objectAddress,
                                      u32 *returnedObject) {
-    *returnedObject = (u32)(uintptr_t)objectAddress;
+    *returnedObject = (uintptr_t)objectAddress;
 
     if (object->CurAction != HIT_CLEAR_REQUIRED_ACTION)
         return ACTION6_INACTIVE;
@@ -411,7 +411,7 @@ static u32 check_object_action6_flag(BattleObject *object, BattleObject *objectA
     if ((flags & ACTION6_CLEAR_HIT_MASK) == 0)
         return ACTION6_FLAG_CLEAR;
 
-    call_battleObject_clearHitFlags_801A29A((u32)(uintptr_t)objectAddress);
+    call_battleObject_clearHitFlags_801A29A((uintptr_t)objectAddress);
     return ACTION6_HIT_CLEARED;
 }
 
@@ -2040,7 +2040,7 @@ static void load_chip_preview_gfx_from_hand_table(u32 alliance) {
             continue;
 
         call_battle_getSelectedChipForUse_800ED90_result_battle_loadChipPreviewGfxFromHandTable_801C002 selected =
-            call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(entry->unk_04, (u32)(uintptr_t)entry, remaining);
+            call_battle_getSelectedChipForUse_800ED90_battle_loadChipPreviewGfxFromHandTable_801C002(entry->unk_04, (uintptr_t)entry, remaining);
         if (!selected.r3)
             continue;
 
@@ -2285,7 +2285,7 @@ static void update_hp_meters(void) {
             u32 offset = displayedHP < actualHP ? 0 : 4;
             u32 adjustment = off_801C33C[offset / sizeof(*off_801C33C)];
             displayedHP = call_hp_adjustment(adjustment, displayedHP,
-                                              actualHP, (u32)(uintptr_t)meter, remaining);
+                                              actualHP, (uintptr_t)meter, remaining);
             meter->unk_10 = HP_METER_RESET;
         } else {
             u32 state = LD32(object + 0x54);
@@ -7461,50 +7461,48 @@ Next battleObject_setCustomGaugeBarAnimate_801DC06(void) {
 }
 
 /* ── releaseSlotByValue_801DC36 ── */
-/* Slot table at dword_20352E0: 6 entries of 8 bytes each.
- * Word 0 is a flag byte (0 = free), word 1 holds a value.
- * Frees the first in-use entry whose value equals `value`.
- * Returns r0 = 0 if an entry was freed, else 1.
- * r2 is the flag byte of the last entry examined.
- * r3 is the number of entries left when the search stopped. */
+enum { SLOT_COUNT = 6 };
+
 typedef struct {
-    u32 r0;
-    u32 r2;
-    u32 r3;
+    u32 status;
+    u32 last_flag;
+    u32 remaining;
 } SlotReleaseResult;
 
-static SlotReleaseResult release_slot_by_value(u32 value) {
+/* Free the first occupied slot with a matching value. */
+SlotReleaseResult release_slot_by_value(u32 value) {
     Rec_dword_20352E0 *slot = dword_20352E0;
-    u32 remaining = 6;
+    u32 remaining = SLOT_COUNT;
     u32 flag = 0;
 
     while (remaining != 0) {
         flag = slot->unk_00_u8;
         if (flag != 0 && slot->unk_04 == value) {
+            /* Clear both words of the occupied slot. */
             slot->unk_00 = 0;
             slot->unk_04 = 0;
-            {
-                SlotReleaseResult found = {.r0 = 0, .r2 = flag, .r3 = remaining};
-                return found;
-            }
+            return (SlotReleaseResult){
+                .status = 0,
+                .last_flag = flag,
+                .remaining = remaining
+            };
         }
-        slot += 1;
-        remaining--;
+        ++slot;
+        --remaining;
     }
 
-    {
-        SlotReleaseResult not_found = {.r0 = 1, .r2 = flag, .r3 = 0};
-        return not_found;
-    }
+    return (SlotReleaseResult){
+        .status = 1,
+        .last_flag = flag,
+        .remaining = 0
+    };
 }
 
-/* releaseSlotByValue_801DC36: r5 = value -> r0 (0 freed, 1 not found), r2, r3.
- * r4, r6, r7 are restored by the original's pop, so they are left untouched. */
 Next releaseSlotByValue_801DC36(void) {
     SlotReleaseResult result = release_slot_by_value(R5);
-    R0 = result.r0;
-    R2 = result.r2;
-    R3 = result.r3;
+    R0 = result.status;
+    R2 = result.last_flag;
+    R3 = result.remaining;
     RETURN_TO_CALLER();
 }
 
@@ -7708,7 +7706,7 @@ SetSlotResult set_owned_slot_values(u32 value4, u32 value5, u32 owner) {
             slot->unk_04 = value4;
             slot->unk_05 = value5;
             result.notFound = 0;
-            result.slot = (u32)(uintptr_t)slot;
+            result.slot = (uintptr_t)slot;
             result.slotsLeft = slotsLeft;
             return result;
         }
@@ -7716,7 +7714,7 @@ SetSlotResult set_owned_slot_values(u32 value4, u32 value5, u32 owner) {
     }
 
     result.notFound = 1;
-    result.slot = (u32)(uintptr_t)slot;
+    result.slot = (uintptr_t)slot;
     result.slotsLeft = 0;
     return result;
 }
@@ -7846,7 +7844,7 @@ u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) {
     while (remaining != 0) {
         if ((slot->unk_00 & STATUS_SLOT_ACTIVE) && slot->unk_0C == target) {
             slot->unk_00 = 0;
-            *slot_out = (u32)(uintptr_t)slot;
+            *slot_out = (uintptr_t)slot;
             *remaining_out = remaining;
             return 0;
         }
@@ -7854,7 +7852,7 @@ u32 release_matching_slot(u32 target, u32 *slot_out, u32 *remaining_out) {
         --remaining;
     }
 
-    *slot_out = (u32)(uintptr_t)slot;
+    *slot_out = (uintptr_t)slot;
     *remaining_out = 0;
     return 1;
 }
@@ -10809,7 +10807,7 @@ static EmotionPaletteResult resolve_emotion_palette(u32 result, u32 transformati
     if (transformation == 0xB || transformation == 0xC) {
         if (palette_for_result(result) == 3)
             palette += 1;
-    } else if ((s32)transformation >= 1 && (s32)transformation <= 0xA) {
+    } else if (transformation >= 1 && transformation <= 0xA) {
         if (palette_for_result(result) == 2)
             palette += 5;
     }

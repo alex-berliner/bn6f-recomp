@@ -435,7 +435,7 @@ static void battle_object_enter_state4_latch_tile_pos(OverworldMapObject *obj) {
     obj->CurState = 4;                     /* state = 4 */
     obj->Timer = obj->Param2;      /* copy tile X byte into a 32-bit field */
     obj->ExtraWord28 = obj->Param3;      /* copy tile Y byte into a 32-bit field */
-    call_ow_explosionSpawnerTick_80A4ACC((u32)(uintptr_t)obj);
+    call_ow_explosionSpawnerTick_80A4ACC((uintptr_t)obj);
 }
 
 Next battle_objectEnterState4LatchTilePos_80A4AB8(void) {
@@ -750,11 +750,21 @@ Next sprite_tickWithFlagReset_80A4C46(void) {
 }
 
 /* ── ow_freeOverworldMapObject_80A4C5C ── */
-/* ow_freeOverworldMapObject_80A4C5C: tail-call wrapper that frees the current overworld map object
- * and returns to the caller. The data at byte_80A4C64 immediately follows
- * this routine in the ROM and is consumed by other functions. */
-Next ow_freeOverworldMapObject_80A4C5C(void) {
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_freeOverworldMapObject_80A4C5C;
+/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+static inline call_FreeOverworldMapObject_result_ow_freeOverworldMapObject_80A4C5C call_FreeOverworldMapObject_ow_freeOverworldMapObject_80A4C5C(u32 r5) {
+    R5 = r5;
     GUEST_CALL(FreeOverworldMapObject);
+    return (call_FreeOverworldMapObject_result_ow_freeOverworldMapObject_80A4C5C){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+static void free_overworld_map_object_ow_freeOverworldMapObject_80A4C5C(u32 mapObject) {
+    call_FreeOverworldMapObject_ow_freeOverworldMapObject_80A4C5C(mapObject);
+}
+
+Next ow_freeOverworldMapObject_80A4C5C(void) {
+    free_overworld_map_object_ow_freeOverworldMapObject_80A4C5C(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1065,7 +1075,7 @@ static inline call_sprite_update_result_sub_80A52E4 call_sprite_update_sub_80A52
  * FRAME_FLAG_EVENT set, raise the event flag named at record+2 and mark the
  * sprite's byte at +8 with 0x10. Then run the regular sprite update. */
 static void update_sprite_frame(OverworldMapObject *sprite, u32 record) {
-    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)sprite);
+    call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((uintptr_t)sprite);
 
     if (frame.r0 & FRAME_FLAG_EVENT) {
         u32 event_id = LD16(record + 2);
@@ -1073,7 +1083,7 @@ static void update_sprite_frame(OverworldMapObject *sprite, u32 record) {
         sprite->CurState = 0x10;
     }
 
-    call_sprite_update_sub_80A52E4((u32)(uintptr_t)sprite);
+    call_sprite_update_sub_80A52E4((uintptr_t)sprite);
 }
 
 /* npc_signalEventAtAnimEnd_80A52E4: r5 = sprite, r7 = record. Outputs r2 r4 r5 are left by sprite_update. */
@@ -1133,7 +1143,7 @@ static inline call_sprite_update_result_object_beastRoarCutsceneTick call_sprite
 #define ROAR_TIMER_END        0x5D
 
 static void beast_roar_cutscene_tick(OverworldMapObject *obj, u32 params) {
-    call_sprite_getFrameParameters_result_object_beastRoarCutsceneTick frame = call_sprite_getFrameParameters_object_beastRoarCutsceneTick((u32)(uintptr_t)obj);
+    call_sprite_getFrameParameters_result_object_beastRoarCutsceneTick frame = call_sprite_getFrameParameters_object_beastRoarCutsceneTick((uintptr_t)obj);
 
     if (frame.r0 & ROAR_ANIM_DONE_MASK) {
         call_SetEventFlag_object_beastRoarCutsceneTick(LD16(params + PARAMS_EVENT_FLAG_OFF));
@@ -1150,7 +1160,7 @@ static void beast_roar_cutscene_tick(OverworldMapObject *obj, u32 params) {
             call_PlaySoundEffect_object_beastRoarCutsceneTick(ROAR_SFX_FRAME_5D, frame.r2);
     }
 
-    call_sprite_update_object_beastRoarCutsceneTick((u32)(uintptr_t)obj);
+    call_sprite_update_object_beastRoarCutsceneTick((uintptr_t)obj);
 }
 
 /* object_beastRoarCutsceneTick (0x080A5304): r5 = object, r7 = parameter block */
@@ -1568,7 +1578,7 @@ static sub_80A5514_result ow_obj_spawn_setup(OverworldMapObject *ow_obj, u32 src
     u32 sprite_id = (map_group == MAP_GROUP_OVERWORLD) ? 0x4E : 0x0B;
 
     /* Load the sprite (layer 0x80, tile 0x1C). Returns updated handle in r5. */
-    u32 sl = call_sprite_load_sub_80A5514(0x80, 0x1C, sprite_id, (u32)(uintptr_t)ow_obj);
+    u32 sl = call_sprite_load_sub_80A5514(0x80, 0x1C, sprite_id, (uintptr_t)ow_obj);
     u32 cur_r5 = sl;
 
     /* Set animation index from the source object's byte 5. */
@@ -1616,7 +1626,7 @@ static sub_80A5514_result ow_obj_spawn_setup(OverworldMapObject *ow_obj, u32 src
 
     sub_80A5514_result res;
     res.r2 = h.r2;
-    res.r5 = (u32)(uintptr_t)ow_obj;
+    res.r5 = (uintptr_t)ow_obj;
     res.r10 = h.r10;
     res.r11 = h.r11;
     return res;
@@ -2470,7 +2480,7 @@ set_player_direction_and_anim_from_ai_state(u32 anim_arg, OverworldMapObject *pl
     player_obj->Z = word2;
 
     /* Pass anim_arg and player_obj through to the direction/animation setter. */
-    return call_owPlayer_setDirectionAnimFromOffset_80A5974(anim_arg, (u32)(uintptr_t)player_obj);
+    return call_owPlayer_setDirectionAnimFromOffset_80A5974(anim_arg, (uintptr_t)player_obj);
 }
 
 /* battle_setPlayerDirectionAndAnimFromAIState_80A5890: r4 r5 r6 r10 lr -> r4 r5 */
@@ -3284,13 +3294,12 @@ static inline call_sprite_initFromObject_result call_sprite_initFromObject(u32 r
     return (call_sprite_initFromObject_result){ R0, R5, R6, R10, R11 };
 }
 
-typedef struct { u32 r5, r6, r10; } call_sub_80A5EC8_result;
-/* register form: generated wrapper: sub_80A5EC8 has no typed C interface yet */
-static inline call_sub_80A5EC8_result call_sub_80A5EC8(u32 r5, u32 r6) {
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(sub_80A5EC8);
-    return (call_sub_80A5EC8_result){ R5, R6, R10 };
+BeastOutRegs beast_out_update_sub_80A5EC8(u32 obj, u32 other);
+typedef struct { u32 value; u32 value2; } call_sub_80A5EC8_result;
+/* generated wrapper: sub_80A5EC8 calls its typed function beast_out_update_sub_80A5EC8 directly (C values, no guest registers) */
+static inline call_sub_80A5EC8_result call_sub_80A5EC8(u32 obj, u32 other) {
+    BeastOutRegs result = beast_out_update_sub_80A5EC8(obj, other);
+    return (call_sub_80A5EC8_result){ result.r5, result.r6 };
 }
 
 void load_ai_data_entry(OverworldMapObject *battleObject, u32 aiData);
@@ -3330,8 +3339,8 @@ static beast_out_regs beast_out_tick(u32 entry_r4, u32 entry_r5, u32 entry_r6) {
     if (mode == 3) {
         /* Stage 3 is handled by sub_80A5EC8 alone. */
         call_sub_80A5EC8_result stage = call_sub_80A5EC8(beast, ai);
-        beast = stage.r5;
-        ai = stage.r6;
+        beast = stage.value;
+        ai = stage.value2;
     } else if (mode != 0 && LD32(beast + 0x24) == 1) {
         /* Sequence was cancelled or ended: clear the message flags first. */
         call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BEAST_OUT, EVENT_FLAG_BEAST_OUT_ACTIVE);   /* EVENT_PET_DISABLED */
@@ -3569,7 +3578,7 @@ static BeastSPageStepResult beast_s_page_step(OverworldMapObject *obj) {
     if (step == 0) {
         u32 r4, r5;
 
-        call_sprite_updateAnimFacingPlayer_result face = call_sprite_updateAnimFacingPlayer(step, (u32)(uintptr_t)obj);
+        call_sprite_updateAnimFacingPlayer_result face = call_sprite_updateAnimFacingPlayer(step, (uintptr_t)obj);
         r5 = face.r5;
         call_owPlayer_lockPlayerForNonNPCDialogue_809E0B0();
         call_sub_80A5E44(G(OverworldMapObject, r5));
@@ -3584,7 +3593,7 @@ static BeastSPageStepResult beast_s_page_step(OverworldMapObject *obj) {
         return res;
     }
 
-    res.r5 = (u32)(uintptr_t)obj;
+    res.r5 = (uintptr_t)obj;
     if (!call_chatbox_mask_eFlags2009F38_battle_aiBeastSPageStep_80A5C9C(CHATBOX_FLAG_ACTIVE)) {
         /* chatbox flag still set: keep waiting */
         res.r0 = STEP_RUNNING;
@@ -4081,8 +4090,8 @@ static inline void call_SetOWPlayerFacingDirection(u32 facing) {
 void face_owplayer_toward_object(OverworldMapObject *target_obj) {
     call_ReadOWPlayerObjectCoords_result_sub_80A5E44 player = call_ReadOWPlayerObjectCoords_sub_80A5E44();
 
-    u32 target_x = (u32)target_obj->X;
-    u32 target_y = (u32)target_obj->Y;
+    u32 target_x = target_obj->X;
+    u32 target_y = target_obj->Y;
     u32 dx = target_x - player.x;
     u32 dy = target_y - player.y;
 
@@ -4215,15 +4224,11 @@ static inline u32 call_battle_beastOutGetMapEntry_sub_80A5EC8(u32 object) {
 
 /* Final object pointers after the beast-out update. The spawn and sprite
  * calls can change r5 and r6, so the adapter writes both back. */
-typedef struct {
-    u32 r5;
-    u32 r6;
-} BeastOutRegs;
 
 /* Beast-out object update (sub_80A5EC8).
  * obj = r5 (the beast-out object), other = r6 (the object whose +5 is cleared).
  * Returns the final r5/r6 values. */
-static BeastOutRegs beast_out_update(u32 obj, u32 other) {
+BeastOutRegs beast_out_update_sub_80A5EC8(u32 obj, u32 other) {
     /* Event 5F1 already set: nothing to do. */
     if (!call_TestEventFlagFromImmediate_sub_80A5EC8(5, 0xF1))
         return (BeastOutRegs){obj, other};
@@ -4281,7 +4286,7 @@ static BeastOutRegs beast_out_update(u32 obj, u32 other) {
  * The generated wrappers change r4, so it is saved on entry and restored. */
 Next sub_80A5EC8(void) {
     u32 saved_r4 = R4;
-    BeastOutRegs regs = beast_out_update(R5, R6);
+    BeastOutRegs regs = beast_out_update_sub_80A5EC8(R5, R6);
     R5 = regs.r5;
     R6 = regs.r6;
     R4 = saved_r4;
@@ -4384,32 +4389,39 @@ static inline void call_e_setFlagFromIndexTable(u32 entry) {
     set_event_flag_from_index(G(OverworldMapObject, entry));
 }
 
-/* battle_beastOutCheckUnlockFlag: picks the beast-out unlock flag for this object's
- * slot. If that flag is set and the object is not yet marked unlocked, it sets the
- * unlock flag, marks the object, and clears its pending byte.
- * Returns 1 if the flag is still unset, 0 if the unlock was just applied. */
-u32 beast_out_check_unlock_flag(OverworldMapObject *obj) {
-    /* Slots 0x32 and up are remapped into the table range. */
+enum {
+    BEAST_OUT_FIRST_REMAPPED_SLOT = 0x32,
+    BEAST_OUT_SLOT_REMAP_OFFSET = 0x28
+};
+
+/* Apply the Beast Out unlock once its story flag is set. */
+static u32 check_beast_out_unlock(OverworldMapObject *obj, u32 *object_address) {
+    *object_address = (u32)(uintptr_t)obj;
+
+    /* The upper range of form slots shares earlier flag table entries. */
     u32 slot = obj->Param3;
-    if (slot >= 0x32)
-        slot -= 0x28;
+    if (slot >= BEAST_OUT_FIRST_REMAPPED_SLOT)
+        slot -= BEAST_OUT_SLOT_REMAP_OFFSET;
 
-    /* Table of u16 flag IDs (byte_80A5FB4), indexed by slot * 2. */
     u16 flag_id = byte_80A5FB4[slot];
-
-    /* TestEventFlag: Z clear when the flag is set. */
     if (call_TestEventFlag_battle_beastOutCheckUnlockFlag(flag_id))
         return 1;
 
-    obj->Flags = 1;
-    call_e_setFlagFromIndexTable((u32)(uintptr_t)obj);
+    obj->Flags = OBJECT_FLAG_ACTIVE;
+    call_e_setFlagFromIndexTable(*object_address);
     obj->Param4 = 0;
     return 0;
 }
 
-/* battle_beastOutCheckUnlockFlag(r5 = object) -> r0 */
+u32 beast_out_check_unlock_flag(OverworldMapObject *obj) {
+    u32 object_address;
+    return check_beast_out_unlock(obj, &object_address);
+}
+
 Next battle_beastOutCheckUnlockFlag(void) {
-    R0 = beast_out_check_unlock_flag(G(OverworldMapObject, R5));
+    u32 object_address;
+    R0 = check_beast_out_unlock(G(OverworldMapObject, R5), &object_address);
+    R5 = object_address;
     RETURN_TO_CALLER();
 }
 
@@ -4454,7 +4466,7 @@ static void load_beast_out_form_params(OverworldMapObject *object, u32 dest) {
     object->Param4 = byte7;
     if (byte7 == 0) {
         object->Flags = 1;
-        index = set_flag_for_form((u32)(uintptr_t)object, index);
+        index = set_flag_for_form((uintptr_t)object, index);
     }
 
     object->Param3 = LD8(params + BEAST_PARAM_BYTE6_TABLE + index);
@@ -5605,18 +5617,18 @@ static inline void call_addToWordAt_80A6E70_sub_80A6DFC(u32 addend, u32 r5, u32 
     add_to_word(G(u32, r5 + r6), addend);
 }
 
-/* Set the state byte at the start of the r5 work area to 1, add 2 through
- * addToWordAt_80A6E70 (which also takes r6), and return 1. The caller branches
- * on the flags of that nonzero result. */
-static u32 set_state_and_add_two(OverworldMapObject *work, u32 r6) {
-    work->Flags = 1;
-    call_addToWordAt_80A6E70_sub_80A6DFC(2, (u32)(uintptr_t)work, r6);
+enum { ACTION_WORD_INCREMENT = 2 };
+
+/* Activate the object and advance the selected action word. */
+static u32 set_state_and_add_two(ObjectHeader *obj, u32 wordOffset) {
+    obj->Flags = OBJECT_FLAG_ACTIVE;
+    call_addToWordAt_80A6E70_sub_80A6DFC(ACTION_WORD_INCREMENT, (u32)(uintptr_t)obj, wordOffset);
     return 1;
 }
 
-/* sub_80A6DFC(r5 = work area, r6) -> flags NZ (r0 = 1) */
+/* sub_80A6DFC(r5 = object, r6 = word offset) -> flags NZ (r0 = 1) */
 Next sub_80A6DFC(void) {
-    R0 = set_state_and_add_two(G(OverworldMapObject, R5), R6);
+    R0 = set_state_and_add_two(G(ObjectHeader, R5), R6);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6420,23 +6432,25 @@ Next battleObject_pickBeastSpFace_80A708C(void) {
 }
 
 /* ── battleObject_resolveMapTableEntry_80A70C0 ── */
-/* Picks the map slot for the current map (MapNumber on map group 0x81, else 3),
- * stores it on the object, and returns the table entry for that slot plus the
- * object's Param1 byte scaled by 4. */
+enum {
+    DEFAULT_MAP_SLOT = 3,
+    MAP_TABLE_ROW_SIZE = 4
+};
+
+/* Beast Out maps use their map number. Other maps share the default slot. */
 u32 lookup_map_table_value(BattleObject *obj) {
     GameState *game_state = eToolkit.GameStatePtr;
-    u8 map_group = game_state->MapGroup;
-
     u8 map_index;
-    if (map_group == MAP_GROUP_BEAST_OUT)
+
+    if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
         map_index = game_state->MapNumber;
     else
-        map_index = 3;
+        map_index = DEFAULT_MAP_SLOT;
 
     obj->Param2 = map_index;
 
     u32 table_entry = off_80A70EC[map_index];
-    u32 row_offset = (u32)obj->Param1 * 4;
+    u32 row_offset = obj->Param1 * MAP_TABLE_ROW_SIZE;
     return table_entry + row_offset;
 }
 
@@ -6846,12 +6860,10 @@ static inline bool call_TestEventFlagFromImmediate_battleObject_beastOutSpawn_80
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r5, r6; } call_sub_80A76E8_result;
-/* register form: generated wrapper: sub_80A76E8 has no typed C interface yet */
-static inline call_sub_80A76E8_result call_sub_80A76E8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80A76E8);
-    return (call_sub_80A76E8_result){ R5, R6 };
+u32 refresh_battle_object_sprite(u32 obj);
+/* generated wrapper: sub_80A76E8 calls its typed function refresh_battle_object_sprite directly (C values, no guest registers) */
+static inline void call_sub_80A76E8(u32 obj) {
+    refresh_battle_object_sprite(obj);
 }
 
 typedef struct { u32 r2, r4, r5, r6, r10; } call_battleObject_updateFromCurAction_80A7354_result;
@@ -7460,28 +7472,26 @@ Next battleObject_loadMapGroupExtents_80A7514(void) {
 }
 
 /* ── ow_getMapDirAnimTableEntry ── */
-/* Pick the direction-animation table row for the overworld object.
- * Map group 0x81 uses the animation set stored in the game state at
- * oGameState_MapNumber (byte 5); every other group uses set 3. Returns the
- * animation table entry (pointer table word) plus the object's offset at
- * oOverworldNPCObject_NextX (+0x30), scaled by 8. */
+enum { DEFAULT_DIR_ANIM_TABLE_INDEX = 3 };
+
+/* Beast Out maps select their direction-animation table by map number.
+ * All other maps share the default table. */
 u32 map_dir_anim_table_entry(OverworldNPCObject *overworld_object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_group = game_state->MapGroup;
-
     u32 anim_set;
+
     if (map_group == MAP_GROUP_BEAST_OUT)
         anim_set = game_state->MapNumber;
     else
-        anim_set = 3;
+        anim_set = DEFAULT_DIR_ANIM_TABLE_INDEX;
 
     u32 table_entry = off_80A754C[anim_set];
     u32 object_offset = overworld_object->NextX;
-    return (object_offset << 3) + table_entry;
+    return table_entry + (object_offset << 3);
 }
 
-/* ow_getMapDirAnimTableEntry(r5 = object) -> r0
- * The toolkit is always A_eToolkit and r4 is preserved, so neither is written here. */
+/* ow_getMapDirAnimTableEntry(r5 = object) -> r0 */
 Next ow_getMapDirAnimTableEntry(void) {
     R0 = map_dir_anim_table_entry(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
@@ -7533,8 +7543,12 @@ Next battle_ai_selectAIPtrFromTable_80A7590(void) {
 }
 
 /* ── battleObject_lookupBeastOutRow_80A75A4 ── */
-/* Map group 0x81 picks the table slot by map number; every other group uses slot 3.
- * Returns that slot's table entry, advanced by 8 bytes per row of the object. */
+enum {
+    BEAST_OUT_DEFAULT_SLOT = 3,
+    BEAST_OUT_ROW_SIZE = 8
+};
+
+/* Select the map's Beast Out table and return the object's row address. */
 u32 lookup_map_table_entry(BattleObject *entity) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 slot;
@@ -7542,11 +7556,11 @@ u32 lookup_map_table_entry(BattleObject *entity) {
     if (game_state->MapGroup == MAP_GROUP_BEAST_OUT)
         slot = game_state->MapNumber;
     else
-        slot = 3;
+        slot = BEAST_OUT_DEFAULT_SLOT;
 
     const u32 *table = off_80A75CC;
     u32 base = table[slot];
-    u32 row_offset = entity->Param1 * 8;   /* the object's row byte */
+    u32 row_offset = entity->Param1 * BEAST_OUT_ROW_SIZE;
 
     return base + row_offset;
 }
@@ -7858,7 +7872,7 @@ static inline void call_ClearEventFlagFromImmediate_sub_80A76E8(u32 high, u32 lo
 #define EVENT_5E5_BANK 5
 #define EVENT_5E5_FLAG 0xE5
 
-static u32 refresh_battle_object_sprite(u32 obj) {
+u32 refresh_battle_object_sprite(u32 obj) {
     /* Per-type settings: the type byte at +4 indexes each table column. */
     u32 type = LD8(obj + 4);
     ST32(obj + 0x2C, LD8(A_byte_2000EC0 + 0x1A + type));
@@ -9522,7 +9536,7 @@ static void call_action_handler(u32 handler) { /* register form: calls through a
 static ActionRegs dispatch_cur_action(u32 r4, OverworldMapObject *r5, u32 r6, u32 r7, u32 lr) {
     u32 action = r5->CurState;
     u32 handler = off_80A7C98[action / sizeof(*off_80A7C98)];
-    ActionRegs saved = { r4, (u32)(uintptr_t)r5, r6, r7, lr };
+    ActionRegs saved = { r4, (uintptr_t)r5, r6, r7, lr };
     call_action_handler(handler);
     return saved;
 }
@@ -10219,10 +10233,10 @@ static void wait_then_set_anim(OverworldMapObject *obj, u32 anim_source) {
         return;
 
     u8 anim_id = LD8(anim_source + ANIM_ID_OFFSET);
-    call_sprite_setAnimation_object_waitThenSetAnim(anim_id, (u32)(uintptr_t)obj);
+    call_sprite_setAnimation_object_waitThenSetAnim(anim_id, (uintptr_t)obj);
 
     /* Use the object pointer the loader returns, as the original does. */
-    call_sprite_loadAnimationData_result_object_waitThenSetAnim loaded = call_sprite_loadAnimationData_object_waitThenSetAnim((u32)(uintptr_t)obj);
+    call_sprite_loadAnimationData_result_object_waitThenSetAnim loaded = call_sprite_loadAnimationData_object_waitThenSetAnim((uintptr_t)obj);
     ST8(loaded.r5 + OBJ_STATE_BYTE, 8);
 }
 
@@ -10343,13 +10357,18 @@ static inline u32 call_sprite_getFrameParameters_sub_80A7F14(u32 object) {
     return read_sprite_frame_params(G(ObjectHeader, object)).attr_flags;
 }
 
-/* Check a sprite's frame parameters and mark the sprite (r5) with the
- * "palette 8" byte at offset 9 when the frame's high flag bit is set. */
-static void mark_sprite_palette_flag(OverworldMapObject *sprite) {
-    u32 params = call_sprite_getFrameParameters_sub_80A7F14((u32)(uintptr_t)sprite);
+enum {
+    FRAME_FLAG_USE_PALETTE_8 = 0x80,
+    /* CurAction holds a palette value here, not a delay or movement flag. */
+    SPRITE_PALETTE_8 = 8
+};
 
-    if (params & 0x80)
-        sprite->CurAction = 8;
+/* Apply palette 8 when requested by the current animation frame. */
+static void mark_sprite_palette_flag(OverworldMapObject *sprite) {
+    u32 frame_flags = call_sprite_getFrameParameters_sub_80A7F14((u32)(uintptr_t)sprite);
+
+    if (frame_flags & FRAME_FLAG_USE_PALETTE_8)
+        sprite->CurAction = SPRITE_PALETTE_8;
 }
 
 /* sprite_setPalette8IfFrameFlagSet_80A7F14(r5 = sprite object) -> nothing */
@@ -11068,7 +11087,7 @@ typedef struct { u32 update_a, update_b, saved, sprite_data; } battleObject_upda
 
 static battleObject_update_result battleObject_updateSpriteAndMaybeReloadAnim(u32 caller_saved, BattleObject *obj) {
     /* Determine the priority dictated by current event flags. */
-    u32 priority = call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(G(BattleObject, (u32)obj));
+    u32 priority = call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(G(BattleObject, obj));
 
     /* Compare against the animation ID stored on the object. */
     u32 desired = obj->Param2;
@@ -11134,23 +11153,25 @@ Next deleteOverworldMapObject(void) {
 }
 
 /* ── getMapAreaDataTableEntry_80A82A4 ── */
-/* Pointer to the 8-byte data record for the current map area.
- * The area index is map group 0x85's special entry 3, or the map number for
- * every other group. It selects one of four base addresses from the table at
- * off_80A82CC; the result is that base plus 8 times the byte at
- * oBattleObject_Param1 of the battle object. */
+enum {
+    OVERWORLD_AREA_INDEX = 3,
+    MAP_AREA_RECORD_SIZE = 8
+};
+
+/* Return the object's data record for the current map area. */
 u32 map_area_data_entry(BattleObject *battle_object) {
     GameState *game_state = eToolkit.GameStatePtr;
-
     u32 area_index;
+
+    /* The overworld uses a fixed table entry regardless of map number. */
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
-        area_index = 3;
+        area_index = OVERWORLD_AREA_INDEX;
     else
         area_index = game_state->MapNumber;
 
     u32 table_base = off_80A82CC[area_index];
     u32 record_index = battle_object->Param1;
-    return table_base + record_index * 8;
+    return table_base + record_index * MAP_AREA_RECORD_SIZE;
 }
 
 /* getMapAreaDataTableEntry_80A82A4(r5 = battle object pointer) -> r0 */
@@ -13201,12 +13222,12 @@ static inline call_PlaySoundEffect_result_ow_removeObject call_PlaySoundEffect_o
     return (call_PlaySoundEffect_result_ow_removeObject){ R1, R2, R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r0, r1, r4, r6, r7; } call_ow_getEventFlagIds_result;
-/* register form: generated wrapper: ow_getEventFlagIds has no typed C interface yet */
-static inline call_ow_getEventFlagIds_result call_ow_getEventFlagIds(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ow_getEventFlagIds);
-    return (call_ow_getEventFlagIds_result){ R0, R1, R4, R6, R7 };
+event_flag_ids_result event_flag_ids_for_area(u32 base);
+typedef struct { u32 first_flag_id; u32 second_flag_id; } call_ow_getEventFlagIds_result;
+/* generated wrapper: ow_getEventFlagIds calls its typed function event_flag_ids_for_area directly (C values, no guest registers) */
+static inline call_ow_getEventFlagIds_result call_ow_getEventFlagIds(u32 base) {
+    event_flag_ids_result result = event_flag_ids_for_area(base);
+    return (call_ow_getEventFlagIds_result){ result.first_flag_id, result.second_flag_id };
 }
 
 EventFlagByte story_flag_set(u32 flag);
@@ -13249,10 +13270,10 @@ static void remove_map_object(OverworldMapObject *object, u32 sound_r2) {
         call_ow_getEventFlagIds(object->Param1);
 
     if (alternate) {
-        call_SetEventFlag_ow_removeObject(flags.r1);
+        call_SetEventFlag_ow_removeObject(flags.second_flag_id);
         call_e_addByteSaturatingAt5(1);
     } else {
-        call_SetEventFlag_ow_removeObject(flags.r0);
+        call_SetEventFlag_ow_removeObject(flags.first_flag_id);
     }
 }
 
@@ -15369,40 +15390,54 @@ Next owMapObject_weatherTornado_pickDirection_80A9004(void) {
 }
 
 /* ── owMapObject_weatherTornado_step_80A9038 ── */
-/* Weather tornado map object offsets */
-#define oTornado_Mode        0x05
-#define oTornado_PosX        0x0C
-#define oTornado_PosY        0x10
-#define oTornado_Step        0x2C
-#define oTornado_AltStep     0x30
+enum {
+    TORNADO_DOWN_LEFT  = 0,
+    TORNADO_LEFT       = 1,
+    TORNADO_DOWN_RIGHT = 2,
+    TORNADO_UP         = 3,
+    TORNADO_UP_LEFT    = 4,
+    TORNADO_RIGHT      = 5,
+    TORNADO_UP_RIGHT   = 6,
+    TORNADO_DOWN       = 7
+};
 
-/* Advance the tornado's position by one step.
- * The mode byte at +5 selects a movement direction:
- *   0=down-left  1=left  2=down-right(diag)  3=up
- *   4=up-left(diag)  5=right  6=up-right(diag,else)  7=down
- * Modes 0–1,3–5,7 use the primary step size; 2 and default
- * use the alternate diagonal step size at +0x30. */
+/* Move the tornado one tick along its current direction. */
 void step_tornado_position(OverworldMapObject *obj) {
-    u32 step     = obj->ExtraWord2c;
-    u8  mode     = obj->Param2;
-    u32 x        = (u32)obj->X;
-    u32 y        = (u32)obj->Y;
+    u32 step = obj->ExtraWord2c;
+    u8 direction = obj->Param2;
+    u32 x = obj->X;
+    u32 y = obj->Y;
 
-    switch (mode) {
-    case 0: x += step; y -= step; break;
-    case 1: x += step;             break;
-    case 3: y += step;             break;
-    case 4: x -= step; y += step;  break;
-    case 5: x -= step;             break;
-    case 7: y -= step;             break;
+    switch (direction) {
+    case TORNADO_DOWN_LEFT:
+        x += step;
+        y -= step;
+        break;
+    case TORNADO_LEFT:
+        x += step;
+        break;
+    case TORNADO_UP:
+        y += step;
+        break;
+    case TORNADO_UP_LEFT:
+        x -= step;
+        y += step;
+        break;
+    case TORNADO_RIGHT:
+        x -= step;
+        break;
+    case TORNADO_DOWN:
+        y -= step;
+        break;
     default: {
-        u32 diag = obj->ExtraWord30;
-        if (mode == 2) {
-            x += diag;
-            y += diag;
+        /* The other two diagonals use a separate step size. */
+        u32 diagonalStep = obj->ExtraWord30;
+        if (direction == TORNADO_DOWN_RIGHT) {
+            x += diagonalStep;
+            y += diagonalStep;
         } else {
-            x -= diag;
-            y -= diag;
+            x -= diagonalStep;
+            y -= diagonalStep;
         }
         break;
     }
@@ -15412,7 +15447,6 @@ void step_tornado_position(OverworldMapObject *obj) {
     obj->Y = y;
 }
 
-/* owMapObject_weatherTornado_step_80A9038(r5 = object ptr) */
 Next owMapObject_weatherTornado_step_80A9038(void) {
     step_tornado_position(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
@@ -15715,8 +15749,8 @@ static void tornado_check_hit_player(OverworldMapObject *object) {
 
     u32 hit =
         call_overworldObject_withinBoxCheck_signed_80011D6_owMapObject_weatherTornado_checkHitPlayer_80A91A4(
-            (u32)object->X,          /* box left/top bound  */
-            (u32)object->Y,         /* box right/bottom bound */
+            object->X,          /* box left/top bound  */
+            object->Y,         /* box right/bottom bound */
             player.x, player.y,
             TORNADO_BOX_HALF_EXTENT);
 
@@ -16062,12 +16096,10 @@ static inline call_PlaySoundEffect_result_sub_80A931C call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_80A931C){ R1, R2, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80A9360_result;
-/* register form: generated wrapper: sub_80A9360 has no typed C interface yet */
-static inline call_sub_80A9360_result call_sub_80A9360(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_80A9360);
-    return (call_sub_80A9360_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void refresh_overworld_sprite(u32 sprite);
+/* generated wrapper: sub_80A9360 calls its typed function refresh_overworld_sprite directly (C values, no guest registers) */
+static inline void call_sub_80A9360(u32 sprite) {
+    refresh_overworld_sprite(sprite);
 }
 
 typedef struct { u32 r5; } call_sub_80A93D0_result;
@@ -16202,7 +16234,7 @@ static inline call_sprite_update_result_sub_80A9360 call_sprite_update_sub_80A93
  * object, apply the layer effect to the owner's +0xC sub-object, set the sprite
  * priority, then update the sprite. The flags and r0-r3 are those left by the
  * final sprite_update call, so the adapter does not need to set them. */
-static void refresh_overworld_sprite(u32 sprite) {
+void refresh_overworld_sprite(u32 sprite) {
     call_sprite_setUnk2cToE000000_80A93D8(sprite);
 
     u32 owner = call_sub_80A937C(sprite).r5;
@@ -16763,19 +16795,21 @@ Next owMapObject_freeThunk(void) {
 }
 
 /* ── map_getPerMapTableRowPtr_80A9570 ── */
-/* map_getPerMapTableRowPtr_80A9570: returns the address of an 8-byte-per-row table for the current
- * map, offset by the row index stored in the object's Param1 byte.
- *   index = (mapGroup == 0x85) ? 3 : mapNumber  ->  pick one of four tables
- *   result = table_base + 8 * row_index
- */
+enum {
+    OVERWORLD_TABLE_INDEX = 3,
+    MAP_TABLE_ROW_SIZE_map_getPerMapTableRowPtr_80A9570 = 8
+};
+
+/* The overworld uses the fourth table. Other maps use their map number. */
 u32 map_table_address(BattleObject *objPtr) {
     GameState *gameState = eToolkit.GameStatePtr;
-    u32 tableIndex = (gameState->MapGroup == MAP_GROUP_OVERWORLD)
-                       ? 3
-                       : gameState->MapNumber;
+    u32 tableIndex = gameState->MapGroup == MAP_GROUP_OVERWORLD
+                     ? OVERWORLD_TABLE_INDEX
+                     : gameState->MapNumber;
     u32 tableBase = off_80A9598[tableIndex];
     u32 rowIndex = objPtr->Param1;
-    return tableBase + rowIndex * 8;
+
+    return tableBase + rowIndex * MAP_TABLE_ROW_SIZE_map_getPerMapTableRowPtr_80A9570;
 }
 
 Next map_getPerMapTableRowPtr_80A9570(void) {
@@ -16948,16 +16982,14 @@ static inline void call_SetEventFlag_sub_80A9614(u32 flag) {
     story_flag_set(flag);
 }
 
-/* Set the event flag selected by the player's current menu selection:
- * r5 points to a work area whose +4 byte is the selection index, which
- * indexes a table of flag IDs at byte_80A9648. SetEventFlag also reads r10. */
+/* Set the story flag for the player's current menu selection. */
 void set_selected_event_flag(OverworldMapObject *work) {
-    u32 index = (u32)work->Param1 * 2;
-    u16 flag_id = byte_80A9648[index / sizeof(*byte_80A9648)];
-    call_SetEventFlag_sub_80A9614(flag_id);   /* r10 (some flag context) stays as on entry */
+    enum { FLAG_ID_SIZE = 2 };
+    u32 offset = work->Param1 * FLAG_ID_SIZE;
+    u16 flag_id = byte_80A9648[offset / sizeof(*byte_80A9648)];
+    call_SetEventFlag_sub_80A9614(flag_id);
 }
 
-/* setFlagFromMenuSelection_80A9614(r5 = work area, r10 = flag context) -> - */
 Next setFlagFromMenuSelection_80A9614(void) {
     set_selected_event_flag(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
@@ -17458,8 +17490,8 @@ static void check_ring_closed(OverworldMapObject *obj, u32 state) {
         return;
 
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords_owMapObject_weatherOrb_checkRingClosed_80A979C();
-    obj_x = (u32)obj->X;
-    obj_y = (u32)obj->Y;
+    obj_x = obj->X;
+    obj_y = obj->Y;
     call_overworldObject_withinBoxCheck_signed_80011D6_result box =
         call_overworldObject_withinBoxCheck_signed_80011D6_owMapObject_weatherOrb_checkRingClosed_80A979C(obj_x, obj_y, player.x, player.y,
                                                            RING_BOX_RANGE);
@@ -17481,23 +17513,17 @@ Next owMapObject_weatherOrb_checkRingClosed_80A979C(void) {
 
 /* ── owMapObject_weatherOrb_recordPlace_80A97F4 ── */
 #define WEATHER_ORB_PLACE_SLOTS 25
-#define WEATHER_ORB_PLACE_Y_TABLE 0x3C /* byte offset of the Y table; the X table is at 0 */
+#define WEATHER_ORB_PLACE_Y_TABLE 0x3C
 
-/* Fields of the overworld map object */
-#define MAP_OBJECT_SLOT 0x04 /* u8 */
-#define MAP_OBJECT_X    0x0C /* 16.16 fixed point */
-#define MAP_OBJECT_Y    0x10 /* 16.16 fixed point */
-
-/* Remember where this weather orb is: store its whole-pixel X and Y in the
- * place table entry for its slot. Returns the byte offset of the Y entry
- * (the original leaves it in r2). */
+/* Record the orb's whole-pixel coordinates in its ring slot.
+ * Return the byte offset of the Y entry. */
 static u32 record_weather_orb_place(OverworldMapObject *object) {
     u32 slot = object->Param1 % WEATHER_ORB_PLACE_SLOTS;
-    u32 x_offset = slot * 2;
-    u32 y_offset = WEATHER_ORB_PLACE_Y_TABLE + slot * 2;
+    u32 x_offset = slot * sizeof(s16);
+    u32 y_offset = WEATHER_ORB_PLACE_Y_TABLE + x_offset;
 
-    byte_2011B30[x_offset / sizeof(*byte_2011B30)] = (u32)(u32)object->X >> 16;
-    byte_2011B30[y_offset / sizeof(*byte_2011B30)] = (u32)(u32)object->Y >> 16;
+    byte_2011B30[x_offset / sizeof(*byte_2011B30)] = object->X >> 16;
+    byte_2011B30[y_offset / sizeof(*byte_2011B30)] = object->Y >> 16;
 
     return y_offset;
 }
@@ -20719,7 +20745,7 @@ static void init_copybot_state(OverworldMapObject *state) {
         mode = 2;
     state->Param2 = mode;
 
-    call_sub_80AA3C2_result first = call_sub_80AA3C2(0, (u32)(uintptr_t)state);
+    call_sub_80AA3C2_result first = call_sub_80AA3C2(0, (uintptr_t)state);
     u32 base = first.r5;  /* base pointer as the callee left it */
 
     ST32(base + 0x24, 0x5A);
@@ -22611,11 +22637,12 @@ static inline u32 call_GetPositiveSignedRNG_battle_rollRandomChipDrop(void) {
     return step_positive_rng().value;
 }
 
-typedef struct { u32 r0; bool c, v; } call_sub_80AAE36_result;
-/* register form: generated wrapper: sub_80AAE36 has no typed C interface yet */
+u32 scan_marked_chips(void);
+typedef struct { u32 result; bool c; bool v; } call_sub_80AAE36_result;
+/* generated wrapper: sub_80AAE36 calls its typed function scan_marked_chips directly (C values, no guest registers) */
 static inline call_sub_80AAE36_result call_sub_80AAE36(void) {
-    GUEST_CALL(sub_80AAE36);
-    return (call_sub_80AAE36_result){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = scan_marked_chips();
+    return (call_sub_80AAE36_result){ result, (u32)result >= (u32)1, ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) != 0 };
 }
 
 void pack_sort_and_reinit_chip_aux_data(void);
@@ -22686,7 +22713,7 @@ static ChipDropResult roll_chip_drop(u32 arg, u32 frame) {
     u32 roll = call_GetPositiveSignedRNG_battle_rollRandomChipDrop() & 0xFF;
     if (roll < 8) {
         call_sub_80AAE36_result gate = call_sub_80AAE36();
-        if (gate.r0 == 0)
+        if (gate.result == 0)
             return chip_drop_result(NO_DROP_VALUE, gate.c, gate.v);
     }
 
@@ -23016,7 +23043,7 @@ static inline u32 call_getChip8021DA8_sub_80AAE36(u32 which_chip) {
 
 /* Scan chip indices 1..0x13F. A marked chip whose table bit is set ends the scan.
  * Returns 0 if such a chip was found, else 1. */
-static u32 scan_marked_chips(void) {
+u32 scan_marked_chips(void) {
     for (u32 idx = 1; idx < CHIP_INDEX_END; idx++) {
         u32 chip = call_getChip8021DA8_sub_80AAE36(idx);
         u32 flags = LD8(chip + CHIP_FLAGS_OFFSET);
@@ -23044,8 +23071,12 @@ Next sub_80AAE36(void) {
 }
 
 /* ── battle_getRewardTableRow_80AAE98 ── */
-/* battle_getRewardTableRow_80AAE98(r0 = index): return &byte_80AAEA8[index * 0x28] (each entry is 0x28 bytes). */
+/* Each battle reward table row occupies 0x28 bytes. */
+static u32 get_reward_table_row(u32 row_index) {
+    return A_byte_80AAEA8 + row_index * 0x28u;
+}
+
 Next battle_getRewardTableRow_80AAE98(void) {
-    R0 = (u32)R0 * 0x28 + (u32)A_byte_80AAEA8;
+    R0 = get_reward_table_row(R0);
     RETURN_TO_CALLER();
 }

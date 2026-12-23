@@ -192,35 +192,32 @@ Next chipApplyNaviEntry_8098E24(void) {
 }
 
 /* ── cross_applyEntrySettingBytes_8098E6C ── */
-/* cross_applyEntrySettingBytes_8098E6C:
- * Copies three settings bytes from a fixed table entry into the work struct
- * reached through R10+0x3C. The entry index is the byte at R5+4; each entry
- * is 0x1C bytes and bytes 0x18..0x1A are written to struct bytes 6..8.
- * A table byte of 0xFF means "leave the target byte unchanged".
- * Returns R0 = 0 with the NZ flags reflecting that zero, and leaves
- * R1 = entry index, R2 = 0x1C * index in the registers. R4-R7 are preserved
- * (the original's push/pop restores them, despite the table/struct pointers
- * living in R4/R7 mid-function). */
+typedef struct {
+    u32 index;
+    u32 offset;
+} CrossEntrySelection;
+
+/* Apply the selected Cross entry's settings. A byte of 0xFF keeps the current value. */
+static CrossEntrySelection apply_cross_entry_settings(u32 crossState) {
+    u32 settings = LD32(A_eToolkit + 0x3C);
+    u32 index = LD8(crossState + 4);
+    u32 offset = index * 0x1C;
+    u32 entry = A_off_8098CFC + offset;
+
+    for (u32 i = 0; i < 3; ++i) {
+        u8 value = LD8(entry + 0x18 + i);
+        if (value != 0xFF)
+            ST8(settings + 6 + i, value);
+    }
+
+    return (CrossEntrySelection){ index, offset };
+}
+
 Next cross_applyEntrySettingBytes_8098E6C(void) {
-    u32 index = LD8(R5 + 4);
-    u32 entry = A_off_8098CFC + 0x1C * index;
-    u32 dst = LD32(R10 + 0x3C);
-
-    u32 value = LD8(entry + 0x18);
-    if (value != 0xFF)
-        ST8(dst + 6, value);
-
-    value = LD8(entry + 0x19);
-    if (value != 0xFF)
-        ST8(dst + 7, value);
-
-    value = LD8(entry + 0x1A);
-    if (value != 0xFF)
-        ST8(dst + 8, value);
-
+    CrossEntrySelection selection = apply_cross_entry_settings(R5);
+    R1 = selection.index;
+    R2 = selection.offset;
     R0 = 0;
-    R1 = index;
-    R2 = 0x1C * index;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -440,97 +437,107 @@ Next camera_setUnk0314(void) {
 }
 
 /* ── RunLMessageTextScript ── */
-/* RunLMessageTextScript: at 0x08099218
- *
- * Runs a chatbox script when the player talks to their PET Navi. The Navi can quip a
- * random joke, recite a poem, or fall back to the current map's text archive based on
- * the Navi's "humor" / "poem" stats and a few event flags.
- *
- * Outputs: nz (zero), r1, r2, r4, r5, r7
- * Clobbers: c, v, r0, r3
- * Preserved: r4, r5, r6, r7
- */
-
-/* Event flag banks/indices consulted by the offline-world PET Navi chatter check. */
-#define PET_NAVI_FLAG_BANK    0x17
-#define FLAG_COPYBOT_ACTIVE   0x29  /* EVENT_COPYBOT_ACTIVE */
-#define FLAG_PET_NAVI_ACTIVE  0x1D  /* EVENT_PET_NAVI_ACTIVE */
-#define FLAG_172A             0x2A  /* EVENT_172A */
-
-/* Compressed text archive pointers (top bit set => "compressed ptr" sentinel). */
-#define COMP_MEGAMAN_JOKES  0x88738B24u  /* CompText8738B24 | COMPRESSED_PTR_FLAG */
-#define COMP_NAVI_POEMS     0x8873A528u  /* CompText873A528 | COMPRESSED_PTR_FLAG */
-
-Next RunLMessageTextScript(void) {
-    /* If no PET Navi, take the default path. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
     GUEST_CALL(GetCurPETNavi);
-    if (R0 != 0) goto run_default;
+    return (call_GetCurPETNavi_result){ R0 };
+}
 
-    /* Get the current map group from the active GameState via the toolkit. */
-    u32 toolkit   = R10;
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    u32 mapGroup  = LD8(gameState + oGameState_MapGroup);
-
-    /* Internet-area maps bypass the event-flag gate. */
-    if ((s32)mapGroup >= INTERNET_MAP_GROUP_START) goto have_pet_navi;
-
-    /* Offline worlds: at least one of these flags must be active for the Navi to speak. */
-    R0 = PET_NAVI_FLAG_BANK;
-    R1 = FLAG_COPYBOT_ACTIVE;
+typedef struct { u32 r1; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RunLMessageTextScript;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_RunLMessageTextScript call_TestEventFlagFromImmediate_RunLMessageTextScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(TestEventFlagFromImmediate);
-    if (!ZERO_FLAG()) goto run_default;
+    return (call_TestEventFlagFromImmediate_result_RunLMessageTextScript){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R0 = PET_NAVI_FLAG_BANK;
-    R1 = FLAG_PET_NAVI_ACTIVE;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    if (ZERO_FLAG()) goto run_default;
-
-    R0 = PET_NAVI_FLAG_BANK;
-    R1 = FLAG_172A;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    if (!ZERO_FLAG()) goto run_default;
-
-have_pet_navi:
-    /* Humor stat == 1 -> run a MegaMan joke line. */
-    GUEST_CALL(GetCurPETNavi);
-    R1 = oNaviStats_Humor;
+typedef struct { u32 r0, r3; } call_GetNaviStatsByte_result;
+/* register form: generated wrapper: GetNaviStatsByte has no typed C interface yet */
+static inline call_GetNaviStatsByte_result call_GetNaviStatsByte(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(GetNaviStatsByte);
-    SET_FLAGS_CMP(R0, 1);
-    if (!ZERO_FLAG()) goto check_poem;
+    return (call_GetNaviStatsByte_result){ R0, R3 };
+}
 
-    R0 = COMP_MEGAMAN_JOKES;
-    GUEST_CALL(DecompressTextArchiveForCutscene2);
-    R1 = 0;
+u32 decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(u32 archive_ptr);
+/* generated wrapper: DecompressTextArchiveForCutscene2 calls its typed function decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2 directly (C values, no guest registers) */
+static inline u32 call_DecompressTextArchiveForCutscene2(u32 archive_ptr) {
+    return decompress_text_archive_for_cutscene_DecompressTextArchiveForCutscene2(archive_ptr);
+}
+
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_RunLMessageTextScript;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_RunLMessageTextScript call_chatbox_runScript_RunLMessageTextScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(chatbox_runScript);
-    goto done;
+    return (call_chatbox_runScript_result_RunLMessageTextScript){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-check_poem:
-    /* Poem stat == 1 -> run a poem line. */
-    GUEST_CALL(GetCurPETNavi);
-    R1 = oNaviStats_Poem;
-    GUEST_CALL(GetNaviStatsByte);
-    SET_FLAGS_CMP(R0, 1);
-    if (!ZERO_FLAG()) goto run_default;
+void chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C(void);
+/* generated wrapper: chatbox_uncompMapTextArchives_803FD3C calls its typed function chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C directly (C values, no guest registers) */
+static inline void call_chatbox_uncompMapTextArchives_803FD3C(void) {
+    chatbox_uncomp_map_text_archives_chatbox_uncompMapTextArchives_803FD3C();
+}
 
-    R0 = COMP_NAVI_POEMS;
-    GUEST_CALL(DecompressTextArchiveForCutscene2);
-    R1 = 0;
-    GUEST_CALL(chatbox_runScript);
-    goto done;
+void run_train_script(u32 script_idx);
+/* generated wrapper: chatbox_runTrainScript calls its typed function run_train_script directly (C values, no guest registers) */
+static inline void call_chatbox_runTrainScript(u32 script_idx) {
+    run_train_script(script_idx);
+}
 
-run_default:
-    /* Default: open the current map's text archive and run the train station script
-     * selected by GameState's script-offset index. */
-    GUEST_CALL(chatbox_uncompMapTextArchives_803FD3C);
-    {
-        u32 gs      = LD32(R10 + oToolkit_GameStatePtr);
-        u32 scrIdx  = LD8(gs + oGameState_SavedByte);
-        R0 = scrIdx;
-        GUEST_CALL(chatbox_runTrainScript);
+/* Choose MegaMan's special L-button message, with jokes taking priority. */
+static u32 get_l_message_archive(void) {
+    if (call_GetCurPETNavi().r0 != 0)
+        return 0;
+
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    if (LD8(gameState + oGameState_MapGroup) < INTERNET_MAP_GROUP_START) {
+        /* Outside the Internet, MegaMan must be active in the PET. */
+        if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_COPYBOT_ACTIVE >> 8,
+                                             EVENT_COPYBOT_ACTIVE & 0xFF).z)
+            return 0;
+        if (call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_PET_NAVI_ACTIVE >> 8,
+                                            EVENT_PET_NAVI_ACTIVE & 0xFF).z)
+            return 0;
+        if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_172A >> 8,
+                                             EVENT_172A & 0xFF).z)
+            return 0;
     }
 
-done:
-    R0 = 0;
+    u32 navi = call_GetCurPETNavi().r0;
+    if (call_GetNaviStatsByte(navi, oNaviStats_Humor).r0 == 1)
+        return A_CompText8738B24 + COMPRESSED_PTR_FLAG;
+
+    navi = call_GetCurPETNavi().r0;
+    if (call_GetNaviStatsByte(navi, oNaviStats_Poem).r0 == 1)
+        return A_CompText873A528 + COMPRESSED_PTR_FLAG;
+
+    return 0;
+}
+
+static u32 run_l_message_text_script(void) {
+    u32 compressedArchive = get_l_message_archive();
+
+    if (compressedArchive != 0) {
+        u32 archive = call_DecompressTextArchiveForCutscene2(compressedArchive);
+        call_chatbox_runScript_RunLMessageTextScript(archive, 0);
+    } else {
+        /* Use the map's saved message when no joke or poem applies. */
+        call_chatbox_uncompMapTextArchives_803FD3C();
+        u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+        call_chatbox_runTrainScript(LD8(gameState + oGameState_SavedByte));
+    }
+
+    return 0;
+}
+
+Next RunLMessageTextScript(void) {
+    R0 = run_l_message_text_script();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1046,9 +1053,9 @@ static u32 perform_bugfrag_trade(Toolkit *toolkit, u32 r11, u32 r12) {
     call_TakeBugfrags_result paid = call_TakeBugfrags(TRADE_BUGFRAG_COST);
 
     GameState *counters = toolkit->GameStatePtr;
-    ST16((u32)(uintptr_t)counters + 0xC, counters->MapId);
+    ST16((uintptr_t)counters + 0xC, counters->MapId);
     call_sub_803F798_result after = call_sub_803F798(
-        paid.r1, paid.r2, (u32)(uintptr_t)counters, paid.r4, paid.r5, paid.r6, A_eS200AC80,
+        paid.r1, paid.r2, (uintptr_t)counters, paid.r4, paid.r5, paid.r6, A_eS200AC80,
         reward.r8, reward.r9, r11, r12);
 
     /* Publish the chip ID and code for the dialogue text */
@@ -3066,23 +3073,26 @@ Next battle_lotteryStep_809AB20(void) {
 }
 
 /* ── get_valueFromIdPairTable ── */
-/* Scan the (key, value) byte pairs at byte_809AC68 for the first key equal to id.
- * The list ends at a 0xFF key. Returns the paired value, or 0x1A if not found. */
+enum {
+    ID_PAIR_SIZE = 2,
+    ID_PAIR_TERMINATOR = 0xFF,
+    ID_PAIR_DEFAULT_VALUE = 0x1A,
+};
+
+/* Return the value for the first matching ID, or the default at the end of the table. */
 u32 lookup_id_pair(u32 id) {
-    const u8 *entry = byte_809AC68;
-    for (;;) {
-        u32 key = *entry;
-        const u8 *value_addr = entry + 1;  /* the value byte follows its key */
-        u32 value = *value_addr;
-        entry += 2;                  /* each (key, value) pair is two bytes */
-        if (key == 0xFF)
-            return 0x1A;
-        if (id == key)
+    for (const u8 *entry = byte_809AC68; ; entry += ID_PAIR_SIZE) {
+        u8 key = entry[0];
+        u8 value = entry[1];
+
+        if (key == ID_PAIR_TERMINATOR)
+            return ID_PAIR_DEFAULT_VALUE;
+        if (key == id)
             return value;
     }
 }
 
-/* get_valueFromIdPairTable(r0 = id) -> r0. The original restores r1-r7 on both paths. */
+/* get_valueFromIdPairTable(r0 = id) -> r0 */
 Next get_valueFromIdPairTable(void) {
     R0 = lookup_id_pair(R0);
     RETURN_TO_CALLER();
@@ -3798,7 +3808,7 @@ typedef struct {
 
 /* The beast controller is at owner+0x3C; its +0x18 field points to the map object. */
 static u32 beast_object(Toolkit *owner) {
-    return (u32)(uintptr_t)owner->GameStatePtr->OverworldPlayerObjectPtr;
+    return (uintptr_t)owner->GameStatePtr->OverworldPlayerObjectPtr;
 }
 
 /* The object's +0x24 field is 16.16 fixed point; its integer part is the timer. */
@@ -3859,7 +3869,7 @@ static BeastStepResult beast_step_core(CutsceneState *unit, Toolkit *owner, u32 
 static BeastStepResult beast_transform_step(CutsceneState *unit, Toolkit *owner, u32 in_r2, u32 in_r3, u32 in_r4) {
     BeastStepResult res = beast_step_core(unit, owner, in_r2, in_r3);
     res.r4 = in_r4;
-    res.r5 = (u32)(uintptr_t)unit;
+    res.r5 = (uintptr_t)unit;
     return res;
 }
 
@@ -4870,7 +4880,7 @@ static EnterMapResult load_enter_map_entry(GameState *mapEntry) {
     const Rec_byte_809BF24 *entry = &byte_809BF24[index];
 
     /* Store the table entry pointer, then copy three transition bytes from the table entry. */
-    mapEntry->SavedRealWorldCoords_FacingDirection_MapId = (u32)(uintptr_t)entry;
+    mapEntry->SavedRealWorldCoords_FacingDirection_MapId = (uintptr_t)entry;
     mapEntry->MapNumber = entry->unk_13;
     mapEntry->GameProgress = entry->unk_10;
     mapEntry->MapSubArea = entry->unk_11;
@@ -4884,7 +4894,7 @@ static EnterMapResult load_enter_map_entry(GameState *mapEntry) {
         gameState->EnterMapFadeParam2 = ENTER_MAP_DEFAULT_FADE_PARAM2;
         out.lastFadeValue = ENTER_MAP_DEFAULT_FADE_PARAM2;
     }
-    out.gameState = (u32)(uintptr_t)gameState;
+    out.gameState = (uintptr_t)gameState;
     return out;
 }
 
@@ -5340,13 +5350,13 @@ static CutsceneDirOffsetResult cutscene_dir_offset(OverworldMapObject *actor) {
 
     /* Pick the direction's offset row, then the slot within it. */
     u32 row = off_809C8CC[dir];
-    u32 slot = (u32)actor->Param1 << 3;
+    u32 slot = actor->Param1 << 3;
     u32 offsets = row + slot;
 
     res.x = (px + LD16(offsets)) << 16;
     res.y = (py + LD16(offsets + 2)) << 16;
     res.z = (pz + LD16(offsets + 4)) << 16;
-    res.actor = (u32)(uintptr_t)actor;
+    res.actor = (uintptr_t)actor;
     return res;
 }
 
@@ -6651,25 +6661,46 @@ Next pet_copyNaviStatsFieldsToFirstNavi(void) {
 }
 
 /* ── tryStartBbsGuiCutscene_809CF2C ── */
-/* tryStartBbsGuiCutscene_809CF2C: try to start the BBS GUI cutscene.
- * If the player can advance forward and a BBS request is pending, start the
- * cutscene script byte_809CEB4 with a parameter taken from eReqBBSGui[0xE]
- * (entry id - 1 + 0x32). r1/r2/r3 are left as StartCutscene leaves them. */
-Next tryStartBbsGuiCutscene_809CF2C(void) {
-    GUEST_CALL(check_playerCanAdvanceForward_8034C36);
-    if (ZERO_FLAG()) /* player cannot advance forward */
-        RETURN_TO_CALLER();
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+bool player_advance_allowed(void);
+/* generated wrapper: check_playerCanAdvanceForward_8034C36 calls its typed function player_advance_allowed directly (C values, no guest registers) */
+static inline bool call_check_playerCanAdvanceForward_8034C36_tryStartBbsGuiCutscene_809CF2C(void) {
+    bool result = player_advance_allowed();
+    return ((u32)result) == 0;
+}
 
-    /* reqBBS_81407D8 is called with r0 still holding the previous result;
-     * it returns non-zero when the request should open the GUI. */
+typedef struct { u32 r0, r1, r2, r3; } call_reqBBS_81407D8_result;
+/* register form: generated wrapper: reqBBS_81407D8 has no typed C interface yet */
+static inline call_reqBBS_81407D8_result call_reqBBS_81407D8(void) {
     GUEST_CALL(reqBBS_81407D8);
-    if (R0 == 0)
-        RETURN_TO_CALLER();
+    return (call_reqBBS_81407D8_result){ R0, R1, R2, R3 };
+}
 
-    R0 = A_byte_809CEB4; /* CutsceneScript */
-    R2 = 0xE;
-    R1 = LD8(A_eReqBBSGui + 0xE) - 1 + 0x32;
+typedef struct { u32 r1, r2, r3; } call_StartCutscene_result_tryStartBbsGuiCutscene_809CF2C;
+/* register form: generated wrapper: StartCutscene has no typed C interface yet */
+static inline call_StartCutscene_result_tryStartBbsGuiCutscene_809CF2C call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(StartCutscene);
+    return (call_StartCutscene_result_tryStartBbsGuiCutscene_809CF2C){ R1, R2, R3 };
+}
 
+static void try_start_bbs_gui_cutscene(void) {
+    if (call_check_playerCanAdvanceForward_8034C36_tryStartBbsGuiCutscene_809CF2C())
+        return;
+
+    if (call_reqBBS_81407D8().r0 == 0)
+        return;
+
+    /* Convert the one-based BBS selection to a cutscene parameter. */
+    u32 selection = LD8(A_eReqBBSGui + 0xE);
+    call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(A_byte_809CEB4, 0x32 + (selection - 1));
+}
+
+Next tryStartBbsGuiCutscene_809CF2C(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    try_start_bbs_gui_cutscene();
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }

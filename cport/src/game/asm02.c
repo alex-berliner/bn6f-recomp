@@ -773,36 +773,35 @@ Next getByteInStructArray(void) {
 }
 
 /* ── sub_8021D36 ── */
-/* sub_8021D36: clear a small WRAM struct and copy four 8-word tables into it.
- * inputs:  lr
- * outputs: -
- * clobbers: nz c v r0 r1 r2 lr
- * preserved: r3
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_halfwords(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByHalfword calls its typed function zero_fill_halfwords directly (C values, no guest registers) */
+static inline void call_ZeroFillByHalfword_sub_8021D36(u32 dest, u32 size) {
+    zero_fill_halfwords(dest, size);
+}
+
+typedef struct { u32 r3; } call_CopyWords_result_sub_8021D36;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_sub_8021D36 call_CopyWords_sub_8021D36(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_sub_8021D36){ R3 };
+}
+
+/* Clear the work buffer and initialize both pairs of text buffers. */
+static void reset_text_buffers(void) {
+    call_ZeroFillByHalfword_sub_8021D36(A_unk_2000AF0, 0x40);
+
+    call_CopyWords_sub_8021D36(A_TextScriptJap8021D88, A_unk_2001184, 8);
+    call_CopyWords_sub_8021D36(A_TextScriptJap8021D88, A_unk_200119C, 8);
+
+    call_CopyWords_sub_8021D36(A_byte_8021D8A, A_byte_20007D6, 8);
+    call_CopyWords_sub_8021D36(A_byte_8021D8A, A_byte_200083A, 8);
+}
+
 Next sub_8021D36(void) {
-    R0 = A_unk_2000AF0;
-    R1 = 0x40;
-    GUEST_CALL(ZeroFillByHalfword);
-
-    R0 = A_TextScriptJap8021D88;
-    R1 = A_unk_2001184;
-    R2 = 8;
-    GUEST_CALL(CopyWords);
-
-    R0 = A_TextScriptJap8021D88;
-    R1 = A_unk_200119C;
-    R2 = 8;
-    GUEST_CALL(CopyWords);
-
-    R0 = A_byte_8021D8A;
-    R1 = A_byte_20007D6;
-    R2 = 8;
-    GUEST_CALL(CopyWords);
-
-    R0 = A_byte_8021D8A;
-    R1 = A_byte_200083A;
-    R2 = 8;
-    GUEST_CALL(CopyWords);
-
+    reset_text_buffers();
     RETURN_TO_CALLER();
 }

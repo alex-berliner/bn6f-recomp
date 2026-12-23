@@ -1495,32 +1495,24 @@ Next QueueHwordAlignedGFXTransfer(void) {
 }
 
 /* ── QueueWordAlignedGFXTransfer ── */
-/* Queue one word-aligned GFX transfer. eGfxTransferQueueCount is the number of used
- * entries; each entry is 0x14 bytes in fiveWordArr200B4B0. The queue holds at most 0x60.
- * r0-r2 are not modified. r4-r7 are never touched, so they keep their values. */
-#define GFX_QUEUE_CAPACITY    0x60
-#define GFX_QUEUE_ENTRY_SIZE_QueueWordAlignedGFXTransfer  0x14
+#define GFX_QUEUE_CAPACITY 0x60
 #define GFX_COPY_WORD_ALIGNED 3
 
-/* Values the adapter needs: the value for r3, and the operands of the compare whose
- * result sets the flags (flags come from lhs - rhs). */
-
+/* Queue a GFX transfer unless all transfer slots are occupied. */
 GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
-    GfxQueueResult result;
     u32 count = eGfxTransferQueueCount;
 
     if ((s32)count >= GFX_QUEUE_CAPACITY) {
-        /* Queue full: write nothing. r3 is the counter's address. The last flag setter
-         * is the compare against the capacity. */
-        result.r3 = A_eGfxTransferQueueCount;
-        result.flags_lhs = count;
-        result.flags_rhs = GFX_QUEUE_CAPACITY;
-        return result;
+        return (GfxQueueResult){
+            A_eGfxTransferQueueCount,
+            count,
+            GFX_QUEUE_CAPACITY
+        };
     }
 
-    /* Claim the next free entry, then bump the count. */
     Rec_fiveWordArr200B4B0 *entry = &fiveWordArr200B4B0[count];
     u32 fill_word = dword_8000AFC[copy_type];
+
     eGfxTransferQueueCount = count + 1;
     entry->unk_00 = src;
     entry->unk_04 = dest;
@@ -1528,20 +1520,17 @@ GfxQueueResult queue_gfx_transfer_QueueWordAlignedGFXTransfer(u32 src, u32 dest,
     entry->unk_0C = fill_word;
     entry->unk_10 = copy_type;
 
-    result.r3 = fill_word;
-
-    /* The last flag setter here is the LSLS of copy_type by 2. It sets N/Z from
-     * R = copy_type << 2, clears C (bit 30 of copy_type is 0 for the presets), and
-     * leaves V clear (the address add cannot overflow). The compare 0 - (-R) gives
-     * exactly those flags for any R that is nonzero and below 2^31. */
-    result.flags_lhs = 0;
-    result.flags_rhs = 0u - (copy_type << 2);
-    return result;
+    /* Reproduce the flags from scaling the copy type into a table offset. */
+    return (GfxQueueResult){
+        fill_word,
+        0,
+        0u - (copy_type << 2)
+    };
 }
 
-/* sub_8000AC4(r0 = src, r1 = dest, r2 = size) -> r3, flags */
 Next QueueWordAlignedGFXTransfer(void) {
-    GfxQueueResult result = queue_gfx_transfer_QueueWordAlignedGFXTransfer(R0, R1, R2, GFX_COPY_WORD_ALIGNED);
+    GfxQueueResult result = queue_gfx_transfer_QueueWordAlignedGFXTransfer(
+        R0, R1, R2, GFX_COPY_WORD_ALIGNED);
     R3 = result.r3;
     SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
     RETURN_TO_CALLER();
@@ -1602,7 +1591,7 @@ static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_QueueE
          * and ADDS(count, -0x60) sets the same ones. */
         res.r3 = A_eGfxTransferQueueCount;
         res.flags.a = count;
-        res.flags.b = (u32)-GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer;
+        res.flags.b = -GFX_QUEUE_CAPACITY_QueueEightWordAlignedGFXTransfer;
         return res;
     }
 
@@ -2465,7 +2454,7 @@ static GameTimeTick increment_and_cap_game_time(void) {
     tick.state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
     tick.incremented = LD32(tick.state + oS2001c04_GameTimeFrames) + 1;
     tick.frames = tick.incremented;
-    if ((s32)tick.incremented > (s32)GAME_TIME_FRAME_CAP)
+    if ((s32)tick.incremented > GAME_TIME_FRAME_CAP)
         tick.frames = GAME_TIME_FRAME_CAP;
     store_game_time_frames(tick.frames, tick.state);
     return tick;
@@ -3151,7 +3140,7 @@ Next GetCurPETNavi(void) {
 u32 set_cur_pet_navi_SetCurPETNavi(u8 navi) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->CurPETNavi = navi;
-    return (u32)(uintptr_t)game_state;
+    return (uintptr_t)game_state;
 }
 
 /* SetCurPETNavi: r0 = navi index -> r3 = game state pointer */
@@ -4394,36 +4383,21 @@ Next SetRenderInfoLCDControl(void) {
 }
 
 /* ── GetRenderInfoLCDControl ── */
-/* Read the LCD control value (DISPCNT) from the current frame's render info
- * block, which the toolkit points to.
- *
- * The parameter is unused, because the toolkit is the global A_eToolkit. It is
- * still here because other files call this function with this signature.
- * That conflicts with the "no toolkit parameter" rule, so the idiomatic check
- * may still flag it. Removing it requires updating those callers too. */
-u16 get_render_info_lcd_control(u32 unused_toolkit) {
-    (void)unused_toolkit;
-
-    RenderInfo *render_info = eToolkit.RenderInfoPtr;
-    return render_info->LCDControl;
+/* Return the LCD control value recorded for the current frame. */
+u16 get_render_info_lcd_control(u32 unused) {
+    (void)unused;
+    return eToolkit.RenderInfoPtr->LCDControl;
 }
 
-/* GetRenderInfoLCDControl() -> r0 = LCD control. Clobbers r1 only. */
+/* GetRenderInfoLCDControl() -> r0 = LCD control. */
 Next GetRenderInfoLCDControl(void) {
     R0 = get_render_info_lcd_control(A_eToolkit);
     RETURN_TO_CALLER();
 }
 
 /* ── renderInfo_8001788 ── */
-/* renderInfo_8001788: zero the render-entry counts and BG scroll registers
- * in the toolkit's RenderInfo block, so the frame starts from a clean state.
- *
- * Signature conflict: files outside this part call clear_render_info(u32), so
- * the parameter has to stay until those callers change with it. It is unused;
- * the toolkit is read from its fixed address. */
-void clear_render_info(u32 unused_toolkit) {
-    (void)unused_toolkit;
-
+/* Reset the render-entry counts and background scroll offsets for the frame. */
+static void reset_frame_render_info(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     render_info->RenderEntryCountA = 0;
@@ -4436,9 +4410,15 @@ void clear_render_info(u32 unused_toolkit) {
     render_info->BG2ScrollX = 0;
 }
 
+/* Retain the argument for existing callers outside this part. */
+void clear_render_info(u32 unused) {
+    (void)unused;
+    reset_frame_render_info();
+}
+
 /* renderInfo_8001788() -> () */
 Next renderInfo_8001788(void) {
-    clear_render_info(A_eToolkit);
+    reset_frame_render_info();
     RETURN_TO_CALLER();
 }
 
@@ -6402,7 +6382,7 @@ typedef struct {
 static InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word) {
     Rec_eStruct200a6a0 *s = &eStruct200a6a0;
 
-    call_ZeroFillByWord((u32)(uintptr_t)s, ZERO_FILL_STATE_RECORD);           /* clear the whole struct first */
+    call_ZeroFillByWord((uintptr_t)s, ZERO_FILL_STATE_RECORD);           /* clear the whole struct first */
 
     s->unk_04 = first_word;              /* dword_200A6A4 */
     s->unk_08 = second_word;             /* dword_200A6A8 */
@@ -6563,7 +6543,7 @@ static u32 clip_background_edge(s32 center, u32 offset, u32 limit) {
         return 0;
     if (center > (s32)(limit + offset))
         return limit;
-    return (u32)center - offset;
+    return center - offset;
 }
 
 static u32 scroll_to_projected_pos(u32 object, u32 tile_ids, u32 width,
@@ -6574,12 +6554,12 @@ static u32 scroll_to_projected_pos(u32 object, u32 tile_ids, u32 width,
 
     call_cameraProjectObject_8003694_result projected =
         call_cameraProjectObject_8003694(object);
-    s32 x = (s32)projected.r0;
-    s32 y = (s32)projected.r1;
+    s32 x = projected.r0;
+    s32 y = projected.r1;
 
     /* Center the background on the object's projected position. */
-    u32 scroll_x = 120u - (u32)x - ((240u - width) >> 1);
-    u32 scroll_y = 80u - (u32)y - ((160u - height) >> 1);
+    u32 scroll_x = 120u - x - ((240u - width) >> 1);
+    u32 scroll_y = 80u - y - ((160u - height) >> 1);
     u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
     ST16(render_info + LD8(layer), scroll_x);
     ST16(render_info + LD8(layer + 1), scroll_y);

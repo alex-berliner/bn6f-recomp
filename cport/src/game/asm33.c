@@ -8,6 +8,269 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_8123198 ── */
+/* Halfword counter at word_200DCF0 (no game-side name yet). Adds delta to it,
+ * storing the low 16 bits. Returns the old value and the full 32-bit sum,
+ * plus the counter's address, which the adapter needs for r2. */
+typedef struct {
+    u32 old_value;
+    u32 sum;
+    u32 counter_addr;
+} CounterAdd;
+
+static CounterAdd add_to_counter_200DCF0(u32 delta) {
+    CounterAdd result;
+    result.counter_addr = A_word_200DCF0;
+    result.old_value = LD16(result.counter_addr);
+    result.sum = result.old_value + delta;   /* 32-bit sum, as ADDS leaves it in r1 */
+    ST16(result.counter_addr, result.sum);   /* strh keeps only the low halfword */
+    return result;
+}
+
+/* sub_8123198(r0 = delta) -> r1 = sum, r2 = counter address; sets NZCV from old + delta */
+Next sub_8123198(void) {
+    CounterAdd result = add_to_counter_200DCF0(R0);
+    R1 = result.sum;
+    R2 = result.counter_addr;
+    SET_FLAGS_ADD(result.old_value, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231A4 ── */
+/* Halfword counter at word_200DCF0 + 2 (a running total). Adds delta to it and returns both
+ * the old value and the new sum; the 16-bit store keeps the low half, as strh does. */
+typedef struct {
+    u32 old_value;
+    u32 sum;
+} CounterAdd_sub_81231A4;
+
+static CounterAdd_sub_81231A4 add_to_word_200DCF0_counter(u32 delta) {
+    CounterAdd_sub_81231A4 result;
+    result.old_value = LD16(A_word_200DCF0 + 2);
+    result.sum = result.old_value + delta;
+    ST16(A_word_200DCF0 + 2, result.sum);
+    return result;
+}
+
+/* sub_81231A4(r0 = delta) -> r1 = new sum, r2 = word_200DCF0 address; flags from the add */
+Next sub_81231A4(void) {
+    CounterAdd_sub_81231A4 result = add_to_word_200DCF0_counter(R0);
+    R1 = result.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(result.old_value, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231B0 ── */
+/* Adds delta to the 16-bit counter at A_word_200DCF0 + 4 (the stored value keeps only the low 16 bits).
+ * Returns the full 32-bit sum, the old counter value (for the ADDS flags), and the counter's address. */
+typedef struct {
+    u32 counter_addr;
+    u32 old_value;
+    u32 sum;
+} CounterAddResult;
+
+static CounterAddResult add_to_word_200DCF0_counter_sub_81231B0(u32 delta) {
+    CounterAddResult result;
+    result.counter_addr = A_word_200DCF0;
+    result.old_value = LD16(result.counter_addr + 4);
+    result.sum = result.old_value + delta;
+    ST16(result.counter_addr + 4, result.sum);
+    return result;
+}
+
+/* sub_81231B0(r0 = delta) -> r1 = new 32-bit sum, r2 = counter address; flags from the ADDS */
+Next sub_81231B0(void) {
+    CounterAddResult result = add_to_word_200DCF0_counter_sub_81231B0(R0);
+    R1 = result.sum;
+    R2 = result.counter_addr;
+    SET_FLAGS_ADD(result.old_value, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231BC ── */
+/* Add a signed delta to the 16-bit value at offset 6 of the block at word_200DCF0.
+ * Returns the block base, the old halfword, and the full 32-bit sum (the flags come from that sum). */
+typedef struct {
+    u32 base;
+    u32 old_value;
+    u32 sum;
+} CounterAdd_sub_81231BC;
+
+static CounterAdd_sub_81231BC add_to_counter_6(u32 delta) {
+    CounterAdd_sub_81231BC result;
+    result.base = A_word_200DCF0;
+    result.old_value = LD16(result.base + 6);
+    result.sum = result.old_value + delta;
+    ST16(result.base + 6, result.sum);
+    return result;
+}
+
+/* sub_81231BC(r0 = delta) -> r1 = sum, r2 = block base; flags from the add */
+Next sub_81231BC(void) {
+    u32 delta = R0;
+    CounterAdd_sub_81231BC result = add_to_counter_6(delta);
+    R1 = result.sum;
+    R2 = result.base;
+    SET_FLAGS_ADD(result.old_value, delta);
+    RETURN_TO_CALLER();
+}
+
+/* ── timerAccumulate ── */
+/* Result of timerAccumulate: the timer value before and after the add. */
+typedef struct {
+    u32 old;
+    u32 sum;
+} TimerSum;
+
+/* Add delta to the 16-bit timer counter at word_200DCF0 + 8 (stored as a halfword).
+ * Returns the previous value and the full 32-bit sum; the flags come from that sum. */
+static TimerSum timer_accumulate(u32 delta) {
+    u32 timer_addr = A_word_200DCF0 + 8;
+    TimerSum result;
+
+    result.old = LD16(timer_addr);
+    result.sum = result.old + delta;
+    ST16(timer_addr, result.sum);
+    return result;
+}
+
+/* timerAccumulate: r0 = delta -> r1 = 32-bit sum, r2 = timer block address, flags from ADDS. */
+Next timerAccumulate(void) {
+    TimerSum t = timer_accumulate(R0);
+    R1 = t.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(t.old, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231D4 ── */
+/* Counter at word_200DCF0 + 0xA. The original keeps only the low halfword when storing. */
+#define WORD_200DCF0_COUNTER_OFFSET 0xA
+
+/* Result of adding a delta to the halfword counter.
+ * sum: the full 32-bit sum (the stored value is its low halfword);
+ * old_value: the halfword before the add. */
+typedef struct {
+    u32 sum;
+    u32 old_value;
+} CounterAddResult_sub_81231D4;
+
+/* Adds delta to the halfword counter at word_200DCF0 + 0xA and stores it back. */
+static CounterAddResult_sub_81231D4 add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
+    u32 counter_addr = A_word_200DCF0 + WORD_200DCF0_COUNTER_OFFSET;
+    u32 old_value = LD16(counter_addr);
+    u32 sum = old_value + delta;
+
+    ST16(counter_addr, sum);
+
+    CounterAddResult_sub_81231D4 result;
+    result.sum = sum;
+    result.old_value = old_value;
+    return result;
+}
+
+/* sub_81231D4(r0 = delta) -> r1 = new counter value, r2 = &word_200DCF0; flags from ADDS */
+Next sub_81231D4(void) {
+    CounterAddResult_sub_81231D4 result = add_to_word_200DCF0_counter_sub_81231D4(R0);
+    R1 = result.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(result.old_value, R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231E0 ── */
+/* Store 1 as a halfword at word_200DCF0 + 0xC (the flag is set).
+ * Returns the base address of word_200DCF0 (the original leaves it in r2). */
+static u32 set_flag_word_200DCF0(void) {
+    u32 base = A_word_200DCF0;
+    ST16(base + 0xC, 1);
+    return base;
+}
+
+/* sub_81231E0(lr) -> nz, r1 = 1, r2 = &word_200DCF0 */
+Next sub_81231E0(void) {
+    R2 = set_flag_word_200DCF0();
+    R1 = 1;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231E8 ── */
+/* Sets the halfword at word_200DCF0+0xE to 1 (a flag in the shared state block).
+ * Returns 1, the value the original leaves in r1. */
+static u32 set_state_flag_e(void) {
+    ST16(A_word_200DCF0 + 0xE, 1);
+    return 1;
+}
+
+/* sub_81231E8: sets the flag, then returns r1 = 1 and r2 = &word_200DCF0 with flags from r1. */
+Next sub_81231E8(void) {
+    R1 = set_state_flag_e();
+    R2 = A_word_200DCF0;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231F0 ── */
+/* Set the halfword at +0x10 of word_200DCF0 to 1. The original leaves r1 = 1 and
+ * r2 = &word_200DCF0 behind, and its MOV sets N/Z from the value 1. */
+static u32 set_word_200DCF0_halfword_flag(void) {
+    ST16(A_word_200DCF0 + 0x10, 1);
+    return 1;
+}
+
+/* sub_81231F0(lr) -> r1, r2, nz */
+Next sub_81231F0(void) {
+    R1 = set_word_200DCF0_halfword_flag();
+    R2 = A_word_200DCF0;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_81231F8 ── */
+/* Sets the halfword at word_200DCF0 + 0x12 to 1.
+ * Returns the value written (r1) and the block address (r2). */
+typedef struct {
+    u32 r1;
+    u32 r2;
+} SetBlockFlagResult;
+
+static SetBlockFlagResult set_block_flag_halfword(void) {
+    u32 block = A_word_200DCF0;
+    ST16(block + 0x12, 1);
+    SetBlockFlagResult result = { 1, block };
+    return result;
+}
+
+/* sub_81231F8: sets the flag halfword and leaves r1 = 1, r2 = block address; flags from r1. */
+Next sub_81231F8(void) {
+    SetBlockFlagResult result = set_block_flag_halfword();
+    R1 = result.r1;
+    R2 = result.r2;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8123200 ── */
+/* Sets the halfword at word_200DCF0 + 0x14 to 1 and returns the base address,
+ * which the original leaves in r2. */
+#define WORD_200DCF0_FLAG_OFFSET 0x14
+
+static u32 set_word_200DCF0_flag(void) {
+    u32 base = A_word_200DCF0;
+    ST16(base + WORD_200DCF0_FLAG_OFFSET, 1);
+    return base;
+}
+
+/* sub_8123200(lr) -> r1 = 1, r2 = &word_200DCF0, flags from r1 */
+Next sub_8123200(void) {
+    R2 = set_word_200DCF0_flag();
+    R1 = 1;
+    SET_FLAGS_NZ(R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── pet_applyNaviStatUpdates ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 CurPETNaviInfo read_cur_pet_navi(void);
@@ -122,14 +385,10 @@ static inline void call_CopyBytes(u32 src, u32 dst, u32 count) {
     copy_bytes_backward(G(u8, src), G(u8, dst), count);
 }
 
-typedef struct { u32 r1, r2, r3; } call_CopyHalfwords_result;
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline call_CopyHalfwords_result call_CopyHalfwords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result){ R1, R2, R3 };
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyHalfwords calls its typed function copy_halfwords_CopyHalfwords directly (C values, no guest registers) */
+static inline void call_CopyHalfwords(u32 src, u32 dest, u32 size) {
+    copy_halfwords_CopyHalfwords(src, dest, size);
 }
 
 typedef struct { u32 r1, r2, r3; } call_CopyWords_result;
@@ -250,6 +509,47 @@ bool pet_navi_active(Toolkit *toolkit) {
  * r4 is saved and restored by the original's push/pop, so it is not written here. */
 Next isPetNaviPresent_8123360(void) {
     R0 = pet_navi_active(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_restoreSnapshot ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c; } call_CopyWords_result_submenu_restoreSnapshot;
+/* register form: generated wrapper: CopyWords has no typed C interface yet */
+static inline call_CopyWords_result_submenu_restoreSnapshot call_CopyWords_submenu_restoreSnapshot(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyWords);
+    return (call_CopyWords_result_submenu_restoreSnapshot){ R1, R2, R3, CARRY_FLAG() };
+}
+
+#define SUBMENU_SNAPSHOT_SIZE        0x80
+#define SUBMENU_RESTORED_JO_01       0x10
+#define MAIN_JUMPTABLE_AFTER_RESTORE 0x28
+
+/* Restore the submenu state from its saved snapshot, restart its state bytes and
+ * switch the main jumptable. Returns the carry left by the copy. */
+bool restore_submenu_snapshot(void) {
+    call_CopyWords_result_submenu_restoreSnapshot copy =
+        call_CopyWords_submenu_restoreSnapshot(A_unk_2037780, A_sSubmenu, SUBMENU_SNAPSHOT_SIZE);
+
+    ST8(A_sSubmenu, 0);
+    ST8(A_sSubmenu + 1, SUBMENU_RESTORED_JO_01);    /* sSubmenu.jo_01 */
+    ST8(A_sSubmenu + 2, 0);                         /* sSubmenu.unk_02 */
+
+    u32 main_index_ptr = LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(main_index_ptr, MAIN_JUMPTABLE_AFTER_RESTORE);
+
+    return copy.c;
+}
+
+/* submenu_restoreSnapshot() -> r0 = new jumptable index; r1-r3 are as CopyWords leaves them.
+ * Flags: N and Z clear, C from the copy, V clear. */
+Next submenu_restoreSnapshot(void) {
+    u32 carry_addend = 0u - (u32)restore_submenu_snapshot();   /* 0xFFFFFFFF carries, 0 does not */
+    R0 = MAIN_JUMPTABLE_AFTER_RESTORE;
+    SET_FLAGS_ADD(R0 - carry_addend, carry_addend);
     RETURN_TO_CALLER();
 }
 
@@ -589,7 +889,7 @@ static u32 call_object_handler(u32 object, u32 handler_addr) {
 static u32 run_type_handler(SubMenu *object) {
     u32 handler_index = object->JumpOffset02;
     u32 handler_addr = off_812353C[handler_index / sizeof(*off_812353C)];
-    return call_object_handler((u32)(uintptr_t)object, handler_addr);
+    return call_object_handler((uintptr_t)object, handler_addr);
 }
 
 /* Runs the type handler, then the chip-use sound, the pet menu draws,
@@ -925,10 +1225,10 @@ Next battle_handleChipUseSubmenuInput_81235A4(void) {
 /* ── chatbox_resetIfFading_8123644 ── */
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_query_screen_fade(u32 *out_r0) {
+static inline bool call_query_screen_fade(u32 *out_fade_flag) {
     u32 result = screen_fade_active_flag();
-    *out_r0 = result;
-    return ((u32)result == (u32)1);
+    *out_fade_flag = result;
+    return result == 1;
 }
 
 u32 hide_chatbox_visible(Toolkit *toolkit);
@@ -937,23 +1237,24 @@ static inline void call_chatbox_reset(void) {
     hide_chatbox_visible(&eToolkit);
 }
 
-/* If no screen fade is active, return IsScreenFadeActive's R0 unchanged (beq skips stores).
- * If a fade IS active, reset three status bytes at status_ptr to 0x20/0x00/0x00 and return 0.
- * NZCV flags persist from the last GUEST_CALL; MOV-immediate and STRB do not alter flags. */
-static u32 clear_chatbox_during_fade(SubMenu *status_ptr) {
-    u32 fade_r0;
+enum {
+    CHATBOX_FADE_RESET_STATE = 0x20
+};
 
-    if (call_query_screen_fade(&fade_r0))
-        return fade_r0;           /* beq path: R0 and flags from IsScreenFadeActive */
+/* Hide the chatbox and reset the submenu state during a screen fade. */
+static u32 clear_chatbox_during_fade(SubMenu *submenu) {
+    u32 fade_flag;
 
-    call_chatbox_reset();         /* flags from chatbox_8040818 */
-    status_ptr->idx_00 = 0x20;
-    status_ptr->JumpOffset01 = 0x00;
-    status_ptr->JumpOffset02 = 0x00;
-    return 0;                     /* mov r0, #0 does NOT set flags */
+    if (call_query_screen_fade(&fade_flag))
+        return fade_flag;
+
+    call_chatbox_reset();
+    submenu->idx_00 = CHATBOX_FADE_RESET_STATE;
+    submenu->JumpOffset01 = 0;
+    submenu->JumpOffset02 = 0;
+    return 0;
 }
 
-/* chatbox_resetIfFading_8123644(r5 = status_ptr) -> r0, nzcv */
 Next chatbox_resetIfFading_8123644(void) {
     R0 = clear_chatbox_during_fade(G(SubMenu, R5));
     RETURN_TO_CALLER();
@@ -1556,6 +1857,31 @@ static void chipFolder_initGfx(void) {
 /* chipFolder_initGfx_812386C -> r2/r3 from last CopyBackgroundTiles, r4-r7 preserved */
 Next chipFolder_initGfx_812386C(void) {
     chipFolder_initGfx();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8123A40 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_result_sub_8123A40;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result_sub_8123A40 call_chatbox_runScript_803FD9C_sub_8123A40(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result_sub_8123A40){ R3, R4, R5, R6, R7 };
+}
+
+/* Start chatbox text script scriptIdx from the main text archive (eTextScript201C220).
+ * The script runner leaves its r5 result behind, and the caller reads it back. */
+static u32 start_chatbox_script(u32 scriptIdx, u32 r4, u32 r5) {
+    return call_chatbox_runScript_803FD9C_sub_8123A40(A_eTextScript201C220, scriptIdx, r4, r5).r5;
+}
+
+/* sub_8123A40(r0 = script index, r4, r5) -> r5 */
+Next sub_8123A40(void) {
+    R5 = start_chatbox_script(R0, R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2543,7 +2869,7 @@ static void call_subchip_handler_DispatchSubChipMenu8123F5C(u32 handler_addr, u3
 static void dispatch_subchip_menu(SubMenu *state) {
     u32 table_offset = state->JumpOffset01;
     u32 handler_addr = jt_8123F70[table_offset / sizeof(*jt_8123F70)];
-    call_subchip_handler_DispatchSubChipMenu8123F5C(handler_addr, (u32)(uintptr_t)state);
+    call_subchip_handler_DispatchSubChipMenu8123F5C(handler_addr, (uintptr_t)state);
 }
 
 /* DispatchSubChipMenu8123F5C(r5 = state) -> void */
@@ -2987,17 +3313,20 @@ static inline bool call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(u32 f
     return result == 0;
 }
 
-/* submenu_subchip_8124134: call chatbox_mask_eFlags2009F38(0x80). The original's bne skips
- * the store unless Z is set, so the state's byte at +2 is set to 4 only when Z is set. */
-static void submenu_subchip_store_when_z(SubMenu *state) {
-    bool result = call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(0x80);
-    if (result)
-        state->JumpOffset02 = 4;
+enum {
+    CHATBOX_OPEN_MASK = 0x80,
+    SUBCHIP_RESUME_OFFSET = 4,
+};
+
+/* Restore the subchip menu state once the chatbox closes. */
+static void resume_subchip_menu_if_chatbox_closed(SubMenu *state) {
+    if (call_chatbox_mask_eFlags2009F38_submenu_subchip_8124134(CHATBOX_OPEN_MASK))
+        state->JumpOffset02 = SUBCHIP_RESUME_OFFSET;
 }
 
-/* submenu_subchip_8124134: r5 = state; no outputs. Returns to the caller via lr. */
+/* submenu_subchip_8124134: r5 = state; no outputs. */
 Next submenu_subchip_8124134(void) {
-    submenu_subchip_store_when_z(G(SubMenu, R5));
+    resume_subchip_menu_if_chatbox_closed(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3674,25 +4003,25 @@ static inline u32 call_check_key_item(u32 item_id) {
     return check_key_item_CheckKeyItem(item_id, &eToolkit).r0;
 }
 
-/*
- * Zero the 16-byte key-item status buffer at unk_201C400, then populate it
- * with (item_id, CheckKeyItem result) byte-pairs for items 0x80 through 0x85.
- */
+enum {
+    KEY_ITEM_TABLE_BYTES = 16,
+    FIRST_TRACKED_KEY_ITEM = 0x80,
+    LAST_TRACKED_KEY_ITEM = 0x85
+};
+
+/* Record each tracked key item's ID and ownership flag as consecutive bytes. */
 void fill_key_item_table(void) {
-    u8 *base = unk_201C400;
-    call_zero_fill_by_byte((u32)(uintptr_t)base, 0x10);
+    u8 *table = unk_201C400;
+    call_zero_fill_by_byte((u32)(uintptr_t)table, KEY_ITEM_TABLE_BYTES);
 
     u32 offset = 0;
-    for (u32 item = 0x80; item <= 0x85; item++) {
+    for (u32 item = FIRST_TRACKED_KEY_ITEM; item <= LAST_TRACKED_KEY_ITEM; item++) {
         u32 owned = call_check_key_item(item);
-        base[offset] = item;
-        offset++;
-        base[offset] = owned;
-        offset++;
+        table[offset++] = item;
+        table[offset++] = owned;
     }
 }
 
-/* buildKeyItemFlagsTable_8124384() — no meaningful args or return; preserves r2–r7 via push/pop. */
 Next buildKeyItemFlagsTable_8124384(void) {
     fill_key_item_table();
     RETURN_TO_CALLER();
@@ -4538,29 +4867,38 @@ Next submenu_subchip_drawDescriptionLines_81247EC(void) {
 }
 
 /* ── sub_8124870 ── */
-Next sub_8124870(void) {
-    u32 score_state = R5;
-    u32 width = LD16(score_state + 0x18);
-    u32 value = LD16(score_state + 0x1A);
-
-    u32 table = 0x3071E0;
-    if ((s32)(value >> 2) >= (s32)width)
-        table = 0x3081E0;
-
-    u32 saved_r4 = R4;
-    u32 saved_r6 = R6;
-
-    R0 = 0x201C4B0;
-    R1 = width;
-    R2 = value;
-    R3 = table;
-    R4 = 2;
-    R6 = 3;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r7; } call_scoreboard_buildScoreBcdTilemap_8120900_result_sub_8124870;
+/* register form: generated wrapper: scoreboard_buildScoreBcdTilemap_8120900 has no typed C interface yet */
+static inline call_scoreboard_buildScoreBcdTilemap_8120900_result_sub_8124870 call_scoreboard_buildScoreBcdTilemap_8120900_sub_8124870(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R6 = r6;
     GUEST_CALL(scoreboard_buildScoreBcdTilemap_8120900);
+    return (call_scoreboard_buildScoreBcdTilemap_8120900_result_sub_8124870){ R5, R7 };
+}
 
-    R4 = saved_r4;
-    R6 = saved_r6;
+static void update_score_tilemap(u32 scoreboard) {
+    u16 score = LD16(scoreboard + 0x18);
+    u16 maxScore = LD16(scoreboard + 0x1A);
 
+    /* Switch palettes when the score falls to a quarter or less. */
+    u32 tileAttrs = score <= (maxScore >> 2) ? 0x3081E0 : 0x3071E0;
+
+    call_scoreboard_buildScoreBcdTilemap_8120900_sub_8124870(
+        A_unk_201C4B0, score, maxScore, tileAttrs, 2, 3);
+}
+
+Next sub_8124870(void) {
+    /* register form: the generated wrapper overwrites the caller's saved R4 and R6. */
+    u32 savedR4 = R4;
+    u32 savedR6 = R6;
+    update_score_tilemap(R5);
+    R4 = savedR4;
+    R6 = savedR6;
     RETURN_TO_CALLER();
 }
 
@@ -5206,12 +5544,10 @@ static inline call_battle_runTransition_8125444_result_sprite_initForBattleEntry
     return (call_battle_runTransition_8125444_result_sprite_initForBattleEntry_8124D78){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78;
-/* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
-static inline call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78 call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_redrawFolderScreen);
-    return (call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78){ R4, R5, R6, R7, R8, R9 };
+void redraw_folder_screen(SubMenu *menu);
+/* generated wrapper: submenu_redrawFolderScreen calls its typed function redraw_folder_screen directly (C values, no guest registers) */
+static inline void call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(u32 menu) {
+    redraw_folder_screen(G(SubMenu, menu));
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_wrapper_sub8126570_fixedArgs_812650C_result;
@@ -5642,6 +5978,125 @@ static void init_stage2_battle_state(u32 obj) {
 
 Next sprite_stage2InitBattleState_8124E7C(void) {
     init_stage2_battle_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8124F8C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124F8C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C){ R2, R5, R6 };
+}
+
+typedef struct { u32 r5, r6, r8, r9, r10, r12; } call_submenu_handleEntryScreenInput_result;
+/* register form: generated wrapper: submenu_handleEntryScreenInput has no typed C interface yet */
+static inline call_submenu_handleEntryScreenInput_result call_submenu_handleEntryScreenInput(u32 r0, u32 r2, u32 r5) {
+    R0 = r0;
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_handleEntryScreenInput);
+    return (call_submenu_handleEntryScreenInput_result){ R5, R6, R8, R9, R10, R12 };
+}
+
+call_e_setField13_result_e_setField13FromChipAtIndex set_field13_from_chip_at_index(u32 object);
+/* generated wrapper: e_setField13FromChipAtIndex calls its typed function set_field13_from_chip_at_index directly (C values, no guest registers) */
+static inline void call_e_setField13FromChipAtIndex(u32 object) {
+    set_field13_from_chip_at_index(object);
+}
+
+u32 battle_runTransition(u32 entity);
+/* generated wrapper: battle_runTransition_8125444 calls its typed function battle_runTransition directly (C values, no guest registers) */
+static inline void call_battle_runTransition_8125444_sub_8124F8C(u32 entity) {
+    battle_runTransition(entity);
+}
+
+void redraw_chip_select_scroll_column(u32 scroll);
+/* generated wrapper: battle_redrawChipSelectScrollColumn calls its typed function redraw_chip_select_scroll_column directly (C values, no guest registers) */
+static inline void call_battle_redrawChipSelectScrollColumn(u32 scroll) {
+    redraw_chip_select_scroll_column(scroll);
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_transitionAnimQueueOam_result_sub_8124F8C;
+/* register form: generated wrapper: battle_transitionAnimQueueOam has no typed C interface yet */
+static inline call_battle_transitionAnimQueueOam_result_sub_8124F8C call_battle_transitionAnimQueueOam_sub_8124F8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_transitionAnimQueueOam);
+    return (call_battle_transitionAnimQueueOam_result_sub_8124F8C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124F8C;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124F8C call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124F8C(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124F8C){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result_sub_8124F8C;
+/* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
+static inline call_battle_queueIntroRevealOamEntries_812674C_result_sub_8124F8C call_battle_queueIntroRevealOamEntries_812674C_sub_8124F8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
+    return (call_battle_queueIntroRevealOamEntries_812674C_result_sub_8124F8C){ R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueBattleOamEntry_result_sub_8124F8C;
+/* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
+static inline call_sprite_queueBattleOamEntry_result_sub_8124F8C call_sprite_queueBattleOamEntry_sub_8124F8C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_queueBattleOamEntry);
+    return (call_sprite_queueBattleOamEntry_result_sub_8124F8C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Queue the chip-select sprites for one battle object: reset its slot buffer, copy two
+ * saved halfword positions, run the entry, transition and scroll updates, then queue the
+ * OAM entries for the two sprite slots. Called once per frame by the chip-select code. */
+static void queue_chip_select_sprites(u32 obj) {
+    /* Reset the chip sprite slot buffer (argument 0) and keep the r2 it returns. */
+    call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C slot_init =
+        call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124F8C(0, obj);
+
+    /* Mark the object as state 3 and copy the saved positions to their live fields. */
+    ST8(obj + 0xD, 3);
+    ST16(obj + 0x34, LD16(obj + 0x32));
+    ST16(obj + 0x38, LD16(obj + 0x36));
+
+    /* Entry screen input uses the r2 left by the slot reset. */
+    call_submenu_handleEntryScreenInput(0x1E, slot_init.r2, obj);
+    call_e_setField13FromChipAtIndex(obj);
+    call_battle_runTransition_8125444_sub_8124F8C(obj);
+    call_battle_redrawChipSelectScrollColumn(obj);
+    call_battle_transitionAnimQueueOam_sub_8124F8C(obj);
+
+    /* First sprite slot: the position argument is only set when field 0x60 equals 5. */
+    u32 first_state = LD32(obj + 0x60);
+    u32 first_pos = 0;
+    if (first_state == 5)
+        first_pos = LD16(obj + 0x26);
+    call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124F8C(first_state, first_pos, 4);
+
+    /* Second sprite slot: the position argument is only set when field 0x64 equals 0xF. */
+    u32 second_state = LD32(obj + 0x64);
+    u32 second_pos = 0;
+    if (second_state == 0xF)
+        second_pos = LD16(obj + 0x30);
+    call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124F8C(second_state, second_pos, 7);
+
+    call_battle_queueIntroRevealOamEntries_812674C_sub_8124F8C(obj);
+
+    /* The last call's flags are what the caller sees, so nothing may run after it. */
+    call_sprite_queueBattleOamEntry_sub_8124F8C(obj);
+}
+
+/* sub_8124F8C: queue the chip-select sprites for the battle object in r5. */
+Next sub_8124F8C(void) {
+    queue_chip_select_sprites(R5);
     RETURN_TO_CALLER();
 }
 
@@ -7136,6 +7591,112 @@ Next sprite_stage2SubmenuHandleInput(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_handleEntryScreenInput ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void menu_confirmExitAndFade(u32 exitState, u32 soundArg, SubMenu *base);
+/* generated wrapper: menu_confirmExitAndFade_812580C calls its typed function menu_confirmExitAndFade directly (C values, no guest registers) */
+static inline void call_menu_confirmExitAndFade_812580C_submenu_handleEntryScreenInput(u32 exitState, u32 soundArg, u32 base) {
+    menu_confirmExitAndFade(exitState, soundArg, G(SubMenu, base));
+}
+
+u32 play_sound_effect_7a(u32 caller_arg);
+/* generated wrapper: playSoundEffect_7A_81258E8 calls its typed function play_sound_effect_7a directly (C values, no guest registers) */
+static inline void call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(u32 caller_arg) {
+    play_sound_effect_7a(caller_arg);
+}
+
+typedef struct { u32 r5, r7, r9, r10, r12; } call_submenu_moveListCursor_result_submenu_handleEntryScreenInput;
+/* register form: generated wrapper: submenu_moveListCursor has no typed C interface yet */
+static inline call_submenu_moveListCursor_result_submenu_handleEntryScreenInput call_submenu_moveListCursor_submenu_handleEntryScreenInput(u32 r0, u32 r1, u32 r2, u32 r5, u32 r8) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(submenu_moveListCursor);
+    return (call_submenu_moveListCursor_result_submenu_handleEntryScreenInput){ R5, R7, R9, R10, R12 };
+}
+
+/* Argument for menu_confirmExitAndFade when START or B leaves the entry screen. */
+#define ENTRY_CONFIRM_FADE_ARG 0x40
+
+/* Values stored to the menu state byte (menu+2) for Right (0x10) and Left (0x20). */
+#define MENU_STATE_RIGHT 0x28
+#define MENU_STATE_LEFT  0x20
+
+/* Move the list cursor by key_bits and store the joypad word the cursor routine
+ * leaves in r7 at menu+0x70. The original passes its r8 (the entry r0) as well.
+ * Returns the menu pointer the cursor routine leaves in r5. */
+static u32 move_cursor_and_latch(u32 key_bits, u32 entry_r0, u32 menu) {
+    call_submenu_moveListCursor_result_submenu_handleEntryScreenInput cursor =
+        call_submenu_moveListCursor_submenu_handleEntryScreenInput(key_bits, 7, 0, menu, entry_r0);
+    ST32(cursor.r5 + 0x70, cursor.r7);
+    return cursor.r5;
+}
+
+/* One frame of input on the entry screen. The menu pointer is the caller's r5,
+ * which the original restores on exit. */
+static void handle_entry_screen_input(u32 entry_r0, u32 entry_r2, u32 menu) {
+    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+
+    /* START or B: leave the entry screen with the fade-out. */
+    if (LD16(joypad + oJoypad_Pressed) & (JOYPAD_START | JOYPAD_B)) {
+        call_menu_confirmExitAndFade_812580C_submenu_handleEntryScreenInput(ENTRY_CONFIRM_FADE_ARG, entry_r2, menu);
+        return;
+    }
+
+    /* Newly pressed keys, from the same halfword as the check above. */
+    u32 pressed = LD16(joypad + 4);
+
+    /* Right: set the state byte and play the cursor sound. */
+    if (pressed & 0x10) {
+        ST8(menu + 2, MENU_STATE_RIGHT);
+        call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(entry_r2);
+        return;
+    }
+
+    /* Left: set the state byte and play the cursor sound. */
+    if (pressed & 0x20) {
+        ST8(menu + 2, MENU_STATE_LEFT);
+        call_playSoundEffect_7A_81258E8_submenu_handleEntryScreenInput(entry_r2);
+        return;
+    }
+
+    /* Nothing to do unless the menu has a cursor latch set. */
+    u32 cursor_latch = LD32(menu + 0x64);
+    if (cursor_latch == 0)
+        return;
+
+    /* The cursor routine reads the latch from menu+0x30, so place it there
+     * temporarily and restore the old halfword afterwards. */
+    u16 saved_field = LD16(menu + 0x30);
+    ST16(menu + 0x30, cursor_latch);
+
+    u32 held = LD16(joypad + 0);
+    if (pressed & 0x300) {
+        /* L or R pressed: move the cursor by the keys other than Up/Down. */
+        menu = move_cursor_and_latch(pressed & ~0xC0, entry_r0, menu);
+    } else if (!(held & 0x300) && (pressed & 0xC0)) {
+        /* Up or Down pressed while L and R are not held: move by the full key set. */
+        menu = move_cursor_and_latch(pressed, entry_r0, menu);
+    }
+
+    ST16(menu + 0x30, saved_field);
+}
+
+/* submenu_handleEntryScreenInput: r0 = entry value, r2 = sound argument, r5 = menu.
+ * Outputs r5 (unchanged), r8 (entry r0). r4, r6 and r7 are restored as the original's pops do. */
+Next submenu_handleEntryScreenInput(void) {
+    u32 entry_r0 = R0, entry_r5 = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    handle_entry_screen_input(entry_r0, R2, entry_r5);
+    R5 = entry_r5;
+    R8 = entry_r0;
+    R4 = saved_r4;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_input_tick_8125784 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void menu_confirmExitAndFade(u32 exitState, u32 soundArg, SubMenu *base);
@@ -7144,12 +7705,10 @@ static inline void call_menu_confirmExitAndFade_812580C(u32 exitState, u32 sound
     menu_confirmExitAndFade(exitState, soundArg, G(SubMenu, base));
 }
 
-typedef struct { u32 r10; } call_sub_81266E0_result;
-/* register form: generated wrapper: battle_cycleEntryGroupIndex has no typed C interface yet */
-static inline call_sub_81266E0_result call_sub_81266E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_cycleEntryGroupIndex);
-    return (call_sub_81266E0_result){ R10 };
+void cycle_entry_group_index(u32 obj);
+/* generated wrapper: battle_cycleEntryGroupIndex calls its typed function cycle_entry_group_index directly (C values, no guest registers) */
+static inline void call_sub_81266E0(u32 obj) {
+    cycle_entry_group_index(obj);
 }
 
 u32 play_sound_effect_7a(u32 r2_arg);
@@ -8424,7 +8983,7 @@ void draw_arena_tiles(SubMenu *arena) {
         arena->PieceY, chipList, tiles, 10, 11,
         showNumbers ? 0x70 : 0x71);
     call_bg_drawTileStripTileBlock2_8126404_bg_drawArenaTiles_8125E78(
-        arena->FrameTimer - 0x71 + 3 + columnOffset, 4, tiles, 10, (u32)(uintptr_t)arena);
+        arena->FrameTimer - 0x71 + 3 + columnOffset, 4, tiles, 10, (uintptr_t)arena);
 
     /* Load the chip icons and draw their two-column region. */
     call_battle_loadChipIconSprites_8126430_bg_drawArenaTiles_8125E78(
@@ -8901,7 +9460,7 @@ void draw_chip_slot_strips(SubMenu *slot) {
                                    A_byte_2017A00, 0xA, 0xB, 0x71);
 
     u32 name_x = slot->FrameTimer - (show_number ? 0x47 : 0x4B);
-    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsTick_8126114(name_x, 4, A_byte_2017A00, 0xE, (u32)(uintptr_t)slot);
+    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsTick_8126114(name_x, 4, A_byte_2017A00, 0xE, (uintptr_t)slot);
 }
 
 Next battle_drawChipSlotStripsTick_8126114(void) {
@@ -8978,7 +9537,7 @@ static void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
 
     /* Leave room for the number when it is visible. */
     u32 nameX = slot->FrameTimer - (showNumber ? 0x59 : 0x5D);
-    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsAltTick_8126184(nameX, 4, A_byte_2017A00, 0xE, (u32)(uintptr_t)slot);
+    call_bg_drawTileStripTileBlock2_8126404_battle_drawChipSlotStripsAltTick_8126184(nameX, 4, A_byte_2017A00, 0xE, (uintptr_t)slot);
 }
 
 Next battle_drawChipSlotStripsAltTick_8126184(void) {
@@ -8992,14 +9551,10 @@ Next battle_drawChipSlotStripsAltTick_8126184(void) {
 
 /* ── battle_drawBcdRowNumbers_81261FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyHalfwords_result_sub_81261FC;
-/* register form: generated wrapper: CopyHalfwords has no typed C interface yet */
-static inline call_CopyHalfwords_result_sub_81261FC call_CopyHalfwords_sub_81261FC(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyHalfwords);
-    return (call_CopyHalfwords_result_sub_81261FC){ R2, R3 };
+u32 copy_halfwords_CopyHalfwords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyHalfwords calls its typed function copy_halfwords_CopyHalfwords directly (C values, no guest registers) */
+static inline void call_CopyHalfwords_sub_81261FC(u32 src, u32 dest, u32 size) {
+    copy_halfwords_CopyHalfwords(src, dest, size);
 }
 
 typedef struct { u32 r0, r4, r7; } call_memory_bcdConvert_result;

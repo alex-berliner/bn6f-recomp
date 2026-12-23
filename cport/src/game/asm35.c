@@ -27,7 +27,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
  * tile-block 1 at background position (0, 0). The callee's r0-r3 and flags are
  * its own result, so the caller does not need them. r4 and r5 are restored by
  * the adapter below. */
-static void copy_background_tiles_from_buffer(void) {
+void copy_background_tiles_from_buffer(void) {
     call_CopyBackgroundTiles(0, 0, 1, A_unk_201EE20, 0x1E, 0x14);
 }
 
@@ -170,7 +170,7 @@ static inline void call_battle_spawnEStructRecordsFromTable_80465A0_submenu_spaw
  * E-struct records from the static submenu record table. The callee leaves
  * r5 (and the other registers it reports) as they are, so nothing is copied
  * back here. */
-static void spawn_submenu_estruct_records(void) {
+void spawn_submenu_estruct_records(void) {
     (void)call_battle_spawnEStructRecordsFromTable_80465A0_submenu_spawnEStructRecordsFromTable(
         A_submenuEStructRecordTable_812DA94);
 }
@@ -221,6 +221,45 @@ Next submenu_initEntryTable(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_812EB92 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n; } call_getStructFrom2008450_result;
+/* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
+static inline call_getStructFrom2008450_result call_getStructFrom2008450_sub_812EB92(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getStructFrom2008450);
+    return (call_getStructFrom2008450_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* register form: generated wrapper: e_spawnFromTableAndPlaceByAltY has no typed C interface yet */
+static inline void call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(e_spawnFromTableAndPlaceByAltY);
+}
+
+/* sub_812EB92 and loc_812EB9A share one body. Spawn the table entry for `slot`
+ * unless getStructFrom2008450(slot) returns with Z clear (the original's bne exit). */
+static void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
+    if (!call_getStructFrom2008450_sub_812EB92(slot).z)
+        return;
+    call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(table, slot, count);
+}
+
+/* Head of sub_812EB92: slot 0 of the byte_812DAC4 table, count 0x3C. */
+Next sub_812EB92(void) {
+    spawn_slot_if_free(A_byte_812DAC4, 0, 0x3C);
+    RETURN_TO_CALLER();
+}
+
+/* Entry from a jump at 0812EB9A: r1 = slot, r2 = count, r4 = table.
+ * The jumper pushed {r4-r7, lr}; pop them on return. */
+Next loc_812EB9A(void) {
+    spawn_slot_if_free(R4, R1, R2);
+    RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
+}
+
 /* ── battle_spawnTableEntryIfSlotFree_812EBB8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
@@ -236,13 +275,17 @@ static inline void call_e_spawnFromTableAndPlaceByAltY(u32 record_table, u32 str
     spawn_from_table_and_place_by_alt_y(record_table, struct_id, alt_y);
 }
 
-/* Spawn the table entry at byte_812DACC (alt Y 0xB4) only when
- * getStructFrom2008450(1) reports a free slot (Z set). */
+enum {
+    BATTLE_RECORD_SLOT = 1,
+    BATTLE_SPAWN_ALT_Y = 0xB4
+};
+
+/* Spawn the battle records only if slot 1 is free. */
 static void spawn_table_entry_if_slot_free(void) {
-    bool slot = call_getStructFrom2008450(1);
-    if (!slot)
+    if (!call_getStructFrom2008450(BATTLE_RECORD_SLOT))
         return;
-    call_e_spawnFromTableAndPlaceByAltY(A_byte_812DACC, 1, 0xB4);
+
+    call_e_spawnFromTableAndPlaceByAltY(A_byte_812DACC, BATTLE_RECORD_SLOT, BATTLE_SPAWN_ALT_Y);
 }
 
 /* battle_spawnTableEntryIfSlotFree_812EBB8: no register outputs. */
@@ -273,37 +316,34 @@ static inline void call_sprite_setCoordinates(u32 x, u32 y, u32 sprite) {
     set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
-/* e_spawnFromTableAndPlaceByAltY: 0812EBD8-0812EC04 THUMB, bn6f asm35.s:204
- *
- * Spawns the records from a table, looks up a struct by id, and if it exists
- * moves its sprite to a Y coordinate chosen by alt_y: 0x34 when alt_y is 0x44,
- * otherwise 0x44. Nothing is returned.
- *
- * The typed function has no guest-register side effects. The adapter restores
- * r5, which the original pushes and pops, after the wrapper call overwrites it.
- */
+enum {
+    SPRITE_UPPER_Y = 0x34,
+    SPRITE_LOWER_Y = 0x44,
+};
+
+/* Spawn the table's records and place the selected sprite on the alternate row. */
 void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 alt_y) {
     call_battle_spawnEStructRecordsFromTable_80465A0(record_table);
 
-    call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY found = call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(struct_id);
+    call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY found =
+        call_getStructFrom2008450_e_spawnFromTableAndPlaceByAltY(struct_id);
     if (found.z)
-        return;                          /* nothing found: the original's beq exits */
+        return; /* The selected record is unused. */
 
-    u32 entity = found.address;
-    u32 y_coord;
-    if (alt_y == 0x44)
-        y_coord = 0x34;
+    u32 y;
+    if (alt_y == SPRITE_LOWER_Y)
+        y = SPRITE_UPPER_Y;
     else
-        y_coord = 0x44;
+        y = SPRITE_LOWER_Y;
 
-    call_sprite_setCoordinates(alt_y, y_coord, entity);
+    call_sprite_setCoordinates(alt_y, y, found.address);
 }
 
 /* e_spawnFromTableAndPlaceByAltY(r0 = record table, r1 = struct id, r2 = alt Y) */
 Next e_spawnFromTableAndPlaceByAltY(void) {
-    u32 entry_r5 = R5;                   /* the original pushes and pops r5 */
+    u32 entry_r5 = R5;
     spawn_from_table_and_place_by_alt_y(R0, R1, R2);
-    R5 = entry_r5;                       /* undo the r5 write from the sprite_setCoordinates wrapper */
+    R5 = entry_r5;
     RETURN_TO_CALLER();
 }
 
@@ -329,7 +369,7 @@ static inline call_battle_setWindowStateIfInUse_811BC00_result_submenu_loadSelec
 /* Look up the selected submenu entry and load its window state.
  * The entry index is the sum of two 16-bit fields in the submenu state;
  * each table slot is 4 bytes, and the entry's first halfword is the window id. */
-static void load_selected_entry(void) {
+void load_selected_entry(void) {
     u32 state = call_submenu_getStatePtr_submenu_loadSelectedEntry();
     u32 slot = LD16(state + 0x20) + LD16(state + 0x24);
     u16 window_id = word_2023FA0[slot].unk_00;
@@ -545,6 +585,80 @@ static u32 selected_tile_value(void) {
 /* submenu_getSelectedTile(-) -> r0 */
 Next submenu_getSelectedTile(void) {
     R0 = selected_tile_value();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_812ED58 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+ScreenFadeBytes read_screen_fade_bytes(void);
+/* generated wrapper: screenFade_80062C8 calls its typed function read_screen_fade_bytes directly (C values, no guest registers) */
+static inline u32 call_screenFade_80062C8_sub_812ED58(void) {
+    return read_screen_fade_bytes().fade_mode;
+}
+
+typedef struct { u32 r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_812ED58;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_812ED58 call_SetScreenFade_sub_812ED58(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_812ED58){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 eStruct200BC30_address(void);
+/* generated wrapper: eStruct200BC30_getRef calls its typed function eStruct200BC30_address directly (C values, no guest registers) */
+static inline u32 call_eStruct200BC30_getRef_sub_812ED58(void) {
+    return eStruct200BC30_address();
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58;
+/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(u32 r0, u32 r4, u32 r5) {
+    R0 = r0;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
+    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 value;
+    u32 options;
+} ChatboxTransitionResult;
+
+static ChatboxTransitionResult advance_chatbox_state(u32 context, u32 state) {
+    u32 fade = call_screenFade_80062C8_sub_812ED58();
+
+    /* register form: The options test preserves carry and overflow from
+     * either the fade comparison or SetScreenFade. The script path
+     * instead returns all four flags directly from the chatbox call. */
+    SET_FLAGS_CMP(fade, 0xC);
+    if (fade == 0xC)
+        state = call_SetScreenFade_sub_812ED58(8, 0x10).r5;
+
+    /* Advance to the next state and reset its counters. */
+    ST8(state + 2, 0x1C);
+    ST8(state + 0xC, 0);
+    ST8(state + 3, 0);
+
+    u32 options = LD8(state + 0x1B);
+    SET_FLAGS_NZ(options & 1);
+    if (options & 1)
+        return (ChatboxTransitionResult){ 1, options };
+
+    /* Select the script for the current mode. */
+    u32 ref = call_eStruct200BC30_getRef_sub_812ED58();
+    u32 script = LD8(ref + 0xE) == 2 ? 0x30 : 0x40;
+    call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812ED58 result =
+        call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812ED58(script, context, state);
+
+    return (ChatboxTransitionResult){ result.r0, result.r1 };
+}
+
+Next sub_812ED58(void) {
+    ChatboxTransitionResult result = advance_chatbox_state(R4, R5);
+    R0 = result.value;
+    R1 = result.options;
     RETURN_TO_CALLER();
 }
 
@@ -805,7 +919,7 @@ static void draw_entry_8x2(u32 tile_ids, u32 column, u32 slid_column, u32 row) {
 }
 
 /* The first entry: fixed column and row, with its own slide-offset table. */
-static void draw_first_entry_8x2(u32 state) {
+void draw_first_entry_8x2(u32 state) {
     u32 tile_ids = LD32(A_off_812EEB0);
     u32 slide = LD8(A_off_812EED8 + LD16(state + oDrawEntry_SlideStep));
     u32 row = LD32(A_byte_812EEBC + FIRST_ENTRY_ROW_OFFSET);
@@ -1055,7 +1169,7 @@ Next t3_fillTextWindowTilemap(void) {
 /* sub_812EFD4: a bare register save/restore and return. The original pushes r4-r7 and lr,
  * then pops r4-r7 and returns to lr, so all four registers come back unchanged.
  * Nothing is computed, so there is nothing to write back to the outputs. */
-static void restore_saved_registers_and_return(void) {
+void restore_saved_registers_and_return(void) {
     /* The saved registers are already preserved; the caller's return address is in LR. */
 }
 
