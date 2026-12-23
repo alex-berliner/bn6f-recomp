@@ -47,3 +47,13 @@ def test_proposals_are_checked():
         assert cs.check_proposal("field:S.F", values, {"prefix": "S_F_", "constants": [bad]}, set())[0] is None
     assert cs.check_proposal("field:S.F", values, {"prefix": "S_F_", "constants": [
         {"value": 4, "suffix": "FLINCH", "cited_functions": ["flinch"]}]}, {"S_F_FLINCH"})[0] is None
+
+
+def test_a_record_is_its_own_family():
+    """bn6f_records.h types have no bn6f struct (batch 421 stopped planning on the first one)."""
+    import struct_pass
+    m = struct_pass.model()
+    name, rec = next((n, r) for n, r in m.records.items() if n not in m.structs and r.members)
+    assert cs.family(name) == rec.name
+    field = next(iter(rec.members))
+    assert cs.owner(f"void f({name} *p) {{ p->{field} = 1; }}", "p", 0, field).endswith(f"{rec.name}.{field}")

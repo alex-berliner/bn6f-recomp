@@ -107,7 +107,8 @@ def family(name: str) -> str | None:
     st = m.struct(name)
     if not st:
         return None
-    return min((x.name for x in m.structs.values() if x.macro == st.macro), key=lambda n: (len(n), n))
+    return min((x.name for x in m.structs.values() if x.macro == st.macro), key=lambda n: (len(n), n),
+               default=st.name)      # a record (bn6f_records.h) has no bn6f struct: it is its own family
 
 
 def owner(t: str, base: str, at: int, field: str) -> str:
@@ -127,6 +128,8 @@ def owner(t: str, base: str, at: int, field: str) -> str:
     else:
         d = re.search(r"\b([A-Z]\w*)\s*\*\s*(?:const\s+)?" + re.escape(base) + r"\b", t)
         fam = family(d[1]) if d else None
+    if fam and fam in m.records:
+        return f"{fam}.{field}"
     if fam and any(family(s.name) == fam and field in s.members for s in m.structs.values()):
         return f"{fam}.{field}"
     fams = {family(s) for s in field_structs(field)}
