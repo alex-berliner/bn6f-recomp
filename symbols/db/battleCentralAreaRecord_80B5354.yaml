@@ -26,6 +26,8 @@ evidence:
     0x11, 0x35, / .byte 0x11, 0x26, 0x1, 0x0, 0xF0 / byte_80B5365:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11,
     0x34, 0x1, 0x0, 0x11, 0x15,'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check battleCentralAreaRecord_80B5354) shows it is used as
+  enemy setup. Rename to enemySetup_encounterShared_80B5354 in bn6f; until then it stays probable.'
 - Exact meaning of the 0x11 sub-entries, and what the extra 0x11 0x26 group adds compared with the shorter
   records.
 sources:

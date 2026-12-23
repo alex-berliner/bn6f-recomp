@@ -39,6 +39,8 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check soundMusicChannelData_81A280A) shows it is used as
+  track. Rename to musicSong1CTrack6_81A280A in bn6f; until then it stays probable.'
 - Which channel of the track this stream drives, and what the exact role of the 0xBF and 0xC0 setup bytes
   is, are not shown in the context.
 sources:

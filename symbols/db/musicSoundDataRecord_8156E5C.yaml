@@ -46,6 +46,8 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check musicSoundDataRecord_8156E5C) shows it is used as
+  voice group. Rename to musicVoiceGroup_8156E5C in bn6f; until then it stays probable.'
 - It is unknown what the first byte (0x09 here) means, and whether it marks a different instrument or
   sound type from the other two records.
 sources:

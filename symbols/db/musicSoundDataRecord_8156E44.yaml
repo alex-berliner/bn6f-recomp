@@ -46,6 +46,8 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check musicSoundDataRecord_8156E44) shows it is used as
+  voice group. Rename to musicVoiceGroup_8156E44 in bn6f; until then it stays probable.'
 - The table name libInfoGlyphTableC_8155E8D is only a proposal and the data does not look like glyph data,
   so the owner of byte_8155E8D is unclear. It is also unknown what the individual fields (0x3C, 0x0F,
   the 0x01 and 0x02 values) control.

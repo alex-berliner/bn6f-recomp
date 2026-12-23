@@ -27,6 +27,8 @@ evidence:
     0x71, 0x40, 0x / .byte 0xE0, 0x4C, 0xC0, 0x3C, 0xFE, 0x7F, 0x9E, 0x7F, 0x5E,  / .byte 0x1F, 0x7F,
     0x1F, 0x7C, 0x1F, 0x7C, 0xEF, 0x7F, 0xFF,  / .byte 0x7C, 0x13'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check panelAnimTileGfx_86E09D8) shows it is used as
+  panel palette frame. Rename to panelPalAnimFrame_86E09D8 in bn6f; until then it stays probable.'
 - Which panel sequence uses this frame and what the exact role of the frame is within it.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

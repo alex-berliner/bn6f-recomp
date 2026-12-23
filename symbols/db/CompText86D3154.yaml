@@ -48,6 +48,8 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText86D3154) shows it is used as
+  graphics source. Rename to gfxData_86D3154 in bn6f; until then it stays probable.'
 - 'Whether the name fits: the check said partly.'
 - Whether unk_2025700 holds text, tile, or other scene data is still unknown.
 sources:

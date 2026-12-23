@@ -31,6 +31,8 @@ evidence:
   reproduce: python3 tools/data_walk.py why panelTileAnimationFrame
   result: explained by the panel_animations walk
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check panelTileAnimationFrame) shows it is used as
+  panel palette frame. Rename to panelPalAnimFrame_86E0998 in bn6f; until then it stays probable.'
 - which specific panel/element/animation state this frame belongs to (needs the other rows of dword_800C258's caller's
   table)
 sources:

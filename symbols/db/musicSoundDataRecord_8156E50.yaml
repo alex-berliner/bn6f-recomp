@@ -45,6 +45,8 @@ evidence:
   refs:
   - bn6f/data/dat37.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check musicSoundDataRecord_8156E50) shows it is used as
+  voice group. Rename to musicVoiceGroup_8156E50 in bn6f; until then it stays probable.'
 - It is unknown what the fifth byte selects, and whether the run in byte_8155E8D is a glyph table or a
   sound table.
 sources:

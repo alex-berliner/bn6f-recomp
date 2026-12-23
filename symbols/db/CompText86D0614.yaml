@@ -23,6 +23,8 @@ evidence:
   result: '4 lines in 3 files: bn6f/asm/asm33.s, bn6f/data/dat38_73.s, bn6f/data/textscript/compressed/CompText86D0614.s;
     referenced from CompText86D0614, battle_setupSceneTiles_8127CB8'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText86D0614) shows it is used as
+  graphics source. Rename to gfxData_86D0614 in bn6f; until then it stays probable.'
 - The decompressed content was not inspected, so it is not confirmed that it is dialogue text rather than another
   script format.
 sources:

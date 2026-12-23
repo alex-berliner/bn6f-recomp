@@ -25,6 +25,8 @@ evidence:
     0x1, 0x20, / .byte 0x12, 0x9E, 0x0, 0x0, 0x0, 0x1, 0x20, 0xFF, 0xF, 0x51, / .byte 0x0, 0x0, 0x1, 0x20,
     0xFF, 0x1A, 0xAB, 0x0, 0x0, 0x0,  / .byte 0x20, 0xFF, 0xFF, 0x84, 0x3, 0x0, 0x0, 0x3, 0x20, 0xFF'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check mysteryDataRecordBlock_80A2AF8) shows it is used as
+  mystery data contents. Rename to mysteryDataContents_map95_00_3_80A2AF8 in bn6f; until then it stays probable.'
 - Why two near-identical blocks are kept, and what the individual record fields mean, is not shown in
   the context.
 sources:

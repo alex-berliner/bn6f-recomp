@@ -41,6 +41,8 @@ evidence:
   refs:
   - bn6f/data/dat28.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check mysteryDataRecordBlock_80A30F4) shows it is used as
+  mystery data placements. Rename to mysteryDataPlacement_map96_01_3_80A30F4 in bn6f; until then it stays probable.'
 - The exact field layout of the 12 bytes and what the record id 0x14CB0001 selects are not shown in the
   context.
 sources:

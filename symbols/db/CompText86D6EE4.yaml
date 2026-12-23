@@ -22,6 +22,8 @@ evidence:
   result: '4 lines in 3 files: bn6f/asm/asm33.s, bn6f/data.s, bn6f/data/textscript/compressed/CompText86D6EE4.s;
     referenced from scene_loadBackgrounds_81252C0'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText86D6EE4) shows it is used as
+  graphics source. Rename to gfxData_86D6EE4 in bn6f; until then it stays probable.'
 - Why scene_loadBackgrounds_81252C0 decompresses a text archive in its background loading. The caller's meaning
   does not explain this.
 sources:

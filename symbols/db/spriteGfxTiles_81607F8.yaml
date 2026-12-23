@@ -27,6 +27,8 @@ evidence:
     0x17, 0xED, 0xE, 0xF8, 0x3, 0x4, 0xF / .byte 0x2D, 0xD1, 0x30, 0xD3, 0x27, 0xDF, 0x18, 0xF2, 0x2,
     0'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check spriteGfxTiles_81607F8) shows it is used as
+  wave data. Rename to musicWave_81607F8 in bn6f; until then it stays probable.'
 - Whether the data is tile graphics or a palette-indexed image, and what the 0x3C08 setup word and 0xFF00FF
   key mean for the loader.
 sources:

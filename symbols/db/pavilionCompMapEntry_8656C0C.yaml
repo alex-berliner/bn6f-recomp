@@ -26,6 +26,8 @@ evidence:
     0x82C00, 0xB4312600 / .word 0x31270520, 0x2820B8, 0x3002903, 0x3002A55, 0x2C03002B / .word 0x2E5503,
     0x3002F03, 0x31030030, 0x32000300, 0x2420BC3'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check pavilionCompMapEntry_8656C0C) shows it is used as
+  coordinate event data. Rename to mapCoordEventData_85_00_8656C0C in bn6f; until then it stays probable.'
 - Which Pavilion map this entry is for, and the exact compression format, are not shown in this context.
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

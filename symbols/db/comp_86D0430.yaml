@@ -21,6 +21,8 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D0430' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_73.s; referenced from battle_setupSceneTiles_8127CB8'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check comp_86D0430) shows it is used as
+  graphics source. Rename to gfxData_86D0430 in bn6f; until then it stays probable.'
 - Whether the decompressed output is graphics, a tile map, or text is not shown. The TODO suggests the boundary
   with CompText86D0460 is still unclear.
 sources:

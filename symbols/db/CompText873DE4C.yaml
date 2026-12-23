@@ -49,6 +49,8 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText873DE4C) shows it is used as
+  graphics source. Rename to gfxData_873DE4C in bn6f; until then it stays probable.'
 - 'Whether the name fits: the check said partly.'
 - The blob is used for both message text and screen assets according to the callers. The name covers only the text
   use, so it is too specific. Its exact contents are not visible in the context.

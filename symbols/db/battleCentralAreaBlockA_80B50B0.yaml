@@ -27,6 +27,8 @@ evidence:
     0xE2, 0x49 / .byte 0x0 / .word byte_80B57DB / .byte 0x0, 0x14, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
     0x49'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check battleCentralAreaBlockA_80B50B0) shows it is used as
+  encounter list. Rename to encounterList_shared_80B50B0 in bn6f; until then it stays probable.'
 - Exact role of the first byte and the pointed-to sub-blocks is not shown in the context. The table names
   off_80B4AB8 and off_80B4B38 are not described.
 sources:

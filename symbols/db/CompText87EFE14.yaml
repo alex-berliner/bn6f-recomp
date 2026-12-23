@@ -47,6 +47,8 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText87EFE14) shows it is used as
+  graphics source. Rename to lzData_87EFE14 in bn6f; until then it stays probable.'
 - 'Whether the name fits: the check said partly.'
 - The name does not say which BBS text slot or which of the three blobs this is. The label name is generic enough
   that the slot scheme is unclear from this context.

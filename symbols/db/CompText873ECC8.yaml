@@ -53,6 +53,8 @@ evidence:
   refs:
   - bn6f/data/dat38_87.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText873ECC8) shows it is used as
+  graphics source. Rename to gfxData_873ECC8 in bn6f; until then it stays probable.'
 - The context does not show what text the archive holds, or how the Navi Customizer load tables use the unpacked
   data.
 sources:

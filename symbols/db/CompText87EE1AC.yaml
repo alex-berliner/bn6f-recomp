@@ -48,6 +48,8 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText87EE1AC) shows it is used as
+  graphics source. Rename to lzData_87EE1AC in bn6f; until then it stays probable.'
 - 'Whether the name fits: the check said partly.'
 - Whether the decompressed data is text only, or graphics as well, and how the BBS screen uses it.
 sources:

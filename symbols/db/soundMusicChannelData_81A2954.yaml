@@ -25,6 +25,8 @@ evidence:
     0xC5, 0x0, 0x81, 0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0xBF, 0x7F, 0x81, 0xBD, 0x12,
     0'
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check soundMusicChannelData_81A2954) shows it is used as
+  track. Rename to musicSong1DTrack1_81A2954 in bn6f; until then it stays probable.'
 - Which instrument or channel role this stream plays is not shown in the context.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

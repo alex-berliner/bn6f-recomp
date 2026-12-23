@@ -28,6 +28,8 @@ evidence:
   refs:
   - bn6f/data/textscript/compressed/CompText86DA1B8.s
 open_questions:
+- 'The name is wrong: a replay of the original game (python3 tools/confirm_data.py check CompText86DA1B8) shows it is used as
+  graphics source. Rename to gfxData_86DA1B8 in bn6f; until then it stays probable.'
 - The reported size of about 4 bytes does not match the body, so the exact length of the compressed blob is not
   known from this context.
 sources:
