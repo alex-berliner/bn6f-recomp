@@ -665,7 +665,8 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         /* A captured call (label) is a state the game ran: its stores below EWRAM are dropped, as the GBA does
          * (cpu.h g_flat_low_stores); on random inputs they stay out of domain. */
         g_flat_low_stores = label != NULL;
-        g_code_only = label ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
+        /* so are its jumps outside the code; a filled-in call (tools/claude_convert.py) has made-up handler addresses */
+        g_code_only = label && !strstr(label, "/snap_fill_") ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
         COV_LIFTED(1);
         run_child(p->lifted, &in, mem_in, ra, out_a);
         COV_LIFTED(0);
@@ -678,6 +679,7 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         /* Stack below the final SP is dead after return (callee scratch, or a
          * caller frame the function popped). */
         u32 sp0 = in.r[13];
+        if (sp0 - 0x03000000u >= g_regions[1].size) { (*pcrashes)++; return; }     /* the game's stack is in IWRAM */
         u32 dead_top = ra->cpu.r[13] > sp0 ? ra->cpu.r[13] : sp0;
         if (dead_top > sp0 + 0x100) dead_top = sp0 + 0x100;
         size_t lo = g_regions[0].size + (sp0 - STACK_SCRATCH - 0x03000000u);

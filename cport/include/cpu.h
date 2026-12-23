@@ -65,7 +65,8 @@ extern Cpu cpu;
  * sign-extended), and stores ignore the low address bits (GBATEK). */
 /* How many such misaligned halfword and word loads a run made: the difftest counts a random input
  * on which the original made one and the port differs as out of the port's domain, as the CPU
- * oracle does (typed C reads the type it declares; the game makes no such load on a real path). */
+ * oracle does (typed C reads the type it declares; the game makes no such load on a real path). So is a byte store
+ * to video memory that the hardware ignores and no host page answers (flat_st8): a typed store faults there. */
 __attribute__((weak)) volatile u32 g_flat_misaligned;
 /* The lowest SP any memory access of a run saw: where its stack frames reached (the difftest's
  * free-stack rule, stack_bound, leaves the original's frames out when it moves its stack). */
@@ -146,8 +147,11 @@ static inline void flat_st8(u32 a, u32 v) {
     if (!flat_st_chk(a)) return;
     flat_sp();
     if (a >= 0x05000000u && a < 0x08000000u) {
-        if (a >= 0x06010000u)
+        if (a >= 0x06010000u) {
+            if (a - 0x06018000u < 0x01000000u - 0x18000u || a >= 0x07000400u)
+                g_flat_misaligned++;         /* a mirror: the host maps only the first copy (host/memmap.c) */
             return;
+        }
         *(volatile u16 *)(uintptr_t)(a & ~1u) = (u16)((v & 0xFF) * 0x101u);
         return;
     }

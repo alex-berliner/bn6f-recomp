@@ -337,7 +337,8 @@ def extra_entries(name: str) -> list[str]:
     not needed). first_prompt() asks for them and check() tests each."""
     lifted, _ = farm.find_lifted(name)
     entries = re.findall(r"^Next (\w+)\(void\)(?!.*/\* internal \*/)", lifted or "", re.M)
-    return [e for e in entries if e not in (name, f"L_{name}")]   # a function with an override is lifted as L_NAME
+    # an entry with an override (register form) is lifted as L_NAME, as the function itself is
+    return [e.removeprefix("L_") for e in entries if e not in (name, f"L_{name}")]
 
 
 def blocked_entries(name: str) -> list[str]:
@@ -364,7 +365,7 @@ code's final pop takes them off. The typed code uses no guest stack, so {label}'
 def entry_frame(lifted: str, label: str) -> list[str] | None:
     """The registers on the guest stack at LABEL (lowest address first): what the code above it pushes (a branch or a
     call leaves the stack as it was); None when that code also pops or moves sp."""
-    m = re.search(r"^Next " + re.escape(label) + r"\(void\) \{ return U_\w+\(0x([0-9A-Fa-f]+)\)", lifted, re.M)
+    m = re.search(r"^Next (?:L_)?" + re.escape(label) + r"\(void\) \{ return (?:L_)?U_\w+\(0x([0-9A-Fa-f]+)\)", lifted, re.M)
     if not m:
         return None
     at = f"L_{int(m[1], 16):08X}"

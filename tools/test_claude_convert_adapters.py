@@ -41,3 +41,17 @@ def test_whole_file_body(tmp_path, monkeypatch):
     monkeypatch.setattr(cc, "GAME", tmp_path)
     file, text = cc.whole_file_body("B")
     assert file == "npc.c" and text.startswith("/* B does that.") and text.endswith("RETURN_TO_CALLER();\n}")
+
+
+def test_an_entry_with_an_override_keeps_its_name(monkeypatch):
+    lifted = """static Next L_U_08006270(u32 entry) {
+        case 0x8006274: goto L_08006274;
+    /* 08006270: push {r4,lr} */
+    L_08006274:;
+}
+Next L_SetScreenFade(void) { return L_U_08006270(0x8006270); }
+Next L_loc_8006274(void) { return L_U_08006270(0x8006274); }
+"""
+    monkeypatch.setattr(cc.farm, "find_lifted", lambda name: (lifted, ""))
+    assert cc.extra_entries("SetScreenFade") == ["loc_8006274"]
+    assert cc.entry_frame(lifted, "loc_8006274") == ["r4", "lr"]
