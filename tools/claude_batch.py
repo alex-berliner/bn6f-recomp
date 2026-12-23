@@ -656,12 +656,55 @@ def take_out(bad: list[str], why: dict[str, str], batch: list[str], blocked: str
         reinstall(callers, blocked)
 
 
+COMPILE_LINE = re.compile(r"^src/game/([\w.]+\.c):(\d+):\d+: (error|note): (.*)$", re.M)
+
+
+def compile_errors() -> dict[str, str]:
+    """The parts of cport/src/game the compiler names in an error, and the first error of each. The function tests
+    compile a part alone; only whole files show two parts that declare one function differently (batch 420 stopped at
+    the suite's build). A clash is noted at both places, so the owner of the other declaration counts too."""
+    import concurrent.futures as cf
+    import layout
+    flags = ("-mcpu=arm7tdmi -mthumb -mthumb-interwork -ffreestanding -fno-strict-aliasing -DTARGET_GBA -Iinclude "
+             "-fsyntax-only -Wno-all -Werror=implicit-function-declaration -Werror=return-type").split()
+    env = dict(os.environ, PATH=f"{Path.home()}/arm13/usr/bin:{os.environ['PATH']}")
+
+    def one(f: Path) -> str:
+        r = subprocess.run(["arm-none-eabi-gcc", *flags, f"src/game/{f.name}"], cwd=ROOT / "cport", env=env,
+                           capture_output=True, text=True, timeout=600)
+        if r.returncode and not COMPILE_LINE.search(r.stderr):
+            raise Stop(f"{f.name} does not compile: {r.stderr[-600:]}")
+        return r.stderr if r.returncode else ""
+
+    with cf.ThreadPoolExecutor(8) as ex:
+        text = "".join(ex.map(one, sorted((ROOT / GAME).glob("*.c"))))
+    out: dict[str, str] = {}
+    error = ""
+    for file, line, kind, msg in COMPILE_LINE.findall(text):
+        error = msg if kind == "error" else error
+        if kind == "note" and "declaration" not in msg and "definition" not in msg:
+            continue
+        above = (ROOT / GAME / file).read_text().splitlines()[:int(line)]
+        owner = next((m[1] for l in reversed(above) if (m := layout.PART.match(l))), file)
+        out.setdefault(owner, error)
+    return out
+
+
 def gate_fix(batch: list[str], blocked: str) -> None:
-    """tools/gate.py --all; the batch's functions it names are taken out (up to 6 rounds)."""
+    """tools/gate.py --all, then a compile of the whole files; the batch's functions they name are taken out (up to
+    6 rounds)."""
     for _ in range(6):
         g = sh("python3 tools/gate.py --all 2>&1", 3000).stdout
         if re.search(r"^gate: ok", g, re.M):
-            return
+            errors = compile_errors()
+            if not errors:
+                return
+            bad = sorted(n for n in errors if n in set(batch) and res(n)["installed"])
+            say("the game files do not compile; taking out", bad, str(errors)[:600])
+            if not bad:
+                raise Stop(f"the game files do not compile, and no batch function is named: {str(errors)[:1200]}")
+            take_out(bad, {n: "compile: " + errors[n][:110] for n in bad}, batch, blocked)
+            continue
         names = {a or b for a, b in GATE_FAIL.findall(g)}
         bad = names & set(batch)
         if not bad:
