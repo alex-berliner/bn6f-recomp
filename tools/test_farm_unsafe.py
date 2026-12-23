@@ -54,6 +54,16 @@ class TestUnsafeReads(unittest.TestCase):
                      and not bare[:m.start()].endswith("IWRAM_ROM(")]
             self.assertEqual([], found, file.name)
 
+    def test_the_tree_uses_no_memory_below_the_stack_pointer(self):
+        """FillByEightWords was installed before the rule: its fill word lay there, an interrupt overwrote it during the
+        fill, and battles2 failed for whatever shifted the timing (batch 421 took two correct functions out)."""
+        import layout
+        for file in sorted((ROOT / "cport/src/game").glob("*.c")):
+            text = file.read_text()
+            parts = [(p.owner, p.text) for p in layout.parts_of(file.name, text)[1]] if layout.PART.search(text) else [(file.name, text)]
+            found = [n for n, code in parts if farm.uses_memory_below_sp(n, farm.blank_comments(code))]
+            self.assertEqual([], found, file.name)
+
 
 if __name__ == "__main__":
     unittest.main()

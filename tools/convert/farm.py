@@ -812,6 +812,13 @@ BELOW_SP = re.compile(r"\b(?:SP|\w*sp|stack(?:_?ptr|_top)?)\s*-\s*\w+")
 BELOW_SP_REVIEWED = {"sub_80DCA38": "only reads a word its original reads uninitialized"}
 
 
+def uses_memory_below_sp(name, bare):
+    """The places where NAME's C (without comments) uses memory below SP and lowers SP nowhere."""
+    if name in BELOW_SP_REVIEWED or re.search(r"\bSP\s*(?:-=|=[^=])", bare):
+        return []
+    return list(BELOW_SP.finditer(bare))
+
+
 def unsafe_reads(name, code):
     """What the behaviour test cannot see, because it needs an interrupt or the right caller, on conversions:
     - memory below SP used without lowering SP: an interrupt handler pushes there (shellSortByKey: its scratch entry was
@@ -831,11 +838,10 @@ def unsafe_reads(name, code):
         if int(m[0], 16) in tables and not re.search(r"\bIWRAM_ROM\s*\(\s*$", bare[:m.start()]):
             out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: {m[0]} is {tables[int(m[0], 16)]}, a table between the routines "
                        f"the original copies to IWRAM. The port does not copy them: read it as `IWRAM_ROM({tables[int(m[0], 16)]})`")
-    if name not in BELOW_SP_REVIEWED and not re.search(r"\bSP\s*(?:-=|=[^=])", bare):
-        for m in list(BELOW_SP.finditer(bare))[:3]:
-            out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: `{m[0]}` is below the stack pointer, where an interrupt "
-                       "writes at any time. In the adapter lower SP over the call (`SP -= n; ...; SP += n;`), or drop the "
-                       "scratch word: a push of lr or of a saved register need not be reproduced")
+    for m in uses_memory_below_sp(name, bare)[:3]:
+        out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: `{m[0]}` is below the stack pointer, where an interrupt "
+                   "writes at any time. In the adapter lower SP over the call (`SP -= n; ...; SP += n;`), or drop the "
+                   "scratch word: a push of lr or of a saved register need not be reproduced")
     wrappers = callee_wrappers(name)
     for w in wrappers.values():
         lifted = find_lifted(w.name)[0]

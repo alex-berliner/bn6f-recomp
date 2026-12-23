@@ -1189,52 +1189,17 @@ Next WordFill(void) {
 }
 
 /* ── FillByEightWords ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: SWI_CpuFastSet has no typed C interface yet */
-static inline void call_SWI_CpuFastSet_FillByEightWords(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SWI_CpuFastSet);
+/* FillByEightWords (asm00_0.s): fills SIZE bytes at DEST with a word, in blocks of eight words.
+ * The BIOS reads the word from memory all through the fill. It is a C local, so it lies above the
+ * stack pointer: below it an interrupt overwrites it (route battles2, frame 18331: a column of
+ * pixels in the name screen). */
+void fill_by_eight_words(u32 dest, u32 size, u32 value) {
+    bios_cpu_fast_set(&value, dest, BIOS_FIXED_SOURCE | size >> 2);
 }
 
-enum {
-    CPU_FAST_SET_FILL_MODE = 0x01000000u,
-    FILL_SOURCE_WORD = 0,
-    FILL_SAVED_DEST,
-    FILL_SAVED_BYTE_COUNT,
-    FILL_SAVED_VALUE,
-    FILL_SAVED_CALLER_WORD,
-    FILL_RETURN_ADDRESS,
-    FILL_FRAME_WORDS
-};
-
-/* Stage the fill value on the guest stack for CpuFastSet's fixed-source mode. */
-static void fill_by_eight_words(u32 dest, u32 byte_count, u32 value,
-                                u32 caller_word, u32 return_addr,
-                                volatile u32 *frame, u32 source_addr) {
-    /* Preserve the caller's stack image before staging the source word. */
-    frame[FILL_SAVED_DEST] = dest;
-    frame[FILL_SAVED_BYTE_COUNT] = byte_count;
-    frame[FILL_SAVED_VALUE] = value;
-    frame[FILL_SAVED_CALLER_WORD] = caller_word;
-    frame[FILL_RETURN_ADDRESS] = return_addr;
-    frame[FILL_SOURCE_WORD] = value;
-
-    call_SWI_CpuFastSet_FillByEightWords(source_addr, dest,
-                                        CPU_FAST_SET_FILL_MODE | (byte_count >> 2));
-}
-
-/* FillByEightWords(r0 = dest, r1 = byte count, r2 = fill value) preserves r0-r3. */
+/* Every register comes back as it went in. */
 Next FillByEightWords(void) {
-    u32 dest = R0, byte_count = R1, value = R2, caller_word = R3;
-    u32 source_addr = SP - FILL_FRAME_WORDS * sizeof(u32);
-    fill_by_eight_words(dest, byte_count, value, caller_word, LR,
-                        G(u32, source_addr), source_addr);
-    R0 = dest;
-    R1 = byte_count;
-    R2 = value;
-    R3 = caller_word;
+    fill_by_eight_words(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
