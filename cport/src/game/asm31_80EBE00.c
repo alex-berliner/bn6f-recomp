@@ -31218,10 +31218,13 @@ static inline u32 call_camera_initShakeEffect_80302a8_aiAttack_sweepFrontRowTick
     return camera_initShakeEffect((u16)magnitude, (u16)duration);
 }
 
-SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
-/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
-static inline void call_PlaySoundEffect_aiAttack_sweepFrontRowTick_80F1902(u32 sound_id, u32 sound_param) {
-    play_sound_effect(sound_id, sound_param);
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_aiAttack_sweepFrontRowTick_80F1902;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_aiAttack_sweepFrontRowTick_80F1902 call_PlaySoundEffect_aiAttack_sweepFrontRowTick_80F1902(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_aiAttack_sweepFrontRowTick_80F1902){ R2, R3, R4, R5, R6, R7, R10 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_ai_attackSweepFrontRow_result;

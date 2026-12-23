@@ -4073,10 +4073,9 @@ static inline call_t4_transitionToTextState1C_result_sub_812D164 call_t4_transit
     return (call_t4_transitionToTextState1C_result_sub_812D164){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-void copy_bg_tiles_to_block0(void);
-/* generated wrapper: copyBgTilesToBlock0 calls its typed function copy_bg_tiles_to_block0 directly (C values, no guest registers) */
+/* register form: called through its entry so the guest registers end up as the original leaves them */
 static inline void call_copyBgTilesToBlock0_sub_812D164(void) {
-    copy_bg_tiles_to_block0();
+    GUEST_CALL(copyBgTilesToBlock0);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battle_renderChipPackScreenTilemap_result_sub_812D164;

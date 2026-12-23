@@ -8417,10 +8417,12 @@ static inline call_battleObject_tickCounterTimer_801A420_result_battleObject_run
     return (call_battleObject_tickCounterTimer_801A420_result_battleObject_runPerFrameUpdate_801AA48){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 battle_object_clear_pending_hit_if_collision_processed(BattleObject *battle_object);
-/* generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 calls its typed function battle_object_clear_pending_hit_if_collision_processed directly (C values, no guest registers) */
-static inline void call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_runPerFrameUpdate_801AA48(BattleObject *battle_object) {
-    battle_object_clear_pending_hit_if_collision_processed(battle_object);
+typedef struct { u32 r3; } call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result;
+/* register form: generated wrapper: battle_objectClearPendingHitIfCollisionProcessed_8010198 has no typed C interface yet */
+static inline call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result call_battle_objectClearPendingHitIfCollisionProcessed_8010198_battleObject_runPerFrameUpdate_801AA48(BattleObject *battle_object) {
+    R5 = (u32)(uintptr_t)battle_object;
+    GUEST_CALL(battle_objectClearPendingHitIfCollisionProcessed_8010198);
+    return (call_battle_objectClearPendingHitIfCollisionProcessed_8010198_result){ R3 };
 }
 
 typedef struct { u32 r3; } call_battle_clearInvisFlashTimer_801A648_result;

@@ -7509,10 +7509,15 @@ static inline call_object_getPanelDataOffset_result call_object_getPanelDataOffs
     return (call_object_getPanelDataOffset_result){ R0 };
 }
 
-u32 set_panel_type_blink(u32 panelX, u32 panelY, u8 blinkParam, u8 secondaryPanelType);
-/* generated wrapper: object_setPanelTypeBlink calls its typed function set_panel_type_blink directly (C values, no guest registers) */
-static inline void call_object_setPanelTypeBlink(u32 panelX, u32 panelY, u32 blinkParam, u32 secondaryPanelType) {
-    set_panel_type_blink(panelX, panelY, blinkParam, secondaryPanelType);
+typedef struct { u32 r0, r1, r3; } call_object_setPanelTypeBlink_result;
+/* register form: generated wrapper: object_setPanelTypeBlink has no typed C interface yet */
+static inline call_object_setPanelTypeBlink_result call_object_setPanelTypeBlink(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(object_setPanelTypeBlink);
+    return (call_object_setPanelTypeBlink_result){ R0, R1, R3 };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_object_setPanelType_result;

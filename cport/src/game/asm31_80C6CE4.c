@@ -33159,12 +33159,12 @@ static inline void call_object_clearCollisionRegion_battle_updateFallingToPanel(
     clear_collision_region_object_clearCollisionRegion(battle_object);
 }
 
-void clear_battle_object_list(u32 object, u32 *countOut, u32 *lastEntryOut);
-/* generated wrapper: clearEntryOfBattleStateBattleObjectList_800F656 calls its typed function clear_battle_object_list directly (C values, no guest registers) */
-static inline void call_clearEntryOfBattleStateBattleObjectList_800F656_battle_updateFallingToPanel(u32 object) {
-    u32 count;
-    u32 lastEntry;
-    clear_battle_object_list(object, &count, &lastEntry);
+typedef struct { u32 r2; bool c, v; } call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_updateFallingToPanel;
+/* register form: generated wrapper: clearEntryOfBattleStateBattleObjectList_800F656 has no typed C interface yet */
+static inline call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_updateFallingToPanel call_clearEntryOfBattleStateBattleObjectList_800F656_battle_updateFallingToPanel(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(clearEntryOfBattleStateBattleObjectList_800F656);
+    return (call_clearEntryOfBattleStateBattleObjectList_800F656_result_battle_updateFallingToPanel){ R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_dispatchDestroyEvents_802EF5C_result_battle_updateFallingToPanel;
@@ -104526,10 +104526,10 @@ static inline call_object_setPanelsFromCoordinates_result_sub_80DB5E8 call_objec
     return (call_object_setPanelsFromCoordinates_result_sub_80DB5E8){ R5, R6 };
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-/* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
+/* register form: called through its entry so the guest registers (r4) end up as the original leaves them */
 static inline void call_object_updateCollisionPanels_sub_80DB5E8(BattleObject *object) {
-    update_collision_panels_object_updateCollisionPanels(object);
+    R5 = (u32)(uintptr_t)object;
+    GUEST_CALL(object_updateCollisionPanels);
 }
 
 typedef struct { u32 resultX; u32 resultY; } call_object_isCurrentPanelValid_result_sub_80DB5E8;

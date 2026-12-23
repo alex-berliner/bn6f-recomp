@@ -5543,10 +5543,12 @@ static inline call_battle_runTransition_8125444_result_sprite_initForBattleEntry
     return (call_battle_runTransition_8125444_result_sprite_initForBattleEntry_8124D78){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void redraw_folder_screen(SubMenu *menu);
-/* generated wrapper: submenu_redrawFolderScreen calls its typed function redraw_folder_screen directly (C values, no guest registers) */
-static inline void call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(SubMenu *menu) {
-    redraw_folder_screen(menu);
+typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78;
+/* register form: generated wrapper: submenu_redrawFolderScreen has no typed C interface yet */
+static inline call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78 call_submenu_redrawFolderScreen_sprite_initForBattleEntry_8124D78(SubMenu *menu) {
+    R5 = (u32)(uintptr_t)menu;
+    GUEST_CALL(submenu_redrawFolderScreen);
+    return (call_submenu_redrawFolderScreen_result_sprite_initForBattleEntry_8124D78){ R4, R5, R6, R7, R8, R9 };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_wrapper_sub8126570_fixedArgs_812650C_result;
@@ -6013,10 +6015,10 @@ static inline void call_battle_runTransition_8125444_sub_8124F8C(u32 entity) {
     battle_runTransition(entity);
 }
 
-void redraw_chip_select_scroll_column(SubMenu *scroll);
-/* generated wrapper: battle_redrawChipSelectScrollColumn calls its typed function redraw_chip_select_scroll_column directly (C values, no guest registers) */
+/* register form: called through its entry so the guest registers end up as the original leaves them */
 static inline void call_battle_redrawChipSelectScrollColumn(SubMenu *scroll) {
-    redraw_chip_select_scroll_column(scroll);
+    R5 = (u32)(uintptr_t)scroll;
+    GUEST_CALL(battle_redrawChipSelectScrollColumn);
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battle_transitionAnimQueueOam_result_sub_8124F8C;

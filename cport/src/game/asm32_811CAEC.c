@@ -3617,10 +3617,11 @@ static inline void call_sprite_setSubRecordFieldA_8003060_sub_811D6F4(u32 r0, u3
     GUEST_CALL(sprite_setSubRecordFieldA_8003060);
 }
 
-NudgeResult nudge_position_for_state(u32 position);
-/* generated wrapper: sub_811DC00 calls its typed function nudge_position_for_state directly (C values, no guest registers) */
+/* register form: called through its entry so the guest registers end up as the original leaves them */
 static inline u32 call_sub_811DC00_sub_811D6F4(u32 position) {
-    return nudge_position_for_state(position).position;
+    R1 = position;
+    GUEST_CALL(sub_811DC00);
+    return R1;
 }
 
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */

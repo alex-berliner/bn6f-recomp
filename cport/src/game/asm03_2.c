@@ -3067,10 +3067,11 @@ static inline call_entity_runAllUpdateHandlers_80465BC_result call_entity_runAll
     return (call_entity_runAllUpdateHandlers_80465BC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-EStructLastValues update_estruct_sprites(void);
-/* generated wrapper: battle_updateEStructSprites_80465F8 calls its typed function update_estruct_sprites directly (C values, no guest registers) */
-static inline void call_battle_updateEStructSprites_80465F8(void) {
-    update_estruct_sprites();
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_updateEStructSprites_80465F8_result;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result call_battle_updateEStructSprites_80465F8(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_dispatchStateHandler_81179AE_result;

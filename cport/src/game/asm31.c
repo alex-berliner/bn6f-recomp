@@ -24062,12 +24062,12 @@ static inline void call_battle_resetObjectPhaseCounter_80B8E58_battle_delayedSwa
     GUEST_CALL(battle_resetObjectPhaseCounter_80B8E58);
 }
 
-KillResult kill_object_with_dependents(BattleObject *obj);
-typedef struct { bool c; bool v; } call_battle_killObjectWithDependents_result;
-/* generated wrapper: battle_killObjectWithDependents calls its typed function kill_object_with_dependents directly (C values, no guest registers) */
+typedef struct { u32 r2, r3, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_killObjectWithDependents_result;
+/* register form: generated wrapper: battle_killObjectWithDependents has no typed C interface yet */
 static inline call_battle_killObjectWithDependents_result call_battle_killObjectWithDependents_battle_delayedSwapRelatedActor(BattleObject *obj) {
-    KillResult result = kill_object_with_dependents(obj);
-    return (call_battle_killObjectWithDependents_result){ (u32)result.cmp_lhs >= (u32)result.cmp_rhs, ((((u32)result.cmp_lhs ^ (u32)result.cmp_rhs) & ((u32)result.cmp_lhs ^ ((u32)result.cmp_lhs - (u32)result.cmp_rhs))) >> 31) != 0 };
+    R0 = (u32)(uintptr_t)obj;
+    GUEST_CALL(battle_killObjectWithDependents);
+    return (call_battle_killObjectWithDependents_result){ R2, R3, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* What the adapter needs to leave behind: r0, r1 and the final flags. */
@@ -68829,10 +68829,10 @@ static inline void call_object_setPanelsFromCoordinates_trainArrow_80C619C(u32 o
     set_panels_from_object(G(BattleObject, obj));
 }
 
-u32 update_collision_panels_object_updateCollisionPanels(BattleObject *object);
-/* generated wrapper: object_updateCollisionPanels calls its typed function update_collision_panels_object_updateCollisionPanels directly (C values, no guest registers) */
+/* register form: called through its entry point so the guest registers end as the original leaves them */
 static inline void call_object_updateCollisionPanels_trainArrow_80C619C(u32 object) {
-    update_collision_panels_object_updateCollisionPanels(G(BattleObject, object));
+    R5 = object;
+    GUEST_CALL(object_updateCollisionPanels);
 }
 
 typedef struct { u32 resultX; u32 resultY; } call_object_isCurrentPanelValid_result_trainArrow_80C619C;

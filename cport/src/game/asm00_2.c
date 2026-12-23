@@ -6049,12 +6049,12 @@ static inline call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC call_Ge
     return (call_GetBattleNaviStatsByte_result_handleCustHPBug_80102AC){ R0, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
-typedef struct { u32 actor; u32 value; } call_battle_findPlayer_result_handleCustHPBug_80102AC;
-/* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
-static inline call_battle_findPlayer_result_handleCustHPBug_80102AC call_battle_findPlayer_handleCustHPBug_80102AC(u32 alliance) {
-    FindPlayerResult result = find_player_actor(alliance, &eToolkit);
-    return (call_battle_findPlayer_result_handleCustHPBug_80102AC){ result.actor, 0x10 };
+typedef struct { u32 r0, r1, r2, r6; } call_battle_findPlayer_result_handleCustHPBug_80102AC;
+/* register form: generated wrapper: battle_findPlayer has no typed C interface yet */
+static inline call_battle_findPlayer_result_handleCustHPBug_80102AC call_battle_findPlayer_handleCustHPBug_80102AC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_findPlayer);
+    return (call_battle_findPlayer_result_handleCustHPBug_80102AC){ R0, R1, R2, R6 };
 }
 
 HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage);
@@ -6123,8 +6123,8 @@ static CustHPBugResult handle_cust_hp_bug(u32 alliance) {
     }
 
     call_battle_findPlayer_result_handleCustHPBug_80102AC found = call_battle_findPlayer_handleCustHPBug_80102AC(alliance);
-    u32 player = found.actor;
-    res.r1 = found.value;
+    u32 player = found.r0;
+    res.r1 = found.r1;
     if (player == 0) {
         res.r0 = 0;
         res.flag_value = 0;
