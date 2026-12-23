@@ -425,6 +425,13 @@ def shares_header_macro(part: Part, name: str) -> bool:
             and all(not m[2] and macro_value(m[3]) == want for m in found))
 
 
+def only_member(part: Part, name: str) -> bool:
+    """Whether PART writes NAME only as a member (`x.NAME`, `p->NAME`, `.NAME = 1`): a function or type of that name
+    is another thing to the compiler (a macro is not: it would be expanded there)."""
+    code, _ = stamps.blank(part.text)
+    return not re.search(rf"(?<![\w.])(?<!->){re.escape(name)}\b", re.sub(r"(\.|->)\s+(?=\w)", r"\1", code))
+
+
 def part_problems(dest: str, parts: list[Part]) -> list[Conflict]:
     """The rules of the module docstring, for one file's parts in their order. A macro counts from its
     `#define` on (as for the compiler, and tools/stamps.py's body hash), other names everywhere."""
@@ -441,7 +448,8 @@ def part_problems(dest: str, parts: list[Part]) -> list[Conflict]:
     for i, part in enumerate(parts):
         for n in sorted((part.uses - part.defines) & definers.keys()):
             seen = [parts[j].owner for j in definers[n] if j != i and (j < i or n not in parts[j].macros)
-                    and not (n in parts[j].macros and shares_header_macro(parts[j], n))]
+                    and not (n in parts[j].macros and shares_header_macro(parts[j], n))
+                    and (n in parts[j].macros or not only_member(part, n))]
             if seen:
                 out.append(Conflict(f"{GAME}/{dest}: {part.owner} uses {n}, which the part of {', '.join(seen)} defines"
                                     f"{' before it' if n in parts[definers[n][0]].macros else ''} (it would see a "

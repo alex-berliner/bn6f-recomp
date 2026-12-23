@@ -37,3 +37,14 @@ def test_static_inline_and_objects():
     b = "static inline int g(void) { return 2; }\nint table[4] = {1};\n"
     c = layout.export_conflicts({}, {"a.c": a, "b.c": b})
     assert {x.name for x in c} == {"table"}
+
+
+def test_a_member_named_like_a_neighbours_function_is_no_use():
+    a = "/* ── fa ── */\nstatic int flags(void) { return 1; }\nvoid fa(void) { flags(); }\n"
+    b = "/* ── fb ── */\nint fb(T *p) { return get(p).flags + p->flags; }\n"
+    parts = layout.parts_of("x.c", a + "\n" + b)[1]
+    assert layout.part_problems("x.c", parts) == []
+    parts = layout.parts_of("x.c", a + "\n" + b.replace("p->flags", "flags()"))[1]
+    assert len(layout.part_problems("x.c", parts)) == 1
+    macro = a.replace("static int flags(void) { return 1; }", "#define flags() 1")
+    assert len(layout.part_problems("x.c", layout.parts_of("x.c", macro + "\n" + b)[1])) == 1

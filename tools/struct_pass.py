@@ -1499,7 +1499,7 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, planner
     """Put the rewritten parts NAMES into the files of GAME (the old part goes to STORE/NAME/old_part.c). With a
     STORE, only parts whose record there has passed, and whose text is the one that passed, are written. The layout
     check (tools/layout.py: parts self-contained, laying out the tree gives it back) must accept the result: all at
-    once, else one part at a time with the parts it rejects left out."""
+    once, else by halves, with the parts it rejects left out (one at a time took batch 420's 300 parts 45 minutes)."""
     import layout
     files = layout.read_game(game_dir=str(game))
     by = {p.part: p for p in (planner or plans)(game, set(names)) if p.changes}
@@ -1526,20 +1526,31 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, planner
             trial[file] = head + "\n\n".join(swap.get(p.owner, p.text) for p in parts) + "\n"
         return trial
 
+    before: list[set[str]] = []
+
     def accepted(trial: dict[str, str]) -> bool:
         plan = layout.plan(trial)
-        return not plan.problems and not plan.files
+        if plan.problems and not before:     # a problem the tree had already is not the parts' (batch 420)
+            before.append(set(layout.plan(files).problems))
+        return not plan.files and not (set(plan.problems) - (before[0] if before else set()))
 
-    chosen = sorted(todo)
-    if chosen and not accepted(put(files, chosen)):
-        chosen, files_now = [], files
-        for n in sorted(todo):
-            trial = put(files_now, chosen + [n])
-            if accepted(trial):
-                chosen.append(n)
-            else:
-                print(f"not installed {n}: the layout check rejects the rewritten part")
-    for file, text in put(files, chosen).items():
+    def place(base: dict[str, str], names: list[str]) -> tuple[dict[str, str], list[str]]:
+        """BASE with those of NAMES the layout accepts, in order: all at once, else each half on what the first left."""
+        if not names:
+            return base, []
+        trial = put(base, names)
+        if accepted(trial):
+            return trial, names
+        if len(names) == 1:
+            print(f"not installed {names[0]}: the layout check rejects the rewritten part")
+            return base, []
+        mid = len(names) // 2
+        base, first = place(base, names[:mid])
+        base, second = place(base, names[mid:])
+        return base, first + second
+
+    done, chosen = place(files, sorted(todo))
+    for file, text in done.items():
         if (game / file).read_text(encoding="utf-8") != text:
             (game / file).write_text(text, encoding="utf-8")
     if store is not None:

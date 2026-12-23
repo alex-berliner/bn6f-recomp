@@ -581,18 +581,25 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, tree: T
             trial[file] = head + "\n\n".join(swap.get(p.owner, p.text) for p in parts) + "\n"
         return trial
 
+    before: list[set[str]] = []
+
     def accepted(trial: dict[str, str]) -> bool:
         plan = layout.plan(trial)
-        return not plan.problems and not plan.files
+        if plan.problems and not before:     # a problem the tree had already is not the groups'
+            before.append(set(layout.plan(files).problems))
+        return not plan.files and not (set(plan.problems) - (before[0] if before else set()))
 
-    if chosen and not accepted(put(files, chosen)):
-        pick: list[dict] = []
-        for g in chosen:
-            if accepted(put(files, pick + [g])):
-                pick.append(g)
-            else:
-                print(f"not installed {' '.join(g['parts'])}: the layout check rejects the group")
-        chosen = pick
+    def place(pick: list[dict], groups: list[dict]) -> list[dict]:
+        """PICK and those of GROUPS the layout accepts with it: all at once, else by halves."""
+        if not groups or accepted(put(files, pick + groups)):
+            return pick + groups
+        if len(groups) == 1:
+            print(f"not installed {' '.join(groups[0]['parts'])}: the layout check rejects the group")
+            return pick
+        mid = len(groups) // 2
+        return place(place(pick, groups[:mid]), groups[mid:])
+
+    chosen = place([], chosen)
     for file, text in put(files, chosen).items():
         if (game / file).read_text(encoding="utf-8") != text:
             (game / file).write_text(text, encoding="utf-8")
