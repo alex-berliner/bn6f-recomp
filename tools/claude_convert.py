@@ -1202,21 +1202,15 @@ def kept_apart(bodies: list[tuple[str, str]], seen: set[str] | None = None) -> l
     return out
 
 
-@functools.cache
-def header_words() -> frozenset[str]:
-    """Every identifier of the shared headers: a member name found here may belong to a struct the part does not define."""
-    return frozenset(w for h in sorted((ROOT / "cport" / "include").glob("*.h")) if h.name != "lifted.h"
-                     for w in re.findall(r"[A-Za-z_]\w*", h.read_text()))
-
-
 def _not_renameable(owner: str, body: str, name: str, b: layout.Bn6f) -> str:
     """Why NAME cannot be renamed in OWNER's BODY ('' if it can): the function itself, a member name (a struct's
     field, `.NAME` or `->NAME`), a guest call's target or any other bn6f symbol."""
     if name == owner or re.search(rf"\bNext\s+{re.escape(name)}\s*\(", body):
         return "a Next function"
-    if re.search(rf"(?:\.|->)\s*{re.escape(name)}\b", body) and (name in header_words() or not re.search(
-            rf"\bstruct\b[^{{;]*\{{[^}}]*\b{re.escape(name)}\b[^}}]*\}}", body)):
-        return "a member name"               # (a field of a struct of the part's own is renamed with its uses)
+    if re.search(rf"(?:\.|->)\s*{re.escape(name)}\b", body) and not re.search(
+            rf"\bstruct\b[^{{;]*\{{[^}}]*\b{re.escape(name)}\b[^}}]*\}}", body):
+        return "a member name"               # (a field of a struct of the part's own is renamed with its uses; declash
+                                             # tests the renamed part, so a header's struct with that field shows)
     if re.search(rf"\bGUEST_CALL\w*\s*\(\s*{re.escape(name)}\b", body) or b.address(name) is not None:
         return "a bn6f symbol"
     return ""
@@ -1369,17 +1363,19 @@ def place_parts(names: list[str], home: dict[str, str], code: dict[str, str], fi
     plan = layout.plan(trial, base=files)
     if not plan.problems and not plan.files:
         return trial, olds, refused
+    # a helper's name that a neighbour or another file defines: renamed in the refused part, as install() does. The
+    # layout names every clash of the group at once, so this comes before the halves (106 retypes: 2 plans, not 150)
+    tried = done if done is not None else set()
+    bodies, failed, changed = declash([(n, code[n]) for n in olds], plan.conflicts, tried)
+    if changed:
+        files_, placed, no = place_parts([n for n, _ in bodies], home, code | dict(bodies), files, tried)
+        return files_, placed, refused | failed | no
     if len(olds) == 1:
         name = next(iter(olds))
-        # a helper's name that a neighbour or another file defines: renamed in this part, as install() does
-        tried = set(done or ())
-        bodies, failed, changed = declash([(name, code[name])], plan.conflicts, tried)
-        if changed:
-            return place_parts([name], home, {name: bodies[0][1]}, files, tried)
         return files, {}, refused | {name: failed.get(name) or "; ".join(plan.problems)[:300] or "the layout would move parts"}
     todo, placed = list(olds), {}
     for half in (todo[:len(todo) // 2], todo[len(todo) // 2:]):
-        files, more, no = place_parts(half, home, code, files)
+        files, more, no = place_parts(half, home, code, files, tried)
         placed |= more
         refused |= no
     return files, placed, refused
@@ -1445,7 +1441,7 @@ def unwrap_installed(done: list[str]) -> None:
     if not done:
         return
     import unwrap
-    fixed = unwrap.apply(done, GAME, store=None)
+    fixed = unwrap.apply_checked(done, GAME, store=None)
     if fixed:
         names = " ".join(f"{name} ({len(rec['callees'])})" for name, rec in sorted(fixed.items()))
         print(f"unwrapped after install: {names}")
@@ -1573,7 +1569,7 @@ def cmd_install(args: argparse.Namespace) -> None:
     IDIOMATIC = args.idiomatic
     if args.unwrap:
         import unwrap
-        print("installed:", " ".join(unwrap.apply(args.names)))
+        print("installed:", " ".join(unwrap.apply_checked(args.names)))
         return
     if args.struct_sig:
         import struct_sig

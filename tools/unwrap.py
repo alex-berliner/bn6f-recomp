@@ -1654,6 +1654,61 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
     return done
 
 
+def leaving_calls(names: set[str], direct: dict[str, dict[str, str]], game: Path = GAME) -> dict[str, list[str]]:
+    """Of the parts NAMES, those that may now leave a register changed that their original gives back (the gate's
+    tools/abi/preserves.py), with the direct calls it comes from: DIRECT[part] is callee -> typed function. The callee's
+    adapter puts r4-r11 back as the original's push and pop do; its typed function, called directly, does not."""
+    sys.path[:0] = [str(ROOT / "tools/abi"), str(ROOT / "tools/convert")]
+    import farm
+    import leftovers
+    import preserves
+    an = preserves.Analyzer(preserves.Source(sorted(map(str, game.glob("*.c")))),
+                            preserves.Originals(farm.leftover_contracts(), leftovers.DEFAULT_GRAPH))
+    out: dict[str, set[str]] = {}
+    for v in preserves.scan(an, names):
+        guilty = {c for c, typed in direct.get(v.function, {}).items() if v.reg in (an.changed(typed) or {})}
+        out.setdefault(v.function, set()).update(guilty)
+    return {n: sorted(calls) for n, calls in out.items() if calls}
+
+
+def apply_checked(names: list[str], game: Path = GAME, store: Path | None = OUT, leaving=leaving_calls) -> dict[str, dict]:
+    """apply(), then the direct calls that make a part leave a saved register changed go back to the register form and
+    into refused.json (up to 3 rounds). The gate found them only at the end of a batch and took the whole part out: 69 good
+    functions of batches 1 to 420, and 90 of 255 in one trial (2026-12-23)."""
+    done = apply(names, game, store)
+    todo = set(done)
+    for _ in range(3):
+        cs = callees(game)
+        direct = {n: {c: cs[c].new_name or cs[c].typed for c in done[n]["callees"] if c in cs} for n in todo if n in done}
+        bad = leaving(set(direct), direct, game) if direct else {}
+        if not bad:
+            break
+        old = refused(OUT / "refused.json")
+        for n, calls in bad.items():
+            old[n] = sorted({*old.get(n, []), *calls})
+        (OUT / "refused.json").write_text(json.dumps(old, indent=1, sort_keys=True) + "\n")
+        put_back({n: json.loads((OUT / "applied" / f"{n}.json").read_text())["before"] for n in bad}, game)
+        again = apply(sorted(bad), game, store)
+        for n in bad:
+            print(f"kept in the register form in {n}, the typed function changes a register the adapter puts back: {' '.join(bad[n])}")
+            done.pop(n)
+            if n in again:
+                done[n] = again[n]
+            elif store is not None:
+                rec = json.loads((store / n / "result.json").read_text())
+                rec.update(installed=False, passed=False, taken_out="every direct call leaves a saved register changed")
+                (store / n / "result.json").write_text(json.dumps(rec, indent=1) + "\n")
+        todo = set(bad)
+    return done
+
+
+def put_back(texts: dict[str, str], game: Path = GAME) -> None:
+    """Write TEXTS (part -> text) in place of those parts."""
+    for file, (head, parts) in parts_by_file(game).items():
+        if any(p.owner in texts for p in parts):
+            (game / file).write_text(head + "\n\n".join(texts.get(p.owner, p.text).strip("\n") for p in parts) + "\n")
+
+
 def restore(names: list[str], game: Path = GAME, store: Path = OUT) -> list[str]:
     """Put the old part of each of NAMES back (the exported callees stay exported: harmless)."""
     import layout

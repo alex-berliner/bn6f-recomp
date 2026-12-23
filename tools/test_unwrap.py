@@ -379,3 +379,27 @@ def test_narrow_stores_the_call_that_breaks_the_part(tmp_path):
     assert unwrap.narrow("E", works, cs, game, store) == ["X"]                      # stored before, but the tree has the old text
     (game / "a.c").write_text('#include "game.h"\n\n' + before + "\n")
     assert unwrap.narrow("E", works, cs, game, store) is None                       # the tree has another text by now
+
+
+def test_a_direct_call_that_leaves_a_saved_register_changed_goes_back(tmp_path, monkeypatch):
+    game, store = tmp_path / "game", tmp_path / "store"
+    game.mkdir()
+    store.mkdir()
+    before = "/* ── E ── */\ntext"
+    (game / "a.c").write_text('#include "game.h"\n\n' + before + "\n")
+    monkeypatch.setattr(unwrap, "OUT", store)
+    monkeypatch.setattr(unwrap, "callees", lambda g: {"X": CALLEE, "Y": CALLEE})
+    applied = []
+
+    def apply(names, g, s):
+        calls = [c for c in ("X", "Y") if c not in unwrap.refused().get("E", [])]
+        applied.append(calls)
+        (store / "applied").mkdir(exist_ok=True)
+        (store / "applied/E.json").write_text(unwrap.json.dumps({"before": before, "after": "direct", "callees": calls}))
+        unwrap.put_back({"E": "/* ── E ── */\ndirect " + " ".join(calls)}, g)
+        return {"E": {"callees": calls}}
+    monkeypatch.setattr(unwrap, "apply", apply)
+    leaving = lambda names, direct, g: {"E": ["X"]} if "X" in direct["E"] else {}
+    assert unwrap.apply_checked(["E"], game, None, leaving) == {"E": {"callees": ["Y"]}}
+    assert applied == [["X", "Y"], ["Y"]] and unwrap.refused(store / "refused.json") == {"E": ["X"]}
+    assert (game / "a.c").read_text().endswith("direct Y\n")
