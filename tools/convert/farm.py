@@ -22,7 +22,11 @@ HOST = os.path.join(ROOT, "cport")
 DIFFTEST = os.path.join(HOST, "build-host", "difftest")
 # -Bsymbolic: the test program exports the installed functions (-rdynamic), and without it a typed function of the candidate
 # that is not static would be the installed one of that name: the test would run the old body behind the new adapter.
-CFLAGS = ["-m32", "-O1", "-fPIC", "-shared", "-Wl,-Bsymbolic", "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/include", f"-I{HOST}/host",
+# candidate.dynlist: but the g_flat_* settings of cpu.h are the program's. With its own copies a candidate crashed on a store
+# through a null or wild pointer in a captured call, which the game makes and the lifted original's run drops (2026-12-22).
+CFLAGS = ["-m32", "-O1", "-fPIC", "-shared",
+          f"-Wl,-Bsymbolic,--dynamic-list={os.path.join(ROOT, 'tools', 'convert', 'candidate.dynlist')}",
+          "-DTARGET_FLAT", "-DDIFFTEST", f"-I{HOST}/include", f"-I{HOST}/host",
           "-fno-strict-aliasing", "-Werror=implicit-function-declaration", "-Werror=return-type",  # no -w: it silenced these too
           "-Werror=int-conversion", "-Werror=incompatible-pointer-types"]
 
@@ -822,6 +826,11 @@ def unsafe_reads(name, code):
         if m[0] in iwram_tables() and not re.search(r"\bIWRAM_ROM\s*\(\s*$", bare[:m.start()]):
             out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: {m[0]} is a table between the routines the original copies "
                        f"to IWRAM. The port does not copy them: read it as `IWRAM_ROM({m[0]})`, as the lifted C does")
+    tables = {v: k for k, v in iwram_tables().items()}
+    for m in re.finditer(r"\b0x0?300[0-9A-Fa-f]{4}(?=[uU]?\b)", bare):      # the same table by its number
+        if int(m[0], 16) in tables and not re.search(r"\bIWRAM_ROM\s*\(\s*$", bare[:m.start()]):
+            out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: {m[0]} is {tables[int(m[0], 16)]}, a table between the routines "
+                       f"the original copies to IWRAM. The port does not copy them: read it as `IWRAM_ROM({tables[int(m[0], 16)]})`")
     if name not in BELOW_SP_REVIEWED and not re.search(r"\bSP\s*(?:-=|=[^=])", bare):
         for m in list(BELOW_SP.finditer(bare))[:3]:
             out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: `{m[0]}` is below the stack pointer, where an interrupt "

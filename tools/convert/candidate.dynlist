@@ -1,0 +1,3 @@
+/* What a candidate library shares with the difftest program (tools/convert/farm.py CFLAGS): the memory macros'
+ * settings and counters of cport/include/cpu.h. Everything else it defines is its own. */
+{ g_flat_*; };

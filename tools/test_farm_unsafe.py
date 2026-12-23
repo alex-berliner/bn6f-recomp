@@ -41,6 +41,11 @@ class TestUnsafeReads(unittest.TestCase):
         self.assertIn("line 2: A_iJumpTable3005D10", farm.unsafe_reads("t1_dispatchJumpTable", code % "A_iJumpTable3005D10"))
         self.assertEqual("", farm.unsafe_reads("t1_dispatchJumpTable", code % "IWRAM_ROM(A_iJumpTable3005D10)"))
 
+    def test_the_same_table_by_its_number(self):
+        code = "#define TABLE %s\nstatic u32 f(u32 i) {\n    return LD8(TABLE + i);\n}\n"
+        self.assertIn("line 1: 0x30069A0 is A_byte_30069A0", farm.unsafe_reads("sub_804AE04", code % "0x30069A0u"))
+        self.assertEqual("", farm.unsafe_reads("sub_804AE04", code % "IWRAM_ROM(0x30069A0u)"))
+
 
 if __name__ == "__main__":
     unittest.main()
