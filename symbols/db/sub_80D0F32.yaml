@@ -2,33 +2,31 @@ name: sub_80D0F32
 address: '0x080D0F32'
 kind: function
 status: hypothesis
-summary: Calls object_spawnDimmingCollisionRegion for each of the 8 panels around the object's PanelX/PanelY
-  (own panel skipped, no bounds check here), passing its element and the damage word, with r3=0, r4=0x0A050301,
-  r7=0x1201.
+summary: Calls object_spawnDimmingCollisionRegion for each of the 8 panels around the object's PanelX/PanelY (own
+  panel skipped, no bounds check here), passing its element and the damage word, with r3=0, r4=0x0A050301, r7=0x1201.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'A loop runs eight times over a table of signed (dx, dy) byte pairs. The pairs are the eight
-    neighbour offsets: (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). Each offset is added
-    to PanelX and PanelY, then object_spawnDimmingCollisionRegion is called with the element and damage
-    fields.'
+  detail: 'A loop runs eight times over a table of signed (dx, dy) byte pairs. The pairs are the eight neighbour
+    offsets: (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1). Each offset is added to PanelX and PanelY,
+    then object_spawnDimmingCollisionRegion is called with the element and damage fields.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D0E9E calls it only when Param1 equals 2, which suggests a special panel attack that hits
-    the ring around the impact point.
+  detail: sub_80D0E9E calls it only when Param1 equals 2, which suggests a special panel attack that hits the ring
+    around the impact point.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0F32|battleObject_spawnSurroundingPanelHits_80D0F32'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r6 counts 0 to 7 and reads signed (dx, dy) pairs from byte_80D0F74. The pairs are every offset
-    from -1 to 1 except (0,0), added to PanelX and PanelY. Each pass loads r2 from Element, r6 from DamageAndStaminaDamageCounterDisabler,
+  detail: r6 counts 0 to 7 and reads signed (dx, dy) pairs from byte_80D0F74. The pairs are every offset from -1
+    to 1 except (0,0), added to PanelX and PanelY. Each pass loads r2 from Element, r6 from DamageAndStaminaDamageCounterDisabler,
     and the constants into r3, r4 and r7 before the call. No panel bounds check is made here.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'r6 counts from 0 while below 8. Each pass reads a signed (dx, dy) pair from byte_80D0F74 and
-    adds it to PanelX for r0 and to PanelY for r1. The pairs cover every combination of -1, 0 and 1 except
-    (0, 0). Before the bl: r2 = byte Element, r3 = 0, r4 = 0x0A050301, r6 = word at oBattleObject_DamageAndStaminaDamageCounterDisabler,
+  detail: 'r6 counts from 0 while below 8. Each pass reads a signed (dx, dy) pair from byte_80D0F74 and adds it
+    to PanelX for r0 and to PanelY for r1. The pairs cover every combination of -1, 0 and 1 except (0, 0). Before
+    the bl: r2 = byte Element, r3 = 0, r4 = 0x0A050301, r6 = word at oBattleObject_DamageAndStaminaDamageCounterDisabler,
     r7 = 0x1201, and r5 is still the object. The function has no compare on the panel coordinates.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
@@ -53,9 +51,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Spawns dimming collision regions on the
-  eight panels that surround the object''s own panel, passing along its element, damage, and alliance.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Spawns dimming collision regions on the eight panels
+  that surround the object''s own panel, passing along its element, damage, and alliance.
 
-  Earlier reading by a model, judged not quite right: Calls object_spawnDimmingCollisionRegion once for
-  each of the eight panels around this object''s panel, passing the object''s element and damage word
-  with fixed values r3=0, r4=0x0A050301 and r7=0x1201.'
+  Earlier reading by a model, judged not quite right: Calls object_spawnDimmingCollisionRegion once for each of
+  the eight panels around this object''s panel, passing the object''s element and damage word with fixed values
+  r3=0, r4=0x0A050301 and r7=0x1201.'

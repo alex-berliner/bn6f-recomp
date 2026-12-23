@@ -2,8 +2,8 @@ name: chatbox_8041238
 address: '0x08041238'
 kind: function
 status: probable
-summary: Calls reqBBS_addRequest_813F9A0 with the incoming argument registers unchanged to register a
-  BBS request, then adds 4 to r4 and returns.
+summary: Calls reqBBS_addRequest_813F9A0 with the incoming argument registers unchanged to register a BBS request,
+  then adds 4 to r4 and returns.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,38 +11,36 @@ evidence:
     adds 4 to r4, and returns.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee's own readable C only says it is a thin adapter that passes r3 and r7 through. It
-    does not say what the request is, so the meaning rests on the name addRequest, which suggests a request
-    entry.
+  detail: The callee's own readable C only says it is a thin adapter that passes r3 and r7 through. It does not
+    say what the request is, so the meaning rests on the name addRequest, which suggests a request entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041238' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The r4 advance after the call matches a script operand being skipped, the same pattern as the
-    sibling wrapper.
+  detail: The r4 advance after the call matches a script operand being skipped, the same pattern as the sibling
+    wrapper.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl reqBBS_addRequest_813F9A0` comes first and sets up no arguments of its own. The callee
-    is known to register one BBS request. `add r4, #4` follows the call, then `pop {pc}`.'
+  detail: '`bl reqBBS_addRequest_813F9A0` comes first and sets up no arguments of its own. The callee is known to
+    register one BBS request. `add r4, #4` follows the call, then `pop {pc}`.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'bl reqBBS_addRequest_813F9A0, then add r4, #4, then pop {pc}. r0 is not changed before the
-    call. The callee is known to set event flags for the request and append its slot number to the matching
-    64-slot block.'
+  detail: 'bl reqBBS_addRequest_813F9A0, then add r4, #4, then pop {pc}. r0 is not changed before the call. The
+    callee is known to set event flags for the request and append its slot number to the matching 64-slot block.'
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: 'The assembly does bl reqBBS_addRequest_813F9A0 with no register setup before it, then add r4,
-    #4 and returns.'
+  detail: 'The assembly does bl reqBBS_addRequest_813F9A0 with no register setup before it, then add r4, #4 and
+    returns.'
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8041238' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The callee, with status probable, registers one BBS request. Description only refers to this
-    routine, so the context does not show what r4 points to.
+  detail: The callee, with status probable, registers one BBS request. Description only refers to this routine,
+    so the context does not show what r4 points to.
   refs:
   - cport/src/game/chatbox.c
 open_questions:
@@ -70,8 +68,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Small script-side wrapper that queues a
-  BBS request and then moves the script pointer forward by 4 bytes.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Small script-side wrapper that queues a BBS request
+  and then moves the script pointer forward by 4 bytes.
 
-  Earlier reading by a model, judged not quite right: Calls reqBBS_addRequest_813F9A0 with the registers
-  it was given, then adds 4 to r4 and returns.'
+  Earlier reading by a model, judged not quite right: Calls reqBBS_addRequest_813F9A0 with the registers it was
+  given, then adds 4 to r4 and returns.'

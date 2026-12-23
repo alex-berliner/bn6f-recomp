@@ -1,0 +1,62 @@
+name: enemySetup_encounterShared_80B595C
+address: '0x080B595C'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_encounterShared_80B595C. Battle object setup list of record 1 of the
+  random encounter list of 2 map slots (first 0x90:0x08, 0x90:0x02): 4 entries of 4 bytes (spawnMegaMan
+  x1, spawnEnemy x3), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Entry record referenced by the Central Area table,
+  with area ID bytes and an 0xF0 end marker.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B5238 stores this label as a .word pointer, followed by a 0x99 lead-in and the same 11-byte
+    record pattern used elsewhere in that table.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B595C|battleCentralAreaEntry_80B595C'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B5238; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block opens with 0x00, 0x22 and closes with 0xF0, matching the other entries in this run.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B595C|battleCentralAreaEntry_80B595C)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B595C:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x1F, 0x0,
+    0x11, 0x35 / .byte 0x0, 0x11, 0x26, 0x37, 0x0, 0xF0 / byte_80B596D:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x14, 0x13, 0x0, 0x11, 0x25'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B5254 in battleCentralAreaBlockC_80B5238. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B595C
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: rename byte_80B595C -> enemySetup_encounterShared_80B595C
+  where: bn6f c53d2912
+  tool: tools/rename_symbol.py
+open_questions:
+- Meaning of the 0x35 and 0x37 field values, and whether the leading 0x99 belongs to this entry or to
+  the table.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B595C

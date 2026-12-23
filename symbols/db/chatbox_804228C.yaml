@@ -7,37 +7,35 @@ summary: Empty stub that pushes r7 and lr, pops r7 and pc, and returns without d
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The whole body is push {r7,lr} followed by pop {r7,pc}. It changes no registers, memory, or
-    script cursor.
+  detail: The whole body is push {r7,lr} followed by pop {r7,pc}. It changes no registers, memory, or script cursor.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FA_print dispatches command bytes to handlers, so this may be an unused or placeholder
-    entry in that dispatch table.
+  detail: chatbox_FA_print dispatches command bytes to handlers, so this may be an unused or placeholder entry in
+    that dispatch table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804228C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `push {r7,lr}` and `pop {r7,pc}`. The only listed referrer is chatbox_FA_print,
-    which dispatches FA sub-commands through a jump table.
+  detail: The whole body is `push {r7,lr}` and `pop {r7,pc}`. The only listed referrer is chatbox_FA_print, which
+    dispatches FA sub-commands through a jump table.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is push {r7,lr} followed by pop {r7,pc}. It has no loads, stores or calls. The
-    caller list shows chatbox_FA_print referring to it. That routine is described as dispatching FA sub-commands
-    through a jump table.
+  detail: The whole body is push {r7,lr} followed by pop {r7,pc}. It has no loads, stores or calls. The caller list
+    shows chatbox_FA_print referring to it. That routine is described as dispatching FA sub-commands through a jump
+    table.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly is only push {r7,lr} and pop {r7,pc}. No game data is read or written, and the
-    readable C is an empty stub.
+  detail: The assembly is only push {r7,lr} and pop {r7,pc}. No game data is read or written, and the readable C
+    is an empty stub.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804228C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: chatbox_FA_print is listed as a referrer. It is described as a jump table dispatcher for FA
-    sub-commands.
+  detail: chatbox_FA_print is listed as a referrer. It is described as a jump table dispatcher for FA sub-commands.
   refs:
   - cport/src/game/chatbox.c
 open_questions:
@@ -65,8 +63,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Empty chatbox script handler that does nothing
-  and returns. It only saves and restores the registers.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Empty chatbox script handler that does nothing and
+  returns. It only saves and restores the registers.
 
-  Earlier reading by a model, judged not quite right: Does nothing: it pushes r7 and lr and pops them
-  straight back; chatbox_FA_print refers to it as a handler.'
+  Earlier reading by a model, judged not quite right: Does nothing: it pushes r7 and lr and pops them straight back;
+  chatbox_FA_print refers to it as a handler.'

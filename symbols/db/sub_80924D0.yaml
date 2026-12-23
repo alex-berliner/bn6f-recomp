@@ -7,14 +7,14 @@ summary: 'Proposed name: scene_resetAllStateAndReturnZero_80924D0. Calls scene_r
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function does nothing but call sub_8005D88 and then set r0 to 0 as its return value. It
-    is a thin wrapper around the reset routine.
+  detail: The function does nothing but call sub_8005D88 and then set r0 to 0 as its return value. It is a thin
+    wrapper around the reset routine.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee sub_8005D88 has a proposed name scene_resetAllStateForNewScene_8005D88, which clears
-    objects, graphics, work buffers and effect state. That suggests this wrapper is a scene entry reset.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80924D0|scene_resetForNewScene_80924D0'
-    bn6f | grep -v '// symdb:'
+  detail: The callee sub_8005D88 has a proposed name scene_resetAllStateForNewScene_8005D88, which clears objects,
+    graphics, work buffers and effect state. That suggests this wrapper is a scene entry reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80924D0|scene_resetForNewScene_80924D0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm26.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -26,16 +26,15 @@ evidence:
   - cport/src/game/asm26.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: 'The assembly is only push lr, bl scene_resetAllStateForNewScene_8005D88, mov r0, #0 and pop
-    pc.'
+  detail: 'The assembly is only push lr, bl scene_resetAllStateForNewScene_8005D88, mov r0, #0 and pop pc.'
   refs:
   - cport/src/game/asm26.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80924D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm26.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The callee has status probable and is described as resetting state for a new scene. No callers
-    are known, so the context does not show when this wrapper is used.
+  detail: The callee has status probable and is described as resetting state for a new scene. No callers are known,
+    so the context does not show when this wrapper is used.
   refs:
   - cport/src/game/asm26.c
 open_questions:
@@ -63,8 +62,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Resets the scene state when a new scene
-  starts, by calling the full scene reset routine and returning 0.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets the scene state when a new scene starts, by
+  calling the full scene reset routine and returning 0.
 
-  Earlier reading by a model, judged not quite right: Calls scene_resetAllStateForNewScene_8005D88 and
-  returns 0.'
+  Earlier reading by a model, judged not quite right: Calls scene_resetAllStateForNewScene_8005D88 and returns 0.'

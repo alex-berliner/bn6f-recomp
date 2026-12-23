@@ -2,18 +2,17 @@ name: nullsub_5
 address: '0x08014752'
 kind: function
 status: probable
-summary: Empty routine that only returns through lr. sub_801469C, a handler dispatcher keyed on the navi's
-  transformation, refers to it.
+summary: Empty routine that only returns through lr. sub_801469C, a handler dispatcher keyed on the navi's transformation,
+  refers to it.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_5 sits at 0x08014752 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_5 sits at 0x08014752 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_5::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end battle_grantSuperArmor /  / thumb_local_start
-    / nullsub_5: / mov pc, lr / thumb_func_end nullsub_5'
+  result: 'definition and lines around it: thumb_func_end battle_grantSuperArmor /  / thumb_local_start / nullsub_5:
+    / mov pc, lr / thumb_func_end nullsub_5'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from sub_801469C.
@@ -21,12 +20,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `mov pc, lr`. The only listed referrer is sub_801469C, described as dispatching
-    on the transformation state through a 25-entry jump table. There are no callees.
+  detail: The whole body is `mov pc, lr`. The only listed referrer is sub_801469C, described as dispatching on the
+    transformation state through a 25-entry jump table. There are no callees.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is mov pc, lr, with no reads, writes or calls. sub_801469C is listed as referring
-    to it. Its meaning says it picks a handler from a 25-entry table by NaviStats byte 0x2C (Transformation).
+  detail: The whole body is mov pc, lr, with no reads, writes or calls. sub_801469C is listed as referring to it.
+    Its meaning says it picks a handler from a 25-entry table by NaviStats byte 0x2C (Transformation).
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
@@ -38,16 +37,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sub_801469C, its only listed referrer, is described as calling handlers from a 25-entry table
-    chosen by the Transformation byte. The context does not show which entries point here.
+  detail: sub_801469C, its only listed referrer, is described as calling handlers from a 25-entry table chosen by
+    the Transformation byte. The context does not show which entries point here.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The context does not show the table itself, so which transformation indices lead to this routine is
-  unknown.
+- The context does not show the table itself, so which transformation indices lead to this routine is unknown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -69,9 +67,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty routine: it returns at once through lr and
-  reads, writes and calls nothing. sub_801469C, the dispatcher by the player navi''s transformation state,
-  refers to it.'
+  Earlier reading by a model, judged not quite right: Empty routine: it returns at once through lr and reads, writes
+  and calls nothing. sub_801469C, the dispatcher by the player navi''s transformation state, refers to it.'

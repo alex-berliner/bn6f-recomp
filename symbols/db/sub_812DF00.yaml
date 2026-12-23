@@ -2,20 +2,19 @@ name: sub_812DF00
 address: '0x0812DF00'
 kind: function
 status: probable
-summary: 'Proposed name: link_checkTwoRecordsForState8_812DF00. Sets r5+0x10 to 0x13 and runs the link
-  mode handler (4: calls sub_812ED58; 1: returns); otherwise may copy r5+0x26 and r5+0x2A (bit 15 cleared)
-  to the link record, then calls sub_812F000(8) if bit 8 is set and eStruct200BC30_getJumpOffset00 returns
-  0, else sets r5+3 to 8 when both records match the link state and have +0xA not above 0x814C.'
+summary: 'Proposed name: link_checkTwoRecordsForState8_812DF00. Sets r5+0x10 to 0x13 and runs the link mode handler
+  (4: calls sub_812ED58; 1: returns); otherwise may copy r5+0x26 and r5+0x2A (bit 15 cleared) to the link record,
+  then calls sub_812F000(8) if bit 8 is set and eStruct200BC30_getJumpOffset00 returns 0, else sets r5+3 to 8 when
+  both records match the link state and have +0xA not above 0x814C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812DF00 sits at 0x0812DF00 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812DF00 sits at 0x0812DF00 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812DF00::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812DDE8 /  / thumb_local_start / sub_812DF00::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812DDE8 /  / thumb_local_start / sub_812DF00:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DD1C, off_812DFA8.
@@ -23,41 +22,39 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x13 / strb r0,[r5,#0x10]. Result 4 goes to loc_812DF88 which calls sub_812ED58, and
-    result 1 goes to the return. If result bit 0x10 is clear, camera_copyLinkStateToEnd is called, r5+0x26
-    is stored at +8 and r5+0x2A without bit 15 at +0xA. If result bit 8 is set and eStruct200BC30_getJumpOffset00
-    returns 0, loc_812DF8E calls sub_812F000 with r0=8. The loop covers the records at r4 and r4+0x10
-    from sub_81323B0, unless r4 is 0xFFFFFFFF. It compares word +4 with link state +0x1C, halfword +2
-    with link state +0xA, and halfword +0xA with 0x814C. If all pass, strb 8 to [r5,#3].
+  detail: mov r0,#0x13 / strb r0,[r5,#0x10]. Result 4 goes to loc_812DF88 which calls sub_812ED58, and result 1
+    goes to the return. If result bit 0x10 is clear, camera_copyLinkStateToEnd is called, r5+0x26 is stored at +8
+    and r5+0x2A without bit 15 at +0xA. If result bit 8 is set and eStruct200BC30_getJumpOffset00 returns 0, loc_812DF8E
+    calls sub_812F000 with r0=8. The loop covers the records at r4 and r4+0x10 from sub_81323B0, unless r4 is 0xFFFFFFFF.
+    It compares word +4 with link state +0x1C, halfword +2 with link state +0xA, and halfword +0xA with 0x814C.
+    If all pass, strb 8 to [r5,#3].
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x13; strb r0,[r5,#0x10]; then bl link_dispatchModeHandler_803EAE4, with cmp r0,#4 going
-    to bl sub_812ED58 and cmp r0,#1 going to the return. tst r4,#0x10 skips the two strh writes. tst r4,#8
-    with eStruct200BC30_getJumpOffset00 returning 0 goes to mov r0,#8; bl sub_812F000. The loop at loc_812DF5C
-    runs for r4 and r4+0x10 and leaves on any mismatch. After both pass, r3 is 0 and mov r0,#8; strb r0,[r5,#3]
-    runs.
+  detail: mov r0,#0x13; strb r0,[r5,#0x10]; then bl link_dispatchModeHandler_803EAE4, with cmp r0,#4 going to bl
+    sub_812ED58 and cmp r0,#1 going to the return. tst r4,#0x10 skips the two strh writes. tst r4,#8 with eStruct200BC30_getJumpOffset00
+    returning 0 goes to mov r0,#8; bl sub_812F000. The loop at loc_812DF5C runs for r4 and r4+0x10 and leaves on
+    any mismatch. After both pass, r3 is 0 and mov r0,#8; strb r0,[r5,#3] runs.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r0,#0x13 and strb to r5+0x10 come before bl link_dispatchModeHandler_803EAE4. Result 4
-    goes to bl sub_812ED58 and result 1 goes to the return. tst with #0x10 guards the copy, with bic 0x8000
-    on the second halfword. tst with #8 and a zero return from eStruct200BC30_getJumpOffset00 lead to
-    sub_812F000 with r0 = 8. The loop compares record +4 with link state +0x1C, record +2 with link state
-    +0xA, and record +0xA with 0x814C, over r4 and r4+0x10. It then stores 8 to r5+3. A return of 0xFFFFFFFF
-    from sub_81323B0 or any failed test skips the store.'
+  detail: 'mov r0,#0x13 and strb to r5+0x10 come before bl link_dispatchModeHandler_803EAE4. Result 4 goes to bl
+    sub_812ED58 and result 1 goes to the return. tst with #0x10 guards the copy, with bic 0x8000 on the second halfword.
+    tst with #8 and a zero return from eStruct200BC30_getJumpOffset00 lead to sub_812F000 with r0 = 8. The loop
+    compares record +4 with link state +0x1C, record +2 with link state +0xA, and record +0xA with 0x814C, over
+    r4 and r4+0x10. It then stores 8 to r5+3. A return of 0xFFFFFFFF from sub_81323B0 or any failed test skips the
+    store.'
   refs:
   - cport/src/game/dat34.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: With result bit 0x10 clear it stores r5+0x26 to record+8 and r5+0x2A with bit 15 cleared to
-    record+0xA.
+  detail: With result bit 0x10 clear it stores r5+0x26 to record+8 and r5+0x2A with bit 15 cleared to record+0xA.
   refs:
   - cport/src/game/dat34.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DF00' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The loop compares +4 and +2 of two 0x10-byte records with the link state and requires +0xA to
-    be at most 0x814C. Only when both pass does it store 8 to r5+3.
+  detail: The loop compares +4 and +2 of two 0x10-byte records with the link state and requires +0xA to be at most
+    0x814C. Only when both pass does it store 8 to r5+3.
   refs:
   - cport/src/game/dat34.c
 open_questions:
@@ -89,14 +86,18 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Writes 0x13 to r5+0x10, runs the link mode
-  handler (4: calls sub_812ED58; 1: returns), otherwise may copy r5+0x26 and r5+0x2A (bit 15 cleared)
-  into a link state record, then either calls sub_812F000(8) or sets r5+3 to 8 when two 0x10-byte records
-  both match the link state and have halfword +0xA not above 0x814C.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes 0x13 to r5+0x10, runs the link mode handler
+  (4: calls sub_812ED58; 1: returns), otherwise may copy r5+0x26 and r5+0x2A (bit 15 cleared) into a link state
+  record, then either calls sub_812F000(8) or sets r5+3 to 8 when two 0x10-byte records both match the link state
+  and have halfword +0xA not above 0x814C.
 
   Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x13 and runs link_dispatchModeHandler_803EAE4:
-  on result 4 it calls sub_812ED58, on 1 it returns. On other results, if bit 0x10 is clear it copies
-  r5+0x26 and r5+0x2A (bit 15 cleared) to +8 and +0xA of the pointer from camera_copyLinkStateToEnd; then
-  if bit 8 is set and byte 0 of 0x200BC30 is 0 it calls sub_812F000(8), else it sets byte r5+3 to 8 only
-  if sub_81323B0 does not return -1 and both 0x10-byte records there have word +4 equal to link state
-  +0x1C, halfword +2 equal to link state +0xA, and halfword +0xA at most 0x814C.'
+  on result 4 it calls sub_812ED58, on 1 it returns. On other results, if bit 0x10 is clear it copies r5+0x26 and
+  r5+0x2A (bit 15 cleared) to +8 and +0xA of the pointer from camera_copyLinkStateToEnd; then if bit 8 is set and
+  byte 0 of 0x200BC30 is 0 it calls sub_812F000(8), else it sets byte r5+3 to 8 only if sub_81323B0 does not return
+  -1 and both 0x10-byte records there have word +4 equal to link state +0x1C, halfword +2 equal to link state +0xA,
+  and halfword +0xA at most 0x814C.'

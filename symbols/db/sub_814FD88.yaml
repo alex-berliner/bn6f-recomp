@@ -2,45 +2,44 @@ name: sub_814FD88
 address: '0x0814FD88'
 kind: function
 status: probable
-summary: 'Proposed name: sound_trackCmdReadWordTo28_814FD88. Music track command handler: reads 4 bytes
-  at the script pointer (r1+0x40) as a little-endian word, stores it at r1+0x28, and advances the pointer
-  by 4.'
+summary: 'Proposed name: sound_trackCmdReadWordTo28_814FD88. Music track command handler: reads 4 bytes at the script
+  pointer (r1+0x40) as a little-endian word, stores it at r1+0x28, and advances the pointer by 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the script pointer from [r1,#0x40], combines four consecutive bytes into one 32-bit value
-    with shifts and masks, stores it to [r1,#0x28], then adds 4 to the script pointer and saves it back.
+  detail: Loads the script pointer from [r1,#0x40], combines four consecutive bytes into one 32-bit value with shifts
+    and masks, stores it to [r1,#0x28], then adds 4 to the script pointer and saves it back.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Listed as referenced from mplayCommandHandlerTable_81C06C0, a jump table of track command handlers
-    indexed by the command byte read from a tracks script, so this is one of the per-command operand readers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88|mplay_trackReadWordArgument_814FD88'
-    bn6f | grep -v '// symdb:'
+  detail: Listed as referenced from mplayCommandHandlerTable_81C06C0, a jump table of track command handlers indexed
+    by the command byte read from a tracks script, so this is one of the per-command operand readers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88|mplay_trackReadWordArgument_814FD88' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Four ldrb from [r3] to [r3,#3] are shifted by 0, 8, 16 and 24 and merged into r4 with byte
-    masks. str r4, [r1,#0x28] stores the word. add r3, #4 and str r3, [r1,#0x40] advance the pointer.
-    mplayCommandHandlerTable_81C06C0, a table of track command handlers, refers to this function.'
+  detail: 'Four ldrb from [r3] to [r3,#3] are shifted by 0, 8, 16 and 24 and merged into r4 with byte masks. str
+    r4, [r1,#0x28] stores the word. add r3, #4 and str r3, [r1,#0x40] advance the pointer. mplayCommandHandlerTable_81C06C0,
+    a table of track command handlers, refers to this function.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldr r3, [r1,#0x40], then four ldrb at offsets 0 to 3, shifted by 0, 8, 16 and 24 and ORed into
-    r4. str r4, [r1,#0x28]; add r3, #4; str r3, [r1,#0x40]. It is referred to by mplayCommandHandlerTable_81C06C0,
-    described as the table of music player track command handlers.'
+  detail: 'ldr r3, [r1,#0x40], then four ldrb at offsets 0 to 3, shifted by 0, 8, 16 and 24 and ORed into r4. str
+    r4, [r1,#0x28]; add r3, #4; str r3, [r1,#0x40]. It is referred to by mplayCommandHandlerTable_81C06C0, described
+    as the table of music player track command handlers.'
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Four ldrb loads from [r1+0x40] at offsets 0 to 3 are shifted by 0, 8, 16 and 24 and merged in
-    r4. Then str r4, [r1,#0x28] stores the word, and the pointer plus 4 is written back to r1+0x40.
+  detail: Four ldrb loads from [r1+0x40] at offsets 0 to 3 are shifted by 0, 8, 16 and 24 and merged in r4. Then
+    str r4, [r1,#0x28] stores the word, and the pointer plus 4 is written back to r1+0x40.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FD88' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Its only referrer is the music player command handler table (status probable), which supports
-    the command handler role.
+  detail: Its only referrer is the music player command handler table (status probable), which supports the command
+    handler role.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -68,9 +67,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Reads a 4-byte little-endian operand from
-  the track script into the track''s 0x28 field and advances the script pointer by 4.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads a 4-byte little-endian operand from the track
+  script into the track''s 0x28 field and advances the script pointer by 4.
 
   Earlier reading by a model, judged not quite right: Music track command handler: reads 4 bytes, little-endian
-  and one at a time, from the script pointer at r1+0x40, stores the word at r1+0x28, and advances the
-  pointer by 4.'
+  and one at a time, from the script pointer at r1+0x40, stores the word at r1+0x28, and advances the pointer by
+  4.'

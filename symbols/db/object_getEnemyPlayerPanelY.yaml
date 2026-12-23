@@ -2,57 +2,53 @@ name: object_getEnemyPlayerPanelY
 address: '0x0800D048'
 kind: function
 status: probable
-summary: Finds the player of the side given by own byte +0x16 xor 1 and returns that player's byte +0x13
-  (panel Y) if it is 1 to 3, else the player's byte +0x15. If no player is found, it returns own byte
-  +0x13.
+summary: Finds the player of the side given by own byte +0x16 xor 1 and returns that player's byte +0x13 (panel
+  Y) if it is 1 to 3, else the player's byte +0x15. If no player is found, it returns own byte +0x13.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the alliance byte at [r5 + 0x16], flips it with eor 1 to get the opposing side, and
-    calls battle_findPlayer. If the result is null, it returns [r5 + 0x13], which is this object's own
-    value.
+  detail: It reads the alliance byte at [r5 + 0x16], flips it with eor 1 to get the opposing side, and calls battle_findPlayer.
+    If the result is null, it returns [r5 + 0x13], which is this object's own value.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If a player is found, it reads [player + 0x13]. A value from 1 to 3 is returned directly. Any
-    other value makes it return [player + 0x15] instead. The two fields are probably row-related, but
-    their exact meaning is not shown.
+  detail: If a player is found, it reads [player + 0x13]. A value from 1 to 3 is returned directly. Any other value
+    makes it return [player + 0x15] instead. The two fields are probably row-related, but their exact meaning is
+    not shown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers are listed, so the way the result is used cannot be checked. The only known link
-    is the call to battle_findPlayer.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v
-    '// symdb:'
+  detail: No callers are listed, so the way the result is used cannot be checked. The only known link is the call
+    to battle_findPlayer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r0,[r5,#0x16], then eor with 1, then bl battle_findPlayer. A zero result branches to loc_800D066,
-    which returns [r5,#0x13]. For a found player, [r1,#0x13] is returned when it is not below 1 and not
-    above 3. Otherwise loc_800D062 returns [r1,#0x15].
+    which returns [r5,#0x13]. For a found player, [r1,#0x13] is returned when it is not below 1 and not above 3.
+    Otherwise loc_800D062 returns [r1,#0x15].
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldrb r0, [r5,#0x16]; eor r0, r1 with r1 = 1; bl battle_findPlayer. ldrb r0, [r1,#0x13]; values
-    below 1 or above 3 branch to loc_800D062, which returns ldrb r0, [r1,#0x15]. When battle_findPlayer
-    returns 0, beq goes to loc_800D066, which returns ldrb r0, [r5,#0x13].
+  detail: ldrb r0, [r5,#0x16]; eor r0, r1 with r1 = 1; bl battle_findPlayer. ldrb r0, [r1,#0x13]; values below 1
+    or above 3 branch to loc_800D062, which returns ldrb r0, [r1,#0x15]. When battle_findPlayer returns 0, beq goes
+    to loc_800D066, which returns ldrb r0, [r5,#0x13].
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The code loads r5+0x16, xors it with 1 and calls battle_findPlayer, which returns the player
-    actor on a given side or NULL.
+  detail: The code loads r5+0x16, xors it with 1 and calls battle_findPlayer, which returns the player actor on
+    a given side or NULL.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getEnemyPlayerPanelY' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: For a found player, +0x13 is range checked against 1 and 3 with +0x15 as the fallback. For NULL,
-    the code loads r5+0x13.
+  detail: For a found player, +0x13 is range checked against 1 and 3 with +0x15 as the fallback. For NULL, the code
+    loads r5+0x13.
   refs:
   - cport/src/game/object.c
 open_questions:
-- The context does not show what byte +0x15 holds or when the player's byte +0x13 falls outside 1 to 3.
-  No caller is shown.
+- The context does not show what byte +0x15 holds or when the player's byte +0x13 falls outside 1 to 3. No caller
+  is shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -76,9 +72,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Returns the panel row of the opposing alliance''s
   player. If no such player exists, it returns this object''s own row.
 
-  Earlier reading by a model, judged not quite right: Finds the player of the other alliance (own +0x16
-  xor 1) and returns its byte +0x13 (panel Y) if that is 1 to 3, else its byte +0x15. If no player is
-  found, returns this object''s own byte +0x13.'
+  Earlier reading by a model, judged not quite right: Finds the player of the other alliance (own +0x16 xor 1) and
+  returns its byte +0x13 (panel Y) if that is 1 to 3, else its byte +0x15. If no player is found, returns this object''s
+  own byte +0x13.'

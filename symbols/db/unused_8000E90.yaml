@@ -2,39 +2,36 @@ name: unused_8000E90
 address: '0x08000E90'
 kind: function
 status: hypothesis
-summary: 'Compacts the r1-byte block at r0 in place: moves every byte that is not 0xFF toward the start,
-  keeping order, then writes 0xFF from there to the old end. r1 = 0 is not guarded, and r7 is overwritten
-  without being saved.'
+summary: 'Compacts the r1-byte block at r0 in place: moves every byte that is not 0xFF toward the start, keeping
+  order, then writes 0xFF from there to the old end. r1 = 0 is not guarded, and r7 is overwritten without being
+  saved.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop reads r1 bytes from r0 and writes each byte that is not 0xFF back to the same start
-    address, advancing the write pointer only for kept bytes. Afterwards it writes 0xFF from the write
-    pointer up to r0 plus r1. So the routine compacts a buffer by removing 0xFF entries and pads the end
-    with 0xFF.
+  detail: The loop reads r1 bytes from r0 and writes each byte that is not 0xFF back to the same start address,
+    advancing the write pointer only for kept bytes. Afterwards it writes 0xFF from the write pointer up to r0 plus
+    r1. So the routine compacts a buffer by removing 0xFF entries and pads the end with 0xFF.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The context lists no callers or referrers, so the game-level purpose is unknown. The name says
-    it is unused, which fits the empty caller list.
+  detail: The context lists no callers or referrers, so the game-level purpose is unknown. The name says it is unused,
+    which fits the empty caller list.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000E90' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r6 reads and r7 writes, both starting at r0. `cmp r2, #0xff` / `beq` skips the store and the
-    r7 increment for 0xFF bytes. `sub r1, #1` / `bne` is tested after the first byte is handled, so a
-    count of 0 would not stop at once. loc_8000EAA stores 0xFF from r7 up to r5 = r0 + r1. r7 is changed
-    but is not in the push list.'
+  detail: 'r6 reads and r7 writes, both starting at r0. `cmp r2, #0xff` / `beq` skips the store and the r7 increment
+    for 0xFF bytes. `sub r1, #1` / `bne` is tested after the first byte is handled, so a count of 0 would not stop
+    at once. loc_8000EAA stores 0xFF from r7 up to r5 = r0 + r1. r7 is changed but is not in the push list.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r6 reads and r7 writes, both starting at r0. A byte equal to 0xff is not stored, and sub r1,#1;
-    bne repeats for r1 bytes, testing only after the first byte. loc_8000EAA stores 0xff from r7 up to
-    r5 = r0 + r1. push {r5,r6,lr} and pop {r5,r6,pc} do not include r7, which the function writes.
+  detail: r6 reads and r7 writes, both starting at r0. A byte equal to 0xff is not stored, and sub r1,#1; bne repeats
+    for r1 bytes, testing only after the first byte. loc_8000EAA stores 0xff from r7 up to r5 = r0 + r1. push {r5,r6,lr}
+    and pop {r5,r6,pc} do not include r7, which the function writes.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: loc_8000E98 loads with ldrb from r6, skips 0xFF, else stores through r7 and advances r7. r6
-    advances every pass while r1 counts down. loc_8000EAA stores 0xFF through r7 until r7 equals r5, which
-    is r0 + r1. The loop tests r1 only after sub, so 0 wraps. The push saves only r5, r6 and lr, but r7
-    is written.
+  detail: loc_8000E98 loads with ldrb from r6, skips 0xFF, else stores through r7 and advances r7. r6 advances every
+    pass while r1 counts down. loc_8000EAA stores 0xFF through r7 until r7 equals r5, which is r0 + r1. The loop
+    tests r1 only after sub, so 0 wraps. The push saves only r5, r6 and lr, but r7 is written.
   refs:
   - cport/src/game/asm00_0.c
 open_questions:
@@ -62,13 +59,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Copies a byte block in place, dropping every
-  0xFF byte, then fills the freed tail of the block with 0xFF.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies a byte block in place, dropping every 0xFF
+  byte, then fills the freed tail of the block with 0xFF.
 
-  Earlier reading by a model, judged not quite right: Compacts the r1-byte block at r0 in place by moving
-  every non-0xFF byte toward the start in order, then fills the rest of the block with 0xFF. r1 must be
-  nonzero, and no caller or referrer was found.
+  Earlier reading by a model, judged not quite right: Compacts the r1-byte block at r0 in place by moving every
+  non-0xFF byte toward the start in order, then fills the rest of the block with 0xFF. r1 must be nonzero, and no
+  caller or referrer was found.
 
-  Earlier reading by a model, judged not quite right: Removes 0xFF bytes in place from the r1-byte block
-  at r0 (r1 must be nonzero), keeping the order of the other bytes and filling the freed tail with 0xFF;
-  it overwrites r7 without saving it.'
+  Earlier reading by a model, judged not quite right: Removes 0xFF bytes in place from the r1-byte block at r0 (r1
+  must be nonzero), keeping the order of the other bytes and filling the freed tail with 0xFF; it overwrites r7
+  without saving it.'

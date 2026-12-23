@@ -2,37 +2,35 @@ name: GiveOWPlayerAttachedShadow
 address: '0x0809E276'
 kind: function
 status: hypothesis
-summary: Calls sprite_noShadow with r5 set to the overworld player object taken from the game state, so
-  despite the label's wording it applies the no-shadow setting to that object. The caller's r5 is restored.
+summary: Calls sprite_noShadow with r5 set to the overworld player object taken from the game state, so despite
+  the label's wording it applies the no-shadow setting to that object. The caller's r5 is restored.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the overworld player object pointer and calls sprite_noShadow with it. Nothing
-    else is done.
+  detail: The function loads the overworld player object pointer and calls sprite_noShadow with it. Nothing else
+    is done.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sprite_noShadow sets an object sprite attribute flag so the sprite renders without a shadow.
-    So this function makes the player sprite shadowless.
+  detail: sprite_noShadow sets an object sprite attribute flag so the sprite renders without a shadow. So this function
+    makes the player sprite shadowless.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: CutsceneCmd_ow_player_sprite_special refers to this function. That is a cutscene command for
-    special player sprite changes, which fits a shadow being turned off for a scene.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GiveOWPlayerAttachedShadow' bn6f | grep -v
-    '// symdb:'
+  detail: CutsceneCmd_ow_player_sprite_special refers to this function. That is a cutscene command for special player
+    sprite changes, which fits a shadow being turned off for a scene.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GiveOWPlayerAttachedShadow' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5 is loaded from r10 -> oToolkit_GameStatePtr -> oGameState_OverworldPlayerObjectPtr, followed
-    by bl sprite_noShadow. The function is wrapped in push {r5,lr} and pop {r5,pc}. The known meaning
-    of sprite_noShadow is that it sets the object's sprite attribute flags so the sprite renders without
-    a shadow. CutsceneCmd_ow_player_sprite_special refers to it. That command calls overworld player routines
-    from a table chosen by a selector byte.
+  detail: r5 is loaded from r10 -> oToolkit_GameStatePtr -> oGameState_OverworldPlayerObjectPtr, followed by bl
+    sprite_noShadow. The function is wrapped in push {r5,lr} and pop {r5,pc}. The known meaning of sprite_noShadow
+    is that it sets the object's sprite attribute flags so the sprite renders without a shadow. CutsceneCmd_ow_player_sprite_special
+    refers to it. That command calls overworld player routines from a table chosen by a selector byte.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r5 is loaded from r10 through oToolkit_GameStatePtr and then oGameState_OverworldPlayerObjectPtr,
-    followed by bl sprite_noShadow, between push {r5,lr} and pop {r5,pc}. The callee is described as setting
-    an object's sprite attribute flags so the sprite renders without a shadow. CutsceneCmd_ow_player_sprite_special
-    refers to this function.
+  detail: r5 is loaded from r10 through oToolkit_GameStatePtr and then oGameState_OverworldPlayerObjectPtr, followed
+    by bl sprite_noShadow, between push {r5,lr} and pop {r5,pc}. The callee is described as setting an object's
+    sprite attribute flags so the sprite renders without a shadow. CutsceneCmd_ow_player_sprite_special refers to
+    this function.
   refs:
   - cport/src/game/ow_player.c
 open_questions:
@@ -56,8 +54,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Removes the shadow from the overworld player
-  sprite by calling sprite_noShadow on it. The name says the opposite.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Removes the shadow from the overworld player sprite
+  by calling sprite_noShadow on it. The name says the opposite.
 
-  Earlier reading by a model, judged not quite right: Calls sprite_noShadow with r5 set to the overworld
-  player object pointer from the game state, then restores the caller''s r5.'
+  Earlier reading by a model, judged not quite right: Calls sprite_noShadow with r5 set to the overworld player
+  object pointer from the game state, then restores the caller''s r5.'

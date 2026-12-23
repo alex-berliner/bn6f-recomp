@@ -2,50 +2,50 @@ name: sub_8061BE6
 address: '0x08061BE6'
 kind: function
 status: probable
-summary: 'Proposed name: cutscene_setWords74And78ThenClearByte19_8061BE6. Writes 0 to the word at +0x74
-  and 0x8000 to the word at +0x78 of the struct at the toolkit''s CutsceneStatePtr, then calls sub_809F904,
-  which clears byte +0x19 of the r5 object and returns 0.'
+summary: 'Proposed name: cutscene_setWords74And78ThenClearByte19_8061BE6. Writes 0 to the word at +0x74 and 0x8000
+  to the word at +0x78 of the struct at the toolkit''s CutsceneStatePtr, then calls sub_809F904, which clears byte
+  +0x19 of the r5 object and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores zero at offset 0x74 of the cutscene state, which is the speed field read by the sibling
-    routines. It stores 0x8000 at offset 0x78, which is the deceleration field.
+  detail: It stores zero at offset 0x74 of the cutscene state, which is the speed field read by the sibling routines.
+    It stores 0x8000 at offset 0x78, which is the deceleration field.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling sub_809F904, which clears the byte at offset 0x19 of the NPC object, the
-    same cleanup used by sub_8061BB6 and sub_8061BFE.
+  detail: It ends by calling sub_809F904, which clears the byte at offset 0x19 of the NPC object, the same cleanup
+    used by sub_8061BB6 and sub_8061BFE.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8061422 alongside the two stepping routines, which suggests it sets up
-    their motion state before they run.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6|npc_initDecelAndClearFlag_8061BE6'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_8061422 alongside the two stepping routines, which suggests it sets up their motion
+    state before they run.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6|npc_initDecelAndClearFlag_8061BE6' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 0 lsl 16 is stored at [r7,#0x74], and 1 lsl 15
-    = 0x8000 is stored at [r7,#0x78]. bl sub_809F904 follows, and its known meaning is that it clears
-    the byte at +0x19 of the object in r5.
+  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 0 lsl 16 is stored at [r7,#0x74], and 1 lsl 15 = 0x8000 is
+    stored at [r7,#0x78]. bl sub_809F904 follows, and its known meaning is that it clears the byte at +0x19 of the
+    object in r5.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: mov r0,#0; lsl r0,#0x10; str r0,[r7,#0x74], then mov r0,#1; lsl r0,#0xF; str r0,[r7,#0x78],
-    with r7 loaded from oToolkit_CutsceneStatePtr. bl sub_809F904 follows with r5 unchanged. The callee's
-    entry says it clears byte +0x19 of the object in r5 and returns 0. The referrer sub_8061422 is described
-    as subtracting the word at +0x78 from the word at +0x74.
+  detail: mov r0,#0; lsl r0,#0x10; str r0,[r7,#0x74], then mov r0,#1; lsl r0,#0xF; str r0,[r7,#0x78], with r7 loaded
+    from oToolkit_CutsceneStatePtr. bl sub_809F904 follows with r5 unchanged. The callee's entry says it clears
+    byte +0x19 of the object in r5 and returns 0. The referrer sub_8061422 is described as subtracting the word
+    at +0x78 from the word at +0x74.
   refs:
   - cport/src/game/data.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly stores 0 (0 shifted left by 16) at +0x74 and 0x8000 (1 shifted left by 15) at +0x78
-    of CutsceneStatePtr, then calls sub_809F904. The C does the same.
+  detail: The assembly stores 0 (0 shifted left by 16) at +0x74 and 0x8000 (1 shifted left by 15) at +0x78 of CutsceneStatePtr,
+    then calls sub_809F904. The C does the same.
   refs:
   - cport/src/game/data.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8061BE6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/maps/SkyTown/data.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sub_809F904 is described as clearing byte +0x19 of the r5 object and returning 0. The caller
-    sub_8061422 is described as using the words at +0x74 and +0x78 in a motion step.
+  detail: sub_809F904 is described as clearing byte +0x19 of the r5 object and returning 0. The caller sub_8061422
+    is described as using the words at +0x74 and +0x78 in a motion step.
   refs:
   - cport/src/game/data.c
 open_questions:
@@ -73,8 +73,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets the cutscene motion state to zero speed
-  with a fixed deceleration of one half, then clears the NPC flag.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the cutscene motion state to zero speed with
+  a fixed deceleration of one half, then clears the NPC flag.
 
-  Earlier reading by a model, judged not quite right: Sets the cutscene state word at +0x74 to 0 and the
-  word at +0x78 to 0x8000, then calls sub_809F904, which clears byte +0x19 of the object in r5.'
+  Earlier reading by a model, judged not quite right: Sets the cutscene state word at +0x74 to 0 and the word at
+  +0x78 to 0x8000, then calls sub_809F904, which clears byte +0x19 of the object in r5.'

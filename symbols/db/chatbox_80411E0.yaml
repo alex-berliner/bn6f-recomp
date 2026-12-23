@@ -6,37 +6,37 @@ summary: Adds 4 to r4 and returns, with no other work beyond saving and restorin
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function only does add r4, #4 and returns. It touches no other state and calls nothing,
-    so its effect is to advance the pointer in r4 past four bytes of stream data.'
+  detail: 'The function only does add r4, #4 and returns. It touches no other state and calls nothing, so its effect
+    is to advance the pointer in r4 past four bytes of stream data.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only known caller is Description, which refers to it. Its neighbours chatbox_80411E8 and
-    chatbox_8041200 use the same r4 pointer and advance it by 5 bytes, which fits a bytecode-style reader
-    where each command has a fixed length.
+  detail: The only known caller is Description, which refers to it. Its neighbours chatbox_80411E8 and chatbox_8041200
+    use the same r4 pointer and advance it by 5 bytes, which fits a bytecode-style reader where each command has
+    a fixed length.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80411E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {lr}, add r4,#4, pop {pc}. It makes no calls and accesses no game data. The
-    only listed referrer is Description, which refers to it and has no description.
+  detail: The body is push {lr}, add r4,#4, pop {pc}. It makes no calls and accesses no game data. The only listed
+    referrer is Description, which refers to it and has no description.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is push {lr}, add r4,#4, pop {pc}. The only listed referrer is Description, which
-    refers to it rather than showing a direct call.
+  detail: The whole body is push {lr}, add r4,#4, pop {pc}. The only listed referrer is Description, which refers
+    to it rather than showing a direct call.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: 'The assembly is only push {lr}, add r4, #4, pop {pc}. The C does the same and keeps the flags
-    that the add sets.'
+  detail: 'The assembly is only push {lr}, add r4, #4, pop {pc}. The C does the same and keeps the flags that the
+    add sets.'
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80411E0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Description refers to this routine. The context does not show what r4 points to or how the reference
-    is used.
+  detail: Description refers to this routine. The context does not show what r4 points to or how the reference is
+    used.
   refs:
   - cport/src/game/chatbox.c
 open_questions:
@@ -64,7 +64,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Moves the script read pointer forward by
-  4 bytes, skipping a 4-byte payload in a chatbox or description script.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Moves the script read pointer forward by 4 bytes,
+  skipping a 4-byte payload in a chatbox or description script.
 
   Earlier reading by a model, judged not quite right: Adds 4 to r4 and returns, doing nothing else.'

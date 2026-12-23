@@ -2,28 +2,27 @@ name: sub_80BE174
 address: '0x080BE174'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_dispatchWindupOrDimmingPhase_80BE174. Calls one of two handlers
-  chosen by the battle object''s CurPhase byte, used as a byte offset into off_80BE188: 0 calls battleObject_runAttackWindupPhase_80BE190
+summary: 'Proposed name: battleObject_dispatchWindupOrDimmingPhase_80BE174. Calls one of two handlers chosen by
+  the battle object''s CurPhase byte, used as a byte offset into off_80BE188: 0 calls battleObject_runAttackWindupPhase_80BE190
   and 4 calls battleObject_holdDimmingRegionPhase_80BE1DC.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE174(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code is the same table dispatch as sub_80BDEC0, indexing CurPhase into a two-entry table
-    (sub_80BE190 and sub_80BE1DC) and branching to the selected handler.
+  detail: The code is the same table dispatch as sub_80BDEC0, indexing CurPhase into a two-entry table (sub_80BE190
+    and sub_80BE1DC) and branching to the selected handler.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchActionPhase calls it, and one of its two handlers is sub_80BE190, the attack
-    wind-up phase.
+  detail: battle_dispatchActionPhase calls it, and one of its two handlers is sub_80BE190, the attack wind-up phase.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174|battleObject_dispatchAttackPhaseTable_80BE174'
@@ -31,29 +30,28 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It loads CurPhase into r0, reads the word at off_80BE188 + r0 and calls it with bx. The table
-    holds battleObject_runAttackWindupPhase_80BE190 and battleObject_holdDimmingRegionPhase_80BE1DC. battle_dispatchActionPhase
-    refers to this function.
+  detail: It loads CurPhase into r0, reads the word at off_80BE188 + r0 and calls it with bx. The table holds battleObject_runAttackWindupPhase_80BE190
+    and battleObject_holdDimmingRegionPhase_80BE1DC. battle_dispatchActionPhase refers to this function.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r5,#oBattleObject_CurPhase], ldr r1,[r1,r0] from off_80BE188, then mov lr,pc and bx
-    r1. There is no range check. off_80BE188 holds battleObject_runAttackWindupPhase_80BE190 and battleObject_holdDimmingRegionPhase_80BE1DC.
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase], ldr r1,[r1,r0] from off_80BE188, then mov lr,pc and bx r1. There
+    is no range check. off_80BE188 holds battleObject_runAttackWindupPhase_80BE190 and battleObject_holdDimmingRegionPhase_80BE1DC.
     battle_dispatchActionPhase refers to this routine.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0] with r1 = off_80BE188; then mov lr,
-    pc; bx r1. There is no bounds check. off_80BE188 holds two words: battleObject_runAttackWindupPhase_80BE190+1
-    and battleObject_holdDimmingRegionPhase_80BE1DC+1. battle_dispatchActionPhase refers to this function.'
+  detail: 'ldrb r0, [r5,#oBattleObject_CurPhase]; ldr r1, [r1,r0] with r1 = off_80BE188; then mov lr, pc; bx r1.
+    There is no bounds check. off_80BE188 holds two words: battleObject_runAttackWindupPhase_80BE190+1 and battleObject_holdDimmingRegionPhase_80BE1DC+1.
+    battle_dispatchActionPhase refers to this function.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The code loads CurPhase with ldrb, reads the word at off_80BE188 plus that offset, and calls
-    it with mov lr, pc and bx r1. There is no bounds check.
+  detail: The code loads CurPhase with ldrb, reads the word at off_80BE188 plus that offset, and calls it with mov
+    lr, pc and bx r1. There is no bounds check.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE174' bn6f | grep -v '// symdb:'
@@ -94,12 +92,15 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs the current phase handler for a battle
-  object from a two-entry table, used on the attack action path.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs the current phase handler for a battle object
+  from a two-entry table, used on the attack action path.
 
-  Earlier reading by a model, judged not quite right: Calls the handler for the object''s CurPhase from
-  a two-entry table: 0 is the attack wind-up phase, 4 is the dimming region hold phase.
+  Earlier reading by a model, judged not quite right: Calls the handler for the object''s CurPhase from a two-entry
+  table: 0 is the attack wind-up phase, 4 is the dimming region hold phase.
 
-  Earlier reading by a model, judged not quite right: Calls the handler for the battle object''s CurPhase,
-  a byte offset into a two-entry table: 0 runs the attack wind-up phase and 4 runs the dimming region
-  hold phase.'
+  Earlier reading by a model, judged not quite right: Calls the handler for the battle object''s CurPhase, a byte
+  offset into a two-entry table: 0 runs the attack wind-up phase and 4 runs the dimming region hold phase.'

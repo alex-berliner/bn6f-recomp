@@ -2,8 +2,8 @@ name: TextScript873EA50
 address: '0x0873EA50'
 kind: data
 status: probable
-summary: A text script archive of short part or program names (None, SuprArmr, Custom1, Custom2 and so
-  on), rendered by index.
+summary: A text script archive of short part or program names (None, SuprArmr, Custom1, Custom2 and so on), rendered
+  by index.
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -38,24 +38,22 @@ evidence:
   - bn6f/data/textscript/TextScript873EA50.s
 - method: caller-analysis
   date: '2026-12-23'
-  detail: t3_renderIndexedText scales the string index by 2 and reads a halfword from the archive, which
-    is its offset table.
+  detail: t3_renderIndexedText scales the string index by 2 and reads a halfword from the archive, which is its
+    offset table.
   refs:
   - bn6f/data/textscript/TextScript873EA50.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript873EA50' bn6f | grep -v '// symdb:'
-  result: '22 lines in 7 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s,
-    and 3 more'
+  result: '22 lines in 7 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm33.s, bn6f/asm/asm36.s, and 3
+    more'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: submenu_renderEntryText and battle_loadQueuedTextGlyph subtract 0x90 from a value, shift it
-    right by 2, and pass the result with this archive to the renderer. So four consecutive ids share one
-    name.
+  detail: submenu_renderEntryText and battle_loadQueuedTextGlyph subtract 0x90 from a value, shift it right by 2,
+    and pass the result with this archive to the renderer. So four consecutive ids share one name.
   refs:
   - bn6f/data/textscript/TextScript873EA50.s
 - method: caller-analysis
   date: '2026-12-23'
-  detail: drawChipListRowGfx also shifts its name index right by 2 and passes the archive with a decompression
-    buffer.
+  detail: drawChipListRowGfx also shifts its name index right by 2 and passes the archive with a decompression buffer.
   refs:
   - bn6f/data/textscript/TextScript873EA50.s
 open_questions:
@@ -70,7 +68,11 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
   tool: tools/name_data.py promote-data
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py

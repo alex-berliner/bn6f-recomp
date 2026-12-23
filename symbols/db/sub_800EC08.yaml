@@ -2,57 +2,55 @@ name: sub_800EC08
 address: '0x0800EC08'
 kind: function
 status: probable
-summary: 'Proposed name: battle_collectSlotPtrsByHalf28Range_800EC08. Scans the 4 pointers at BattleState
-  + 0xD0 + r3*0x10, writes each non-null one whose halfword at +0x28 is from r1 to r2 inclusive into consecutive
-  words at r0, and returns the number written.'
+summary: 'Proposed name: battle_collectSlotPtrsByHalf28Range_800EC08. Scans the 4 pointers at BattleState + 0xD0
+  + r3*0x10, writes each non-null one whose halfword at +0x28 is from r1 to r2 inclusive into consecutive words
+  at r0, and returns the number written.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function computes a table offset from r3 and loads a base from the battle state pointer.
-    It loops four times over pointers, skipping null entries, and compares the halfword at offset 0x28
-    against the bounds in r1 and r2. Each match is stored at r0 with r0 advancing by 4, and the match
-    count is returned in r0.
+  detail: The function computes a table offset from r3 and loads a base from the battle state pointer. It loops
+    four times over pointers, skipping null entries, and compares the halfword at offset 0x28 against the bounds
+    in r1 and r2. Each match is stored at r0 with r0 advancing by 4, and the match count is returned in r0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop body is split into loc_800EC1A and loc_800EC30, which handle the element fetch and
-    the loop advance and compare steps.
+  detail: The loop body is split into loc_800EC1A and loc_800EC30, which handle the element fetch and the loop advance
+    and compare steps.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_800EC08 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC08|battle_collectObjectsInRange_800EC08'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC08|battle_collectObjectsInRange_800EC08' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'r3 is multiplied by 0x10, 0xD0 is added, and the result is added to the pointer from oToolkit_BattleStatePtr.
-    The loop steps r4 by 4 while r3 < 4. A null r7 is skipped. ''ldrh r6, [r7,#0x28]'' with ''blt'' against
-    r1 and ''bgt'' against r2 gives an inclusive range. ''str r7, [r0]; add r0, #4; add r5, #1'' appends
-    the pointer. ''mov r0, r5'' returns the count.'
+    The loop steps r4 by 4 while r3 < 4. A null r7 is skipped. ''ldrh r6, [r7,#0x28]'' with ''blt'' against r1 and
+    ''bgt'' against r2 gives an inclusive range. ''str r7, [r0]; add r0, #4; add r5, #1'' appends the pointer. ''mov
+    r0, r5'' returns the count.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'r3 is multiplied by 0x10, 0xd0 is added, and the result is added to the pointer loaded from
-    oToolkit_BattleStatePtr. The loop runs 4 times, skips null pointers, and skips values where ldrh [r7,#0x28]
-    is less than r1 or greater than r2 (signed compares). str r7, [r0]; add r0, #4; add r5, #1 stores
-    each match, and r5 is returned in r0.'
+  detail: 'r3 is multiplied by 0x10, 0xd0 is added, and the result is added to the pointer loaded from oToolkit_BattleStatePtr.
+    The loop runs 4 times, skips null pointers, and skips values where ldrh [r7,#0x28] is less than r1 or greater
+    than r2 (signed compares). str r7, [r0]; add r0, #4; add r5, #1 stores each match, and r5 is returned in r0.'
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: r4 is the BattleState pointer plus r3*0x10 plus 0xd0, and the loop at loc_800EC1A runs 4 times
-    in steps of 4 bytes.
+  detail: r4 is the BattleState pointer plus r3*0x10 plus 0xd0, and the loop at loc_800EC1A runs 4 times in steps
+    of 4 bytes.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800EC08' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Null entries and halfwords below r1 or above r2 branch to loc_800EC30. Matches are stored at
-    r0, which advances by 4, and the count in r5 is returned in r0.
+  detail: Null entries and halfwords below r1 or above r2 branch to loc_800EC30. Matches are stored at r0, which
+    advances by 4, and the count in r5 is returned in r0.
   refs:
   - cport/src/game/object.c
 open_questions:
-- No callers are shown. The context does not show what the halfword at +0x28 means or what each 4-slot
-  group stands for.
+- No callers are shown. The context does not show what the halfword at +0x28 means or what each 4-slot group stands
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -76,10 +74,14 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Scans four battle object slots in a state
-  table and copies pointers to those whose halfword at offset 0x28 lies within a given range into an output
-  array, returning the count.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Scans four battle object slots in a state table and
+  copies pointers to those whose halfword at offset 0x28 lies within a given range into an output array, returning
+  the count.
 
-  Earlier reading by a model, judged not quite right: Scans the 4 pointers at battle state +0xD0 + r3*0x10,
-  copies each non-null one whose halfword at +0x28 is between r1 and r2 (inclusive) into the array at
-  r0, and returns how many it copied.'
+  Earlier reading by a model, judged not quite right: Scans the 4 pointers at battle state +0xD0 + r3*0x10, copies
+  each non-null one whose halfword at +0x28 is between r1 and r2 (inclusive) into the array at r0, and returns how
+  many it copied.'

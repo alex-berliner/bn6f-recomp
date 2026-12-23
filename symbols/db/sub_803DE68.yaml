@@ -6,13 +6,12 @@ summary: 'Proposed name: clearWord200A284_803DE68. Sets the word at unk_200A284 
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803DE68 sits at 0x0803DE68 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803DE68 sits at 0x0803DE68 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803DE68::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end setFlag_200A284_803DE5C /  / thumb_local_start
-    / sub_803DE68: / push {lr} / ldr r0, =unk_200A284'
+  result: 'definition and lines around it: thumb_func_end setFlag_200A284_803DE5C /  / thumb_local_start / sub_803DE68:
+    / push {lr} / ldr r0, =unk_200A284'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -28,8 +27,8 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly loads the address of unk_200A284, stores a word of 0 there and returns. The C does
-    the same with ST32.
+  detail: The assembly loads the address of unk_200A284, stores a word of 0 there and returns. The C does the same
+    with ST32.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DE68' bn6f | grep -v '// symdb:'
@@ -40,11 +39,10 @@ evidence:
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- No callers or referrers were found, and the context does not show what the word at 0x200A284 is used
-  for.
+- No callers or referrers were found, and the context does not show what the word at 0x200A284 is used for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -66,7 +64,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
   Earlier reading by a model, judged not quite right: Sets the word at unk_200A284 to 0.'

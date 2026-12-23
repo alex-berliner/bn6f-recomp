@@ -1,0 +1,78 @@
+name: enemySetup_encounterShared_80B7621
+address: '0x080B7621'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_encounterShared_80B7621. Battle object setup list of record 4 of the
+  random encounter list of 13 map slots (first 0x95:0x00, 0x95:0x04, 0x95:0x05): 4 entries of 4 bytes
+  (spawnMegaMan x1, spawnEnemy x2, spawnMysteryData x1), ended by a 0xF0 kind.'
+details: 'Read from the bytes (00 22 00 00 | 11 14 08 00 | 11 36 08 00 | 20 25 5A 00 ...) and the battle
+  it gives:
+
+  a 4-byte header, then records of 4 bytes: a kind (0x11 an enemy, 0x20 battle-start mystery data, 0xF0
+
+  the end), a panel (the high and low nibbles: column and row, as the two Piranha2 stand), and a u16 (the
+
+  enemy id: 0x08 = Piranha2, the Piranha family''s second version; for 0x20 the mystery data''s contents
+
+  row). The other setups behind byte_80B7214''s entries have the same shape.
+
+  Earlier reading by a model, not checked: The enemy setup of battle-settings entry 0x080B7254 (two Piranha2
+  and a mystery-data crystal); shows the setup format of 4-byte records.'
+evidence:
+- method: runtime
+  date: '2026-10-16'
+  detail: entry 0x080B7254 with this setup gives two Piranha2 and one crystal, placed as the records say,
+    matching the video at game frame ~498350
+  refs:
+  - byte_80B7214
+  - battle_SpawnEnemyObjects_8007358
+  - spawnMysteryData_8007424
+  - tools/vidsync/probes/fieldrng.py
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive
+    archive-2026-12:tools/vidsync | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync
+    | tar -x -C build/archive-2026-12/docs/vidsync && cd build/archive-2026-12 && python3 tools/vidsync/probes/btab.py
+    STATE   # prints each entry''s setup bytes (see byte_80B7214)
+
+    '
+  result: setup bytes 0022000011140800113608002025 5a00 behind 0x080B7254
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B7260 in byte_80B7214. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B7621
+  result: explained by the encounters walk
+changes:
+- date: '2026-10-17'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 688dfc0f
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts
+    them from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  tool: Claude session (hand edit)
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: rename byte_80B7621 -> enemySetup_encounterShared_80B7621
+  where: bn6f c53d2912
+  tool: tools/rename_symbol.py
+related:
+- byte_80B7214
+- battle_SpawnEnemyObjects_8007358
+- spawnMysteryData_8007424
+open_questions:
+- the header's meaning; whether the panel nibbles are column/row as read
+sources:
+- Claude Code session "originput" 2026-10-16
+previous_names:
+- byte_80B7621

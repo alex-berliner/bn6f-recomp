@@ -7,13 +7,12 @@ summary: 'Proposed name: scene_resetForNewSceneAndReturn0_80834DC. Calls scene_r
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_80834DC sits at 0x080834DC in bn6f/data/dat21.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80834DC sits at 0x080834DC in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_80834DC::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: cs_jump destination1=byte_808349D /  / thumb_local_start /
-    sub_80834DC: / push {lr} / bl sub_8005D88'
+  result: 'definition and lines around it: cs_jump destination1=byte_808349D /  / thumb_local_start / sub_80834DC:
+    / push {lr} / bl sub_8005D88'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from .
@@ -36,13 +35,13 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The readable C shown does not set R0 to 0 after the call, although the assembly does. The C
-    should be checked.
+  detail: The readable C shown does not set R0 to 0 after the call, although the assembly does. The C should be
+    checked.
   refs:
   - cport/src/game/dat21.c
 open_questions:
-- No caller or referrer was found, so the use of the 0 return is not shown. The readable C does not appear
-  to set r0 to 0, unlike the assembly, and should be checked.
+- No caller or referrer was found, so the use of the 0 return is not shown. The readable C does not appear to set
+  r0 to 0, unlike the assembly, and should be checked.
 sources:
 - tools/name_data.py fill-rest 20261211-085226 (mechanical facts only; no model, no name proposed)
 changes:
@@ -66,5 +65,9 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Calls scene_resetAllStateForNewScene_8005D88
-  and returns 0.'
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls scene_resetAllStateForNewScene_8005D88 and returns
+  0.'

@@ -2,29 +2,27 @@ name: sub_81469A8
 address: '0x081469A8'
 kind: function
 status: probable
-summary: 'Proposed name: mem_copy11BytesToUnk2010150_81469A8. Copies 11 bytes from the buffer passed in
-  r0 into unk_2010150, using sub_8146A48.'
+summary: 'Proposed name: mem_copy11BytesToUnk2010150_81469A8. Copies 11 bytes from the buffer passed in r0 into
+  unk_2010150, using sub_8146A48.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Loads the source address unk_2010150 into r1, sets the count to 0xB (11) in r2, then calls the
-    byte copy routine sub_8146A48. The destination is left in r0 from the caller.
+  detail: Loads the source address unk_2010150 into r1, sets the count to 0xB (11) in r2, then calls the byte copy
+    routine sub_8146A48. The destination is left in r0 from the caller.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_81469A8 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469A8|mem_copyFixed11ByteBlock_81469A8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469A8|mem_copyFixed11ByteBlock_81469A8' bn6f |
+    grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r1, =unk_2010150; mov r2, #0xb; bl sub_8146A48. r0 is passed through unchanged. The sibling
-    sub_81469BC makes the same call and then writes unk_2010150+0xb and +0xc, which fits unk_2010150 being
-    the destination.'
+  detail: 'ldr r1, =unk_2010150; mov r2, #0xb; bl sub_8146A48. r0 is passed through unchanged. The sibling sub_81469BC
+    makes the same call and then writes unk_2010150+0xb and +0xc, which fits unk_2010150 being the destination.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r0 is passed through unchanged, r1 is loaded with unk_2010150 and r2 with 0xB before bl sub_8146A48.
-    sub_8146A48 copies r2 bytes one at a time from the buffer at r0 to the buffer at r1, so unk_2010150
-    is the destination.
+  detail: r0 is passed through unchanged, r1 is loaded with unk_2010150 and r2 with 0xB before bl sub_8146A48. sub_8146A48
+    copies r2 bytes one at a time from the buffer at r0 to the buffer at r1, so unk_2010150 is the destination.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
@@ -36,8 +34,8 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sub_8146A48 copies the r2 count of bytes from the address in r0 to the address in r1, so unk_2010150
-    is the destination. No callers are known.
+  detail: sub_8146A48 copies the r2 count of bytes from the address in r0 to the address in r1, so unk_2010150 is
+    the destination. No callers are known.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -65,8 +63,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Copies a fixed 11-byte block from unk_2010150
-  into the buffer the caller passes in r0.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies a fixed 11-byte block from unk_2010150 into
+  the buffer the caller passes in r0.
 
-  Earlier reading by a model, judged not quite right: Calls sub_8146A48 with the caller''s r0, unk_2010150
-  and 11, which copies 11 bytes from the r0 buffer into unk_2010150.'
+  Earlier reading by a model, judged not quite right: Calls sub_8146A48 with the caller''s r0, unk_2010150 and 11,
+  which copies 11 bytes from the r0 buffer into unk_2010150.'

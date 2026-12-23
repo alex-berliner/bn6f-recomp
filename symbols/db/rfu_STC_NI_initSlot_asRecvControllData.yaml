@@ -2,60 +2,55 @@ name: rfu_STC_NI_initSlot_asRecvControllData
 address: '0x0814BF10'
 kind: function
 status: probable
-summary: If the halfword at the entry (r1) is 0, takes 3 units from ctrl+0xF (ctrl first byte is 1) or
-  2 from ctrl+0x10+slot (ctrl = *dword_2010CC0), sets the entry to receive 7 into entry+0x2D with state
-  0x8041 and marks the slot bit at ctrl+5; if the count is too low, sets state 0x49, 0x702 at +0x18 and
-  the slot bit at +4 of *dword_2010CC4.
+summary: If the halfword at the entry (r1) is 0, takes 3 units from ctrl+0xF (ctrl first byte is 1) or 2 from ctrl+0x10+slot
+  (ctrl = *dword_2010CC0), sets the entry to receive 7 into entry+0x2D with state 0x8041 and marks the slot bit
+  at ctrl+5; if the count is too low, sets state 0x49, 0x702 at +0x18 and the slot bit at +4 of *dword_2010CC4.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: rfu_STC_NI_receive_Receiver calls this function for packet type 1 when the slot is not yet in
-    the 0x8041 state. The caller then checks whether the slot reached 0x8041, which matches the success
-    path here.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f
-    | grep -v '// symdb:'
+  detail: rfu_STC_NI_receive_Receiver calls this function for packet type 1 when the slot is not yet in the 0x8041
+    state. The caller then checks whether the slot reached 0x8041, which matches the success path here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a pool count from dword_2010CC0 and subtracts 2 or 3 units when there is enough. It
-    then sets the buffer pointer to the slot plus 0x2d, the length to 7, the flag at offset 0x1f to 1,
-    and the state to 0x8041. When the pool is too small it writes 0x702 and state 0x49 and sets a bit
-    in dword_2010CC4.
+  detail: It reads a pool count from dword_2010CC0 and subtracts 2 or 3 units when there is enough. It then sets
+    the buffer pointer to the slot plus 0x2d, the length to 7, the flag at offset 0x1f to 1, and the state to 0x8041.
+    When the pool is too small it writes 0x702 and state 0x49 and sets a bit in dword_2010CC4.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is the slot number and r1 the slot struct. ldrh [r2] followed by bne skips everything when
-    the state is not 0. On success it subtracts r5 from the pool byte, writes +4 = slot+0x2D, +0x14 =
-    7, +0x1F = 1, +0x2E = 0, +0x18 = 0, +0x1A = 1<<slot and state 0x8041. It then ORs that bit into byte
-    +5 of *dword_2010CC0. On a short pool it writes 0x49 to +0, 0x702 to +0x18 and ORs the slot bit into
-    byte +4 of *dword_2010CC4.
+  detail: r0 is the slot number and r1 the slot struct. ldrh [r2] followed by bne skips everything when the state
+    is not 0. On success it subtracts r5 from the pool byte, writes +4 = slot+0x2D, +0x14 = 7, +0x1F = 1, +0x2E
+    = 0, +0x18 = 0, +0x1A = 1<<slot and state 0x8041. It then ORs that bit into byte +5 of *dword_2010CC0. On a
+    short pool it writes 0x49 to +0, 0x702 to +0x18 and ORs the slot bit into byte +4 of *dword_2010CC4.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'cmp r1, #1 picks r5 = 3 with counter ctrl+0xF, or r5 = 2 with counter ctrl+0x10+slot. ldrh
-    r3, [r2]; bne skips everything when the entry state is not 0. When the counter is below r5: strh 0x49
-    to [r2], strh 0x702 to [r2,#0x18], and the slot bit is ORed into byte +4 of *dword_2010CC4. Otherwise:
-    counter -= r5, +0x18 = 0, +4 = entry+0x2D, +0x14 = 7, +0x1F = 1, +0x2E = 0, +0x1A = slot bit, +0 =
-    0x8041, and the bit is ORed into byte ctrl+5.'
+  detail: 'cmp r1, #1 picks r5 = 3 with counter ctrl+0xF, or r5 = 2 with counter ctrl+0x10+slot. ldrh r3, [r2];
+    bne skips everything when the entry state is not 0. When the counter is below r5: strh 0x49 to [r2], strh 0x702
+    to [r2,#0x18], and the slot bit is ORed into byte +4 of *dword_2010CC4. Otherwise: counter -= r5, +0x18 = 0,
+    +4 = entry+0x2D, +0x14 = 7, +0x1F = 1, +0x2E = 0, +0x1A = slot bit, +0 = 0x8041, and the bit is ORed into byte
+    ctrl+5.'
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly picks need 3 or 2 and the counter address from the ctrl mode byte. A nonzero halfword
-    at the entry skips everything.
+  detail: The assembly picks need 3 or 2 and the counter address from the ctrl mode byte. A nonzero halfword at
+    the entry skips everything.
   refs:
   - cport/src/game/libs.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'rfu_STC_NI_initSlot_asRecvControllData' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The success path subtracts the need, stores entry+0x2D at +4, 7 at +0x14 and 0x8041 at +0, and
-    ORs the slot bit into ctrl+5. The short path writes 0x49, 0x702 and the bit at +4 of the flags block.
+  detail: The success path subtracts the need, stores entry+0x2D at +4, 7 at +0x14 and 0x8041 at +0, and ORs the
+    slot bit into ctrl+5. The short path writes 0x49, 0x702 and the bit at +4 of the flags block.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The caller rfu_STC_NI_receive_Receiver is described as setting up a receive slot for incoming
-    packets.
+  detail: The caller rfu_STC_NI_receive_Receiver is described as setting up a receive slot for incoming packets.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -83,11 +78,14 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Prepares a connection slot to receive control
-  data. It reserves a small amount of the shared pool, points the slot at a 7-byte receive buffer, and
-  sets the slot state to 0x8041. If the pool is too small it sets a failure state instead.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Prepares a connection slot to receive control data.
+  It reserves a small amount of the shared pool, points the slot at a 7-byte receive buffer, and sets the slot state
+  to 0x8041. If the pool is too small it sets a failure state instead.
 
-  Earlier reading by a model, judged not quite right: If the slot''s state halfword is 0, takes 3 bytes
-  (when the first byte of *dword_2010CC0 is 1, pool at +0xF) or 2 bytes (otherwise, pool at +0x10+slot)
-  and sets up a 7-byte receive into slot+0x2D with state 0x8041; if the pool is too small, sets state
-  0x49 and 0x702 at slot+0x18.'
+  Earlier reading by a model, judged not quite right: If the slot''s state halfword is 0, takes 3 bytes (when the
+  first byte of *dword_2010CC0 is 1, pool at +0xF) or 2 bytes (otherwise, pool at +0x10+slot) and sets up a 7-byte
+  receive into slot+0x2D with state 0x8041; if the pool is too small, sets state 0x49 and 0x702 at slot+0x18.'

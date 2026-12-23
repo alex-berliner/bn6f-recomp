@@ -7,44 +7,44 @@ summary: 'Proposed name: sub_803F664_readFourHalfwords2009940_803F664. Returns t
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a base pointer and then performs four consecutive ldrh loads at offsets 0,
-    2, 4 and 6, placing them in r0 to r3, then returns. It is a plain getter with no logic.
+  detail: The function loads a base pointer and then performs four consecutive ldrh loads at offsets 0, 2, 4 and
+    6, placing them in r0 to r3, then returns. It is a plain getter with no logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_803F644, compares all four returned values against the sentinel 0xA6C0,
-    so the function serves as a source of four link slot words.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F664|link_readFourSlotWords_803F664'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_803F644, compares all four returned values against the sentinel 0xA6C0, so the function
+    serves as a source of four link slot words.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F664|link_readFourSlotWords_803F664' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrh r0, [r7]` and `ldrh r1..r3, [r7,#2/#4/#6]`, then `pop {r7,pc}` with no other change to
-    r0-r3. The offset comments `(byte_2009940+2 - 0x2009940)` give the base in r7 as byte_2009940.'
+  detail: '`ldrh r0, [r7]` and `ldrh r1..r3, [r7,#2/#4/#6]`, then `pop {r7,pc}` with no other change to r0-r3. The
+    offset comments `(byte_2009940+2 - 0x2009940)` give the base in r7 as byte_2009940.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldrh r0, [r7], then ldrh r1, r2 and r3 at [r7,#2], [r7,#4] and [r7,#6]. The readable C gives
-    the base as 0x02009940. The caller sub_803F644 is described as comparing each of the four values with
-    0xA6C0 and returning them unchanged.
+  detail: ldrh r0, [r7], then ldrh r1, r2 and r3 at [r7,#2], [r7,#4] and [r7,#6]. The readable C gives the base
+    as 0x02009940. The caller sub_803F644 is described as comparing each of the four values with 0xA6C0 and returning
+    them unchanged.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly loads a base into r7 and does ldrh at offsets 0, 2, 4 and 6 into r0 to r3. The
-    only store is the push of r7 and lr to the stack.
+  detail: The assembly loads a base into r7 and does ldrh at offsets 0, 2, 4 and 6 into r0 to r3. The only store
+    is the push of r7 and lr to the stack.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F664' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The C names the base A_byte_2009940, and the assembly offset comments agree. The '=0x40' note
-    on the literal load looks like only the low byte of that address.
+  detail: The C names the base A_byte_2009940, and the assembly offset comments agree. The '=0x40' note on the literal
+    load looks like only the low byte of that address.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The caller sub_803F644 is described as comparing r0 to r3 with 0xA6C0, which fits a four value
-    return. That description is only a hypothesis.
+  detail: The caller sub_803F644 is described as comparing r0 to r3 with 0xA6C0, which fits a four value return.
+    That description is only a hypothesis.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
@@ -72,8 +72,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Reads four 16-bit link slot values from
-  a fixed link buffer and returns them in r0 to r3.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads four 16-bit link slot values from a fixed link
+  buffer and returns them in r0 to r3.
 
-  Earlier reading by a model, judged not quite right: Returns the four consecutive halfwords at 0x2009940
-  (offsets 0, 2, 4 and 6) in r0, r1, r2 and r3.'
+  Earlier reading by a model, judged not quite right: Returns the four consecutive halfwords at 0x2009940 (offsets
+  0, 2, 4 and 6) in r0, r1, r2 and r3.'

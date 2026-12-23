@@ -2,30 +2,30 @@ name: owPlayer_writeS200aec0_Unk20_809e496
 address: '0x0809E496'
 kind: function
 status: hypothesis
-summary: Stores the word in r0 into the OWRoutinePointer field (+0x20) of eStruct200ace0 and leaves that
-  struct's address in r1; cutscene command 0x44 passes it a word read from the script.
+summary: Stores the word in r0 into the OWRoutinePointer field (+0x20) of eStruct200ace0 and leaves that struct's
+  address in r1; cutscene command 0x44 passes it a word read from the script.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads eStruct200ace0 and does one word store of r0 into oS200ace0_OWRoutinePointer.
-    It is a plain setter with no logic.
+  detail: The function loads eStruct200ace0 and does one word store of r0 into oS200ace0_OWRoutinePointer. It is
+    a plain setter with no logic.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is CutsceneCmd_write_S200ace0_unk_20, a cutscene command that writes
-    into the same ace0 struct. This suggests a cutscene sets the overworld routine pointer for the player.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_writeS200aec0_Unk20_809e496' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller is CutsceneCmd_write_S200ace0_unk_20, a cutscene command that writes into the same
+    ace0 struct. This suggests a cutscene sets the overworld routine pointer for the player.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_writeS200aec0_Unk20_809e496' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_OWRoutinePointer]; mov pc, lr`. The source
-    comment gives the address as dword_200AD00, which is 0x20 past 0x200ace0. CutsceneCmd_write_S200ace0_unk_20
-    (command 0x44) reads a 32-bit word from the script and passes it here.'
+  detail: '`ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_OWRoutinePointer]; mov pc, lr`. The source comment gives
+    the address as dword_200AD00, which is 0x20 past 0x200ace0. CutsceneCmd_write_S200ace0_unk_20 (command 0x44)
+    reads a 32-bit word from the script and passes it here.'
 - method: assembly-reading
   date: '2026-12-23'
   detail: ldr r1, =eStruct200ace0; str r0, [r1,#oS200ace0_OWRoutinePointer]. The assembly comment dword_200AD00
-    - 0x200ace0 gives offset 0x20. The caller CutsceneCmd_write_S200ace0_unk_20 is described as reading
-    a 32-bit script word and passing it here.
+    - 0x200ace0 gives offset 0x20. The caller CutsceneCmd_write_S200ace0_unk_20 is described as reading a 32-bit
+    script word and passing it here.
   refs:
   - cport/src/game/ow_player.c
 open_questions:
@@ -49,8 +49,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Stores a routine pointer (r0) into the OWRoutinePointer
   field of eStruct200ace0, which holds overworld player state.
 
-  Earlier reading by a model, judged not quite right: Stores the word in r0 into the OWRoutinePointer
-  field (+0x20) of eStruct200ace0.'
+  Earlier reading by a model, judged not quite right: Stores the word in r0 into the OWRoutinePointer field (+0x20)
+  of eStruct200ace0.'

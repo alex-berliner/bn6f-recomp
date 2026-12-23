@@ -2,46 +2,43 @@ name: sub_8146A48
 address: '0x08146A48'
 kind: function
 status: probable
-summary: 'Proposed name: mem_copyBytesU8Count_8146A48. Copies the number of bytes given by the low 8 bits
-  of r2 from the address in r0 to the address in r1, one byte at a time from front to back. A count of
-  0 copies nothing.'
+summary: 'Proposed name: mem_copyBytesU8Count_8146A48. Copies the number of bytes given by the low 8 bits of r2
+  from the address in r0 to the address in r1, one byte at a time from front to back. A count of 0 copies nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop loads a byte from r0, stores it to r1, and advances both pointers while a counter in
-    r3 runs up to the length in r2. That is a plain byte-wise memory copy.
+  detail: The loop loads a byte from r0, stores it to r1, and advances both pointers while a counter in r3 runs
+    up to the length in r2. That is a plain byte-wise memory copy.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two callers, sub_81469A8 and sub_81469BC, are unnamed, so the context does not show what
-    data is copied.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146A48|mem_copyByteRangeLoop_8146A48'
-    bn6f | grep -v '// symdb:'
+  detail: Its two callers, sub_81469A8 and sub_81469BC, are unnamed, so the context does not show what data is copied.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146A48|mem_copyByteRangeLoop_8146A48' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'lsl r2, #0x18 then lsr r2, #0x18 cuts the count to 8 bits. The loop does ldrb from r4 (the
-    copy of r0), strb to r1, advances both, and runs while the u8 counter r3 is below r2. The cmp r3,
-    r2 / bcs before the loop means a count of 0 copies nothing.'
+  detail: 'lsl r2, #0x18 then lsr r2, #0x18 cuts the count to 8 bits. The loop does ldrb from r4 (the copy of r0),
+    strb to r1, advances both, and runs while the u8 counter r3 is below r2. The cmp r3, r2 / bcs before the loop
+    means a count of 0 copies nothing.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: '`lsl r2, #0x18` and `lsr r2, #0x18` cut the count to 8 bits, and `cmp r3, r2` with `bcs` skips
-    the loop when it is 0. The loop does `ldrb r0, [r4]`, `strb r0, [r1]`, then adds 1 to both pointers
-    and to the 8-bit index. sub_81469A8 and sub_81469BC use it to copy 11 bytes into unk_2010150.'
+  detail: '`lsl r2, #0x18` and `lsr r2, #0x18` cut the count to 8 bits, and `cmp r3, r2` with `bcs` skips the loop
+    when it is 0. The loop does `ldrb r0, [r4]`, `strb r0, [r1]`, then adds 1 to both pointers and to the 8-bit
+    index. sub_81469A8 and sub_81469BC use it to copy 11 bytes into unk_2010150.'
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly shifts r2 left and then right by 24, so only its low byte is the count. The loop
-    does ldrb and strb and advances both pointers upward, and the first compare skips the loop when the
-    count is 0.
+  detail: The assembly shifts r2 left and then right by 24, so only its low byte is the count. The loop does ldrb
+    and strb and advances both pointers upward, and the first compare skips the loop when the count is 0.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146A48' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The descriptions of both callers say they copy 11 bytes into unk_2010150, which agrees with
-    a source, destination and count routine. Both callers are still only hypotheses.
+  detail: The descriptions of both callers say they copy 11 bytes into unk_2010150, which agrees with a source,
+    destination and count routine. Both callers are still only hypotheses.
   refs:
   - cport/src/game/libs.c
 open_questions: []
@@ -68,8 +65,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Copies a byte count from a source buffer
-  to a destination buffer, one byte at a time.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Copies a byte count from a source buffer to a destination
+  buffer, one byte at a time.
 
-  Earlier reading by a model, judged not quite right: Copies r2 bytes (only the low 8 bits of r2 are used)
-  one at a time from the buffer at r0 to the buffer at r1.'
+  Earlier reading by a model, judged not quite right: Copies r2 bytes (only the low 8 bits of r2 are used) one at
+  a time from the buffer at r0 to the buffer at r1.'

@@ -34,16 +34,16 @@ evidence:
   - bn6f/data/SpritePointersList.s
 - method: caller-analysis
   date: '2026-12-23'
-  detail: SpritePointersList stores this label as its word at offset 0x14, just before npcSpritePtrs.
-    No code that indexes it is shown.
+  detail: SpritePointersList stores this label as its word at offset 0x14, just before npcSpritePtrs. No code that
+    indexes it is shown.
   refs:
   - bn6f/data/SpritePointersList.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_8032114' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/SpritePointersList.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The label is a list of words naming sprite blocks, and the targets shown in context are probable
-    sprite data blocks.
+  detail: The label is a list of words naming sprite blocks, and the targets shown in context are probable sprite
+    data blocks.
   refs:
   - bn6f/data/SpritePointersList.s
 open_questions:
@@ -58,7 +58,11 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
   tool: tools/name_data.py promote-data
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py

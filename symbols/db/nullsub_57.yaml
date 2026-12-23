@@ -6,13 +6,12 @@ summary: Empty routine that returns at once and changes nothing. battle_runAnimH
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_57 sits at 0x08018138 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_57 sits at 0x08018138 in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_57::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end sub_80180EC /  / thumb_local_start / nullsub_57:
-    / mov pc, lr / thumb_func_end nullsub_57'
+  result: 'definition and lines around it: thumb_func_end sub_80180EC /  / thumb_local_start / nullsub_57: / mov
+    pc, lr / thumb_func_end nullsub_57'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from battle_runAnimHandler.
@@ -20,12 +19,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `mov pc, lr`. The only listed referrer is battle_runAnimHandler, described
-    as dispatching by PreventAnim index through a 6-entry jump table.
+  detail: The whole body is `mov pc, lr`. The only listed referrer is battle_runAnimHandler, described as dispatching
+    by PreventAnim index through a 6-entry jump table.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The only instruction is `mov pc, lr`. The referrer list names battle_runAnimHandler, described
-    as dispatching through a 6-entry jump table.
+  detail: The only instruction is `mov pc, lr`. The referrer list names battle_runAnimHandler, described as dispatching
+    through a 6-entry jump table.
   refs:
   - cport/src/game/asm00_2_801728E.c
 - method: caller-analysis
@@ -37,15 +36,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: battle_runAnimHandler, its only listed referrer, is described as dispatching through a 6-entry
-    jump table. The context does not show which entry, if any, is this routine.
+  detail: battle_runAnimHandler, its only listed referrer, is described as dispatching through a 6-entry jump table.
+    The context does not show which entry, if any, is this routine.
   refs:
   - cport/src/game/asm00_2_801728E.c
 open_questions:
 - The context does not show the table itself, so which index, if any, selects this function is not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -67,8 +66,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty routine that returns at once and changes nothing.
-  battle_runAnimHandler, which dispatches through a jump table, refers to it.'
+  Earlier reading by a model, judged not quite right: Empty routine that returns at once and changes nothing. battle_runAnimHandler,
+  which dispatches through a jump table, refers to it.'

@@ -2,20 +2,19 @@ name: sub_810CB2A
 address: '0x0810CB2A'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_stepSpawnFrontPanelRegion_810CB2A. AI attack step: on first run sets
-  animation 2 and zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38
-  (r0=3 if AiDifficultyTier<=1, else 1) and plays sound 0xED; if frame parameters have bit 0x80, sets
-  StepTimer to 3 (7 if tier is 2) and writes 0x14 to the HitElement halfword.'
+summary: 'Proposed name: aiAttack_stepSpawnFrontPanelRegion_810CB2A. AI attack step: on first run sets animation
+  2 and zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0=3
+  if AiDifficultyTier<=1, else 1) and plays sound 0xED; if frame parameters have bit 0x80, sets StepTimer to 3 (7
+  if tier is 2) and writes 0x14 to the HitElement halfword.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CB2A sits at 0x0810CB2A in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810CB2A sits at 0x0810CB2A in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CB2A::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810CB14 /  / thumb_local_start / sub_810CB2A::
-    / push {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
+  result: 'definition and lines around it: thumb_func_end sub_810CB14 /  / thumb_local_start / sub_810CB2A:: / push
+    {lr} / ldrb r0, [r7,#oAIAttackVars_AttackElement]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C9CC, locret_810CB76.
@@ -23,45 +22,44 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17966; null deterministic): return:0:
-    oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x816,
-    sound_io@17967 x208, screen@48 x60; return:1: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118,
-    vram_obj@17968 x118, display_io@17967 x816, sound_io@17967 x208, screen@48 x60; skip: oam@17968 x118,
-    palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x864, sound_io@17967
-    x216, screen@48 x60. Screenshots: At frames 48 and 108 the baseline and return:0 patched frames both
-    show the player''s wind and fire effects, and the diff marks a change in the effect area near the
-    player. Verdict hypothesis: The packet records no proposed meaning, so the visible change cannot fit
-    or contradict a named meaning.'
+  detail: 'interventions on story6 (first executed at game frame 17966; null deterministic): return:0: oam@17968
+    x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x816, sound_io@17967 x208,
+    screen@48 x60; return:1: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967
+    x816, sound_io@17967 x208, screen@48 x60; skip: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968
+    x118, display_io@17967 x864, sound_io@17967 x216, screen@48 x60. Screenshots: At frames 48 and 108 the baseline
+    and return:0 patched frames both show the player''s wind and fire effects, and the diff marks a change in the
+    effect area near the player. Verdict hypothesis: The packet records no proposed meaning, so the visible change
+    cannot fit or contradict a named meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CB2A --intervention skip --route story6 --frames 120
-  result: 'skip: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967
-    x864, sound_io@17967 x216, screen@48 x60'
+  result: 'skip: oam@17968 x118, palette@18029 x57, vram_bg@17968 x118, vram_obj@17968 x118, display_io@17967 x864,
+    sound_io@17967 x216, screen@48 x60'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'If the AttackElement byte is 0, it stores 1 there, stores 2 to CurAnim and 0 to StepTimer.
-    StepTimer is incremented. On `cmp r0, #3` equal, `mov r0,#1; cmp r1,#1; bgt; mov r0,#3` picks the
-    argument, then the routine calls the spawn function and PlaySoundEffect(0xed). After sprite_getFrameParameters,
-    `tst r0, #0x80` gates storing 3, or 3+4 when AiDifficultyTier == 2, to StepTimer and 0x14 to HitElement.'
+  detail: 'If the AttackElement byte is 0, it stores 1 there, stores 2 to CurAnim and 0 to StepTimer. StepTimer
+    is incremented. On `cmp r0, #3` equal, `mov r0,#1; cmp r1,#1; bgt; mov r0,#3` picks the argument, then the routine
+    calls the spawn function and PlaySoundEffect(0xed). After sprite_getFrameParameters, `tst r0, #0x80` gates storing
+    3, or 3+4 when AiDifficultyTier == 2, to StepTimer and 0x14 to HitElement.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If the byte at oAIAttackVars_AttackElement is 0, it is set to 1, CurAnim is set to 2 and StepTimer
-    to 0. Execution then falls through to loc_810CB3E, which increments StepTimer and compares it with
-    3. r0 is 1, replaced by 3 unless AiDifficultyTier is greater than 1. Then come bl aiAttack_spawnFrontPanelRegion_810CD38
-    and PlaySoundEffect with 0xED. After sprite_getFrameParameters, tst with 0x80 guards strh to StepTimer
-    (3, plus 4 when the tier equals 2) and strh of 0x14 to oAIAttackVars_HitElement.
+  detail: If the byte at oAIAttackVars_AttackElement is 0, it is set to 1, CurAnim is set to 2 and StepTimer to
+    0. Execution then falls through to loc_810CB3E, which increments StepTimer and compares it with 3. r0 is 1,
+    replaced by 3 unless AiDifficultyTier is greater than 1. Then come bl aiAttack_spawnFrontPanelRegion_810CD38
+    and PlaySoundEffect with 0xED. After sprite_getFrameParameters, tst with 0x80 guards strh to StepTimer (3, plus
+    4 when the tier equals 2) and strh of 0x14 to oAIAttackVars_HitElement.
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'If the byte at oAIAttackVars_AttackElement is 0, it is set to 1, 2 is stored to oBattleObject_CurAnim
-    and 0 to StepTimer. StepTimer is then incremented on every run. On cmp r0,#3 equal: r0=1, replaced
-    by 3 unless AiDifficultyTier > 1. Then bl aiAttack_spawnFrontPanelRegion_810CD38, mov r0,#0xed and
-    bl PlaySoundEffect. After sprite_getFrameParameters, tst r0,#0x80. When set, strh of 3 (7 if the tier
-    equals 2) to StepTimer, then strh of 0x14 to oAIAttackVars_HitElement.'
+    and 0 to StepTimer. StepTimer is then incremented on every run. On cmp r0,#3 equal: r0=1, replaced by 3 unless
+    AiDifficultyTier > 1. Then bl aiAttack_spawnFrontPanelRegion_810CD38, mov r0,#0xed and bl PlaySoundEffect. After
+    sprite_getFrameParameters, tst r0,#0x80. When set, strh of 3 (7 if the tier equals 2) to StepTimer, then strh
+    of 0x14 to oAIAttackVars_HitElement.'
   refs:
   - cport/src/game/dat31.c
 open_questions:
-- The context does not show what the region spawner creates, what reads the 0x14 written to HitElement,
-  or what ends the attack.
+- The context does not show what the region spawner creates, what reads the 0x14 written to HitElement, or what
+  ends the attack.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -86,12 +84,16 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: AI attack handler: on first run sets animation
-  2 and clears StepTimer; at timer 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0 = 3 if difficulty
-  tier <= 1, else 1) and plays sound 0xED; when frame flag 0x80 is set, sets StepTimer to 3 (7 if tier
-  is 2) and writes 0x14 to the halfword at oAIAttackVars_HitElement.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: AI attack handler: on first run sets animation 2 and
+  clears StepTimer; at timer 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0 = 3 if difficulty tier <= 1, else
+  1) and plays sound 0xED; when frame flag 0x80 is set, sets StepTimer to 3 (7 if tier is 2) and writes 0x14 to
+  the halfword at oAIAttackVars_HitElement.
 
-  Earlier reading by a model, judged not quite right: AI attack step: on first run sets animation 2 and
-  zeroes StepTimer; each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38
-  (r0 = 3 if AiDifficultyTier <= 1, else 1) and plays sound 0xED; when the frame parameters have bit 0x80,
-  sets StepTimer to 3 (7 if the tier is 2) and writes 0x14 to the halfword at HitElement.'
+  Earlier reading by a model, judged not quite right: AI attack step: on first run sets animation 2 and zeroes StepTimer;
+  each run adds 1 to StepTimer, and at 3 calls aiAttack_spawnFrontPanelRegion_810CD38 (r0 = 3 if AiDifficultyTier
+  <= 1, else 1) and plays sound 0xED; when the frame parameters have bit 0x80, sets StepTimer to 3 (7 if the tier
+  is 2) and writes 0x14 to the halfword at HitElement.'

@@ -2,21 +2,20 @@ name: sub_812F628
 address: '0x0812F628'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_runTwoChoiceAndSend_812F628. Sets byte r5+0x10 to 0x16; if byte r5+3 is
-  0, runs a left/right choice in byte r5+0x15 where A confirms (B first sets it to 1, then confirms) and
-  stores 4 (choice 0) or 8 at halfword r5+0x26, otherwise B stores 0 there; then calls link_dispatchModeHandler_803EAE4
-  and, if the result is not 4 or 1 and has bit 0x10 clear, writes r5+0x26 and 0xFEDB to +8 and +0xA of
-  the pointer returned by camera_copyLinkStateToEnd.'
+summary: 'Proposed name: link_runTwoChoiceAndSend_812F628. Sets byte r5+0x10 to 0x16; if byte r5+3 is 0, runs a
+  left/right choice in byte r5+0x15 where A confirms (B first sets it to 1, then confirms) and stores 4 (choice
+  0) or 8 at halfword r5+0x26, otherwise B stores 0 there; then calls link_dispatchModeHandler_803EAE4 and, if the
+  result is not 4 or 1 and has bit 0x10 clear, writes r5+0x26 and 0xFEDB to +8 and +0xA of the pointer returned
+  by camera_copyLinkStateToEnd.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F628 sits at 0x0812F628 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F628 sits at 0x0812F628 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F628::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F530 /  / thumb_local_start / sub_812F628::
-    / push {r4-r7,lr} / mov r0, #0x16'
+  result: 'definition and lines around it: thumb_func_end sub_812F530 /  / thumb_local_start / sub_812F628:: / push
+    {r4-r7,lr} / mov r0, #0x16'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, dword_812F7C4.
@@ -24,32 +23,31 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Entry stores 0x16 to [r5,#0x10] and tests [r5,#3]. When it is nonzero, IsButtonPressed(JOYPAD_B)
-    leads to strh 0 at [r5,#0x26] and SOUND_EXIT_SUBMENU. Otherwise menu_moveCursorLeftRight_811FA0C is
-    called with r1=2 on [r5,#0x15], and a changed value is stored back. B writes 1 to [r5,#0x15] and falls
-    into the same confirm path as A. loc_812F67E stores 4 to [r5,#0x26] if the cursor is 0, else 8, and
-    plays sound 0x81 or 0x83. After link_dispatchModeHandler_803EAE4, result 4 branches to loc_812F7B2
-    and result 1 to the return. With bit 0x10 clear, [r5,#0x26] goes to +8 and 0xFEDB to +0xA of the pointer
-    from camera_copyLinkStateToEnd.
+  detail: Entry stores 0x16 to [r5,#0x10] and tests [r5,#3]. When it is nonzero, IsButtonPressed(JOYPAD_B) leads
+    to strh 0 at [r5,#0x26] and SOUND_EXIT_SUBMENU. Otherwise menu_moveCursorLeftRight_811FA0C is called with r1=2
+    on [r5,#0x15], and a changed value is stored back. B writes 1 to [r5,#0x15] and falls into the same confirm
+    path as A. loc_812F67E stores 4 to [r5,#0x26] if the cursor is 0, else 8, and plays sound 0x81 or 0x83. After
+    link_dispatchModeHandler_803EAE4, result 4 branches to loc_812F7B2 and result 1 to the return. With bit 0x10
+    clear, [r5,#0x26] goes to +8 and 0xFEDB to +0xA of the pointer from camera_copyLinkStateToEnd.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: With r5+3 zero it calls menu_moveCursorLeftRight_811FA0C on r5+0x15. A changed value is stored
-    and skips the button checks. On confirm, r5+0x26 is 4 for choice 0 and 8 otherwise, with sound 0x81
-    or 0x83. With r5+3 nonzero, only JOYPAD_B is tested; it does strh 0 to r5+0x26 and plays SOUND_EXIT_SUBMENU.
-    After link_dispatchModeHandler_803EAE4, results 4 and 1 branch away. With bit 0x10 clear, r5+0x26
-    goes to +8 and 0xFEDB to +0xA of the camera_copyLinkStateToEnd result.
+  detail: With r5+3 zero it calls menu_moveCursorLeftRight_811FA0C on r5+0x15. A changed value is stored and skips
+    the button checks. On confirm, r5+0x26 is 4 for choice 0 and 8 otherwise, with sound 0x81 or 0x83. With r5+3
+    nonzero, only JOYPAD_B is tested; it does strh 0 to r5+0x26 and plays SOUND_EXIT_SUBMENU. After link_dispatchModeHandler_803EAE4,
+    results 4 and 1 branch away. With bit 0x10 clear, r5+0x26 goes to +8 and 0xFEDB to +0xA of the camera_copyLinkStateToEnd
+    result.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldrb r0,[r5,#3] and beq loc_812F648 split the two input paths. The nonzero path tests only JOYPAD_B,
-    then does strh 0 to [r5,#0x26] and plays SOUND_EXIT_SUBMENU. menu_moveCursorLeftRight_811FA0C gets
-    the byte at r5+0x15, and a changed result is stored back. Otherwise B or A leads to loc_812F67E, which
-    stores 4 or 8 and plays sound 0x81 or 0x83. After link_dispatchModeHandler_803EAE4, results 4 and
-    1 branch away. When tst with 0x10 is zero, strh writes [r5,#0x26] to [r0,#8] and 0xFEDB to [r0,#0xa].
+  detail: ldrb r0,[r5,#3] and beq loc_812F648 split the two input paths. The nonzero path tests only JOYPAD_B, then
+    does strh 0 to [r5,#0x26] and plays SOUND_EXIT_SUBMENU. menu_moveCursorLeftRight_811FA0C gets the byte at r5+0x15,
+    and a changed result is stored back. Otherwise B or A leads to loc_812F67E, which stores 4 or 8 and plays sound
+    0x81 or 0x83. After link_dispatchModeHandler_803EAE4, results 4 and 1 branch away. When tst with 0x10 is zero,
+    strh writes [r5,#0x26] to [r0,#8] and 0xFEDB to [r0,#0xa].
   refs:
   - cport/src/game/dat35.c
 open_questions:
-- The assembly is cut after the 0xFEDB write, so the code at loc_812F6BE, loc_812F7B2 and the return is
-  not shown. The meaning of the choice and of the values 4, 8 and 0 is not shown.
+- The assembly is cut after the 0xFEDB write, so the code at loc_812F6BE, loc_812F7B2 and the return is not shown.
+  The meaning of the choice and of the values 4, 8 and 0 is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -73,12 +71,15 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x16 and, if r5+3 is
-  0, runs a two-option left/right choice at r5+0x15 (A confirms, B picks option 1 and confirms), storing
-  4 or 8 at r5+0x26; if r5+3 is not 0, only B acts and stores 0 there; then calls link_dispatchModeHandler_803EAE4
-  and, when its result is not 4 or 1 and has bit 0x10 clear, writes r5+0x26 and 0xFEDB into the record
-  from camera_copyLinkStateToEnd.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets byte r5+0x10 to 0x16 and, if r5+3 is 0, runs
+  a two-option left/right choice at r5+0x15 (A confirms, B picks option 1 and confirms), storing 4 or 8 at r5+0x26;
+  if r5+3 is not 0, only B acts and stores 0 there; then calls link_dispatchModeHandler_803EAE4 and, when its result
+  is not 4 or 1 and has bit 0x10 clear, writes r5+0x26 and 0xFEDB into the record from camera_copyLinkStateToEnd.
 
-  Earlier reading by a model, judged not quite right: Sets r5+0x10=0x16; if r5+3 is 0, runs a left/right
-  choice at r5+0x15 (A confirms, B forces option 1 and confirms) that stores 4 or 8 at r5+0x26, else B
-  stores 0 there; then, depending on the link handler result, sends r5+0x26 with 0xFEDB in the link entry.'
+  Earlier reading by a model, judged not quite right: Sets r5+0x10=0x16; if r5+3 is 0, runs a left/right choice
+  at r5+0x15 (A confirms, B forces option 1 and confirms) that stores 4 or 8 at r5+0x26, else B stores 0 there;
+  then, depending on the link handler result, sends r5+0x26 with 0xFEDB in the link entry.'

@@ -2,17 +2,17 @@ name: sub_804C52C
 address: '0x0804C52C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: render_clearRenderInfoBit800_804C52C. Clears bit 0x800 in the halfword at offset
-  0 of the block pointed to by the toolkit''s RenderInfoPtr.'
+summary: 'Proposed name: render_clearRenderInfoBit800_804C52C. Clears bit 0x800 in the halfword at offset 0 of the
+  block pointed to by the toolkit''s RenderInfoPtr.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the render info pointer from the toolkit slot, reads the halfword at offset
-    0, and clears bit 0x800 with a bic before storing it back. It does nothing else.
+  detail: The function loads the render info pointer from the toolkit slot, reads the halfword at offset 0, and
+    clears bit 0x800 with a bic before storing it back. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is cutscenescript_808DB30, a top-level cutscene script, so the clear is most
-    likely a cleanup step between cutscene scenes.
+  detail: Its only caller is cutscenescript_808DB30, a top-level cutscene script, so the clear is most likely a
+    cleanup step between cutscene scenes.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C52C|cutscene_clearFullscreenBackgroundFlag_804C52C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/data/dat24.s, bn6f/maps/SeasideTown/data.s'
@@ -47,8 +47,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit (0x800)
-  in the render info block, undoing the flag that the background draw routine sets.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit (0x800) in the
+  render info block, undoing the flag that the background draw routine sets.
 
-  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the halfword at offset 0 of
-  the render info block (the block the toolkit points to) and stores it back.'
+  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the halfword at offset 0 of the render
+  info block (the block the toolkit points to) and stores it back.'

@@ -2,46 +2,46 @@ name: sub_800A29A
 address: '0x0800A29A'
 kind: function
 status: probable
-summary: 'Proposed name: battle_getIndexBitIfHalf28AndFlags300_800A29A. For index r0, returns 1 << r0
-  if the halfword at +0x28 of entry r0 is at least 0x2900 and the halfword at 0x2036820 + 8*r0 + 4 has
-  bit 0x100 or 0x200 set; otherwise returns 0.'
+summary: 'Proposed name: battle_getIndexBitIfHalf28AndFlags300_800A29A. For index r0, returns 1 << r0 if the halfword
+  at +0x28 of entry r0 is at least 0x2900 and the halfword at 0x2036820 + 8*r0 + 4 has bit 0x100 or 0x200 set; otherwise
+  returns 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_800A244 calls it with alliance 0 and alliance 1 and ORs the results together, which suggests
-    it returns a per-alliance bit mask.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A|battle_getAllianceReadyMask_800A29A'
-    bn6f | grep -v '// symdb:'
+  detail: sub_800A244 calls it with alliance 0 and alliance 1 and ORs the results together, which suggests it returns
+    a per-alliance bit mask.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A|battle_getAllianceReadyMask_800A29A' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the halfword at offset 0x28 of the 0x1D0-byte entry and compares it to 0x2900. It then
-    reads a halfword from dword_2036820 at index 8*alliance+4 and tests it against 0x300. The result is
-    1 shifted left by the alliance index, or 0.
+  detail: It reads the halfword at offset 0x28 of the 0x1D0-byte entry and compares it to 0x2900. It then reads
+    a halfword from dword_2036820 at index 8*alliance+4 and tests it against 0x300. The result is 1 shifted left
+    by the alliance index, or 0.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: getEntryPtr_2036120_1D0_802E070 is called with the index, then ldrh [r0,#0x28], cmp with 0x2900
-    and blt to the return-0 path. r1 = 8*r4 + 4, ldrh [dword_2036820,r1], tst with 0x300 and beq to return
-    0. Either bit is enough. The success path is mov r0,#1 and lsl r0,r4. The only listed caller is sub_800A244,
-    whose existing entry treats the result as a per-alliance check.
+  detail: getEntryPtr_2036120_1D0_802E070 is called with the index, then ldrh [r0,#0x28], cmp with 0x2900 and blt
+    to the return-0 path. r1 = 8*r4 + 4, ldrh [dword_2036820,r1], tst with 0x300 and beq to return 0. Either bit
+    is enough. The success path is mov r0,#1 and lsl r0,r4. The only listed caller is sub_800A244, whose existing
+    entry treats the result as a per-alliance check.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldrh r0,[r0,#0x28]; cmp r0,0x2900; blt loc_800A2C0, which returns 0. It loads the halfword at
-    dword_2036820 + r4*8 + 4 and tests it with 0x300. If any of those bits is set, it returns 1 lsl r4.
+  detail: ldrh r0,[r0,#0x28]; cmp r0,0x2900; blt loc_800A2C0, which returns 0. It loads the halfword at dword_2036820
+    + r4*8 + 4 and tests it with 0x300. If any of those bits is set, it returns 1 lsl r4.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly loads halfword +0x28 of the returned entry and branches to the zero return if it
-    is below 0x2900. It then reads the halfword at dword_2036820 + 8*r4 + 4 and tests it with 0x300.
+  detail: The assembly loads halfword +0x28 of the returned entry and branches to the zero return if it is below
+    0x2900. It then reads the halfword at dword_2036820 + 8*r4 + 4 and tests it with 0x300.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A29A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: On success it returns 1 shifted left by the saved index. The caller sub_800A244 calls it with
-    0 and 1 and ORs the results into a mask.
+  detail: On success it returns 1 shifted left by the saved index. The caller sub_800A244 calls it with 0 and 1
+    and ORs the results into a mask.
   refs:
   - cport/src/game/asm00_1_800801C.c
 open_questions:
@@ -69,10 +69,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: For one alliance index, returns its bit
-  (1 shifted by the index) when a status halfword passes a threshold and a flag word has bits 0x300 set,
-  otherwise 0.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: For one alliance index, returns its bit (1 shifted
+  by the index) when a status halfword passes a threshold and a flag word has bits 0x300 set, otherwise 0.
 
-  Earlier reading by a model, judged not quite right: For index r0, returns 1 << r0 if the halfword at
-  +0x28 of 0x1D0-byte entry r0 (array at 0x2036120) is at least 0x2900 and the halfword at 0x2036820 +
-  8*r0 + 4 has bit 0x100 or 0x200 set; otherwise returns 0.'
+  Earlier reading by a model, judged not quite right: For index r0, returns 1 << r0 if the halfword at +0x28 of
+  0x1D0-byte entry r0 (array at 0x2036120) is at least 0x2900 and the halfword at 0x2036820 + 8*r0 + 4 has bit 0x100
+  or 0x200 set; otherwise returns 0.'

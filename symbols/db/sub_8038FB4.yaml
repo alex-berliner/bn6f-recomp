@@ -2,9 +2,9 @@ name: sub_8038FB4
 address: '0x08038FB4'
 kind: function
 status: probable
-summary: 'Proposed name: battle_initThreeEmotionEntriesByIndex_8038FB4. Takes an index in r0 and calls
-  battle_initEmotionTableEntry three times with r0=0x3A. It uses r1=1 then r1=0 with r2 = word r1 of 8-byte
-  row [index] at byte_8038FE4, then r1=2 with r2 = word [index] at byte_8039010.'
+summary: 'Proposed name: battle_initThreeEmotionEntriesByIndex_8038FB4. Takes an index in r0 and calls battle_initEmotionTableEntry
+  three times with r0=0x3A. It uses r1=1 then r1=0 with r2 = word r1 of 8-byte row [index] at byte_8038FE4, then
+  r1=2 with r2 = word [index] at byte_8039010.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,35 +12,35 @@ evidence:
     with fixed type 0x3A and a per-slot value from byte_8038FE4 and byte_8039010.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_8038BEC calls it directly, which fits a setup routine that initializes a group
-    of emotion entries before the window is used.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038FB4|battle_emotionTableInitEntries_8038FB4'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller sub_8038BEC calls it directly, which fits a setup routine that initializes a group of emotion
+    entries before the window is used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038FB4|battle_emotionTableInitEntries_8038FB4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: lsl r7,r0,#3 then a loop with r4 = 1 down to 0 loads r2 from byte_8038FE4 + index*8 + r4*4 and
-    calls the init routine with r0=0x3a, r1=r4. After the loop, r1=2 and lsr r7,r7,#1 gives index*4, which
-    selects the r2 word from byte_8039010.
+  detail: lsl r7,r0,#3 then a loop with r4 = 1 down to 0 loads r2 from byte_8038FE4 + index*8 + r4*4 and calls the
+    init routine with r0=0x3a, r1=r4. After the loop, r1=2 and lsr r7,r7,#1 gives index*4, which selects the r2
+    word from byte_8039010.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'lsl r7, r0, #3 and mov r4, #1 start a loop that loads r2 from byte_8038FE4 + r7 + r4*4, calls
-    with r0=0x3A and r1=r4, then does sub r4, #1 and bge. After the loop, r0=0x3A, r1=2, lsr r7, r7, #1
-    turns the offset into index*4, and r2 is loaded from byte_8039010 + r7 before the third bl.'
+  detail: 'lsl r7, r0, #3 and mov r4, #1 start a loop that loads r2 from byte_8038FE4 + r7 + r4*4, calls with r0=0x3A
+    and r1=r4, then does sub r4, #1 and bge. After the loop, r0=0x3A, r1=2, lsr r7, r7, #1 turns the offset into
+    index*4, and r2 is loaded from byte_8039010 + r7 before the third bl.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: r7 = index*8 and r4 counts from 1 down to 0, loading r2 from byte_8038FE4 + r7 + r4*4. Each
-    pass calls the init routine with r0=0x3A and r1=r4.
+  detail: r7 = index*8 and r4 counts from 1 down to 0, loading r2 from byte_8038FE4 + r7 + r4*4. Each pass calls
+    the init routine with r0=0x3A and r1=r4.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8038FB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The third call uses r1=2 and loads r2 from byte_8039010 at offset r7>>1, which is index*4. The
-    probable callee initialises one EmotionData slot, and sub_8038BEC (hypothesis) calls this function.
+  detail: The third call uses r1=2 and loads r2 from byte_8039010 at offset r7>>1, which is index*4. The probable
+    callee initialises one EmotionData slot, and sub_8038BEC (hypothesis) calls this function.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
@@ -68,9 +68,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Fills the emotion table entries for one
-  index by calling the table init routine for each slot from per-index data.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Fills the emotion table entries for one index by calling
+  the table init routine for each slot from per-index data.
 
   Earlier reading by a model, judged not quite right: Uses the index in r0 to call battle_initEmotionTableEntry
-  three times with r0=0x3A: for r1=1 and then r1=0 with words from the 8-byte row of byte_8038FE4, and
-  for r1=2 with a word from byte_8039010.'
+  three times with r0=0x3A: for r1=1 and then r1=0 with words from the 8-byte row of byte_8038FE4, and for r1=2
+  with a word from byte_8039010.'

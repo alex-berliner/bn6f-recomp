@@ -2,20 +2,20 @@ name: sub_80D1EE8
 address: '0x080D1EE8'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_setAction8AndResetPhase_80D1EE8. Writes 8 to the byte at +0x9 (CurAction
-  in the BattleObject layout) of the struct in r0 and writes 0 to the halfword at +0xA (CurPhase and PhaseInitialized).'
+summary: 'Proposed name: battleObject_setAction8AndResetPhase_80D1EE8. Writes 8 to the byte at +0x9 (CurAction in
+  the BattleObject layout) of the struct in r0 and writes 0 to the halfword at +0xA (CurPhase and PhaseInitialized).'
 interface: void sub_80D1EE8(void *obj /* r0 */)
-details: 'Tiny two-write setter on a structure passed in r0: writes byte 8 to offset +9 (a state/kind
-  field) and stores 0 into the halfword at offset +0xA (a value/amount field). The state value 8 plausibly
-  means "empty/hidden" for a battle HP gauge attached to a battle object, with the halfword being the
-  displayed/remaining gauge value; both are set together so callers can reinitialize the gauge before
-  it is drawn or refilled. Tail-calls nothing and touches nothing else; r1 is scratch and flags are clobbered.
+details: 'Tiny two-write setter on a structure passed in r0: writes byte 8 to offset +9 (a state/kind field) and
+  stores 0 into the halfword at offset +0xA (a value/amount field). The state value 8 plausibly means "empty/hidden"
+  for a battle HP gauge attached to a battle object, with the halfword being the displayed/remaining gauge value;
+  both are set together so callers can reinitialize the gauge before it is drawn or refilled. Tail-calls nothing
+  and touches nothing else; r1 is scratch and flags are clobbered.
 
-  Earlier reading by a model, judged not quite right: Resets an object''s HP gauge/display state, storing
-  state id 8 and clearing its value halfword.
+  Earlier reading by a model, judged not quite right: Resets an object''s HP gauge/display state, storing state
+  id 8 and clearing its value halfword.
 
-  Earlier reading by a model, judged not quite right: Sets the action byte (+0x9) of the battle object
-  in r0 to 8 and clears its phase and phase-initialized bytes (halfword at +0xA).
+  Earlier reading by a model, judged not quite right: Sets the action byte (+0x9) of the battle object in r0 to
+  8 and clears its phase and phase-initialized bytes (halfword at +0xA).
 
   Earlier reading by a model, judged not quite right: Writes 8 to the byte at +0x9 (CurAction in the BattleObject
   layout) of the struct in r0 and clears the halfword at +0xA (CurPhase and PhaseInitialized).'
@@ -26,16 +26,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 98' --file leaves_farm_98.c
-    sub_80D1EE8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 98' --file leaves_farm_98.c sub_80D1EE8
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80D1EE8
 
     ./wf verify --function sub_80D1EE8 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261020-140313-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out of
+    domain (verify run convert-20261020-140313-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -56,24 +55,24 @@ evidence:
   reproduce: grep -l '^080d1ee8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine writes byte 8 at offset 9 and zero to the halfword at offset 0xA of the struct passed
-    in r0. It makes no other calls and touches nothing else.
+  detail: The routine writes byte 8 at offset 9 and zero to the halfword at offset 0xA of the struct passed in r0.
+    It makes no other calls and touches nothing else.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_objectCleanupExtraAllocsAndDispatch calls it on phase 0 while it frees extra-var pointers,
-    so the reset is part of object cleanup.
+  detail: battle_objectCleanupExtraAllocsAndDispatch calls it on phase 0 while it frees extra-var pointers, so the
+    reset is part of object cleanup.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1EE8|battle_resetHpGaugeState_80D1EE8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1EE8|battle_resetHpGaugeState_80D1EE8' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`strb r1, [r0,#9]` with r1 = 8, then `strh r1, [r0,#0xa]` with r1 = 0. The C names these fields
-    CurAction and CurPhaseAndPhaseInitialized. The caller battle_objectCleanupExtraAllocsAndDispatch calls
-    it on up to three non-null pointers held in its extra vars.'
+  detail: '`strb r1, [r0,#9]` with r1 = 8, then `strh r1, [r0,#0xa]` with r1 = 0. The C names these fields CurAction
+    and CurPhaseAndPhaseInitialized. The caller battle_objectCleanupExtraAllocsAndDispatch calls it on up to three
+    non-null pointers held in its extra vars.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
@@ -84,10 +83,9 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r1, #8 then strb r1, [r0,#9]; mov r1, #0 then strh r1, [r0,#0xa]; then it returns. The
-    readable C takes r0 as a BattleObject and writes CurAction and CurPhaseAndPhaseInitialized. The only
-    listed caller, battle_objectCleanupExtraAllocsAndDispatch, calls it on up to three non-null pointers
-    from its extra vars.'
+  detail: 'mov r1, #8 then strb r1, [r0,#9]; mov r1, #0 then strh r1, [r0,#0xa]; then it returns. The readable C
+    takes r0 as a BattleObject and writes CurAction and CurPhaseAndPhaseInitialized. The only listed caller, battle_objectCleanupExtraAllocsAndDispatch,
+    calls it on up to three non-null pointers from its extra vars.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -99,8 +97,8 @@ evidence:
   result: '6 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The caller is described as calling it on up to three non-null pointers in its extra vars as
-    cleanup. This fits moving other objects to action 8, but it does not show what action 8 does.
+  detail: The caller is described as calling it on up to three non-null pointers in its extra vars as cleanup. This
+    fits moving other objects to action 8, but it does not show what action 8 does.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -142,6 +140,10 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - beastsp

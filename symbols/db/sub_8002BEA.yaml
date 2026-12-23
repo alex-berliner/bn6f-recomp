@@ -2,18 +2,17 @@ name: sub_8002BEA
 address: '0x08002BEA'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_nullsub_8002BEA. Empty function: it pushes r4-r7 and lr, pops them straight
-  back into r4-r7 and pc, and does nothing else.'
+summary: 'Proposed name: sprite_nullsub_8002BEA. Empty function: it pushes r4-r7 and lr, pops them straight back
+  into r4-r7 and pc, and does nothing else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8002BEA sits at 0x08002BEA in bn6f/asm/sprite.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8002BEA sits at 0x08002BEA in bn6f/asm/sprite.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/sprite.s
   reproduce: grep -n -B3 -A6 -E '^sub_8002BEA::?' bn6f/asm/sprite.s
-  result: 'definition and lines around it: thumb_func_end sprite_clearSlot_8002BCC /  / thumb_local_start
-    / sub_8002BEA: / push {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end sprite_clearSlot_8002BCC /  / thumb_local_start / sub_8002BEA:
+    / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,19 +20,19 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/sprite.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is only push {r4-r7,lr} and pop {r4-r7,pc}. The words and debug string after it are
-    data. No callers or referrers were found.
+  detail: The body is only push {r4-r7,lr} and pop {r4-r7,pc}. The words and debug string after it are data. No
+    callers or referrers were found.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. It calls nothing and has no
-    loads or stores other than the stack save and restore. The words and debug strings after the pop are
-    data placed after the return. No instruction in this function reads them.
+  detail: The whole body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`. It calls nothing and has no loads or
+    stores other than the stack save and restore. The words and debug strings after the pop are data placed after
+    the return. No instruction in this function reads them.
   refs:
   - cport/src/game/sprite.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The only instructions are push {r4-r7,lr} and pop {r4-r7,pc}. What follows is padding and data.
-    No callers or referrers were found.
+  detail: The only instructions are push {r4-r7,lr} and pop {r4-r7,pc}. What follows is padding and data. No callers
+    or referrers were found.
   refs:
   - cport/src/game/sprite.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002BEA' bn6f | grep -v '// symdb:'
@@ -41,8 +40,8 @@ evidence:
 open_questions:
 - No caller or referrer was found, so why this empty function exists is not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -64,8 +63,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty function: pushes r4-r7 and lr and pops them
-  straight back into pc, so it returns without doing anything.'
+  Earlier reading by a model, judged not quite right: Empty function: pushes r4-r7 and lr and pops them straight
+  back into pc, so it returns without doing anything.'

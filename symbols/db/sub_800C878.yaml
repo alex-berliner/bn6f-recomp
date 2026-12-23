@@ -2,54 +2,49 @@ name: sub_800C878
 address: '0x0800C878'
 kind: function
 status: probable
-summary: 'Proposed name: battle_setPanelEntriesByMaskAndUpdatePanels_800C878. For each set bit n (n >=
-  1) of r0, sets byte 0 to r1, byte 1 to 1 and halfword +6 to 0 in 8-byte panel entry n at unk_2034010.
-  Then, for all 5 rows by 8 columns, copies byte 0 of the entry indexed by the column into panel data
-  byte +4 and calls object_updatePanelParameters.'
+summary: 'Proposed name: battle_setPanelEntriesByMaskAndUpdatePanels_800C878. For each set bit n (n >= 1) of r0,
+  sets byte 0 to r1, byte 1 to 1 and halfword +6 to 0 in 8-byte panel entry n at unk_2034010. Then, for all 5 rows
+  by 8 columns, copies byte 0 of the entry indexed by the column into panel data byte +4 and calls object_updatePanelParameters.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first loop walks the bits of r0 and, for each set bit, writes a flag and a value byte into
-    an 8-byte entry of unk_2034010, which looks like a reset or setup of pending panel records.
+  detail: The first loop walks the bits of r0 and, for each set bit, writes a flag and a value byte into an 8-byte
+    entry of unk_2034010, which looks like a reset or setup of pending panel records.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The nested loop runs over 8 columns and 5 rows. For each panel it gets the panel data pointer,
-    copies a byte from the panel entry into offset 4, then calls object_updatePanelParameters, so it refreshes
-    every panel.
+  detail: The nested loop runs over 8 columns and 5 rows. For each panel it gets the panel data pointer, copies
+    a byte from the panel entry into offset 4, then calls object_updatePanelParameters, so it refreshes every panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are all panel helpers, which places this function in the battle panel subsystem.
-    It has no listed callers, so its trigger is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878|battle_resetPanelGridState_800C878'
-    bn6f | grep -v '// symdb:'
+  detail: The callees are all panel helpers, which places this function in the battle panel subsystem. It has no
+    listed callers, so its trigger is unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878|battle_resetPanelGridState_800C878' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 = r0 >> 1 and r6 advances by 8 before each bit test, so bit n selects entry n. A set bit
-    does strb 1 at [r6,#1], strh 0 at [r6,#6] and strb r1 at [r6]. In the nested loop (r4 < 8, r5 < 5),
-    battle_getPanelEntry_800C8C2 is called with r0 = r4, the column. Its byte 0 is stored at offset 4
-    of the pointer from battle_getPanelDataPtr_800C6E0. object_updatePanelParameters is then called with
-    r0 = r4 and r1 = r5.
+  detail: r7 = r0 >> 1 and r6 advances by 8 before each bit test, so bit n selects entry n. A set bit does strb
+    1 at [r6,#1], strh 0 at [r6,#6] and strb r1 at [r6]. In the nested loop (r4 < 8, r5 < 5), battle_getPanelEntry_800C8C2
+    is called with r0 = r4, the column. Its byte 0 is stored at offset 4 of the pointer from battle_getPanelDataPtr_800C6E0.
+    object_updatePanelParameters is then called with r0 = r4 and r1 = r5.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'lsr r7, r0, #1 drops bit 0. r6 starts at unk_2034010 and advances by 8 before each bit test,
-    so bit n selects entry n. The loop ends when no set bits remain. For a set bit: strb 1 to [r6,#1],
-    strh 0 to [r6,#6], strb r1 to [r6]. The nested loop has r4 < 8 and r5 < 5. battle_getPanelEntry_800C8C2
-    gets r0 = r4, its byte 0 goes to [r7,#4] of the panel data, then object_updatePanelParameters gets
-    r0 = r4 and r1 = r5.'
+  detail: 'lsr r7, r0, #1 drops bit 0. r6 starts at unk_2034010 and advances by 8 before each bit test, so bit n
+    selects entry n. The loop ends when no set bits remain. For a set bit: strb 1 to [r6,#1], strh 0 to [r6,#6],
+    strb r1 to [r6]. The nested loop has r4 < 8 and r5 < 5. battle_getPanelEntry_800C8C2 gets r0 = r4, its byte
+    0 goes to [r7,#4] of the panel data, then object_updatePanelParameters gets r0 = r4 and r1 = r5.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'lsr r7, r0, #1 drops bit 0. r6 starts at unk_2034010 and advances by 8 before each bit test,
-    so bit n selects entry n. The loop ends when no set bits remain. For a set bit: strb 1 to [r6,#1],
-    strh 0 to [r6,#6], strb r1 to [r6]. In the 5 by 8 loop, battle_getPanelEntry_800C8C2 gets only the
-    column in r0. Its byte 0 is stored to [r7,#4] of the panel data before object_updatePanelParameters
-    is called.'
+  detail: 'lsr r7, r0, #1 drops bit 0. r6 starts at unk_2034010 and advances by 8 before each bit test, so bit n
+    selects entry n. The loop ends when no set bits remain. For a set bit: strb 1 to [r6,#1], strh 0 to [r6,#6],
+    strb r1 to [r6]. In the 5 by 8 loop, battle_getPanelEntry_800C8C2 gets only the column in r0. Its byte 0 is
+    stored to [r7,#4] of the panel data before object_updatePanelParameters is called.'
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: r7 starts as r0 >> 1 and r6 advances by 8 before each bit test, so bit n selects entry n and
-    bit 0 is ignored. The selected entry gets the three stores.
+  detail: r7 starts as r0 >> 1 and r6 advances by 8 before each bit test, so bit n selects entry n and bit 0 is
+    ignored. The selected entry gets the three stores.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800C878' bn6f | grep -v '// symdb:'
@@ -62,13 +57,12 @@ evidence:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: No callers are listed, so the context does not show when this runs or what the mask and value
-    stand for.
+  detail: No callers are listed, so the context does not show when this runs or what the mask and value stand for.
   refs:
   - cport/src/game/object.c
 open_questions:
-- The context does not show what the entry fields or panel data byte +4 mean, or what r0 and r1 hold,
-  since no caller is known.
+- The context does not show what the entry fields or panel data byte +4 mean, or what r0 and r1 hold, since no caller
+  is known.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -96,14 +90,17 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Clears and rebuilds the battle panel grid
-  state, setting flags from a bitmask and copying each panel''s entry byte into its panel data for all
-  8 by 5 panels.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Clears and rebuilds the battle panel grid state, setting
+  flags from a bitmask and copying each panel''s entry byte into its panel data for all 8 by 5 panels.
 
-  Earlier reading by a model, judged not quite right: For each set bit n >= 1 of r0, writes r1 to byte
-  0, 1 to byte 1 and 0 to halfword 6 of 8-byte entry n at unk_2034010; then for all 8 by 5 panels copies
-  byte 0 of the column''s entry into panel data byte +4 and calls object_updatePanelParameters.
+  Earlier reading by a model, judged not quite right: For each set bit n >= 1 of r0, writes r1 to byte 0, 1 to byte
+  1 and 0 to halfword 6 of 8-byte entry n at unk_2034010; then for all 8 by 5 panels copies byte 0 of the column''s
+  entry into panel data byte +4 and calls object_updatePanelParameters.
 
-  Earlier reading by a model, judged not quite right: For each set bit n (n >= 1) of r0, sets entry n
-  of the 8-byte entries at unk_2034010 (byte 0 = r1, byte 1 = 1, halfword +6 = 0). Then for columns 0-7
-  and rows 0-4, copies byte 0 of the entry returned for the column into panel data byte +4 and calls object_updatePanelParameters.'
+  Earlier reading by a model, judged not quite right: For each set bit n (n >= 1) of r0, sets entry n of the 8-byte
+  entries at unk_2034010 (byte 0 = r1, byte 1 = 1, halfword +6 = 0). Then for columns 0-7 and rows 0-4, copies byte
+  0 of the entry returned for the column into panel data byte +4 and calls object_updatePanelParameters.'

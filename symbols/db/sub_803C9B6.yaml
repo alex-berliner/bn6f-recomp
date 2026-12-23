@@ -2,13 +2,12 @@ name: sub_803C9B6
 address: '0x0803C9B6'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_returnZeroPair_803C9B6. Returns 0 in both r0 and r1 and does nothing else.
-  The wireless link step dispatcher dispatch_803C620 refers to it.'
+summary: 'Proposed name: rfu_returnZeroPair_803C9B6. Returns 0 in both r0 and r1 and does nothing else. The wireless
+  link step dispatcher dispatch_803C620 refers to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803C9B6 sits at 0x0803C9B6 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803C9B6 sits at 0x0803C9B6 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803C9B6::?' bn6f/asm/asm03_1_1.s
@@ -21,35 +20,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is only mov r0, #0 and mov r1, #0 between push {lr} and pop {pc}. It reads and writes
-    no memory and calls nothing. dispatch_803C620, the wireless link state dispatcher, refers to it.'
+  detail: 'The body is only mov r0, #0 and mov r1, #0 between push {lr} and pop {pc}. It reads and writes no memory
+    and calls nothing. dispatch_803C620, the wireless link state dispatcher, refers to it.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'The body is push {lr}, mov r0, #0, mov r1, #0, pop {pc}. It reads and writes no memory and
-    calls nothing. The only listed referrer is dispatch_803C620, described as picking a handler by the
-    link step index and returning its result.'
+  detail: 'The body is push {lr}, mov r0, #0, mov r1, #0, pop {pc}. It reads and writes no memory and calls nothing.
+    The only listed referrer is dispatch_803C620, described as picking a handler by the link step index and returning
+    its result.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: 'The assembly is only push lr, mov r0 #0, mov r1 #0, pop pc. It reads and writes no memory and
-    calls nothing.'
+  detail: 'The assembly is only push lr, mov r0 #0, mov r1 #0, pop pc. It reads and writes no memory and calls nothing.'
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C9B6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: dispatch_803C620 (probable) refers to it, and is described as calling a handler by link step
-    index and returning that handler's result.
+  detail: dispatch_803C620 (probable) refers to it, and is described as calling a handler by link step index and
+    returning that handler's result.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show which link step index selects this function, or what a caller takes the two
-  zeros to mean.
+- The context does not show which link step index selects this function, or what a caller takes the two zeros to
+  mean.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -71,7 +69,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
   Earlier reading by a model, judged not quite right: Returns 0 in both r0 and r1 and does nothing else.'

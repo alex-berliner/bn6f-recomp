@@ -2,13 +2,12 @@ name: sub_80042A6
 address: '0x080042A6'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_clearWordB4InSlots_80042A6. Writes 0 to the word at r3+0xB4, then adds
-  0xD8 to r3 and 1 to r0, repeating while r0 is below 0x20 (signed); it always runs at least once.'
+summary: 'Proposed name: object_clearWordB4InSlots_80042A6. Writes 0 to the word at r3+0xB4, then adds 0xD8 to r3
+  and 1 to r0, repeating while r0 is below 0x20 (signed); it always runs at least once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80042A6 sits at 0x080042A6 in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80042A6 sits at 0x080042A6 in bn6f/asm/asm00_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_80042A6::?' bn6f/asm/asm00_1.s
@@ -21,20 +20,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r1 = r3 + 0x90, then str r2,[r1,#0x24] with r2 = 0. The effective offset from r3 is 0xB4. add
-    r3,#0xd8; add r0,#1; cmp r0,#0x20; blt sub_80042A6; mov pc, lr. The body runs at least once, and the
-    starting r0 and r3 come from outside.
+  detail: r1 = r3 + 0x90, then str r2,[r1,#0x24] with r2 = 0. The effective offset from r3 is 0xB4. add r3,#0xd8;
+    add r0,#1; cmp r0,#0x20; blt sub_80042A6; mov pc, lr. The body runs at least once, and the starting r0 and r3
+    come from outside.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r1, r3; add r1, #0x90; str r2, [r1,#0x24] with r2 = 0 stores zero at r3+0xB4. add r3, #0xd8;
-    add r0, #1; cmp r0, #0x20; blt sub_80042A6 loops back to the function start.'
+  detail: 'mov r1, r3; add r1, #0x90; str r2, [r1,#0x24] with r2 = 0 stores zero at r3+0xB4. add r3, #0xd8; add
+    r0, #1; cmp r0, #0x20; blt sub_80042A6 loops back to the function start.'
   refs:
   - cport/src/game/asm00_1.c
 open_questions:
 - No caller is shown, so the array that r3 points into and the purpose of the word at +0xB4 are unknown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -52,8 +51,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Loop that writes 0 to the word at r3+0xB4, advances
-  r3 by 0xD8 and increments r0, repeating while r0 is below 0x20 (signed), then returns.'
+  Earlier reading by a model, judged not quite right: Loop that writes 0 to the word at r3+0xB4, advances r3 by
+  0xD8 and increments r0, repeating while r0 is below 0x20 (signed), then returns.'

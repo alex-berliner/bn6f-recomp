@@ -3,32 +3,31 @@ address: '0x0811E090'
 kind: function
 previous_names: []
 status: probable
-summary: 'Proposed name: battle_beastOutUpdateSprite_811E090. Sets bit 0x02 of byte [r5] if byte [r6+0xE]
-  is zero and clears it otherwise, then places the r5 object''s sprite at (0xBC, 0x0A) and calls sprite_update.'
-interface: (r5 = battleObjectPtr, r6 = AIDataPtr) -> r5 = battleObjectPtr ; side effects write to *(r5+0),
-  sprite coords and sprite state via r5
+summary: 'Proposed name: battle_beastOutUpdateSprite_811E090. Sets bit 0x02 of byte [r5] if byte [r6+0xE] is zero
+  and clears it otherwise, then places the r5 object''s sprite at (0xBC, 0x0A) and calls sprite_update.'
+interface: (r5 = battleObjectPtr, r6 = AIDataPtr) -> r5 = battleObjectPtr ; side effects write to *(r5+0), sprite
+  coords and sprite state via r5
 details: "- Reads byte [r5] into r4 (object header flags at offset 0).\n  - Reads byte [r6+0xe] (AIData.Element\
-  \ at offset 0xe) into r0.\n  - If Element != 0, clears bit 0x02 in r4 (bic r4, r1 where r1=#2); otherwise\
-  \ sets it (orr r4, #2).\n  - Stores updated r4 back to [r5] (header flags).\n  - Loads r0=0xbc, r1=0xa\
-  \ and calls sprite_setCoordinates(r5, 0xbc, 0xa).\n  - Calls sprite_update(r5).\n  - Tail-call style\
-  \ with push {lr} / pop {pc}.\n  - Caller is sub_811E048 which appears to iterate or dispatch BeastOut-style\
-  \ battle-object updates (route covers 40 calls in the beast-sp snap).\nEarlier reading by a model, judged\
-  \ not quite right: Beast-out battle object per-frame hook: toggles a flag bit on the object's header\
-  \ flags based on its element, then sets sprite coords to (0xbc, 0xa) and runs sprite_update.\nEarlier\
-  \ reading by a model, judged not quite right: Sets bit 0x02 of the object's first byte (at r5) if the\
-  \ byte at r6+0xE is zero and clears it otherwise, then sets the object's sprite position to x=0xBC,\
-  \ y=0x0A and runs sprite_update.\nEarlier reading by a model, judged not quite right: Sets bit 0x02\
-  \ (the visible flag) in the object's first byte at r5 if the byte at r6+0xE is zero and clears it otherwise,\
-  \ then sets the sprite coordinates to x=0xBC, y=0x0A and runs sprite_update."
+  \ at offset 0xe) into r0.\n  - If Element != 0, clears bit 0x02 in r4 (bic r4, r1 where r1=#2); otherwise sets\
+  \ it (orr r4, #2).\n  - Stores updated r4 back to [r5] (header flags).\n  - Loads r0=0xbc, r1=0xa and calls sprite_setCoordinates(r5,\
+  \ 0xbc, 0xa).\n  - Calls sprite_update(r5).\n  - Tail-call style with push {lr} / pop {pc}.\n  - Caller is sub_811E048\
+  \ which appears to iterate or dispatch BeastOut-style battle-object updates (route covers 40 calls in the beast-sp\
+  \ snap).\nEarlier reading by a model, judged not quite right: Beast-out battle object per-frame hook: toggles\
+  \ a flag bit on the object's header flags based on its element, then sets sprite coords to (0xbc, 0xa) and runs\
+  \ sprite_update.\nEarlier reading by a model, judged not quite right: Sets bit 0x02 of the object's first byte\
+  \ (at r5) if the byte at r6+0xE is zero and clears it otherwise, then sets the object's sprite position to x=0xBC,\
+  \ y=0x0A and runs sprite_update.\nEarlier reading by a model, judged not quite right: Sets bit 0x02 (the visible\
+  \ flag) in the object's first byte at r5 if the byte at r6+0xE is zero and clears it otherwise, then sets the\
+  \ sprite coordinates to x=0xBC, y=0x0A and runs sprite_update."
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r4, [r5]` and final `strb r4, [r5]` show r5 is the BattleObject pointer and the flag
-    byte at offset 0 is being mutated. - `ldrb r0, [r6,#0xe]` matches AIData.Element (offset 0xe in the
-    AIData struct). - `bic r4, r1` (r1=#2) / `orr r4, #2` toggle the bit-0x02 of header flags based on
-    Element==0. - `bl sprite_setCoordinates` with r0=0xbc, r1=0xa moves sprite to fixed coords (0xbc,
-    0xa). - `bl sprite_update` afterwards refreshes sprite state. - Caller sub_811E048 has matching contract
-    in r5/r6/lr and calls this with r5/r6 set up for one battle object.'
+  detail: '- `ldrb r4, [r5]` and final `strb r4, [r5]` show r5 is the BattleObject pointer and the flag byte at
+    offset 0 is being mutated. - `ldrb r0, [r6,#0xe]` matches AIData.Element (offset 0xe in the AIData struct).
+    - `bic r4, r1` (r1=#2) / `orr r4, #2` toggle the bit-0x02 of header flags based on Element==0. - `bl sprite_setCoordinates`
+    with r0=0xbc, r1=0xa moves sprite to fixed coords (0xbc, 0xa). - `bl sprite_update` afterwards refreshes sprite
+    state. - Caller sub_811E048 has matching contract in r5/r6/lr and calls this with r5/r6 set up for one battle
+    object.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0811E090
@@ -44,9 +43,9 @@ evidence:
   result: beastsp
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_beastOutInitSprite_811E048 chains into this routine as the Beast-out per-frame sprite
-    update hook, and battle_dispatchObjectState_811E024 dispatches object states, so this is a state handler
-    for Beast-out battle objects.
+  detail: battle_beastOutInitSprite_811E048 chains into this routine as the Beast-out per-frame sprite update hook,
+    and battle_dispatchObjectState_811E024 dispatches object states, so this is a state handler for Beast-out battle
+    objects.
   refs:
   - cport/src/game/asm32_811CAEC.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E090|battle_beastOut_setFlagPlaceAndUpdateSprite_811E090'
@@ -60,30 +59,29 @@ evidence:
   - cport/src/game/asm32_811CAEC.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r4,[r5]; ldrb r0,[r6,#0xe]; tst r0,r0. The beq path does orr r4,#2, the other path does
-    bic r4,#2, then strb r4,[r5]. mov r0,#0xbc; mov r1,#0xa; bl sprite_setCoordinates; bl sprite_update.
-    The caller battle_beastOutInitSprite_811E048 initialises a Beast-out sprite and chains into this function.
+  detail: ldrb r4,[r5]; ldrb r0,[r6,#0xe]; tst r0,r0. The beq path does orr r4,#2, the other path does bic r4,#2,
+    then strb r4,[r5]. mov r0,#0xbc; mov r1,#0xa; bl sprite_setCoordinates; bl sprite_update. The caller battle_beastOutInitSprite_811E048
+    initialises a Beast-out sprite and chains into this function.
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r6,#0xe]; tst r0,r0; beq leads to orr r4,#2, and the fall-through does bic r4,#2. The
-    result is stored back to [r5]. mov r0,#0xbc; mov r1,#0xa; bl sprite_setCoordinates; bl sprite_update.
-    The caller battle_beastOutInitSprite_811E048 ties this to the Beast Out sprite.
+  detail: ldrb r0,[r6,#0xe]; tst r0,r0; beq leads to orr r4,#2, and the fall-through does bic r4,#2. The result
+    is stored back to [r5]. mov r0,#0xbc; mov r1,#0xa; bl sprite_setCoordinates; bl sprite_update. The caller battle_beastOutInitSprite_811E048
+    ties this to the Beast Out sprite.
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb r0, [r6,#0xe]; tst r0, r0. The zero path does orr r4, #2, the other path does bic r4,
-    #2, then strb r4, [r5]. mov r0, #0xbc; mov r1, #0xa; bl sprite_setCoordinates; bl sprite_update. The
-    caller battle_beastOutInitSprite_811E048 is known as the setup of a Beast-out battle sprite that chains
-    into this per-frame update.'
+  detail: 'ldrb r0, [r6,#0xe]; tst r0, r0. The zero path does orr r4, #2, the other path does bic r4, #2, then strb
+    r4, [r5]. mov r0, #0xbc; mov r1, #0xa; bl sprite_setCoordinates; bl sprite_update. The caller battle_beastOutInitSprite_811E048
+    is known as the setup of a Beast-out battle sprite that chains into this per-frame update.'
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: After tst r0, r0 the beq path does orr with 2 and the other path does bic with 2. The result
-    is stored back to [r5].
+  detail: After tst r0, r0 the beq path does orr with 2 and the other path does bic with 2. The result is stored
+    back to [r5].
   refs:
   - cport/src/game/asm32_811CAEC.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E090' bn6f | grep -v '// symdb:'
@@ -95,13 +93,12 @@ evidence:
   - cport/src/game/asm32_811CAEC.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The Beast-out context comes from battle_beastOutInitSprite_811E048 (status probable), which
-    calls into this as its per-frame sprite update. The code does not show what bit 0x02 means.
+  detail: The Beast-out context comes from battle_beastOutInitSprite_811E048 (status probable), which calls into
+    this as its per-frame sprite update. The code does not show what bit 0x02 means.
   refs:
   - cport/src/game/asm32_811CAEC.c
 open_questions:
-- The context does not settle what bit 0x02 of the object's first byte controls, or what the byte at r6+0xE
-  means.
+- The context does not settle what bit 0x02 of the object's first byte controls, or what the byte at r6+0xE means.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -133,3 +130,7 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py

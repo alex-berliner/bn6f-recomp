@@ -2,24 +2,24 @@ name: sub_81231F8
 address: '0x081231F8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setHalfword200DCF0Offset12_81231F8. Stores the halfword 1 at word_200DCF0 + 0x12,
-  leaving r1 = 1 and r2 = the address of word_200DCF0.'
+summary: 'Proposed name: setHalfword200DCF0Offset12_81231F8. Stores the halfword 1 at word_200DCF0 + 0x12, leaving
+  r1 = 1 and r2 = the address of word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It is identical to sub_81231F0 except that it writes the halfword at offset 0x12 instead of
-    0x10. Both use the same base word_200DCF0.
+  detail: It is identical to sub_81231F0 except that it writes the halfword at offset 0x12 instead of 0x10. Both
+    use the same base word_200DCF0.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 is the only referrer, the same caller as sub_81231F0, so
-    the pair probably belongs to the same navi stat logic.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F8|battle_setNaviStatFlag12_81231F8'
-    bn6f | grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 is the only referrer, the same caller as sub_81231F0, so the pair probably
+    belongs to the same navi stat logic.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F8|battle_setNaviStatFlag12_81231F8' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x12]; then it returns with mov pc, lr. It
-    reads no input and calls nothing.'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x12]; then it returns with mov pc, lr. It reads no
+    input and calls nothing.'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x12]; then it returns with mov pc, lr.'
@@ -53,10 +53,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x12 of the
-  battle stat block to 1.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x12 of the battle
+  stat block to 1.
 
   Earlier reading by a model, judged not quite right: Stores the halfword value 1 at word_200DCF0 + 0x12.
 
-  Earlier reading by a model, judged not quite right: Stores the halfword value 1 at offset 0x12 from
-  word_200DCF0.'
+  Earlier reading by a model, judged not quite right: Stores the halfword value 1 at offset 0x12 from word_200DCF0.'

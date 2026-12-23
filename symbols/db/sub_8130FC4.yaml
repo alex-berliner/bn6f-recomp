@@ -7,13 +7,12 @@ summary: 'Proposed name: battleObject_noop_8130FC4. Does nothing: pushes lr and 
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8130FC4 sits at 0x08130FC4 in bn6f/asm/asm36.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8130FC4 sits at 0x08130FC4 in bn6f/asm/asm36.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm36.s
   reproduce: grep -n -B3 -A6 -E '^sub_8130FC4::?' bn6f/asm/asm36.s
-  result: 'definition and lines around it: thumb_func_end battle_initScenarioScene /  / thumb_local_start
-    / sub_8130FC4: / push {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end battle_initScenarioScene /  / thumb_local_start / sub_8130FC4:
+    / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from battleObject_dispatchSubStateTick_8130EDC.
@@ -21,8 +20,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {lr} followed by pop {pc}. battleObject_dispatchSubStateTick_8130EDC
-    refers to it.
+  detail: The whole body is push {lr} followed by pop {pc}. battleObject_dispatchSubStateTick_8130EDC refers to
+    it.
 - method: assembly-reading
   date: '2026-12-23'
   detail: The whole body is push {lr}; pop {pc}. The only listed referrer is battleObject_dispatchSubStateTick_8130EDC,
@@ -31,8 +30,7 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The whole body is push {lr} then pop {pc}. The readable C is an empty hook that returns to the
-    caller.
+  detail: The whole body is push {lr} then pop {pc}. The readable C is an empty hook that returns to the caller.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8130FC4' bn6f | grep -v '// symdb:'
@@ -43,11 +41,11 @@ evidence:
   refs:
   - cport/src/game/asm36.c
 open_questions:
-- The context does not show how the referrer uses this address, for example whether it is an entry in
-  its handler table.
+- The context does not show how the referrer uses this address, for example whether it is an entry in its handler
+  table.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -69,7 +67,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
   Earlier reading by a model, judged not quite right: Does nothing: pushes lr and returns at once.'

@@ -2,60 +2,59 @@ name: sub_8137FDC
 address: '0x08137FDC'
 kind: function
 status: probable
-summary: 'Proposed name: sprite_writeDigitHalfwordPairs_8137FDC. For the 4-bit fields at bits 8-11, 4-7
-  and 0-3 of r3, high first, writes halfword r0+2*v to the array at r1 and r0+2*v+1 to the array at r2,
-  where v is the field plus 1, or 0 for a leading zero (all three are 0 if all fields are zero).'
+summary: 'Proposed name: sprite_writeDigitHalfwordPairs_8137FDC. For the 4-bit fields at bits 8-11, 4-7 and 0-3
+  of r3, high first, writes halfword r0+2*v to the array at r1 and r0+2*v+1 to the array at r2, where v is the field
+  plus 1, or 0 for a leading zero (all three are 0 if all fields are zero).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs three times over nibbles of the input value. A nibble of zero (tile index 1 after
-    the +1 offset) is replaced by 0 while no nonzero digit has been seen yet, which is leading-zero suppression.
-    Each digit writes two halfwords to two output arrays.
+  detail: The loop runs three times over nibbles of the input value. A nibble of zero (tile index 1 after the +1
+    offset) is replaced by 0 while no nonzero digit has been seen yet, which is leading-zero suppression. Each digit
+    writes two halfwords to two output arrays.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sprite_renderGlyphStack7, which queues 7 stacked OAM sprites from 2-byte
-    entries. This function builds the 2-byte entries for a row of glyph sprites, so the name matches the
-    sprite subsystem.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC|sprite_packBcdGlyphRowWords_8137FDC'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sprite_renderGlyphStack7, which queues 7 stacked OAM sprites from 2-byte entries. This
+    function builds the 2-byte entries for a row of glyph sprites, so the name matches the sprite subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC|sprite_packBcdGlyphRowWords_8137FDC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 starts at 8 and drops by 4 per pass, r7 stops the loop at 3. Each pass does lsr r1, r0,
-    then and #0xF, then add #1. When the result is 1 and the flag at [sp,#4] is still 0, r1 is set to
-    0. Otherwise r1 is stored in the flag. Then r4 = r6 + r1*2 is stored with strh to [r2], and r4+1 to
-    [r3], with both pointers advancing by 2.'
+  detail: 'r0 starts at 8 and drops by 4 per pass, r7 stops the loop at 3. Each pass does lsr r1, r0, then and #0xF,
+    then add #1. When the result is 1 and the flag at [sp,#4] is still 0, r1 is set to 0. Otherwise r1 is stored
+    in the flag. Then r4 = r6 + r1*2 is stored with strh to [r2], and r4+1 to [r3], with both pointers advancing
+    by 2.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'The shift in r0 starts at 8 and drops by 4 each pass for 3 passes. Each pass does `and r1,
-    #0xf` then `add r1, #1`. If r1 is 1 and the word at [sp,#4] is still 0, r1 becomes 0. Otherwise r1
-    is saved to [sp,#4]. r4 = r6 + 2*r1 is stored through the original r1 pointer, and r4+1 through the
-    original r2 pointer. Both pointers then advance by 2.'
+  detail: 'The shift in r0 starts at 8 and drops by 4 each pass for 3 passes. Each pass does `and r1, #0xf` then
+    `add r1, #1`. If r1 is 1 and the word at [sp,#4] is still 0, r1 becomes 0. Otherwise r1 is saved to [sp,#4].
+    r4 = r6 + 2*r1 is stored through the original r1 pointer, and r4+1 through the original r2 pointer. Both pointers
+    then advance by 2.'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The loop shifts r3 by 8, 4 and 0, masks with 0xF and adds 1. A result of 1 becomes 0 only while
-    the stack slot at [sp,#4] is still 0, which marks leading zeros.
+  detail: The loop shifts r3 by 8, 4 and 0, masks with 0xF and adds 1. A result of 1 becomes 0 only while the stack
+    slot at [sp,#4] is still 0, which marks leading zeros.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137FDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Each pass stores r6+2*v with strh to [r2] (the original r1), then that value plus 1 to [r3]
-    (the original r2), and advances both by 2.
+  detail: Each pass stores r6+2*v with strh to [r2] (the original r1), then that value plus 1 to [r3] (the original
+    r2), and advances both by 2.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The caller sprite_renderGlyphStack7 queues OAM sprites, which fits the values being tile entries
-    for digits. The function itself only writes halfwords.
+  detail: The caller sprite_renderGlyphStack7 queues OAM sprites, which fits the values being tile entries for digits.
+    The function itself only writes halfwords.
   refs:
   - cport/src/game/asm36.c
 open_questions:
-- The code does not show what the halfwords are used for, such as tile numbers, or whether the input digits
-  are limited to 0-9.
+- The code does not show what the halfwords are used for, such as tile numbers, or whether the input digits are
+  limited to 0-9.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -79,9 +78,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Converts a three-digit BCD value into glyph
-  tile words and blanks leading zeros.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Converts a three-digit BCD value into glyph tile words
+  and blanks leading zeros.
 
-  Earlier reading by a model, judged not quite right: Takes the low three hex nibbles (BCD digits) of
-  r3, high to low, and for each writes halfword r0+2*n to the array at r1 and r0+2*n+1 to the array at
-  r2, where n is digit+1, or 0 for a leading zero (all three are 0 if the digits are all zero).'
+  Earlier reading by a model, judged not quite right: Takes the low three hex nibbles (BCD digits) of r3, high to
+  low, and for each writes halfword r0+2*n to the array at r1 and r0+2*n+1 to the array at r2, where n is digit+1,
+  or 0 for a leading zero (all three are 0 if the digits are all zero).'

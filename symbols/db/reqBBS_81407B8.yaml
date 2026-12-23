@@ -2,13 +2,12 @@ name: reqBBS_81407B8
 address: '0x081407B8'
 kind: function
 status: probable
-summary: Returns the byte at eReqBBSGui+0x0D, zero-extended, in r0, and writes no memory apart from the
-  stack save.
+summary: Returns the byte at eReqBBSGui+0x0D, zero-extended, in r0, and writes no memory apart from the stack save.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the address of eReqBBSGui from off_81409AC and does a byte load from offset
-    0xD into r0. With no store, r0 is the return value, so this is a plain one-byte getter.
+  detail: The function loads the address of eReqBBSGui from off_81409AC and does a byte load from offset 0xD into
+    r0. With no store, r0 is the return value, so this is a plain one-byte getter.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of reqBBS_81407B8 in bn6f.
@@ -16,8 +15,7 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is loaded with eReqBBSGui and r1 with 0xD, then `ldrb r0, [r0,r1]`. The pop does not touch
-    r0.
+  detail: r0 is loaded with eReqBBSGui and r1 with 0xD, then `ldrb r0, [r0,r1]`. The pop does not touch r0.
 - method: assembly-reading
   date: '2026-12-23'
   detail: r0 is loaded with eReqBBSGui and r1 with 0xD, then ldrb r0, [r0,r1] and return.
@@ -25,8 +23,8 @@ evidence:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly does ldrb r0, [r0,r1] with r0 = eReqBBSGui and r1 = 0xD, then returns. The only
-    store is the register push.
+  detail: The assembly does ldrb r0, [r0,r1] with r0 = eReqBBSGui and r1 = 0xD, then returns. The only store is
+    the register push.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81407B8' bn6f | grep -v '// symdb:'
@@ -61,8 +59,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Reads and returns the byte stored at offset
-  0x0D of the BBS request GUI state.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads and returns the byte stored at offset 0x0D of
+  the BBS request GUI state.
 
-  Earlier reading by a model, judged not quite right: Returns the byte at eReqBBSGui+0x0D, zero-extended,
-  in r0.'
+  Earlier reading by a model, judged not quite right: Returns the byte at eReqBBSGui+0x0D, zero-extended, in r0.'

@@ -2,47 +2,45 @@ name: sub_8107E72
 address: '0x08107E72'
 kind: function
 status: hypothesis
-summary: 'For the battle object in r5: clears object flag 0x40, calls battle_statusListClaimSlot_801DC7C
-  with (0,0), calls object_updateCollisionData with (0x10, 2, 3), sets collision region 1, copies the
-  low halfword of the object''s damage/disabler word to SelfDamage and its low byte to StaminaDamageCounterDisabler,
-  then releases the panel reservation at the AI attack vars'' target X/Y.'
+summary: 'For the battle object in r5: clears object flag 0x40, calls battle_statusListClaimSlot_801DC7C with (0,0),
+  calls object_updateCollisionData with (0x10, 2, 3), sets collision region 1, copies the low halfword of the object''s
+  damage/disabler word to SelfDamage and its low byte to StaminaDamageCounterDisabler, then releases the panel reservation
+  at the AI attack vars'' target X/Y.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from the table-driven AI tick in battleObject_runTableDrivenAiTick_80F2354, which
-    runs it as one AI table action, so it is a per-object state step rather than setup.
+  detail: It is reached from the table-driven AI tick in battleObject_runTableDrivenAiTick_80F2354, which runs it
+    as one AI table action, so it is a per-object state step rather than setup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107E72|battleObject_releaseAttackPanelAndCollision_8107E72'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It clears flag 0x40, claims a status list slot, refreshes collision data, sets collision region
-    1, zeroes the self damage and stamina damage fields, then calls object_removePanelReserve on the target
-    panel coordinates taken from the AI attack vars.
+  detail: It clears flag 0x40, claims a status list slot, refreshes collision data, sets collision region 1, zeroes
+    the self damage and stamina damage fields, then calls object_removePanelReserve on the target panel coordinates
+    taken from the AI attack vars.
 - method: assembly-reading
   date: '2026-12-22'
   detail: Calls object_clearFlag(0x40), battle_statusListClaimSlot_801DC7C with r0 = 0 and r1 = 0, object_updateCollisionData
-    with r1 = 0x10, r2 = 2, r3 = 3, then object_setCollisionRegion(1). strh r0 writes the low halfword
-    to oCollisionData_SelfDamage. strb r0, not r1, writes oCollisionData_StaminaDamageCounterDisabler,
-    so the upper half shifted into r1 is never used. object_removePanelReserve gets TargetPanelX and TargetPanelY
-    from AIData+0xA0.
+    with r1 = 0x10, r2 = 2, r3 = 3, then object_setCollisionRegion(1). strh r0 writes the low halfword to oCollisionData_SelfDamage.
+    strb r0, not r1, writes oCollisionData_StaminaDamageCounterDisabler, so the upper half shifted into r1 is never
+    used. object_removePanelReserve gets TargetPanelX and TargetPanelY from AIData+0xA0.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#0x40; bl object_clearFlag. Then the calls to 801DC7C, object_updateCollisionData and
-    object_setCollisionRegion(1). r0 is the damage word's low 16 bits. It is stored with strh to SelfDamage
-    and with strb to StaminaDamageCounterDisabler. r1 gets the upper half but is not stored. AIDataPtr+0xa0
-    gives TargetPanelX and TargetPanelY, which are passed to object_removePanelReserve.
+  detail: mov r0,#0x40; bl object_clearFlag. Then the calls to 801DC7C, object_updateCollisionData and object_setCollisionRegion(1).
+    r0 is the damage word's low 16 bits. It is stored with strh to SelfDamage and with strb to StaminaDamageCounterDisabler.
+    r1 gets the upper half but is not stored. AIDataPtr+0xa0 gives TargetPanelX and TargetPanelY, which are passed
+    to object_removePanelReserve.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: mov r0,#0x40; bl object_clearFlag, then the calls with r0=0,r1=0, then r1=0x10,r2=2,r3=3, then
-    r0=1 to object_setCollisionRegion. strh r0 to SelfDamage and strb r0 to StaminaDamageCounterDisabler
-    both use the zero-extended low half. r1, shifted right by 16, is not stored. TargetPanelX and TargetPanelY
-    are loaded from AIDataPtr+0xA0 and passed to object_removePanelReserve.
+  detail: mov r0,#0x40; bl object_clearFlag, then the calls with r0=0,r1=0, then r1=0x10,r2=2,r3=3, then r0=1 to
+    object_setCollisionRegion. strh r0 to SelfDamage and strb r0 to StaminaDamageCounterDisabler both use the zero-extended
+    low half. r1, shifted right by 16, is not stored. TargetPanelX and TargetPanelY are loaded from AIDataPtr+0xA0
+    and passed to object_removePanelReserve.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show when this runs within the object's AI, or why the status list call is made
-  here.
+- The context does not show when this runs within the object's AI, or why the status list call is made here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -66,14 +64,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Resets a battle object''s collision and
-  damage state after an attack and releases the panel it had reserved as its target.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Resets a battle object''s collision and damage state
+  after an attack and releases the panel it had reserved as its target.
 
-  Earlier reading by a model, judged not quite right: Clears object flag 0x40, resets the object''s collision
-  setup with region 1, copies the low half of its damage word to SelfDamage and that value''s low byte
-  to StaminaDamageCounterDisabler, then unreserves the AI''s target panel.
+  Earlier reading by a model, judged not quite right: Clears object flag 0x40, resets the object''s collision setup
+  with region 1, copies the low half of its damage word to SelfDamage and that value''s low byte to StaminaDamageCounterDisabler,
+  then unreserves the AI''s target panel.
 
-  Earlier reading by a model, judged not quite right: Clears object flag 0x40, calls 0x801DC7C with (0,0),
-  updates collision data with r1=0x10, r2=2, r3=3, sets collision region 1, writes the low half of the
-  damage word to SelfDamage and its low byte to StaminaDamageCounterDisabler, then removes the panel reservation
-  at the AI attack vars'' target panel.'
+  Earlier reading by a model, judged not quite right: Clears object flag 0x40, calls 0x801DC7C with (0,0), updates
+  collision data with r1=0x10, r2=2, r3=3, sets collision region 1, writes the low half of the damage word to SelfDamage
+  and its low byte to StaminaDamageCounterDisabler, then removes the panel reservation at the AI attack vars'' target
+  panel.'

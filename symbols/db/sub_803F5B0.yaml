@@ -2,20 +2,20 @@ name: sub_803F5B0
 address: '0x0803F5B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: object_updateIndexFromHalfword40_803F5B0. If bit 0x08 of the byte at r5+0x0C
-  is set and bit 0x10 is clear, takes the halfword at r5+0x40; if it is 0x127 to 0x133 and that value
-  minus 0x127 differs from the halfword at r5+0x3E, stores the difference there, sets bit 0x10 and writes
-  30 to r5+0x3C. A value outside the range changes nothing in the object and returns 0xFF.'
+summary: 'Proposed name: object_updateIndexFromHalfword40_803F5B0. If bit 0x08 of the byte at r5+0x0C is set and
+  bit 0x10 is clear, takes the halfword at r5+0x40; if it is 0x127 to 0x133 and that value minus 0x127 differs from
+  the halfword at r5+0x3E, stores the difference there, sets bit 0x10 and writes 30 to r5+0x3C. A value outside
+  the range changes nothing in the object and returns 0xFF.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads a key at offset 0x40, scans byte_803F5FC in steps of 2, and on a match computes
-    key minus 0x127 as the index. It stores that index at offset 0x3e, sets a flag bit at offset 0x0c,
-    and writes 0x1e to offset 0x3c.
+  detail: The function reads a key at offset 0x40, scans byte_803F5FC in steps of 2, and on a match computes key
+    minus 0x127 as the index. It stores that index at offset 0x3e, sets a flag bit at offset 0x0c, and writes 0x1e
+    to offset 0x3c.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The scan loop (loc_803F5CA) and the match branch (loc_803F5DA) are its only callees. A not-found
-    key stores 0xff as the result.
+  detail: The scan loop (loc_803F5CA) and the match branch (loc_803F5DA) are its only callees. A not-found key stores
+    0xff as the result.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803F5B0 and its callers and callees in bn6f.
@@ -24,27 +24,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'tst with #8 and beq, then tst with #0x10 and bne, both go to the exit. The loop compares ldrh
-    [r1,r2] with r0 for r2 from 0 to 0x18 in steps of 2. The table byte_803F5FC holds 0x127 to 0x133 there,
-    and a miss sets r0 to 0xFF. sub r0, r3, #0x127; cmp with [r5,#0x3e]; on a difference strh to +0x3E,
-    orr 0x10 into +0x0C, and strh 30 to +0x3C.'
+  detail: 'tst with #8 and beq, then tst with #0x10 and bne, both go to the exit. The loop compares ldrh [r1,r2]
+    with r0 for r2 from 0 to 0x18 in steps of 2. The table byte_803F5FC holds 0x127 to 0x133 there, and a miss sets
+    r0 to 0xFF. sub r0, r3, #0x127; cmp with [r5,#0x3e]; on a difference strh to +0x3E, orr 0x10 into +0x0C, and
+    strh 30 to +0x3C.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'tst with #8 branches out when clear, and tst with #0x10 branches out when set. The loop compares
-    r5+0x40 with 13 halfwords at byte_803F5FC, which are 0x127 to 0x133. sub r0, r3, #0x127, then cmp
-    with the halfword at r5+0x3E. When they differ: strh to +0x3E, orr #0x10 into +0x0C, and strh #0x1e
-    to +0x3C.'
+  detail: 'tst with #8 branches out when clear, and tst with #0x10 branches out when set. The loop compares r5+0x40
+    with 13 halfwords at byte_803F5FC, which are 0x127 to 0x133. sub r0, r3, #0x127, then cmp with the halfword
+    at r5+0x3E. When they differ: strh to +0x3E, orr #0x10 into +0x0C, and strh #0x1e to +0x3C.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'tst with #8 then beq, and tst with #0x10 then bne, both exit early. The loop compares r0 with
-    13 halfwords of byte_803F5FC (0x127 to 0x133, offsets below 0x1a). If none match, mov r0, #0xff and
-    return. On a match, sub r0, r3, r1 with r1 = 0x127. If it differs from [r5,#0x3e], it is stored, 0x10
-    is ORed into [r5,#0xc] and 0x1e goes to [r5,#0x3c].'
+  detail: 'tst with #8 then beq, and tst with #0x10 then bne, both exit early. The loop compares r0 with 13 halfwords
+    of byte_803F5FC (0x127 to 0x133, offsets below 0x1a). If none match, mov r0, #0xff and return. On a match, sub
+    r0, r3, r1 with r1 = 0x127. If it differs from [r5,#0x3e], it is stored, 0x10 is ORed into [r5,#0xc] and 0x1e
+    goes to [r5,#0x3c].'
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
-- No caller is shown, so the object type, the meaning of the codes 0x127 to 0x133, the use of the 30 at
-  +0x3C and whether r0 is used as a result are unknown.
+- No caller is shown, so the object type, the meaning of the codes 0x127 to 0x133, the use of the 30 at +0x3C and
+  whether r0 is used as a result are unknown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -68,16 +67,18 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit key in a 13-entry table
-  of paired values, stores the matching index in the object, and restarts a 30-frame timer when the index
-  changes.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit key in a 13-entry table of paired
+  values, stores the matching index in the object, and restarts a 30-frame timer when the index changes.
 
-  Earlier reading by a model, judged not quite right: If bit 0x08 of r5+0x0C is set and bit 0x10 is clear,
-  looks up the halfword at r5+0x40 in the values 0x127 to 0x133, returning 0xFF if absent. Otherwise it
-  returns the value minus 0x127, and if that differs from the halfword at r5+0x3E, stores it there, sets
-  bit 0x10 and writes 30 to r5+0x3C.
+  Earlier reading by a model, judged not quite right: If bit 0x08 of r5+0x0C is set and bit 0x10 is clear, looks
+  up the halfword at r5+0x40 in the values 0x127 to 0x133, returning 0xFF if absent. Otherwise it returns the value
+  minus 0x127, and if that differs from the halfword at r5+0x3E, stores it there, sets bit 0x10 and writes 30 to
+  r5+0x3C.
 
-  Earlier reading by a model, judged not quite right: If bit 0x08 of the byte at r5+0x0C is set and bit
-  0x10 is clear, searches 0x127 to 0x133 for the halfword at r5+0x40 (returns 0xFF if absent); if that
-  value minus 0x127 differs from the halfword at r5+0x3E, stores it there, sets bit 0x10 and writes 30
-  to r5+0x3C.'
+  Earlier reading by a model, judged not quite right: If bit 0x08 of the byte at r5+0x0C is set and bit 0x10 is
+  clear, searches 0x127 to 0x133 for the halfword at r5+0x40 (returns 0xFF if absent); if that value minus 0x127
+  differs from the halfword at r5+0x3E, stores it there, sets bit 0x10 and writes 30 to r5+0x3C.'

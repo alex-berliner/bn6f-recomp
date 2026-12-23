@@ -2,22 +2,20 @@ name: sub_812F7C8
 address: '0x0812F7C8'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_checkRecordsFed8ThenRunScript41_812F7C8. Writes 0x16 to r5+0x10 and calls
-  the link mode handler (result 4 calls npc_startDialogScript and returns, 1 returns). Otherwise, if result
-  bit 0x10 is clear, it writes halfword r5+0x26 and 0xFED8 to +8 and +0xA of the pointer from camera_copyLinkStateToEnd.
-  Then, if bit 8 is clear, sub_81323B0 does not return 0xFF and both 0x10-byte records it points to match
-  the link state and hold 0xFED8, it calls battle_packChipEntryRecord, writes 0x34 to r5+2 and runs chatbox
-  script 0x41.'
+summary: 'Proposed name: link_checkRecordsFed8ThenRunScript41_812F7C8. Writes 0x16 to r5+0x10 and calls the link
+  mode handler (result 4 calls npc_startDialogScript and returns, 1 returns). Otherwise, if result bit 0x10 is clear,
+  it writes halfword r5+0x26 and 0xFED8 to +8 and +0xA of the pointer from camera_copyLinkStateToEnd. Then, if bit
+  8 is clear, sub_81323B0 does not return 0xFF and both 0x10-byte records it points to match the link state and
+  hold 0xFED8, it calls battle_packChipEntryRecord, writes 0x34 to r5+2 and runs chatbox script 0x41.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F7C8 sits at 0x0812F7C8 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F7C8 sits at 0x0812F7C8 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F7C8::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F628 /  / thumb_local_start / sub_812F7C8::
-    / push {r4-r7,lr} / mov r0, #0x16'
+  result: 'definition and lines around it: thumb_func_end sub_812F628 /  / thumb_local_start / sub_812F7C8:: / push
+    {r4-r7,lr} / mov r0, #0x16'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, locret_812F854.
@@ -25,20 +23,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Link result 4 calls npc_startDialogScript and result 1 returns. With bit 0x10 clear, r5+0x26
-    and 0xFED8 are stored to +8 and +0xA of the camera_copyLinkStateToEnd result. With bit 8 set it returns.
-    It exits if sub_81323B0 returns 0xFFFFFFFF. The loop checks two records for +4 == [r6,#0x1C], +2 ==
-    [r6,#0xA] and +0xA == 0xFED8. On a match: bl battle_packChipEntryRecord, strb 0x34 to [r5,#2], then
-    chatbox_runScript_803FD9C_on_eTextScript201BA20 with r0=0x41.'
+  detail: 'Link result 4 calls npc_startDialogScript and result 1 returns. With bit 0x10 clear, r5+0x26 and 0xFED8
+    are stored to +8 and +0xA of the camera_copyLinkStateToEnd result. With bit 8 set it returns. It exits if sub_81323B0
+    returns 0xFFFFFFFF. The loop checks two records for +4 == [r6,#0x1C], +2 == [r6,#0xA] and +0xA == 0xFED8. On
+    a match: bl battle_packChipEntryRecord, strb 0x34 to [r5,#2], then chatbox_runScript_803FD9C_on_eTextScript201BA20
+    with r0=0x41.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r0,#0x16; strb r0,[r5,#0x10]; bl link_dispatchModeHandler_803EAE4. cmp r0,#4 branches to
-    bl npc_startDialogScript, and cmp r0,#1 goes to the return. tst r4,#0x10 with beq leads to bl camera_copyLinkStateToEnd,
-    strh of [r5,#0x26] to [r0,#8] and strh of 0xFED8 to [r0,#0xa]. tst r4,#8 returns when that bit is
-    set. The loop steps r0 by 0x10 up to r4+0x10. It compares [r0,#4] with [r6,#0x1c], [r0,#2] with [r6,#0xa]
-    and [r0,#0xa] with 0xFED8, where r6 is from link_getELinkStateAddress_803E8F8. After both records
-    pass: bl battle_packChipEntryRecord, strb 0x34 to [r5,#2], then chatbox_runScript_803FD9C_on_eTextScript201BA20
-    with r0=0x41.'
+  detail: 'mov r0,#0x16; strb r0,[r5,#0x10]; bl link_dispatchModeHandler_803EAE4. cmp r0,#4 branches to bl npc_startDialogScript,
+    and cmp r0,#1 goes to the return. tst r4,#0x10 with beq leads to bl camera_copyLinkStateToEnd, strh of [r5,#0x26]
+    to [r0,#8] and strh of 0xFED8 to [r0,#0xa]. tst r4,#8 returns when that bit is set. The loop steps r0 by 0x10
+    up to r4+0x10. It compares [r0,#4] with [r6,#0x1c], [r0,#2] with [r6,#0xa] and [r0,#0xa] with 0xFED8, where
+    r6 is from link_getELinkStateAddress_803E8F8. After both records pass: bl battle_packChipEntryRecord, strb 0x34
+    to [r5,#2], then chatbox_runScript_803FD9C_on_eTextScript201BA20 with r0=0x41.'
   refs:
   - cport/src/game/dat35.c
 open_questions:
@@ -62,6 +59,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Writes 0x16 to r5+0x10 and runs the link
-  handler; when both 16-byte link records match this side and both have 0xFED8 at +0xA, it calls battle_packChipEntryRecord,
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes 0x16 to r5+0x10 and runs the link handler;
+  when both 16-byte link records match this side and both have 0xFED8 at +0xA, it calls battle_packChipEntryRecord,
   sets r5+2 to 0x34 and runs chatbox script 0x41.'

@@ -1,0 +1,61 @@
+name: encounterList_map95_01_80B72F8
+address: '0x080B72F8'
+kind: data
+status: probable
+summary: 'Proposed name: encounterList_map95_01_80B72F8. Random encounter list of map 0x95:0x01: 16 battle
+  settings records of 0x10 bytes, ended by 0xFF.'
+details: 'Earlier reading by a model, not checked: Battle end record list for one battle end state, selected
+  through the four-entry pointer table off_80B71D4.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: off_80B71D4 lists this blob as its second pointer, and the symdb note says the table is probably
+    selected by battle end state, alongside the other BattleTerminate01 tables.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B72F8|battleTerminateStateEntries_80B72F8'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from off_80B71D4; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The blob is a repeated 11-byte record followed by a zero byte and a word pointer to a short
+    sub-blob, the same layout as the other terminate state blobs.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B72F8|battleTerminateStateEntries_80B72F8)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B72F8:: / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0,
+    0xE2, 0x49 / .byte 0x0 / .word byte_80B76CB / .byte 0x0, 0x78, 0x15, 0x0, 0xFF, 0x0, 0x38, 0x0, 0xE2,
+    0x49'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'pickBattleSettingsEntry_80AA5F4 reads it. Role: encounter list. The walk of the encounters
+    format gets here from the pointer at 0x080B71D8 in off_80B71D4. It is the only pointer to it in the
+    ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B72F8
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: rename byte_80B72F8 -> encounterList_map95_01_80B72F8
+  where: bn6f c53d2912
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact end state this blob serves is not confirmed. The index-to-state mapping is only a guess.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B72F8

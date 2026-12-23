@@ -2,33 +2,32 @@ name: chatbox_8045EEC
 address: '0x08045EEC'
 kind: function
 status: probable
-summary: Returns the 32-bit word at offset 0x4C + 4*r0 in the struct that the toolkit's ChatboxPtr points
-  to, preserving r1 to r7.
+summary: Returns the 32-bit word at offset 0x4C + 4*r0 in the struct that the toolkit's ChatboxPtr points to, preserving
+  r1 to r7.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the chatbox pointer from the toolkit struct and reads a word at (0x4c + 4
-    * index) from it. It returns that word in r0.
+  detail: The function loads the chatbox pointer from the toolkit struct and reads a word at (0x4c + 4 * index)
+    from it. It returns that word in r0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: shopBuyMenu_handleDialogChoice checks whether the active chatbox dialog has finished, then records
-    the player's choice. The read value is probably the dialog state or result that this check uses.
+  detail: shopBuyMenu_handleDialogChoice checks whether the active chatbox dialog has finished, then records the
+    player's choice. The read value is probably the dialog state or result that this check uses.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8045EEC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r1 = r10->oToolkit_ChatboxPtr, r2 = 0x4C + (r0 << 2), then ldr r0, [r1,r2] is the return value.
-    The only listed caller is shopBuyMenu_handleDialogChoice.
+  detail: r1 = r10->oToolkit_ChatboxPtr, r2 = 0x4C + (r0 << 2), then ldr r0, [r1,r2] is the return value. The only
+    listed caller is shopBuyMenu_handleDialogChoice.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldr r1, [r10, #oToolkit_ChatboxPtr] loads the chatbox struct pointer. r2 = 0x4C + (r0 << 2),
-    then ldr r0, [r1, r2] is the return value. push and pop cover r1-r7.'
+  detail: 'ldr r1, [r10, #oToolkit_ChatboxPtr] loads the chatbox struct pointer. r2 = 0x4C + (r0 << 2), then ldr
+    r0, [r1, r2] is the return value. push and pop cover r1-r7.'
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: It loads ChatboxPtr through r10, adds 0x4C to r0 shifted left by 2, and loads that word into
-    r0.
+  detail: It loads ChatboxPtr through r10, adds 0x4C to r0 shifted left by 2, and loads that word into r0.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8045EEC' bn6f | grep -v '// symdb:'
@@ -39,8 +38,7 @@ evidence:
   refs:
   - cport/src/game/chatbox.c
 open_questions:
-- The context does not show what the words at +0x4C hold, how many there are, or how the caller uses the
-  result.
+- The context does not show what the words at +0x4C hold, how many there are, or how the caller uses the result.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -64,8 +62,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Reads one word from the active chatbox state
-  block, at offset 0x4c plus four times the given index, and returns it.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads one word from the active chatbox state block,
+  at offset 0x4c plus four times the given index, and returns it.
 
-  Earlier reading by a model, judged not quite right: Returns the word at offset 0x4C + 4*r0 in the structure
-  pointed to by the toolkit''s ChatboxPtr.'
+  Earlier reading by a model, judged not quite right: Returns the word at offset 0x4C + 4*r0 in the structure pointed
+  to by the toolkit''s ChatboxPtr.'

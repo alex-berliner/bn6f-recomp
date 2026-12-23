@@ -2,13 +2,12 @@ name: sub_811D2C0
 address: '0x0811D2C0'
 kind: function
 status: probable
-summary: 'Proposed name: object_noOpHandler_811D2C0. Does nothing and returns at once. objectDispatch
-  lists it as one of four handlers picked by the byte at r5+9.'
+summary: 'Proposed name: object_noOpHandler_811D2C0. Does nothing and returns at once. objectDispatch lists it as
+  one of four handlers picked by the byte at r5+9.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811D2C0 sits at 0x0811D2C0 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_811D2C0 sits at 0x0811D2C0 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811D2C0::?' bn6f/asm/asm32.s
@@ -21,12 +20,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is only push {lr} and pop {pc}. The objectDispatch entry lists sub_811D2C0 among four
-    Thumb handlers selected by the byte at [r5,#9].
+  detail: The body is only push {lr} and pop {pc}. The objectDispatch entry lists sub_811D2C0 among four Thumb handlers
+    selected by the byte at [r5,#9].
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is push {lr} / pop {pc}. objectDispatch refers to it beside sub_811D1DC, sub_811D20C
-    and sub_811D248, selected by the byte at [r5,#9].
+  detail: The whole body is push {lr} / pop {pc}. objectDispatch refers to it beside sub_811D1DC, sub_811D20C and
+    sub_811D248, selected by the byte at [r5,#9].
   refs:
   - cport/src/game/asm32_811CAEC.c
 - method: caller-analysis
@@ -38,15 +37,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The caller entry for objectDispatch (probable) names sub_811D2C0 among the four handlers selected
-    by the byte at r5+9.
+  detail: The caller entry for objectDispatch (probable) names sub_811D2C0 among the four handlers selected by the
+    byte at r5+9.
   refs:
   - cport/src/game/asm32_811CAEC.c
 open_questions:
 - The context does not show which value of [r5,#9] selects it or what that state stands for.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -68,8 +67,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty handler that does nothing and returns; it
-  is one of the four handlers objectDispatch selects by the byte at [r5,#9].'
+  Earlier reading by a model, judged not quite right: Empty handler that does nothing and returns; it is one of
+  the four handlers objectDispatch selects by the byte at [r5,#9].'

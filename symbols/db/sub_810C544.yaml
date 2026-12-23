@@ -2,20 +2,19 @@ name: sub_810C544
 address: '0x0810C544'
 kind: function
 status: probable
-summary: 'Proposed name: battle_startSlideToChosenPanel_810C544. First step of a slide attack: if the
-  object can move and the callback picks a panel, it reserves that panel (next step 4), or its own panel
-  if the pick is the far edge column or fails the 0xF880080 mask (next step 8), takes the reserved panel
-  for its side, and sets the X velocity and timers toward the picked panel; otherwise it exits the attack.'
+summary: 'Proposed name: battle_startSlideToChosenPanel_810C544. First step of a slide attack: if the object can
+  move and the callback picks a panel, it reserves that panel (next step 4), or its own panel if the pick is the
+  far edge column or fails the 0xF880080 mask (next step 8), takes the reserved panel for its side, and sets the
+  X velocity and timers toward the picked panel; otherwise it exits the attack.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C544 sits at 0x0810C544 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C544 sits at 0x0810C544 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C544::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C524 /  / thumb_local_start / sub_810C544::
-    / push {r4,r6,r7,lr} / bl object_canMove'
+  result: 'definition and lines around it: thumb_func_end sub_810C524 /  / thumb_local_start / sub_810C544:: / push
+    {r4,r6,r7,lr} / bl object_canMove'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C538, locret_810C602.
@@ -23,33 +22,31 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A zero from object_canMove or from PanelChooseCallback goes to loc_810C5FA, which clears HasMoved
-    and calls object_exitAttackState. The sound and object_updateCollisionData(r1=0x35, r2=2, r3=3) come
-    before the callback. r2 = (Alliance^1)*5+1. If the chosen X equals it, or panel parameters & 0xF880080
-    is nonzero, FuturePanel is the current panel and the step is 8. Otherwise FuturePanel is the chosen
-    panel and the step is 4. Sets OBJECT_FLAGS_CANNOT_SLIDE, and if bit 0x20 of the future panel differs
-    from Alliance, calls object_setPanelAlliance and object_setPanelAllianceTimerLong. StepTimer = ScratchVar,
-    ChargeCycles = ScratchVar/2, XVelocity = ((40<<16)/ScratchVar via svc 6) * (TargetPanelX - PanelX),
-    CurAnim = 4.
+  detail: A zero from object_canMove or from PanelChooseCallback goes to loc_810C5FA, which clears HasMoved and
+    calls object_exitAttackState. The sound and object_updateCollisionData(r1=0x35, r2=2, r3=3) come before the
+    callback. r2 = (Alliance^1)*5+1. If the chosen X equals it, or panel parameters & 0xF880080 is nonzero, FuturePanel
+    is the current panel and the step is 8. Otherwise FuturePanel is the chosen panel and the step is 4. Sets OBJECT_FLAGS_CANNOT_SLIDE,
+    and if bit 0x20 of the future panel differs from Alliance, calls object_setPanelAlliance and object_setPanelAllianceTimerLong.
+    StepTimer = ScratchVar, ChargeCycles = ScratchVar/2, XVelocity = ((40<<16)/ScratchVar via svc 6) * (TargetPanelX
+    - PanelX), CurAnim = 4.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: object_canMove returning 0, or the callback returning r0 = 0, branches to loc_810C5FA, which
-    stores 0 in HasMoved and calls object_exitAttackState. The compared column is (alliance ^ 1) * 5 +
-    1. On that column, or when panel parameters AND 0xF880080 is nonzero, FuturePanelX/Y take the current
-    panel and 8 is stored at HitElement; else they take the target and 4 is stored. XVelocity = (0x280000
-    / ScratchVar, via svc 6) * (TargetPanelX - PanelX). StepTimer = ScratchVar, ChargeCycles = ScratchVar
-    >> 1, CurAnim = 4. It also calls object_updateCollisionData, sets the CANNOT_SLIDE flag, and if bit
-    0x20 of the reserved panel's parameters differs from alliance * 0x20, calls object_setPanelAlliance
-    and object_setPanelAllianceTimerLong.
+  detail: object_canMove returning 0, or the callback returning r0 = 0, branches to loc_810C5FA, which stores 0
+    in HasMoved and calls object_exitAttackState. The compared column is (alliance ^ 1) * 5 + 1. On that column,
+    or when panel parameters AND 0xF880080 is nonzero, FuturePanelX/Y take the current panel and 8 is stored at
+    HitElement; else they take the target and 4 is stored. XVelocity = (0x280000 / ScratchVar, via svc 6) * (TargetPanelX
+    - PanelX). StepTimer = ScratchVar, ChargeCycles = ScratchVar >> 1, CurAnim = 4. It also calls object_updateCollisionData,
+    sets the CANNOT_SLIDE flag, and if bit 0x20 of the reserved panel's parameters differs from alliance * 0x20,
+    calls object_setPanelAlliance and object_setPanelAllianceTimerLong.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: object_canMove returning 0, or the callback returning r0 = 0, branches to loc_810C5FA, which
-    clears HasMoved and calls object_exitAttackState. The column is compared with (alliance^1)*5+1, and
-    the panel parameters are tested against 0xF880080. A column match or a nonzero test copies PanelX/Y
-    to FuturePanelX/Y and stores 8. Otherwise TargetPanelX/Y are reserved and 4 is stored. After reserving,
-    bit 0x20 of the panel flags is compared with 0x20*alliance, and on a mismatch object_setPanelAlliance
-    and object_setPanelAllianceTimerLong are called. StepTimer = ScratchVar and ChargeCycles = ScratchVar>>1.
-    XVelocity = (0x280000 / ScratchVar, by svc 6) * (TargetPanelX - PanelX), and CurAnim = 4.
+  detail: object_canMove returning 0, or the callback returning r0 = 0, branches to loc_810C5FA, which clears HasMoved
+    and calls object_exitAttackState. The column is compared with (alliance^1)*5+1, and the panel parameters are
+    tested against 0xF880080. A column match or a nonzero test copies PanelX/Y to FuturePanelX/Y and stores 8. Otherwise
+    TargetPanelX/Y are reserved and 4 is stored. After reserving, bit 0x20 of the panel flags is compared with 0x20*alliance,
+    and on a mismatch object_setPanelAlliance and object_setPanelAllianceTimerLong are called. StepTimer = ScratchVar
+    and ChargeCycles = ScratchVar>>1. XVelocity = (0x280000 / ScratchVar, by svc 6) * (TargetPanelX - PanelX), and
+    CurAnim = 4.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
@@ -62,22 +59,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: A pick in column (alliance xor 1)*5+1, or with panel flags hitting 0xF880080, goes to loc_810C58A,
-    which reserves the current panel and writes 8 to HitElement. Otherwise loc_810C59C reserves the picked
-    panel and writes 4.
+  detail: A pick in column (alliance xor 1)*5+1, or with panel flags hitting 0xF880080, goes to loc_810C58A, which
+    reserves the current panel and writes 8 to HitElement. Otherwise loc_810C59C reserves the picked panel and writes
+    4.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: It sets the cannot slide flag and changes the reserved panel's alliance if it differs. It then
-    sets StepTimer to ScratchVar, ChargeCycles to half of it, XVelocity to (0x280000 / ScratchVar) times
-    the column difference to the picked panel, and CurAnim to 4.
+  detail: It sets the cannot slide flag and changes the reserved panel's alliance if it differs. It then sets StepTimer
+    to ScratchVar, ChargeCycles to half of it, XVelocity to (0x280000 / ScratchVar) times the column difference
+    to the picked panel, and CurAnim to 4.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The 4 and 8 written to HitElement look like offsets into the three entry table off_810C538.
-    This is an inference, because the dispatcher is not shown.
+  detail: The 4 and 8 written to HitElement look like offsets into the three entry table off_810C538. This is an
+    inference, because the dispatcher is not shown.
   refs:
   - cport/src/game/dat31.c
 open_questions:
@@ -109,12 +106,16 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: First attack step: if the object can move
-  and PanelChooseCallback returns a panel, plays sound 0xC8, sets an X velocity toward it, reserves it
-  (or the current panel if the column is the opposing side''s back column or the panel fails mask 0xF880080
-  as clear) and selects step 4 or 8; otherwise exits the attack.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: First attack step: if the object can move and PanelChooseCallback
+  returns a panel, plays sound 0xC8, sets an X velocity toward it, reserves it (or the current panel if the column
+  is the opposing side''s back column or the panel fails mask 0xF880080 as clear) and selects step 4 or 8; otherwise
+  exits the attack.
 
   Earlier reading by a model, judged not quite right: First attack step: if the object can move and PanelChooseCallback
-  returns a panel, plays sound 0xC8, reserves that panel (step 4), or the current one if the column is
-  the far edge or the panel matches mask 0xF880080 (step 8), and sets X velocity toward the chosen column;
-  otherwise clears HasMoved and exits the attack.'
+  returns a panel, plays sound 0xC8, reserves that panel (step 4), or the current one if the column is the far edge
+  or the panel matches mask 0xF880080 (step 8), and sets X velocity toward the chosen column; otherwise clears HasMoved
+  and exits the attack.'

@@ -2,39 +2,38 @@ name: owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_8
 address: '0x0809E1D8'
 kind: function
 status: probable
-summary: For the overworld player, stores the old X, Y and Z in NextX, NextY and NextZ and adds r0, r1
-  and r2 to X, Y and Z, then falls through into owPlayer_offsetS200ace0Coords_809e1fa with r0 to r2 unchanged
-  and r3 holding the new Z.
+summary: For the overworld player, stores the old X, Y and Z in NextX, NextY and NextZ and adds r0, r1 and r2 to
+  X, Y and Z, then falls through into owPlayer_offsetS200ace0Coords_809e1fa with r0 to r2 unchanged and r3 holding
+  the new Z.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the overworld player object from the game state pointer, copies X, Y and Z into the Next
-    fields, then adds r0, r1 and r2 to X, Y and Z and stores them back.
+  detail: Loads the overworld player object from the game state pointer, copies X, Y and Z into the Next fields,
+    then adds r0, r1 and r2 to X, Y and Z and stores them back.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is CutsceneCmd_ow_player_coord_special, whose C comment shows it is a cutscene
-    command, so this is likely a cutscene step that moves the player by a relative amount.
+  detail: The only caller is CutsceneCmd_ow_player_coord_special, whose C comment shows it is a cutscene command,
+    so this is likely a cutscene step that moves the player by a relative amount.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/map_script_cutscene.s, bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The object pointer comes from r10 -> oToolkit_GameStatePtr -> oGameState_OverworldPlayerObjectPtr.
-    For each axis: `ldr r3`, `str r3` to the Next field, `add r3, r3, rN`, `str r3` back to the coordinate.
-    The body ends at `pop {r7}` with no `pop {pc}`, `bx` or `mov pc, lr`, so execution falls through with
-    r0, r1 and r2 unchanged.'
+  detail: 'The object pointer comes from r10 -> oToolkit_GameStatePtr -> oGameState_OverworldPlayerObjectPtr. For
+    each axis: `ldr r3`, `str r3` to the Next field, `add r3, r3, rN`, `str r3` back to the coordinate. The body
+    ends at `pop {r7}` with no `pop {pc}`, `bx` or `mov pc, lr`, so execution falls through with r0, r1 and r2 unchanged.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: For each axis the code does ldr r3 from X, Y or Z, str r3 to the matching Next field, add r3
-    with r0, r1 or r2, and str r3 back. The player pointer comes from the toolkit's GameStatePtr, then
-    OverworldPlayerObjectPtr. After pop {r7} there is no return instruction. The C version calls owPlayer_offsetS200ace0Coords_809e1fa
-    with R0 to R2 set to the offsets and R3 set to z + dz.
+  detail: For each axis the code does ldr r3 from X, Y or Z, str r3 to the matching Next field, add r3 with r0,
+    r1 or r2, and str r3 back. The player pointer comes from the toolkit's GameStatePtr, then OverworldPlayerObjectPtr.
+    After pop {r7} there is no return instruction. The C version calls owPlayer_offsetS200ace0Coords_809e1fa with
+    R0 to R2 set to the offsets and R3 set to z + dz.
   refs:
   - cport/src/game/ow_player.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Each of X, Y and Z is loaded, stored to its Next field, added to r0, r1 or r2, and stored back.
-    r0 to r2 are never written, and r3 last holds the new Z.
+  detail: Each of X, Y and Z is loaded, stored to its Next field, added to r0, r1 or r2, and stored back. r0 to
+    r2 are never written, and r3 last holds the new Z.
   refs:
   - cport/src/game/ow_player.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_809e1d8'
@@ -48,13 +47,12 @@ evidence:
   - cport/src/game/ow_player.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The only listed referrer is cutscene command 0x41, which moves or offsets the overworld player's
-    coordinates.
+  detail: The only listed referrer is cutscene command 0x41, which moves or offsets the overworld player's coordinates.
   refs:
   - cport/src/game/ow_player.c
 open_questions:
-- The code of owPlayer_offsetS200ace0Coords_809e1fa is not in the context, so what it changes is known
-  only from its name.
+- The code of owPlayer_offsetS200ace0Coords_809e1fa is not in the context, so what it changes is known only from
+  its name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -78,10 +76,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Saves the overworld player''s current X,
-  Y and Z into its Next fields, then moves the current X, Y and Z by the offsets passed in r0, r1 and
-  r2.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Saves the overworld player''s current X, Y and Z into
+  its Next fields, then moves the current X, Y and Z by the offsets passed in r0, r1 and r2.
 
-  Earlier reading by a model, judged not quite right: Copies the overworld player''s X, Y and Z to NextX,
-  NextY and NextZ, adds r0, r1 and r2 to X, Y and Z, then runs on into the following code because it has
-  no return.'
+  Earlier reading by a model, judged not quite right: Copies the overworld player''s X, Y and Z to NextX, NextY
+  and NextZ, adds r0, r1 and r2 to X, Y and Z, then runs on into the following code because it has no return.'

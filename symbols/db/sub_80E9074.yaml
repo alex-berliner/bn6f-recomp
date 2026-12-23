@@ -2,18 +2,18 @@ name: sub_80E9074
 address: '0x080E9074'
 kind: function
 status: hypothesis
-summary: If PhaseInitialized is 0, calls spawn routine Param1 (sub_80C34B8, battle_spawnLinkedObject4C
-  or sub_80C3946) with r4 = Params and r7 = object+5, then sets PhaseInitialized to 4; then, if Param2
-  is 0, sets CurPhase to 8 and PhaseInitialized to 0.
+summary: If PhaseInitialized is 0, calls spawn routine Param1 (sub_80C34B8, battle_spawnLinkedObject4C or sub_80C3946)
+  with r4 = Params and r7 = object+5, then sets PhaseInitialized to 4; then, if Param2 is 0, sets CurPhase to 8
+  and PhaseInitialized to 0.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass (PhaseInitialized is zero) it indexes a three-entry pointer table with Param1,
-    calls the chosen routine once, and sets PhaseInitialized to 4. Later ticks skip that call.
+  detail: On the first pass (PhaseInitialized is zero) it indexes a three-entry pointer table with Param1, calls
+    the chosen routine once, and sets PhaseInitialized to 4. Later ticks skip that call.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Param2 is zero it writes 8 into CurPhaseAndPhaseInitialized, which looks like a phase advance
-    after the one-time setup.
+  detail: When Param2 is zero it writes 8 into CurPhaseAndPhaseInitialized, which looks like a phase advance after
+    the one-time setup.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_80E9024 is not described, so the role comes from the assembly alone. Callee battle_spawnLinkedObject4C
@@ -23,27 +23,27 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'tst on PhaseInitialized skips the call when it is nonzero. Param1 is shifted left by 2 to index
-    off_80E90A4: sub_80C34B8, battle_spawnLinkedObject4C, sub_80C3946. ldr r4, [r5,#oBattleObject_Params]
-    and r7 = r5+5 are set before bx r0, and 4 is stored to PhaseInitialized after it. Param2 is tested
-    on both paths. When it is zero, strh of 8 to CurPhaseAndPhaseInitialized writes both bytes.'
+  detail: 'tst on PhaseInitialized skips the call when it is nonzero. Param1 is shifted left by 2 to index off_80E90A4:
+    sub_80C34B8, battle_spawnLinkedObject4C, sub_80C3946. ldr r4, [r5,#oBattleObject_Params] and r7 = r5+5 are set
+    before bx r0, and 4 is stored to PhaseInitialized after it. Param2 is tested on both paths. When it is zero,
+    strh of 8 to CurPhaseAndPhaseInitialized writes both bytes.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r0, [r5,#oBattleObject_PhaseInitialized]; bne loc_80E9092` skips the call once initialized.
-    The table off_80E90A4 holds sub_80C34B8, battle_spawnLinkedObject4C and sub_80C3946, indexed by Param1
-    * 4. At loc_80E9092, Param2 == 0 leads to `strh r0(=8), [r5,#oBattleObject_CurPhaseAndPhaseInitialized]`.
-    Otherwise the function just returns. r7 = r5 + 5 is set before the call. The description of battle_spawnLinkedObject4C
-    says it links the new object to a caller-provided state byte and marks that byte active.'
+  detail: '`ldrb r0, [r5,#oBattleObject_PhaseInitialized]; bne loc_80E9092` skips the call once initialized. The
+    table off_80E90A4 holds sub_80C34B8, battle_spawnLinkedObject4C and sub_80C3946, indexed by Param1 * 4. At loc_80E9092,
+    Param2 == 0 leads to `strh r0(=8), [r5,#oBattleObject_CurPhaseAndPhaseInitialized]`. Otherwise the function
+    just returns. r7 = r5 + 5 is set before the call. The description of battle_spawnLinkedObject4C says it links
+    the new object to a caller-provided state byte and marks that byte active.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: tst r0, r0; bne loc_80E9092 skips the call through off_80E90A4[Param1] and the store of 4 when
-    PhaseInitialized is not 0. At loc_80E9092, a zero Param2 leads to strh of 8 to CurPhaseAndPhaseInitialized.
-    This check runs on every call, including the one that spawns.
+  detail: tst r0, r0; bne loc_80E9092 skips the call through off_80E90A4[Param1] and the store of 4 when PhaseInitialized
+    is not 0. At loc_80E9092, a zero Param2 leads to strh of 8 to CurPhaseAndPhaseInitialized. This check runs on
+    every call, including the one that spawns.
   refs:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
-- The code here does not show who writes Param2. The callee descriptions suggest the spawned object receives
-  the pointer object+5.
+- The code here does not show who writes Param2. The callee descriptions suggest the spawned object receives the
+  pointer object+5.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -67,15 +67,17 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Runs one of three setup routines picked
-  by the object''s Param1 byte, only on the first tick, then moves the object to its next phase once Param2
-  is clear.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs one of three setup routines picked by the object''s
+  Param1 byte, only on the first tick, then moves the object to its next phase once Param2 is clear.
 
-  Earlier reading by a model, judged not quite right: If PhaseInitialized is 0, calls one of three spawn
-  routines picked by Param1 (with r4 = the Params word and r7 = object+5) and sets PhaseInitialized to
-  4; then, on any call where Param2 is 0, sets CurPhase to 8 and PhaseInitialized to 0.
+  Earlier reading by a model, judged not quite right: If PhaseInitialized is 0, calls one of three spawn routines
+  picked by Param1 (with r4 = the Params word and r7 = object+5) and sets PhaseInitialized to 4; then, on any call
+  where Param2 is 0, sets CurPhase to 8 and PhaseInitialized to 0.
 
-  Earlier reading by a model, judged not quite right: If PhaseInitialized is 0, calls one of three spawn
-  routines chosen by Param1 (with r4 = the Params word and r7 = the address object+5) and sets PhaseInitialized
-  to 4; then, on this and later calls, once Param2 is 0 it sets CurPhase to 8 and PhaseInitialized to
-  0.'
+  Earlier reading by a model, judged not quite right: If PhaseInitialized is 0, calls one of three spawn routines
+  chosen by Param1 (with r4 = the Params word and r7 = the address object+5) and sets PhaseInitialized to 4; then,
+  on this and later calls, once Param2 is 0 it sets CurPhase to 8 and PhaseInitialized to 0.'

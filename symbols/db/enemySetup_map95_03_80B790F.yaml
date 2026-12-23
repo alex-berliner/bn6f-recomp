@@ -1,0 +1,63 @@
+name: enemySetup_map95_03_80B790F
+address: '0x080B790E'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_map95_03_80B790F. Battle object setup list of record 2 of the random
+  encounter list of map 0x95:0x03: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x2, spawnMysteryData
+  x1), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: A third battle end record, shorter than the others,
+  ending in 0xF0, referenced from the battle end state entry list.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B7520 references this block by .word pointer in the same entry list as the two neighbouring
+    records, which places it in the same group.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B790F|battleTerminateRecord_80B790F'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7520; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is about 17 bytes, shorter than the 21-byte neighbours, but still starts with a 0x0
+    and ends with 0xF0, matching the record pattern. The 0x20 and 0x34 bytes are different from the other
+    records.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B790F|battleTerminateRecord_80B790F)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B790F:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x15, 0x75, 0x0,
+    0x11, 0x26 / .byte 0x0, 0x20, 0x34, 0x5A, 0x0, 0xF0 / byte_80B7920:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x14, 0x9F, 0x0, 0x11, 0x35'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B754C in byte_80B7520. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B790F
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: rename byte_80B790F -> enemySetup_map95_03_80B790F
+  where: bn6f c53d2912
+  tool: tools/rename_symbol.py
+open_questions:
+- Why this record is shorter, and what its 0x20, 0x34 and 0x5A values control, is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B790F

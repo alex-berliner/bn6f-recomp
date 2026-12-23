@@ -2,20 +2,19 @@ name: sub_812CDAC
 address: '0x0812CDAC'
 kind: function
 status: probable
-summary: 'Proposed name: chip_takeAndGivePackedChips_812CDAC. Takes 1 of the chip packed in r5+0x2A and
-  gives 1 of the chip packed in r5+0x2C (id in bits 0-8, second argument in bits 9-14, each skipped if
-  the id is 0). It then adds all folder chips to the pack, calls sub_803F798, runs text script 0x3D, plays
-  SOUND_UNK_73 and sets r5+0xC to 8.'
+summary: 'Proposed name: chip_takeAndGivePackedChips_812CDAC. Takes 1 of the chip packed in r5+0x2A and gives 1
+  of the chip packed in r5+0x2C (id in bits 0-8, second argument in bits 9-14, each skipped if the id is 0). It
+  then adds all folder chips to the pack, calls sub_803F798, runs text script 0x3D, plays SOUND_UNK_73 and sets
+  r5+0xC to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CDAC sits at 0x0812CDAC in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812CDAC sits at 0x0812CDAC in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CDAC::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CD88 /  / thumb_local_start / sub_812CDAC::
-    / push {lr} / ldrh r0, [r5,#0x2a]'
+  result: 'definition and lines around it: thumb_func_end sub_812CD88 /  / thumb_local_start / sub_812CDAC:: / push
+    {lr} / ldrh r0, [r5,#0x2a]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812CD9C, loc_812CDDA.
@@ -23,21 +22,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Each halfword is split into an id (low 9 bits) and a second argument (bits 9 to 14). TakeChips
-    is called for r5+0x2A and GiveChips for r5+0x2C, both with count 1. It then calls pack_addAllFolderChipsToPack,
-    sub_803F798 and chatbox_runScript_803FD9C_on_eTextScript201BA20(0x3D), plays SOUND_UNK_73 and stores
-    8 at r5+0xC.
+  detail: Each halfword is split into an id (low 9 bits) and a second argument (bits 9 to 14). TakeChips is called
+    for r5+0x2A and GiveChips for r5+0x2C, both with count 1. It then calls pack_addAllFolderChipsToPack, sub_803F798
+    and chatbox_runScript_803FD9C_on_eTextScript201BA20(0x3D), plays SOUND_UNK_73 and stores 8 at r5+0xC.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Each halfword is split into an id (bits 0-8, passed in r0) and a second value (bits 9-14, passed
-    in r1). r2 is 1 for both TakeChips and GiveChips. After the two optional calls: pack_addAllFolderChipsToPack,
-    sub_803F798, chatbox script 0x3D, PlaySoundEffect, then strb 8 to [r5,#0xc].'
+  detail: 'Each halfword is split into an id (bits 0-8, passed in r0) and a second value (bits 9-14, passed in r1).
+    r2 is 1 for both TakeChips and GiveChips. After the two optional calls: pack_addAllFolderChipsToPack, sub_803F798,
+    chatbox script 0x3D, PlaySoundEffect, then strb 8 to [r5,#0xc].'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: '`ldrh r0, [r5,#0x2a]`, shifts that split bits 0-8 and 9-14, `mov r2, #1`, `bl TakeChips`; the
-    same sequence on +0x2C leads to `bl GiveChips`. After both: `bl pack_addAllFolderChipsToPack`, `bl
-    sub_803F798`, `mov r0, #0x3d` with `bl chatbox_runScript_803FD9C_on_eTextScript201BA20`, `bl PlaySoundEffect`
-    with SOUND_UNK_73, `strb` of 8 to [r5,#0xc].'
+  detail: '`ldrh r0, [r5,#0x2a]`, shifts that split bits 0-8 and 9-14, `mov r2, #1`, `bl TakeChips`; the same sequence
+    on +0x2C leads to `bl GiveChips`. After both: `bl pack_addAllFolderChipsToPack`, `bl sub_803F798`, `mov r0,
+    #0x3d` with `bl chatbox_runScript_803FD9C_on_eTextScript201BA20`, `bl PlaySoundEffect` with SOUND_UNK_73, `strb`
+    of 8 to [r5,#0xc].'
   refs:
   - cport/src/game/dat33.c
 - method: caller-analysis
@@ -50,13 +48,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The calls to pack_addAllFolderChipsToPack, sub_803F798, the text script and PlaySoundEffect
-    follow in order, then 8 is stored at r5+0xC.
+  detail: The calls to pack_addAllFolderChipsToPack, sub_803F798, the text script and PlaySoundEffect follow in
+    order, then 8 is stored at r5+0xC.
   refs:
   - cport/src/game/dat33.c
 open_questions:
-- The context does not show what structure r5 points to, what sub_803F798 does, what script 0x3D says,
-  or what state 8 means.
+- The context does not show what structure r5 points to, what sub_803F798 does, what script 0x3D says, or what state
+  8 means.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -84,10 +82,14 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Takes one copy of the chip packed in r5+0x2A
-  and gives one of the chip packed in r5+0x2C (each skipped if the id is 0), then adds folder chips to
-  the pack, runs script 0x3D, plays a sound and sets r5+0xC to 8.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Takes one copy of the chip packed in r5+0x2A and gives
+  one of the chip packed in r5+0x2C (each skipped if the id is 0), then adds folder chips to the pack, runs script
+  0x3D, plays a sound and sets r5+0xC to 8.
 
-  Earlier reading by a model, judged not quite right: Takes one copy of the chip packed in r5+0x2A and
-  gives one of the chip packed in r5+0x2C (each skipped if its id is 0), then adds all folder chips to
-  the pack, calls sub_803F798, runs text script 0x3D, plays sound SOUND_UNK_73 and sets r5+0xC to 8.'
+  Earlier reading by a model, judged not quite right: Takes one copy of the chip packed in r5+0x2A and gives one
+  of the chip packed in r5+0x2C (each skipped if its id is 0), then adds all folder chips to the pack, calls sub_803F798,
+  runs text script 0x3D, plays sound SOUND_UNK_73 and sets r5+0xC to 8.'

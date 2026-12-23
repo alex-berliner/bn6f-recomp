@@ -2,18 +2,17 @@ name: sub_803DDC0
 address: '0x0803DDC0'
 kind: function
 status: probable
-summary: 'Proposed name: link_setByte0To8AndHalfwordCTo0x10_803DDC0. Writes 8 to the byte at eLinkState+0
-  and 0x10 to the halfword at eLinkState+0xC.'
+summary: 'Proposed name: link_setByte0To8AndHalfwordCTo0x10_803DDC0. Writes 8 to the byte at eLinkState+0 and 0x10
+  to the halfword at eLinkState+0xC.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_803DDC0 sits at 0x0803DDC0 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_803DDC0 sits at 0x0803DDC0 in bn6f/asm/asm03_1_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm03_1_1.s
   reproduce: grep -n -B3 -A6 -E '^sub_803DDC0::?' bn6f/asm/asm03_1_1.s
-  result: 'definition and lines around it: thumb_func_end initLinkState /  / thumb_local_start / sub_803DDC0:
-    / push {r7,lr} / ldr r7, off_803DDD0 // =eLinkState'
+  result: 'definition and lines around it: thumb_func_end initLinkState /  / thumb_local_start / sub_803DDC0: /
+    push {r7,lr} / ldr r7, off_803DDD0 // =eLinkState'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,33 +20,31 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r7, =eLinkState; mov r0, #8; strb r0, [r7]. mov r0, #0x10; strh r0, [r7,#0xc]; then pop
-    with no calls.'
+  detail: 'ldr r7, =eLinkState; mov r0, #8; strb r0, [r7]. mov r0, #0x10; strh r0, [r7,#0xc]; then pop with no calls.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r7 is loaded with eLinkState. mov r0,#8; strb r0,[r7]. mov r0,#0x10; strh r0,[r7,#0xc]. There
-    are no tests or calls.
+  detail: r7 is loaded with eLinkState. mov r0,#8; strb r0,[r7]. mov r0,#0x10; strh r0,[r7,#0xc]. There are no tests
+    or calls.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly does strb of 8 to [eLinkState] and strh of 0x10 to [eLinkState+0xC], then returns.
-    The readable C does the same two stores.
+  detail: The assembly does strb of 8 to [eLinkState] and strh of 0x10 to [eLinkState+0xC], then returns. The readable
+    C does the same two stores.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDC0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: No callers or callees are known, so the context does not show what state 8 or the value 0x10
-    stand for.
+  detail: No callers or callees are known, so the context does not show what state 8 or the value 0x10 stand for.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
 - No callers are known. The context does not show what the value 8 or the halfword at +0xC means.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -69,8 +66,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Writes 8 to the byte at eLinkState+0x0 and 0x10
-  to the halfword at eLinkState+0xC.'
+  Earlier reading by a model, judged not quite right: Writes 8 to the byte at eLinkState+0x0 and 0x10 to the halfword
+  at eLinkState+0xC.'

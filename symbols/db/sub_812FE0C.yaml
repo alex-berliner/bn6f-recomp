@@ -6,13 +6,12 @@ summary: 'Proposed name: t4_noOp_812FE0C. Empty routine that returns at once and
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812FE0C sits at 0x0812FE0C in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812FE0C sits at 0x0812FE0C in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812FE0C::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812FDC0 /  / thumb_local_start / sub_812FE0C::
-    / push {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end sub_812FDC0 /  / thumb_local_start / sub_812FE0C:: / push
+    {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812FD5C.
@@ -23,8 +22,8 @@ evidence:
   detail: The whole body is push {lr} then pop {pc}. It is referred to by the data block off_812FD5C.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: The whole body is `push {lr}; pop {pc}`. The only referrer is the data block off_812FD5C, which
-    is read by t4SubTypeDispatchTablePtr_812FD58.
+  detail: The whole body is `push {lr}; pop {pc}`. The only referrer is the data block off_812FD5C, which is read
+    by t4SubTypeDispatchTablePtr_812FD58.
   refs:
   - cport/src/game/dat35.c
 - method: caller-analysis
@@ -36,8 +35,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The only referrer is the data block off_812FD5C, which fits use as a dispatch table entry. The
-    context does not show the table contents.
+  detail: The only referrer is the data block off_812FD5C, which fits use as a dispatch table entry. The context
+    does not show the table contents.
   refs:
   - cport/src/game/dat35.c
 open_questions:
@@ -65,5 +64,8 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Does nothing: it pushes lr and returns at
-  once.'
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Does nothing: it pushes lr and returns at once.'

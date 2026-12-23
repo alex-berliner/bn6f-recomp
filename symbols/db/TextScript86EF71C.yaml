@@ -2,8 +2,8 @@ name: TextScript86EF71C
 address: '0x086EF71C'
 kind: data
 status: probable
-summary: Text archive of short letter strings (A@, B@, C@, ...), indexed to draw a chip's code letter
-  in chip name rows.
+summary: Text archive of short letter strings (A@, B@, C@, ...), indexed to draw a chip's code letter in chip name
+  rows.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -32,8 +32,8 @@ evidence:
   - bn6f/data/textscript/TextScript86EF71C.s
 - method: caller-analysis
   date: '2026-12-23'
-  detail: drawCodedChipRow_8047664 passes the archive in r0, an index from r3 in r1 and a buffer in r2.
-    Its comment says it draws the chip name and then its code letter.
+  detail: drawCodedChipRow_8047664 passes the archive in r0, an index from r3 in r1 and a buffer in r2. Its comment
+    says it draws the chip name and then its code letter.
   refs:
   - bn6f/data/textscript/TextScript86EF71C.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript86EF71C' bn6f | grep -v '// symdb:'
@@ -41,9 +41,8 @@ evidence:
     and 1 more'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: drawChipNameTileRow loads the archive with a text buffer and a VRAM destination. The C version
-    draws it as the second line of the chip name row, and its packed argument carries a glyph index in
-    the low byte.
+  detail: drawChipNameTileRow loads the archive with a text buffer and a VRAM destination. The C version draws it
+    as the second line of the chip name row, and its packed argument carries a glyph index in the low byte.
   refs:
   - bn6f/data/textscript/TextScript86EF71C.s
 open_questions:
@@ -58,7 +57,11 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
   tool: tools/name_data.py promote-data
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py

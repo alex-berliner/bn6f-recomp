@@ -2,14 +2,12 @@ name: sub_80C1078
 address: '0x080C1078'
 kind: function
 status: hypothesis
-summary: Calls battleObject_attachToParentPosition_80C10FE, then, only if bit 1 of the battle state's
-  Unk_5c value is set, sets the object's CurAction to 4, zeroes CurPhase and PhaseInitialized, and calls
-  sub_80C1094 at once.
+summary: Calls battleObject_attachToParentPosition_80C10FE, then, only if bit 1 of the battle state's Unk_5c value
+  is set, sets the object's CurAction to 4, zeroes CurPhase and PhaseInitialized, and calls sub_80C1094 at once.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80C1078 sits at 0x080C1078 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80C1078 sits at 0x080C1078 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80C1078::?' bn6f/asm/asm31.s
@@ -23,25 +21,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl battleObject_attachToParentPosition_80C10FE, then bl battle_getStateUnk5c_800139A. lsr r0,
-    r0, #2 puts bit 1 in carry, and bcc returns when it is clear. strb 4 to oBattleObject_CurAction, strh
-    0 to oBattleObject_CurPhaseAndPhaseInitialized, then bl sub_80C1094. object_syncAppearanceFromRelatedAndDispatchAction
-    refers to this function.'
+  detail: 'bl battleObject_attachToParentPosition_80C10FE, then bl battle_getStateUnk5c_800139A. lsr r0, r0, #2
+    puts bit 1 in carry, and bcc returns when it is clear. strb 4 to oBattleObject_CurAction, strh 0 to oBattleObject_CurPhaseAndPhaseInitialized,
+    then bl sub_80C1094. object_syncAppearanceFromRelatedAndDispatchAction refers to this function.'
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'After bl battle_getStateUnk5c_800139A, lsr r0, r0, #2 puts bit 1 in the carry flag, and bcc
-    skips to the return when it is clear. When the bit is set, strb writes 4 to oBattleObject_CurAction,
-    strh writes 0 to oBattleObject_CurPhaseAndPhaseInitialized, and bl sub_80C1094 follows.'
+  detail: 'After bl battle_getStateUnk5c_800139A, lsr r0, r0, #2 puts bit 1 in the carry flag, and bcc skips to
+    the return when it is clear. When the bit is set, strb writes 4 to oBattleObject_CurAction, strh writes 0 to
+    oBattleObject_CurPhaseAndPhaseInitialized, and bl sub_80C1094 follows.'
   refs:
   - cport/src/game/asm31.c
 open_questions:
-- The context does not show what bit 1 of Unk_5c stands for in the game, or which object type uses this
-  routine.
+- The context does not show what bit 1 of Unk_5c stands for in the game, or which object type uses this routine.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -59,9 +55,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
-  Earlier reading by a model, judged not quite right: Attaches the object to its parent''s position; then,
-  if bit 1 of the battle state''s Unk_5c value is set, sets CurAction to 4, clears CurPhase and PhaseInitialized,
-  and calls sub_80C1094 right away.'
+  Earlier reading by a model, judged not quite right: Attaches the object to its parent''s position; then, if bit
+  1 of the battle state''s Unk_5c value is set, sets CurAction to 4, clears CurPhase and PhaseInitialized, and calls
+  sub_80C1094 right away.'

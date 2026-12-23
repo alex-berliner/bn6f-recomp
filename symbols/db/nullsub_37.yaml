@@ -6,8 +6,7 @@ summary: 'Empty routine: returns at once through lr and reads or writes no memor
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_37 sits at 0x081426CC in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_37 sits at 0x081426CC in bn6f/asm/asm37_1.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm37_1.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_37::?' bn6f/asm/asm37_1.s
@@ -41,8 +40,8 @@ evidence:
 open_questions:
 - No caller or referrer was found, so it is not shown whether or where it is used.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -64,8 +63,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
-  names by number; no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
+  number; no meaning recorded yet.
 
-  Earlier reading by a model, judged not quite right: Empty function that returns at once through lr without
-  reading or writing game state; no caller or referrer was found.'
+  Earlier reading by a model, judged not quite right: Empty function that returns at once through lr without reading
+  or writing game state; no caller or referrer was found.'

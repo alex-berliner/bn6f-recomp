@@ -2,32 +2,31 @@ name: sub_8132764
 address: '0x08132764'
 kind: function
 status: hypothesis
-summary: 'Proposed name: elink_dispatchByStateByte48_8132764. Reads the byte at r5+0x48 as a byte offset
-  into jt_8132778 and calls that entry: 0 = sub_813278C, 4 = sub_81327A0, 8 = sub_81327B0, 12 = sub_81327E8,
-  16 = sub_8132810.'
+summary: 'Proposed name: elink_dispatchByStateByte48_8132764. Reads the byte at r5+0x48 as a byte offset into jt_8132778
+  and calls that entry: 0 = sub_813278C, 4 = sub_81327A0, 8 = sub_81327B0, 12 = sub_81327E8, 16 = sub_8132810.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table,
-    and calls the selected handler with a blx-style return.
+  detail: The function loads a byte from r5 plus 0x48, uses it as an index into a five-entry jump table, and calls
+    the selected handler with a blx-style return.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers'
-    purposes are not known from the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_812A1C4, and the five callees are all unnamed, so the handlers' purposes
+    are not known from the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132764|battle_dispatchSubStateByIndex_8132764' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#0x48], then ldr r0,[jt_8132778,r1] and bx r0 with lr set from pc. The table holds
-    the five handlers and there is no bounds check. The only listed referrer is sub_812A1C4, described
-    as running one step of a link communication state machine.
+  detail: ldrb r1,[r5,#0x48], then ldr r0,[jt_8132778,r1] and bx r0 with lr set from pc. The table holds the five
+    handlers and there is no bounds check. The only listed referrer is sub_812A1C4, described as running one step
+    of a link communication state machine.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r0, #0x48; ldrb r1, [r5,r0]; ldr r0, =jt_8132778; ldr r0, [r0,r1]; bx r0. The offset is
-    used unscaled. jt_8132778 lists five Thumb entries in this order: sub_813278C, sub_81327A0, sub_81327B0,
-    sub_81327E8, sub_8132810. The only caller, sub_812A1C4, is described as running one step of the link
-    communication state machine, which supports the elink prefix.'
+  detail: 'mov r0, #0x48; ldrb r1, [r5,r0]; ldr r0, =jt_8132778; ldr r0, [r0,r1]; bx r0. The offset is used unscaled.
+    jt_8132778 lists five Thumb entries in this order: sub_813278C, sub_81327A0, sub_81327B0, sub_81327E8, sub_8132810.
+    The only caller, sub_812A1C4, is described as running one step of the link communication state machine, which
+    supports the elink prefix.'
   refs:
   - cport/src/game/asm36.c
 open_questions:
@@ -51,8 +50,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Calls one of five handler routines chosen
-  by a state byte stored at offset 0x48 of the object.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls one of five handler routines chosen by a state
+  byte stored at offset 0x48 of the object.
 
-  Earlier reading by a model, judged not quite right: Dispatcher: uses the byte at r5+0x48 as a byte offset
-  into jt_8132778 (0, 4, 8, 12, 16) and calls sub_813278C, sub_81327A0, sub_81327B0, sub_81327E8 or sub_8132810.'
+  Earlier reading by a model, judged not quite right: Dispatcher: uses the byte at r5+0x48 as a byte offset into
+  jt_8132778 (0, 4, 8, 12, 16) and calls sub_813278C, sub_81327A0, sub_81327B0, sub_81327E8 or sub_8132810.'

@@ -2,8 +2,8 @@ name: sub_8039F58
 address: '0x08039F58'
 kind: function
 status: probable
-summary: 'Proposed name: battle_callLoc8039578With56_8039F58. Calls loc_8039578 with 0x56 and returns
-  with r4 to r7 preserved. What the value 0x56 stands for is not shown.'
+summary: 'Proposed name: battle_callLoc8039578With56_8039F58. Calls loc_8039578 with 0x56 and returns with r4 to
+  r7 preserved. What the value 0x56 stands for is not shown.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -13,30 +13,27 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It only passes the constant 0x56 to loc_8039578 and does not call sub_803C3B6, which sets it
-    apart from sub_8039F38 and sub_8039F48.
+  detail: It only passes the constant 0x56 to loc_8039578 and does not call sub_803C3B6, which sets it apart from
+    sub_8039F38 and sub_8039F48.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is only `mov r0, #0x56; bl loc_8039578` between push and pop. sub_8039ECC refers to
-    it.'
+  detail: 'The body is only `mov r0, #0x56; bl loc_8039578` between push and pop. sub_8039ECC refers to it.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'The whole body is push {r4-r7,lr}; mov r0, #0x56; bl loc_8039578; pop {r4-r7,pc}. The only
-    referrer is sub_8039ECC, described as a link phase step that dispatches through the jump table at
-    dword_8039EE4.'
+  detail: 'The whole body is push {r4-r7,lr}; mov r0, #0x56; bl loc_8039578; pop {r4-r7,pc}. The only referrer is
+    sub_8039ECC, described as a link phase step that dispatches through the jump table at dword_8039EE4.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly only pushes r4 to r7, sets r0 to 0x56, calls loc_8039578 and pops. There is no
-    call to sub_803C3B6.
+  detail: The assembly only pushes r4 to r7, sets r0 to 0x56, calls loc_8039578 and pops. There is no call to sub_803C3B6.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 open_questions:
-- What loc_8039578 does with the value 0x56 is not shown. Its comment only calls it an alternate entry
-  that takes a reset parameter from r0.
+- What loc_8039578 does with the value 0x56 is not shown. Its comment only calls it an alternate entry that takes
+  a reset parameter from r0.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -60,7 +57,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Runs state event 0x56 for a battle object
-  without touching the counters.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Runs state event 0x56 for a battle object without
+  touching the counters.
 
   Earlier reading by a model, judged not quite right: Calls loc_8039578 with 0x56 and returns.'

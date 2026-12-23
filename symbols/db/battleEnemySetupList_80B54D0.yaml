@@ -2,17 +2,17 @@ name: battleEnemySetupList_80B54D0
 address: '0x080B54D0'
 kind: data
 status: probable
-summary: 'Proposed name: battleEnemySetupList_80B54D0. Enemy setup record list referenced by a word pointer
-  in the battle table at byte_80B4D50.'
+summary: 'Proposed name: battleEnemySetupList_80B54D0. Enemy setup record list referenced by a word pointer in the
+  battle table at byte_80B4D50.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B4D50 holds .word byte_80B54D0 as an entry pointer in the same repeated layout used for
-    the other lists.
+  detail: byte_80B4D50 holds .word byte_80B54D0 as an entry pointer in the same repeated layout used for the other
+    lists.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B54D0|battleEnemySetupList_80B54D0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B54D0|battleEnemySetupList_80B54D0' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4D50; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -20,9 +20,8 @@ evidence:
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B54D0|battleEnemySetupList_80B54D0)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B54D0:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x1, 0x0,
-    0x11, 0x26, / .byte 0x0, 0xF0 / byte_80B54DD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0,
-    0x11, 0x15'
+  result: 'definition and first lines: byte_80B54D0:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x1, 0x0, 0x11, 0x26,
+    / .byte 0x0, 0xF0 / byte_80B54DD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0, 0x11, 0x15'
 open_questions:
 - The exact meaning of the parameter bytes is not known from this context.
 sources:
@@ -36,5 +35,9 @@ changes:
   what: rename byte_80B54D0 -> battleEnemySetupList_80B54D0
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
 previous_names:
 - byte_80B54D0

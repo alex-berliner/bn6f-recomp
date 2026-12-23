@@ -2,41 +2,41 @@ name: sub_811060A
 address: '0x0811060A'
 kind: function
 status: probable
-summary: 'Proposed name: battle_setObjectExtraVarsWordTo1_811060A. Stores the word 1 at the start of the
-  ExtraVars area of the battle object in r5 and returns with r0 = 1.'
+summary: 'Proposed name: battle_setObjectExtraVarsWordTo1_811060A. Stores the word 1 at the start of the ExtraVars
+  area of the battle object in r5 and returns with r0 = 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads 1 into r0 and stores it to the object's ExtraVars field through r5, then
-    returns. It does nothing else, so the stored value is the whole effect.
+  detail: The function loads 1 into r0 and stores it to the object's ExtraVars field through r5, then returns. It
+    does nothing else, so the stored value is the whole effect.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_8108F74 is the virus or enemy per-frame update that indexes the AI tables, so this small
-    flag setter is likely one of the per-object actions it triggers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811060A|battle_enemyMarkExtraVarOn_811060A'
-    bn6f | grep -v '// symdb:'
+  detail: battle_8108F74 is the virus or enemy per-frame update that indexes the AI tables, so this small flag setter
+    is likely one of the per-object actions it triggers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811060A|battle_enemyMarkExtraVarOn_811060A' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #1; str r0, [r5,#oBattleObject_ExtraVars]; mov pc, lr.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'mov r0, #1; str r0, [r5,#oBattleObject_ExtraVars]; mov pc, lr. The only listed caller or referrer
-    is battle_8108F74.'
+  detail: 'mov r0, #1; str r0, [r5,#oBattleObject_ExtraVars]; mov pc, lr. The only listed caller or referrer is
+    battle_8108F74.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: 'The code is only mov r0, #1, then str r0, [r5,#oBattleObject_ExtraVars], then a return. The
-    data that follows is not executed by it.'
+  detail: 'The code is only mov r0, #1, then str r0, [r5,#oBattleObject_ExtraVars], then a return. The data that
+    follows is not executed by it.'
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811060A' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: battle_8108F74 is listed as its caller or referrer. The context does not show what the stored
-    1 is used for.
+  detail: battle_8108F74 is listed as its caller or referrer. The context does not show what the stored 1 is used
+    for.
   refs:
   - cport/src/game/asm32.c
 open_questions:
@@ -64,8 +64,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Sets the enemy object''s extra variable
-  to 1 as a flag, called from the per-frame enemy update.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets the enemy object''s extra variable to 1 as a
+  flag, called from the per-frame enemy update.
 
-  Earlier reading by a model, judged not quite right: Stores the word 1 at offset oBattleObject_ExtraVars
-  of the structure at r5 and returns, leaving 1 in r0.'
+  Earlier reading by a model, judged not quite right: Stores the word 1 at offset oBattleObject_ExtraVars of the
+  structure at r5 and returns, leaving 1 in r0.'

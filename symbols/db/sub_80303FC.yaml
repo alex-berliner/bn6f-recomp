@@ -2,35 +2,34 @@ name: sub_80303FC
 address: '0x080303FC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: mapTiles_isPosOutsideMap_80303FC. Takes a pointer to x, y, z words and computes
-  column (-((-x-y)>>16))>>3 and row (-((((x-y)>>1)+z)>>16))>>3, adds half the map width and height, and
-  returns 0 if that tile is inside the map, else 1.'
+summary: 'Proposed name: mapTiles_isPosOutsideMap_80303FC. Takes a pointer to x, y, z words and computes column
+  (-((-x-y)>>16))>>3 and row (-((((x-y)>>1)+z)>>16))>>3, adds half the map width and height, and returns 0 if that
+  tile is inside the map, else 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads three position words from the struct in r0, negates them, shifts right by
-    0x10 and then by 3 to get tile indices. It offsets them by half of MapWidth and MapHeight from eMapTilesState200be70,
+  detail: The function reads three position words from the struct in r0, negates them, shifts right by 0x10 and
+    then by 3 to get tile indices. It offsets them by half of MapWidth and MapHeight from eMapTilesState200be70,
     then compares against 0 and the map dimensions. It returns 0 when the point is inside and 1 otherwise.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_808917C calls it, and camera_runScriptedMove is listed as a referrer in the same camera
-    scrolling area, which fits a check that keeps a camera or object target within the map.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80303FC|mapTiles_isPosOutOfBounds_80303FC'
-    bn6f | grep -v '// symdb:'
+  detail: sub_808917C calls it, and camera_runScriptedMove is listed as a referrer in the same camera scrolling
+    area, which fits a check that keeps a camera or object target within the map.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80303FC|mapTiles_isPosOutOfBounds_80303FC' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm03_0.s, bn6f/asm/asm23.s, bn6f/asm/asm24.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'It reads [r0], [r0,#4] and [r0,#8]. One axis comes from x+y and the other from (x-y)/2+z. Each
-    is shifted right by 16 with sign handling by negation, then shifted right by 3. Half of MapWidth and
-    MapHeight from eMapTilesState200be70 is added. The results are range checked against 0 and the full
-    width and height, returning r0 = 0 inside and 1 outside. The callers listed are camera routines: sub_808917C
-    and camera_runScriptedMove.'
+  detail: 'It reads [r0], [r0,#4] and [r0,#8]. One axis comes from x+y and the other from (x-y)/2+z. Each is shifted
+    right by 16 with sign handling by negation, then shifted right by 3. Half of MapWidth and MapHeight from eMapTilesState200be70
+    is added. The results are range checked against 0 and the full width and height, returning r0 = 0 inside and
+    1 outside. The callers listed are camera routines: sub_808917C and camera_runScriptedMove.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'Loads [r5], [r5,#4] and [r5,#8]. It forms -x-y for one coordinate and ((x-y)>>1)+z for the
-    other, then applies asr #16, neg and asr #3 to each. Adds MapWidth>>1 and MapHeight>>1 from eMapTilesState200be70.
-    It returns 1 if either result is below 0 or not below the width or height, else 0. Both listed callers
-    are camera routines (sub_808917C and camera_runScriptedMove).'
+  detail: 'Loads [r5], [r5,#4] and [r5,#8]. It forms -x-y for one coordinate and ((x-y)>>1)+z for the other, then
+    applies asr #16, neg and asr #3 to each. Adds MapWidth>>1 and MapHeight>>1 from eMapTilesState200be70. It returns
+    1 if either result is below 0 or not below the width or height, else 0. Both listed callers are camera routines
+    (sub_808917C and camera_runScriptedMove).'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 open_questions:
@@ -54,9 +53,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Converts an object position to tile coordinates
-  and reports whether it lies outside the map, returning 1 if outside and 0 if inside
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Converts an object position to tile coordinates and
+  reports whether it lies outside the map, returning 1 if outside and 0 if inside
 
-  Earlier reading by a model, judged not quite right: Projects the x, y, z words at r0 to isometric map
-  tile coordinates, offset by half the map width and height, and returns 1 if that tile is outside the
-  map or 0 if it is inside.'
+  Earlier reading by a model, judged not quite right: Projects the x, y, z words at r0 to isometric map tile coordinates,
+  offset by half the map width and height, and returns 1 if that tile is outside the map or 0 if it is inside.'

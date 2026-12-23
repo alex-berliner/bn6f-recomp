@@ -2,21 +2,20 @@ name: sub_812F2D0
 address: '0x0812F2D0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: link_publishValuesAndStepFade_812F2D0. Sets byte r5+0x10 to 0x13 and runs the
-  link mode handler (result 1 returns at once; 4 runs a dialog script, then starts the fade below). Otherwise,
-  unless bit 0x10 is set, it copies r5+0x26 and r5+0x2A to +8 and +0xA of the pointer from camera_copyLinkStateToEnd;
-  unless bit 8 is set, it then starts a screen fade and sets r5+3 to 4, or, when the fade check leaves
-  Z clear and r5+3 is already 4, sets r5+3 to 8 and r5+0x26 to 4.'
+summary: 'Proposed name: link_publishValuesAndStepFade_812F2D0. Sets byte r5+0x10 to 0x13 and runs the link mode
+  handler (result 1 returns at once; 4 runs a dialog script, then starts the fade below). Otherwise, unless bit
+  0x10 is set, it copies r5+0x26 and r5+0x2A to +8 and +0xA of the pointer from camera_copyLinkStateToEnd; unless
+  bit 8 is set, it then starts a screen fade and sets r5+3 to 4, or, when the fade check leaves Z clear and r5+3
+  is already 4, sets r5+3 to 8 and r5+0x26 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F2D0 sits at 0x0812F2D0 in bn6f/data/dat35.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812F2D0 sits at 0x0812F2D0 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F2D0::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F2AC /  / thumb_local_start / sub_812F2D0::
-    / push {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812F2AC /  / thumb_local_start / sub_812F2D0:: / push
+    {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 3 reference lines name it, from off_812F2C0, locret_812F38C.
@@ -24,21 +23,20 @@ evidence:
   result: '4 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A return of 1 exits. A return of 4 calls npc_startDialogScript, then battle_initBgAndLayers,
-    sub_8130850, writes r5+3 = 4 and calls SetScreenFade(8, 0x10). If bit 0x10 of the status is clear,
-    r5+0x26 and r5+0x2A are stored at +8 and +0xA of the block from camera_copyLinkStateToEnd. If bit
-    8 is set, it returns. The loop checks two 0x10-byte records from sub_81323B0, but both its pass and
-    fail paths reach loc_812F350, so the result changes no branch. At loc_812F350, one outcome of IsScreenFadeActive
-    calls object_queueChoiceOam and t4_drawPlayerBox if r5+3 is 0. The other turns r5+3 = 4 into 8 with
-    r5+0x26 = 4, and any other value goes to the fade setup.
+  detail: A return of 1 exits. A return of 4 calls npc_startDialogScript, then battle_initBgAndLayers, sub_8130850,
+    writes r5+3 = 4 and calls SetScreenFade(8, 0x10). If bit 0x10 of the status is clear, r5+0x26 and r5+0x2A are
+    stored at +8 and +0xA of the block from camera_copyLinkStateToEnd. If bit 8 is set, it returns. The loop checks
+    two 0x10-byte records from sub_81323B0, but both its pass and fail paths reach loc_812F350, so the result changes
+    no branch. At loc_812F350, one outcome of IsScreenFadeActive calls object_queueChoiceOam and t4_drawPlayerBox
+    if r5+3 is 0. The other turns r5+3 = 4 into 8 with r5+0x26 = 4, and any other value goes to the fade setup.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'r0==4 goes to npc_startDialogScript and then loc_812F376, which calls battle_initBgAndLayers
-    and sub_8130850, stores 4 to r5+3 and calls SetScreenFade(8, 0x10). r0==1 goes to the return. After
-    IsScreenFadeActive, the bne path reaches loc_812F366: if r5+3 is 4 it stores 8 to r5+3 and 4 to r5+0x26,
-    else it falls into loc_812F376. The other path calls object_queueChoiceOam and t4_drawPlayerBox only
-    when r5+3 is 0. The loop at loc_812F31C checks two 0x10-byte records, but every exit, pass or fail,
-    goes to loc_812F350, so its result does not change the path.'
+  detail: 'r0==4 goes to npc_startDialogScript and then loc_812F376, which calls battle_initBgAndLayers and sub_8130850,
+    stores 4 to r5+3 and calls SetScreenFade(8, 0x10). r0==1 goes to the return. After IsScreenFadeActive, the bne
+    path reaches loc_812F366: if r5+3 is 4 it stores 8 to r5+3 and 4 to r5+0x26, else it falls into loc_812F376.
+    The other path calls object_queueChoiceOam and t4_drawPlayerBox only when r5+3 is 0. The loop at loc_812F31C
+    checks two 0x10-byte records, but every exit, pass or fail, goes to loc_812F350, so its result does not change
+    the path.'
   refs:
   - cport/src/game/dat35.c
 open_questions:
@@ -62,6 +60,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Sets r5+0x10 to 0x13 and runs the link mode
-  handler (returns at once on 1); unless status bits block it, it publishes r5+0x26/+0x2A, then starts
-  or advances a screen fade using r5+3, running a dialog script first when the status is 4.'
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Sets r5+0x10 to 0x13 and runs the link mode handler
+  (returns at once on 1); unless status bits block it, it publishes r5+0x26/+0x2A, then starts or advances a screen
+  fade using r5+3, running a dialog script first when the status is 4.'

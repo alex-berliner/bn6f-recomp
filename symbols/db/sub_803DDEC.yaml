@@ -2,36 +2,35 @@ name: sub_803DDEC
 address: '0x0803DDEC'
 kind: function
 status: probable
-summary: 'Proposed name: link_checkState8AndHalfCBySlotMask_803DDEC. Returns 0 if eLinkState bytes +0
-  and +1 are both 8 and halfword +0xC passes its test: below 8 when rfu_getLinkSlotMask(word +0x48) &
-  0x7F is nonzero, or equal to 0 when that masked value is zero. Otherwise returns 1.'
+summary: 'Proposed name: link_checkState8AndHalfCBySlotMask_803DDEC. Returns 0 if eLinkState bytes +0 and +1 are
+  both 8 and halfword +0xC passes its test: below 8 when rfu_getLinkSlotMask(word +0x48) & 0x7F is nonzero, or equal
+  to 0 when that masked value is zero. Otherwise returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function requires eLinkState bytes at +0 and +1 to both equal 8. It then calls rfu_getLinkSlotMask
-    on the word at +0x48, masks the result with 0x7F, and checks the halfword at +0xC against 0 or 8 depending
-    on whether any slots are connected. The mask callee confirms the link-slot connection context.
+    on the word at +0x48, masks the result with 0x7F, and checks the halfword at +0xC against 0 or 8 depending on
+    whether any slots are connected. The mask callee confirms the link-slot connection context.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The return value is 0 only when the checks pass, so the function reports a go or no-go state
-    for the link session rather than a raw value.
+  detail: The return value is 0 only when the checks pass, so the function reports a go or no-go state for the link
+    session rather than a raw value.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803DDEC and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDEC|link_isSessionReadyForSync_803DDEC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803DDEC|link_isSessionReadyForSync_803DDEC' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r4 starts at 1. The bytes at [r7,#1] and [r7] must each equal 8, or it branches to the exit
-    with 1. ldr r0, [r7,#0x48]; bl rfu_getLinkSlotMask; and r1, r0 with r1 = 0x7F; beq selects the zero-mask
-    test. Nonzero mask: ldrh +0xC, cmp #8, blt reaches mov r4, #0. Zero mask: tst +0xC, bne keeps 1, else
-    falls through to mov r4, #0.'
+  detail: 'r4 starts at 1. The bytes at [r7,#1] and [r7] must each equal 8, or it branches to the exit with 1. ldr
+    r0, [r7,#0x48]; bl rfu_getLinkSlotMask; and r1, r0 with r1 = 0x7F; beq selects the zero-mask test. Nonzero mask:
+    ldrh +0xC, cmp #8, blt reaches mov r4, #0. Zero mask: tst +0xC, bne keeps 1, else falls through to mov r4, #0.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r4 starts at 1. Both ldrb of eLinkState+1 and +0 must equal 8, or the code branches to the exit
-    with r4 still 1. After and with 0x7F, a nonzero result reaches mov r4,#0 only if halfword +0xC is
-    below 8. A zero result reaches it only if that halfword is 0.
+  detail: r4 starts at 1. Both ldrb of eLinkState+1 and +0 must equal 8, or the code branches to the exit with r4
+    still 1. After and with 0x7F, a nonzero result reaches mov r4,#0 only if halfword +0xC is below 8. A zero result
+    reaches it only if that halfword is 0.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -43,14 +42,14 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The word at +0x48 goes to rfu_getLinkSlotMask and the result is ANDed with 0x7F. A nonzero value
-    requires halfword +0xC below 8 to clear r4, and a zero value requires it to be exactly 0.
+  detail: The word at +0x48 goes to rfu_getLinkSlotMask and the result is ANDed with 0x7F. A nonzero value requires
+    halfword +0xC below 8 to clear r4, and a zero value requires it to be exactly 0.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: rfu_getLinkSlotMask is only marked probable, so reading the masked value as connected link slots
-    rests on that status.
+  detail: rfu_getLinkSlotMask is only marked probable, so reading the masked value as connected link slots rests
+    on that status.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
@@ -78,9 +77,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Returns 0 when the link session is in the
-  expected state with a valid slot mask and counter value, otherwise 1.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns 0 when the link session is in the expected
+  state with a valid slot mask and counter value, otherwise 1.
 
-  Earlier reading by a model, judged not quite right: Returns 0 if eLinkState bytes +0x0 and +0x1 are
-  both 8 and halfword +0xC is below 8 (when the slot mask from word +0x48, ANDed with 0x7F, is nonzero)
-  or equals 0 (when that result is zero); otherwise returns 1.'
+  Earlier reading by a model, judged not quite right: Returns 0 if eLinkState bytes +0x0 and +0x1 are both 8 and
+  halfword +0xC is below 8 (when the slot mask from word +0x48, ANDed with 0x7F, is nonzero) or equals 0 (when that
+  result is zero); otherwise returns 1.'

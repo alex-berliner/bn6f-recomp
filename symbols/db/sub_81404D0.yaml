@@ -3,52 +3,49 @@ address: '0x081404D0'
 kind: function
 status: probable
 summary: 'Proposed name: reqbbs_callSub3005EBAWithFixedArgs_81404D0. Calls sub_3005EBA through call_sub_3005EBA
-  with fixed values r0=3, r1=5, r2=1, r3=0, r4=0x18 and r5=0xA, then restores r4-r7 and returns. No caller
-  was found.'
+  with fixed values r0=3, r1=5, r2=1, r3=0, r4=0x18 and r5=0xA, then restores r4-r7 and returns. No caller was found.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads constant values (3, 5, 1, 0, 0x18, 0xa) into registers and makes a single
-    call to call_sub_3005EBA, with no logic of its own.
+  detail: The function loads constant values (3, 5, 1, 0, 0x18, 0xa) into registers and makes a single call to call_sub_3005EBA,
+    with no logic of its own.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee is described as a pass-through hop used by many BG tile drawing routines, which suggests
-    this wrapper is one of those drawing entry points.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81404D0|bgTile_drawFixedBlockParams_81404D0'
-    bn6f | grep -v '// symdb:'
+  detail: The callee is described as a pass-through hop used by many BG tile drawing routines, which suggests this
+    wrapper is one of those drawing entry points.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81404D0|bgTile_drawFixedBlockParams_81404D0' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The assembly is six constant moves into r0-r5, then bl call_sub_3005EBA, then pop {r4-r7,pc}.
-    It reads no memory itself. call_sub_3005EBA is described as a pass-through that calls sub_3005EBA
-    with the caller's registers unchanged. The push {r4-r7,lr} and pop {r4-r7,pc} pair after the return
-    is a separate empty sequence that this code never reaches.
+  detail: The assembly is six constant moves into r0-r5, then bl call_sub_3005EBA, then pop {r4-r7,pc}. It reads
+    no memory itself. call_sub_3005EBA is described as a pass-through that calls sub_3005EBA with the caller's registers
+    unchanged. The push {r4-r7,lr} and pop {r4-r7,pc} pair after the return is a separate empty sequence that this
+    code never reaches.
 - method: assembly-reading
   date: '2026-12-23'
   detail: The mov instructions set r0=3, r1=5, r3=0, r2=1, r4=0x18 and r5=0xa right before bl call_sub_3005EBA.
-    call_sub_3005EBA is described as a pass-through that calls sub_3005EBA with the caller's registers
-    unchanged. The function is wrapped in push {r4-r7,lr} and pop {r4-r7,pc}, and the callers and referrers
-    list is empty.
+    call_sub_3005EBA is described as a pass-through that calls sub_3005EBA with the caller's registers unchanged.
+    The function is wrapped in push {r4-r7,lr} and pop {r4-r7,pc}, and the callers and referrers list is empty.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly loads the six constants, does bl call_sub_3005EBA and returns with pop {r4-r7,pc}.
-    The C passes the same values.
+  detail: The assembly loads the six constants, does bl call_sub_3005EBA and returns with pop {r4-r7,pc}. The C
+    passes the same values.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81404D0' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: call_sub_3005EBA is described as a pass-through to sub_3005EBA that leaves the caller's registers
-    unchanged.
+  detail: call_sub_3005EBA is described as a pass-through to sub_3005EBA that leaves the caller's registers unchanged.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: A second push and pop pair after the return is an unreachable empty stub inside the same bounds.
-    It does not change what this routine does.
+  detail: A second push and pop pair after the return is an unreachable empty stub inside the same bounds. It does
+    not change what this routine does.
   refs:
   - cport/src/game/reqBBS.c
 open_questions:
@@ -76,8 +73,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Draws a BG tile block using fixed parameters
-  by forwarding a set of constant values to the tile drawing routine.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Draws a BG tile block using fixed parameters by forwarding
+  a set of constant values to the tile drawing routine.
 
-  Earlier reading by a model, judged not quite right: Calls sub_3005EBA (through call_sub_3005EBA) with
-  fixed arguments r0=3, r1=5, r2=1, r3=0, r4=0x18 and r5=10, then returns with r4-r7 restored.'
+  Earlier reading by a model, judged not quite right: Calls sub_3005EBA (through call_sub_3005EBA) with fixed arguments
+  r0=3, r1=5, r2=1, r3=0, r4=0x18 and r5=10, then returns with r4-r7 restored.'

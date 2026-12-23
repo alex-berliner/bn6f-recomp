@@ -2,28 +2,26 @@ name: sub_803CB78
 address: '0x0803CB78'
 kind: function
 status: probable
-summary: 'Proposed name: ow_syncJackInPairTableIfByteIs7_803CB78. If the byte at eS200BC50 equals 7, calls
-  ow_syncJackInPairTableFromOverworld; otherwise does nothing.'
+summary: 'Proposed name: ow_syncJackInPairTableIfByteIs7_803CB78. If the byte at eS200BC50 equals 7, calls ow_syncJackInPairTableFromOverworld;
+  otherwise does nothing.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Reads the byte at eS200BC50 and returns early unless it equals 7, otherwise calls ow_syncJackInPairTableFromOverworld.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80399CE and sub_8049080, which suggests it is a guarded hook run from
-    a larger flow.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CB78|ow_syncJackInPairIfState7_803CB78'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_80399CE and sub_8049080, which suggests it is a guarded hook run from a larger flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803CB78|ow_syncJackInPairIfState7_803CB78' bn6f |
+    grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0 from eS200BC50, cmp r0,#7, bne skips the bl ow_syncJackInPairTableFromOverworld. It
-    is called from sub_80399CE (link battle phase dispatch) and sub_8049080 (link battle scene dispatch).
+  detail: ldrb r0 from eS200BC50, cmp r0,#7, bne skips the bl ow_syncJackInPairTableFromOverworld. It is called
+    from sub_80399CE (link battle phase dispatch) and sub_8049080 (link battle scene dispatch).
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldrb r0 from eS200BC50, cmp r0,#7, bne skips the only call, bl ow_syncJackInPairTableFromOverworld.
-    It is called by sub_80399CE and sub_8049080, both described as dispatching a handler and then calling
-    this.
+  detail: ldrb r0 from eS200BC50, cmp r0,#7, bne skips the only call, bl ow_syncJackInPairTableFromOverworld. It
+    is called by sub_80399CE and sub_8049080, both described as dispatching a handler and then calling this.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -36,8 +34,8 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sub_80399CE and sub_8049080 (both probable) call it. The context for sub_8049080 shows the call
-    comes after its state handler.
+  detail: sub_80399CE and sub_8049080 (both probable) call it. The context for sub_8049080 shows the call comes
+    after its state handler.
   refs:
   - cport/src/game/asm03_1_1.c
 open_questions:
@@ -65,8 +63,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Re-syncs the jack-in pair table from the
-  overworld, but only when the game state byte equals 7.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Re-syncs the jack-in pair table from the overworld,
+  but only when the game state byte equals 7.
 
-  Earlier reading by a model, judged not quite right: Calls ow_syncJackInPairTableFromOverworld only when
-  the byte at eS200BC50 equals 7.'
+  Earlier reading by a model, judged not quite right: Calls ow_syncJackInPairTableFromOverworld only when the byte
+  at eS200BC50 equals 7.'

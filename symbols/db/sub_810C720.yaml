@@ -2,18 +2,17 @@ name: sub_810C720
 address: '0x0810C720'
 kind: function
 status: hypothesis
-summary: Stores 0xA in the StaminaDamageCounterDisabler byte of the battle object's collision data, then
-  calls battle_ResetObjectActionState, which sets the object's current action to 8 and clears its phase.
+summary: Stores 0xA in the StaminaDamageCounterDisabler byte of the battle object's collision data, then calls battle_ResetObjectActionState,
+  which sets the object's current action to 8 and clears its phase.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C720 sits at 0x0810C720 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C720 sits at 0x0810C720 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C720::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C686 /  / thumb_local_start / sub_810C720::
-    / push {lr} / ldr r0, [r5,#oBattleObject_CollisionDataPtr]'
+  result: 'definition and lines around it: thumb_func_end sub_810C686 /  / thumb_local_start / sub_810C720:: / push
+    {lr} / ldr r0, [r5,#oBattleObject_CollisionDataPtr]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C6F0.
@@ -22,29 +21,27 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r1, #0xa; strb r1 to CollisionDataPtr->StaminaDamageCounterDisabler, then bl battle_ResetObjectActionState_80165B8.
-    It is the second entry of the handler table off_810C6F0. The C version also returns the written value
-    0xA in r1.'
+    It is the second entry of the handler table off_810C6F0. The C version also returns the written value 0xA in
+    r1.'
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r1, #0xa; strb r1, [r0,#oCollisionData_StaminaDamageCounterDisabler], with r0 loaded from
-    oBattleObject_CollisionDataPtr. bl battle_ResetObjectActionState_80165B8, which sets action 8 and
-    clears the phase. The readable C returns the written value in r1. The only referrer shown is the handler
-    table off_810C6F0.'
+  detail: 'mov r1, #0xa; strb r1, [r0,#oCollisionData_StaminaDamageCounterDisabler], with r0 loaded from oBattleObject_CollisionDataPtr.
+    bl battle_ResetObjectActionState_80165B8, which sets action 8 and clears the phase. The readable C returns the
+    written value in r1. The only referrer shown is the handler table off_810C6F0.'
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-23'
   detail: 'ldr r0,[r5,#oBattleObject_CollisionDataPtr], mov r1,#0xa, strb r1,[r0,#oCollisionData_StaminaDamageCounterDisabler].
-    bl battle_ResetObjectActionState_80165B8, whose known meaning is: current action set to 8, current
-    phase and phase-initialized flag cleared. The routine is referred to by off_810C6F0, a table of battle
-    object state and update routines.'
+    bl battle_ResetObjectActionState_80165B8, whose known meaning is: current action set to 8, current phase and
+    phase-initialized flag cleared. The routine is referred to by off_810C6F0, a table of battle object state and
+    update routines.'
   refs:
   - cport/src/game/dat31.c
 open_questions:
-- The context does not show what the value 0xA does in the disabler byte, or which object type uses this
-  table entry.
+- The context does not show what the value 0xA does in the disabler byte, or which object type uses this table entry.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -68,9 +65,12 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Writes 0xA to the battle object''s stamina
-  damage counter disabler in its collision data, then resets its action state (action 8, phase cleared).
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Writes 0xA to the battle object''s stamina damage
+  counter disabler in its collision data, then resets its action state (action 8, phase cleared).
 
-  Earlier reading by a model, judged not quite right: Writes 0xA to the StaminaDamageCounterDisabler byte
-  in the battle object''s collision data, then resets its action state (action 8, phase cleared), leaving
-  0xA in r1.'
+  Earlier reading by a model, judged not quite right: Writes 0xA to the StaminaDamageCounterDisabler byte in the
+  battle object''s collision data, then resets its action state (action 8, phase cleared), leaving 0xA in r1.'

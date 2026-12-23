@@ -7,39 +7,39 @@ summary: Walks a list at r0 of 12-byte records (source, destination, size) and p
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop reads a word at r7, stops when it is zero, and otherwise reads the next two words as
-    source and size arguments, passing them with the destination to QueueUnk00GFXTransfer. It then advances
-    r7 by 0xc, so each record is 12 bytes. This looks like a list of graphics transfer jobs.
+  detail: The loop reads a word at r7, stops when it is zero, and otherwise reads the next two words as source and
+    size arguments, passing them with the destination to QueueUnk00GFXTransfer. It then advances r7 by 0xc, so each
+    record is 12 bytes. This looks like a list of graphics transfer jobs.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers were found, which fits the unused_ prefix. Nothing in the context shows where the
-    table comes from or what the records hold.
+  detail: No callers were found, which fits the unused_ prefix. Nothing in the context shows where the table comes
+    from or what the records hold.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000B18' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r7, r0`, then `ldr r0, [r7]`, `ldr r1, [r7,#4]`, `ldr r2, [r7,#8]` load the three arguments
-    for `bl QueueUnk00GFXTransfer`. `tst r0, r0` / `beq locret_8000B2E` ends the loop on a zero first
-    word, and `add r7, #0xc` steps to the next record.'
+  detail: '`mov r7, r0`, then `ldr r0, [r7]`, `ldr r1, [r7,#4]`, `ldr r2, [r7,#8]` load the three arguments for
+    `bl QueueUnk00GFXTransfer`. `tst r0, r0` / `beq locret_8000B2E` ends the loop on a zero first word, and `add
+    r7, #0xc` steps to the next record.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldr r0, [r7]; tst r0, r0; beq exits on a zero first word. r1 is loaded from [r7,#4] and r2
-    from [r7,#8], then bl QueueUnk00GFXTransfer, then add r7, #0xc and loop. The callee adds a graphics
-    copy of type 0 (DMA word transfer) to the GFX transfer queue. No callers or referrers are listed.'
+  detail: 'ldr r0, [r7]; tst r0, r0; beq exits on a zero first word. r1 is loaded from [r7,#4] and r2 from [r7,#8],
+    then bl QueueUnk00GFXTransfer, then add r7, #0xc and loop. The callee adds a graphics copy of type 0 (DMA word
+    transfer) to the GFX transfer queue. No callers or referrers are listed.'
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The loop loads the word at [r7] and exits when it is 0. Otherwise it loads r1 from [r7,#4] and
-    r2 from [r7,#8], calls QueueUnk00GFXTransfer, and adds 0xc to r7.
+  detail: The loop loads the word at [r7] and exits when it is 0. Otherwise it loads r1 from [r7,#4] and r2 from
+    [r7,#8], calls QueueUnk00GFXTransfer, and adds 0xc to r7.
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000B18' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: QueueUnk00GFXTransfer (probable) queues a graphics copy, and the assembly comment gives its
-    arguments as source, destination and size. The context lists no callers or referrers.
+  detail: QueueUnk00GFXTransfer (probable) queues a graphics copy, and the assembly comment gives its arguments
+    as source, destination and size. The context lists no callers or referrers.
   refs:
   - cport/src/game/asm00_0.c
 open_questions:
@@ -67,8 +67,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Walks a table of 12-byte records and queues
-  a GFX transfer for each one until it hits a zero entry.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Walks a table of 12-byte records and queues a GFX
+  transfer for each one until it hits a zero entry.
 
-  Earlier reading by a model, judged not quite right: Walks 12-byte records at r0 (source, destination,
-  size) and passes each to QueueUnk00GFXTransfer, stopping at the first record whose source word is zero.'
+  Earlier reading by a model, judged not quite right: Walks 12-byte records at r0 (source, destination, size) and
+  passes each to QueueUnk00GFXTransfer, stopping at the first record whose source word is zero.'

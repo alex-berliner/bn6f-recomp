@@ -2,59 +2,58 @@ name: object_dead_getPanelsTypeAllianceCount
 address: '0x0800CDB4'
 kind: function
 status: probable
-summary: Returns how many panels at x 1 to 6, y 1 to 3 have panel data byte +2 equal to r0 and byte +3
-  equal to r1.
+summary: Returns how many panels at x 1 to 6, y 1 to 3 have panel data byte +2 equal to r0 and byte +3 equal to
+  r1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loops over columns 1 to 6 and rows 1 to 3, calling object_getPanelDataOffset for
-    each cell. It compares byte offset 2 with the first argument and byte offset 3 with the second, adding
-    one to a counter on each match, and returns that counter.
+  detail: The function loops over columns 1 to 6 and rows 1 to 3, calling object_getPanelDataOffset for each cell.
+    It compares byte offset 2 with the first argument and byte offset 3 with the second, adding one to a counter
+    on each match, and returns that counter.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers are listed, so the purpose cannot be checked against how the result
-    is used. The 'dead' prefix suggests it may be unused in the shipped code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f
-    | grep -v '// symdb:'
+  detail: No callers or referrers are listed, so the purpose cannot be checked against how the result is used. The
+    'dead' prefix suggests it may be unused in the shipped code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is stored at [sp,#8] and r1 at [sp,#0xc]. ldrb [r0,#3] is compared with [sp,#0xc] and ldrb
-    [r0,#2] with [sp,#8]. The count at [sp,#0x10] goes up only when both match. The first counter runs
-    while <= 6 and is reset to 1. The second runs while <= 3. Each pair is passed to object_getPanelDataOffset,
-    and [sp,#0x10] is returned in r0. The existing name marks it dead, and no callers or referrers are
-    listed.
+  detail: r0 is stored at [sp,#8] and r1 at [sp,#0xc]. ldrb [r0,#3] is compared with [sp,#0xc] and ldrb [r0,#2]
+    with [sp,#8]. The count at [sp,#0x10] goes up only when both match. The first counter runs while <= 6 and is
+    reset to 1. The second runs while <= 3. Each pair is passed to object_getPanelDataOffset, and [sp,#0x10] is
+    returned in r0. The existing name marks it dead, and no callers or referrers are listed.
 - method: assembly-reading
   date: '2026-12-23'
   detail: The loop keeps x at [sp] from 1 to 6 and y at [sp,#4] from 1 to 3, and passes both to object_getPanelDataOffset.
-    The count at [sp,#0x10] goes up only when ldrb [r0,#3] equals the saved r1 and ldrb [r0,#2] equals
-    the saved r0. It is returned in r0.
+    The count at [sp,#0x10] goes up only when ldrb [r0,#3] equals the saved r1 and ldrb [r0,#2] equals the saved
+    r0. It is returned in r0.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The nested loop runs x from 1 to 6 and y from 1 to 3, and calls object_getPanelDataOffset with
-    (x, y) for each panel.
+  detail: The nested loop runs x from 1 to 6 and y from 1 to 3, and calls object_getPanelDataOffset with (x, y)
+    for each panel.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeAllianceCount' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The count goes up only when byte +3 equals the saved r1 and byte +2 equals the saved r0. The
-    count is returned in r0.
+  detail: The count goes up only when byte +3 equals the saved r1 and byte +2 equals the saved r0. The count is
+    returned in r0.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: No caller or referrer was found. Reading +2 as type and +3 as alliance rests on the function
-    name and the C comment, not on anything else shown here.
+  detail: No caller or referrer was found. Reading +2 as type and +3 as alliance rests on the function name and
+    the C comment, not on anything else shown here.
   refs:
   - cport/src/game/object.c
 open_questions:
-- No caller or referrer was found. The reading of byte +2 as panel type and byte +3 as alliance comes
-  from the function name.
+- No caller or referrer was found. The reading of byte +2 as panel type and byte +3 as alliance comes from the function
+  name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -78,8 +77,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Counts the panels on the 6 by 3 panel grid
-  whose type byte (offset 2) and alliance byte (offset 3) match the two arguments.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Counts the panels on the 6 by 3 panel grid whose type
+  byte (offset 2) and alliance byte (offset 3) match the two arguments.
 
-  Earlier reading by a model, judged not quite right: Loops over columns 1 to 6 and rows 1 to 3 and returns
-  the number of panels whose data byte +2 equals r0 and byte +3 equals r1. No caller or referrer was found.'
+  Earlier reading by a model, judged not quite right: Loops over columns 1 to 6 and rows 1 to 3 and returns the
+  number of panels whose data byte +2 equals r0 and byte +3 equals r1. No caller or referrer was found.'

@@ -1,0 +1,66 @@
+name: enemySetup_encounterShared_80B7E8E
+address: '0x080B7E8E'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_encounterShared_80B7E8E. Battle object setup list of record 9 of the
+  random encounter list of 14 map slots (first 0x96:0x00, 0x96:0x03, 0x96:0x04): 4 entries of 4 bytes
+  (spawnMegaMan x1, spawnEnemy x2, spawnMysteryData x1), ended by a 0xF0 kind.'
+details: 'Earlier reading by a model, not checked: Short byte record that a pointer table at byte_80B7A00
+  points to, probably an object or script entry. Its exact role is unclear.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced once through a .word in the table at byte_80B7A00, in the same run of entries as
+    the other byte_80B7E records.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B7E8E|objectScriptBlock_80B7E8E' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B7A00; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: A 17-byte record with the same header pattern and the 0xF0 end byte, containing a 0x20 0x25
+    0x7A group that differs from its neighbours.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B7E8E|objectScriptBlock_80B7E8E)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B7E8E:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x14, 0x1A, 0x0,
+    0x11, 0x36 / .byte 0x0, 0x20, 0x25, 0x7A, 0x0, 0xF0 / byte_80B7E9F:: / .byte 0x0, 0x22, 0x0, 0x0,
+    0x11, 0x25, 0x5D, 0x0, 0x11, 0x36'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B7A9C in battleTerminateDefaultBlock_80B7A00.
+    It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B7E8E
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5dbc3a00
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: rename byte_80B7E8E -> enemySetup_encounterShared_80B7E8E
+  where: bn6f c53d2912
+  tool: tools/rename_symbol.py
+open_questions:
+- What the opcode bytes mean and which game system reads this table.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B7E8E

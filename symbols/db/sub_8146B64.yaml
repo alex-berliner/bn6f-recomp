@@ -6,13 +6,12 @@ summary: 'Proposed name: getByte2010480_8146B64. Returns the byte at byte_201048
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8146B64 sits at 0x08146B64 in bn6f/asm/libs.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8146B64 sits at 0x08146B64 in bn6f/asm/libs.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/libs.s
   reproduce: grep -n -B3 -A6 -E '^sub_8146B64::?' bn6f/asm/libs.s
-  result: 'definition and lines around it: thumb_func_end rfu_clearSlotBuffer /  / thumb_local_start /
-    sub_8146B64: / ldr r0, off_8146B6C // =byte_2010480 / ldrb r0, [r0]'
+  result: 'definition and lines around it: thumb_func_end rfu_clearSlotBuffer /  / thumb_local_start / sub_8146B64:
+    / ldr r0, off_8146B6C // =byte_2010480 / ldrb r0, [r0]'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -28,8 +27,8 @@ evidence:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The code loads the address of byte_2010480, reads it with ldrb and returns it in r0. No callers
-    are known, so what the byte stands for in the game is not shown.
+  detail: The code loads the address of byte_2010480, reads it with ldrb and returns it in r0. No callers are known,
+    so what the byte stands for in the game is not shown.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146B64' bn6f | grep -v '// symdb:'
@@ -37,8 +36,8 @@ evidence:
 open_questions:
 - No caller is found, and the meaning of the byte at 0x02010480 is not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -60,7 +59,11 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
   Earlier reading by a model, judged not quite right: Returns the byte at byte_2010480.'

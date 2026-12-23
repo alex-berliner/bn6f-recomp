@@ -7,29 +7,28 @@ summary: 'Proposed name: link_getByte2010293_81468BC. Returns the byte at 0x0201
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Loads the address of byte_2010290, reads the byte at offset 3 and returns it. It takes no arguments
-    and makes no calls, so it is a plain state getter.
+  detail: Loads the address of byte_2010290, reads the byte at offset 3 and returns it. It takes no arguments and
+    makes no calls, so it is a plain state getter.
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'Both callers are chat box link messages: sub_812A2EC handles the link result message and sub_812A350
-    picks the end-of-link script from the link state. The getter most likely supplies that link state
-    value.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468BC|link_readLinkStateByte_81468BC'
-    bn6f | grep -v '// symdb:'
+    picks the end-of-link script from the link state. The getter most likely supplies that link state value.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81468BC|link_readLinkStateByte_81468BC' bn6f | grep
+    -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =byte_2010290, then ldrb r0, [r0,#0x3], then bx lr. The callers sub_812A2EC and sub_812A350
-    are described as link result and link end message handlers.
+  detail: ldr r0, =byte_2010290, then ldrb r0, [r0,#0x3], then bx lr. The callers sub_812A2EC and sub_812A350 are
+    described as link result and link end message handlers.
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =byte_2010290, then ldrb r0, [r0,#0x3], then bx lr. Both callers, sub_812A2EC and sub_812A350,
     are described as handling link result and link end messages.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldr r0, =byte_2010290; ldrb r0, [r0,#0x3]; bx lr. There is no other instruction. Both callers,
-    sub_812A2EC and sub_812A350, are described by their current entries as link message handlers. This
-    is the only basis for the link_ prefix.
+  detail: ldr r0, =byte_2010290; ldrb r0, [r0,#0x3]; bx lr. There is no other instruction. Both callers, sub_812A2EC
+    and sub_812A350, are described by their current entries as link message handlers. This is the only basis for
+    the link_ prefix.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
@@ -41,8 +40,8 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm33.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Both callers are link message handlers, still at hypothesis status. They fit the link prefix
-    but do not show what the byte means.
+  detail: Both callers are link message handlers, still at hypothesis status. They fit the link prefix but do not
+    show what the byte means.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -74,8 +73,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Returns one status byte (offset 3) from
-  the link state block at byte_2010290.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns one status byte (offset 3) from the link state
+  block at byte_2010290.
 
   Earlier reading by a model, judged not quite right: Returns the byte at 0x2010293 (offset 3 of byte_2010290).
 

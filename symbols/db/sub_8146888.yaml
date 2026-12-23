@@ -2,47 +2,45 @@ name: sub_8146888
 address: '0x08146888'
 kind: function
 status: probable
-summary: 'Proposed name: rfu_trySetByte20103E4_8146888. If the byte at 0x0200FE04 is 9, 10 or 11, writes
-  halfword 7 to 0x0200BC58, stores the low byte of r0 at byte_20103E4 and returns 0. Otherwise returns
-  1 and writes neither.'
+summary: 'Proposed name: rfu_trySetByte20103E4_8146888. If the byte at 0x0200FE04 is 9, 10 or 11, writes halfword
+  7 to 0x0200BC58, stores the low byte of r0 at byte_20103E4 and returns 0. Otherwise returns 1 and writes neither.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads byte_200FE04, subtracts 9, and tests whether the result is at most 2. On
-    success it writes 7 to a halfword at eS200BC50+8 and stores its argument into byte_20103E4. On failure
-    it returns 1.
+  detail: The function reads byte_200FE04, subtracts 9, and tests whether the result is at most 2. On success it
+    writes 7 to a halfword at eS200BC50+8 and stores its argument into byte_20103E4. On failure it returns 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: rfu_maintainLink is the RFU wireless-link tick and calls this function. That places the function
-    in the link-state logic, which supports a name about setting link status.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888|rfu_trySetLinkStatus_8146888' bn6f
-    | grep -v '// symdb:'
+  detail: rfu_maintainLink is the RFU wireless-link tick and calls this function. That places the function in the
+    link-state logic, which supports a name about setting link status.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888|rfu_trySetLinkStatus_8146888' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb from eStruct200FE00+4, then sub #9, truncate to a byte, cmp #2, bls. Only values 9 to
-    11 take the write path; the other path returns 1. On the write path, strh of 7 goes to eS200BC50+8,
-    strb of r2 (the low byte of the argument) goes to byte_20103E4, and r0 is set to 0.'
+  detail: 'ldrb from eStruct200FE00+4, then sub #9, truncate to a byte, cmp #2, bls. Only values 9 to 11 take the
+    write path; the other path returns 1. On the write path, strh of 7 goes to eS200BC50+8, strb of r2 (the low
+    byte of the argument) goes to byte_20103E4, and r0 is set to 0.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb from eStruct200FE00+4; sub #9; truncated to a byte; cmp #2; bls takes the store path.
-    The store path does strh #7 at eS200BC50+8 and strb r2 at byte_20103E4, where r2 is the low byte of
-    the argument, then returns 0. The other path returns 1. The only caller listed is rfu_maintainLink.'
+  detail: 'ldrb from eStruct200FE00+4; sub #9; truncated to a byte; cmp #2; bls takes the store path. The store
+    path does strh #7 at eS200BC50+8 and strb r2 at byte_20103E4, where r2 is the low byte of the argument, then
+    returns 0. The other path returns 1. The only caller listed is rfu_maintainLink.'
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly subtracts 9 from the byte at eStruct200FE00+4, truncates to 8 bits and branches
-    on unsigned <= 2. That path does strh 7 at eS200BC50+8, strb of the argument byte to byte_20103E4
-    and returns 0. The other path returns 1.
+  detail: The assembly subtracts 9 from the byte at eStruct200FE00+4, truncates to 8 bits and branches on unsigned
+    <= 2. That path does strh 7 at eS200BC50+8, strb of the argument byte to byte_20103E4 and returns 0. The other
+    path returns 1.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146888' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The caller rfu_maintainLink is described as an RFU link tick that calls this function, which
-    supports the rfu prefix.
+  detail: The caller rfu_maintainLink is described as an RFU link tick that calls this function, which supports
+    the rfu prefix.
   refs:
   - cport/src/game/libs.c
 open_questions:
@@ -70,10 +68,12 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Checks the RFU link state byte and, if it
-  is in the expected range, sets a link timer to 7 and stores the new status code, returning 0 on success
-  and 1 otherwise.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Checks the RFU link state byte and, if it is in the
+  expected range, sets a link timer to 7 and stores the new status code, returning 0 on success and 1 otherwise.
 
-  Earlier reading by a model, judged not quite right: If the byte at 0x200FE04 is 9, 10 or 11, writes
-  halfword 7 to 0x200BC58, stores the low byte of r0 at 0x20103E4 and returns 0; otherwise writes nothing
-  and returns 1.'
+  Earlier reading by a model, judged not quite right: If the byte at 0x200FE04 is 9, 10 or 11, writes halfword 7
+  to 0x200BC58, stores the low byte of r0 at 0x20103E4 and returns 0; otherwise writes nothing and returns 1.'

@@ -1,0 +1,63 @@
+name: enemySetup_map93_01_80B6BD6
+address: '0x080B6BD6'
+kind: data
+status: probable
+summary: 'Proposed name: enemySetup_map93_01_80B6BD6. Battle object setup list of record 16 of the random
+  encounter list of map 0x93:0x01: 2 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x1), ended by a 0xF0
+  kind.'
+details: 'Earlier reading by a model, not checked: Short trailing record in the list that byte_80B683C
+  points into; its exact purpose is not yet known.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_80B683C references this record by .word, directly after the 17-byte records of the same
+    list.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B6BD6|mapEventEntryRecord_80B6BD6' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B683C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: At 9 bytes it is shorter than its neighbours, but it still has the 0x22 header pattern and ends
+    in 0xF0.
+  refs:
+  - bn6f/data/dat30.s
+  reproduce: grep -n -A8 -E '^(byte_80B6BD6|mapEventEntryRecord_80B6BD6)::' bn6f/data/dat30.s
+  result: 'definition and first lines: byte_80B6BD6:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x25, 0x69, 0x1,
+    0xF0 / byte_80B6BDF:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x21, 0x0, 0x11, 0x15 / .byte 0x0,
+    0xF0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'SpawnBattleObjectUsingBattleEntityConfig_8007368 reads it. Role: enemy setup. The walk of the
+    encounters format gets here from the pointer at 0x080B6948 in byte_80B683C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_80B6BD6
+  result: explained by the encounters walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: rename byte_80B6BD6 -> enemySetup_map93_01_80B6BD6
+  where: bn6f c53d2912
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether the shorter length means a different record kind or just a trailing entry, and what its 0x69,
+  0x01 bytes mean.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_80B6BD6

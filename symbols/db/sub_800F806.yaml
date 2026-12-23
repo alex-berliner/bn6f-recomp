@@ -2,31 +2,31 @@ name: sub_800F806
 address: '0x0800F806'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_getObjectListSlotCode_800F806. Searches the first 6 words of the battle
-  state''s BattleObjectList for the pointer in r5 and returns byte_800F828[index]: 1 for index 2 or 5,
-  0 for index 0, 1, 3 or 4, and 0xFF if it is not found.'
+summary: 'Proposed name: battle_getObjectListSlotCode_800F806. Searches the first 6 words of the battle state''s
+  BattleObjectList for the pointer in r5 and returns byte_800F828[index]: 1 for index 2 or 5, 0 for index 0, 1,
+  3 or 4, and 0xFF if it is not found.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8018186 is the only listed caller and it calls this function, so the context does not show
-    what it does with the returned code.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F806|battle_lookupObjectSlotCode_800F806'
-    bn6f | grep -v '// symdb:'
+  detail: sub_8018186 is the only listed caller and it calls this function, so the context does not show what it
+    does with the returned code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800F806|battle_lookupObjectSlotCode_800F806' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function scans up to six pointers in the battle object list until one equals the object
-    pointer in r5. It then indexes byte_800F828 by that slot number and returns the byte in r0.
+  detail: The function scans up to six pointers in the battle object list until one equals the object pointer in
+    r5. It then indexes byte_800F828 by that slot number and returns the byte in r0.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Compares each word of oBattleState_BattleObjectList with r5 while r1 < 6. When nothing matches,
-    the loop falls through with r1 = 6. ldrb r0,[byte_800F828,r1], where the first seven bytes are 0,
-    0, 1, 0, 0, 1, 0xFF. Listed caller is battleObject_stepEraseAndSpawnPanelReplacement_8018186.
+  detail: Compares each word of oBattleState_BattleObjectList with r5 while r1 < 6. When nothing matches, the loop
+    falls through with r1 = 6. ldrb r0,[byte_800F828,r1], where the first seven bytes are 0, 0, 1, 0, 0, 1, 0xFF.
+    Listed caller is battleObject_stepEraseAndSpawnPanelReplacement_8018186.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: r0 is BattleStatePtr plus oBattleState_BattleObjectList. The loop compares each word with r5,
-    steps by 4 and stops when r1 reaches 6. ldrb r0, [r0,r1] reads byte_800F828, whose first seven bytes
-    are 0, 0, 1, 0, 0, 1, 0xFF. Index 6 is the not-found case.
+  detail: r0 is BattleStatePtr plus oBattleState_BattleObjectList. The loop compares each word with r5, steps by
+    4 and stops when r1 reaches 6. ldrb r0, [r0,r1] reads byte_800F828, whose first seven bytes are 0, 0, 1, 0,
+    0, 1, 0xFF. Index 6 is the not-found case.
   refs:
   - cport/src/game/asm00_2.c
 open_questions:
@@ -50,9 +50,13 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
-details: 'Earlier reading by a model, judged not quite right: Finds the slot index of a given object in
-  the battle object list and returns a code byte from a small lookup table for that slot.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Finds the slot index of a given object in the battle
+  object list and returns a code byte from a small lookup table for that slot.
 
-  Earlier reading by a model, judged not quite right: Looks for the r5 object in the first 6 entries of
-  the battle object list and returns a table byte for that index: 1 for index 2 or 5, 0 for index 0, 1,
-  3 or 4, and 0xFF if it is not found.'
+  Earlier reading by a model, judged not quite right: Looks for the r5 object in the first 6 entries of the battle
+  object list and returns a table byte for that index: 1 for index 2 or 5, 0 for index 0, 1, 3 or 4, and 0xFF if
+  it is not found.'

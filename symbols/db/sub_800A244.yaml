@@ -2,56 +2,55 @@ name: sub_800A244
 address: '0x0800A244'
 kind: function
 status: probable
-summary: 'Proposed name: battle_getGatedIndexMask_800A244. Returns 0 unless battle_testFlag0x40 returns
-  1, battle_isTimeStop leaves Z set, battle_isBattleOver returns 0 and byte +0x50 of entries 0 and 1 is
-  0; then returns sub_800A29A(0), ORed with sub_800A29A(1) if battle effects bit 0x8 is set.'
+summary: 'Proposed name: battle_getGatedIndexMask_800A244. Returns 0 unless battle_testFlag0x40 returns 1, battle_isTimeStop
+  leaves Z set, battle_isBattleOver returns 0 and byte +0x50 of entries 0 and 1 is 0; then returns sub_800A29A(0),
+  ORed with sub_800A29A(1) if battle effects bit 0x8 is set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_updateMainFlow_80080D2 calls it once per frame before ticking the phase state machine,
-    which fits a gate that decides whether the main flow may proceed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A244|battle_canMainFlowAdvance_800A244'
-    bn6f | grep -v '// symdb:'
+  detail: battle_updateMainFlow_80080D2 calls it once per frame before ticking the phase state machine, which fits
+    a gate that decides whether the main flow may proceed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A244|battle_canMainFlowAdvance_800A244' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns 0 early if time stop is active, the battle is over, or the byte at offset 0x50 is
-    set for either alliance entry. Otherwise it ORs in the per-alliance results of sub_800A29A, with an
-    extra term gated by battle effects bit 8.
+  detail: It returns 0 early if time stop is active, the battle is over, or the byte at offset 0x50 is set for either
+    alliance entry. Otherwise it ORs in the per-alliance results of sub_800A29A, with an extra term gated by battle
+    effects bit 8.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The first three calls branch to loc_800A296, which returns 0: flag test not equal to 1, nonzero
-    time stop test, or nonzero battle_isBattleOver result. ldrb at +0x50 from getEntryPtr_2036120_1D0_802E070(0)
-    and (1) are ORed, and a nonzero value returns 0. sub_800A29A(0) is pushed; sub_800A29A(1) is called
-    only when GetBattleEffects & 8 is nonzero; the two are combined with orr.'
+  detail: 'The first three calls branch to loc_800A296, which returns 0: flag test not equal to 1, nonzero time
+    stop test, or nonzero battle_isBattleOver result. ldrb at +0x50 from getEntryPtr_2036120_1D0_802E070(0) and
+    (1) are ORed, and a nonzero value returns 0. sub_800A29A(0) is pushed; sub_800A29A(1) is called only when GetBattleEffects
+    & 8 is nonzero; the two are combined with orr.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'cmp r0, #1 / bne, then bne after battle_isTimeStop, then tst r0, r0 / bne after battle_isBattleOver
-    all branch to loc_800A296, which returns 0. The two ldrb [r0, #0x50] results are ORed, and a nonzero
-    value branches to the return of 0. The result of sub_800A29A(0) is pushed. If GetBattleEffects AND
-    8 is nonzero, sub_800A29A(1) is called. The pushed value is then ORed into r0.'
+  detail: 'cmp r0, #1 / bne, then bne after battle_isTimeStop, then tst r0, r0 / bne after battle_isBattleOver all
+    branch to loc_800A296, which returns 0. The two ldrb [r0, #0x50] results are ORed, and a nonzero value branches
+    to the return of 0. The result of sub_800A29A(0) is pushed. If GetBattleEffects AND 8 is nonzero, sub_800A29A(1)
+    is called. The pushed value is then ORed into r0.'
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Each of the first three checks branches to loc_800A296, which returns 0, unless the result is
-    r0 = 1, Z set and r0 = 0 in turn. The two +0x50 bytes are ORed, and a nonzero result also returns
-    0.
+  detail: Each of the first three checks branches to loc_800A296, which returns 0, unless the result is r0 = 1,
+    Z set and r0 = 0 in turn. The two +0x50 bytes are ORed, and a nonzero result also returns 0.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A244' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The result of sub_800A29A(0) is pushed. When GetBattleEffects has bit 0x8, sub_800A29A(1) is
-    called and ORed with it, otherwise the value ORed in is 0.
+  detail: The result of sub_800A29A(0) is pushed. When GetBattleEffects has bit 0x8, sub_800A29A(1) is called and
+    ORed with it, otherwise the value ORed in is 0.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The known meaning of battle_isBattleOver says 0 means the battle should end, and this code continues
-    only on 0. So the gate should not be described as 'battle still running', and the comment in the readable
-    C may have this reversed.
+  detail: The known meaning of battle_isBattleOver says 0 means the battle should end, and this code continues only
+    on 0. So the gate should not be described as 'battle still running', and the comment in the readable C may have
+    this reversed.
   refs:
   - cport/src/game/asm00_1_800801C.c
 open_questions:
@@ -80,10 +79,13 @@ changes:
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
   tool: tools/name_data.py promote-functions
-details: 'Earlier reading by a model, judged not quite right: Returns nonzero when the battle is running,
-  not time-stopped, and the alliance ready checks pass, so the main flow may advance this frame.
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Returns nonzero when the battle is running, not time-stopped,
+  and the alliance ready checks pass, so the main flow may advance this frame.
 
-  Earlier reading by a model, judged not quite right: Returns 0 unless the battle flag 0x40 test gives
-  1, there is no time stop, battle_isBattleOver returns 0, and byte +0x50 of entries 0 and 1 of the 0x2036120
-  array are both 0; then returns sub_800A29A(0), ORed with sub_800A29A(1) if battle effects bit 0x8 is
-  set.'
+  Earlier reading by a model, judged not quite right: Returns 0 unless the battle flag 0x40 test gives 1, there
+  is no time stop, battle_isBattleOver returns 0, and byte +0x50 of entries 0 and 1 of the 0x2036120 array are both
+  0; then returns sub_800A29A(0), ORed with sub_800A29A(1) if battle effects bit 0x8 is set.'
