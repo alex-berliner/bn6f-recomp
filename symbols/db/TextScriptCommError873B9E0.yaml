@@ -1,9 +1,9 @@
 name: TextScriptCommError873B9E0
 address: '0x0873B9E0'
 kind: data
-status: hypothesis
-summary: A text script archive that holds comm error scripts, and that overworld cutscenes also load and run for
-  other events.
+status: probable
+summary: A text script archive that the comm error code renders and runs scripts from, and that overworld
+  cutscene scripts also load to run other scripts.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -31,6 +31,29 @@ evidence:
     holds more than comm error text.
   refs:
   - bn6f/data/textscript/TextScriptCommError873B9E0.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: RunTextScriptCommError_803CCB0 and RunTextScriptCommError_803CD64 pass the label as the archive
+    to the chatbox script runners, with the incoming number as the script index.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError873B9E0.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScriptCommError873B9E0' bn6f | grep -v
+    '// symdb:'
+  result: '15 lines in 5 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s, bn6f/data/dat27.s, bn6f/data/dat38_87.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: battle_renderCommErrorTextGfx passes the label with 0x28 and eDecompBuffer2013A00 to render
+    the comm error text.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError873B9E0.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Cutscene script data listed near camera_followOverworldPlayer, clearBeastOutState and others
+    loads it with cs_decomp_text_archive. These are uses by the cutscene scripts, not by the code of those
+    functions.
+  refs:
+  - bn6f/data/textscript/TextScriptCommError873B9E0.s
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - Which scripts in the archive are comm errors and which belong to the cutscene events, and whether a more general
@@ -42,3 +65,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
+  tool: tools/name_data.py promote-data

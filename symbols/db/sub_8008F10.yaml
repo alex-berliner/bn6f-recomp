@@ -1,10 +1,10 @@
 name: sub_8008F10
 address: '0x08008F10'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_wait30FramesThenSetState8_8008F10. Frame countdown in the record at r5:
-  if byte +3 is 0 it sets halfword +8 to 30 and byte +3 to 4; every call then subtracts 1 from +8, and
-  at 0 or below writes halfword 8 to +2, which sets state byte +2 to 8 and clears byte +3.'
+status: probable
+summary: 'Proposed name: battle_wait30FramesThenSetState8_8008F10. Countdown step on the record at r5:
+  when byte +3 is 0 it sets halfword +8 to 30 and byte +3 to 4. Each call subtracts 1 from +8, and at
+  0 or below it writes halfword 8 to +2, which sets state byte +2 to 8 and clears byte +3.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -32,6 +32,20 @@ evidence:
     byte at [r5+2].'
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly arms +8 with 0x1e and +3 with 4 only when byte +3 is zero. It then decrements +8,
+    and when bgt is not taken it does strh of 8 to [r5,#2].
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008F10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: battle_dispatchStateUpdate (probable) refers to this function and dispatches on the state byte
+    at [r5+2] of a battle-scene context. This supports the battle prefix and the reading of +2 as state.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
 - The context does not show what the 30 frame wait is for or what state 8 does.
 sources:
@@ -53,6 +67,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Counts a 30 frame wait timer down on each
   call and moves the battle state to 8 when the timer runs out.
 

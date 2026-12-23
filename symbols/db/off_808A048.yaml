@@ -1,9 +1,9 @@
 name: off_808A048
 address: '0x0808A048'
 kind: data
-status: hypothesis
-summary: 'Proposed name: cutsceneObjectStateHandlerTable_808A048. Jump table of three handler routines for a cutscene
-  object. The object''s state byte picks which handler runs.'
+status: probable
+summary: 'Proposed name: cutsceneObjectStateHandlerTable_808A048. Table of three handler pointers for
+  a cutscene object, picked by the state byte at offset 0 of the object.'
 evidence:
 - method: data-inspection
   date: '2026-12-18'
@@ -34,6 +34,33 @@ evidence:
   reproduce: grep -n -A8 -E '^(off_808A048|cutsceneObjectStateHandlerTable_808A048)::' bn6f/data/dat23.s
   result: 'definition and first lines: off_808A048:: / .word sub_808A054+1 / .word sub_808A084+1 / .word sub_808A0A6+1
     / '
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: dispatch_808A028 reads the byte at [r5,#0], shifts it left by 2 and loads a word from off_808A048
+    at that offset as the handler.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'off_808A048' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat23.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: dispatch_object_state also picks a handler from off_808A048 by state and runs it. It looks like
+    a C port of the same dispatcher, so it is not counted as independent.
+  refs:
+  - bn6f/data/dat23.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The table holds three Thumb function pointers. The first two targets are marked probable, and
+    no status is shown for ow_restorePlayerToNormal_808A0A6.
+  refs:
+  - bn6f/data/dat23.s
+- method: data-inspection
+  date: '2026-12-23'
+  detail: Element size 4 and count 3 read from the using code; the block is 12 bytes up to the next symbol.
+  refs:
+  - bn6f/data/dat23.s
+  reproduce: grep -n -A3 -E '^off_808A048::' bn6f/data/dat23.s
+  result: 3 x 4 = 12 of 12 bytes
 open_questions:
 - Which kind of object uses this table, and what its three states mean.
 sources:
@@ -43,3 +70,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
+  tool: tools/name_data.py promote-data

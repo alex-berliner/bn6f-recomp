@@ -1,11 +1,11 @@
 name: sub_812CEF0
 address: '0x0812CEF0'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: link_compareRecordsStep_812CEF0. Copies byte r5+0x14 to halfword r5+0x2A and
-  calls the link mode handler; depending on its result and on two 0x10-byte records matching the link
-  state, compares them and, for a result of 2 or less, runs text script 0x40, sets byte r5+2 to 0x24 and
-  updates fields at r5+0x1B, +0x10 and +0x26.'
+  runs the link mode handler. If two 0x10-byte records match the link state, compares them, and for a
+  result of 2 or less runs text script 0x40, sets r5+2=0x24 and updates r5+0x1B and r5+0x10, plus r5+0x26
+  when the result is not 2.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -40,6 +40,26 @@ evidence:
     update_chip_pack_screen.'
   refs:
   - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The entry does ldrb from r5+0x14 and strh to r5+0x2A, then calls the handler. Results 4 and
+    1 and the flag bits 0x10 and 8 steer the early paths.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CEF0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: After the two record loop, e_compareLinkStates is called. For a result of 2 or less the code
+    runs script 0x40, writes 0x24 to r5+2, ORs 0x10 into r5+0x1B and sets r5+0x10. It writes r5+0x26=0x10
+    only when the result is not 2.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: A compare result of 0xFF calls submenu_updateCursorAndTiles. Most other paths redraw with battle_renderChipPackScreenTiles.
+  refs:
+  - cport/src/game/dat33.c
 open_questions:
 - The assembly is cut off, so the paths at loc_812CFB2 and loc_812CFBC are not shown. What the compared
   records contain is also not shown.
@@ -62,6 +82,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Copies byte r5+0x14 to halfword r5+0x2A
   and polls the link handler; when the result and two 0x10-byte link records allow it, compares the records,
   runs text script 0x40 for a compare result of 2 or less, and sets r5+2 to 0x24.'

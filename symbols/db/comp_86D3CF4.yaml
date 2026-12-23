@@ -1,10 +1,9 @@
 name: comp_86D3CF4
 address: '0x086D3CF4'
 kind: data
-status: hypothesis
-summary: Named comp_86D3CF4; the check found no support for the name. Compressed binary block of about 124 bytes,
-  stored as raw words, used as a generic compressed pointer target in two key-lookup tables and by the Navi Customizer
-  loader.
+status: probable
+summary: Compressed data block (124 bytes), referenced with COMPRESSED_PTR_FLAG from two keyed pointer
+  lists and from a data list in the Navi Customizer graphics loader.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -26,6 +25,20 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D3CF4' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s, bn6f/data/dat38_73.s; referenced from battle_loadNaviCustomizerGfx,
     getKeyedTableEntry_811FB84'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: getKeyedTableEntry_811FB84 has the lists at off_811FC84 and off_811FC90, which hold comp_86D3CF4
+    plus COMPRESSED_PTR_FLAG. The function returns a pointer from such lists according to its description.
+  refs:
+  - bn6f/data/dat38_73.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_86D3CF4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 3 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s, bn6f/data/dat38_73.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: battle_loadNaviCustomizerGfx lists comp_86D3CF4 plus COMPRESSED_PTR_FLAG in its data, followed
+    by 0x3 and unk_201CF80.
+  refs:
+  - bn6f/data/dat38_73.s
 open_questions:
 - 'Whether the name fits: the check said no.'
 - The name 'comp_86D3CF4' follows the generic comp_ convention, so the real type (graphics, palette or table) is
@@ -37,3 +50,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
+  tool: tools/name_data.py promote-data

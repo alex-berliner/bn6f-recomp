@@ -1,10 +1,10 @@
 name: sub_800D4AC
 address: '0x0800D4AC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: object_getLinkedOrOwnBytes12And13_800D4AC. Returns the bytes at +0x12 (r0) and
-  +0x13 (r1) of the object whose pointer is at +0x78 of the struct at [r5+0x58], or of the r5 object itself
-  if that pointer is zero.'
+  +0x13 (r1) of the object pointed to by [[r5+0x58]+0x78], or of the r5 object itself when that pointer
+  is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -26,6 +26,20 @@ evidence:
   date: '2026-12-23'
   detail: ldr r0,[r5,#0x58], then ldr r0,[r0,#0x78], then tst and beq choose between the two sources.
     Both paths load byte +0x12 into r0 and byte +0x13 into r1 before returning.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code loads [r5+0x58], then +0x78 from it. If that is non-zero it reads bytes +0x13 and +0x12
+    from it into r1 and r0.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800D4AC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The zero branch at loc_800D4BC reads the same two offsets from r5. No callers are known, and
+    nothing in the context shows what the two bytes stand for.
   refs:
   - cport/src/game/object.c
 open_questions:
@@ -50,6 +64,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Reads a pair of position bytes from the
   object''s linked parent when one is set, otherwise from the object itself.
 

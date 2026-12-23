@@ -1,7 +1,7 @@
 name: sub_8042910
 address: '0x08042910'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: chatbox_setCenteredBounds_8042910. With w = 11 * byte[r4+2] and h = 14 * byte[r4+3],
   stores (240-w)/2, that plus w, (160-h)/2 and that plus h as bytes in four chatbox fields at r5, then
   adds 4 to r4 and returns 1.'
@@ -32,6 +32,27 @@ evidence:
     The only referrer shown is chatbox_F7_move.'
   refs:
   - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly multiplies byte +2 by 11 and byte +3 by 14, subtracts from 0xF0 and 0xA0, and halves
+    each result. It stores each start and start plus size, in order, to TextScriptCharIdx, CursorIdx,
+    CursorY and CursorX.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8042910' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'It then does add r4, #4 and mov r0, #1. The 240 by 160 values match the GBA screen, which supports
+    the centred bounds reading.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: chatbox_F7_move, a confirmed chatbox state dispatcher, refers to it. This places it in the chatbox
+    code but does not show how the four values are used.
+  refs:
+  - cport/src/game/chatbox.c
 open_questions:
 - The context does not show what the centred area is used for. The field names at these offsets may not
   describe this use.
@@ -54,6 +75,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Reads two stream bytes and lays out the
   chatbox text script index, cursor index, and cursor X and Y so the cursor sits centred on screen.
 

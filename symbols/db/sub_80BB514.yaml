@@ -1,10 +1,10 @@
 name: sub_80BB514
 address: '0x080BB514'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_stepCounterUpTo3_80BB514. If the signed word at the battle object''s
-  ExtraVars+0x18 is below 3, adds 1 to it. Otherwise copies the word at ExtraVars+0x10 to ExtraVars+0x14,
-  sets ExtraVars+0x18 to 2, clears PhaseInitialized and sets r0 to 0.'
+status: probable
+summary: 'Proposed name: battleObject_stepCounterUpTo3_80BB514. If the signed word at ExtraVars+0x18 of
+  the battle object in r5 is below 3, adds 1 to it. Otherwise copies ExtraVars+0x10 to +0x14, sets +0x18
+  to 2, clears PhaseInitialized and sets r0 to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +31,25 @@ evidence:
     refers to this function.'
   refs:
   - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'cmp r1, #3 with blt takes the path that only adds 1 and stores the result back to ExtraVars+0x18.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB514' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The other path copies +0x10 to +0x14, stores 2 at +0x18 and stores a zero byte to PhaseInitialized.
+    It does not write CurPhase or CurAction.
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only listed referrer is a probable attack object routine. It refers to this function, but
+    the context does not show what the counter is used for.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
 - The context does not show what the counter or the words at ExtraVars+0x10 and +0x14 stand for.
 sources:
@@ -52,6 +71,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Counts a step counter up to 3, then copies
   a saved value and moves the object to a new phase.
 

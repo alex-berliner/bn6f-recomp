@@ -1,9 +1,9 @@
 name: byte_86C9D8C
 address: '0x086C9D8C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: gfxKeyedPaletteBlock_86C9D8C. Small palette-like block of 16-bit colours used as a keyed
-  GFX source and pointer list entry for graphics transfers.'
+status: probable
+summary: 'Proposed name: gfxKeyedPaletteBlock_86C9D8C. Palette-like block of 16-bit colours used as a
+  graphics transfer source and as an entry in keyed pointer lists.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,6 +25,25 @@ evidence:
   result: 'definition and first lines: byte_86C9D8C:: / .byte 0x0, 0x0, 0x9F, 0x33, 0x5F, 0xF, 0x37, 0x2, 0x24,
     0x29 / .byte 0x47, 0x83, 0x5D, 0xBD, 0x77, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
     0x0, 0x0, 0x0 / byte_86C9DAC::'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: queueGFXTransfersFromTable_811EC68 has it in off_811ECFC with 0x1 and the RAM address unk_3001B20,
+    as part of the table used to build the transfer list.
+  refs:
+  - bn6f/data/dat38_70.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86C9D8C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/data/dat38_70.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: getKeyedTableEntry_811FB84 has it in two pointer lists beside battleKeyedPalette_86C9DAC, so
+    either block can be returned for a slot.
+  refs:
+  - bn6f/data/dat38_70.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The data is eight BGR555-like halfwords starting with 0, then zeros to 32 bytes.
+  refs:
+  - bn6f/data/dat38_70.s
 open_questions:
 - Whether it is a palette proper and which keyed table it belongs to.
 sources:
@@ -34,3 +53,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
+  tool: tools/name_data.py promote-data

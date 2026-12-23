@@ -1,7 +1,7 @@
 name: sub_80021CE
 address: '0x080021CE'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: gfx_copy16WordsReversedMasked_80021CE. Copies 16 words from r4 to r5, reversing
   the word order within each group of 8. Each word w is stored as ((w & r2) >> 8 | (w & r3) << 8) rotated
   by 16 bits. It returns the last stored word in r0 and 0x10 in r1.'
@@ -30,6 +30,21 @@ evidence:
     lsl #8, then orr and ror by r1 = 0x10.'
   refs:
   - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'Source offsets 0x00 to 0x1C are stored at 0x1C down to 0x00, and 0x20 to 0x3C at 0x3C down
+    to 0x20. Each word gets the same mask, shift, OR and ror #16.'
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80021CE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r2 and r3 are never set inside the function, so the masks come from outside. The only listed
+    referrer is the graphics animation frame builder, which fits the gfx prefix but does not show what
+    the masks are.
+  refs:
+  - cport/src/game/asm00_0.c
 open_questions:
 - The values of the masks r2 and r3 are not shown, so the pixel-level effect of the transform is not established.
 sources:
@@ -51,6 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Remaps a block of 16 packed words into the
   frame output buffer using a mask pair and a half-word swap with rotate, one step of frame decoding.
 

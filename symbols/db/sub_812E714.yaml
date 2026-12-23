@@ -1,9 +1,8 @@
 name: sub_812E714
 address: '0x0812E714'
 kind: function
-status: hypothesis
-summary: 'Proposed name: noop_812E714. Does nothing: pushes lr and returns at once. The data block off_812E668
-  refers to it.'
+status: probable
+summary: 'Proposed name: noop_812E714. Does nothing: pushes lr and returns at once.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -28,6 +27,18 @@ evidence:
     is listed as its only referrer.
   refs:
   - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The whole body is push {lr} followed by pop {pc}, and the readable C is an empty stub.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E714' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer listed is the data block off_812E668.
+  refs:
+  - cport/src/game/dat34.c
 open_questions:
 - The context does not show which state or index in the table selects this stub.
 sources:
@@ -49,4 +60,8 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Does nothing: saves lr and returns at once.'

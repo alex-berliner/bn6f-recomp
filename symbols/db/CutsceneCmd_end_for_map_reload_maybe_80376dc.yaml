@@ -1,7 +1,7 @@
 name: CutsceneCmd_end_for_map_reload_maybe_80376dc
 address: '0x080376DC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Cutscene command: if event flag 0x1741 is clear, calls reloadCurNaviStatBoosts_813c3ac (current
   navi HP refresh), then always ends the cutscene and returns 0.'
 evidence:
@@ -29,6 +29,21 @@ evidence:
     when the flag is set. Both paths reach bl cutscene_end_8036ED4, then mov r0, #0 and pop {pc}.'
   refs:
   - cport/src/game/map_script_cutscene.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: After testing EVENT_1741, bne skips the reload when the flag is set. Both paths then call cutscene_end_8036ED4
+    and set r0 to 0.
+  refs:
+  - cport/src/game/map_script_cutscene.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_end_for_map_reload_maybe_80376dc'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The confirmed callees cover the flag test, the navi HP heal or clamp and the cutscene end. Nothing
+    shown here establishes the map reload purpose or the command number beyond the source comment.
+  refs:
+  - cport/src/game/map_script_cutscene.c
 open_questions:
 - The context does not show what sets event flag 0x1741. The command number 0x01 and the map reload purpose
   come only from a source comment and the label.
@@ -51,6 +66,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Cutscene script command 0x01 that ends the
   running cutscene. Unless event flag EVENT_1741 is set, it first reloads the current PET navi stat boosts,
   then returns 0.

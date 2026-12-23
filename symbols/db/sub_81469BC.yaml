@@ -1,7 +1,7 @@
 name: sub_81469BC
 address: '0x081469BC'
 kind: function
-status: hypothesis
+status: probable
 summary: 'Proposed name: rfu_copy11BytesAndHalfwordTo2010150_81469BC. Copies 11 bytes from r0 to unk_2010150,
   then stores bits 0 to 7 of r1 at +0xB and bits 8 to 15 at +0xC of that block.'
 evidence:
@@ -31,6 +31,26 @@ evidence:
     steps.'
   refs:
   - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly passes r0 through as the source, sets r1 to unk_2010150 and r2 to 0xB, and calls
+    sub_8146A48, which copies that many bytes from r0 to r1.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81469BC' bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: strb r6 at [r4,#0xb] writes the low byte of r1. r5 shifted right by 0x18 gives bits 8 to 15,
+    which are written at [r4,#0xc].
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The callers set up data and call rfu_initLinkSession or start a wireless link session, which
+    supports the rfu prefix.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
 - The context does not show what the 11 bytes or the 16-bit value mean.
 sources:
@@ -52,6 +72,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Clears the RFU link work area and stores
   two setup bytes into it before a link session starts.
 

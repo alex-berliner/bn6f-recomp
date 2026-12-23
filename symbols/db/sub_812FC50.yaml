@@ -1,12 +1,12 @@
 name: sub_812FC50
 address: '0x0812FC50'
 kind: function
-status: hypothesis
-summary: 'Proposed name: subMenu_fillFolderSlot26_812FC50. If the low 15 bits of the halfword at r5+0x2C
-  are nonzero, marks a folder slot entry with 0x26 (reusing the 0x22 entry after taking its 30 chips,
-  else a new one), copies 30 chip halfwords from a RAM buffer into that entry''s list, copies the buffer''s
-  first 0x20 bytes to the pointer for text script index 2, and gives those chips; it then always calls
-  sub_803F798, plays sound 0x73, runs script 0x3D and sets the byte at r5+0x0C to 8.'
+status: probable
+summary: 'Proposed name: subMenu_fillFolderSlot26_812FC50. If the low 15 bits of r5+0x2C are nonzero,
+  marks a folder slot entry 0x26 (reusing the 0x22 entry after taking its 30 chips, else adding a new
+  one), copies 30 chips from a RAM buffer (+0x20) into it, copies the buffer''s first 0x20 bytes to the
+  text script 2 pointer and gives the chips; it always then calls sub_803F798, plays sound 0x73, runs
+  script 0x3D and sets r5+0x0C to 8.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -50,6 +50,28 @@ evidence:
     to TakeChips or GiveChips with r2=1. The code at loc_812FCEC runs on every path.
   refs:
   - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: isFolderSlotInUse_81377EC(0x22) returning under 3 stores 0x26 at unk_20018EC[index] and runs
+    TakeChips on 30 halfwords. A return of 3 uses the count byte at +5 as a new index, increments it and
+    skips the take loop.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FC50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: CopyWords moves 0x3C bytes from buffer+0x20 into the 0x3C-byte entry and 0x20 bytes from the
+    buffer to the script 2 pointer. A GiveChips loop over the 30 halfwords follows. The buffer is unk_202714C,
+    or unk_20270EC if sub_803DD60 returns nonzero.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The zero test on r5+0x2C branches straight to loc_812FCEC, so the sound, script and state write
+    happen on every path.
+  refs:
+  - cport/src/game/dat35.c
 open_questions:
 - The context does not show what slot values 0x22 and 0x26 stand for, who fills the RAM buffer, or what
   the first 0x20 bytes of it hold.
@@ -76,6 +98,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: If the low 15 bits of r5+0x2C are nonzero,
   replaces a 30-entry chip list: takes the old chips if isFolderSlotInUse_81377EC(0x22) finds a slot (else
   uses a new one), copies in 0x3C bytes from a RAM buffer and gives those chips. In all cases it then

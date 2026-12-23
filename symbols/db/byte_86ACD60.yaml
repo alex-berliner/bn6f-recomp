@@ -1,9 +1,10 @@
 name: byte_86ACD60
 address: '0x086ACD60'
 kind: data
-status: hypothesis
-summary: 'Proposed name: chatboxFontGlyphTiles_86ACD60. Dialog font glyph tile data, indexed in 0x60-byte steps,
-  that the chatbox uses to draw text.'
+status: probable
+summary: 'Proposed name: chatboxFontGlyphTiles_86ACD60. Start of the dialog font glyph tiles used by the
+  chatbox, 0x60 bytes per glyph, indexed by character code. The font very likely runs past this symbol''s
+  418 bytes.'
 evidence:
 - method: data-inspection
   date: '2026-12-21'
@@ -29,6 +30,27 @@ evidence:
     probably shared data rather than only a font.
   refs:
   - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: chatbox_blitGlyph loads the label, multiplies the character index by 0x60 and reads glyph pixels
+    from that offset into the chatbox buffer at unk_200BEA0.
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86ACD60' bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm36.s, bn6f/asm/asm38.s, bn6f/asm/reqBBS.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: chatbox_renderLineSubtitleGfx_03007038 uses the same 0x60 multiply on the label and writes toward
+    unk_200BEA0.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: reqBBS_changeChatboxHeader and sprite_queueSheetGfxUpload pass the label in r6 with a destination
+    buffer in r7 to sub_8045FC6. This fits a font argument, but the callee is not shown.
+  refs:
+  - bn6f/data/dat38_60.s
 open_questions:
 - The other uses (tutorial descriptors, sprite animation) suggest this block is not only font data. The exact contents
   of the 418 bytes are not confirmed.
@@ -39,3 +61,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
+  tool: tools/name_data.py promote-data

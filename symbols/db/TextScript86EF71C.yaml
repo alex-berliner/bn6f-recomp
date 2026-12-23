@@ -1,9 +1,9 @@
 name: TextScript86EF71C
 address: '0x086EF71C'
 kind: data
-status: hypothesis
-summary: A text script table of very short single-letter strings such as "A@", "B@", "C@", used as coded chip code
-  letters and as glyph text for chip name rows.
+status: probable
+summary: Text archive of short letter strings (A@, B@, C@, ...), indexed to draw a chip's code letter
+  in chip name rows.
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -30,6 +30,22 @@ evidence:
     glyph, so it is also used as a glyph source for chip name rows.
   refs:
   - bn6f/data/textscript/TextScript86EF71C.s
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: drawCodedChipRow_8047664 passes the archive in r0, an index from r3 in r1 and a buffer in r2.
+    Its comment says it draws the chip name and then its code letter.
+  refs:
+  - bn6f/data/textscript/TextScript86EF71C.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'TextScript86EF71C' bn6f | grep -v '// symdb:'
+  result: '7 lines in 5 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_2.s, bn6f/asm/chatbox.s, bn6f/data/dat38_85.s,
+    and 1 more'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: drawChipNameTileRow loads the archive with a text buffer and a VRAM destination. The C version
+    draws it as the second line of the chip name row, and its packed argument carries a glyph index in
+    the low byte.
+  refs:
+  - bn6f/data/textscript/TextScript86EF71C.s
 open_questions:
 - 'Whether the name fits: the check said partly.'
 - The name only gives the address, and the table is also used for chip name glyphs, so a name tied to code letters
@@ -41,3 +57,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-data 20261223-025635)
+  tool: tools/name_data.py promote-data

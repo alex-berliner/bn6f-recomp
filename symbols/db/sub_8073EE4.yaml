@@ -1,10 +1,10 @@
 name: sub_8073EE4
 address: '0x08073EE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: toolkit_setPtr10Words74And78_8073EE4. Writes the word 0x20000 to +0x74 and the
-  word 0x2000 to +0x78 of the struct pointed to by toolkit +0x10, then calls sub_809F904 with r5 unchanged
-  and returns its result.'
+status: probable
+summary: 'Proposed name: toolkit_setPtr10Words74And78_8073EE4. Writes 0x20000 to +0x74 and 0x2000 to +0x78
+  of the struct pointed to by toolkit +0x10, then calls sub_809F904 with r5 unchanged and returns its
+  result.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -29,6 +29,25 @@ evidence:
     0.'
   refs:
   - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly builds 0x20000 and 0x2000 with shifts and stores them at +0x74 and +0x78 of the
+    pointer at toolkit +0x10. It then calls sub_809F904 and leaves r0 as returned.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8073EE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/maps/CentralArea/data.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_809F904 is described as clearing the byte at +0x19 of the object in r5 and returning 0.
+  refs:
+  - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The description of sub_8073EFC suggests these two fields are a speed and its decrement step.
+    The readable C calls them mask words in a battle-state block, which nothing shown here supports.
+  refs:
+  - cport/src/game/data.c
 open_questions:
 - The context does not show which struct toolkit +0x10 points to or what the fields at +0x74 and +0x78
   mean.
@@ -51,6 +70,10 @@ changes:
   what: meaning rewritten from the code; status unchanged
   where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
   tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Sets two fields of the S2001c04 work struct
   to fixed values and clears the NPC flag byte.
 
