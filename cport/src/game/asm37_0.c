@@ -1416,7 +1416,7 @@ void scan_unknown_entries(Toolkit *toolkit, u8 *id_buf) {
         /* Check whether this ID is already in the buffer. */
         bool seen = false;
         for (u32 j = 0; j < 0x31; j++) {
-            if (LD8((u32)(uintptr_t)id_buf + j) == id) {
+            if (LD8(id_buf + j) == id) {
                 seen = true;
                 break;
             }
@@ -1425,7 +1425,7 @@ void scan_unknown_entries(Toolkit *toolkit, u8 *id_buf) {
             continue;
 
         /* Record the new ID. */
-        ST8((u32)(uintptr_t)id_buf + collected, id);
+        ST8(id_buf + collected, id);
         collected++;
     }
 
@@ -1865,7 +1865,7 @@ u32 draw_board_tilemap(u32 arg, Toolkit *toolkit) {
             }
         }
     }
-    return (u32)(uintptr_t)dest;
+    return (uintptr_t)dest;
 }
 
 /* navicust_drawBoardTilemap(r0 = row selector, r10 = toolkit base) -> r2 = last buffer address.
@@ -6127,21 +6127,34 @@ static inline void call_SetEventFlag(u32 flag) {
     story_flag_set(flag);
 }
 
-/* Results of the secret-code lookup, one per guest register the adapter writes. */
+/* Lookup outcome, reported back to the caller. */
+enum {
+    SECRET_STATUS_NOT_FOUND = 0,
+    SECRET_STATUS_FOUND = 1,
+    SECRET_STATUS_ALREADY_ENTERED = 2,
+};
+
+/* Results of the secret-code lookup. */
 typedef struct {
-    u32 r0, r1, r2, r3, r4;
+    u32 status;      /* SECRET_STATUS_* */
+    u32 value_a;     /* table byte 0 of the matched entry */
+    u32 value_b;     /* table byte 2 of the matched entry */
+    u32 value_c;     /* table byte 1 of the matched entry */
+    u32 event_flag;  /* secret-code event flag that was set */
 } SecretCodeResult;
 
-#define SECRET_FLAG_BASE        0x2620  /* event flags for secret codes start here */
-#define SECRET_ENTRY_SIZE       12      /* bytes per code table entry */
-#define SECRET_CODE_LEN         8       /* bytes compared per entry */
-#define SECRET_TABLE_END        0xFF    /* first byte of the terminating entry */
-#define SECRET_NO_VALUE         0xFF    /* filler for unused results */
+enum {
+    SECRET_FLAG_BASE = 0x2620,           /* event flags for secret codes start here */
+    SECRET_CODE_START_BYTE = 4,          /* the code bytes start 4 bytes into an entry */
+    SECRET_CODE_LEN = 8,                 /* bytes compared per entry */
+    SECRET_TABLE_END = 0xFF,             /* first byte of the terminating entry */
+    SECRET_NO_VALUE = 0xFF,              /* filler for unused results */
+};
 
 /* True if the 8 input bytes, mapped through the translation table, equal the entry's code. */
 static bool secret_code_matches(u8 *entry, u8 *input) {
     for (u32 i = 0; i < SECRET_CODE_LEN; i++) {
-        u8 expected = entry[i + 4];
+        u8 expected = entry[SECRET_CODE_START_BYTE + i];
         u8 translated = byte_813D410[input[i]];
         if (expected != translated)
             return false;
@@ -6151,40 +6164,40 @@ static bool secret_code_matches(u8 *entry, u8 *input) {
 
 /* Walks the secret-code table for the input. The first matching entry that has not
  * been entered yet sets its event flag and returns its data. An entry that was already
- * entered returns status 2. No match returns status 0. */
+ * entered returns SECRET_STATUS_ALREADY_ENTERED. No match returns SECRET_STATUS_NOT_FOUND. */
 static SecretCodeResult check_secret_code_ow_checkSecretCode(u8 *input) {
     SecretCodeResult res;
     const Rec_byte_813CF9C *entry = byte_813CF9C;
     u32 index = 0;
 
-    /* Not found: status 0, everything else 0xFF. */
-    res.r0 = 0;
-    res.r1 = SECRET_NO_VALUE;
-    res.r2 = SECRET_NO_VALUE;
-    res.r3 = SECRET_NO_VALUE;
-    res.r4 = SECRET_NO_VALUE;
+    /* Not found: status not found, everything else filler. */
+    res.status = SECRET_STATUS_NOT_FOUND;
+    res.value_a = SECRET_NO_VALUE;
+    res.value_b = SECRET_NO_VALUE;
+    res.value_c = SECRET_NO_VALUE;
+    res.event_flag = SECRET_NO_VALUE;
 
     while (entry->unk_00 != SECRET_TABLE_END) {
         if (secret_code_matches((u8 *)entry, input)) {
             u32 flag = SECRET_FLAG_BASE + index;
 
             if (!call_TestEventFlag_ow_checkSecretCode(flag)) {
-                /* Already entered: status 2, everything else 0xFF. */
-                res.r0 = 2;
-                res.r1 = SECRET_NO_VALUE;
-                res.r2 = SECRET_NO_VALUE;
-                res.r3 = SECRET_NO_VALUE;
-                res.r4 = SECRET_NO_VALUE;
+                /* Already entered: status already entered, everything else filler. */
+                res.status = SECRET_STATUS_ALREADY_ENTERED;
+                res.value_a = SECRET_NO_VALUE;
+                res.value_b = SECRET_NO_VALUE;
+                res.value_c = SECRET_NO_VALUE;
+                res.event_flag = SECRET_NO_VALUE;
                 return res;
             }
 
             /* First entry: set its flag and return its data. */
             call_SetEventFlag(flag);
-            res.r0 = 1;
-            res.r1 = entry->unk_00;
-            res.r2 = entry->unk_02;
-            res.r3 = entry->unk_01;
-            res.r4 = flag;
+            res.status = SECRET_STATUS_FOUND;
+            res.value_a = entry->unk_00;
+            res.value_b = entry->unk_02;
+            res.value_c = entry->unk_01;
+            res.event_flag = flag;
             return res;
         }
         index++;
@@ -6193,14 +6206,14 @@ static SecretCodeResult check_secret_code_ow_checkSecretCode(u8 *input) {
     return res;
 }
 
-/* ow_checkSecretCode: r0 = input pointer -> r0..r4 (r5 and r7 are restored by the original) */
+/* ow_checkSecretCode: input pointer -> results (the original restores the other registers) */
 Next ow_checkSecretCode(void) {
     SecretCodeResult res = check_secret_code_ow_checkSecretCode(G(u8, R0));
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R3 = res.r3;
-    R4 = res.r4;
+    R0 = res.status;
+    R1 = res.value_a;
+    R2 = res.value_b;
+    R3 = res.value_c;
+    R4 = res.event_flag;
     RETURN_TO_CALLER();
 }
 

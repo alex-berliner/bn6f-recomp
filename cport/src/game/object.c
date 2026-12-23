@@ -3610,7 +3610,7 @@ Next object_setPanelAlliance(void) {
 u32 set_panel_alliance_timer_long(u32 panel) {
     Rec_unk_2034010 *entry = &unk_2034010[panel];
     entry->unk_06 = PANEL_TIMER_LONG_VALUE;
-    return (u32)(uintptr_t)entry;
+    return (uintptr_t)entry;
 }
 
 /* object_setPanelAllianceTimerLong(r0 = panel) -> r1 = entry address, r2 = 0x708; C and V from the add */
@@ -3633,7 +3633,7 @@ Next object_setPanelAllianceTimerLong(void) {
 static u32 set_panel_alliance_timer_short(u32 alliance) {
     Rec_unk_2034010 *record = &unk_2034010[alliance];
     record->unk_06 = SHORT_PANEL_ALLIANCE_TIMER;
-    return (u32)(uintptr_t)record;
+    return (uintptr_t)record;
 }
 
 /* object_setPanelAllianceTimerShort(r0 = alliance) -> r1 = record, r2 = timer value */
@@ -6928,22 +6928,21 @@ Next battle_applyHPRecovery(void) {
  * battle object's collision data. The sum is stored as FinalDamage, and the
  * PanelDamage6 halfword is returned alongside it. */
 typedef struct {
-    u32 finalDamage;     /* r0: 32-bit sum of PanelDamage1..5 (stored as 16 bits) */
-    u32 panel6Damage;    /* r1: halfword PanelDamage6 read after the store */
-    u32 collisionData;   /* r3: the battle object's collision data pointer */
+    u32 finalDamage;     /* 32-bit sum of PanelDamage1..5 (stored as 16 bits) */
+    u32 panel6Damage;    /* halfword PanelDamage6, read after the store */
+    u32 collisionData;   /* the battle object's collision data pointer */
 } FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE;
 
 static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE calc_final_damage_from_panel_damage(BattleObject *battleObject) {
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res;
     CollisionData *collisionData = battleObject->CollisionDataPtr;
-    u32 panelAddr = (uintptr_t)collisionData + oCollisionData_PanelDamage1;
-    u32 sum = 0;
 
-    /* Add the five panel damage values, one halfword at a time. */
-    for (u32 i = 0; i < 5; i++) {
-        sum += LD16(panelAddr);
-        panelAddr += 2;
-    }
+    /* Sum the five panel damage values, in the same order as the game reads them. */
+    u32 sum = collisionData->PanelDamage1
+            + collisionData->PanelDamage2
+            + collisionData->PanelDamage3
+            + collisionData->PanelDamage4
+            + collisionData->PanelDamage5;
 
     /* Store the total as FinalDamage, then read PanelDamage6. */
     collisionData->FinalDamage = sum;
@@ -6954,8 +6953,8 @@ static FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0
 }
 
 /* calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE
- * (r5 = battle object) -> r0 = final damage, r1 = PanelDamage6, r3 = collision data.
- * r4 is preserved by the original and is not written here. */
+ * (battle object from the object register) -> final damage, PanelDamage6, and the
+ * collision data pointer. */
 Next calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE(void) {
     FinalDamageResult_calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE res = calc_final_damage_from_panel_damage(G(BattleObject, R5));
     R0 = res.finalDamage;
@@ -8176,21 +8175,20 @@ static inline void call_object_clearFlag2_battle_clearCollisionQueue(u32 clearMa
     clear_object_flags2(clearMask, object);
 }
 
-/* Offsets into a battle object's collision data */
-#define COLLISION_ENABLED_OFFSET      0x00
-#define COLLISION_TOTAL_OFFSET        0x80  /* u16 total that the queued amounts are taken from */
-#define COLLISION_QUEUE_START_OFFSET  0x82  /* u16 queued amounts */
-#define COLLISION_QUEUE_END_OFFSET    0x8C  /* u32 cleared just past the queue */
+/* ObjectFlags2 bits cleared from the object (no name yet) */
+#define COLLISION_FLAGS_TO_CLEAR 0x300EE
 
-#define COLLISION_FLAGS_TO_CLEAR      0x300EE
+/* Queued damage amounts: u16 slots from PanelDamage1 up to, not including, PanelDamage6 */
+#define COLLISION_QUEUE_SLOTS 5
 
 /* Disable the object's collision and empty its queue, removing each queued
  * amount from the running total.
- * Returns the offset of the total, which the original leaves in r3. */
+ * Returns the offset of the total (FinalDamage), which the original leaves in r3. */
 u32 clear_collision_queue(BattleObject *object) {
     CollisionData *collision;
+    u16 *queue;
     u32 total;
-    u32 offset;
+    u32 slot;
 
     call_object_clearFlag2_battle_clearCollisionQueue(COLLISION_FLAGS_TO_CLEAR, object);
 
@@ -8198,14 +8196,17 @@ u32 clear_collision_queue(BattleObject *object) {
     collision->Enabled = 0;
 
     total = collision->FinalDamage;
-    for (offset = COLLISION_QUEUE_START_OFFSET; offset != COLLISION_QUEUE_END_OFFSET; offset += 2) {
-        total -= LD16((uintptr_t)collision + offset);
-        ST16((uintptr_t)collision + offset, 0);
+    /* The queue slots are consecutive u16 fields starting at PanelDamage1 */
+    queue = &collision->PanelDamage1;
+    for (slot = 0; slot < COLLISION_QUEUE_SLOTS; slot++) {
+        total -= queue[slot];
+        queue[slot] = 0;
     }
-    ST32((uintptr_t)collision + COLLISION_QUEUE_END_OFFSET, 0);
+    /* Clears the 32-bit queue end at PanelDamage6 */
+    collision->PanelDamage6 = 0;
     collision->FinalDamage = total;
 
-    return COLLISION_TOTAL_OFFSET;
+    return offsetof(CollisionData, FinalDamage);
 }
 
 /* battle_clearCollisionQueue(r5 = battle object) -> r3 */
@@ -8460,7 +8461,7 @@ void set_invulnerable_time_object_setInvulnerableTime(BattleObject *obj, u16 fra
     CollisionData *collision = obj->CollisionDataPtr;
 
     collision->InvulnerabilityTimer = frames;
-    call_object_setFlag1_object_setInvulnerableTime(OBJECT_FLAGS_INVULNERABLE, (u32)(uintptr_t)obj);
+    call_object_setFlag1_object_setInvulnerableTime(OBJECT_FLAGS_INVULNERABLE, (uintptr_t)obj);
 }
 
 /* object_setInvulnerableTime(r0 = frames, r5 = battle object).
@@ -8486,7 +8487,7 @@ static inline call_object_clearFlag_result_object_clearInvulnerableTime call_obj
 void clear_invulnerable_time(BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
     collision->InvulnerabilityTimer = 0;
-    call_object_clearFlag_object_clearInvulnerableTime(8, (u32)(uintptr_t)object);
+    call_object_clearFlag_object_clearInvulnerableTime(8, (uintptr_t)object);
 }
 
 /* object_clearInvulnerableTime(r5 = object) */
@@ -8733,7 +8734,7 @@ Next object_spawnHiteffect(void) {
 #define ENEMY_SLOT_COUNT 4
 
 u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex) {
-    u32 slotBase = (u32)(uintptr_t)eToolkit.BattleStatePtr
+    u32 slotBase = (uintptr_t)eToolkit.BattleStatePtr
                  + actorSetIndex * (oBattleState_AliveOpponentActors - oBattleState_AlivePlayerActors)
                  + oBattleState_AliveBattleActors;
     u32 found = 0;
@@ -8747,7 +8748,7 @@ u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32
         if (nameId < minNameId || nameId > maxNameId)
             continue;
 
-        ST32(outList, (u32)(uintptr_t)actor);
+        ST32(outList, actor);
         outList += 4;
         found++;
     }
@@ -8903,11 +8904,12 @@ static inline s32 call_cur_navi_stat_tier(void) {
     return (s32)result;
 }
 
-/* register form: calls GetVerActorTyAndAIIdx_80182B4 outside this file, which has no typed C interface yet */
-static u32 enemy_version_and_actor_type(u32 enemy_idx) {
-    R0 = enemy_idx;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return R0;
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_enemy_version_and_actor_type(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
 }
 
 /* Adjust an enemy chip index based on the current navi stat tier, capped by the
@@ -8920,7 +8922,7 @@ static u32 adjust_enemy_index(u32 enemy_idx) {
     if (tier > bonus)
         bonus = tier;
 
-    u32 info = enemy_version_and_actor_type(enemy_idx);
+    u32 info = call_enemy_version_and_actor_type(enemy_idx);
     u32 actor_type = LD8(info + 1);
     if (actor_type != 0)
         return enemy_idx;
@@ -9029,7 +9031,7 @@ static struct AIDataAlloc create_ai_data(u32 passThrough) {
             call_zero_fill_by_word_object_createAIData(block + AI_STATE_START, AI_STATE_CLEAR_BYTES);
             call_zero_fill_by_word_object_createAIData(block + AI_ATTACK_VARS_START, AI_ATTACK_VARS_CLEAR_BYTES);
 
-            struct AIDataAlloc ok = { block, usedBits, (u32)(uintptr_t)usedBitsAddr, passThrough };
+            struct AIDataAlloc ok = { block, usedBits, (uintptr_t)usedBitsAddr, passThrough };
             return ok;
         }
         block += AI_DATA_SLOT_STRIDE;
@@ -9037,7 +9039,7 @@ static struct AIDataAlloc create_ai_data(u32 passThrough) {
     }
 
     /* No free slot: return NULL, bitfield left untouched. */
-    struct AIDataAlloc full = { 0, usedBits, (u32)(uintptr_t)usedBitsAddr, passThrough };
+    struct AIDataAlloc full = { 0, usedBits, (uintptr_t)usedBitsAddr, passThrough };
     return full;
 }
 

@@ -364,12 +364,12 @@ static u32 call_sprite_action_handler(u32 handler, u32 actionOffset, u32 sprite)
 }
 
 static void dispatch_sprite_action(S2008450 *sprite) {
-    u32 actionOffset = (u32)sprite->Param1 * 4;
+    u32 actionOffset = sprite->Param1 * 4;
     u32 handler = LD32(A_off_81196B8 + actionOffset);
 
     /* Update the sprite selected by the action handler. */
-    sprite = G(S2008450, call_sprite_action_handler(handler, actionOffset, (u32)(uintptr_t)sprite));
-    call_sprite_update_battle_dispatchSpriteAction_81196A0((u32)(uintptr_t)sprite);
+    sprite = G(S2008450, call_sprite_action_handler(handler, actionOffset, (uintptr_t)sprite));
+    call_sprite_update_battle_dispatchSpriteAction_81196A0((uintptr_t)sprite);
 }
 
 Next battle_dispatchSpriteAction_81196A0(void) {
@@ -676,13 +676,13 @@ static inline void call_sprite_setPalette_submenu_updateChipPalette_81197B4(u32 
 }
 
 static u32 update_chip_palette(ObjectHeader *sprite) {
-    if (call_submenu_isStateChanged_81198B0((u32)(uintptr_t)sprite).z &&
-        (LD8(LD32((u32)(uintptr_t)sprite + 0x14)) & 0x02))
-        return (u32)(uintptr_t)sprite;
+    if (call_submenu_isStateChanged_81198B0((uintptr_t)sprite).z &&
+        (LD8(LD32((uintptr_t)sprite + 0x14)) & 0x02))
+        return (uintptr_t)sprite;
 
-    u16 chipId = LD16((u32)(uintptr_t)sprite + 0x0E);
-    u8 state = LD8((u32)(uintptr_t)sprite + 0x0C);
-    u8 palette = LD8((u32)(uintptr_t)sprite + 0x13);
+    u16 chipId = LD16((uintptr_t)sprite + 0x0E);
+    u8 state = LD8((uintptr_t)sprite + 0x0C);
+    u8 palette = LD8((uintptr_t)sprite + 0x13);
 
     /* Use the palette override when set, otherwise derive it from the chip. */
     if (palette == 0) {
@@ -696,9 +696,9 @@ static u32 update_chip_palette(ObjectHeader *sprite) {
     call_sprite_setPalette_submenu_updateChipPalette_81197B4(palette, sprite);
 
     /* Remember the chip and state used for this palette. */
-    ST16((u32)(uintptr_t)sprite + 0x10, chipId);
-    ST8((u32)(uintptr_t)sprite + 0x0D, state);
-    return (u32)(uintptr_t)sprite;
+    ST16((uintptr_t)sprite + 0x10, chipId);
+    ST8((uintptr_t)sprite + 0x0D, state);
+    return (uintptr_t)sprite;
 }
 
 Next submenu_updateChipPalette_81197B4(void) {
@@ -2509,7 +2509,7 @@ static inline void call_ZeroFillByEightWords_sub_8119F88(u32 dest, u32 size) {
  * an entry in the table at off_8119FD0; the word at that entry's target + entry_offset
  * gives the block index, which is scaled by 32 bytes and offset from vObjectTiles. */
 static u32 object_tile_address_sub_8119F88(S2008450 *object, u32 entry_offset) {
-    u32 table_index = (u32)object->Param2 << 2;
+    u32 table_index = object->Param2 << 2;
     u32 table_entry = off_8119FD0[table_index / sizeof(*off_8119FD0)];
     u32 block_index = LD32(table_entry + entry_offset);
     return (block_index << 5) + A_vObjectTiles;
@@ -2564,7 +2564,7 @@ static u32 run_type_handler(u32 handler, u32 object) {
 static void object_run_type_update_then_sprite(S2008450 *object) {
     u32 type_index = object->Param1;
     u32 handler = LD32(OBJECT_TYPE_HANDLER_TABLE + (type_index << 2));
-    u32 object_after_handler = run_type_handler(handler, (u32)(uintptr_t)object);
+    u32 object_after_handler = run_type_handler(handler, (uintptr_t)object);
 
     call_sprite_update_object_runTypeUpdateThenSpriteUpdate_811A0A4(object_after_handler);
 }
@@ -2602,10 +2602,14 @@ Next stateObj_dispatchByStateByte_811A0CC(void) {
 }
 
 /* ── stateObj_cachePendingStateIfChanged_811A0F4 ── */
+/* Value written to the state byte (+0x09) after the cache is refreshed, so the
+ * state machine notices the change and reprocesses the object. */
+enum { STATE_CACHE_CHANGED = 4 };
+
 /* Caches the object's pending state: when the pending id (+0x18) differs from the
  * cached id (+0x1A), or the pending halfword (+0x0E) differs from +0x10, or the pending
  * byte (+0x0C) differs from +0x0D, copy all three into their cached fields and set the
- * byte at +0x09 to 4. Nothing is written when the cache already matches. */
+ * byte at +0x09 to STATE_CACHE_CHANGED. Nothing is written when the cache already matches. */
 static void update_cached_state(Rec_update_cached_state_obj *obj) {
     u16 pending_hw = obj->unk_0E;
     u8  pending_b  = obj->unk_0C;
@@ -2620,10 +2624,10 @@ static void update_cached_state(Rec_update_cached_state_obj *obj) {
     obj->unk_1A = pending_id;
     obj->unk_10 = pending_hw;
     obj->unk_0D = pending_b;
-    obj->unk_09 = 4;
+    obj->unk_09 = STATE_CACHE_CHANGED;
 }
 
-/* stateObj_cachePendingStateIfChanged_811A0F4(r5 = object) -> r5 unchanged; r0, r1, r3 and the flags are clobbered */
+/* stateObj_cachePendingStateIfChanged_811A0F4(object in R5) -> R5 unchanged; R0, R1, R3 and the flags are clobbered */
 Next stateObj_cachePendingStateIfChanged_811A0F4(void) {
     update_cached_state(G(Rec_update_cached_state_obj, R5));
     RETURN_TO_CALLER();
@@ -3235,7 +3239,7 @@ static u32 update_sprite_state_bits(ObjectHeader *sprite) {
     }
 
     call_sprite_setUnk0x2c(script_param, sprite);
-    return (u32)(uintptr_t)sprite;
+    return (uintptr_t)sprite;
 }
 
 /* menu_setStateSpriteAttrField_811A2EC: r5 = sprite -> r5 (unchanged). */
@@ -5105,11 +5109,14 @@ Next sub_811A8EC(void) {
 /* ── object_setPositionIfActive ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct { u32 address; bool z; } call_getStructFrom2008450_result_object_setPositionIfActive;
+typedef struct {
+    BattleObject *sprite;   /* sprite object at the looked-up entry address */
+    bool inactive;          /* set when the entry's in-use byte is 0 */
+} call_getStructFrom2008450_result_object_setPositionIfActive;
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_object_setPositionIfActive call_getStructFrom2008450_object_setPositionIfActive(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_object_setPositionIfActive){ result.address, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_object_setPositionIfActive){ (BattleObject *)result.address, result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -5118,20 +5125,18 @@ static inline void call_sprite_setCoordinates_object_setPositionIfActive(u32 x, 
     set_sprite_coordinates(x, y, sprite);
 }
 
-/* object_setPositionIfActive(x, y, objectIndex): looks up the object. If the lookup
- * leaves Z set, the object is inactive and nothing changes. Otherwise its sprite
- * (the handle returned in r1) is moved to (x, y). */
+/* object_setPositionIfActive(x, y, objectIndex): looks up the object. If the entry
+ * is inactive, nothing changes. Otherwise its sprite is moved to (x, y). */
 static void set_position_if_active(u32 x, u32 y, u32 objectIndex) {
     call_getStructFrom2008450_result_object_setPositionIfActive lookup = call_getStructFrom2008450_object_setPositionIfActive(objectIndex);
-    if (lookup.z)                       /* beq: Z set means inactive, skip */
+    if (lookup.inactive)                /* inactive entry: skip */
         return;
-    u32 spriteId = lookup.address;           /* r1 from the lookup is the sprite handle */
-    call_sprite_setCoordinates_object_setPositionIfActive(x, y, G(BattleObject, spriteId));
+    call_sprite_setCoordinates_object_setPositionIfActive(x, y, lookup.sprite);
 }
 
-/* sub_811A8F4: r0 = x, r1 = y, r2 = object index. No outputs.
- * The original pushes and pops r4-r7, so r5 (which the sprite call uses as scratch)
- * is restored to its entry value on return. */
+/* sub_811A8F4: arguments are x, y and the object index. No outputs.
+ * The original pushes and pops the saved registers, so the scratch value
+ * used by the sprite call is restored to its entry value on return. */
 Next object_setPositionIfActive(void) {
     u32 entryR5 = R5;
     set_position_if_active(R0, R1, R2);
@@ -5721,12 +5726,13 @@ static inline void call_sprite_setSubEntryPaletteBank_800304A_sprite_setSubEntry
 }
 
 /* sprite_setSubEntryPaletteBankFromTable: 0811AB14-0811AB20 THUMB
- * Reads the byte at entry+4 and uses it as an index into the bank table at
- * off_811AB28. The word found there is passed to the palette-bank setter
- * together with the entry. */
+ * Sets the palette bank of one of the object's sprite sub-entries. The
+ * object's first parameter byte picks the bank word from the table at
+ * off_811AB28. */
 static void sprite_apply_palette_bank_from_table(S2008450 *entry) {
-    u32 table_index = entry->Param1;
-    u32 palette_bank = LD32(A_off_811AB28 + table_index);
+    /* Param1 is a byte offset into the word table. This assumes it is always
+     * word-aligned, as the original loads a whole word from that offset. */
+    u32 palette_bank = off_811AB28[entry->Param1 / sizeof(u32)];
     call_sprite_setSubEntryPaletteBank_800304A_sprite_setSubEntryPaletteBankFromTable(palette_bank, (ObjectHeader *)entry);
 }
 
@@ -5918,7 +5924,7 @@ static void step_sprite_resource8(S2008450 *object) {
         call_sprite_handler_object_stepSpriteResource8(off_811ABF0[handler_offset / sizeof(*off_811ABF0)]);
     }
 
-    call_sprite_update_object_stepSpriteResource8((u32)(uintptr_t)object);
+    call_sprite_update_object_stepSpriteResource8((uintptr_t)object);
 }
 
 /* object_stepSpriteResource8(r5 = object) */
@@ -8858,7 +8864,7 @@ static inline u32 call_battleObject_getByIndex_813B780_sub_811BAF4(u32 index) {
  * (word_2023FA0) has 4-byte entries, and each entry's u16 minus 0x90 is
  * the battle object index. */
 static u32 counter_with_target_bonus(S2008450 *owner, Rec_counter_with_target_bonus_entity *entity) {
-    u32 cellIndex = (u32)entity->unk_3C + (u32)entity->unk_3E;
+    u32 cellIndex = entity->unk_3C + entity->unk_3E;
     u32 tableEntry = word_2023FA0[cellIndex].unk_00;
     u32 targetIndex = tableEntry - 0x90;
 
@@ -9121,11 +9127,11 @@ Next battle_setWindowStateIfInUse_811BC00(void) {
 /* ── sprite_setCoordinatesIfEntityExists ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
-typedef struct { u32 address; bool z; } call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists;
+typedef struct { BattleObject *sprite; bool notFound; } call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists;
 /* generated wrapper: getStructFrom2008450 calls its typed function lookup_struct_entry directly (C values, no guest registers) */
 static inline call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists call_getStructFrom2008450_sprite_setCoordinatesIfEntityExists(u32 index) {
     StructEntryLookup result = lookup_struct_entry(index);
-    return (call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists){ result.address, result.flagByte == 0 };
+    return (call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists){ G(BattleObject, result.address), result.flagByte == 0 };
 }
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
@@ -9134,23 +9140,22 @@ static inline u32 call_sprite_setCoordinates_sprite_setCoordinatesIfEntityExists
     return set_sprite_coordinates(x, y, sprite).block;
 }
 
-/* sprite_setCoordinatesIfEntityExists(r0 = x, r1 = y, r2 = entity id, r3 = entry value) -> r3
- * Looks up the entity. If it does not exist, does nothing and r3 is returned unchanged.
- * Otherwise sets the sprite's coordinates from x, y and the entity's lookup value
- * (the lookup's r1), and returns the r3 that the coordinate setter produced. */
-static u32 set_sprite_coords_if_entity_exists(u32 x, u32 y, u32 entityId, u32 r3_in) {
+/* Sets the x/y position of the sprite of the given entity, if the entity is in use.
+ * If the entity does not exist, nothing is written and entryValue is returned unchanged.
+ * Otherwise returns the value produced by the coordinate setter. */
+static u32 set_sprite_coords_if_entity_exists(u32 x, u32 y, u32 entityId, u32 entryValue) {
     call_getStructFrom2008450_result_sprite_setCoordinatesIfEntityExists lookup = call_getStructFrom2008450_sprite_setCoordinatesIfEntityExists(entityId);
-    if (lookup.z)                       /* Z set: entity not found */
-        return r3_in;
-    return call_sprite_setCoordinates_sprite_setCoordinatesIfEntityExists(x, y, G(BattleObject, lookup.address));
+    if (lookup.notFound)                /* entity not in use */
+        return entryValue;
+    return call_sprite_setCoordinates_sprite_setCoordinatesIfEntityExists(x, y, lookup.sprite);
 }
 
-/* r0 = x, r1 = y, r2 = entity id, r3 = entry value.
- * The original saves and restores r5 around its calls, so r5 is written back to its entry value. */
+/* Adapter: x = R0, y = R1, entity id = R2, entry value = R3.
+ * The original saves and restores the fifth register around its calls, so it is written back. */
 Next sprite_setCoordinatesIfEntityExists(void) {
-    u32 entryR5 = R5;
+    u32 savedR5 = R5;
     R3 = set_sprite_coords_if_entity_exists(R0, R1, R2, R3);
-    R5 = entryR5;
+    R5 = savedR5;
     RETURN_TO_CALLER();
 }
 
@@ -10971,15 +10976,15 @@ enum {
 /* Activate the sprite object, place it at its starting position and run its
  * first update. */
 static void init_sprite_object(S2008450 *object) {
-    ST8((u32)(uintptr_t)object + SPRITE_OBJ_FLAGS, SPRITE_OBJ_ACTIVE);
-    ST8((u32)(uintptr_t)object + SPRITE_OBJ_STATE, SPRITE_OBJ_START_STATE);
-    call_sprite_setCoordinates_sub_811C27C(SPRITE_OBJ_START_X, SPRITE_OBJ_START_Y, (u32)(uintptr_t)object);
+    ST8(object + SPRITE_OBJ_FLAGS, SPRITE_OBJ_ACTIVE);
+    ST8((uintptr_t)object + SPRITE_OBJ_STATE, SPRITE_OBJ_START_STATE);
+    call_sprite_setCoordinates_sub_811C27C(SPRITE_OBJ_START_X, SPRITE_OBJ_START_Y, (uintptr_t)object);
 
     /* the state is written again after positioning, as in the original */
-    ST8((u32)(uintptr_t)object + SPRITE_OBJ_STATE, SPRITE_OBJ_START_STATE);
+    ST8((uintptr_t)object + SPRITE_OBJ_STATE, SPRITE_OBJ_START_STATE);
 
     /* r0-r3 and the flags are left as the update leaves them */
-    call_sprite_updateCurrentObject_811C298((u32)(uintptr_t)object);
+    call_sprite_updateCurrentObject_811C298((uintptr_t)object);
 }
 
 /* sub_811C27C(r5 = sprite object) */

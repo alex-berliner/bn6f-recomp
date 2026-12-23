@@ -195,7 +195,7 @@ static u32 init_field_sprite(u32 obj, Rec_apply_entry_palette_entry *cfg) {
     ST8(obj + OBJ_SHADOW, 0);
 
     /* Fire the post-init event and return its r2. */
-    call_event_80A4A08_result ev = call_event_80A4A08(obj, (u32)(uintptr_t)cfg);
+    call_event_80A4A08_result ev = call_event_80A4A08(obj, (uintptr_t)cfg);
     return ev.r2;
 }
 
@@ -2391,7 +2391,7 @@ static void updateBeastOutPwrAtk(u32 r4, u32 obj, Rec_copy_position_offset_playe
 
     if (dispatch == 0) {
         /* Idle: refresh player direction / animation. */
-        cur = call_battle_setPlayerDirectionAndAnimFromAIState_80A5890(r4, cur, (u32)(uintptr_t)owner).r5;
+        cur = call_battle_setPlayerDirectionAndAnimFromAIState_80A5890(r4, cur, (uintptr_t)owner).r5;
     } else if (dispatch == 3) {
         /* Finishing: put the object into state 1, clear the dispatch byte. */
         ST8(cur, 1);
@@ -2406,7 +2406,7 @@ static void updateBeastOutPwrAtk(u32 r4, u32 obj, Rec_copy_position_offset_playe
             ST8(cur + 9, 1);        /* mark phase as done */
         }
         /* Advance the playback step. */
-        call_sub_80A58E0_result step = call_sub_80A58E0(r4, cur, (u32)(uintptr_t)owner, r7);
+        call_sub_80A58E0_result step = call_sub_80A58E0(r4, cur, (uintptr_t)owner, r7);
         if (step.r0 == 0) {
             /* Playback finished: reset dispatch & phase, fall into idle path. */
             ST8(step.r6 + 7, 0);
@@ -2418,7 +2418,7 @@ static void updateBeastOutPwrAtk(u32 r4, u32 obj, Rec_copy_position_offset_playe
         }
     } else {
         /* Other dispatch values: generic play routine. */
-        cur = call_sub_80A58AC(r4, cur, (u32)(uintptr_t)owner, r7).r5;
+        cur = call_sub_80A58AC(r4, cur, (uintptr_t)owner, r7).r5;
     }
 
     /* Tail common to every path: refresh linked data, then update the sprite. */
@@ -2831,16 +2831,16 @@ static void direction_anim_from_octant(OverworldMapObject *obj, u32 octant) {
     u32 anim = LD8(A_byte_80A59B0 + octant);
     if (anim == obj->ExtraWord30)
         return;
-    call_sprite_setAnimation_owPlayer_setDirectionAnimFromOffset_80A5974(anim, (u32)(uintptr_t)obj);
-    call_sprite_loadAnimationData_owPlayer_setDirectionAnimFromOffset_80A5974((u32)(uintptr_t)obj);
-    call_sprite_noShadow_owPlayer_setDirectionAnimFromOffset_80A5974((u32)(uintptr_t)obj);
+    call_sprite_setAnimation_owPlayer_setDirectionAnimFromOffset_80A5974(anim, (uintptr_t)obj);
+    call_sprite_loadAnimationData_owPlayer_setDirectionAnimFromOffset_80A5974((uintptr_t)obj);
+    call_sprite_noShadow_owPlayer_setDirectionAnimFromOffset_80A5974((uintptr_t)obj);
     obj->ExtraWord30 = anim;
 }
 
 /* Shared body (entry 0x080A597A): octant of the offset from the object; octant 0 is a no-op. */
 static void direction_anim_from_offset(OverworldMapObject *obj, u32 x, u32 y) {
-    u32 dx = x - (u32)(u32)obj->X;
-    u32 dy = y - (u32)(u32)obj->Y;
+    u32 dx = x - obj->X;
+    u32 dy = y - obj->Y;
     u32 octant = call_battle_calcAngleOctant_800118A_owPlayer_setDirectionAnimFromOffset_80A5974(dx, dy);
     if (octant == 0)
         return;
@@ -4023,8 +4023,8 @@ static inline void call_sprite_noShadow_sprite_updateAnimByAngleToTarget(u32 r5)
 
 void update_anim_by_angle_to_target(u32 targetX, u32 targetY, OverworldMapObject *sprite) {
     /* Vector from the sprite to the target */
-    u32 dx = targetX - (u32)(u32)sprite->X;
-    u32 dy = targetY - (u32)(u32)sprite->Y;
+    u32 dx = targetX - sprite->X;
+    u32 dy = targetY - sprite->Y;
 
     u32 octant = call_battle_calcAngleOctant_800118A_sprite_updateAnimByAngleToTarget(dx, dy);
     if (octant == 0)
@@ -4035,9 +4035,9 @@ void update_anim_by_angle_to_target(u32 targetX, u32 targetY, OverworldMapObject
         return;
 
     /* Switch animation and refresh the sprite's data and shadow */
-    call_sprite_setAnimation_sprite_updateAnimByAngleToTarget(anim, (u32)(uintptr_t)sprite);
-    call_sprite_loadAnimationData_sprite_updateAnimByAngleToTarget((u32)(uintptr_t)sprite);
-    call_sprite_noShadow_sprite_updateAnimByAngleToTarget((u32)(uintptr_t)sprite);
+    call_sprite_setAnimation_sprite_updateAnimByAngleToTarget(anim, (uintptr_t)sprite);
+    call_sprite_loadAnimationData_sprite_updateAnimByAngleToTarget((uintptr_t)sprite);
+    call_sprite_noShadow_sprite_updateAnimByAngleToTarget((uintptr_t)sprite);
     sprite->ExtraWord34 = anim;
 }
 
@@ -4396,7 +4396,7 @@ enum {
 
 /* Apply the Beast Out unlock once its story flag is set. */
 static u32 check_beast_out_unlock(OverworldMapObject *obj, u32 *object_address) {
-    *object_address = (u32)(uintptr_t)obj;
+    *object_address = (uintptr_t)obj;
 
     /* The upper range of form slots shares earlier flag table entries. */
     u32 slot = obj->Param3;
@@ -4483,20 +4483,27 @@ Next battle_loadBeastOutFormParams(void) {
 }
 
 /* ── battleObject_loadAIDataEntry_80A6014 ── */
+/* Byte offsets of the three per-slot AI bytes, counted from the start of the AI table at byte_2000EC0. */
+enum {
+    AI_SLOT_TIMER_OFFSET = 0x0A,   /* low byte of the object's Timer (word at +0x24) */
+    AI_SLOT_PARAM4_OFFSET = 0x0E,  /* object Param4 */
+    AI_SLOT_PARAM3_OFFSET = 0x12,  /* object Param3 */
+};
+
 /* Record a battle object's AI data in the shared AI table at byte_2000EC0.
- * Per object slot (index = object byte 4):
- *   +0x0A + slot <- low byte of the object's word at +0x24
- *   +0x0E + slot <- object byte 7
- *   +0x12 + slot <- object byte 6
+ * Per object slot (index = object Param1):
+ *   +0x0A + slot <- low byte of the object's Timer
+ *   +0x0E + slot <- object Param4
+ *   +0x12 + slot <- object Param3
  * Then three words from the AI data block (+0x88, +0x8C, +0x90) are copied
  * into the table's global words dword_2000F94/F98/F9C. */
 void load_ai_data_entry(OverworldMapObject *battleObject, Rec_load_ai_data_entry_aiData *aiData) {
-    const u32 table = A_byte_2000EC0;
+    u8 *ai_table = &byte_2000EC0;
     u32 slot = battleObject->Param1;
 
-    ST8(table + 0x0A + slot, battleObject->Timer);
-    ST8(table + 0x0E + slot, battleObject->Param4);
-    ST8(table + 0x12 + slot, battleObject->Param3);
+    ai_table[AI_SLOT_TIMER_OFFSET + slot] = battleObject->Timer;
+    ai_table[AI_SLOT_PARAM4_OFFSET + slot] = battleObject->Param4;
+    ai_table[AI_SLOT_PARAM3_OFFSET + slot] = battleObject->Param3;
 
     dword_2000F94 = aiData->unk_88;
     dword_2000F98 = aiData->unk_8C;
@@ -5197,16 +5204,16 @@ static u32 spawn_cur_navi_npc(ObjectHeader *npc, u32 script) {
     /* load the Navi's overworld sprite: first animation set up, no shadow */
     call_sprite_load_ow_spawnCurNaviNpc(0x80, 0x18, spriteIndex, npc);
     call_sprite_setAnimation_ow_spawnCurNaviNpc(1, npc);
-    call_sprite_loadAnimationData_ow_spawnCurNaviNpc((u32)(uintptr_t)npc);
+    call_sprite_loadAnimationData_ow_spawnCurNaviNpc((uintptr_t)npc);
     call_sprite_removeShadow_ow_spawnCurNaviNpc(npc);
 
     /* place it on the player */
     call_ReadOWPlayerObjectCoords_result_ow_spawnCurNaviNpc player = call_ReadOWPlayerObjectCoords_ow_spawnCurNaviNpc();
-    ST32((u32)(uintptr_t)npc + NAVI_NPC_X, player.x);
-    ST32((u32)(uintptr_t)npc + NAVI_NPC_Y, player.y);
-    ST32((u32)(uintptr_t)npc + NAVI_NPC_Z, player.z);
+    ST32((uintptr_t)npc + NAVI_NPC_X, player.x);
+    ST32((uintptr_t)npc + NAVI_NPC_Y, player.y);
+    ST32((uintptr_t)npc + NAVI_NPC_Z, player.z);
 
-    call_addToWordAt_80A6E70_ow_spawnCurNaviNpc(2, (u32)(uintptr_t)npc, script);
+    call_addToWordAt_80A6E70_ow_spawnCurNaviNpc(2, (uintptr_t)npc, script);
     return 1;
 }
 
@@ -6168,7 +6175,7 @@ static u32 battleObject_updateAnimationBody(u32 object, Rec_battleObject_updateA
         /* Special state: if the object has a target, run sub_80A7160;
          * otherwise switch the object's state to 8. */
         if (LD32(object + 0x34) != 0) {
-            object = call_sub_80A7160(script_pos.r2, object, (u32)(uintptr_t)record).r5;
+            object = call_sub_80A7160(script_pos.r2, object, (uintptr_t)record).r5;
         } else {
             ST8(object + 8, 8);
         }
@@ -9169,13 +9176,19 @@ Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
 }
 
 /* ── readU32Unaligned ── */
+/* Number of bytes in the unaligned u32 and the bit width of one byte. */
+enum {
+    UNALIGNED_U32_BYTES = 4,
+    BITS_PER_BYTE = 8,
+};
+
 /* Read a little-endian u32 from a byte address that may be unaligned.
  * Bytes are loaded in order from the lowest address upward, and byte i
  * goes into bits 8*i..8*i+7 of the result. */
 u32 read_u32_unaligned(u8 *addr) {
     u32 value = 0;
-    for (u32 i = 0; i < 4; i++) {
-        value |= (u32)addr[i] << (i * 8);
+    for (u32 i = 0; i < UNALIGNED_U32_BYTES; i++) {
+        value |= (u32)addr[i] << (i * BITS_PER_BYTE);
     }
     return value;
 }
@@ -10014,7 +10027,7 @@ static void update_beast_sp_battler(u32 battler, Rec_apply_form_palette_work *st
     u32 phaseOffset = state->unk_06;
     u32 handler = off_80A7E2C[phaseOffset / sizeof(*off_80A7E2C)];
 
-    call_beast_sp_phase(handler, phaseOffset, battler, (u32)(uintptr_t)state);
+    call_beast_sp_phase(handler, phaseOffset, battler, (uintptr_t)state);
     call_sprite_update_battleObject_beastSP_battlerUpdate_80A7E14(battler);
 }
 
@@ -13022,28 +13035,28 @@ static void init_removable_object(ObjectHeader *object) {
     call_applyLayerEffectToOWObject_8035694_result_sub_80A8894 layer;
     call_sprite_setPriority_8002E14_result_sub_80A8894 priority;
 
-    ST8((u32)(uintptr_t)object + REMOVABLE_FLAGS, 3);
+    ST8(object + REMOVABLE_FLAGS, 3);
 
     /* sprite category 0x80, index 0x1C, third parameter chosen by object type */
-    type = LD8((u32)(uintptr_t)object + REMOVABLE_TYPE);
+    type = LD8((uintptr_t)object + REMOVABLE_TYPE);
     sprite_index = byte_80A88E0[type];
-    call_sprite_load_sub_80A8894(0x80, 0x1C, sprite_index, (u32)(uintptr_t)object);
+    call_sprite_load_sub_80A8894(0x80, 0x1C, sprite_index, (uintptr_t)object);
     call_sprite_setAnimation_sub_80A8894(0, object);
-    call_sprite_loadAnimationData_sub_80A8894((u32)(uintptr_t)object);
+    call_sprite_loadAnimationData_sub_80A8894((uintptr_t)object);
     call_sprite_noShadow_sub_80A8894(object);
 
-    layer = call_applyLayerEffectToOWObject_8035694_sub_80A8894((u32)(uintptr_t)object + REMOVABLE_POS);
-    priority = call_sprite_setPriority_8002E14_sub_80A8894(layer.r0, (u32)(uintptr_t)object);
+    layer = call_applyLayerEffectToOWObject_8035694_sub_80A8894((uintptr_t)object + REMOVABLE_POS);
+    priority = call_sprite_setPriority_8002E14_sub_80A8894(layer.r0, (uintptr_t)object);
 
-    ST32((u32)(uintptr_t)object + REMOVABLE_UNK_28, 0);
-    x = LD32((u32)(uintptr_t)object + REMOVABLE_POS);
-    y = LD32((u32)(uintptr_t)object + REMOVABLE_POS + 4);
-    ST32((u32)(uintptr_t)object + REMOVABLE_START_POS, x);
-    ST32((u32)(uintptr_t)object + REMOVABLE_START_POS + 4, y);
-    ST32((u32)(uintptr_t)object + REMOVABLE_TIMER, 0);
-    ST8((u32)(uintptr_t)object + REMOVABLE_STATE, 4);
+    ST32((uintptr_t)object + REMOVABLE_UNK_28, 0);
+    x = LD32((uintptr_t)object + REMOVABLE_POS);
+    y = LD32((uintptr_t)object + REMOVABLE_POS + 4);
+    ST32((uintptr_t)object + REMOVABLE_START_POS, x);
+    ST32((uintptr_t)object + REMOVABLE_START_POS + 4, y);
+    ST32((uintptr_t)object + REMOVABLE_TIMER, 0);
+    ST8((uintptr_t)object + REMOVABLE_STATE, 4);
 
-    call_ow_updateRemovableObject_80A88E2(priority.r2, (u32)(uintptr_t)object);
+    call_ow_updateRemovableObject_80A88E2(priority.r2, (uintptr_t)object);
 }
 
 /* ow_initRemovableObject_80A8894(r5 = removable object); r2, r10 and r11 are left as the callees set them */
@@ -13659,22 +13672,22 @@ enum {
  * without a shadow, then run its behaviour for the first time.
  * r4, r6 and r7 are context that the callees read. */
 static void init_cybercrow(u32 r4, ObjectHeader *crow, u32 r6, BattleObject *r7) {
-    ST8((u32)(uintptr_t)crow + CROW_FLAGS, CROW_INITIAL_FLAGS);
+    ST8(crow + CROW_FLAGS, CROW_INITIAL_FLAGS);
 
     call_sprite_load_sub_80A8AF4(CROW_SPRITE_LOAD_MODE, CROW_SPRITE_CATEGORY, CROW_SPRITE_INDEX, crow);
 
     u32 anim_index = call_sprite_dirToAnimIndex_sub_80A8AF4(r7);
-    ST8((u32)(uintptr_t)crow + CROW_ANIM_INDEX, anim_index);
+    ST8((uintptr_t)crow + CROW_ANIM_INDEX, anim_index);
     call_sprite_setAnimation_sub_80A8AF4(anim_index, crow);
 
     /* the dispatcher receives the r2 left by the animation data load */
-    u32 anim_r2 = call_sprite_loadAnimationData_sub_80A8AF4((u32)(uintptr_t)crow).r2;
+    u32 anim_r2 = call_sprite_loadAnimationData_sub_80A8AF4((uintptr_t)crow).r2;
     call_sprite_noShadow_sub_80A8AF4(crow);
 
-    ST32((u32)(uintptr_t)crow + CROW_WORD_24, 0);
-    ST8((u32)(uintptr_t)crow + CROW_STATE, CROW_INITIAL_STATE);
+    ST32((uintptr_t)crow + CROW_WORD_24, 0);
+    ST8((uintptr_t)crow + CROW_STATE, CROW_INITIAL_STATE);
 
-    call_ow_cybercrowDispatchBehavior_80A8B2C(anim_r2, r4, (u32)(uintptr_t)crow, r6, (u32)(uintptr_t)r7);
+    call_ow_cybercrowDispatchBehavior_80A8B2C(anim_r2, r4, (uintptr_t)crow, r6, (uintptr_t)r7);
 }
 
 /* ow_cybercrowInitObject_80A8AF4(r4, r5 = Cybercrow object, r6, r7) */
@@ -14184,14 +14197,20 @@ Next ow_cybercrowOrbitAndHoverStep_80A8C08(void) {
 }
 
 /* ── sprite_dirToAnimIndex ── */
+/* Angle rounding and quadrant mask for the facing-direction conversion. */
+enum {
+    ANGLE_ROUNDING_BIAS = 0x20,   /* half a quarter turn (64 steps / 2): rounds to nearest quadrant */
+    DIRECTION_QUADRANT_MASK = 3   /* four quadrants per turn */
+};
+
 /* Pick one of the four directional animations for a sprite.
  * The halfword at +4 of the object is its angle (high byte: 256 steps per turn).
  * The angle is rounded to the nearest quarter turn, and the ROM table maps
  * that quadrant to an animation index (2, 3, 0, 1). */
 u32 dir_to_anim_index(BattleObject *object) {
-    /* The angle halfword sits at oBattleObject_Params (+4) of the object. */
-    u32 angle = LD16((uintptr_t)object + oBattleObject_Params) >> 8;
-    u32 quadrant = ((angle + 0x20) >> 6) & 3;   /* + 0x20: round to nearest */
+    /* The angle is the high byte of the halfword at oBattleObject_Params (+4). */
+    u32 angle = (object->Params & 0xFFFF) >> 8;
+    u32 quadrant = ((angle + ANGLE_ROUNDING_BIAS) >> 6) & DIRECTION_QUADRANT_MASK;
 
     return dword_80A8C94[quadrant];
 }
@@ -14327,13 +14346,13 @@ static u32 random_jitter(void) {
  * call ow_cybercrowRearmRandomCountdown_8143220 with the object's byte at +4. */
 static void update_jittering_effect(OverworldMapObject *object, Rec_update_jittering_effect_effect *effect) {
     if (effect->unk_00 == STATE_COUNTDOWN) {
-        s32 timer = (s32)effect->unk_02 - 1;
+        s32 timer = effect->unk_02 - 1;
         effect->unk_02 = timer;
         if (timer > 0)
             return;
 
         u32 jitter = random_jitter();
-        effect->unk_04 = (u32)effect->unk_04 + jitter;
+        effect->unk_04 = effect->unk_04 + jitter;
     }
 
     call_sub_8143220_sub_80A8CCC(object->Param1);
@@ -14501,10 +14520,10 @@ u32 enqueue_object_interaction_area(Rec_enqueue_object_interaction_area_object *
         x, y, z, AREA_SIZE,
         OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
         OW_OBJECT_INTERACTION_AREA_FLAG_0x10000,
-        (u32)(uintptr_t)object + OBJECT_AREA_VALUE_OFFSET);
+        (uintptr_t)object + OBJECT_AREA_VALUE_OFFSET);
 
     object->unk_24 = 0;
-    return (u32)(uintptr_t)object;
+    return (uintptr_t)object;
 }
 
 /* ow_enqueueObjectInteractionArea(r5 = overworld object) -> r5 (unchanged) */
@@ -15259,21 +15278,21 @@ enum {
  * sound and move on to waiting for the animation to end. Otherwise, go back to the
  * active state unless the tornado's event flag is set. */
 static void weather_tornado_caught(ObjectHeader *object, u32 r6) {
-    if (!call_owMapObject_weatherTornado_isCaught_80A91D4_owMapObject_weatherTornado_caught_80A8FA0((u32)(uintptr_t)object).z) {
+    if (!call_owMapObject_weatherTornado_isCaught_80A91D4_owMapObject_weatherTornado_caught_80A8FA0((uintptr_t)object).z) {
         call_sprite_setAnimation_owMapObject_weatherTornado_caught_80A8FA0(TORNADO_ANIM_CAUGHT, object);
-        u32 anim_r2 = call_sprite_loadAnimationData_owMapObject_weatherTornado_caught_80A8FA0((u32)(uintptr_t)object).r2;  /* still in r2 for the sound call */
+        u32 anim_r2 = call_sprite_loadAnimationData_owMapObject_weatherTornado_caught_80A8FA0((uintptr_t)object).r2;  /* still in r2 for the sound call */
         call_sprite_noShadow_owMapObject_weatherTornado_caught_80A8FA0(object);
-        ST8((u32)(uintptr_t)object + TORNADO_STATE_OFFSET, TORNADO_STATE_CAUGHT_ANIM);
+        ST8((uintptr_t)object + TORNADO_STATE_OFFSET, TORNADO_STATE_CAUGHT_ANIM);
         call_PlaySoundEffect_owMapObject_weatherTornado_caught_80A8FA0(TORNADO_SOUND_CAUGHT, anim_r2);
-        call_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4((u32)(uintptr_t)object);
+        call_owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4((uintptr_t)object);
     } else if (call_TestEventFlagFromImmediate_owMapObject_weatherTornado_caught_80A8FA0(TORNADO_EVENT_FLAG >> 8,
                                                TORNADO_EVENT_FLAG & 0xFF)) {
         /* event flag is clear */
-        ST8((u32)(uintptr_t)object + TORNADO_STATE_OFFSET, TORNADO_STATE_ACTIVE);
-        call_owMapObject_weatherTornado_active_80A8F08_owMapObject_weatherTornado_caught_80A8FA0((u32)(uintptr_t)object, r6);
+        ST8((uintptr_t)object + TORNADO_STATE_OFFSET, TORNADO_STATE_ACTIVE);
+        call_owMapObject_weatherTornado_active_80A8F08_owMapObject_weatherTornado_caught_80A8FA0((uintptr_t)object, r6);
     }
 
-    call_sprite_update_owMapObject_weatherTornado_caught_80A8FA0((u32)(uintptr_t)object);
+    call_sprite_update_owMapObject_weatherTornado_caught_80A8FA0((uintptr_t)object);
 }
 
 /* owMapObject_weatherTornado_caught_80A8FA0(r5 = map object, r6) */
@@ -19416,22 +19435,22 @@ enum {
 /* Set up an overworld approach object: load and configure its sprite, look up
  * what it approaches, then run its first update. */
 static void init_object_sprite_ow_initObjectSprite(ObjectHeader *obj) {
-    ST8((u32)(uintptr_t)obj + OBJ_FLAGS_ow_initObjectSprite, 3);
+    ST8(obj + OBJ_FLAGS_ow_initObjectSprite, 3);
 
     /* sprite with no shadow, using palette 0 */
-    call_sprite_load_ow_initObjectSprite(0x80, 0x1C, LD8((u32)(uintptr_t)obj + OBJ_SPRITE_ID), (u32)(uintptr_t)obj);
-    call_sprite_setAnimation_ow_initObjectSprite(LD8((u32)(uintptr_t)obj + OBJ_ANIMATION), obj);
-    call_sprite_loadAnimationData_ow_initObjectSprite((u32)(uintptr_t)obj);
+    call_sprite_load_ow_initObjectSprite(0x80, 0x1C, LD8((uintptr_t)obj + OBJ_SPRITE_ID), (uintptr_t)obj);
+    call_sprite_setAnimation_ow_initObjectSprite(LD8((uintptr_t)obj + OBJ_ANIMATION), obj);
+    call_sprite_loadAnimationData_ow_initObjectSprite((uintptr_t)obj);
     call_sprite_noShadow_ow_initObjectSprite(obj);
-    call_sprite_setPriority_8002E14_ow_initObjectSprite(LD8((u32)(uintptr_t)obj + OBJ_PRIORITY), (u32)(uintptr_t)obj);
-    call_sprite_setPalette_ow_initObjectSprite(0, (u32)(uintptr_t)obj);
+    call_sprite_setPriority_8002E14_ow_initObjectSprite(LD8((uintptr_t)obj + OBJ_PRIORITY), (uintptr_t)obj);
+    call_sprite_setPalette_ow_initObjectSprite(0, (uintptr_t)obj);
 
-    ST32((u32)(uintptr_t)obj + OBJ_TARGET, call_ow_getApproachTarget(LD8((u32)(uintptr_t)obj + OBJ_TARGET_ID)));
-    ST32((u32)(uintptr_t)obj + OBJ_FIELD_24, 0);
-    ST8((u32)(uintptr_t)obj + OBJ_STATE, 4);
+    ST32((uintptr_t)obj + OBJ_TARGET, call_ow_getApproachTarget(LD8((uintptr_t)obj + OBJ_TARGET_ID)));
+    ST32((uintptr_t)obj + OBJ_FIELD_24, 0);
+    ST8((uintptr_t)obj + OBJ_STATE, 4);
 
     /* its r2 and r4 results are also this function's outputs */
-    call_ow_updateApproachObject((u32)(uintptr_t)obj);
+    call_ow_updateApproachObject((uintptr_t)obj);
 }
 
 /* ow_initObjectSprite(r5 = object) */
@@ -19688,23 +19707,23 @@ enum {
 static void init_object_sprite(ObjectHeader *obj) {
     u32 param_result;
 
-    ST8((u32)(uintptr_t)obj + InitObj_Flags, INIT_OBJ_FLAGS_VALUE);
+    ST8(obj + InitObj_Flags, INIT_OBJ_FLAGS_VALUE);
 
     call_sprite_load_object_initSprite(INIT_OBJ_SPRITE_LOAD_ARG, INIT_OBJ_SPRITE_CATEGORY,
-                     LD8((u32)(uintptr_t)obj + InitObj_SpriteIndex), (u32)(uintptr_t)obj);
-    call_sprite_setAnimation_object_initSprite(LD8((u32)(uintptr_t)obj + InitObj_Animation), obj);
-    call_sprite_loadAnimationData_object_initSprite((u32)(uintptr_t)obj);
+                     LD8((uintptr_t)obj + InitObj_SpriteIndex), (uintptr_t)obj);
+    call_sprite_setAnimation_object_initSprite(LD8((uintptr_t)obj + InitObj_Animation), obj);
+    call_sprite_loadAnimationData_object_initSprite((uintptr_t)obj);
     call_sprite_removeShadow_object_initSprite(obj);
-    call_sprite_setPriority_8002E14_object_initSprite(LD8((u32)(uintptr_t)obj + InitObj_SpritePriority), (u32)(uintptr_t)obj);
-    call_sprite_setPalette_object_initSprite(0, (u32)(uintptr_t)obj);
+    call_sprite_setPriority_8002E14_object_initSprite(LD8((uintptr_t)obj + InitObj_SpritePriority), (uintptr_t)obj);
+    call_sprite_setPalette_object_initSprite(0, (uintptr_t)obj);
 
-    param_result = call_sub_80AA134(LD8((u32)(uintptr_t)obj + InitObj_Param));
-    ST32((u32)(uintptr_t)obj + InitObj_ParamResult, param_result);
-    ST32((u32)(uintptr_t)obj + InitObj_Unk24, 0);
-    ST8((u32)(uintptr_t)obj + InitObj_State, INIT_OBJ_STATE_VALUE);
+    param_result = call_sub_80AA134(LD8((uintptr_t)obj + InitObj_Param));
+    ST32((uintptr_t)obj + InitObj_ParamResult, param_result);
+    ST32((uintptr_t)obj + InitObj_Unk24, 0);
+    ST8((uintptr_t)obj + InitObj_State, INIT_OBJ_STATE_VALUE);
 
     /* its r2 and r4 results are also this function's outputs */
-    call_object_stepApproachTarget((u32)(uintptr_t)obj);
+    call_object_stepApproachTarget((uintptr_t)obj);
 }
 
 /* object_initSprite(r5 = object) -> r2, r4 as left by object_stepApproachTarget */
@@ -20048,22 +20067,22 @@ enum {
 /* Once the object's event flag is set, switch it to its revealed animation with a screen
  * shake and sound effect. The sprite is updated either way. */
 void reveal_object_on_flag(ObjectHeader *obj) {
-    u32 entry = LD8((u32)(uintptr_t)obj + REVEAL_OBJ_ENTRY_INDEX);
+    u32 entry = LD8((uintptr_t)obj + REVEAL_OBJ_ENTRY_INDEX);
     u32 flag = call_groundmanMinigame_getEntryFlagPair_8143B5E(entry);
 
     if (!call_TestEventFlag_object_revealOnFlag(flag)) {   /* Z clear when the flag is set */
         call_sprite_setAnimation_object_revealOnFlag(REVEAL_OBJ_ANIM_REVEALED, obj);
-        call_sprite_loadAnimationData_object_revealOnFlag((u32)(uintptr_t)obj);
+        call_sprite_loadAnimationData_object_revealOnFlag((uintptr_t)obj);
 
         /* PlaySoundEffect also takes the r2 that the shake setup leaves behind */
         u32 shake_r2 = call_camera_initShakeEffect_80302a8(REVEAL_SHAKE_INTENSITY,
                                                            REVEAL_SHAKE_DURATION).r2;
         call_PlaySoundEffect_object_revealOnFlag(REVEAL_SOUND, shake_r2);
 
-        ST8((u32)(uintptr_t)obj + REVEAL_OBJ_STATE, REVEAL_OBJ_STATE_REVEALED);
+        ST8((uintptr_t)obj + REVEAL_OBJ_STATE, REVEAL_OBJ_STATE_REVEALED);
     }
 
-    call_sprite_update_object_revealOnFlag((u32)(uintptr_t)obj);
+    call_sprite_update_object_revealOnFlag((uintptr_t)obj);
 }
 
 /* object_revealOnFlag(r5 = object); r2 is left as the last callee set it */
@@ -21341,12 +21360,12 @@ static inline bool call_TestEventFlagFromImmediate_battle_checkVersionBossSpawn(
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
 }
 
 /* register form: generated wrapper: battle_getSpawnSlotByte has no typed C interface yet */
@@ -21382,7 +21401,7 @@ static u32 check_version_boss_spawn(Rec_check_version_boss_spawn_table *table) {
         if (kind == ENTRY_KIND_ENEMY) {
             /* 12-bit enemy index: low byte plus the low nibble of the next byte. */
             u32 enemy_index = LD8(entry + 2) + ((LD8(entry + 3) & 0xF) << 8);
-            u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemy_index).r0;
+            u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemy_index);
 
             /* Only version 0 enemies with a boss-range actor type qualify. */
             if (LD8(info + 1) == 0) {
@@ -22133,11 +22152,10 @@ Next battle_pickChipAttr_80AA910(void) {
 
 /* ── battle_collectRewardRarityMask ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: battle_getRewardTableRow_80AAE98 has no typed C interface yet */
-static inline u32 call_battle_getRewardTableRow_80AAE98(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_getRewardTableRow_80AAE98);
-    return R0;
+u32 get_reward_table_row(u32 row_index);
+/* generated wrapper: battle_getRewardTableRow_80AAE98 calls its typed function get_reward_table_row directly (C values, no guest registers) */
+static inline u32 call_battle_getRewardTableRow_80AAE98(u32 row_index) {
+    return get_reward_table_row(row_index);
 }
 
 #define REWARD_ROW_ENTRIES 0x14
@@ -22272,58 +22290,58 @@ static inline u32 call_get_positive_signed_rng(void) {
     return step_positive_rng().value;
 }
 
-/* Damage jitter for one hit.
- *   param1     base/lookup index (r0)
- *   bonus      signed value compared against (r2/8)*3 (r1)
- *   raw_mag    drives the (r2/8)*3 cap (r2)
- *   mode       0 = lookup+jitter+bonus, 1 = jitter+bonus, 2 = force jitter=2 then mode 0
- * Returns the result left in r0 (the original's last ADDS path's final add). */
-static u32 damage_jitter(u32 param1, s32 bonus, u32 raw_mag, u32 mode) {
-    u32 cap = 0x14;
-    u32 mag_shifted = raw_mag >> 3;
-    u32 cmp_value = mag_shifted * 3;            /* (r2/8) + (r2/8) + (r2/8) */
+/* Tuning constants for the damage jitter. */
+enum {
+    JITTER_CAP = 0x14,              /* jitter cap when the bonus does not exceed the threshold */
+    BONUS_THRESHOLD_SCALE = 3,      /* threshold = (raw_mag >> 3) * 3 */
+    RNG_STEP_UNIT = 2,              /* the RNG bit adds 0 or 2 */
+    FORCED_JITTER_STEP = 2,         /* forced-jitter mode uses a fixed step of 2 */
+    RNG_LOOKUP_MASK = 0xF,          /* lookup nibble taken from the RNG */
+    DAMAGE_MODE_LOOKUP = 0,         /* table lookup + jitter + bonus */
+    DAMAGE_MODE_JITTER = 1,         /* jitter + cap only */
+    DAMAGE_MODE_FORCED = 2,         /* forced jitter, then table lookup */
+};
 
-    /* cmp r1, r3 ; ble +2 ; mov r0,#0 — branch on signed */
-    if (bonus > (s32)cmp_value)
+/* Damage jitter for one hit.
+ *   param1   base index of the lookup table row
+ *   bonus    signed value compared against the threshold
+ *   raw_mag  drives the threshold cap
+ *   mode     DAMAGE_MODE_* selector
+ * Returns the jittered damage value. */
+static u32 damage_jitter(u32 param1, s32 bonus, u32 raw_mag, u32 mode) {
+    u32 cap = JITTER_CAP;
+    u32 mag_units = raw_mag >> 3;
+    u32 threshold = mag_units * BONUS_THRESHOLD_SCALE;
+
+    if (bonus > (s32)threshold)
         cap = 0;
 
     u32 rng = call_get_positive_signed_rng();
-    u32 step = ((rng >> 8) & 1u) * 2u;          /* (rng>>8) & 1, then doubled */
-    u32 lookup = (rng >> 16) & 0xFu;           /* next byte & 0xF */
+    u32 step = ((rng >> 8) & 1u) * RNG_STEP_UNIT;
+    u32 lookup = (rng >> 16) & RNG_LOOKUP_MASK;
 
     for (;;) {
         switch (mode) {
-        case 0: {
-            u8 base = LD8(A_byte_8020B9C + (param1 << 4) + lookup);
-            /* original computes add,add,add (last is ADDS r0,r0,r1 -> r0 = base+step+cap) */
-            return base + step + cap;
-        }
-        case 1: {
-            /* step + cap; the original's last op here is ADDS r0,r0,r1 */
+        case DAMAGE_MODE_LOOKUP:
+            return byte_8020B9C[(param1 << 4) + lookup] + step + cap;
+        case DAMAGE_MODE_JITTER:
             return step + cap;
-        }
-        case 2: {
-            step = 2;
-            mode = 0;
+        case DAMAGE_MODE_FORCED:
+            step = FORCED_JITTER_STEP;
+            mode = DAMAGE_MODE_LOOKUP;
             continue;
-        }
         default:
-            /* original: b loc_80AAAFA (infinite loop on any other value) */
+            /* unknown mode: the original loops forever here */
             continue;
         }
     }
 }
 
-/* damage_jitter_80AAA98(r0=param1, r1=bonus, r2=raw_mag, r3=mode, r4=preserved) -> c v r0 r4 */
+/* Adapter: reads the arguments, calls the typed function, writes the result back. */
 Next damage_jitter_80AAA98(void) {
-    u32 out_r0 = damage_jitter(R0, (s32)R1, R2, R3);
-    R0 = out_r0;
-    /* Original's last flag-setting instruction on every exit path is
-     * ADD(S) r0, r0, r1 (the final step's bonus add). With r1=0 here
-     * (the prior add consumed the bonus into r0 then b exit), the flags
-     * equal those of ADD r0, #0. */
+    R0 = damage_jitter(R0, (s32)R1, R2, R3);
+    /* Flags follow ADD r0, #0 as in the original's last flag-setting instruction. */
     SET_FLAGS_ADD(R0, 0);
-    /* R4 preserved (typed function never touches it). */
     RETURN_TO_CALLER();
 }
 
@@ -22758,7 +22776,7 @@ static ChipDropResult roll_chip_drop(u32 arg, u32 frame) {
     u32 index = offset >> 1;
     u32 rng = call_GetPositiveSignedRNG_battle_rollRandomChipDrop();
     /* BIOS Div(rng, count): the remainder selects the chip. */
-    u32 pick = (u32)((s32)rng % (s32)count);
+    u32 pick = (s32)rng % (s32)count;
     call_getRandomChipBonusOfKindFromTable_result bonus =
         call_getRandomChipBonusOfKindFromTable(index, pick);
 
@@ -22968,7 +22986,7 @@ static inline u32 call_getChip8021DA8_pack_sortAndReinitChipAuxData(u32 which_ch
 /* Number of list entries: 30 per slot, times the slot count byte. */
 static u32 chip_list_entry_count(void) {
     S2001c04 *slot_count_block = eToolkit.S2001c04_Ptr;
-    return CHIP_LIST_ENTRIES_PER_SLOT * LD8((u32)(uintptr_t)slot_count_block + 5);
+    return CHIP_LIST_ENTRIES_PER_SLOT * LD8((uintptr_t)slot_count_block + 5);
 }
 
 static u32 chip_list_cursor(void) {
@@ -23003,7 +23021,7 @@ static void add_chips_from_list(void) {
 static void reinit_chip_aux_data(void) {
     u32 record = A_dword_2033000;
     for (s32 chip_index = 0; chip_index < CHIP_AUX_RECORD_COUNT; chip_index++) {
-        u32 chip = call_getChip8021DA8_pack_sortAndReinitChipAuxData((u32)chip_index);
+        u32 chip = call_getChip8021DA8_pack_sortAndReinitChipAuxData(chip_index);
         bool keep = true;
 
         if (LD8(chip + 7) == 2)
@@ -23080,8 +23098,11 @@ Next sub_80AAE36(void) {
 
 /* ── battle_getRewardTableRow_80AAE98 ── */
 /* Each battle reward table row occupies 0x28 bytes. */
-static u32 get_reward_table_row(u32 row_index) {
-    return A_byte_80AAEA8 + row_index * 0x28u;
+enum { REWARD_TABLE_ROW_BYTES = 0x28 };
+
+/* Address of the reward table row for the given enemy index. */
+u32 get_reward_table_row(u32 row_index) {
+    return A_byte_80AAEA8 + row_index * REWARD_TABLE_ROW_BYTES;
 }
 
 Next battle_getRewardTableRow_80AAE98(void) {

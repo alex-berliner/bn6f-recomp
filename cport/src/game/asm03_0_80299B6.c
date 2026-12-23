@@ -2551,7 +2551,7 @@ Next battle_clearActiveChipState2(void) {
 }
 
 /* ── expireBattleFlag_802A646 ── */
-static void expire_battle_flag(Rec_expire_battle_flag_battleObject *battleObject) {
+void expire_battle_flag(Rec_expire_battle_flag_battleObject *battleObject) {
     BattleState *battleState = eToolkit.BattleStatePtr;
 
     if (!battleState->Unk_44)
@@ -4781,21 +4781,25 @@ static inline bool call_TestEventFlag_getEventFlagList(u32 flag) {
 
 #define EVENT_FLAG_LIST_SLOTS 0x1B   /* number of entries in the flag table and the list */
 #define EVENT_FLAG_LIST_BASE  0x197  /* flag that is listed as ID 1 */
+#define EVENT_FLAG_LIST_BYTES (EVENT_FLAG_LIST_SLOTS * sizeof(u16))  /* size of the halfword list in bytes */
+#define EVENT_FLAG_EMPTY_BYTE 0xFF   /* fill byte: two of them make an empty 0xFFFF slot */
 
 /* Build a list of which of 27 event flags are set. Each flag has its own halfword slot
  * in `list`: a set flag stores its 1-based ID, a clear one leaves the slot at 0xFFFF.
  * Returns the number of slots (not the number of flags that are set). */
 u32 get_event_flag_list(u8 *list) {
+    u16 *slots = (u16 *)list;
     u32 slot;
 
-    call_ByteFill(list, EVENT_FLAG_LIST_SLOTS * 2, 0xFF);
+    call_ByteFill(list, EVENT_FLAG_LIST_BYTES, EVENT_FLAG_EMPTY_BYTE);
 
     for (slot = 0; slot < EVENT_FLAG_LIST_SLOTS; slot++) {
         /* the flag numbers are a word table in ROM */
         const u32 *flag_entry = &byte_802B2E0[slot];
 
-        if (!call_TestEventFlag_getEventFlagList(*flag_entry))   /* Z clear when the flag is set */
-            ST16((u32)(uintptr_t)list + slot * 2, *flag_entry - EVENT_FLAG_LIST_BASE + 1);
+        if (!call_TestEventFlag_getEventFlagList(*flag_entry)) {   /* Z clear when the flag is set */
+            slots[slot] = *flag_entry - EVENT_FLAG_LIST_BASE + 1;
+        }
     }
 
     return slot;
@@ -5124,15 +5128,19 @@ Next submenu_cancelEntryOnB(void) {
 }
 
 /* ── battle_subtractLookupValue ── */
-/* Byte of the object (r5) that the looked-up amount is taken from. */
-#define OBJECT_VALUE_OFFSET 0x12
+/* Each 8-byte record of byte_802B5FC is four u16 entries. The amount is the
+ * record's halfword at byte +4, which is entry 2 of the record. */
+enum {
+    LOOKUP_RECORD_HALFWORDS = 4,
+    LOOKUP_AMOUNT_HALFWORD = 2,
+};
 
 /* Subtract a table amount from the object's value byte (wraps at 8 bits).
- * `slot` picks a halfword ID in unk_2031000; that ID picks an 8-byte record
- * in byte_802B5FC, whose halfword at +4 is the amount. */
+ * `slot` picks a halfword ID in unk_2031000; that ID picks a record in
+ * byte_802B5FC, whose amount entry is the value subtracted. */
 void subtract_lookup_value(u32 slot, S20364C0 *object) {
     u32 record_id = unk_2031000[slot];
-    u32 amount = LD16(A_byte_802B5FC + record_id * 8 + 4);
+    u32 amount = byte_802B5FC[record_id * LOOKUP_RECORD_HALFWORDS + LOOKUP_AMOUNT_HALFWORD];
     u32 value = object->JumpOffset12;
 
     object->JumpOffset12 = value - amount;
@@ -5926,7 +5934,7 @@ typedef struct {
 /* Advance the chip preview by one frame: on frame 0x10 draw the selected chip's name and
  * play a sound; from frame 0x60 on, finish the preview. r7 is passed in to be preserved. */
 static PreviewRegs show_selected_chip(Rec_queue_copy_for_state_object *preview, u32 r7) {
-    call_sub_802B9E4_result_chip_previewShowSelectedChip updated = call_sub_802B9E4_chip_previewShowSelectedChip((u32)(uintptr_t)preview);
+    call_sub_802B9E4_result_chip_previewShowSelectedChip updated = call_sub_802B9E4_chip_previewShowSelectedChip((uintptr_t)preview);
     PreviewRegs regs = { updated.r4, updated.r6, r7 };
 
     u32 timer = preview->unk_10 + 1;
@@ -5949,7 +5957,7 @@ static PreviewRegs show_selected_chip(Rec_queue_copy_for_state_object *preview, 
         /* Render the chip's name into this slot's tiles. */
         call_chip_SelectNameTextTable_8027D10_result_chip_previewShowSelectedChip name =
             call_chip_SelectNameTextTable_8027D10_chip_previewShowSelectedChip(preview->unk_04);
-        u32 dest = NAME_TILES_VRAM + NAME_TILES_SLOT_SIZE * (u32)preview->unk_06;
+        u32 dest = NAME_TILES_VRAM + NAME_TILES_SLOT_SIZE * preview->unk_06;
         call_renderTextGfx_8045F8C_result_chip_previewShowSelectedChip rendered =
             call_renderTextGfx_8045F8C_chip_previewShowSelectedChip(name.text_table, name.index, A_byte_203C4E0, dest,
                                        9, 1, A_dword_86B7AE0, 0);
@@ -8916,12 +8924,12 @@ Next battle_syncEffectSlotBetweenBuffers_802C9EA(void) {
 
 /* ── battle_findSpecificBossOnOpposingSide_802CA1E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
 }
 
 /* Enemy-slot lookup for the battle opponents. Returns the boss's AI index minus 1,
@@ -8932,7 +8940,7 @@ u32 find_boss_on_opposing_side(u32 side, Toolkit *toolkit) {
     u32 slot = (uintptr_t)toolkit->BattleStatePtr + opposing_side * 8 + 0x4C;
 
     for (u32 i = 0; i < 4; i++, slot += 2) {
-        u32 info = call_GetVerActorTyAndAIIdx_80182B4(LD16(slot)).r0;
+        u32 info = call_GetVerActorTyAndAIIdx_80182B4(LD16(slot));
 
         u8 version = LD8(info);
         u8 actor_type = LD8(info + 1);
@@ -9712,7 +9720,7 @@ static inline call_battle_clearImpactSlot_result call_battle_clearImpactSlot(u32
 /* Clear the impact slot of one pending entry, if the entry exists and its
  * word at +0x24 is zero (no handler still running). */
 static void clear_pending_entry(Rec_clear_pending_entry_entry *entry) {
-    if ((u32)(uintptr_t)entry == 0)
+    if (entry == 0)
         return;
     if (entry->unk_24 != 0)
         return;
@@ -11242,6 +11250,11 @@ static inline u32 call_getBattleSettings_200AF60(void) {
     return get_battle_settings_address();
 }
 
+/* Each round's table entry is a pair of bytes: settings list index, then background id. */
+enum {
+    ROUND_ENTRY_SIZE = 2
+};
+
 /* Load the battle settings for the current event count. Applies the unk option,
  * copies the settings selected by the event-count table, sets the background
  * from the same table entry, and returns the BattleSettings pointer. */
@@ -11251,15 +11264,16 @@ static u32 load_round_battle_settings(void) {
     BattleState *battleState = eToolkit.BattleStatePtr;
     u8 eventCount = battleState->State4EventCount;
 
-    /* Two bytes per entry, indexed by eventCount - 1. A count of 0 wraps the
-     * index the same way the original's 32-bit arithmetic does. */
-    u32 entry = A_byte_203CA50 + (u32)(eventCount - 1) * 2;
+    /* Indexed by eventCount - 1. A count of 0 reaches the pair just before the
+     * table, as the original's 32-bit address arithmetic does. */
+    const u8 *roundTable = (const u8 *)&byte_203CA50;
+    const u8 *entry = &roundTable[(eventCount - 1) * ROUND_ENTRY_SIZE];
 
-    u8 settingsIndex = LD8(entry);
+    u8 settingsIndex = entry[0];
     call_copyBattleSettingsTo_200AF60(call_getBattleSettingsFromList1(settingsIndex));
 
     call_battleSettings_setUnkOptSettings(unkOptSettings);
-    call_battleSettings_setBackground(LD8(entry + 1));
+    call_battleSettings_setBackground(entry[1]);
 
     return call_getBattleSettings_200AF60();
 }
@@ -11907,7 +11921,7 @@ static void encode_carry_overflow(bool carry, bool overflow, AiChipChoice *out) 
 
 /* Is there an actor on the target's panel with object flag 0x200 set? */
 static bool target_panel_has_flagged_actor(BattleObject *obj) {
-    call_ai_getTargetObjectPos_result_sub_802D4F0 target = call_ai_getTargetObjectPos_sub_802D4F0((u32)(uintptr_t)obj);
+    call_ai_getTargetObjectPos_result_sub_802D4F0 target = call_ai_getTargetObjectPos_sub_802D4F0((uintptr_t)obj);
     u32 alliance = obj->Alliance;
     u32 actor = call_ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486_sub_802D4F0(
                     target.r0, target.r1, alliance).r0;
@@ -11915,7 +11929,7 @@ static bool target_panel_has_flagged_actor(BattleObject *obj) {
     if (actor == 0)
         return false;
 
-    CollisionData *collision = G(CollisionData, (u32)(uintptr_t)G(BattleObject, actor)->CollisionDataPtr);
+    CollisionData *collision = G(CollisionData, G(BattleObject, actor)->CollisionDataPtr);
     return (collision->ObjectFlags1 & (1 << 9)) != 0;
 }
 
@@ -11976,10 +11990,10 @@ static AiChipChoice ai_decide_chip_attack(u32 r2, BattleObject *obj, Rec_ai_deci
         call_PlaySoundEffect_sub_802D4F0(0x182, r2);
     }
 
-    if ((u32)ai_state->unk_04 <= 3 && target_panel_has_flagged_actor(obj))
-        return wait_before_attacking((u32)(uintptr_t)obj, ai_state);
+    if (ai_state->unk_04 <= 3 && target_panel_has_flagged_actor(obj))
+        return wait_before_attacking((uintptr_t)obj, ai_state);
 
-    return set_up_random_chip((u32)(uintptr_t)obj, ai_state, attack_vars);
+    return set_up_random_chip((uintptr_t)obj, ai_state, attack_vars);
 }
 
 /* sub_802D4F0(r2, r5 = battle object, r6 = AI state, r7 = attack vars) -> r0, r1, flags */
@@ -12128,7 +12142,7 @@ Next memBlock_ClearWorkArea_802D638(void) {
  * already at 0xFF stays there. Returns the incremented value (up to 0x100). */
 static u32 increment_collision_region(u32 index) {
     u8 *region_addr = &byte_2000070[index];
-    u32 count = (u32)*region_addr + 1;
+    u32 count = *region_addr + 1;
     if (count <= 0xFF)
         *region_addr = count;
     return count;

@@ -921,7 +921,7 @@ static void draw_entry_8x2(u32 tile_ids, u32 column, u32 slid_column, u32 row) {
 /* The first entry: fixed column and row, with its own slide-offset table. */
 void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state) {
     u32 tile_ids = LD32(A_off_812EEB0);
-    u32 slide = LD8(A_off_812EED8 + (u32)state->unk_30);
+    u32 slide = LD8(A_off_812EED8 + state->unk_30);
     u32 row = byte_812EEBC[FIRST_ENTRY_ROW_OFFSET / sizeof(*byte_812EEBC)];
 
     draw_entry_8x2(tile_ids, FIRST_ENTRY_COLUMN, FIRST_ENTRY_COLUMN + slide, row);
@@ -932,7 +932,7 @@ static void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *
     u32 offset = index << 2;
     u32 tile_ids = LD32(A_off_812EEB0 + offset);
     u32 column = byte_812EEBC[offset / sizeof(*byte_812EEBC)];
-    u32 slide = LD8(A_byte_812EEE1 + (u32)state->unk_30);
+    u32 slide = LD8(A_byte_812EEE1 + state->unk_30);
     u32 row = byte_812EEBC[offset / sizeof(*byte_812EEBC) + 2];
 
     draw_entry_8x2(tile_ids, column, column + slide, row);

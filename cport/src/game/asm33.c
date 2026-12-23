@@ -2567,8 +2567,8 @@ static u32 refresh_slot_for_status_index(BattleObject *objectAddr, const u32 *sp
     u32 spawnOffset = lookup_spawn_offset(spawnOffsets, statusIndex);
 
     call_sub_8123D98(0, spawnOffset, SPAWN_TABLE_INDEX, SPAWN_SLOT_OFFSET,
-                     A_byte_81233CC, (u32)(uintptr_t)objectAddr, SPAWN_REFRESH_FLAG);
-    return (u32)(uintptr_t)objectAddr;
+                     A_byte_81233CC, (uintptr_t)objectAddr, SPAWN_REFRESH_FLAG);
+    return (uintptr_t)objectAddr;
 }
 
 /* battleObject_refreshSlotForStatusIndex_8123D70: r5 in, r5 out. Returns through lr.
@@ -3364,7 +3364,7 @@ static void call_substate_handler(u32 handler, u32 table_index, u32 r2, u32 r3, 
 static void run_substate_handler(Rec_submenu_subchip_dispatch_state *state, u32 r2) {
     u32 table_index = state->unk_03;
     u32 handler = jt_8124188[table_index / sizeof(*jt_8124188)];
-    call_substate_handler(handler, table_index, r2, 0, 0, (u32)(uintptr_t)state);
+    call_substate_handler(handler, table_index, r2, 0, 0, (uintptr_t)state);
 }
 
 /* Chooses between running the state's handler and moving to state 4 based on
@@ -3374,31 +3374,31 @@ static u32 submenu_subchip_dispatch(Rec_submenu_subchip_dispatch_state *state, u
     /* Bit 0 of the flags set: always run the handler. */
     if (state->unk_11 & 1) {
         run_substate_handler(state, r2);
-        return (u32)(uintptr_t)state;
+        return (uintptr_t)state;
     }
 
     /* Chatbox flag 0x80 must be set, otherwise nothing happens. */
     if (call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x80).r0 == 0)
-        return (u32)(uintptr_t)state;
+        return (uintptr_t)state;
 
     /* Chatbox flag 0x10 set: move to state 4. */
     if (!call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x10).z) {
         state->unk_02 = 4;
-        return (u32)(uintptr_t)state;
+        return (uintptr_t)state;
     }
 
     /* Chatbox flag 0x20 must be set, otherwise nothing happens. */
     if (call_chatbox_mask_eFlags2009F38_submenu_subchip_dispatch_8124144(0x20).z)
-        return (u32)(uintptr_t)state;
+        return (uintptr_t)state;
 
     /* Chatbox state clear: run the handler. Otherwise move to state 4. */
     if (call_chatbox_GetState_8045F4C().r0 == 0) {
         run_substate_handler(state, r2);
-        return (u32)(uintptr_t)state;
+        return (uintptr_t)state;
     }
 
     state->unk_02 = 4;
-    return (u32)(uintptr_t)state;
+    return (uintptr_t)state;
 }
 
 /* Thin adapter: r5 = state pointer in and out; r2 is read as an input. */

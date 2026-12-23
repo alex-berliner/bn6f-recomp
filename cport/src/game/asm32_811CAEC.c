@@ -5320,7 +5320,7 @@ static roster_icon_update_result update_roster_icon(u32 sprite, BattleObject *ro
     }
 
     call_sprite_update_result updated = call_sprite_update(sprite);
-    return (roster_icon_update_result){ updated.value2, updated.value3, updated.sprite, (u32)(uintptr_t)roster_entry };
+    return (roster_icon_update_result){ updated.value2, updated.value3, updated.sprite, (uintptr_t)roster_entry };
 }
 
 /* battle_rosterIconUpdate_811DF94(r5 = sprite ptr, r6 = roster-entry ptr) -> r2, r3, r5, r6 */
@@ -5472,7 +5472,7 @@ static void call_object_state_handler(u32 handler, u32 index, u32 object) { /* r
 static void dispatch_object_state(Rec_dispatch_object_state_object *object) {
     u32 index = object->unk_08;
     u32 handler = off_811E038[index / sizeof(*off_811E038)];
-    call_object_state_handler(handler, index, (u32)(uintptr_t)object);
+    call_object_state_handler(handler, index, (uintptr_t)object);
 }
 
 /* battle_dispatchObjectState_811E024: r5 = object -> handler runs, returns through lr.
@@ -7301,7 +7301,7 @@ static void call_handler_entry(u32 target, u32 index, u32 object) {
 static void run_object_handler(Rec_run_object_handler_object *object) {
     u32 index = object->unk_08;
     u32 target = LD32(SPRITE_HANDLER_TABLE + index);
-    call_handler_entry(target, index, (u32)(uintptr_t)object);
+    call_handler_entry(target, index, (uintptr_t)object);
 }
 
 /* battleObject_dispatchSpriteInitByMode_811E61C: r5 = object -> returns after running its handler.
@@ -7756,13 +7756,21 @@ static inline void call_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size)
     queue_gfx_transfer_QueueWordAlignedGFXTransfer(src, dest, size, 3);
 }
 
+enum {
+    GAUGE_MASK_BITS = 32,       /* bits in one gauge word */
+    GAUGE_PIXELS_PER_ROW = 8,   /* fill pixels covered by one full gauge row */
+};
+
+/* Mask with every bit set; shifting it right keeps the top bits of a partial row. */
+static const u32 GAUGE_ALL_ONES_MASK = 0xFFFFFFFFu;
+
 /* Keeps the top bits of a partial gauge row: 32 - 4*filled low bits are shifted
  * out, so a mask of ones is shifted right by that amount (0 once it reaches 32). */
 static u32 gauge_partial_mask(s32 filled_pixels) {
-    u32 shift = (0x20u - (filled_pixels << 2)) & 0xFF;
-    if (shift >= 32)
+    u32 shift = (GAUGE_MASK_BITS - (filled_pixels << 2)) & 0xFF;
+    if (shift >= GAUGE_MASK_BITS)
         return 0;
-    return 0xFFFFFFFFu >> shift;
+    return GAUGE_ALL_ONES_MASK >> shift;
 }
 
 /* Rebuilds the 0x340-byte gauge tile buffer from the fill-pattern table and
@@ -7772,6 +7780,7 @@ static u32 build_gauge_tiles(u32 saved_r5) {
     enum {
         GAUGE_ROWS = 13,
         GAUGE_ROW_BYTES = 0x40,
+        GAUGE_ROW_WORDS = GAUGE_ROW_BYTES / 4,
         GAUGE_WORDS_PER_ROW = 10,
         GAUGE_TILE_BYTES = 0x340,
         GAUGE_VRAM_DEST = 0x6014180,
@@ -7780,22 +7789,21 @@ static u32 build_gauge_tiles(u32 saved_r5) {
     u32 buffer = A_unk_2027000;
     call_ZeroFillByWord_sprite_buildGaugeTiles(buffer, GAUGE_TILE_BYTES);
 
-    /* Pixels still to fill: once this drops below 8 the last row is partial. */
+    /* Pixels still to fill: once this drops below a full row, the last row is partial. */
     s32 remaining = call_sub_8144010();
 
     for (u32 row = 0; row < GAUGE_ROWS; row++) {
         u32 pattern = byte_811E7A0[row];
 
-        if (remaining < 8) {
+        if (remaining < GAUGE_PIXELS_PER_ROW) {
             pattern &= gauge_partial_mask(remaining);
             remaining = 0;
         } else {
-            remaining -= 8;
+            remaining -= GAUGE_PIXELS_PER_ROW;
         }
 
-        u32 row_base = buffer + row * GAUGE_ROW_BYTES;
         for (u32 col = 0; col < GAUGE_WORDS_PER_ROW; col++)
-            ST32(row_base + col * 4, pattern);
+            unk_2027000[row * GAUGE_ROW_WORDS + col] = pattern;
     }
 
     call_QueueWordAlignedGFXTransfer(buffer, GAUGE_VRAM_DEST, GAUGE_TILE_BYTES);
@@ -10419,7 +10427,7 @@ static void draw_and_animate_811F508(Rec_draw_and_animate_811F508_object *object
     u32 next_row = call_battleObject_queueOamFromTableRow_811FAF4(
         0x10 << 16, 0, row, A_byte_811EBD0, 0x40000000).r0;
 
-    u32 frames_left = (u32)object->unk_0B - 1;
+    u32 frames_left = object->unk_0B - 1;
     object->unk_0B = frames_left;
     if (frames_left != 0)
         return;

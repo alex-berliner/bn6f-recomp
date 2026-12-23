@@ -922,12 +922,12 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *
     u32 animCopy = obj->CurAnimCopy;
     if (anim != animCopy) {
         call_sprite_setAnimation_object_updateSpriteTimestop(anim, objectAddr);
-        call_sprite_loadAnimationData_object_updateSpriteTimestop((u32)(uintptr_t)objectAddr);
+        call_sprite_loadAnimationData_object_updateSpriteTimestop((uintptr_t)objectAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
     /* Advance the sprite. Its values and flags are the result of this path. */
-    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop((u32)(uintptr_t)objectAddr);
+    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop((uintptr_t)objectAddr);
     return (TimestopResult){ updated.status, updated.detail, nz_source(updated.z, updated.n) };
 }
 
@@ -1289,11 +1289,11 @@ AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, Objec
     u8 curAnimCopy = obj->CurAnimCopy;
     if (curAnim != curAnimCopy) {
         call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, objAddr);
-        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0((u32)(uintptr_t)objAddr);
+        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0((uintptr_t)objAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
-    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0((u32)(uintptr_t)objAddr);
+    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0((uintptr_t)objAddr);
     res.firstValue = upd.value0;
     res.secondValue = upd.value1;
     /* Encode N and Z of the sprite_update result so SET_FLAGS_NZ reproduces them:
@@ -2418,8 +2418,8 @@ static void queue_hp_overlay(Rec_queue_hp_overlay_overlay *overlay, Rec_queue_hp
         Camera *camera = eToolkit.CameraPtr;
         s32 cameraY = (s32)camera->Y >> 16;
 
-        x = (u32)overlay->unk_04 + digits->unk_04;
-        y = (u32)overlay->unk_05 - cameraY;
+        x = overlay->unk_04 + digits->unk_04;
+        y = overlay->unk_05 - cameraY;
     } else {
         /* Follow the battle object using signed pixel offsets. */
         u32 object = overlay->unk_0C;
@@ -2429,8 +2429,8 @@ static void queue_hp_overlay(Rec_queue_hp_overlay_overlay *overlay, Rec_queue_hp
         if (!position.visible)
             return;
 
-        x = position.x + (u32)(s8)overlay->unk_04 + digits->unk_04;
-        y = position.y + (u32)(s8)overlay->unk_05;
+        x = position.x + (s8)overlay->unk_04 + digits->unk_04;
+        y = position.y + (s8)overlay->unk_05;
     }
 
     u32 attr01 = (((x << 16) | y) & 0x01FF00FF) | 0x80004000;
@@ -4575,7 +4575,7 @@ static u32 load_beast_outform_gfx(u32 object_id, u32 r4, Rec_load_beast_outform_
 
     /* Resolve the emotion palette (updates r5, r6 in place) */
     call_battleObject_resolveEmotionPalette_801E6A8_result emo =
-        call_battleObject_resolveEmotionPalette_801E6A8(r4, (u32)(uintptr_t)r5, r6);
+        call_battleObject_resolveEmotionPalette_801E6A8(r4, (uintptr_t)r5, r6);
     u32 new_r5 = emo.r5;
     u32 emotion_state = emo.r0;
 
@@ -4779,23 +4779,32 @@ static inline void call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_
     set_affine_entries(tag, raw_x, index, raw_y);
 }
 
+/* Fade-out tuning values. */
+enum {
+    FADE_SCROLL_START = 0xE0,   /* vertical position at step 0 */
+    FADE_SCROLL_STEP = 0x20,    /* vertical position change per step */
+    FADE_AFFINE_RAW_X = 0x40,   /* raw x passed to the affine setup */
+    FADE_STEPS_TO_FINISH = 5,   /* step count at which the fade is complete */
+    FADE_STATE_DONE = 4         /* work block state after the fade completes */
+};
+
 /* screenFadeOutStepTick_801CE6C: advance a screen fade-out by one step.
  * `fade` is the fade object: byte +7 is the step counter, byte +6 is a
  * parameter passed to the affine setup. The callee's register results are
  * left in the guest registers by the wrapper, so nothing is returned here. */
 static void screen_fade_out_step_tick(Rec_screen_fade_out_step_tick_fade *fade) {
     u32 step = fade->unk_07;
-    u32 scroll = 0xE0 - step * 0x20;     /* vertical position shrinks with each step */
+    u32 scroll = FADE_SCROLL_START - step * FADE_SCROLL_STEP;  /* vertical position shrinks with each step */
     u32 param = fade->unk_06;
 
-    call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_801CE6C(0, 0x40, scroll, param);
+    call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_801CE6C(0, FADE_AFFINE_RAW_X, scroll, param);
 
     /* Re-read the step counter: the call may have changed memory. */
-    if ((u32)fade->unk_07 < 5)
+    if (fade->unk_07 < FADE_STEPS_TO_FINISH)
         return;
 
-    /* Fade finished: move to state 4 and restart the step counter. */
-    fade->unk_00 = 4;
+    /* Fade finished: move to the done state and restart the step counter. */
+    fade->unk_00 = FADE_STATE_DONE;
     fade->unk_07 = 0;
 }
 
@@ -4812,36 +4821,62 @@ static inline void call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinte
     set_affine_entries(tag, raw_x, index, raw_y);
 }
 
+/* Affine sprite sizes used for the cursor while the text printer runs. */
+enum {
+    CURSOR_SIZE_SMALL = 0x34,
+    CURSOR_SIZE_MEDIUM = 0x38,
+    CURSOR_SIZE_LARGE = 0x40,
+};
+
+/* Text printer states (chatbox byte +7). Each group of states selects one cursor size. */
+enum {
+    PRINTER_STATE_SMALL_A = 1,
+    PRINTER_STATE_MEDIUM_A = 2,
+    PRINTER_STATE_LARGE_A = 3,
+    PRINTER_STATE_SMALL_B = 0x2F,
+    PRINTER_STATE_MEDIUM_B = 0x2E,
+    /* At or above this state the printer is finished. */
+    PRINTER_STATE_FINISHED = 0x30,
+};
+
+/* Chatbox object state (chatbox byte +0) that means idle. */
+enum {
+    CHATBOX_STATE_IDLE = 8,
+};
+
+/* Raw x passed to the cursor's affine setup. */
+#define CURSOR_AFFINE_RAW_X 0x40
+
 /* Maps the text printer state (byte +7 of the chatbox) to the affine sprite size
  * it uses. Returns 0 when the state has no sprite. */
 static u32 printer_sprite_size(u8 printer_state) {
     switch (printer_state) {
-    case 1:
-    case 0x2F:
-        return 0x34;
-    case 2:
-    case 0x2E:
-        return 0x38;
-    case 3:
-    case 0x30:
-        return 0x40;
+    case PRINTER_STATE_SMALL_A:
+    case PRINTER_STATE_SMALL_B:
+        return CURSOR_SIZE_SMALL;
+    case PRINTER_STATE_MEDIUM_A:
+    case PRINTER_STATE_MEDIUM_B:
+        return CURSOR_SIZE_MEDIUM;
+    case PRINTER_STATE_LARGE_A:
+    case PRINTER_STATE_FINISHED:
+        return CURSOR_SIZE_LARGE;
     default:
         return 0;
     }
 }
 
 /* One step of the chatbox text printer. Refreshes the cursor's affine sprite for
- * the current printer state; once the state reaches 0x30 or above, the printer
- * finishes and the chatbox returns to idle (state 8). */
+ * the current printer state; once the state reaches PRINTER_STATE_FINISHED or above,
+ * the printer finishes and the chatbox returns to idle. */
 static void chatbox_step_text_printer(Rec_chatbox_step_text_printer_chatbox *chatbox) {
     u32 sprite_size = printer_sprite_size(chatbox->unk_07);
 
     if (sprite_size != 0)
-        call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinter_801CE92(0, 0x40, sprite_size, chatbox->unk_06);
+        call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinter_801CE92(0, CURSOR_AFFINE_RAW_X, sprite_size, chatbox->unk_06);
 
     /* Re-read the state: the sprite call may have changed it. */
-    if ((u32)chatbox->unk_07 >= 0x30) {
-        chatbox->unk_00 = 8;
+    if (chatbox->unk_07 >= PRINTER_STATE_FINISHED) {
+        chatbox->unk_00 = CHATBOX_STATE_IDLE;
         chatbox->unk_07 = 0;
     }
 }
@@ -4879,7 +4914,7 @@ static void clear_word_slices_step(Rec_clear_word_slices_step_task *task) {
     call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesTaskStep_801CED2(0, 0x40, 0x40 + row * 0x20, slot);
 
     /* Re-read both bytes: the call above may have changed memory. */
-    if ((u32)task->unk_07 >= 5) {
+    if (task->unk_07 >= 5) {
         call_flags_clearFlagWordBit_802FE6A(task->unk_06);
         task->unk_00 = 0x0C;
     }
@@ -8854,7 +8889,7 @@ static SpawnObjectRestore spawn_object_from_record(Rec_spawn_object_from_record_
     /* Clear flag bit 0x80 (mov #1 / lsl #7). */
     call_flags_clearBits_20352C4_801BEC2_battle_spawnObjectFromRecord_801E022(0x80);
 
-    SpawnObjectRestore restored = { saved_r4, (u32)(uintptr_t)record };
+    SpawnObjectRestore restored = { saved_r4, (uintptr_t)record };
     return restored;
 }
 
@@ -10988,13 +11023,22 @@ Next comm_checkCrossNetBattleReady_801E754(void) {
 }
 
 /* ── object_readStateSetMarker_801E780 ── */
-/* If the state byte of the block at byte_2036840 is 2 or 4, set the byte just
- * before it (+7) to 0x2D. Returns the state byte that was read. */
+/* Block states that get the marker (2 and 4). Their game meaning is not named yet. */
+enum {
+    MARKED_STATE_A = 2,
+    MARKED_STATE_B = 4,
+};
+
+/* Marker value written to the byte just before the block (block + 7). */
+#define STATE_MARKER_VALUE 0x2D
+
+/* If the state byte of the block at byte_2036840 is MARKED_STATE_A or MARKED_STATE_B,
+ * set the byte just before it (unk_07) to STATE_MARKER_VALUE. Returns the state byte that was read. */
 static u8 set_byte_2036847_for_state(Rec_set_byte_2036847_for_state_block *block) {
     u8 state = block->unk_08;
 
-    if (state == 4 || state == 2)
-        block->unk_07 = 0x2D;
+    if (state == MARKED_STATE_A || state == MARKED_STATE_B)
+        block->unk_07 = STATE_MARKER_VALUE;
 
     return state;
 }
@@ -11155,27 +11199,27 @@ Next battle_dispatchKindEffect_801E792(void) {
 }
 
 /* ── setByteFieldCapped99_801E828 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* typed function of the game this part calls directly (battle_queueScoreAndTiles_801E838) */
 void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
-/* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
-static inline void call_battle_queueScoreAndTiles_801E838(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
-    queue_tile_and_score(tile_list, battle_state);
-}
 
-/* setByteFieldCapped99_801E828: store value into object+9, capped at 99 (signed
- * compare), then call battle_queueScoreAndTiles with (r4, object). The callee's
- * outputs (r3, r5) are left in the registers by its wrapper call. */
-static void set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object, u32 arg_r4) {
+/* Largest value stored in the object's score-related byte field. */
+enum { BYTE_FIELD_CAP = 99 };
+
+/* Store value into object->unk_09, capped at BYTE_FIELD_CAP (signed compare), then
+ * queue the score and tile transfers for the object. The original leaves r4 unchanged
+ * through the callee, so the tile list is returned for the adapter to write back. */
+static u32 set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object, u32 tile_list) {
     s32 capped = value;
-    if (capped > 0x63)
-        capped = 0x63;
+    if (capped > BYTE_FIELD_CAP)
+        capped = BYTE_FIELD_CAP;
     object->unk_09 = capped;
-    call_battle_queueScoreAndTiles_801E838(arg_r4, object);
+    queue_tile_and_score(tile_list, object);
+    return tile_list;
 }
 
-/* setByteFieldCapped99_801E828(r1 = value, r4 = arg, r5 = object) -> r3 r5 (left by the callee) */
+/* setByteFieldCapped99_801E828(r1 = value, r4 = tile list, r5 = object) -> r4; r3 r5 left by the callee */
 Next setByteFieldCapped99_801E828(void) {
-    set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), R4);
+    R4 = set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -11603,10 +11647,10 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
     /* Layout offset from the total digit width and the mark. */
     u32 digitTotal = chip->unk_09
                    + (u32)chip->unk_0A_u8
-                   + (u32)chip->unk_0B;
+                   + chip->unk_0B;
     u32 layout = ((0xF - digitTotal) << 2)
-               - (((u32)chip->unk_0C << 4) * listPos)
-               + (u32)chip->unk_02;
+               - ((chip->unk_0C << 4) * listPos)
+               + chip->unk_02;
     chip->unk_02 = layout;
 
     /* Queue the glyph graphics. */
@@ -11614,7 +11658,7 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
     call_QueueGFXTransfersInList_chip_renderListEntry(A_off_801EAB0);
 
     /* Restore the registers the original pops back. */
-    RenderListEntryRegs out = { listPos, (u32)(uintptr_t)chip, entryR6, entryR7 };
+    RenderListEntryRegs out = { listPos, (uintptr_t)chip, entryR6, entryR7 };
     return out;
 }
 

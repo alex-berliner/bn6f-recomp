@@ -94,8 +94,8 @@ static void init_battle_chip_search_list(u32 fieldLockArg) {
 
     /* Toolkit lock-state block: byte +2 = 5, byte +3 = 4. */
     S2001c04 *lockState = eToolkit.S2001c04_Ptr;
-    ST8((u32)(uintptr_t)lockState + 2, 5);
-    ST8((u32)(uintptr_t)lockState + 3, 4);
+    ST8((uintptr_t)lockState + 2, 5);
+    ST8((uintptr_t)lockState + 3, 4);
 }
 
 Next battle_initChipSearchList(void) {
@@ -989,7 +989,7 @@ static ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 saved
      * rebuilt from the lookup table first. */
     u8 newFlags;
     if (newSelection != oldSelection)
-        newFlags = (u8)(LD8(A_byte_30069A0 + newSelection) ^ 4);
+        newFlags = (u8)(LD8(IWRAM_ROM(A_byte_30069A0) + newSelection) ^ 4);
     else
         newFlags = (u8)(LD8((u32)(uintptr_t)toolkitState + 3) ^ 4);
     ST8((u32)(uintptr_t)toolkitState + 3, newFlags);
@@ -1280,7 +1280,7 @@ static void t4_finishTextTransitionWithoutPack(u32 textFlags) {
     SET_FLAGS_CMP(0, 0);
 }
 
-static void t4_enterTextState1C(u32 context, u32 menu) {
+void t4_enterTextState1C(u32 context, u32 menu) {
     if (call_screenFade_80062C8_t4_transitionToTextState1C().r0 == 0x0C)
         menu = call_SetScreenFade_t4_transitionToTextState1C(8, 0x10).r5;
 
@@ -1821,7 +1821,7 @@ static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChi
     return (call_pack_addAllFolderChipsToPack_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, u32 battle) {
+void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, u32 battle) {
     if (call_screenFade_80062C8_rfu_finishCommScreenStep().r0 == 0xC)
         call_SetScreenFade(8, 0x10);
 

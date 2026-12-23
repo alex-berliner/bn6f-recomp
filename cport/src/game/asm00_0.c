@@ -3335,7 +3335,7 @@ Next scriptListRun_8001158(void) {
 u32 set_jack_out_lock_state(u8 lock_state) {
     GameState *game_state = eToolkit.GameStatePtr;
     game_state->JackOutLockState = lock_state;
-    return (u32)(uintptr_t)game_state;
+    return (uintptr_t)game_state;
 }
 
 /* gameState_setUnk09_8001172: lock state in R0, toolkit is A_eToolkit; game state returned in R3 */

@@ -15,15 +15,20 @@ static inline void call_byte_fill(u8 *mem, u32 byteCount, u32 fillValue) {
     fill_bytes_down(mem, byteCount, (u8)fillValue);
 }
 
-/* Fill the palette scratch buffer at byte_2006530 with 0x80 (blank) and clear dword_2001140. */
-static void reset_palette_scratch(u8 *paletteBuf, u32 *dwordSlot) {
-    call_byte_fill(paletteBuf, 0x80, 0x80);
-    *dwordSlot = 0;
+enum {
+    PALETTE_SCRATCH_SIZE = 0x80,  /* bytes in the palette scratch buffer */
+    PALETTE_BLANK_VALUE = 0x80,   /* fill value: blank palette entry */
+};
+
+/* Fill the palette scratch buffer with blank entries and clear dword_2001140. */
+static void reset_palette_scratch(void) {
+    call_byte_fill(byte_2006530, PALETTE_SCRATCH_SIZE, PALETTE_BLANK_VALUE);
+    dword_2001140.unk_00 = 0;
 }
 
 /* resetPaletteScratch_802F2C8() -> c/v left by ByteFill */
 Next resetPaletteScratch_802F2C8(void) {
-    reset_palette_scratch(G(u8, A_byte_2006530), G(u32, A_dword_2001140));
+    reset_palette_scratch();
     RETURN_TO_CALLER();
 }
 
@@ -2423,17 +2428,23 @@ Next decompressCoordEventData_8030aa4(void) {
 }
 
 /* ── coordEvent_initTableHeader_8030B0C ── */
+/* Size in bytes of the count word that starts a coord-event data block. */
+enum { COORD_TABLE_COUNT_WORD_BYTES = 4 };
+
+/* End-of-entry marker written into the two header bytes. */
+enum { COORD_EVENT_END_MARKER = 0xFE };
+
 /* Start a coord-event table. The table header at dword_2011D10 gets:
- *   - the read pointer, advanced past the first 4 bytes of the data,
+ *   - the read pointer, advanced past the count word at the start of the data,
  *   - the low halfword of the data's first word, stored at word_2011D14,
- *   - 0xFE at byte_2011D18 and byte_2011D19 (end-of-entry markers). */
+ *   - the end-of-entry marker at byte_2011D18 and byte_2011D19. */
 void coordEvent_initTableHeader(u32 *dataPtr) {
     u32 firstWord = *dataPtr;
 
     word_2011D14 = firstWord;
-    dword_2011D10 = (u32)(uintptr_t)dataPtr + 4;
-    byte_2011D18 = 0xFE;
-    byte_2011D19 = 0xFE;
+    dword_2011D10 = (u32)(uintptr_t)dataPtr + COORD_TABLE_COUNT_WORD_BYTES;
+    byte_2011D18 = COORD_EVENT_END_MARKER;
+    byte_2011D19 = COORD_EVENT_END_MARKER;
 }
 
 /* coordEvent_initTableHeader_8030B0C: r0 = pointer to table data; no outputs. */
@@ -2637,20 +2648,18 @@ Next checkCollision_8030b6a(void) {
 }
 
 /* ── owObject_lineDraw_8030CAC ── */
-/* Field offsets in OWObjectCoords used by the Bresenham line routine */
-#define OW_CUR_X   2
-#define OW_CUR_Y   6
-#define OW_TGT_X   0xE
-#define OW_TGT_Y   0x12
-
 void trail_add_tile(s32 x, s32 y);
 /* generated wrapper: owObject_trailAddTile_8030DA2 calls its typed function trail_add_tile directly (C values, no guest registers) */
-static inline void call_draw_tile(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    trail_add_tile((s32)r4, (s32)r7);
+static inline void call_draw_tile(u32 obj, u32 dx_abs, u32 dy_abs, u32 step_x,
+                                  u32 tile_x, u32 aux, u32 end_pos, u32 tile_y) {
+    trail_add_tile((s32)tile_x, (s32)tile_y);
 }
 
+/* Bresenham error term: each step adds this multiple of the minor-axis distance. */
+enum { BRESENHAM_ERR_SCALE = 2 };
+
 /* Bresenham line-draw on OWObjectCoords: draws from target to current position.
- * Returns the step_x value that ends up in R3 for the caller. */
+ * Returns the step direction (sx) of the dominant axis. */
 static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
     /* First draw at the "next" position. */
     s32 next_x = obj->NextX;
@@ -2671,13 +2680,13 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
         s32 y = obj->NextY;
         s32 sx = (dx < 0) ? -1 : 1;
         s32 sy = (dy < 0) ? -1 : 1;
-        s32 err = -adx - 1;   /* mvn r1 after making adx positive */
+        s32 err = -adx - 1;
 
         for (;;) {
             x += sx;
             if (x == end_x) break;
-            err += 2 * ady;
-            if (err >= adx) { y += sy; err -= 2 * adx; }
+            err += BRESENHAM_ERR_SCALE * ady;
+            if (err >= adx) { y += sy; err -= BRESENHAM_ERR_SCALE * adx; }
             call_draw_tile(sy, adx, ady, sx,
                       x, err, end_x, y);
         }
@@ -2694,13 +2703,13 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
         s32 end_y = obj->unk_06;
         s32 sx = (dx < 0) ? -1 : 1;
         s32 sy = (dy < 0) ? -1 : 1;
-        s32 err = -ady - 1;   /* mvn r2 after making ady positive */
+        s32 err = -ady - 1;
 
         for (;;) {
             y += sy;
             if (y == end_y) break;
-            err += 2 * adx;
-            if (err >= ady) { x += sx; err -= 2 * ady; }
+            err += BRESENHAM_ERR_SCALE * adx;
+            if (err >= ady) { x += sx; err -= BRESENHAM_ERR_SCALE * ady; }
             call_draw_tile(sy, adx, ady, sx,
                       x, err, end_y, y);
         }
@@ -2741,7 +2750,7 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
     }
 }
 
-/* owObject_lineDraw_8030CAC(r0 = OWObjectCoords*, r5 = draw context) -> r0, r3, r5, r7, r8 */
+/* owObject_lineDraw_8030CAC(obj = OWObjectCoords*, ctx = draw context) -> step direction */
 Next owObject_lineDraw_8030CAC(void) {
     R3 = ow_line_draw(G(Rec_ow_line_draw_obj, R0), R5);
     RETURN_TO_CALLER();
@@ -6761,8 +6770,8 @@ static CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_co
     CoordinateTrigger trigger = { 0, 0, 0 };
     u32 cell, entry;
 
-    dword_200F3D0 = (u32)(uintptr_t)coords;
-    cell = call_getOWObjectGridCellIndex_80316F8((u32)(uintptr_t)coords, A_dword_2013920).r1;
+    dword_200F3D0 = (uintptr_t)coords;
+    cell = call_getOWObjectGridCellIndex_80316F8((uintptr_t)coords, A_dword_2013920).r1;
     entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, A_dword_2013920).r2;
     if (entry == 0)
         return trigger;
@@ -6785,7 +6794,7 @@ static CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_co
         type = LD8(record + 3);
         table_offset = type * 4;
         handler = jt_8031B10[table_offset / sizeof(*jt_8031B10)];
-        result = run_trigger_test(handler, (u32)(uintptr_t)coords, cell, entry, width,
+        result = run_trigger_test(handler, (uintptr_t)coords, cell, entry, width,
                                   A_dword_2013920, table_offset, record, type);
         if (result == 0)
             continue;

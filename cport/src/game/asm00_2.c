@@ -810,7 +810,7 @@ static NaviStatBoost navi_cust_style_stat_boost(u32 battle_obj, BattleObject *r5
     if (battle_obj == NO_BATTLE_OBJECT)
         return out;
 
-    query = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviCustStyleStatBoostFromChip_800F09E(NAVI_STAT_QUERY_KIND, (u32)(uintptr_t)r5);
+    query = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battle_getNaviCustStyleStatBoostFromChip_800F09E(NAVI_STAT_QUERY_KIND, (uintptr_t)r5);
     /* With no boost, the original returns the r6 the query left behind. */
     out.boost = query.r6;
 
@@ -938,12 +938,12 @@ Next enemy_getStruct1(void) {
 
 /* ── enemy_getStruct2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2 call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2){ R0 };
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
 }
 
 /* enemy_getStruct2: 0800F23C-0800F26C THUMB, bn6f asm00_2.s:727
@@ -955,7 +955,7 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result_enemy_getStruct2 call_Ge
 
 Struct2Lookup lookup_enemy_struct2(u32 enemy_idx) {
     /* Enemy header: version, actor type and AI index bytes */
-    u32 header = call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(enemy_idx).r0;
+    u32 header = call_GetVerActorTyAndAIIdx_80182B4_enemy_getStruct2(enemy_idx);
     u32 version = LD8(header + 0);
     u32 actor_type = LD8(header + 1);
     u32 ai_index = LD8(header + 2);
@@ -1258,15 +1258,16 @@ Next battleObject_faceTargetObject_800F2FC(void) {
 
 /* ── battle_SetObjectAIDataField78_800F318 ── */
 /* battle_SetObjectAIDataField78_800F318: if the battle object has an AI data block,
- * store the given value into that block's battle-object field. Otherwise do nothing.
- * Leaves r1 clobbered, as the original does, and sets no flags for callers. */
+ * store the given battle object pointer into that block's BattleObjectPtr field
+ * (offset 0x78). Otherwise do nothing. Leaves r1 clobbered, as the original does,
+ * and sets no flags for callers. */
 static void store_battle_object_in_ai_data(u32 battle_object_ptr, BattleObject *battle_object) {
-    AIData *ai_data_ptr = battle_object->AIDataPtr;
+    AIData *ai_data = battle_object->AIDataPtr;
 
-    if (ai_data_ptr == 0)
+    if (ai_data == NULL)
         return;
 
-    ST32((uintptr_t)ai_data_ptr + oAIData_BattleObjectPtr, battle_object_ptr);
+    ai_data->BattleObjectPtr = (BattleObject *)(uintptr_t)battle_object_ptr;
 }
 
 /* battle_SetObjectAIDataField78_800F318(r0 = battle object ptr, r5 = battle object) */
@@ -3632,12 +3633,12 @@ static call_scanFrontPanels_800FAF6_result spawn_object_on_front_panel(u32 first
 
     /* Spawn and initialize the object. The owner stays the current object afterwards. */
     call_battle_SpawnAndInitObjectType3_80C4FFE(spawn_x, spawn_y, third_param, fourth_param, first_param,
-                                                (u32)(uintptr_t)owner_addr, second_param);
+                                                (uintptr_t)owner_addr, second_param);
 
     /* Scan the front panels with the stats byte of the owner's side. */
     u32 stats_byte = call_GetBattleNaviStatsByte_battle_SpawnObjectOnFrontPanel_800FAAC(
                          owner->Alliance, NAVI_STATS_FRONT_SCAN_BYTE);
-    return call_scanFrontPanels_800FAF6(spawn_x, spawn_y, stats_byte, (u32)(uintptr_t)owner_addr);
+    return call_scanFrontPanels_800FAF6(spawn_x, spawn_y, stats_byte, (uintptr_t)owner_addr);
 }
 
 /* Entry point. The original saves r4, r6 and r7 on entry and restores them on return,
@@ -4850,16 +4851,16 @@ static inline u32 call_battle_navi_stats_hword(BattleObject *r5_arg, u32 offset)
 u32 count_active_navi_bonuses(BattleObject *r5_in) {
     u32 count = 0;
 
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x31) == 1) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x13) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x14) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x16) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x31) == 1) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x13) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x14) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x16) != 0) count++;
     if (call_battle_navi_stats_hword(r5_in, 0x54) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x24) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x18) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x19) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x1A) != 0) count++;
-    if (battle_navi_stats_byte((u32)(uintptr_t)r5_in, 0x63) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x24) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x18) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x19) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x1A) != 0) count++;
+    if (battle_navi_stats_byte((uintptr_t)r5_in, 0x63) != 0) count++;
 
     return count;
 }
@@ -5837,9 +5838,9 @@ static bool alliance_matches_anim_group(s32 alliance) {
  * alliance lookup left behind (the original leaves r1 from that call on this path). */
 static u32 set_anim_if_alliance_matches(u32 anim, BattleObject *battleObject) {
     call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_sub_80101D4 stats =
-        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_80101D4(0x2C, (u32)(uintptr_t)battleObject);
+        call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_80101D4(0x2C, (uintptr_t)battleObject);
 
-    if (!alliance_matches_anim_group((s32)stats.r0))
+    if (!alliance_matches_anim_group(stats.r0))
         return stats.r1;
 
     BattleObject *relatedObject = battleObject->RelatedObject2Ptr;
@@ -5996,32 +5997,33 @@ static inline void call_object_subtractHP_battleObject_processPoisonTick_801026A
 }
 
 /* Poison damage for one battle object: every N frames it loses 1 HP, where N comes from
- * byte_80102A4 (indexed by oAIData_CounterHitChain; 0 means no poison).
+ * byte_80102A4 (indexed by AIData.CounterHitChain; 0 means no poison).
  * Nothing happens during time stop or pause, or once HP is down to 1. */
 void process_poison_tick(BattleObject *object) {
-    u32 aiData, interval, ticks;
+    AIData *ai;
+    u32 interval, ticks;
 
     if (!call_battle_isTimeStop_battleObject_processPoisonTick_801026A())
         return;
     if (!call_battle_isPaused_battleObject_processPoisonTick_801026A())
         return;
 
-    aiData = (u32)(uintptr_t)object->AIDataPtr;
-    if ((u32)object->HP <= 1)
+    ai = object->AIDataPtr;
+    if (object->HP <= 1)
         return;                                     /* poison never deletes the object */
 
-    interval = byte_80102A4[(u32)G(AIData, aiData)->CounterHitChain];
+    interval = byte_80102A4[ai->CounterHitChain];
     if (interval != 0) {
         /* The stored counter is a byte; the comparison uses the unwrapped sum. */
-        ticks = (u32)G(AIData, aiData)->PoisonTickCounter + 1;
-        G(AIData, aiData)->PoisonTickCounter = ticks;
+        ticks = ai->PoisonTickCounter + 1;
+        ai->PoisonTickCounter = ticks;
         if (ticks < interval)
             return;
         call_object_subtractHP_battleObject_processPoisonTick_801026A(1, object);
     }
 
     /* Restart the count after a damage tick, or while not poisoned. */
-    G(AIData, aiData)->PoisonTickCounter = 0;
+    ai->PoisonTickCounter = 0;
 }
 
 /* battleObject_processPoisonTick_801026A(r5 = battle object) */
@@ -6389,17 +6391,14 @@ Next battle_getCrossNaviTableByte_8010332(void) {
 }
 
 /* ── battle_lookupAllianceTableEntry_8010368 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* generated wrapper of object_getFlag removed: the typed function calls object_read_flags directly */
 u32 object_read_flags(BattleObject *object_addr);
-/* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
-static inline u32 call_object_getFlag_sub_8010368(BattleObject *object_addr) {
-    return object_read_flags(object_addr);
-}
 
 enum {
-    SUB_8010368_OBJECT_FLAG = 0x10,   /* object flag that selects the second set of entries */
-    SUB_8010368_SET_SIZE    = 0x10,   /* bytes per set: one entry for each alliance */
-    SUB_8010368_ENTRY_SIZE  = 8       /* bytes per entry: two words */
+    SUB_8010368_OBJECT_FLAG     = 0x10,   /* object flag that selects the second set of entries */
+    SUB_8010368_SET_SIZE        = 0x10,   /* bytes per set: one entry for each alliance */
+    SUB_8010368_ENTRY_SIZE      = 8,      /* bytes per entry: two words */
+    SUB_8010368_ENTRIES_PER_SET = SUB_8010368_SET_SIZE / SUB_8010368_ENTRY_SIZE
 };
 
 typedef struct {
@@ -6408,26 +6407,29 @@ typedef struct {
 } Sub8010368Entry;
 
 /* Look up the object's pair of words in byte_8010388, chosen by its alliance
- * and by whether it has object flag 0x10. */
+ * and by whether it has object flag 0x10. The second set starts after the
+ * first set's entries, so the record index is alliance, plus one set's worth
+ * of entries when the flag is set. */
 static Sub8010368Entry lookup_alliance_entry(BattleObject *object) {
-    u32 table = A_byte_8010388;
-    u32 entry_addr;
+    u32 flags = object_read_flags(object);
+    u32 record_index = object->Alliance;
     Sub8010368Entry entry;
 
-    if (call_object_getFlag_sub_8010368(object) & SUB_8010368_OBJECT_FLAG)
-        table += SUB_8010368_SET_SIZE;
+    if (flags & SUB_8010368_OBJECT_FLAG)
+        record_index += SUB_8010368_ENTRIES_PER_SET;
 
-    entry_addr = table + object->Alliance * SUB_8010368_ENTRY_SIZE;
-    entry.first = LD32(entry_addr);
-    entry.second = LD32(entry_addr + 4);
+    entry.first = byte_8010388[record_index].unk_00;
+    entry.second = byte_8010388[record_index].unk_04;
     return entry;
 }
 
-/* battle_lookupAllianceTableEntry_8010368(r5 = battle object) -> r2, r3 = the object's table entry */
+/* battle_lookupAllianceTableEntry_8010368(r5 = battle object) -> r2, r3 = the object's table entry, r5 = the object */
 Next battle_lookupAllianceTableEntry_8010368(void) {
-    Sub8010368Entry entry = lookup_alliance_entry(G(BattleObject, R5));
+    u32 object_addr = R5;
+    Sub8010368Entry entry = lookup_alliance_entry(G(BattleObject, object_addr));
     R2 = entry.first;
     R3 = entry.second;
+    R5 = object_addr;
     RETURN_TO_CALLER();
 }
 
@@ -7990,29 +7992,29 @@ static WeaknessSetupFlags setup_secondary_element_weakness(BattleObject *battle_
     /* Element: the primary stat indexes the element table; if it is zero, try the
      * secondary stat; if that is also zero, use the fallback stat as the element. */
     u32 primary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-        NAVI_STAT_PRIMARY_ELEMENT, (u32)(uintptr_t)battle_object).r0;
+        NAVI_STAT_PRIMARY_ELEMENT, (uintptr_t)battle_object).r0;
     if (primary_index != 0) {
         element = byte_80108B8[primary_index];
     } else {
         u32 secondary_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-            NAVI_STAT_SECONDARY_ELEMENT, (u32)(uintptr_t)battle_object).r0;
+            NAVI_STAT_SECONDARY_ELEMENT, (uintptr_t)battle_object).r0;
         if (secondary_index != 0) {
             element = byte_80108B8[secondary_index];
         } else {
             element = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-                NAVI_STAT_FALLBACK_ELEMENT, (u32)(uintptr_t)battle_object).r0;
+                NAVI_STAT_FALLBACK_ELEMENT, (uintptr_t)battle_object).r0;
         }
     }
-    call_battleObject_setElement_8019F8C(element, (u32)(uintptr_t)battle_object);
+    call_battleObject_setElement_8019F8C(element, (uintptr_t)battle_object);
 
     /* Secondary weakness: the secondary stat indexes the weakness table; if it is
      * zero, fall back to the primary stat. */
     weakness_index = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-        NAVI_STAT_SECONDARY_ELEMENT, (u32)(uintptr_t)battle_object).r0;
+        NAVI_STAT_SECONDARY_ELEMENT, (uintptr_t)battle_object).r0;
     if (weakness_index == 0) {
         call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C fallback =
             call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(
-                NAVI_STAT_PRIMARY_ELEMENT, (u32)(uintptr_t)battle_object);
+                NAVI_STAT_PRIMARY_ELEMENT, (uintptr_t)battle_object);
         weakness_index = fallback.r0;
         /* The fallback lookup's C and V stand. */
         flags = compare_operands_for_flags_battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C(fallback.c, fallback.v);
@@ -10555,8 +10557,8 @@ static inline call_object_setFlag_result call_object_setFlag(u32 r0) {
 static u32 spawn_related_object2_body(u32 r1, u32 r2, u32 variant, BattleObject *object) {
     u32 spawn_arg = 0xA0C | (r2 << 16);
     call_spawn_t1_0x47_probablyGeneric_80C468C_result spawned =
-        call_spawn_t1_0x47_probablyGeneric_80C468C(r1, 1, variant, spawn_arg, (u32)(uintptr_t)object);
-    ST32((u32)(uintptr_t)object + oBattleObject_RelatedObject2Ptr, spawned.r0);
+        call_spawn_t1_0x47_probablyGeneric_80C468C(r1, 1, variant, spawn_arg, (uintptr_t)object);
+    ST32((uintptr_t)object + oBattleObject_RelatedObject2Ptr, spawned.r0);
 
     if (variant != 0)
         return variant;
@@ -11547,12 +11549,12 @@ static u32 set_object_attack(BattleObject *object, u32 action, u32 unk1c) {
     object->CurPhaseAndPhaseInitialized = 0;
 
     /* Clear the hit element and set the unk_1c byte in the AI attack variables. */
-    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)object->AIDataPtr + AI_ATTACK_VARS_OFFSET_object_setAttack5);
+    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)object->AIDataPtr + AI_ATTACK_VARS_OFFSET_object_setAttack5);
     attackVars->HitElementAndAttackElement = 0;
     attackVars->Unk_1c = unk1c;
 
     /* Clear the power-attack state; the callee's results and flags stay in place. */
-    call_ai_clearPwrAtkStateFromBattleObject_801011A((u32)(uintptr_t)object);
+    call_ai_clearPwrAtkStateFromBattleObject_801011A((uintptr_t)object);
     return unk1c;
 }
 
@@ -11809,8 +11811,8 @@ typedef struct {
  * tear down the attack's flags (skipped in attack state 4) and set action 8. */
 static ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleObject *object) {
     AIData *aiData = object->AIDataPtr;
-    AIAttackVars *attackVars = G(AIAttackVars, (u32)(uintptr_t)aiData + AI_DATA_ATTACK_VARS);
-    ExitAttackResult result = { (u32)(uintptr_t)aiData, 1 };
+    AIAttackVars *attackVars = G(AIAttackVars, (uintptr_t)aiData + AI_DATA_ATTACK_VARS);
+    ExitAttackResult result = { (uintptr_t)aiData, 1 };
 
     attackVars->IsInvincible = 0;
 
@@ -11822,9 +11824,9 @@ static ExitAttackResult exit_attack_state_object_exitAttackState_801171C(BattleO
             aiData->ChipUseDelayAlt = attackVars->ChipUseDelay;
         aiData->AttackTeardownScratch = 0;
 
-        call_ClearAIData_Unk_44_Flag_object_exitAttackState_801171C(0x1000003F, (u32)(uintptr_t)object);
-        call_battleObject_clearPwrAtkState_8012EA8((u32)(uintptr_t)object);
-        result.r1 = call_object_clearFlag_object_exitAttackState_801171C(1u << 22, (u32)(uintptr_t)object).r1;
+        call_ClearAIData_Unk_44_Flag_object_exitAttackState_801171C(0x1000003F, (uintptr_t)object);
+        call_battleObject_clearPwrAtkState_8012EA8((uintptr_t)object);
+        result.r1 = call_object_clearFlag_object_exitAttackState_801171C(1u << 22, (uintptr_t)object).r1;
         result.carry = 0;
     }
 

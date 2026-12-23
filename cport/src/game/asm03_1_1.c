@@ -9004,7 +9004,7 @@ static inline void call_battlerFinishAction_803A84E(u32 battler) {
  * submenu-open byte in the battler object, play the exit sound, and finish
  * the battler's action. Leaves r5 unchanged. */
 static void exit_submenu_after_stack_pop(Rec_reset_object_state_sub_803A86A_object *battler) {
-    call_chatbox_stackPop_result pop = call_chatbox_stackPop(0x10, 0x30, (u32)(uintptr_t)battler);
+    call_chatbox_stackPop_result pop = call_chatbox_stackPop(0x10, 0x30, (uintptr_t)battler);
     if (pop.z)
         return;                              /* stack pop failed: nothing to exit */
 
@@ -9284,11 +9284,17 @@ static inline void call_markBattleObjCurDone_803ABDC_battle_advanceMoveStep(u32 
     mark_battle_obj_cur_done(obj, sound_arg);
 }
 
+/* Offsets passed to the list scanner: the byte count sits at the move step counter (+0x10),
+ * and the entry list starts at +0x30. */
+enum {
+    MOVE_STEP_COUNT_OFFSET = 0x10,
+    MOVE_ENTRY_LIST_OFFSET = 0x30
+};
+
 /* Advance a battle object's move step (u8 at +0x10) while steps remain (u16 at +0x24).
  * Then clear the flag at +0x13 and play the move sound. Past the last step, mark the
- * current move done instead.
- * battleObj: battle object pointer (r5). sfxArg: second argument to PlaySoundEffect (r2). */
-static void advance_move_step(u32 sfxArg, BattleObject *battleObj) {
+ * current move done instead. Other files call this function directly, so it is not static. */
+void advance_move_step(u32 sfxArg, BattleObject *battleObj) {
     u32 step = (u32)battleObj->CurAnim + 1;
     u32 stepCount = battleObj->HP;
 
@@ -9298,7 +9304,7 @@ static void advance_move_step(u32 sfxArg, BattleObject *battleObj) {
     }
 
     battleObj->CurAnim = step;
-    call_sub_803C040(0x10, 0x30, (u32)(uintptr_t)battleObj);
+    call_sub_803C040(MOVE_STEP_COUNT_OFFSET, MOVE_ENTRY_LIST_OFFSET, (u32)(uintptr_t)battleObj);
     battleObj->PanelY = 0;
     call_PlaySoundEffect_battle_advanceMoveStep(SOUND_CUR_MOVE_80, sfxArg);
 }
@@ -10311,7 +10317,7 @@ static inline u32 call_menuClearElementSelection_menuSelectNextElement(u32 r2, R
  * Returns SOUND_CUR_MOVE_80 on the advance path (the value r0 holds after
  * PlaySoundEffect), or menuClearElementSelection's r0 on the other path. */
 static u32 menu_select_next_element(u32 r2, Rec_clear_element_selection_menu *element) {
-    u32 next_index = (u32)element->unk_11 + 1;
+    u32 next_index = element->unk_11 + 1;
     u32 last_index = element->unk_26;
 
     if ((s32)next_index > (s32)last_index)
@@ -10320,7 +10326,7 @@ static u32 menu_select_next_element(u32 r2, Rec_clear_element_selection_menu *el
     element->unk_11 = next_index;
 
     /* sub_803C040 hands back the element pointer in r5; use the returned value. */
-    u32 element_after_move = call_sub_803C040_menuSelectNextElement(0x11, 0x90, (u32)(uintptr_t)element);
+    u32 element_after_move = call_sub_803C040_menuSelectNextElement(0x11, 0x90, (uintptr_t)element);
     ST8(element_after_move + 0x13, 0);
 
     call_PlaySoundEffect_menuSelectNextElement(SOUND_CUR_MOVE_80, r2);
@@ -10491,21 +10497,20 @@ static inline call_PlaySoundEffect_result_menuClearElementSelection call_PlaySou
     return (call_PlaySoundEffect_result_menuClearElementSelection){ (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
+/* Element index meaning "nothing selected" (stored in the menu's selection byte). */
 enum {
-    MENU_SELECTION_OFFSET = 0x08,        /* byte: selected element, or NONE */
-    MENU_SELECTION_AUX_OFFSET = 0x13,    /* byte: reset along with the selection */
     MENU_ELEMENT_NONE = 0x3F
 };
 
 
 /* Encode a C/V flag pair as an operand: adding it to itself yields exactly those flags. */
-static u32 carry_overflow_operand(bool c, bool v) {
-    return (c << 31) | ((c ^ v) << 30);
+u32 carry_overflow_operand(bool c, bool v) {
+    return ((u32)c << 31) | ((u32)(c ^ v) << 30);
 }
 
 /* Cancel the menu's current element selection, with a cursor sound.
  * Does nothing if no element is selected. */
-ClearSelectionResult clear_element_selection(Rec_clear_element_selection_menu *menu, u32 r2) {
+ClearSelectionResult clear_element_selection(Rec_clear_element_selection_menu *menu, u32 sound_param) {
     ClearSelectionResult result;
     result.selection = MENU_ELEMENT_NONE;
 
@@ -10516,7 +10521,8 @@ ClearSelectionResult clear_element_selection(Rec_clear_element_selection_menu *m
         return result;
     }
 
-    call_PlaySoundEffect_result_menuClearElementSelection sound = call_PlaySoundEffect_menuClearElementSelection(SOUND_CUR_MOVE_80, r2);
+    call_PlaySoundEffect_result_menuClearElementSelection sound =
+        call_PlaySoundEffect_menuClearElementSelection(SOUND_CUR_MOVE_80, sound_param);
 
     menu->unk_13 = 0;
     menu->unk_08 = MENU_ELEMENT_NONE;
@@ -14215,10 +14221,10 @@ static inline call_library_isCommsBusy_8146BF4_result call_library_isCommsBusy_8
     return (call_library_isCommsBusy_8146BF4_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_8146BB8 has no typed C interface yet */
+u32 classify_slot_entry(void);
+/* generated wrapper: sub_8146BB8 calls its typed function classify_slot_entry directly (C values, no guest registers) */
 static inline u32 call_sub_8146BB8(void) {
-    GUEST_CALL(sub_8146BB8);
-    return R0;
+    return classify_slot_entry();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
@@ -19121,15 +19127,18 @@ Next ho_803E114(void) {
 }
 
 /* ── sub_803E154 ── */
-/* Copies four fields from the record at src into the record at dst, then writes
- * the 0x60 type halfword at offset 0. Returns 0x60, which the original leaves in r0. */
+/* Record type tag stored at offset 0 of a link record (halfword 0x60). */
+enum { LINK_RECORD_TYPE = 0x60 };
+
+/* Copies four fields from the source record into the destination record, then writes
+ * the link record type tag at offset 0. Returns the tag, which the original leaves in r0. */
 static u32 copy_record_fields(Rec_copy_record_fields_dst *dst, Rec_copy_record_fields_src *src) {
     dst->unk_04 = src->unk_1C;
     dst->unk_02 = src->unk_0A;
     dst->unk_0C = src->unk_44;
     dst->unk_08 = src->unk_20;
-    dst->unk_00 = 0x60;
-    return 0x60;
+    dst->unk_00 = LINK_RECORD_TYPE;
+    return LINK_RECORD_TYPE;
 }
 
 /* sub_803E154(r5 = dst record, r7 = src record) -> r0, NZ from r0 */
@@ -19272,16 +19281,19 @@ Next sub_803E1C0(void) {
 }
 
 /* ── sub_803E1D0 ── */
+/* Tag written at dst+8 by sub_803E1D0; the original also leaves it in r0. */
+enum { LINK_STATE_RECORD_TAG = 0x62 };
+
 /* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4,
- * then writes the tag 0x62 to dst+8. Returns 0x62, which the original leaves in r0. */
+ * then writes the record tag to dst+8. Returns the tag, which the original leaves in r0. */
 static u32 copy_entry_fields(Rec_copy_entry_fields_dst *dst, LinkState *src) {
     dst->unk_02 = src->Unk_0a;
     dst->unk_04 = src->Unk_1c;
-    dst->unk_08 = 0x62;
-    return 0x62;
+    dst->unk_08 = LINK_STATE_RECORD_TAG;
+    return LINK_STATE_RECORD_TAG;
 }
 
-/* sub_803E1D0(r5 = dst, r7 = src) -> r0 = 0x62, with flags set from r0 */
+/* sub_803E1D0(r5 = dst, r7 = src) -> r0 = record tag, with flags set from r0 */
 Next sub_803E1D0(void) {
     R0 = copy_entry_fields(G(Rec_copy_entry_fields_dst, R5), G(LinkState, R7));
     SET_FLAGS_NZ(R0);
@@ -20926,7 +20938,7 @@ static inline call_ZeroFillByByte_result_init_eStartScreenAnimationControl200B1A
  * Returns 0xB4, the value the original leaves in r0 for the flag update. */
 u32 init_start_screen_animation_control(void) {
     u8 *control = &eStartScreenAnimationControl200B1A0;
-    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_1((u32)(uintptr_t)control, 8);
+    call_ZeroFillByByte_init_eStartScreenAnimationControl200B1A0_1((uintptr_t)control, 8);
     control[3] = 0xB4;
     return 0xB4;
 }
@@ -24338,8 +24350,12 @@ Next sub_803F5B0(void) {
  * pops them on return, so r4 and r5 end up with their entry values. The adapter
  * therefore writes no output registers, even though the contract lists r4 and r5.
  */
+
+/* One record is 4 halfwords, so each stride unit is 8 bytes. */
+enum { RECORD_STRIDE_BYTES = 8 };
+
 void store_halfword_record(u32 value, u32 index, u32 stride_count) {
-    u32 record_stride = 4 << 1;                       /* 8 bytes per stride unit */
+    u32 record_stride = RECORD_STRIDE_BYTES;          /* 8 bytes per stride unit */
     u32 offset = (index << 1) + stride_count * record_stride;
     byte_2009940[offset / sizeof(*byte_2009940)] = value;
 }
@@ -24434,27 +24450,33 @@ static inline u32 call_battle_getTimerEnableFlag_rfu_countPlayersByStatus(u32 in
     return read_timer_enable_flag((u8)index).flag_value;
 }
 
+/* Status values returned by battle_getTimerEnableFlag that rfu_countPlayersByStatus counts. */
+enum {
+    PLAYER_STATUS_COUNTED_AS_FIRST = 1,
+    PLAYER_STATUS_COUNTED_AS_SECOND = 2,
+};
+
 /* Per-status player counts for rfu_countPlayersByStatus.
- * count_status1: slots whose battle_getTimerEnableFlag returned 1.
- * count_status2: slots whose battle_getTimerEnableFlag returned 2. */
+ * count_status1: slots whose battle_getTimerEnableFlag returned PLAYER_STATUS_COUNTED_AS_FIRST.
+ * count_status2: slots whose battle_getTimerEnableFlag returned PLAYER_STATUS_COUNTED_AS_SECOND. */
 typedef struct {
     u32 count_status1;
     u32 count_status2;
 } PlayerStatusCounts;
 
-/* Bits 2..4 of the link-state word hold the number of player slots. */
+/* Bits 2..4 of eLinkState.Unk_48 hold the number of player slots. */
 #define LINK_PLAYER_COUNT_MASK 0x1C
 
 static PlayerStatusCounts count_players_by_status(void) {
     PlayerStatusCounts counts = {0, 0};
-    u32 link_flags = LD32(A_eLinkState + (A_dword_2009A18 - 0x20099D0));
+    u32 link_flags = eLinkState.Unk_48;
     u32 player_count = (link_flags & LINK_PLAYER_COUNT_MASK) >> 2;
 
     for (u32 slot = 0; slot < player_count; slot++) {
         u32 status = call_battle_getTimerEnableFlag_rfu_countPlayersByStatus(slot);
-        if (status == 2) {
+        if (status == PLAYER_STATUS_COUNTED_AS_SECOND) {
             counts.count_status2++;
-        } else if (status == 1) {
+        } else if (status == PLAYER_STATUS_COUNTED_AS_FIRST) {
             counts.count_status1++;
         }
     }

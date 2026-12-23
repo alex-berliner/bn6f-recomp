@@ -209,7 +209,7 @@ static LinkWaitResult update_link_wait(SubMenu *menu, u32 r3, u32 r4, u32 r6, u3
     u32 status = handler.r0;
 
     if (status == LINK_STATUS_DONE) {
-        call_sub_812ED58_result_sub_812DB44 done = call_sub_812ED58_sub_812DB44(handler.r4, (u32)(uintptr_t)menu);
+        call_sub_812ED58_result_sub_812DB44 done = call_sub_812ED58_sub_812DB44(handler.r4, (uintptr_t)menu);
         return link_wait_result(done.r0, done.r1, done.r2, done.r3,
                                 link_wait_nz_value(done.n, done.z), done.c, done.v);
     }
@@ -239,7 +239,7 @@ static LinkWaitResult update_link_wait(SubMenu *menu, u32 r3, u32 r4, u32 r6, u3
                                 status & LINK_STATUS_BUSY, carry, overflow);
 
     u32 linkState = call_link_getELinkStateAddress_803E8F8_sub_812DB44();
-    call_sub_81323B0_result_sub_812DB44 found = call_sub_81323B0_sub_812DB44(call_get_eLinkStateUnk38(), (u32)(uintptr_t)menu);
+    call_sub_81323B0_result_sub_812DB44 found = call_sub_81323B0_sub_812DB44(call_get_eLinkStateUnk38(), (uintptr_t)menu);
     u32 entries = found.r0;
 
     if (entries == NO_LINK_ENTRY)
@@ -286,7 +286,7 @@ static LinkWaitResult update_link_wait(SubMenu *menu, u32 r3, u32 r4, u32 r6, u3
     menu->JumpOffset02 = 4;
     menu->PetSlot = 0;
     menu->ListRow = LINK_ENTRY_TAG;
-    call_sub_812E9AC(entry, (u32)(uintptr_t)menu, linkState);
+    call_sub_812E9AC(entry, (uintptr_t)menu, linkState);
 
     call_submenu_loadSelectedEntry_result loaded = call_submenu_loadSelectedEntry();
     return link_wait_result(loaded.r0, loaded.r1, loaded.r2, loaded.r3,
@@ -1961,7 +1961,7 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
         u32 pressed = eToolkit.JoypadPtr->Pressed;
         u32 cursor = state->ByteTimer;
         call_menu_moveCursorLeftRight_811FA0C_result_sub_812E08C moved =
-            call_menu_moveCursorLeftRight_811FA0C_sub_812E08C(pressed, 2, 1, cursor, cursor, (u32)(uintptr_t)state, r6, r7);
+            call_menu_moveCursorLeftRight_811FA0C_sub_812E08C(pressed, 2, 1, cursor, cursor, (uintptr_t)state, r6, r7);
 
         r2 = moved.r2;
         r3 = moved.r3;
@@ -1995,7 +1995,7 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
     u32 mode = link.r0;
 
     if (mode == 4) {
-        call_sub_812ED58_result_sub_812E08C end = call_sub_812ED58_sub_812E08C(link.r4, (u32)(uintptr_t)state);
+        call_sub_812ED58_result_sub_812E08C end = call_sub_812ED58_sub_812E08C(link.r4, (uintptr_t)state);
 
         return menu_exit(end.r0, end.r1, end.r2, end.r3, flag_value_sub_812E08C(end.n, end.z),
                          end.c, end.v);
@@ -2017,14 +2017,14 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
         if (jump.r0 != 0)
             return menu_exit_cmp(jump.r0, jump.r1, link.r2, link.r3, jump.r0, 0);
 
-        call_sub_812F000_result_sub_812E08C end = call_sub_812F000_sub_812E08C(0x10, mode, (u32)(uintptr_t)state);
+        call_sub_812F000_result_sub_812E08C end = call_sub_812F000_sub_812E08C(0x10, mode, (uintptr_t)state);
 
         return menu_exit(end.r0, end.r1, end.r2, end.r3, flag_value_sub_812E08C(end.n, end.z),
                          end.c, end.v);
     }
 
     u32 linkState = call_link_getELinkStateAddress_803E8F8_sub_812E08C();
-    call_sub_81323B0_result_sub_812E08C found = call_sub_81323B0_sub_812E08C(call_get_eLinkStateUnk38_sub_812E08C(), (u32)(uintptr_t)state);
+    call_sub_81323B0_result_sub_812E08C found = call_sub_81323B0_sub_812E08C(call_get_eLinkStateUnk38_sub_812E08C(), (uintptr_t)state);
     u32 records = found.r0;
 
     if (records == LOOKUP_NOT_FOUND)
@@ -2053,12 +2053,12 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
             u32 frames = (u32)state->PieceXOrCount + 1;
 
             state->PieceXOrCount = frames;
-            if ((s32)frames < LINK_WAIT_LIMIT)
+            if (frames < LINK_WAIT_LIMIT)
                 return menu_exit_cmp(frames, marker, UNSET_ID_FEDB, remaining,
                                      frames, LINK_WAIT_LIMIT);
 
             call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812E08C chat =
-                call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E08C(0x40, records, (u32)(uintptr_t)state);
+                call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812E08C(0x40, records, (uintptr_t)state);
             /* r7 still holds the address of the second record */
             call_sub_812F014_result end = call_sub_812F014(chat.r5, records + 0x10);
 
@@ -2103,7 +2103,7 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
 
         state->PageScroll = text.r0;
 
-        call_sub_812EE78_result setup = call_sub_812EE78(1, (u32)(uintptr_t)state);
+        call_sub_812EE78_result setup = call_sub_812EE78(1, (uintptr_t)state);
         call_battle_spawnSceneEStructRecords_812EDE4_result scene =
             call_battle_spawnSceneEStructRecords_812EDE4();
 
@@ -4464,16 +4464,16 @@ static void init_submenu_screen(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = SUBMENU_DISPCNT;
     for (u32 offset = 0x10; offset <= 0x1A; offset += 2)
-        ST16((u32)(uintptr_t)render_info + offset, 0);
+        ST16((uintptr_t)render_info + offset, 0);
 
     /* window settings */
     S200F3A0 *window_regs = eToolkit.Unk200f3a0_Ptr;
     window_regs->Unk_08 = 0x2F;
     window_regs->Unk_0a = 0x3F;
-    ST8((u32)(uintptr_t)window_regs + 1, 0x10);
-    ST8((u32)(uintptr_t)window_regs + 5, 0);
-    ST8((u32)(uintptr_t)window_regs, 0xF0);
-    ST8((u32)(uintptr_t)window_regs + 4, 0xE);
+    ST8((uintptr_t)window_regs + 1, 0x10);
+    ST8((uintptr_t)window_regs + 5, 0);
+    ST8(window_regs, 0xF0);
+    ST8((uintptr_t)window_regs + 4, 0xE);
 
     call_ZeroFillByEightWords_sub_812E9AC(state, SUBMENU_STATE_SIZE);
     call_battle_collectUnassignedKeyPresses();

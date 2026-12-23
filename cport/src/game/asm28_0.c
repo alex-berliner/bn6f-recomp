@@ -207,7 +207,7 @@ static CrossEntrySelection apply_cross_entry_settings(Rec_apply_cross_entry_sett
     for (u32 i = 0; i < 3; ++i) {
         u8 value = LD8(entry + 0x18 + i);
         if (value != 0xFF)
-            ST8((u32)(uintptr_t)settings + 6 + i, value);
+            ST8((uintptr_t)settings + 6 + i, value);
     }
 
     return (CrossEntrySelection){ index, offset };
@@ -496,7 +496,7 @@ static u32 get_l_message_archive(void) {
         return 0;
 
     GameState *gameState = eToolkit.GameStatePtr;
-    if ((u32)gameState->MapGroup < INTERNET_MAP_GROUP_START) {
+    if (gameState->MapGroup < INTERNET_MAP_GROUP_START) {
         /* Outside the Internet, MegaMan must be active in the PET. */
         if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_COPYBOT_ACTIVE >> 8,
                                              EVENT_COPYBOT_ACTIVE & 0xFF).z)
@@ -1444,7 +1444,7 @@ static inline call_ow_bugfragTraderDrawScreen_result_sub_809A1FC call_ow_bugfrag
  * Returns 0 if chatbox flag 8 is set, 1 otherwise. */
 static u32 update_bugfrag_trader_screen_sub_809A1FC(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
     /* Slide the sprites toward their resting position, stopping at 0. */
-    s32 slide = (u32)trader->unk_04 - TRADER_SLIDE_STEP;
+    s32 slide = trader->unk_04 - TRADER_SLIDE_STEP;
     if (slide < 0)
         slide = 0;
     trader->unk_04 = slide;
@@ -1455,7 +1455,7 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(Rec_update_bugfrag_trader_sc
 
     if (call_chatbox_mask_eFlags2009F38_sub_809A1FC(8)) {
         /* Flag clear: just redraw, leaving the state byte as it is. */
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (u32)(uintptr_t)trader);
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (uintptr_t)trader);
         return 1;
     }
 
@@ -1463,10 +1463,10 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(Rec_update_bugfrag_trader_sc
     s32 bugfrags = call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
     if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC() == 0) {
         trader->unk_09 = 1;
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (u32)(uintptr_t)trader);
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (uintptr_t)trader);
     } else {
         trader->unk_09 = 0;
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (u32)(uintptr_t)trader);
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (uintptr_t)trader);
     }
     return 0;
 }
@@ -1555,11 +1555,11 @@ typedef struct {
 static PetEffectLookup lookup_pet_effect_value(void) {
     PetEffectLookup result = {0};
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 key = ((u32)game_state->MapGroup << 8) | game_state->MapNumber;
+    u32 key = (game_state->MapGroup << 8) | game_state->MapNumber;
     u32 entry = A_byte_809A2AC;
     u32 offset = 0;
 
-    result.game_state = (u32)(uintptr_t)game_state;
+    result.game_state = (uintptr_t)game_state;
     while (offset < 0x30) {
         if (LD32(entry) == key) {
             result.value = LD8(entry + 4);
@@ -5428,7 +5428,7 @@ static EventFlagFromStructResult set_event_flag_from_struct(Rec_set_event_flag_f
     call_SetEventFlag_e_setEventFlagFromStruct(flagId);
 
     out.r4 = r4;
-    out.r5 = (u32)(uintptr_t)object;
+    out.r5 = (uintptr_t)object;
     out.r7 = r7;
     return out;
 }

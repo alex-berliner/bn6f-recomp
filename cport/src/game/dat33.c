@@ -155,13 +155,10 @@ static inline call_e_compareLinkStates_result call_e_compareLinkStates(u32 r0) {
     return (call_e_compareLinkStates_result){ R0, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r3, r4, r5; } call_rfu_finishCommScreenStep_result_sub_812C3BC;
-/* register form: generated wrapper: rfu_finishCommScreenStep has no typed C interface yet */
-static inline call_rfu_finishCommScreenStep_result_sub_812C3BC call_rfu_finishCommScreenStep_sub_812C3BC(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(rfu_finishCommScreenStep);
-    return (call_rfu_finishCommScreenStep_result_sub_812C3BC){ R0, R3, R4, R5 };
+void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, u32 battle);
+/* generated wrapper: rfu_finishCommScreenStep calls its typed function finish_comm_screen_step directly (C values, no guest registers) */
+static inline void call_rfu_finishCommScreenStep_sub_812C3BC(u32 commScreen, u32 battle) {
+    finish_comm_screen_step(G(Rec_finish_comm_screen_step_commScreen, commScreen), battle);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812C3BC;
@@ -190,13 +187,10 @@ static inline call_SetScreenFade_result_sub_812C3BC call_SetScreenFade_sub_812C3
     return (call_SetScreenFade_result_sub_812C3BC){ R2, R3, R5 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_t4_transitionToTextState1C_result_sub_812C3BC;
-/* register form: generated wrapper: t4_transitionToTextState1C has no typed C interface yet */
-static inline call_t4_transitionToTextState1C_result_sub_812C3BC call_t4_transitionToTextState1C_sub_812C3BC(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(t4_transitionToTextState1C);
-    return (call_t4_transitionToTextState1C_result_sub_812C3BC){ R2, R3, R4, R5, R6, R7 };
+void t4_enterTextState1C(u32 context, u32 menu);
+/* generated wrapper: t4_transitionToTextState1C calls its typed function t4_enterTextState1C directly (C values, no guest registers) */
+static inline void call_t4_transitionToTextState1C_sub_812C3BC(u32 context, u32 menu) {
+    t4_enterTextState1C(context, menu);
 }
 
 typedef struct { u32 r3; bool z, n; } call_IsScreenFadeActive_result_sub_812C3BC;
@@ -540,7 +534,7 @@ static u32 scan_link_entries(u32 entry, Rec_scan_link_entries_linkState *linkSta
 
 /* Rebuild the background after battle and start the fade. */
 static void restore_screen_and_fade(SubMenu *menu, u32 r6) {
-    call_t4_restoreBgTilemapAfterBattle((u32)(uintptr_t)menu, r6);
+    call_t4_restoreBgTilemapAfterBattle((uintptr_t)menu, r6);
     menu->JumpOffset03 = FADE_STEP_RESTORED;
     call_SetScreenFade(8, 0x10);
 }
@@ -554,7 +548,7 @@ static void update_link_dialog(u32 r3, u32 r4, SubMenu *menu, u32 r6,
     mode = call_link_dispatchModeHandler_803EAE4(r3, r4, r6, r8, r9, r11, r12).r0;
 
     if (mode == LINK_MODE_TEXT) {
-        u32 textMenu = call_t4_transitionToTextState1C(r4, (u32)(uintptr_t)menu).r5;
+        u32 textMenu = call_t4_transitionToTextState1C(r4, (uintptr_t)menu).r5;
         restore_screen_and_fade(G(SubMenu, textMenu), r6);
         return;
     }
@@ -575,13 +569,13 @@ static void update_link_dialog(u32 r3, u32 r4, SubMenu *menu, u32 r6,
         if (jumpOffset != 0)
             leave_compare_flags(jumpOffset, 0);
         else
-            call_npc_runDialog41(8, mode, (u32)(uintptr_t)menu);
+            call_npc_runDialog41(8, mode, (uintptr_t)menu);
         return;
     }
 
     linkState = call_link_getELinkStateAddress_803E8F8();
     {
-        call_sub_81323B0_result found = call_sub_81323B0(call_get_eLinkStateUnk38(), (u32)(uintptr_t)menu);
+        call_sub_81323B0_result found = call_sub_81323B0(call_get_eLinkStateUnk38(), (uintptr_t)menu);
         entry = found.r0;
         scanValue = found.r2;
     }
@@ -678,13 +672,10 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812C5D0){ R0, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_rfu_finishCommScreenStep_result_sub_812C5D0;
-/* register form: generated wrapper: rfu_finishCommScreenStep has no typed C interface yet */
-static inline call_rfu_finishCommScreenStep_result_sub_812C5D0 call_rfu_finishCommScreenStep_sub_812C5D0(u32 r5, u32 r7) {
-    R5 = r5;
-    R7 = r7;
-    GUEST_CALL(rfu_finishCommScreenStep);
-    return (call_rfu_finishCommScreenStep_result_sub_812C5D0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, u32 battle);
+/* generated wrapper: rfu_finishCommScreenStep calls its typed function finish_comm_screen_step directly (C values, no guest registers) */
+static inline void call_rfu_finishCommScreenStep_sub_812C5D0(u32 commScreen, u32 battle) {
+    finish_comm_screen_step(G(Rec_finish_comm_screen_step_commScreen, commScreen), battle);
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7; } call_e_compareLinkStates_result_sub_812C5D0;
@@ -704,13 +695,10 @@ static inline call_sub_812D204_result call_sub_812D204(u32 r4, u32 r5) {
     return (call_sub_812D204_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t4_transitionToTextState1C_result_sub_812C5D0;
-/* register form: generated wrapper: t4_transitionToTextState1C has no typed C interface yet */
-static inline call_t4_transitionToTextState1C_result_sub_812C5D0 call_t4_transitionToTextState1C_sub_812C5D0(u32 r4, u32 r5) {
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(t4_transitionToTextState1C);
-    return (call_t4_transitionToTextState1C_result_sub_812C5D0){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void t4_enterTextState1C(u32 context, u32 menu);
+/* generated wrapper: t4_transitionToTextState1C calls its typed function t4_enterTextState1C directly (C values, no guest registers) */
+static inline void call_t4_transitionToTextState1C_sub_812C5D0(u32 context, u32 menu) {
+    t4_enterTextState1C(context, menu);
 }
 
 typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_812C5D0;

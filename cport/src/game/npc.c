@@ -2304,9 +2304,12 @@ Next NPCCommand_set_mosaic(void) {
 }
 
 /* ── NPCCommand_set_animation_force_update ── */
+/* Byte length of the NPCCommand_set_animation_force_update script command: opcode plus one operand byte. */
+#define SET_ANIMATION_FORCE_UPDATE_CMD_BYTES 2
+
 /* Read one byte of the script stream, counted from the cursor.
  * The script is a raw byte stream, not a struct, so the offset is a byte index, not a field. */
-static u8 read_script_byte(u8 *script_ptr, u32 byte_offset) {
+u8 read_script_byte(u8 *script_ptr, u32 byte_offset) {
     return script_ptr[byte_offset];
 }
 
@@ -2317,7 +2320,7 @@ static u32 set_animation_force_update(OverworldNPCObject *npc, u8 *script_ptr) {
     u8 animation = read_script_byte(script_ptr, 1);  /* operand byte after the opcode */
     npc->AnimationSelect = animation;
     npc->AnimationSelectUpdate = ~animation;
-    return (u32)(uintptr_t)script_ptr + 2;
+    return (u32)(uintptr_t)script_ptr + SET_ANIMATION_FORCE_UPDATE_CMD_BYTES;
 }
 
 /* NPCCommand_set_animation_force_update: 0809F12C-0809F138 THUMB, bn6f npc.s:2215

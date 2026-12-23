@@ -1792,7 +1792,7 @@ static void check_player_interaction(OWPlayerObject *player, Rec_check_player_in
     coords->unk_04 = player->Y + LD32(offset + 4);
     coords->unk_08 = player->Z + LD32(offset + 8);
 
-    u32 trigger = call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0((u32)(uintptr_t)coords).r0;
+    u32 trigger = call_checkCoordinateTrigger_8031a7a_owMapObject_handlePlayerInteract_809D9E0((uintptr_t)coords).r0;
     player->Unk_0d = trigger;
 
     GameState *gameState = eToolkit.GameStatePtr;
@@ -2473,7 +2473,7 @@ typedef struct {
 /* Shared body: read the facing-freeze byte of the struct at `entry` (loc_809DF3A entry point). */
 static FacingFreezeResult check_facing_freeze_at(u8 *entry) {
     FacingFreezeResult result;
-    result.r7 = (u32)(uintptr_t)entry;
+    result.r7 = (uintptr_t)entry;
     result.r0 = *entry;
     return result;
 }

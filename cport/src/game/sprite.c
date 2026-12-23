@@ -123,12 +123,21 @@ Next sprite_load(void) {
 }
 
 /* ── sprite_initialize ── */
+/* Sprite field defaults. */
+enum {
+    ANIMATION_RESOURCE_OFFSET = 4,   /* the animation resource pointer is the base plus this */
+    DEFAULT_CELL_SIZE_8X8 = 8,       /* default OamAttributes and CurFrame */
+};
+
+/* Value stored in SpriteAttrs2Ptr when no attribute block is attached. */
+#define SPRITE_ATTRS2_NONE 0xFFFFFFFFu
+
 /* Initialize a sprite object's fields to their defaults.
- * resource_base is the value in r0 on entry: the animation resource pointer is set to
- * resource_base + 4. Every other field is cleared, except OamAttributes and CurFrame (set to 8)
- * and SpriteAttrs2Ptr (set to 0xFFFFFFFF). Returns nothing; r0 is clobbered. */
+ * The animation resource pointer is resource_base + ANIMATION_RESOURCE_OFFSET. Every other
+ * field is cleared, except OamAttributes and CurFrame (set to DEFAULT_CELL_SIZE_8X8) and
+ * SpriteAttrs2Ptr (set to SPRITE_ATTRS2_NONE). Returns nothing. */
 void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
-    sprite->AnimationResourcePtr = resource_base + 4;
+    sprite->AnimationResourcePtr = resource_base + ANIMATION_RESOURCE_OFFSET;
     sprite->SpriteFlags2 = 0;
     sprite->AnimationIndex = 0;
     sprite->SpriteRenderDataPtr = 0;
@@ -136,18 +145,22 @@ void init_sprite_fields(u32 resource_base, ObjectSprite *sprite) {
     sprite->SpriteExtraBytes = 0;
     sprite->ColorShader = 0;
     sprite->ScriptParam = 0;
-    ST16((uintptr_t)sprite + oObjectSprite_ScratchHalfword, 0);
-    ST16((uintptr_t)sprite + oObjectSprite_FrameCounter, 0);
+    /* The original clears two halfwords here (0x10-0x11 and 0x12-0x13), so each
+     * byte of both is cleared in the same order. */
+    sprite->ScratchHalfword = 0;
+    sprite->SpriteFlags = 0;
+    sprite->FrameCounter = 0;
+    sprite->SpriteFlags3 = 0;
     sprite->InitFlag = 0;
     sprite->PaletteRowIndex = 0;
     sprite->SpriteFlags4Ptr = 0;
     sprite->ScratchByte = 0;
-    sprite->SpriteAttrs2Ptr = 0xFFFFFFFFu;
-    sprite->OamAttributes = 8;
-    sprite->CurFrame = 8;
+    sprite->SpriteAttrs2Ptr = SPRITE_ATTRS2_NONE;
+    sprite->OamAttributes = DEFAULT_CELL_SIZE_8X8;
+    sprite->CurFrame = DEFAULT_CELL_SIZE_8X8;
 }
 
-/* sprite_initialize(r0 = resource base, r5 = sprite object) -> nothing */
+/* sprite_initialize: adapter that passes the resource base and the sprite object on. */
 Next sprite_initialize(void) {
     init_sprite_fields(R0, G(ObjectSprite, R5));
     RETURN_TO_CALLER();
@@ -915,14 +928,20 @@ Next sprite_decompressTemp(void) {
 }
 
 /* ── sprite_clearSlot_8002BCC ── */
-/* Reset one sprite slot. The byte at `slot_base` is the slot index. The 16-bit
- * attribute for that slot is set to 0x7FFF (hidden), and its 32-bit link field
- * is set to 0xFFFFFFFF (free). The struct is not confirmed by the part, so the
- * oBattleObject_* names are the closest bn6f fields at these offsets. */
+/* Free link value for a battle object slot (all bits set). */
+static const u32 LINK_FIELD_FREE = 0xFFFFFFFF;
+
+/* Reset one sprite slot. The byte at `slot_base->Flags` is the slot index.
+ * The slot's 16-bit attribute is set to hidden, and its 32-bit link field is
+ * set to free. Param1 begins the 16-bit attribute table (one entry per slot)
+ * and ContactPanelOffsetX begins the 32-bit link table (one entry per slot). */
 void sprite_clear_slot(BattleObject *slot_base) {
     u32 slot_index = slot_base->Flags;
-    ST16((uintptr_t)slot_base + oBattleObject_Param1 + (slot_index << 1), BATTLE_OBJECT_PARAM1_CLEARED);
-    ST32((uintptr_t)slot_base + oBattleObject_ContactPanelOffsetX + (slot_index << 2), 0xFFFFFFFF);
+    u16 *attr_table = (u16 *)&slot_base->Param1;
+    u32 *link_table = (u32 *)&slot_base->ContactPanelOffsetX;
+
+    attr_table[slot_index] = BATTLE_OBJECT_PARAM1_CLEARED;
+    link_table[slot_index] = LINK_FIELD_FREE;
 }
 
 /* Adapter: the slot base is passed in as the function's input. The original
@@ -1980,7 +1999,7 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
         return clear_mosaic(size, sizeY, spriteFlag);
 
     /* the header's high nibble gives the sprite struct's offset within the object */
-    ObjectSprite *sprite = G(ObjectSprite, (u32)(uintptr_t)object + ((object->TypeAndSpriteOffset >> 4) << 4));
+    ObjectSprite *sprite = G(ObjectSprite, (uintptr_t)object + ((object->TypeAndSpriteOffset >> 4) << 4));
     u32 spriteFlags = sprite->SpriteFlags;
     sprite->SpriteFlags = spriteFlags | spriteFlag;
 
@@ -1989,7 +2008,7 @@ static MosaicRegs apply_mosaic(u32 size, u32 sizeY, u32 spriteFlag, ObjectHeader
     u32 mosaic = (renderInfo->MosaicSize & ~MOSAIC_OBJ_MASK) | objSize;
     renderInfo->MosaicSize = mosaic;
 
-    MosaicRegs out = { objSize, mosaic, MOSAIC_OBJ_MASK, (u32)(uintptr_t)renderInfo };
+    MosaicRegs out = { objSize, mosaic, MOSAIC_OBJ_MASK, (uintptr_t)renderInfo };
     return out;
 }
 

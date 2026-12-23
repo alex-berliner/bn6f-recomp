@@ -2478,7 +2478,7 @@ static MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr, Toolkit 
         index = gameState->MapNumber;         /* otherwise the game state byte selects the table */
 
     u32 entry = off_808FFF4[index];
-    entry += (u32)objPtr->unk_0E * 8;         /* entries are 8 bytes apart */
+    entry += objPtr->unk_0E * 8;         /* entries are 8 bytes apart */
 
     MapEntryValues v;
     v.half0 = LD16(entry) << 16;
@@ -2505,20 +2505,25 @@ static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
     return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
 }
 
+/* BBS request IDs of the ten weather requests; request ID minus the first one is the weather index (0..9). */
+#define WEATHER_REQUEST_FIRST 0x70
+#define WEATHER_REQUEST_LAST  0x79
+
 /* Weather component trigger check (0x08090004).
  * Asks the BBS request helper for the current request ID (returned in r0;
  * the call is fed r10 and leaves r1-r3, r10, r11 set for the caller, with
- * r4-r9/r12 preserved). Request IDs 0x70..0x79 pick weather 0..9, which is
- * written to the object at [r5+0xE]; anything else selects nothing.
+ * r4-r9/r12 preserved). Request IDs WEATHER_REQUEST_FIRST..WEATHER_REQUEST_LAST
+ * pick weather 0..9, which is written to the object at [r5+0xE]; anything else
+ * selects nothing.
  * Returns whether a weather was selected (the caller tests the Z flag). */
 static bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj)
 {
     s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004();
 
-    if (requestId < 0x70 || requestId > 0x79)
+    if (requestId < WEATHER_REQUEST_FIRST || requestId > WEATHER_REQUEST_LAST)
         return false;
 
-    weatherObj->unk_0E = requestId - 0x70;
+    weatherObj->unk_0E = requestId - WEATHER_REQUEST_FIRST;
     return true;
 }
 
@@ -2537,19 +2542,24 @@ static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020(void) {
     return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
 }
 
+/* Result codes 0x60..0x69 are touch-trigger hits; the hit's offset within the range
+ * becomes the weather component's new state. */
+enum {
+    TRIGGER_CODE_FIRST = 0x60,
+    TRIGGER_CODE_LAST = 0x69,
+};
+
 /* Weather component "trigger 60" check.
  *
  * Queries reqBBS_81409E4 for a result code. When the code falls in the
- * 0x60..0x69 range, it is a trigger hit: store code - 0x60 as the component's
- * new state byte at [r5 + 0x0E] and return 1. Otherwise the incoming r4 is
- * the result ("not triggered"). The original works on its own copy of r4 and
- * pops the caller's back, so the result goes out in r0 (`mov r0, r4`) and the
- * caller branches on its Z/N flags (`tst r0, r0`); r4 and r5 are preserved. */
+ * TRIGGER_CODE_FIRST..TRIGGER_CODE_LAST range, it is a trigger hit: store
+ * code - TRIGGER_CODE_FIRST as the component's new state byte and report a hit.
+ * Otherwise the incoming flag is returned unchanged ("not triggered"). */
 static u32 weatherComp_checkTrigger60_impl(u32 flag, Rec_weatherComp_checkTrigger60_impl_state_obj *state_obj) {
     u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020();
 
-    if (code >= 0x60 && code <= 0x69) {
-        state_obj->unk_0E = code - 0x60;
+    if (code >= TRIGGER_CODE_FIRST && code <= TRIGGER_CODE_LAST) {
+        state_obj->unk_0E = code - TRIGGER_CODE_FIRST;
         flag = 1;
     }
     return flag;
@@ -2685,7 +2695,7 @@ static u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
     if (call_sub_808FF8C(battle_ptr))
         return 0;
 
-    u16 timer = LD16((u32)(uintptr_t)battle_ptr + 6);
+    u16 timer = LD16((uintptr_t)battle_ptr + 6);
 
     /*
      * If the timer has expired (>= 250) or the B/A button (bit 0) is not
@@ -2695,10 +2705,10 @@ static u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
         !(toolkit->JoypadPtr->Held & 1)) {
         battle_ptr->CurState = 1;          /* trail active */
 
-        if (LD16((u32)(uintptr_t)battle_ptr + 6) == 0)   /* nothing to reset */
+        if (LD16((uintptr_t)battle_ptr + 6) == 0)   /* nothing to reset */
             return 0;
 
-        ST16((u32)(uintptr_t)battle_ptr + 6, 0);         /* clear the countdown timer */
+        ST16((uintptr_t)battle_ptr + 6, 0);         /* clear the countdown timer */
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE5_BANK, EVENT_BE5_OFF);
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_PET_DISABLED_BANK, EVENT_PET_DISABLED_OFF);
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_1739_BANK, EVENT_1739_OFF);
@@ -2715,7 +2725,7 @@ static u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
      * ow_checkPlayerPosChanged_8090308 restores it, so sub_res.r4 would be the caller's stale R4. */
     u32 result = 0;
 
-    u32 decremented = (u32)battle_ptr->CurState - 1;
+    u32 decremented = battle_ptr->CurState - 1;
     battle_ptr->CurState = decremented;
 
     if (decremented != 0)
@@ -3027,34 +3037,34 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 flag) {
  *
  * Scans the three "ring captured" event flags stored as halfwords in the table
  * at byte_8090220. The first flag that is set has its index (0..2) written to
- * state+0x0C and the function reports "found"; if none is set, state+0x0C
+ * state->unk_0C and the function reports "found"; if none is set, unk_0C
  * stays 0 and the function reports "not found".
  *
- * The original leaves r1/r3 behind from its last TestEventFlag call, so the
- * last call's values are returned for the adapter to restore.
+ * The original leaves the mask and address values from its last TestEventFlag
+ * call behind, so the last call's values are returned for the adapter to restore.
  */
 typedef struct {
-    u32 found;   /* 1 if a ring-capture flag was set (drives the N/Z output) */
-    u32 last_r1; /* r1/r3 as the last TestEventFlag call left them */
-    u32 last_r3;
-    u32 r4;      /* restored unchanged by the original's push/pop */
+    u32 found;            /* 1 if a ring-capture flag was set (drives the N/Z output) */
+    u32 last_mask;        /* mask and address as the last TestEventFlag call left them */
+    u32 last_address;
+    u32 unchanged_input;  /* the input value the original saves and restores with push/pop */
 } find_ring_capture_result;
 
 #define RING_CAPTURE_FLAG_COUNT 3
 
-static find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 r4_in) {
+static find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 unchanged_input) {
     find_ring_capture_result res;
 
     state->unk_0C = 0;
     res.found = 0;
-    res.last_r1 = 0;
-    res.last_r3 = 0;
+    res.last_mask = 0;
+    res.last_address = 0;
 
     for (u32 i = 0; i < RING_CAPTURE_FLAG_COUNT; i++) {
         u16 flag = byte_8090220[i];
         call_TestEventFlag_result f = call_TestEventFlag(flag);
-        res.last_r1 = f.mask;
-        res.last_r3 = f.address;
+        res.last_mask = f.mask;
+        res.last_address = f.address;
         if (!f.z) {                 /* Z clear: this flag is set */
             res.found = 1;
             state->unk_0C = i;
@@ -3062,16 +3072,16 @@ static find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *s
         }
     }
 
-    res.r4 = r4_in;
+    res.unchanged_input = unchanged_input;
     return res;
 }
 
-/* inputs: r5 (state pointer) r10 lr; outputs: nz r1 r3 r4; r4/r6 preserved */
+/* Adapter: reads the state pointer and the saved input, writes back the results and flags. */
 Next weatherComp_findRingCapture_80901EC(void) {
     find_ring_capture_result res = find_ring_capture(G(Rec_find_ring_capture_state, R5), R4);
-    R4 = res.r4;
-    R1 = res.last_r1;
-    R3 = res.last_r3;
+    R4 = res.unchanged_input;
+    R1 = res.last_mask;
+    R3 = res.last_address;
     SET_FLAGS_NZ(res.found);
     RETURN_TO_CALLER();
 }

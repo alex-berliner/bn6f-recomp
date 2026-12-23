@@ -840,18 +840,17 @@ Next sub_30061A8(void) {
 
 /* ── sprite_pushGfxRequest ── */
 /* Append one 8-byte GFX request to the sprite request queue.
- * The queue entry count lives at dword_20093A8 and the entries start at
- * dword_200A890. Each entry is two words. Returns the byte offset of the
+ * The queue entry count lives at dword_20093A8 and the entries are the
+ * dword_200A890 records, each two words. Returns the byte offset of the
  * new entry, which the original leaves in r3. */
 static u32 push_gfx_request(u32 first_word, u32 second_word) {
     u32 entry_count = dword_20093A8 + 1;
     dword_20093A8 = entry_count;
 
-    u32 entry_offset = (entry_count - 1) << 3;
-    u32 entry = A_dword_200A890 + entry_offset;
-    ST32(entry, first_word);
-    ST32(entry + 4, second_word);
-    return entry_offset;
+    u32 entry_index = entry_count - 1;
+    dword_200A890[entry_index].unk_00 = first_word;
+    dword_200A890[entry_index].unk_04 = second_word;
+    return entry_index << 3;      /* each record is 8 bytes */
 }
 
 /* sprite_pushGfxRequest(r6 = second word, r7 = first word) -> r3 = entry offset */
@@ -954,14 +953,24 @@ Next sub_300631C(void) {
 }
 
 /* ── sprite_projectFromCamera ── */
+/* Screen-space origin added to projected X and Y, and sprite flag bits used by the projection. */
+#define SPRITE_SCREEN_X_ORIGIN 0x78
+#define SPRITE_SCREEN_Y_ORIGIN 0x50
+#define LEFTOVER_COUNT_VALUE 4
+#define FACING_BITS_MASK 0x30u
+#define FACING_MIRROR_FLIP 0x10u
+#define FLAG16_KEEP_FACING_ON_MIRROR 0x2
+#define FLAG3_FINAL_Y_FOR_BYTE_F 0x20
+#define FLAG3_PROJECTED_Y_FROM_FINAL 0x4
+
 /* Projects a sprite's world position into screen space using the camera.
  * Writes the screen X, Y, and depth-adjusted values into the sprite record.
- * Returns the register values the original leaves behind. */
+ * Returns the values the original leaves behind. */
 typedef struct {
-    u32 x;   /* r1: screen X, mirrored if requested, plus the 0x78 offset */
-    u32 r2;  /* r2: always 4, left behind by the original's last mov */
-    u32 y;   /* r6: final Y after subtracting depth */
-    u32 r7;  /* r7: screen Y, or final Y when bit 2 of sprite[+3] is set */
+    u32 x;               /* screen X, mirrored if requested, plus the screen X origin */
+    u32 leftover_count;  /* always LEFTOVER_COUNT_VALUE, left behind by the original's last mov */
+    u32 y;               /* final Y after subtracting depth */
+    u32 projected_y;     /* screen Y, or final Y when the sprite's projection-from-final flag is set */
 } ProjectedSprite;
 
 static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera_pos *pos, Rec_project_sprite_from_camera_sprite *sprite, bool mirrored) {
@@ -973,22 +982,22 @@ static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera
     if (mirrored)
         x = 0 - x;
 
-    /* Facing bits (4-5) of sprite[+0x13] come from sprite[+0x16].
-     * A mirrored sprite flips bit 4 unless bit 1 of [+0x16] is set. */
+    /* Facing bits of sprite[+0x13] come from sprite[+0x16].
+     * A mirrored sprite flips the mirror bit unless the keep-facing flag is set. */
     u32 flags16 = sprite->unk_16;
     u32 facing_bits;
-    if (mirrored && (flags16 & 2) == 0)
-        facing_bits = (flags16 ^ 0x10) & 0x30;
+    if (mirrored && (flags16 & FLAG16_KEEP_FACING_ON_MIRROR) == 0)
+        facing_bits = (flags16 ^ FACING_MIRROR_FLIP) & FACING_BITS_MASK;
     else
-        facing_bits = flags16 & 0x30;
-    sprite->unk_13 = (sprite->unk_13 & ~0x30u) | facing_bits;
+        facing_bits = flags16 & FACING_BITS_MASK;
+    sprite->unk_13 = (sprite->unk_13 & ~FACING_BITS_MASK) | facing_bits;
 
-    x += 0x78;
+    x += SPRITE_SCREEN_X_ORIGIN;
     sprite->unk_0C = x;
 
-    /* Screen Y: world Y minus camera Y, offset by 0x50. */
+    /* Screen Y: world Y minus camera Y, offset by the screen Y origin. */
     u32 scroll_y = (s32)cam->nextY_40 >> 16;
-    u32 screen_y = (u32)pos->unk_06 - scroll_y + 0x50;
+    u32 screen_y = (u32)pos->unk_06 - scroll_y + SPRITE_SCREEN_Y_ORIGIN;
     sprite->unk_0A = screen_y;
 
     /* Depth: subtracting it from screen Y gives the final Y. */
@@ -1000,25 +1009,25 @@ static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera
 
     /* sprite[+3] bit 5 selects final Y for the byte at [+0xF]. */
     u32 flags3 = sprite->unk_03;
-    if (flags3 & 0x20)
+    if (flags3 & FLAG3_FINAL_Y_FOR_BYTE_F)
         sprite->unk_0F = final_y;
 
-    /* sprite[+3] bit 2 selects final Y as the r7 result. */
-    u32 r7 = screen_y;
-    if (flags3 & 4)
-        r7 = final_y;
+    /* sprite[+3] bit 2 selects final Y as the projected Y result. */
+    u32 projected_y = screen_y;
+    if (flags3 & FLAG3_PROJECTED_Y_FROM_FINAL)
+        projected_y = final_y;
 
-    return (ProjectedSprite){ .x = x, .r2 = 4, .y = final_y, .r7 = r7 };
+    return (ProjectedSprite){ .x = x, .leftover_count = LEFTOVER_COUNT_VALUE, .y = final_y, .projected_y = projected_y };
 }
 
 /* sprite_projectFromCamera: r0 = position record, r4 = mirror flag, r5 = sprite record
- * -> r1 = screen X, r2 = 4, r6 = final Y, r7 = projected Y */
+ * -> r1 = screen X, r2 = leftover count, r6 = final Y, r7 = projected Y */
 Next sprite_projectFromCamera(void) {
     ProjectedSprite p = project_sprite_from_camera(G(Rec_project_sprite_from_camera_pos, R0), G(Rec_project_sprite_from_camera_sprite, R5), R4 != 0);
     R1 = p.x;
-    R2 = p.r2;
+    R2 = p.leftover_count;
     R6 = p.y;
-    R7 = p.r7;
+    R7 = p.projected_y;
     RETURN_TO_CALLER();
 }
 
@@ -2159,7 +2168,7 @@ static RowOffsetsResult apply_row_offsets(Rec_apply_row_offsets_header *header, 
     u32 row_info = header->unk_02;
     u32 line = header->unk_03;
     S200A220 *line_data_block = eToolkit.Unk200a220_Ptr;
-    u32 data = LD32((u32)(uintptr_t)line_data_block + LINE_TABLE_OFFSET + ((line - 1) << 2));
+    u32 data = LD32((uintptr_t)line_data_block + LINE_TABLE_OFFSET + ((line - 1) << 2));
     u32 rows_left = row_info & 0xF;
     u32 skip_zero_flag = 0;
     RowOffsetsResult result;
@@ -2237,7 +2246,7 @@ static u32 call_anim_handler(u32 handler, u32 sprite) {
 /* Look up the handler for this sprite's animation type and run it. */
 static u32 dispatch_sprite_anim(Rec_dispatch_sprite_anim_sprite *sprite) {
     u32 anim_type = sprite->unk_01;
-    u32 handler = LD32(A_off_3006E90 + anim_type * 4);
+    u32 handler = LD32(IWRAM_ROM(A_off_3006E90) + anim_type * 4);
     return call_anim_handler(handler, (u32)(uintptr_t)sprite);
 }
 
@@ -2276,7 +2285,7 @@ static u32 queue_anim_data(Rec_queue_anim_data_anim *anim) {
     u32 table_index = anim->unk_02;
     if (anim->unk_01 != 0)
         table_index += 2;
-    u32 frame_src = LD32(A_off_3006EEC + (table_index << 2));
+    u32 frame_src = LD32(IWRAM_ROM(A_off_3006EEC) + (table_index << 2));
 
     /* Copy the 64-byte frame into the chatbox slot at the current slot index. */
     u32 slot = LD16((u32)(uintptr_t)state + 0x34);
@@ -2394,7 +2403,7 @@ static VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry) {
     VariantPtr result;
 
     result.variant = entry->unk_01;
-    result.data = (u32)(uintptr_t)entry + LD8(VARIANT_OFFSET_TABLE + result.variant);
+    result.data = (uintptr_t)entry + LD8(VARIANT_OFFSET_TABLE + result.variant);
     return result;
 }
 
@@ -2694,7 +2703,7 @@ static DrawBoxResult draw_custom_box_tiles(u32 boxType, u32 savedR8, u32 savedR9
                              A_QueueEightWordAlignedGFXTransfer + 1);
 
     chatbox = eToolkit.ChatboxPtr;
-    masked = mask_chatbox_flags(FLAGS_3E_UNK_0400, (u32)(uintptr_t)chatbox, A_chatbox_maskFlags_3e + 1);
+    masked = mask_chatbox_flags(FLAGS_3E_UNK_0400, (uintptr_t)chatbox, A_chatbox_maskFlags_3e + 1);
 
     result.r0 = masked.r0;
     result.r1 = masked.r1;
@@ -2876,7 +2885,7 @@ static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
     if (other->StatusEffectBase != 0)
         self->StatusEffectFinal = other->StatusEffectBase;
 
-    call_sub_3007460((u32)(uintptr_t)self, (u32)(uintptr_t)other);
+    call_sub_3007460((uintptr_t)self, (uintptr_t)other);
 
     /* Counter-timer and hit-count bookkeeping, from the other's byte at +7 */
     {
@@ -2893,23 +2902,23 @@ static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
                 self->PanelDamageAccumulatorU16a = 0x8000;
                 add_to_8e = 0;   /* the 0x8000 store leaves the masked value at 0 */
             } else {
-                self->PanelDamageAccumulatorU16a = (u32)self->PanelDamageAccumulatorU16a + low7;
+                self->PanelDamageAccumulatorU16a = self->PanelDamageAccumulatorU16a + low7;
             }
         }
 
-        self->PanelDamage7 = (u32)self->PanelDamage7 + add_to_8e;
+        self->PanelDamage7 = self->PanelDamage7 + add_to_8e;
     }
 
     /* Bit 8 of the other's 0x30 flags bumps a counter */
     if (other_30 & 0x100)
-        self->PanelDamageAccumulatorU16 = (u32)self->PanelDamageAccumulatorU16 + 1;
+        self->PanelDamageAccumulatorU16 = self->PanelDamageAccumulatorU16 + 1;
 
     self->HitModifierFinal = self->HitModifierFinal | other->HitModifierBase;
 
     {
         u32 hit12 = other->Bugs;
         if (hit12 & 0xFF)
-            ST16((u32)(uintptr_t)self + 0xA4, hit12);
+            ST16((uintptr_t)self + 0xA4, hit12);
     }
 
     /* Damage multiplier from element weaknesses, the bubble and the hit-state reset */
@@ -2920,11 +2929,11 @@ static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
     mult += call_getSecondaryElementWeaknessMultipler_30074e2(
                 self->SecondaryElementWeakness,
                 other->SecondaryElement,
-                (u32)(uintptr_t)other);
+                (uintptr_t)other);
     self->DamageMultiplier = mult - 1;
 
-    mult += call_battleObject_endHitStateAndClearParent((u32)(uintptr_t)self, (u32)(uintptr_t)other).r0;
-    mult += call_applyElecOnBubbleMultipler_30074a2((u32)(uintptr_t)self, (u32)(uintptr_t)other).r0;
+    mult += call_battleObject_endHitStateAndClearParent((uintptr_t)self, (uintptr_t)other).r0;
+    mult += call_applyElecOnBubbleMultipler_30074a2((uintptr_t)self, (uintptr_t)other).r0;
     self->ExclamationIndicator = mult - 1;
 
     /* Panel damage: self damage times the multiplier, indexed by element */
@@ -2934,18 +2943,18 @@ static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
         u32 panel_offset;
 
         if (element == ELEM_ELEC) {
-            ST16((u32)(uintptr_t)self + oCollisionData_ElecElementDamageAccumulator,
-                 LD16((u32)(uintptr_t)self + oCollisionData_ElecElementDamageAccumulator) + self_damage);
+            ST16((uintptr_t)self + oCollisionData_ElecElementDamageAccumulator,
+                 LD16((uintptr_t)self + oCollisionData_ElecElementDamageAccumulator) + self_damage);
         }
 
         panel_offset = oCollisionData_PanelDamage1 + element * 2;
-        ST16((u32)(uintptr_t)self + panel_offset,
-             LD16((u32)(uintptr_t)self + panel_offset) + self_damage * mult);
+        ST16((uintptr_t)self + panel_offset,
+             LD16((uintptr_t)self + panel_offset) + self_damage * mult);
     }
 
     {
-        u32 heat_damage = call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit((u32)(uintptr_t)self, (u32)(uintptr_t)other).r0;
-        self->PanelDamage1 = (u32)self->PanelDamage1 + heat_damage;
+        u32 heat_damage = call_applyHeatOnGrassDamage_300766c_battle_processCollisionHit((uintptr_t)self, (uintptr_t)other).r0;
+        self->PanelDamage1 = self->PanelDamage1 + heat_damage;
     }
 
     self->ExtraElementDamageAccumulator = self->ExtraElementDamageAccumulator +
@@ -3337,7 +3346,7 @@ static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collis
 
     /* One bit per collision object on this panel; bit 31 is the first array entry. */
     u32 panel_mask = unk_2034F60[(panel_x + (panel_y << PANEL_ROW_SHIFT))];
-    u32 other = (u32)(uintptr_t)eToolkit.CollisionDataPtr;
+    u32 other = (uintptr_t)eToolkit.CollisionDataPtr;
 
     while (panel_mask != 0) {
         if (panel_mask & 0x80000000u) {
@@ -3352,8 +3361,8 @@ static u32 link_panel_collisions(u32 panel_x, u32 panel_y, CollisionData *collis
                 ST32(other + COLLISION_LINKED_FROM, linked_from | own_bit);
 
                 /* Check the pair from each side. */
-                call_object_checkCollisionFlagsAndLinkPair((u32)(uintptr_t)collision, other);
-                r3 = call_object_checkCollisionFlagsAndLinkPair(other, (u32)(uintptr_t)collision).r3;
+                call_object_checkCollisionFlagsAndLinkPair((uintptr_t)collision, other);
+                r3 = call_object_checkCollisionFlagsAndLinkPair(other, (uintptr_t)collision).r3;
             }
         }
         panel_mask <<= 1;
@@ -3880,7 +3889,7 @@ CollisionBitClear test_and_clear_collision_index_bit(u32 column, u32 row, Collis
     result.oldWord = oldWord;
     result.newWord = newWord;
     result.bitMask = bitMask;
-    result.wordAddr = (u32)(uintptr_t)wordAddr;
+    result.wordAddr = (uintptr_t)wordAddr;
     return result;
 }
 
@@ -3989,8 +3998,8 @@ static u32 update_panel_parameters(u32 panelX, u32 panelY) {
     G(PanelData, panel)->CachedAlliance = alliance;
 
     u32 flags = type | typeFlags | (alliance << 5);
-    BattleObject *reserver = G(BattleObject, (u32)(uintptr_t)G(PanelData, panel)->ReserverObjectPtr);
-    return finish_panel_flags(G(Rec_finish_panel_flags_panel, panel), flags, (u32)(uintptr_t)reserver, panelX, panelY, typeFlags);
+    BattleObject *reserver = G(BattleObject, G(PanelData, panel)->ReserverObjectPtr);
+    return finish_panel_flags(G(Rec_finish_panel_flags_panel, panel), flags, (uintptr_t)reserver, panelX, panelY, typeFlags);
 }
 
 /* _object_updatePanelParameters(r0 = panel x, r1 = panel y) */

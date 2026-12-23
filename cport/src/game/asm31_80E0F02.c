@@ -1839,9 +1839,9 @@ static BattleObject *snakearm_init_object(BattleObject *obj, u32 tick_state_a, u
 
     /* Load the snake arm sprite into the object; the call also returns the object. */
     obj = (BattleObject *)call_sprite_load(SNAKEARM_SPRITE_GFX_ID, SNAKEARM_SPRITE_ARG_C,
-                                           SNAKEARM_SPRITE_ARG_D, G(ObjectHeader, (u32)obj));
+                                           SNAKEARM_SPRITE_ARG_D, G(ObjectHeader, obj));
     obj = (BattleObject *)call_sprite_loadAnimationData_snakearm_initObject((u32)obj).object;
-    call_sprite_noShadow_snakearm_initObject(G(ObjectHeader, (u32)obj));     /* snake arms cast no shadow */
+    call_sprite_noShadow_snakearm_initObject(G(ObjectHeader, obj));     /* snake arms cast no shadow */
 
     /* Set the "sprite initialised" bit in the object header flags. */
     header = (ObjectHeader *)obj;
@@ -11473,10 +11473,13 @@ Next spawnIllusionObject_80E33FA(void) {
 
 /* ── battle_objectSetExtraVar3_80E341E ── */
 /* Store a value into a battle object's scratch slot 3 of its extra-vars block
- * (used by the AI as a general-purpose memory cell). Slot 3 sits at offset 0xC,
- * which is the field oAIState_Unk_0c in the AI state layout. */
+ * (used by the AI as a general-purpose memory cell). The extra-vars block is viewed
+ * as the AI state; the slot is the whole word starting at its Unk_0c byte. */
 void battle_object_set_extra_var_c(BattleObject *object, u32 value) {
-    ST32((uintptr_t)object + oBattleObject_ExtraVars + oAIState_Unk_0c, value);
+    AIState *ai_state = (AIState *)object->ExtraVars;
+    u32 *scratch_slot = (u32 *)&ai_state->Unk_0c;
+
+    *scratch_slot = value;
 }
 
 /* battle_objectSetExtraVar3_80E341E(r0 = object, r1 = value) -> void */
@@ -15107,7 +15110,7 @@ static FrontPanelWaitResult_object_frontPanelWaitPhase frontPanelWaitStep(Battle
         u32 damage_disabler = object->DamageAndStaminaDamageCounterDisabler;
 
         call_spawnFieldBattleObject55(direction_multiplier + panel_x, panel_y, phase_arg_a, phase_arg_b,
-                                      params, (u32)(uintptr_t)object_addr, damage_disabler);
+                                      params, (uintptr_t)object_addr, damage_disabler);
 
         object->Timer = BATTLE_OBJECT_TIMER_TWO_SECOND_WAIT;     /* wait 120 frames */
         object->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;  /* mark initialised */
@@ -15422,7 +15425,7 @@ static TimerStep timer_step(u32 entry_r4, BattleObject *object, u32 entry_r6) {
         next_index = 0;
     object->ExtraWord78 = next_index;
 
-    u32 table_entry = LD8((u32)(uintptr_t)object + 0x60 + index);
+    u32 table_entry = LD8((uintptr_t)object + 0x60 + index);
     u32 entry_hi = table_entry >> 4;
     u32 entry_lo = table_entry & 7;
     u32 element = object->Element;
@@ -15431,7 +15434,7 @@ static TimerStep timer_step(u32 entry_r4, BattleObject *object, u32 entry_r6) {
 
     /* The callee's flags are the final flags, so reproduce them exactly. */
     call_sub_80CF5B2_result res =
-        call_sub_80CF5B2(entry_lo, entry_hi, element, z16, 1, (u32)(uintptr_t)object, counter);
+        call_sub_80CF5B2(entry_lo, entry_hi, element, z16, 1, (uintptr_t)object, counter);
     out.r0 = res.r0;
     out.cmp = cmp_operands_for_cv_sub_80E4220(res.c, res.v);
     out.nz_value = nz_value_for(res.n, res.z);
@@ -24156,7 +24159,7 @@ static void store_first_free_slot_of_3(u32 record_arg, BattleObject *value) {
 
     for (u32 i = 0; i < PARAM2_RECORD_SLOT_COUNT; i++) {
         if (LD32(slot) == 0) {
-            ST32(slot, (u32)(uintptr_t)value);
+            ST32(slot, value);
             return;
         }
         slot += 4;
@@ -32494,7 +32497,7 @@ typedef struct {
 static HpGaugeResult draw_and_refresh_hp_gauges(BattleObject *controller, u32 r1, Rec_draw_and_refresh_hp_gauges_position *position) {
     HpGaugeResult result;
     u32 r2 = 0;
-    u32 list = (u32)(uintptr_t)controller + TRACKED_LIST_OFFSET;
+    u32 list = (uintptr_t)controller + TRACKED_LIST_OFFSET;
 
     for (s32 i = 0; i < TRACKED_SLOTS; i++) {
         u32 tracked = LD32(list + i * 4);
@@ -32509,7 +32512,7 @@ static HpGaugeResult draw_and_refresh_hp_gauges(BattleObject *controller, u32 r1
             position->unk_00 = coords.r0;
             position->unk_04 = coords.r1;
             call_projectObjectToScreen_800362C_result_battle_updateTrackedHpGauges screen =
-                call_projectObjectToScreen_800362C_battle_updateTrackedHpGauges((u32)(uintptr_t)position);
+                call_projectObjectToScreen_800362C_battle_updateTrackedHpGauges((uintptr_t)position);
             call_sprite_queueHpGaugeEntry_result_battle_updateTrackedHpGauges queued =
                 call_sprite_queueHpGaugeEntry_battle_updateTrackedHpGauges(screen.r0, screen.r1);
             r1 = queued.r1;
@@ -32834,16 +32837,17 @@ static inline void call_battle_startObjectInvisible(u32 timer, u32 object_addr) 
 }
 
 /* Hide the related object, then count down before ending this action.
- * Frame 1 (PhaseInitialized == 0): hide the related object and start the
- * countdown at 30. Every frame: tick the countdown; once it runs out, move
- * the object to action 0xC and clear its phase word.
+ * First frame of the phase: hide the related object and start the half-second
+ * countdown. Every frame: tick the countdown; once it runs out, move the
+ * object to its wait-timer action and clear its phase word.
  * Returns obj unchanged. */
 static u32 hide_related_object_phase(BattleObject *obj) {
     if (obj->PhaseInitialized == 0) {
-        u16 param1 = LD16((u32)(uintptr_t)obj + oBattleObject_Param1);
+        /* one halfword read starting at Param1: how long the related object stays invisible */
+        u16 invisible_frames = *(u16 *)&obj->Param1;
         BattleObject *related = obj->RelatedObject1Ptr;
-        call_battle_startObjectInvisible(param1, (uintptr_t)related);
-        obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;          /* countdown: 30 frames */
+        call_battle_startObjectInvisible(invisible_frames, (uintptr_t)related);
+        obj->Timer = BATTLE_OBJECT_TIMER_HALF_SECOND_WAIT;
         obj->PhaseInitialized = BATTLE_OBJECT_PHASE_DESPAWN;
     }
 
@@ -47357,12 +47361,12 @@ Next sub_80E9C00(void) {
 
 /* ── battle_getEnemyAiClass ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
 }
 
 /* Enemy AI class of a battle object. The enemy's name ID gives an actor
@@ -47372,7 +47376,7 @@ static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAII
 u32 enemy_ai_class(BattleObject *battleObject) {
     BattleObject *relatedObject = battleObject->RelatedObject1Ptr;
     u16 enemyNameId = relatedObject->NameID;
-    u32 actorRecord = call_GetVerActorTyAndAIIdx_80182B4(enemyNameId).r0;
+    u32 actorRecord = call_GetVerActorTyAndAIIdx_80182B4(enemyNameId);
 
     u32 aiIndex = LD8(actorRecord + 2);
     u32 actorType = LD8(actorRecord + 1);
@@ -54465,7 +54469,7 @@ static AttackWaitResult make_attack_wait_result(u32 r0, bool n, bool z, bool c, 
 static AttackWaitResult attack_wait_for_object(BattleObject *object, u32 r6_in, AIAttackVars *attack_vars) {
     if (attack_vars->AttackElement == 0) {
         /* First call of this attack: clear the object flag, arm the timer, advance the element. */
-        call_object_clearFlag_ai_attackWaitForObject(0x40, (u32)(uintptr_t)object);
+        call_object_clearFlag_ai_attackWaitForObject(0x40, (uintptr_t)object);
         attack_vars->StepTimer = AI_ATTACK_STEP_TIMER_SETTLE_DELAY;
         attack_vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;
     }
@@ -54481,10 +54485,10 @@ static AttackWaitResult attack_wait_for_object(BattleObject *object, u32 r6_in, 
 
     /* Timer expired: clear the object's links to the attack and leave the attack state.
      * The flags and r0 that come back are the callee's. */
-    ST32((u32)(uintptr_t)object + oBattleObject_RelatedObject1Ptr, 0);
+    ST32((uintptr_t)object + oBattleObject_RelatedObject1Ptr, 0);
     AIData *ai_data = object->AIDataPtr;
-    ST32((u32)(uintptr_t)ai_data + oAIData_TempAttackObjectPtr, 0);
-    call_object_exitAttackState_result_ai_attackWaitForObject exit = call_object_exitAttackState_ai_attackWaitForObject((u32)(uintptr_t)object, r6_in, (u32)(uintptr_t)attack_vars);
+    ST32((uintptr_t)ai_data + oAIData_TempAttackObjectPtr, 0);
+    call_object_exitAttackState_result_ai_attackWaitForObject exit = call_object_exitAttackState_ai_attackWaitForObject((uintptr_t)object, r6_in, (uintptr_t)attack_vars);
     return make_attack_wait_result(exit.r0, exit.n, exit.z, exit.c, exit.v);
 }
 

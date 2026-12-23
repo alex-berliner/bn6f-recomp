@@ -1858,12 +1858,12 @@ static inline call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_80
     return (call_battle_testFlag0x40_800A8F8_result_battle_endTurnMarkActed_8017888){ R1, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0; } call_GetVerActorTyAndAIIdx_80182B4_result;
-/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
-static inline call_GetVerActorTyAndAIIdx_80182B4_result call_GetVerActorTyAndAIIdx_80182B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
-    return (call_GetVerActorTyAndAIIdx_80182B4_result){ R0 };
+u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
+/* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
+static inline u32 call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
+    u32 offset;
+    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    return result;
 }
 
 typedef struct { u32 r1, r2, r3, r5, r6; bool c, v; } call_battle_spawnAndLinkTypeF_80E1620_result;
@@ -1905,7 +1905,7 @@ static EndTurnRegs battle_endTurn_markActed(u32 r2, u32 r3, BattleObject *battle
 
     /* Only continue when the flag test sets Z clear (flag set). */
     if (!flag.z) {
-        actor_info = call_GetVerActorTyAndAIIdx_80182B4(battle_obj->NameID).r0;
+        actor_info = call_GetVerActorTyAndAIIdx_80182B4(battle_obj->NameID);
         actor_type = LD8(actor_info + 1);
         regs.r1 = actor_type;
 
@@ -4574,9 +4574,12 @@ Next battle_shakeRenderCoords(void) {
 }
 
 /* ── GetVerActorTyAndAIIdx_80182B4 ── */
+/* Size in bytes of one enemy entry: game version, actor type and AI index. */
+#define ENEMY_VER_ACTOR_TY_AI_IDX_ENTRY_SIZE 3u
+
 /* Each enemy entry holds its version, actor type and AI index. */
 u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset) {
-    *offset = enemy_idx * 3u;
+    *offset = enemy_idx * ENEMY_VER_ACTOR_TY_AI_IDX_ENTRY_SIZE;
     return A_EnemyVerActorTyAndAIIdxTable + *offset;
 }
 
@@ -4758,8 +4761,8 @@ enum {
  * chip class, reads a signed byte pair at pairIndex, and scales its first
  * value by the object's front direction. */
 AIStepDeltaX computeAIStepForwardDeltaX(u32 pairIndex, BattleObject *object) {
-    u32 statA = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_FIRST, (u32)(uintptr_t)object).stat;
-    u32 statB = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_SECOND, (u32)(uintptr_t)object).stat;
+    u32 statA = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_FIRST, (uintptr_t)object).stat;
+    u32 statB = call_GetBattleNaviStatsByte_AllianceFromBattleObject_battleObject_computeAIStepForwardDeltaX_8018856(NAVI_STAT_CLASS_KEY_SECOND, (uintptr_t)object).stat;
 
     /* statB is passed first, statA second. */
     call_chip_class_lookup_800FC9E_result chip = call_chip_class_lookup_800FC9E(statB, statA);
@@ -4787,7 +4790,7 @@ Next battleObject_computeAIStepForwardDeltaX_8018856(void) {
 /* ── getAnmSeqRowIndexTableEntry_8018886 ── */
 enum { ANM_SEQ_ROW_SIZE = 0x44 };
 
-static u32 get_anm_seq_row(u32 tableOffset, u32 rowIndex) {
+u32 get_anm_seq_row(u32 tableOffset, u32 rowIndex) {
     /* The first animation table maps several indices to shared rows. */
     if (tableOffset == 0)
         rowIndex = LD8(A_byte_80188B0 + rowIndex);
@@ -4904,7 +4907,7 @@ Next object_createCollisionData(void) {
 /* ── object_freeCollisionData ── */
 /* Disable the collision data and release its slot in the active pool. */
 void free_collision_data(Rec_free_collision_data_collisionData *collisionData) {
-    if ((u32)(uintptr_t)collisionData == 0)
+    if (collisionData == 0)
         return;
 
     collisionData->Enabled = 0;
@@ -6054,7 +6057,7 @@ Next battleObject_onCollision_801A200(void) {
 u32 set_collision_status_effect(u8 status, BattleObject *object) {
     CollisionData *collision = object->CollisionDataPtr;
     collision->StatusEffectBase = status;
-    return (u32)(uintptr_t)collision;
+    return (uintptr_t)collision;
 }
 
 /* object_setCollisionStatusEffect1(r0 = status, r5 = object) -> r3 = collision data */
@@ -6548,7 +6551,7 @@ void check_object_contact(BattleObject *object) {
     if ((flags & 0x02000000) == 0)
         return;
 
-    call_object_setFlag2_sub_801A3DA(0x10, (u32)(uintptr_t)object);
+    call_object_setFlag2_sub_801A3DA(0x10, (uintptr_t)object);
     object->ContactState = 2;
 }
 
@@ -7297,8 +7300,7 @@ static inline bool call_battle_isPaused_battle_clearInvisFlashTimer_801A648(void
 #define COLLISION_FLAG_TIMER_GATE 0x00000004  /* bit that must be set to clear the timer */
 #define COLLISION_FLAG_BLOCK      0x00001000  /* bit that, if set, blocks clearing */
 
-static u32 clear_invis_flash_timer_keeping_r3(u32 battle_object_addr, u32 previous_r3) {
-    BattleObject *battle_object = G(BattleObject, battle_object_addr);
+static u32 clear_invis_flash_timer_keeping_r3(BattleObject *battle_object, u32 previous_r3) {
     /* Z set means running; Z clear means paused, so leave. */
     if (!call_battle_isPaused_battle_clearInvisFlashTimer_801A648())
         return previous_r3;
@@ -7321,12 +7323,12 @@ static u32 clear_invis_flash_timer_keeping_r3(u32 battle_object_addr, u32 previo
 
 /* Entry for direct C callers, which have no incoming r3: returns 0 when paused. */
 u32 clear_invis_flash_timer(BattleObject *battle_object) {
-    return clear_invis_flash_timer_keeping_r3((uintptr_t)battle_object, 0);
+    return clear_invis_flash_timer_keeping_r3(battle_object, 0);
 }
 
 /* battle_clearInvisFlashTimer_801A648: inputs r5 (battle object), r10; outputs r3 */
 Next battle_clearInvisFlashTimer_801A648(void) {
-    R3 = clear_invis_flash_timer_keeping_r3(R5, R3);
+    R3 = clear_invis_flash_timer_keeping_r3(G(BattleObject, R5), R3);
     RETURN_TO_CALLER();
 }
 

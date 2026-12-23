@@ -723,7 +723,7 @@ enum {
 
 /* Count a halfword timer down by one; returns nonzero while it has not reached zero. */
 static u32 tick_intro_timer(u16 *timer_addr) {
-    u32 time_left = (u32)*timer_addr - 1;
+    u32 time_left = *timer_addr - 1;
 
     *timer_addr = time_left;
     return time_left;
@@ -758,7 +758,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
     /* step 0: set up */
     if (state == 0) {
         call_sub_80842D8(scene);
-        r7 = call_sub_8084180((u32)(uintptr_t)scene).r7;
+        r7 = call_sub_8084180((uintptr_t)scene).r7;
         state++;
         scene->unk_00 = state;
         call_reqBBS_setFlag_e17b0f7_8140A00();
@@ -772,10 +772,10 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
             time_left--;
             scene->unk_14 = time_left;
             if (time_left != 0)
-                call_sub_8083F80(time_left, (u32)(uintptr_t)scene, r7);
+                call_sub_8083F80(time_left, (uintptr_t)scene, r7);
         }
 
-        if (tick_intro_timer(G(u16, (u32)(uintptr_t)scene + INTRO_TIMER_16)) != 0) {
+        if (tick_intro_timer(G(u16, (uintptr_t)scene + INTRO_TIMER_16)) != 0) {
             call_load_gfx_anim_8083FC0(scene);
             return true;
         }
@@ -791,15 +791,15 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
         call_SetEventFlagFromImmediate(FLAG_GROUP_04, INTRO_FLAG_4FF);
         scene->unk_14 = 90;
         scene->unk_08 = 0;
-        call_sub_8084214((u32)(uintptr_t)scene);
+        call_sub_8084214((uintptr_t)scene);
         state++;
         scene->unk_00 = state;
     }
 
     /* step 3: wait on timer 14 */
     if (state <= 3) {
-        if (tick_intro_timer(G(u16, (u32)(uintptr_t)scene + INTRO_TIMER_14)) != 0) {
-            call_sub_8084080((u32)(uintptr_t)scene);
+        if (tick_intro_timer(G(u16, (uintptr_t)scene + INTRO_TIMER_14)) != 0) {
+            call_sub_8084080((uintptr_t)scene);
             return true;
         }
         /* the state is not advanced here; step 4 does it */
@@ -816,7 +816,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
     }
 
     /* step 5: closing animation */
-    if (tick_intro_timer(G(u16, (u32)(uintptr_t)scene + INTRO_TIMER_12)) != 0) {
+    if (tick_intro_timer(G(u16, (uintptr_t)scene + INTRO_TIMER_12)) != 0) {
         call_load_gfx_anim_8083FFC(scene);
         return true;
     }
@@ -1116,7 +1116,7 @@ void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC
         state->unk_01 = started + 1;
     }
 
-    u32 delay = (u32)state->unk_10 - 1;
+    u32 delay = state->unk_10 - 1;
     state->unk_10 = delay;
     if (delay != 0)
         return;
@@ -1466,10 +1466,11 @@ Next ow_placeObjectNextToPlayer_8084214(void) {
 }
 
 /* ── ow_computeAdjacentPointForObject_8084258 ── */
-/* Fields of the object in r5 (positions are 16.16 fixed point). */
-#define OBJ_ORIENTATION 0x05
-#define OBJ_X           0x18
-#define OBJ_Y           0x1C
+/* Orientation values 0 and 2 mean the object faces along the Y axis, so the offset goes into Y. */
+enum {
+    ORIENTATION_ALONG_Y_A = 0,
+    ORIENTATION_ALONG_Y_B = 2,
+};
 
 /* Both coordinates are finally shifted by 16 pixels: x down, y up. */
 #define POINT_SHIFT (16u << 16)
@@ -1485,7 +1486,7 @@ OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 ind
     point.x = object->unk_18;
     point.y = object->unk_1C;
 
-    if (orientation == 0 || orientation == 2)
+    if (orientation == ORIENTATION_ALONG_Y_A || orientation == ORIENTATION_ALONG_Y_B)
         point.y += offset;
     else
         point.x += offset;

@@ -568,7 +568,7 @@ static void spawn_battle_object_from_args(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4
     args->unk_10 = r4;
 
     /* The callee leaves r3, r4 and r6 in the registers, so only the object pointer is needed here. */
-    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, (u32)(uintptr_t)args);
+    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, (uintptr_t)args);
     if (spawned.r5 != 0)
         call_UpdateBattleObjectLinkedList(spawned.r5);
 }
@@ -697,7 +697,7 @@ static u32 spawn_type4_object(u32 in_r0, u32 in_r1, u32 in_r2, u32 in_r3, u32 in
     ctx_stack->unk_0C = in_r3;
     ctx_stack->unk_10 = in_r4;
 
-    call_SpawnBattleObjectCommon_result_object_spawnType4 spawned = call_SpawnBattleObjectCommon_object_spawnType4(4, (u32)(uintptr_t)ctx_stack);
+    call_SpawnBattleObjectCommon_result_object_spawnType4 spawned = call_SpawnBattleObjectCommon_object_spawnType4(4, (uintptr_t)ctx_stack);
     u32 battle_object = spawned.r5;
 
     /* tst r5, r5: a null object skips the attach, leaving N clear and Z set. */
@@ -936,7 +936,7 @@ static AttachOutcome attach_or_update(u32 object_base) {
     BattleObjectsLinkedListSentinel *head = eUnkBattleObjectLinkedList.Prev;
 
     /* Node is already the head, or the list is empty: refresh via the update routine. */
-    if ((u32)(uintptr_t)node == (u32)(uintptr_t)head || head == 0) {
+    if (node == head || head == 0) {
         call_UpdateBattleObjectLinkedList_result upd = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(object_base);
         CompareOperands cv = compare_operands_for_cv(upd.c, upd.v);
 
@@ -950,20 +950,20 @@ static AttachOutcome attach_or_update(u32 object_base) {
     }
 
     /* Splice the node in between the head and its old successor. */
-    u32 next = (u32)(uintptr_t)head->Next;
+    u32 next = (uintptr_t)head->Next;
 
-    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)head);    /* node.prev = head */
-    ST32((u32)(uintptr_t)head + oUnkBattleObjectLinkedList_Next, (u32)(uintptr_t)node);  /* head.next = node */
-    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next, next);    /* node.next = old next */
-    ST32(next + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)node);    /* next.prev = node */
+    ST32(node + oBattleObject_LinkedList_Prev, head);    /* node.prev = head */
+    ST32((uintptr_t)head + oUnkBattleObjectLinkedList_Next, node);  /* head.next = node */
+    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, next);    /* node.next = old next */
+    ST32(next + oBattleObject_LinkedList_Prev, node);    /* next.prev = node */
 
     /* Flags as left by the original: cmp(node, head), then tst(head, head). */
-    out.r0 = (u32)(uintptr_t)node;
-    out.r1 = (u32)(uintptr_t)head;
+    out.r0 = (uintptr_t)node;
+    out.r1 = (uintptr_t)head;
     out.r2 = next;
-    out.cmp_a = (u32)(uintptr_t)node;
-    out.cmp_b = (u32)(uintptr_t)head;
-    out.nz_value = (u32)(uintptr_t)head;
+    out.cmp_a = (uintptr_t)node;
+    out.cmp_b = (uintptr_t)head;
+    out.nz_value = (uintptr_t)head;
     return out;
 }
 
@@ -2901,7 +2901,7 @@ static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_scene_perFr
 }
 
 /* Record the current sprite palette count in group slot 1 for this frame. */
-static void init_frame_palette_group_record(void) {
+void init_frame_palette_group_record(void) {
     call_sprite_recordPaletteCountToGroupSlot_80028C0_scene_perFrame_paletteGroupRecordInit_8003E98(1);
 }
 
@@ -8354,9 +8354,10 @@ static inline call_owMapObject_renderAll_8003BF4_result call_owMapObject_renderA
     return (call_owMapObject_renderAll_8003BF4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-/* register form: generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 has no typed C interface yet */
+void init_frame_palette_group_record(void);
+/* generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 calls its typed function init_frame_palette_group_record directly (C values, no guest registers) */
 static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98(void) {
-    GUEST_CALL(scene_perFrame_paletteGroupRecordInit_8003E98);
+    init_frame_palette_group_record();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result;

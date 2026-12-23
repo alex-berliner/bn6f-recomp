@@ -10166,6 +10166,19 @@ Next battle_queueAllOamEntries_8009FCC(void) {
 }
 
 /* ── fifo_pushRecord16_8009FF8 ── */
+/* Words in one FIFO record (16 bytes). */
+#define FIFO_RECORD_WORDS 4
+/* Only the low 28 bits of the stored word hold the record count. */
+#define FIFO_COUNT_MASK 0x0FFFFFFF
+
+/* Word offsets within one record, in the order they are stored. */
+enum {
+    FIFO_RECORD_WORD0 = 0,
+    FIFO_RECORD_WORD1 = 1,
+    FIFO_RECORD_WORD2 = 2,
+    FIFO_RECORD_WORD3 = 3
+};
+
 /* Append one 16-byte record (four words) to the FIFO at dword_3002180.
  * The record count lives in the word at byte_3000EA8 and is stored in
  * units of 16 bytes, so only the low 28 bits hold the count.
@@ -10173,13 +10186,14 @@ Next battle_queueAllOamEntries_8009FCC(void) {
  * set flags from count + 1. */
 u32 fifo_push_record16(u32 word0, u32 word1, u32 word2, u32 word3) {
     u32 *count_addr = &byte_3000EA8;
-    u32 count = *count_addr & 0x0FFFFFFF;
-    u32 record = A_dword_3002180 + (count << 4);
-    u32 words[4] = {word0, word1, word2, word3};
-    u32 i;
+    u32 count = *count_addr & FIFO_COUNT_MASK;
+    /* Index of the record's first word: one record is FIFO_RECORD_WORDS words. */
+    u32 first = count * FIFO_RECORD_WORDS;
 
-    for (i = 0; i < 4; i++)
-        ST32(record + i * 4, words[i]);
+    dword_3002180[first + FIFO_RECORD_WORD0] = word0;
+    dword_3002180[first + FIFO_RECORD_WORD1] = word1;
+    dword_3002180[first + FIFO_RECORD_WORD2] = word2;
+    dword_3002180[first + FIFO_RECORD_WORD3] = word3;
 
     *count_addr = count + 1;
     return count;
@@ -13625,18 +13639,18 @@ typedef struct {
 
 static TableAddResult add_saturated_table_byte(u32 row, u32 column, u32 addend) {
     TableAddResult result;
-    u32 row_base = A_byte_203EAE0 + row * TABLE_ROW_STRIDE;
-    u32 entry_addr = row_base + column;
-    u32 sum = LD8(entry_addr) + addend;
+    u32 row_offset = row * TABLE_ROW_STRIDE;
+    u32 entry_index = row_offset + column;
+    u32 sum = byte_203EAE0[entry_index] + addend;
     u32 stored = sum;
 
     /* Signed comparison, as the original's BLE: clamp anything above 0xFF. */
     if ((s32)sum > TABLE_SATURATE_LIMIT)
         stored = TABLE_SATURATE_LIMIT;
 
-    ST8(entry_addr, stored);
+    byte_203EAE0[entry_index] = stored;
 
-    result.row_base = row_base;
+    result.row_base = A_byte_203EAE0 + row_offset;
     result.sum = sum;
     return result;
 }

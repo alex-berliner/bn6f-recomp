@@ -111,7 +111,7 @@ static void spawn_effect_object(Rec_spawn_effect_object_work *work) {
 /* Run one frame of the effect: spawn objects, tick the crows and shake the camera.
  * Returns the remaining time. */
 static u32 update_effect(Rec_update_effect_object *object) {
-    u32 work = (u32)(uintptr_t)object + EFFECT_WORK;
+    u32 work = (uintptr_t)object + EFFECT_WORK;
 
     if (object->unk_04 == 0) {
         object->unk_04 = 1;
@@ -1151,7 +1151,7 @@ typedef struct {
 
 static story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6)
 {
-    story_flag_check res = { r4, (u32)(uintptr_t)r5, r6, false };
+    story_flag_check res = { r4, (uintptr_t)r5, r6, false };
 
     /* Only the actor in story state 2 triggers the flag. */
     if (r5->unk_04 != 2)
@@ -1233,7 +1233,7 @@ static BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCurs
 
     if (!call_TestEventFlagFromImmediate(9, 0xD4).z) {
         pick.init_ptr = A_byte_808C930;
-    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10((u32)(uintptr_t)r5).z) {
+    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10((uintptr_t)r5).z) {
         pick.init_ptr = A_byte_808CA48;
     } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5)) {
         pick.init_ptr = A_byte_808C428;
@@ -1334,7 +1334,21 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_808CCAC call_ReadOWPlayer
     return (call_ReadOWPlayerObjectCoords_result_sub_808CCAC){ result.x, result.y };
 }
 
-#define FACING_TILE_OFFSET 0x18
+/* Distance moved by one tile step, in the game's coordinate units. */
+enum { FACING_TILE_STEP = 0x18 };
+
+/* Overworld facing values, as the index GetOWPlayerFacingDirection-style code
+ * uses. The compass names assume +x is east and +y is south. Values 5 and 6
+ * take the same step in the original, and any other value steps north (-y). */
+enum OWFacing {
+    FACING_NORTHEAST = 0,
+    FACING_EAST = 1,
+    FACING_SOUTHEAST = 2,
+    FACING_SOUTH = 3,
+    FACING_SOUTHWEST = 4,
+    FACING_NORTHWEST = 5,
+    FACING_NORTHWEST_ALT = 6,
+};
 
 /* Shift the player's tile coords by one tile in the facing direction and
  * store the result (as signed halfwords) into the given object's fields
@@ -1348,21 +1362,40 @@ void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj) {
     s32 y = (s32)coords.y >> 16;
 
     switch (facing) {
-    case 0: x += FACING_TILE_OFFSET; y -= FACING_TILE_OFFSET; break;
-    case 1: x += FACING_TILE_OFFSET; break;
-    case 2: x += FACING_TILE_OFFSET; y += FACING_TILE_OFFSET; break;
-    case 3: y += FACING_TILE_OFFSET; break;
-    case 4: x -= FACING_TILE_OFFSET; y += FACING_TILE_OFFSET; break;
-    case 5: x -= FACING_TILE_OFFSET; y -= FACING_TILE_OFFSET; break;
-    case 6: x -= FACING_TILE_OFFSET; y -= FACING_TILE_OFFSET; break;
-    default: y -= FACING_TILE_OFFSET; break;
+    case FACING_NORTHEAST:
+        x += FACING_TILE_STEP;
+        y -= FACING_TILE_STEP;
+        break;
+    case FACING_EAST:
+        x += FACING_TILE_STEP;
+        break;
+    case FACING_SOUTHEAST:
+        x += FACING_TILE_STEP;
+        y += FACING_TILE_STEP;
+        break;
+    case FACING_SOUTH:
+        y += FACING_TILE_STEP;
+        break;
+    case FACING_SOUTHWEST:
+        x -= FACING_TILE_STEP;
+        y += FACING_TILE_STEP;
+        break;
+    case FACING_NORTHWEST:
+    case FACING_NORTHWEST_ALT:
+        x -= FACING_TILE_STEP;
+        y -= FACING_TILE_STEP;
+        break;
+    default:
+        y -= FACING_TILE_STEP;
+        break;
     }
 
     obj->unk_1A = x;
     obj->unk_1C = y;
 }
 
-/* field_calcFacingTargetTile_808CCAC(r5 = object pointer, r10 = player context) -> r5 (preserved) */
+/* field_calcFacingTargetTile_808CCAC: takes the object pointer and the player context,
+ * and returns the object pointer unchanged. */
 Next field_calcFacingTargetTile_808CCAC(void) {
     set_facing_adjusted_coords(G(Rec_set_facing_adjusted_coords_obj, R5));
     RETURN_TO_CALLER();

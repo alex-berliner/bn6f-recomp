@@ -687,28 +687,39 @@ static inline void call_reqBBS_813E534_reqBBS_draw_813E398(u32 bbs) {
     reqBBS_update_and_queue(bbs);
 }
 
+/* Draw-control block values written by the BBS request set-up. */
+enum {
+    BBS_DRAW_CTRL_BYTE09_VALUE = 0x1A,
+    BBS_DRAW_CTRL_BYTE0A_VALUE = 0x36,
+    BBS_DRAW_CTRL_BYTE02_VALUE = 0xFF,
+    BBS_DRAW_CTRL_BYTE07_VALUE = 0x50,
+    BBS_DRAW_CTRL_BYTE06_VALUE = 0x50,
+    FADE_CTRL_BYTE00_RESET_VALUE = 0xF7,
+    REQBBS_SUBSYS_STATE_AFTER_FADE = 0x0C,
+};
+
 /* Fill the toolkit's draw-control block (r0 = toolkit->Unk200f3a0 pointer).
  * Reads the pointer fresh each time, as the original does. */
 static void set_bbs_draw_fields(void) {
     S200F3A0 *draw_ctrl = eToolkit.Unk200f3a0_Ptr;
-    draw_ctrl->Unk_09 = 0x1A;
-    draw_ctrl->Unk_0a = 0x36;
+    draw_ctrl->Unk_09 = BBS_DRAW_CTRL_BYTE09_VALUE;
+    draw_ctrl->Unk_0a = BBS_DRAW_CTRL_BYTE0A_VALUE;
     draw_ctrl->Unk_03 = 0;
-    draw_ctrl->Unk_02 = 0xFF;
-    draw_ctrl->Unk_07 = 0x50;
-    draw_ctrl->Unk_06 = 0x50;
+    draw_ctrl->Unk_02 = BBS_DRAW_CTRL_BYTE02_VALUE;
+    draw_ctrl->Unk_07 = BBS_DRAW_CTRL_BYTE07_VALUE;
+    draw_ctrl->Unk_06 = BBS_DRAW_CTRL_BYTE06_VALUE;
 }
 
 /* Set up the BBS draw request. If a screen fade is running, also reset the
- * fade control block and mark the request state (0x0C) before the final set-up. */
+ * fade control block and mark the request state before the final set-up. */
 static void request_bbs_draw(ReqBBSGui *state_ptr) {
     set_bbs_draw_fields();
     if (!call_IsScreenFadeActive_reqBBS_draw_813E398()) {
         S2009740 *fade_ctrl = eToolkit.Unk2009740_Ptr;
-        fade_ctrl->Unk_00 = 0xF7;
+        fade_ctrl->Unk_00 = FADE_CTRL_BYTE00_RESET_VALUE;
         fade_ctrl->Unk_04 = 0;
         fade_ctrl->Unk_06 = 0;
-        state_ptr->SubsystemJumpTableOffset = 0x0C;
+        state_ptr->SubsystemJumpTableOffset = REQBBS_SUBSYS_STATE_AFTER_FADE;
         set_bbs_draw_fields();
     }
     call_reqBBS_813E534_reqBBS_draw_813E398((u32)(uintptr_t)state_ptr);
@@ -1082,22 +1093,20 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(
     lz77_uncomp_read_normal_write8(src, dest);
 }
 
-/* Decompress the three graphics blobs for the BBS set selected by the byte at r5+4.
+/* Decompress the three graphics blobs for the BBS set selected by the request's set index.
  * The table at off_813E04C has 8-byte entries: { source for buffer A, source for buffer B }.
- * Returns r5 unchanged, since the original never writes it. */
-static u32 decompress_bbs_set(Rec_decompress_bbs_set_r5 *r5) {
-    u32 set_index = r5->unk_04;
+ * The request structure is not modified here, so the caller's register is left as it was. */
+static void decompress_bbs_set(Rec_decompress_bbs_set_r5 *request) {
+    u32 set_index = request->unk_04;
     const Rec_off_813E04C *entry = &off_813E04C[set_index];
 
     call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(entry->unk_00, A_unk_2025A00);
     call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(entry->unk_04, A_unk_2029A00);
     call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(A_CompText87EE1AC, A_unk_2033A00);
-
-    return (u32)(uintptr_t)r5;
 }
 
 Next reqBBS_uncomp_813E5A0(void) {
-    R5 = decompress_bbs_set(G(Rec_decompress_bbs_set_r5, R5));
+    decompress_bbs_set(G(Rec_decompress_bbs_set_r5, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2212,26 +2221,34 @@ static inline void call_sprite_setUnk0x2c_reqBBS_813EE58(u32 script_param, Objec
     store_script_param(header, script_param);
 }
 
+enum {
+    LSL_REG_MAX_SHIFT = 32,            /* shifts of this size or more yield 0 */
+    TIMER_MASK_INIT = 0x3FFFFFFF,      /* mask before any timer bit is toggled */
+    TIMER_BUCKET_BIT_BASE = 10,        /* timer bucket bits start here (10..14) */
+    TIMER_REMAINDER_BIT_TOP = 9,       /* timer remainder bit is this minus the remainder */
+    LEVEL_BUCKET_BIT_BASE = 25,        /* level bucket bits start here (25..29) */
+    LEVEL_REMAINDER_BIT_TOP = 24       /* level remainder bit is this minus the remainder */
+};
+
 /* ARM LSL by register: only the low byte of the amount counts,
  * and a shift of 32 or more yields 0. */
-static u32 lsl_by_reg(u32 value, u32 amount) {
+u32 lsl_by_reg(u32 value, u32 amount) {
     amount &= 0xFF;
-    if (amount >= 32)
+    if (amount >= LSL_REG_MAX_SHIFT)
         return 0;
     return value << amount;
 }
 
-/* Thresholds for the timer buckets, highest first. The last bucket is 0. */
+/* Thresholds for the timer buckets, highest first. The last bucket is 0,
+ * so a search over this table always stops there. */
 static const u32 timer_threshold[5] = { 0x28, 0x1E, 0x14, 0x0A, 0x00 };
 
-/* Returns the index of the highest threshold that value reaches (0..3),
- * or 4 if it reaches none. */
+/* Returns the index of the first threshold that value reaches (0..4). */
 static u32 timer_bucket(u32 value) {
-    if (value >= 0x28) return 0;
-    if (value >= 0x1E) return 1;
-    if (value >= 0x14) return 2;
-    if (value >= 0x0A) return 3;
-    return 4;
+    u32 bucket = 0;
+    while (value < timer_threshold[bucket])
+        bucket++;
+    return bucket;
 }
 
 /* Builds the mask from the battle object's timers. The original toggles one bit
@@ -2239,28 +2256,27 @@ static u32 timer_bucket(u32 value) {
  * The first half uses the 16-bit timer at +0x1E, the second the 8-bit value at +0x05.
  * Returns the mask that is passed to sprite_setUnk0x2c. */
 static u32 reqBBS_build_mask(Rec_reqBBS_build_mask_battle_object *battle_object) {
-    u32 mask = 0x3FFFFFFF;
+    u32 mask = TIMER_MASK_INIT;
 
-    /* Timer: bucket bits 10..14, then remainder bit at 9 - remainder. */
+    /* Timer: bucket bits, then remainder bit. */
     u32 timer = battle_object->unk_1E;
     u32 bucket = timer_bucket(timer);
     u32 threshold = timer_threshold[bucket];
-    mask ^= lsl_by_reg(1, 10 + bucket);
-    mask ^= lsl_by_reg(1, 9 - (timer - threshold));
+    mask ^= lsl_by_reg(1, TIMER_BUCKET_BIT_BASE + bucket);
+    mask ^= lsl_by_reg(1, TIMER_REMAINDER_BIT_TOP - (timer - threshold));
 
-    /* Level: bucket bits 25..29, then remainder bit at 24 - remainder. */
+    /* Level: bucket bits, then remainder bit. */
     u32 level = battle_object->unk_05;
     bucket = timer_bucket(level);
     threshold = timer_threshold[bucket];
-    mask ^= lsl_by_reg(1, 25 + bucket);
-    mask ^= lsl_by_reg(1, 24 - (level - threshold));
+    mask ^= lsl_by_reg(1, LEVEL_BUCKET_BIT_BASE + bucket);
+    mask ^= lsl_by_reg(1, LEVEL_REMAINDER_BIT_TOP - (level - threshold));
 
     return mask;
 }
 
-/* sprite_setUnk0x2c gets the mask in r0 and the sprite table in r5. The wrapper
- * overwrites r5, so the battle object is kept in a local and written back to r5
- * before returning, as the original's pop {r5,pc} does. */
+/* The sprite call overwrites the battle object pointer, so it is kept in a local
+ * and restored before returning. */
 Next reqBBS_813EE58(void) {
     u32 battle_object = R5;
     u32 mask = reqBBS_build_mask(G(Rec_reqBBS_build_mask_battle_object, battle_object));
@@ -4633,7 +4649,7 @@ void load_request_entries(ReqBBSGui *menu) {
         u32 entry_id = LD8(source_ids + remaining);
         *slot = entry_id;
         if (menu->SubsystemJumpTableOffset == 0)
-            process_request_entry(entry_id, (u32)(uintptr_t)menu, (u32)(uintptr_t)slot);
+            process_request_entry(entry_id, (uintptr_t)menu, (uintptr_t)slot);
         slot++;
     }
 

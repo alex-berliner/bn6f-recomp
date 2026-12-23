@@ -409,7 +409,7 @@ static u32 init_battle_start_overlay(Rec_apply_offset_and_tick_state_ptr *state_
     apply_offset_and_tick(0, state_ptr);
     draw_battle_start_overlay(0);
     queue_navi_gfx(0);
-    return (u32)(uintptr_t)state_ptr;
+    return (uintptr_t)state_ptr;
 }
 
 /* battle_initBattleStartOverlay_8033A80(state pointer in R5) -> state pointer in R5 */
@@ -432,11 +432,10 @@ static inline void call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorl
     draw_battle_start_overlay(table_index);
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96;
-/* register form: generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 has no typed C interface yet */
-static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96 call_battleObject_queueRealWorldNaviIconOAM_8033BE8_onUpdateInRealWorld_8033A96(void) {
-    GUEST_CALL(battleObject_queueRealWorldNaviIconOAM_8033BE8);
-    return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_onUpdateInRealWorld_8033A96){ R1, R2, R4, R5, R6, R7 };
+u32 queue_real_world_navi_icon_oam(void);
+/* generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 calls its typed function queue_real_world_navi_icon_oam directly (C values, no guest registers) */
+static inline void call_battleObject_queueRealWorldNaviIconOAM_8033BE8_onUpdateInRealWorld_8033A96(void) {
+    queue_real_world_navi_icon_oam();
 }
 
 void queue_navi_gfx(u32 base_offset);
@@ -1032,7 +1031,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRe
 #define NAVI_ICON_OAM_ATTR        0x40120006
 #define NAVI_ICON_OAM_POS         0xC79C
 
-static u32 queue_real_world_navi_icon_oam(void) {
+u32 queue_real_world_navi_icon_oam(void) {
     u32 icon_index = call_GetCurPETNavi_battleObject_queueRealWorldNaviIconOAM_8033BE8().r0;
 
     /* EVENT_163 (movflag: r0 = 1, r1 = 99). The fallback check runs only
@@ -2282,7 +2281,7 @@ static void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
 
     /* Run the warp-entry setup, then the pet-navi setup with its results. */
     call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C warp =
-        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, (u32)(uintptr_t)toolkit);
+        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, (uintptr_t)toolkit);
     call_resetPetNaviSetup_8033FDC_result navi =
         call_resetPetNaviSetup_8033FDC(warp.r4, warp.r5, warp.r6, warp.r7,
                                        warp.r9, warp.r11, warp.r12);
@@ -2552,7 +2551,7 @@ static MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
 
     /* Trigger the warp, then run the section setup with its results */
     call_map_triggerEnterMapOnWarp_8005C04_result warp =
-        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, (u32)(uintptr_t)toolkit);
+        call_map_triggerEnterMapOnWarp_8005C04(r4, r6, (uintptr_t)toolkit);
     call_endOfSection_NaviSetup_80340F6_result navi =
         call_endOfSection_NaviSetup_80340F6(warp.r4, warp.r5, warp.r6, warp.r7,
                                             warp.r8, warp.r9, warp.r11, warp.r12);
@@ -4737,15 +4736,17 @@ Next loc_80353EA(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 *gfxAnimList) {
-    load_gfx_anim_list(gfxAnimList);
+static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 gfxAnimList) {
+    load_gfx_anim_list(G(u32, gfxAnimList));
 }
 
 /* sprite_loadBeastSpAnims: 08035408-08035424 THUMB, bn6f asm03_1_0.s:3241
- * Loads the beast sprite animation script table. The callee's register results
- * are left in place by the wrapper call; only r0 = 0 is returned here. */
+ * Registers the two GFX animation scripts of the Beast-SP scenario sprites.
+ * The callee's register results are left in place by the wrapper call; only
+ * the 0 result is returned here. */
 u32 load_beast_sp_anims(void) {
-    call_LoadGFXAnims_sprite_loadBeastSpAnims(G(u32, A_off_8035418));
+    /* NULL/negative-terminated list of GFX animation script pointers */
+    call_LoadGFXAnims_sprite_loadBeastSpAnims(A_off_8035418);
     return 0;
 }
 
@@ -5091,25 +5092,29 @@ Next clearWorkBuffer_2000DC0_80356EC(void) {
 #define REQ_SLOT_SIZE   8      /* one slot: head word, then payload */
 /* Byte offset of the payload word inside a slot. No bn6f struct describes this queue entry, so it is named locally. */
 #define REQ_SLOT_PAYLOAD 4
+/* Index of the payload word when a slot is viewed as an array of u32 words. */
+#define REQ_SLOT_PAYLOAD_WORD (REQ_SLOT_PAYLOAD / sizeof(u32))
 
-/* Store a request in the first free slot of the queue at A_dword_2000DC0.
+/* Store a request in the first free slot of the queue at dword_2000DC0.
  * Returns 0 if a slot was taken. Otherwise returns the head word of the last
  * slot checked, which is nonzero because the whole queue is full. */
 static u32 enqueue_request(u32 payload, u32 head_word) {
     Rec_dword_2000DC0 *slot = dword_2000DC0;
-    u32 word = 0;
+    u32 last_head_word = 0;
 
     for (u32 i = 0; i < REQ_QUEUE_SLOTS; i++) {
-        word = slot->unk_00;
-        if (word == 0) {
-            u32 payload_addr = (u32)(uintptr_t)slot + REQ_SLOT_PAYLOAD;
-            ST32(payload_addr, payload);   /* payload is written before the head word, as in the original */
+        last_head_word = slot->unk_00;
+        if (last_head_word == 0) {
+            /* The slot's payload word is written before its head word, as in the original.
+             * Viewing the slot as u32 words gives a typed access to the payload word. */
+            u32 *slot_words = (u32 *)slot;
+            slot_words[REQ_SLOT_PAYLOAD_WORD] = payload;
             slot->unk_00 = head_word;
             return 0;
         }
         slot += 1;
     }
-    return word;
+    return last_head_word;
 }
 
 /* req_enqueue: the adapter passes the payload and head word, then writes the result to the result register.

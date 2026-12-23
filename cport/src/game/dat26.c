@@ -1034,14 +1034,14 @@ static u32 minigame_countdown_value(void) {
 /* One update of the Groundman minigame while the player is being moved.
  * Returns 0 once the goal is reached and this state is finished, else 1. */
 static u32 update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state, Rec_offset_ow_player_coords_params *work) {
-    call_sub_8093258_sub_80930A4((u32)(uintptr_t)work);
+    call_sub_8093258_sub_80930A4((uintptr_t)work);
 
     if (minigame_countdown_value() == 5) {
         if (state->unk_09 == 0) {
             /* No moves left: shake the screen, play a sound and switch phase. */
             call_camera_initShakeEffect_80302a8_result_sub_80930A4 shake =
                 call_camera_initShakeEffect_80302a8_sub_80930A4(2, 0x14);
-            call_sub_80931FA_sub_80930A4(0x1E, (u32)(uintptr_t)state);
+            call_sub_80931FA_sub_80930A4(0x1E, (uintptr_t)state);
             call_PlaySoundEffect_sub_80930A4(0xC0, shake.r2);
             state->unk_00 = PHASE_OUT_OF_STEPS;
             return 1;
@@ -1067,15 +1067,15 @@ static u32 update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state 
         }
     }
 
-    if (call_e_countdownExpired_sub_80930A4((u32)(uintptr_t)state).z)
+    if (call_e_countdownExpired_sub_80930A4((uintptr_t)state).z)
         return 1;
 
-    s32 steps_left = (s32)state->unk_09 - 1;
+    s32 steps_left = state->unk_09 - 1;
     state->unk_09 = steps_left;
 
     if (steps_left > 0) {
         /* Wall collision stays off only while the player is on an active entry. */
-        call_sub_8093074_sub_80930A4((u32)(uintptr_t)state, (u32)(uintptr_t)work);
+        call_sub_8093074_sub_80930A4((uintptr_t)state, (uintptr_t)work);
         call_owPlayer_disableWallCollision_809e254_sub_80930A4();
         if (call_groundmanMinigameFindActiveEntry(work->unk_00).z)
             call_owPlayer_enableWallCollision_809e248();
@@ -1093,8 +1093,8 @@ static u32 update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state 
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4 ahead =
         call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_80930A4(ahead_index);
 
-    call_sub_809323A_sub_80930A4(ahead.r0, ahead.r1, here.r0, here.r1, 0x40, (u32)(uintptr_t)state, (u32)(uintptr_t)work);
-    call_sub_80931FA_sub_80930A4(0x10, (u32)(uintptr_t)state);
+    call_sub_809323A_sub_80930A4(ahead.r0, ahead.r1, here.r0, here.r1, 0x40, (uintptr_t)state, (uintptr_t)work);
+    call_sub_80931FA_sub_80930A4(0x10, (uintptr_t)state);
     call_owPlayer_enableWallCollision_809e248();
     state->unk_00 = PHASE_STEP_ONTO_TILE;
     return 1;

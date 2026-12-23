@@ -3584,33 +3584,33 @@ Next ow_calcMapTileOffset_8142D58(void) {
 }
 
 /* ── map_resolveTileAddress_8142DA0 ── */
-/* Resolve a tile's memory address by adding/subtracting a computed offset
- * from a base pointer.  The first byte of the map-tiles state is the map
- * width; the byte at tile-data+0x9 is an index where bit 7 selects the
- * direction of the adjustment (>=0x80 → add, <0x80 → subtract).
+/* The row index stored in the tile data is biased around this midpoint. */
+enum { ROW_INDEX_CENTER = 0x80 };
+
+/* Resolve a map tile's RAM address by moving a base pointer up or down.
+ * The distance of the row index from the midpoint is the number of steps: an
+ * index at or above it moves forward, one below it moves backward.
  *
- * offset = ((delta * 2 * width + delta * 4) << 1)   [delta = |index - 0x80|]
- *
- * r5 (the tile-state pointer) is preserved for the caller. */
-static u32 resolve_map_tile_addr(u32 base_addr, MapTilesState200be70 *tile_state_ptr, Rec_resolve_map_tile_addr_tile_data_ptr *tile_data_ptr) {
-    u32 map_width = tile_state_ptr->MapWidth;
-    u32 tile_byte = tile_data_ptr->unk_09;
+ * offset = (delta * 2 * width + delta * 4) * 2 */
+static u32 resolve_map_tile_addr(u32 base_addr, const MapTilesState200be70 *tiles_state, const Rec_resolve_map_tile_addr_tile_data_ptr *tile_data) {
+    u32 map_width = tiles_state->MapWidth;
+    u32 row_index = tile_data->unk_09;
     u32 delta, offset;
 
-    if (tile_byte >= 0x80) {
-        delta = tile_byte - 0x80;
-        offset = (delta * 2 * map_width + delta * 4) << 1;
+    if (row_index >= ROW_INDEX_CENTER) {
+        delta = row_index - ROW_INDEX_CENTER;
+        offset = ((delta << 1) * map_width + (delta << 2)) << 1;
         return base_addr + offset;
     } else {
-        delta = 0x80 - tile_byte;
-        offset = (delta * 2 * map_width + delta * 4) << 1;
+        delta = ROW_INDEX_CENTER - row_index;
+        offset = ((delta << 1) * map_width + (delta << 2)) << 1;
         return base_addr - offset;
     }
 }
 
 /* map_resolveTileAddress_8142DA0(r0 = base address) -> r0 = adjusted tile address */
 Next map_resolveTileAddress_8142DA0(void) {
-    R0 = resolve_map_tile_addr(R0, G(MapTilesState200be70, A_eMapTilesState200be70), G(Rec_resolve_map_tile_addr_tile_data_ptr, A_unk_2000B40));
+    R0 = resolve_map_tile_addr(R0, &eMapTilesState200be70, G(Rec_resolve_map_tile_addr_tile_data_ptr, A_unk_2000B40));
     RETURN_TO_CALLER();
 }
 

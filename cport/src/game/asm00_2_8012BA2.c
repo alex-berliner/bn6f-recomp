@@ -622,15 +622,15 @@ static inline void call_object_removePanelReserve_object_transferPanelReserve(u3
 static u32 transfer_panel_reserve(u8 *record, u32 first_slot, u32 second_slot, ObjectHeader *object) {
     u32 panel = record[first_slot];
     if (panel != record[second_slot])
-        return (u32)(uintptr_t)object;
+        return (uintptr_t)object;
 
     call_object_reservePanel_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), object);
-    call_sub_8012DB8_result picked = call_sub_8012DB8((u32)(uintptr_t)object);
+    call_sub_8012DB8_result picked = call_sub_8012DB8((uintptr_t)object);
     record[second_slot] = picked.packed_panel;
 
     /* read again: the slot is reloaded after the store above */
     panel = record[first_slot];
-    call_object_removePanelReserve_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), (u32)(uintptr_t)object);
+    call_object_removePanelReserve_object_transferPanelReserve(PANEL_X(panel), PANEL_Y(panel), (uintptr_t)object);
     return picked.object;
 }
 
@@ -3358,7 +3358,7 @@ static void reset_object_from_stats(u32 object, Rec_apply_navi_flags_navi *naviS
         aiData->SubordinateObjectUnk = 0;
     }
 
-    run_shared_tail((u32)(uintptr_t)naviStats, aiData_addr);
+    run_shared_tail((uintptr_t)naviStats, aiData_addr);
 }
 
 /* Look up the object's navi stats and AI data, then do the reset. */
@@ -3366,7 +3366,7 @@ static void begin_turn_reset_object(BattleObject *object) {
     u32 naviStats = call_GetBattleNaviStatsAddr_battle_beginTurnResetObject(object->Alliance).r0;
     AIData *aiData = object->AIDataPtr;
 
-    reset_object_from_stats((u32)(uintptr_t)object, G(Rec_apply_navi_flags_navi, naviStats), (u32)(uintptr_t)aiData);
+    reset_object_from_stats((uintptr_t)object, G(Rec_apply_navi_flags_navi, naviStats), (uintptr_t)aiData);
 }
 
 /* battle_beginTurnResetObject(r5 = battle object) */
@@ -3896,7 +3896,7 @@ static inline call_initNaviStats_WithDefaultStatsMaybe_8013438_result call_initN
 /* Fill a NaviStats block from the battle mystery-data table entry for the navi
  * whose index initNaviStats returns in r4. The original keeps using that r4 after the call. */
 static void load_navi_stats_from_table(NaviStats *stats) {
-    u32 naviIndex = call_initNaviStats_WithDefaultStatsMaybe_8013438_init_8013B64((u32)(uintptr_t)stats).r4;
+    u32 naviIndex = call_initNaviStats_WithDefaultStatsMaybe_8013438_init_8013B64((uintptr_t)stats).r4;
     u32 entry = A_battleMysteryDataTable_80210DD + naviIndex * 0x10;
 
     stats->NaviIndex = naviIndex;
@@ -3921,11 +3921,11 @@ static void load_navi_stats_from_table(NaviStats *stats) {
     stats->BLeftAbility = LD8(entry + 0xA);
 
     /* Fields with no named offset in the disassembly keep their raw offsets */
-    ST16((u32)(uintptr_t)stats + 0x46, LD8(entry + 0xB));
-    ST16((u32)(uintptr_t)stats + 0x4A, LD8(entry + 0xC));
-    ST16((u32)(uintptr_t)stats + 0x48, LD8(entry + 0xD));
-    ST8((u32)(uintptr_t)stats + 0x00, LD8(entry + 0xE));
-    ST8((u32)(uintptr_t)stats + 0x39, LD8(entry + 0xF));
+    ST16((uintptr_t)stats + 0x46, LD8(entry + 0xB));
+    ST16((uintptr_t)stats + 0x4A, LD8(entry + 0xC));
+    ST16((uintptr_t)stats + 0x48, LD8(entry + 0xD));
+    ST8(stats + 0x00, LD8(entry + 0xE));
+    ST8((uintptr_t)stats + 0x39, LD8(entry + 0xF));
 }
 
 /* init_8013B64 head: look up the alliance's NaviStats block, then fill it. */
@@ -6409,9 +6409,9 @@ static inline call_object_clearFlag2_result_ai_resetAIState call_object_clearFla
  * loc_80143B6 from a caller that already pushed lr. */
 void reset_ai_state(BattleObject *battleObject) {
     /* Clear flag bit 0x200000 on the object */
-    call_object_clearFlag_ai_resetAIState(1u << 21, (u32)(uintptr_t)battleObject);
+    call_object_clearFlag_ai_resetAIState(1u << 21, (uintptr_t)battleObject);
     /* Clear flag 0x200 on the object */
-    call_object_clearFlag2_ai_resetAIState(0x200, (u32)(uintptr_t)battleObject);
+    call_object_clearFlag2_ai_resetAIState(0x200, (uintptr_t)battleObject);
 
     /* Zero the anger and the AI script counter in the object's AI data */
     AIData *aiData = battleObject->AIDataPtr;
@@ -7793,7 +7793,7 @@ static inline call_object_updateCollisionAndResolveCleared_8014606_result call_o
  * only handed on to the collision update. */
 static void enable_super_armor(u32 r4_value, BattleObject *object, u32 r6_value) {
     call_object_setFlag1_object_enableSuperArmorCollision(1u << OBJECT_FLAGS_SUPERARMOR_BIT, object);
-    call_object_updateCollisionAndResolveCleared_8014606(r4_value, (u32)(uintptr_t)object, r6_value);
+    call_object_updateCollisionAndResolveCleared_8014606(r4_value, (uintptr_t)object, r6_value);
 }
 
 /* object_enableSuperArmorCollision(r4, r5 = battle object, r6)
@@ -7940,12 +7940,12 @@ static u32 init_object_collision(BattleObject *object, u32 saved_r7) {
 
     u32 no_custom_plus = call_battle_IsNoCustomPlusActive_80107C0_sub_8014674().r3;
     call_object_updateCollisionData_result_sub_8014674 collision =
-        call_object_updateCollisionData_sub_8014674(0x10, 2, no_custom_plus, (u32)(uintptr_t)object);
+        call_object_updateCollisionData_sub_8014674(0x10, 2, no_custom_plus, (uintptr_t)object);
 
     u32 linked_slot = collision.r6 + 0x40;
     if (LD32(linked_slot) == 0) {
         call_battle_spawnAndLinkTypeF_80E1620_sub_8014674(collision.r1, collision.r2, collision.r3,
-                                              collision.r4, (u32)(uintptr_t)object, linked_slot);
+                                              collision.r4, (uintptr_t)object, linked_slot);
     }
 
     /* r0, r1 and the flags the caller sees are the ones this call leaves behind */
@@ -15736,6 +15736,10 @@ static inline u32 call_GetPositiveSignedRNG_sub_8016004(void) {
 #define PANEL_LIST_SIZE 0x18
 #define PANEL_FRAME_SIZE (PANEL_LIST_SIZE + 8)  /* list + the original's pushed r7/lr */
 
+/* Packed panel byte: column in the low bits, row in the high nibble. */
+#define PANEL_COLUMN_MASK 0x7
+#define PANEL_ROW_SHIFT   4
+
 typedef struct {
     u32 x;      /* panel column, or 0 if the list was empty */
     u32 y;      /* panel row */
@@ -15745,8 +15749,9 @@ typedef struct {
 
 /* Pick a random panel from the list sub_801632C builds for the opposing alliance.
  * Each list byte is a packed panel: column in bits 0-2, row in the high nibble.
- * With an empty list, x is 0 and y/side are whatever the list builder left behind. */
-static RandomPanel pick_random_panel(BattleObject *obj, u8 *listAddr, u32 notPastIn) {
+ * With an empty list, x is 0 and y/side are whatever the list builder left behind.
+ * Other files call this directly, so it is not static. */
+RandomPanel pick_random_panel(BattleObject *obj, u8 *listAddr, u32 notPastIn) {
     RandomPanel result;
     call_sub_801632C_result list =
         call_sub_801632C(obj->Alliance ^ 1, listAddr);
@@ -15761,8 +15766,8 @@ static RandomPanel pick_random_panel(BattleObject *obj, u8 *listAddr, u32 notPas
 
     u32 index = (s32)call_GetPositiveSignedRNG_sub_8016004() % (s32)count;
     u32 panel = listAddr[index];
-    result.x = panel & 7;
-    result.y = panel >> 4;
+    result.x = panel & PANEL_COLUMN_MASK;
+    result.y = panel >> PANEL_ROW_SHIFT;
     result.notPast = obj->PanelX >= result.x;
     result.side = obj->Alliance ^ result.notPast;
     return result;
@@ -17809,8 +17814,8 @@ static blind_result blind_visual_handled_here(BattleObject *obj, Toolkit *toolki
     u32 alliance;
     u32 side;
 
-    out.obj = (u32)(uintptr_t)obj;
-    out.toolkit = (u32)(uintptr_t)toolkit;
+    out.obj = (uintptr_t)obj;
+    out.toolkit = (uintptr_t)toolkit;
     out.r1 = 0;
 
     /* If battle_isTimeStop leaves Z set, make the object visible (flag bit 1).

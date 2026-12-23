@@ -1339,10 +1339,10 @@ static inline void call_battle_compactFolderChipList_802945A_battle_initCustomSc
     compact_folder_chip_list();
 }
 
-/* register form: generated wrapper: expireBattleFlag_802A646 has no typed C interface yet */
-static inline void call_expireBattleFlag_802A646(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(expireBattleFlag_802A646);
+void expire_battle_flag(Rec_expire_battle_flag_battleObject *battleObject);
+/* generated wrapper: expireBattleFlag_802A646 calls its typed function expire_battle_flag directly (C values, no guest registers) */
+static inline void call_expireBattleFlag_802A646(u32 battleObject) {
+    expire_battle_flag(G(Rec_expire_battle_flag_battleObject, battleObject));
 }
 
 typedef struct { u32 r0, r2, r3, r4; } call_battle_countFolderChips_8027D58_result;
@@ -2812,8 +2812,8 @@ enum {
 static void chip_select_tick(S20364C0 *self, u32 sound_r2) {
     if (call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(CHIP_SELECT_CHATBOX_FLAG) == 0) {
         call_PlaySoundEffect_battleObject_chipSelectTick(CHIP_SELECT_SOUND, sound_r2);
-        ST8((u32)(uintptr_t)self + CHIP_SELECT_STATE, CHIP_SELECT_NEXT_STATE);
-        ST16((u32)(uintptr_t)self + CHIP_SELECT_STATE_DATA, 0);
+        ST8((uintptr_t)self + CHIP_SELECT_STATE, CHIP_SELECT_NEXT_STATE);
+        ST16((uintptr_t)self + CHIP_SELECT_STATE_DATA, 0);
     }
     call_battleObject_chipSelectAnimTick_8029C08_battleObject_chipSelectTick(self);
 }
@@ -3707,15 +3707,15 @@ enum {
 static u32 begin_custom_screen_exit(S20364C0 *state) {
     u32 step = 4;
 
-    ST32((u32)(uintptr_t)state + EXIT_STATE_WORK, 0);
+    ST32((uintptr_t)state + EXIT_STATE_WORK, 0);
     call_sub_8029788(state);
 
     u32 chip_location = call_getLocOfActiveChips_8027E1C_sub_802721C(8).r0;
     ST8(chip_location + ACTIVE_CHIP_ENTRY_FLAG, 2);
 
-    call_customScreen_ExitSequence_8028E32_sub_802721C((u32)(uintptr_t)state);
+    call_customScreen_ExitSequence_8028E32_sub_802721C((uintptr_t)state);
 
-    ST16((u32)(uintptr_t)state + EXIT_STATE_STEP, step);
+    ST16((uintptr_t)state + EXIT_STATE_STEP, step);
     return step;
 }
 
@@ -7367,7 +7367,7 @@ static inline u32 call_getChip8021DA8_folder_findFirstChipWithFlag_802806C(u32 w
  * unchanged, since the original never modifies r5. */
 u32 find_first_chip_with_flag(u32 folder_slots, S20364C0 *status) {
     if (status->ChipSelectCursorPos != 0)
-        return (u32)(uintptr_t)status;
+        return (uintptr_t)status;
 
     for (u32 index = 0; index < FOLDER_SLOT_COUNT_folder_findFirstChipWithFlag_802806C; index++) {
         u32 slot = folder_slots + index * FOLDER_SLOT_SIZE;
@@ -7384,7 +7384,7 @@ u32 find_first_chip_with_flag(u32 folder_slots, S20364C0 *status) {
             break;
         }
     }
-    return (u32)(uintptr_t)status;
+    return (uintptr_t)status;
 }
 
 /* folder_findFirstChipWithFlag_802806C(r4 = folder slots, r5 = status) -> r5 */
@@ -8036,7 +8036,7 @@ static ChipIconQueueRegs queue_entry_icon_gfx(u32 r1, Rec_entry_chip_id_entry *e
             call_gfx_QueueNext64ByteChunk_8028204_chipSelect_QueueEntryIconGfx_8028284(chip.r0 >> 9, chip.r1);
         out.r1 = tail.r1;
         out.r3 = tail.r3;
-        out.r4 = (u32)(uintptr_t)entry;
+        out.r4 = (uintptr_t)entry;
         out.r7 = tail.r7;
     }
     return out;
@@ -10833,7 +10833,7 @@ void update_extra_slot_chip_keep_flag(u8 *battle_base) {
 
     u8 keep_flag = 1;
     if (slot_state != 3 && battle_base[8] != 0) {
-        u32 chip_offset = (u32)battle_base[8] + 0x47;
+        u32 chip_offset = battle_base[8] + 0x47;
         u32 chip_record = call_getLocOfActiveChips_8027E1C_battle_updateExtraSlotChipKeepFlag_8028F84(battle_base[chip_offset]).r0;
         if (LD8(chip_record) == 0)
             keep_flag = 0;
@@ -11074,7 +11074,7 @@ static void custom_screen_exit_action(u8 *state_ptr) {
         u32 chip_ptr = get_active_chips_loc(state_ptr[selection + 71]);
 
         if (LD8(chip_ptr) == 2) {
-            u8 new_sel = (u32)state_ptr[8] - 1;
+            u8 new_sel = state_ptr[8] - 1;
             state_ptr[8] = new_sel;
             copy_obj_tiles(TILE_VRAM_SLOT, new_sel, chip_ptr);
             update_chip_display(new_sel);
@@ -11089,7 +11089,7 @@ static void custom_screen_exit_action(u8 *state_ptr) {
                 play_sound_sub_8029032(SOUND_CONFIRM);
                 clear_pending_event_flag();
             }
-            u8 new_sel = (u32)state_ptr[8] - 1;
+            u8 new_sel = state_ptr[8] - 1;
             state_ptr[8] = new_sel;
             copy_obj_tiles(TILE_VRAM_SLOT, new_sel, chip_ptr);
             update_chip_display(new_sel);

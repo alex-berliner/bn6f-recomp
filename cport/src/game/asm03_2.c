@@ -29,10 +29,10 @@ static u32 call_text_renderer_raw(u32 entry_ptr) {
  * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
 u32 render_text_entry(u16 *text_base, u32 entry_index, Toolkit *toolkit) {
     S200A220 *text_buffer = toolkit->Unk200a220_Ptr;
-    text_buffer->Unk_40 = (u32)(uintptr_t)text_base;
+    text_buffer->Unk_40 = (uintptr_t)text_base;
 
     u32 entry_offset = text_base[entry_index];
-    return call_text_renderer_raw((u32)(uintptr_t)text_base + entry_offset);
+    return call_text_renderer_raw((uintptr_t)text_base + entry_offset);
 }
 
 /* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r10 = toolkit) */
@@ -150,7 +150,7 @@ static u32 run_animation_script(u32 mode, u32 flag, u16 *script_table, u32 anim,
     work->Unk_38 = LD32(IWRAM_ROM(A_dword_3006B84) + (anim >> 16));
 
     u32 anim_index = anim & 0xFFFF;
-    u32 stream = (u32)(uintptr_t)script_table + (u32)script_table[anim_index];
+    u32 stream = (uintptr_t)script_table + script_table[anim_index];
     run_opcode_stream(stream, arg2, arg3);
 
     return LD32(A_dword_200A25C);
@@ -3764,7 +3764,7 @@ static u32 chatbox_upload_window_tile_gfx(Rec_chatbox_upload_window_tile_gfx_cha
                                1, 1,                   /* r4, r5 flags */
                                A_textFontGlyphTiles_86A5D60,        /* font/config table */
                                0);                     /* r7 */
-    return (u32)(uintptr_t)chatbox;
+    return (uintptr_t)chatbox;
 }
 
 /* sub_804754C(r5 = chatbox, r10 = toolkit) -> r5; r10 and r11 pass through the wrappers */
@@ -4835,17 +4835,18 @@ Next copy_table_80469F0_to_202F800_8047CEC(void) {
 }
 
 /* ── battle_getCursorCellAddress_8047D84 ── */
-/* Address of one battle grid cell: (column + row) entries of 8 bytes each,
- * offset from the base of the cell data table at byte_2019A00.
- * The column and row live as u16s at word_2011C24 / word_2011C28 in the
- * battle state block at byte_2011C10.
+/* Address of the battle grid cell under the cursor. Each cell record is 8 bytes,
+ * and the record index is cursor column + cursor row. The cursor column and row
+ * live as u16s at word_2011C24 / word_2011C28 in the battle state block at byte_2011C10.
  *
  * Note: the original pushes/pops r4-r7, so r4-r6 and r7 are left exactly as
  * they came in; only r0 carries the result (r1 and the flags are scratch). */
 static u32 battle_cell_address(void) {
-    u32 column = word_2011C24;
-    u32 row = word_2011C28;
-    return (column + row) * 8 + A_byte_2019A00;
+    u32 cursor_column = word_2011C24;
+    u32 cursor_row = word_2011C28;
+    u32 cell_index = cursor_column + cursor_row;
+    /* guest address of byte_2019A00[cell_index]: the record array starts at A_byte_2019A00 */
+    return (u32)&byte_2019A00[cell_index];
 }
 
 /* battle_getCursorCellAddress_8047D84() -> r0 (r4-r7 preserved; r1, nz/c/v scratch) */
@@ -13045,12 +13046,10 @@ static inline void call_sub_804ADD0(void) {
     reset_s2001c04_slots(G(Toolkit, A_eToolkit));
 }
 
-typedef struct { u32 r0, r1, r2; } call_stepTwoPhaseCountdown_result;
-/* register form: generated wrapper: stepTwoPhaseCountdown has no typed C interface yet */
-static inline call_stepTwoPhaseCountdown_result call_stepTwoPhaseCountdown(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(stepTwoPhaseCountdown);
-    return (call_stepTwoPhaseCountdown_result){ R0, R1, R2 };
+void step_two_phase_countdown(SubMenu *obj);
+/* generated wrapper: stepTwoPhaseCountdown calls its typed function step_two_phase_countdown directly (C values, no guest registers) */
+static inline void call_stepTwoPhaseCountdown(u32 obj) {
+    step_two_phase_countdown(G(SubMenu, obj));
 }
 
 typedef struct { u32 r2, r5; } call_submenu_copyListWithTerminator_804ADE0_result;
@@ -13347,7 +13346,7 @@ Next submenu_incrementMatchingEntryHits_804AD60(void) {
 /* Counts down the two-phase timers of an object. Timer A runs first. Once it
  * reaches zero, timer B counts down. Each timer stops at zero, and only one
  * timer is decremented per call. */
-static void step_two_phase_countdown(SubMenu *obj) {
+void step_two_phase_countdown(SubMenu *obj) {
     u16 timer_a = obj->ListRow;
     if (timer_a != 0) {
         obj->ListRow = timer_a - 1;
@@ -14964,17 +14963,17 @@ u32 apply_scroll_offset(Rec_apply_scroll_offset_obj *obj, Toolkit *toolkit) {
 
     /* X: accumulate the object's offset, then scroll BG x by the new total. */
     u32 bg_x = render_info->BG1ScrollXAlt;
-    u32 offset_x = (u32)obj->unk_15 + step_x;
+    u32 offset_x = obj->unk_15 + step_x;
     obj->unk_15 = offset_x;
     render_info->BG1ScrollXAlt = bg_x + offset_x;
 
     /* Y: same for the y scroll register. */
     u32 bg_y = render_info->BGScrollY2;
-    u32 offset_y = (u32)obj->unk_16 + step_y;
+    u32 offset_y = obj->unk_16 + step_y;
     obj->unk_16 = offset_y;
     render_info->BGScrollY2 = bg_y + offset_y;
 
-    return (u32)(uintptr_t)obj;  /* the object pointer is unchanged */
+    return (uintptr_t)obj;  /* the object pointer is unchanged */
 }
 
 /* applyScrollOffset_804C1D4(r5 = object, r10 = toolkit); r5 is returned unchanged. */
@@ -15415,7 +15414,7 @@ static void dispatch_actor_jump(Rec_dispatch_actor_jump_actorPtr *actorPtr, u32 
     /* The table is indexed by the raw action byte, not by word index. */
     u32 handler = LD32(HANDLER_TABLE + action);
 
-    call_action_handler(handler, action, (u32)(uintptr_t)actorPtr, record, battleCtxR10);
+    call_action_handler(handler, action, (uintptr_t)actorPtr, record, battleCtxR10);
 }
 
 /* battle_dispatchJumpByActorSlotAndAction_804C404
@@ -16469,10 +16468,13 @@ Next object_periodicSoundTimerTick_804C818(void) {
 }
 
 /* ── battle_initBackgroundCountdown_804C844 ── */
-/* Sets the field at [r5+0x14] to 0x10; r5 passes through unchanged.
+/* Starting value for the background countdown field. */
+enum { BACKGROUND_COUNTDOWN_START = 0x10 };
+
+/* Starts the background countdown on the given object and returns the object unchanged.
  * (The data words following the routine are tables used by other code.) */
 u32 sub_804C844_impl(Rec_sub_804C844_impl_obj *obj) {
-    obj->unk_14 = 0x10;
+    obj->unk_14 = BACKGROUND_COUNTDOWN_START;
     return (u32)(uintptr_t)obj;
 }
 
@@ -17212,7 +17214,7 @@ static void init_beastsp_background(Rec_init_beastsp_background_state *state) {
 
     /* draw the layer's tiles; the renderer's r4-r7 feed the next step */
     call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4_result tiles =
-        call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4((u32)(uintptr_t)state);
+        call_battle_renderBgLayer3TilesAndHandleEvent_804CDD4((uintptr_t)state);
     ST8(tiles.r5 + 0x10, 4);
 
     /* leaves the r2 output behind for our caller */
@@ -17380,9 +17382,7 @@ Next battle_addDriftToBg3Scroll_804CE0C(void) {
  * and step the counters in the Unk2009740 block: +3 goes up toward 0x10, and
  * while it does, +2 goes down toward 0. */
 void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object, Toolkit *toolkit) {
-    u8 timer = (u32)object->unk_15 - 1;
-    object->unk_15 = timer;
-    if (timer != 0)
+    if (--object->unk_15 != 0)
         return;
     object->unk_15 = STEP_PERIOD;
 

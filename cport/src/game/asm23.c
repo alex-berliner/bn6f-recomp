@@ -520,7 +520,7 @@ static u32 call_update_handler(u32 handler, u32 substate) {
 static u32 battleObject_runUpdate(u8 *object) {
     u8 state = *object;
     u32 handler = jt_80895C0[state / sizeof(*jt_80895C0)];
-    return call_update_handler(handler, (u32)(uintptr_t)object + BATTLE_OBJECT_SUBSTATE_OFFSET);
+    return call_update_handler(handler, (uintptr_t)object + BATTLE_OBJECT_SUBSTATE_OFFSET);
 }
 
 Next battleObject_runUpdateJumpTable_80895A8(void) {
@@ -618,7 +618,7 @@ static void beast_out_fixed_facing(CutsceneState *state_ptr) {
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(facing);
     call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(0, state_ptr);
-    ST8((u32)(uintptr_t)state_ptr, OW_BEAST_STATE_FIXED);
+    ST8(state_ptr, OW_BEAST_STATE_FIXED);
 }
 
 /* Cursor path: face the direction the soul-weapon cursor points, start the
@@ -646,7 +646,7 @@ static u32 beast_out_facing_step(CutsceneState *state_ptr) {
     if (scen.z)
         beast_out_fixed_facing(state_ptr);
     else
-        beast_out_cursor_facing((u32)(uintptr_t)state_ptr);
+        beast_out_cursor_facing((uintptr_t)state_ptr);
     return 1;
 }
 
@@ -1048,7 +1048,7 @@ static u32 check_or_init_beast_out(CutsceneState *battleObject, u32 mapObjectTri
 
     if (call_chatbox_GetState_8045F4C() != 0) {
         call_battle_initBeastSpAIChipQueues_battleObject_beastOut_checkOrInit_80897A6();
-        ST8((u32)(uintptr_t)battleObject, 0x0C);
+        ST8(battleObject, 0x0C);
     } else {
         /* Advance the Beast Out countdown and update the AI state. */
         call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(mapObjectTrio);
@@ -1056,7 +1056,7 @@ static u32 check_or_init_beast_out(CutsceneState *battleObject, u32 mapObjectTri
         call_battleObject_beastOutTickCountdown_81421B2(effectState);
         call_battle_clearEntryFlagAndMakeUnscalable_80468EC(1);
         call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(0x0A, battleObject);
-        ST8((u32)(uintptr_t)battleObject, 0x20);
+        ST8(battleObject, 0x20);
     }
 
     return 1;
@@ -1162,7 +1162,7 @@ static u32 start_fade_if_inactive(CutsceneState *objectPtr) {
         return 1;
     call_SetScreenFade_sub_8089808(0, 0x10);
     call_ai_setAIDataUnk18_8089CB0_sub_8089808(5, objectPtr);
-    ST8((u32)(uintptr_t)objectPtr, 0x28);
+    ST8(objectPtr, 0x28);
     return 1;
 }
 
@@ -1262,7 +1262,7 @@ static void battle_initBeastOutAiTurn(CutsceneState *turnStateAddr, Rec_battle_i
     aiStructAddr->unk_0C = effectActive;
 
     call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnStateAddr);
-    ST8((u32)(uintptr_t)turnStateAddr, BEAST_OUT_TURN_STATE);
+    ST8(turnStateAddr, BEAST_OUT_TURN_STATE);
 }
 
 /* sub_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
@@ -1342,7 +1342,7 @@ static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_s
     effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
     out.r1 = obj_addr->unk_0C;
     if (effect_active != out.r1) {
-        ST8((u32)(uintptr_t)state_addr, BEAST_SP_STATE_MISMATCH);
+        ST8(state_addr, BEAST_SP_STATE_MISMATCH);
         return out;
     }
 
@@ -1350,15 +1350,15 @@ static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_s
     call_sub_8142ADA_result ready = call_sub_8142ADA();
     out.r1 = ready.r1;
     if (!ready.z) {
-        ST8((u32)(uintptr_t)state_addr, BEAST_SP_STATE_NOT_READY);
+        ST8(state_addr, BEAST_SP_STATE_NOT_READY);
         return out;
     }
 
     /* Ready: start the cutscene and advance the state. */
     call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A cutscene =
-        call_camera_startCutsceneScript_battle_tickBeastSp_808985A((u32)(uintptr_t)state_addr, (u32)(uintptr_t)obj_addr);
+        call_camera_startCutsceneScript_battle_tickBeastSp_808985A((uintptr_t)state_addr, (uintptr_t)obj_addr);
     out.r1 = cutscene.r1;
-    ST8((u32)(uintptr_t)state_addr, BEAST_SP_STATE_CUTSCENE);
+    ST8(state_addr, BEAST_SP_STATE_CUTSCENE);
     return out;
 }
 
@@ -1405,7 +1405,7 @@ static void sub_808989C_body(CutsceneState *r5) {
 
     /* ai_runChatScript leaves r1/r2/r3 (and its updated r5) behind for the caller;
      * the guest registers already hold them after the wrapper call. */
-    call_sub_8089CA4_result_sub_808989C res = call_sub_8089CA4_sub_808989C(7, (u32)(uintptr_t)r5);
+    call_sub_8089CA4_result_sub_808989C res = call_sub_8089CA4_sub_808989C(7, (uintptr_t)r5);
     ST8(res.r5, 0x38);
 }
 
@@ -1947,7 +1947,7 @@ static u32 activate_beast_out(CutsceneState *battleObject) {
     /* Begin the Beast Out activation sequence. */
     battleObject->CutsceneCameraScriptActive = 1;
     call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(0x3C, battleObject);
-    ST8((u32)(uintptr_t)battleObject, 0x60);
+    ST8(battleObject, 0x60);
     return 1;
 }
 
@@ -2248,10 +2248,10 @@ static void beast_out_step(CutsceneState *obj, Rec_beast_out_step_ai_ctx *ai_ctx
 
     if (ai_ctx->unk_10 == 0) {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);
-        ST8((u32)(uintptr_t)obj, 0x70);
+        ST8(obj, 0x70);
     } else {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0x1E, obj);
-        ST8((u32)(uintptr_t)obj, 0x6C);
+        ST8(obj, 0x6C);
     }
 }
 
@@ -2685,21 +2685,21 @@ static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_ob
         return;
 
     /* Mark that a reaction is being handled */
-    ST8((u32)(uintptr_t)player_obj + 8, 1);
+    ST8((uintptr_t)player_obj + 8, 1);
 
     u32 navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16().r0;
     u32 hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi).r0;
 
     if (hp == 0) {
         /* PET-Navi is KO'd */
-        ST8((u32)(uintptr_t)player_obj + 8, 0);  /* r0 == 0 here, matching original strb */
+        ST8((uintptr_t)player_obj + 8, 0);  /* r0 == 0 here, matching original strb */
 
         navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16().r0;
         if (navi == 0)
             call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(0x3A);
 
         call_ai_setAIDataUnk18_8089CB0(0x1E, player_obj);
-        ST8((u32)(uintptr_t)player_obj, 0x84);   /* KO state */
+        ST8(player_obj, 0x84);   /* KO state */
     } else {
         /* PET-Navi is alive / hurt */
         u32 facing = call_GetOWPlayerFacingDirection();
@@ -2712,7 +2712,7 @@ static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_ob
         if (eff) {
             /* Scenario effect is not active → go idle */
             call_ai_setAIDataUnk18_8089CB0(0, player_obj);
-            ST8((u32)(uintptr_t)player_obj, 0x1C);
+            ST8(player_obj, 0x1C);
         } else {
             call_e_scenarioEffectStateCountersAnySet_result cnt =
                 call_e_scenarioEffectStateCountersAnySet();
@@ -2720,10 +2720,10 @@ static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_ob
             if (!cnt.z) {
                 /* Counters are set → go idle */
                 call_ai_setAIDataUnk18_8089CB0(0, player_obj);
-                ST8((u32)(uintptr_t)player_obj, 0x1C);
+                ST8(player_obj, 0x1C);
             } else {
                 /* All clear → Beast-overworld transform */
-                ST8((u32)(uintptr_t)player_obj, 0x7C);
+                ST8(player_obj, 0x7C);
             }
         }
     }

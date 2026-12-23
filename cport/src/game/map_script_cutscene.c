@@ -6265,49 +6265,61 @@ static inline u32 call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(u32 offse
     return map_script_word_at(offset, script).word;
 }
 
+/* Byte offsets of the operands after the command opcode. */
+enum {
+    OPERAND_VAR_INDEX_OFFSET = 1,     /* byte: script variable index */
+    OPERAND_COMPARE_VALUE_OFFSET = 2, /* byte: value to compare against */
+    OPERAND_JUMP_TARGET_OFFSET = 3,   /* word: jump destination */
+    OPERAND_BLOCK_BYTES = 7,          /* whole command length when not jumping */
+};
+
 /* CutsceneCmd_jump_if_var_equal (0x08037914): compare a map variable with a byte.
  * Operands at the cursor: byte var index, byte compare value, word jump target.
  * The target word is read only when the values match. On a match the cursor
  * moves to the target; otherwise it skips the 7-byte operand block.
- * Returns the compare byte in r4 and the new cursor in r7. */
+ * Returns the compare byte and the new cursor. */
 typedef struct {
-    u32 r4;
-    u32 r7;
+    u32 compare_value;
+    u8 *cursor;
 } CutsceneJumpResult_CutsceneCmd_jump_if_var_equal;
 
-static CutsceneJumpResult_CutsceneCmd_jump_if_var_equal cutscene_jump_if_var_equal(u8 *var_table, u32 script_pos) {
+static CutsceneJumpResult_CutsceneCmd_jump_if_var_equal cutscene_jump_if_var_equal(u8 *var_table, u8 *script) {
     CutsceneJumpResult_CutsceneCmd_jump_if_var_equal result;
 
-    /* Read the variable index, then the value to compare against. */
-    call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal index_read = call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(1, G(u8, script_pos));
+    /* Read the variable index, then the value to compare against.
+     * The script stream has no struct type yet, so it is passed as a byte pointer. */
+    call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal index_read =
+        call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(OPERAND_VAR_INDEX_OFFSET, script);
     u32 var_index = index_read.result;
-    script_pos = index_read.base;
+    script = (u8 *)(uintptr_t)index_read.base;
 
-    call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal value_read = call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(2, G(u8, script_pos));
+    call_ReadMapScriptByte_result_CutsceneCmd_jump_if_var_equal value_read =
+        call_ReadMapScriptByte_CutsceneCmd_jump_if_var_equal(OPERAND_COMPARE_VALUE_OFFSET, script);
     u32 expected = value_read.result;
-    script_pos = value_read.base;
+    script = (u8 *)(uintptr_t)value_read.base;
 
     u32 current = var_table[var_index];
 
     if (current != expected) {
         /* Not equal: skip the whole operand block. */
-        result.r4 = expected;
-        result.r7 = script_pos + 7;
+        result.compare_value = expected;
+        result.cursor = script + OPERAND_BLOCK_BYTES;
         return result;
     }
 
     /* Equal: the cursor jumps to the target word. */
-    u32 target = call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(3, script_pos);
-    result.r4 = target;
-    result.r7 = target;
+    u32 jump_target = call_ReadMapScriptWord_CutsceneCmd_jump_if_var_equal(
+        OPERAND_JUMP_TARGET_OFFSET, (u32)(uintptr_t)script);
+    result.compare_value = jump_target;
+    result.cursor = (u8 *)(uintptr_t)jump_target;
     return result;
 }
 
 /* Thin adapter: r5 = variable table, r7 = script cursor. Sets nz from r0 = 1. */
 Next CutsceneCmd_jump_if_var_equal(void) {
-    CutsceneJumpResult_CutsceneCmd_jump_if_var_equal result = cutscene_jump_if_var_equal(G(u8, R5), R7);
-    R4 = result.r4;
-    R7 = result.r7;
+    CutsceneJumpResult_CutsceneCmd_jump_if_var_equal result = cutscene_jump_if_var_equal(G(u8, R5), G(u8, R7));
+    R4 = result.compare_value;
+    R7 = (u32)(uintptr_t)result.cursor;
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -8221,19 +8233,19 @@ static OwMapObjectSpawnResult spawn_ow_map_object_from_script(u32 cutscene_state
     u32 slot_address = cutscene_state + oCutsceneState_owMapObjectPtrs_44 + (slot & 0xF) * 4;
 
     u32 type       = call_read_map_script_byte_MapScriptSubCmd_spawn_ow_map_object(command, 2);
-    u32 halfword_3 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object((u32)(uintptr_t)command, 3);
-    u32 halfword_5 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object((u32)(uintptr_t)command, 5);
-    u32 halfword_7 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object((u32)(uintptr_t)command, 7);
-    u32 word_9     = call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object((u32)(uintptr_t)command, 9);
+    u32 halfword_3 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 3);
+    u32 halfword_5 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 5);
+    u32 halfword_7 = call_read_map_script_halfword_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 7);
+    u32 word_9     = call_read_map_script_word_MapScriptSubCmd_spawn_ow_map_object((uintptr_t)command, 9);
 
     u32 object = spawn_overworld_map_object(type, halfword_3, halfword_5, halfword_7,
-                                            word_9, slot_address, (u32)(uintptr_t)command);
+                                            word_9, slot_address, (uintptr_t)command);
     ST32(slot_address, object);   /* the slot now owns the spawned object */
 
     OwMapObjectSpawnResult result;
     result.word_param     = word_9;          /* r4: word parameter passed on to the interpreter */
     result.cutscene_state = cutscene_state;  /* r5: the original preserves it */
-    result.next_command   = (u32)(uintptr_t)command + 13;    /* r7: skip the 13-byte command */
+    result.next_command   = (uintptr_t)command + 13;    /* r7: skip the 13-byte command */
     return result;
 }
 
@@ -10406,19 +10418,19 @@ static MailRangeResult add_mail_range(u32 commandArg, u8 *scriptCursor) {
     u32 workingValue;
 
     /* operand 1: a halfword the command does not use */
-    workingValue = call_read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(commandArg, 1, (u32)(uintptr_t)scriptCursor);
+    workingValue = call_read_map_script_halfword_MapScriptCutsceneCmd_add_mail_range(commandArg, 1, (uintptr_t)scriptCursor);
 
     /* the id of the first mail of the run; the byte read also yields the run length */
     mailId = call_read_map_script_byte_MapScriptCutsceneCmd_add_mail_range(workingValue, MAIL_RANGE_FIRST_ID_OPERAND, scriptCursor, &runLength);
 
     /* queue mailId, mailId + 1, ... (always at least one mail) */
     do {
-        add_mail(mailId, runLength, (u32)(uintptr_t)scriptCursor);
+        add_mail(mailId, runLength, (uintptr_t)scriptCursor);
         mailId++;
     } while (--runLength > 0);
 
     result.mailsLeft = runLength;
-    result.scriptCursor = (u32)(uintptr_t)scriptCursor + MAIL_RANGE_CMD_BYTES;   /* skip the rest of the command */
+    result.scriptCursor = (uintptr_t)scriptCursor + MAIL_RANGE_CMD_BYTES;   /* skip the rest of the command */
     return result;
 }
 
