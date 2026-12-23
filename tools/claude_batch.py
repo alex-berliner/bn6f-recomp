@@ -374,13 +374,21 @@ def pick(args: list[str], blocked: str) -> list[tuple[str, int, str]]:
 
 
 def convert(names: list[str], retype: bool, a: Any) -> None:
-    """Convert NAMES (not yet converted) in runs of at most 40 (one run's calls are one process)."""
+    """Convert NAMES (not yet converted) in runs of at most 40 (one run's calls are one process). The meters are read
+    again before each run: read once per batch, batch 420 (240 functions) took Codex from 41% to 100% of its 5-hour
+    window. With the subscription rung gone, a function that moved here to be retried on it is left for later."""
     todo = [n for n in names if not rfile(n).exists()]
     for i in range(0, len(todo), 40):
+        had_sub = any(r.startswith(SUBSCRIPTION_PREFIXES) for r in (getattr(a, "ladder", "") or "").split(","))
+        ladder = wait_quota(a)[2]
         chunk = todo[i:i + 40]
+        if had_sub and not any(r.startswith(SUBSCRIPTION_PREFIXES) for r in ladder.split(",")):
+            chunk = [n for n in chunk if not any(rfile(n).parent.glob("result.prev-*.json"))]
+        if not chunk:
+            continue
         idiom = bool(chunk) and chunk[0] in IDIOM
         extra = ["--idiomatic"] if idiom else ["--retype"] if retype else []
-        r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", getattr(a, "ladder", "") or a.models,
+        r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", ladder,
                timeout=4000, blocked=a.blocked)
         say(f"run {len(chunk)} {'idiomatic' if idiom else 'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
     restore_unrun(todo)
