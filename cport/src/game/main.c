@@ -65,13 +65,13 @@ static JoypadStateOutputs update_joypad_state(Toolkit *toolkit) {
      * and a long hold passes again only on frames where timer is 0. */
     for (u32 button = 0; button < 10; button++) {
         u32 bit = 1u << button;
-        u32 counter_addr = (uintptr_t)joypad + 8 + button;
+        u8 *counter_addr = G(u8, (uintptr_t)joypad + 8 + button);
 
         if ((held & bit) == 0) {
-            ST8(counter_addr, 0);
+            *counter_addr = 0;
             last_counter = 0;
         } else {
-            u32 count = LD8(counter_addr);
+            u32 count = *counter_addr;
             if (count >= 0x10) {
                 last_counter = count;
                 if (timer != 0) {
@@ -80,7 +80,7 @@ static JoypadStateOutputs update_joypad_state(Toolkit *toolkit) {
                 }
             } else {
                 count += 1;
-                ST8(counter_addr, count);
+                *counter_addr = count;
                 last_counter = count;
                 if (count != 1) {
                     held &= ~bit;
@@ -169,16 +169,16 @@ static void check_soft_reset(Toolkit *toolkit, u32 r8, u32 r9, u32 r11) {
     if (!call_test0x200bc50_0x5_813D60C())
         return;
 
-    u32 main_index_ptr = toolkit->MainJumptableIndexPtr;
-    if (LD8(main_index_ptr) == MAIN_STATE_NO_RESET)
+    u8 *main_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    if (*main_index_ptr == MAIN_STATE_NO_RESET)
         return;
 
     Joypad *joypad = toolkit->JoypadPtr;
     u32 pressed = joypad->Pressed;
     u32 held = joypad->Held;
 
-    u32 cooldown_ptr = main_index_ptr + 4;
-    s32 cooldown = LD8(cooldown_ptr) - 1;
+    u8 *cooldown_ptr = &main_index_ptr[4];
+    s32 cooldown = (u32)*cooldown_ptr - 1;
 
     if (cooldown <= 0) {
         cooldown = 0;
@@ -192,7 +192,7 @@ static void check_soft_reset(Toolkit *toolkit, u32 r8, u32 r9, u32 r11) {
             cooldown = SOFT_RESET_COOLDOWN;
         }
     }
-    ST8(cooldown_ptr, cooldown);
+    *cooldown_ptr = cooldown;
 }
 
 /* main_static_screen_fade_8000454(r10 = toolkit; r8, r9, r11 passed to the reinit) */
@@ -520,7 +520,7 @@ static u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9,
     call_initWorkArea5Entries_80467D8();
 
     /* start at the logo screen */
-    ST16(A_dword_2009930, 1);
+    dword_2009930 = 1;
     call_ZeroFillByWord_main_initToolkitAndOtherSubsystems(eToolkit.MainJumptableIndexPtr,
                         MAIN_JUMPTABLE_STATE_SIZE);
     call_logoScreen_init_803D1A8();

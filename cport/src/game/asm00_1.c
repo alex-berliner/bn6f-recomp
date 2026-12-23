@@ -115,9 +115,9 @@ void run_battle_object_logic(Toolkit *toolkit) {
             if (!timeStopped || (flags & OBJECT_FLAG_UPDATE_WHILE_TIME_STOPPED) != 0) {
                 /* dispatch: outer index is the low 4 bits of Type, inner index is Index */
                 u8 type = objectCore->Type & 0xF;
-                u32 typeJumptable = LD32(A_RunBattleObjectLogic_BattleObjectFunctionJumptableTable + (u32)type * 4);
+                u32 *typeJumptable = G(u32, LD32(A_RunBattleObjectLogic_BattleObjectFunctionJumptableTable + (u32)type * 4));
                 u32 index = objectCore->Index;
-                u32 updateRoutine = LD32(typeJumptable + index * 4);
+                u32 updateRoutine = typeJumptable[index];
                 /* the original uses index*4 in the second LDR, and reads index directly with
                  * LSL #2; reusing index*4 here keeps the dispatch identical */
                 call_object_update_routine(updateRoutine, index * 4,
@@ -181,7 +181,7 @@ static SpawnResult spawn_battle_object(u32 obj_type, Rec_spawn_battle_object_ctx
     const Rec_dword_80032D0 *desc = &dword_80032D0[type];
 
     u32 active_addr = desc->unk_00;
-    u32 linked_list = desc->unk_04;
+    BattleObject *linked_list = desc->unk_04;
     u32 pool_end    = desc->unk_08;
     u32 stride      = desc->unk_0C;
     u32 user_size   = desc->unk_0D;
@@ -189,7 +189,7 @@ static SpawnResult spawn_battle_object(u32 obj_type, Rec_spawn_battle_object_ctx
 
     u32 mask   = 1u << 31;
     u32 bits   = LD32(active_addr);
-    u32 cursor = linked_list;
+    u32 cursor = (u32)(uintptr_t)linked_list;
 
     /* Scan the active-object bitfield from MSB to LSB for a free slot. */
     while (bits & mask) {
@@ -502,16 +502,16 @@ static u32 spawn_type3(u32 spawnArg0, u32 spawnArg1, u32 spawnArg2, u32 spawnArg
      * return address is saved because the calls clobber it. */
     u32 return_addr = LR;
     SP -= SPAWN_FRAME_SIZE;
-    u32 record = SP;
+    Rec_spawn_battle_object_ctx_stack *record = G(Rec_spawn_battle_object_ctx_stack, SP);
 
-    ST32(record + SPAWN_RECORD_WORD0, spawnArg0);
-    ST32(record + SPAWN_RECORD_WORD1, spawnArg1);
-    ST32(record + SPAWN_RECORD_WORD2, spawnArg2);
-    ST32(record + SPAWN_RECORD_WORD3, spawnArg3);
-    ST32(record + SPAWN_RECORD_WORD4, spawnArg4);
+    ST32((u32)(uintptr_t)record + SPAWN_RECORD_WORD0, spawnArg0);
+    ST32((u32)(uintptr_t)record + SPAWN_RECORD_WORD1, spawnArg1);
+    ST32((u32)(uintptr_t)record + SPAWN_RECORD_WORD2, spawnArg2);
+    ST32((u32)(uintptr_t)record + SPAWN_RECORD_WORD3, spawnArg3);
+    ST32((u32)(uintptr_t)record + SPAWN_RECORD_WORD4, spawnArg4);
 
     call_SpawnBattleObjectCommon_result_object_spawnType3 spawn =
-        call_SpawnBattleObjectCommon_object_spawnType3(SPAWN_OBJECT_TYPE, record);
+        call_SpawnBattleObjectCommon_object_spawnType3(SPAWN_OBJECT_TYPE, (u32)(uintptr_t)record);
 
     u32 nz_value;
     if (spawn.object == 0) {
@@ -847,19 +847,19 @@ static u32 link_spawned_battle_object(u32 battleObject) {
  * exists without changing the signature or the memory written. The link must also
  * run while the stack pointer still points at the record, so it stays in this
  * function. Left as it is. */
-static u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
+static BattleObject *spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 params) {
     u32 entry_sp = SP;
-    u32 args = entry_sp - SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour;
+    Rec_spawn_battle_object_ctx_stack *args = G(Rec_spawn_battle_object_ctx_stack, entry_sp - SPAWN_FRAME_SIZE_spawnBattleObjectTypeFour);
 
-    SP = args;
-    ST32(args, index);
-    ST32(args + 4, x);
-    ST32(args + 8, y);
-    ST32(args + 12, z);
-    ST32(args + 16, params);
+    SP = (u32)(uintptr_t)args;
+    ST32((u32)(uintptr_t)args, index);
+    ST32((u32)(uintptr_t)args + 4, x);
+    ST32((u32)(uintptr_t)args + 8, y);
+    ST32((u32)(uintptr_t)args + 12, z);
+    ST32((u32)(uintptr_t)args + 16, params);
 
-    u32 battleObject = call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, args).battleObject;
-    battleObject = link_spawned_battle_object(battleObject);
+    BattleObject *battleObject = G(BattleObject, call_SpawnBattleObjectCommon_spawnBattleObjectTypeFour(OBJECT_TYPE_FOUR, (u32)(uintptr_t)args).battleObject);
+    battleObject = G(BattleObject, link_spawned_battle_object((u32)(uintptr_t)battleObject));
 
     SP = entry_sp;
     return battleObject;
@@ -867,7 +867,7 @@ static u32 spawn_battle_object_type_four(u32 index, u32 x, u32 y, u32 z, u32 par
 
 /* spawnBattleObjectTypeFour(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object */
 Next spawnBattleObjectTypeFour(void) {
-    R5 = spawn_battle_object_type_four(R0, R1, R2, R3, R4);
+    R5 = (u32)(uintptr_t)spawn_battle_object_type_four(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -950,17 +950,17 @@ static AttachOutcome attach_or_update(u32 object_base) {
     }
 
     /* Splice the node in between the head and its old successor. */
-    u32 next = (uintptr_t)head->Next;
+    BattleObjectsLinkedListSentinel *next = head->Next;
 
     ST32(node + oBattleObject_LinkedList_Prev, head);    /* node.prev = head */
     ST32((uintptr_t)head + oUnkBattleObjectLinkedList_Next, node);  /* head.next = node */
-    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, next);    /* node.next = old next */
-    ST32(next + oBattleObject_LinkedList_Prev, node);    /* next.prev = node */
+    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, (u32)(uintptr_t)next);    /* node.next = old next */
+    ST32((u32)(uintptr_t)next + oBattleObject_LinkedList_Prev, node);    /* next.prev = node */
 
     /* Flags as left by the original: cmp(node, head), then tst(head, head). */
     out.r0 = (uintptr_t)node;
     out.r1 = (uintptr_t)head;
-    out.r2 = next;
+    out.r2 = (u32)(uintptr_t)next;
     out.cmp_a = (uintptr_t)node;
     out.cmp_b = (uintptr_t)head;
     out.nz_value = (uintptr_t)head;
@@ -989,16 +989,16 @@ BattleObjectLink append_battle_object(u32 linkField) {
 
     /* The object's base address is the link field minus the field's offset. */
     link.object = linkField - oBattleObject_LinkedList_Size;
-    link.sentinel = A_eBattleObjectsLinkedListSentinel;
+    link.sentinel = &eBattleObjectsLinkedListSentinel;
 
     /* The current last element is the sentinel's previous pointer. */
-    link.prev = LD32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev);
+    link.prev = G(BattleObject, (u32)(uintptr_t)link.sentinel->Prev);
 
     /* Splice the object in: prev <-> object <-> sentinel. */
-    ST32(link.prev + oBattleObject_LinkedList_Next, link.object);
-    ST32(link.object + oBattleObject_LinkedList_Prev, link.prev);
-    ST32(link.object + oBattleObject_LinkedList_Next, link.sentinel);
-    ST32(link.sentinel + oBattleObjectsLinkedListSentinel_Prev, link.object);
+    ST32((u32)(uintptr_t)link.prev + oBattleObject_LinkedList_Next, link.object);
+    ST32(link.object + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)link.prev);
+    ST32(link.object + oBattleObject_LinkedList_Next, (u32)(uintptr_t)link.sentinel);
+    ST32((u32)(uintptr_t)link.sentinel + oBattleObjectsLinkedListSentinel_Prev, link.object);
 
     return link;
 }
@@ -1009,8 +1009,8 @@ BattleObjectLink append_battle_object(u32 linkField) {
 Next UpdateBattleObjectLinkedList(void) {
     BattleObjectLink link = append_battle_object(R5);
     R0 = link.object;
-    R1 = link.sentinel;
-    R2 = link.prev;
+    R1 = (u32)(uintptr_t)link.sentinel;
+    R2 = (u32)(uintptr_t)link.prev;
     SET_FLAGS_CMP(R5, oBattleObject_LinkedList_Size);
     RETURN_TO_CALLER();
 }
@@ -1021,15 +1021,15 @@ Next UpdateBattleObjectLinkedList(void) {
  * object itself in memory. */
 void push_battle_object_front(u32 battleObject) {
     BattleObject *node = G(BattleObject, battleObject - oBattleObject_LinkedList_Size);
-    u32 oldFirst = (uintptr_t)eBattleObjectsLinkedListStart.Next;
+    BattleObjectsLinkedListSentinel *oldFirst = eBattleObjectsLinkedListStart.Next;
 
     /* head -> node -> old first */
     eBattleObjectsLinkedListStart.Next = G(BattleObjectsLinkedListSentinel, (uintptr_t)node);
-    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, oldFirst);
+    ST32((uintptr_t)node + oBattleObject_LinkedList_Next, (u32)(uintptr_t)oldFirst);
 
     /* head <- node <- old first */
     ST32(node + oBattleObject_LinkedList_Prev, A_eBattleObjectsLinkedListStart);
-    ST32(oldFirst + oBattleObject_LinkedList_Prev, node);
+    ST32((u32)(uintptr_t)oldFirst + oBattleObject_LinkedList_Prev, node);
 }
 
 /* battle_objectListPushFront(r5 = battle object) */
@@ -1053,7 +1053,7 @@ static inline call_sprite_makeUnscalable_result call_sprite_makeUnscalable(u32 r
  * pointer, which the original leaves in r2 for the callee. */
 static u32 unlink_battle_object(BattleObject *obj) {
     u32 typeIndex;
-    u32 bitfieldPtr;
+    u32 *bitfieldPtr;
     u32 listIndex;
     u32 bitMask;
     BattleObject *node;
@@ -1074,7 +1074,7 @@ static u32 unlink_battle_object(BattleObject *obj) {
         bitMask = 0x80000000u >> listIndex;
     else
         bitMask = 0;
-    ST32(bitfieldPtr, LD32(bitfieldPtr) & ~bitMask);
+    *bitfieldPtr = *bitfieldPtr & ~bitMask;
 
     /* Unlink the object's list node from its neighbours. */
     node = G(BattleObject, (u32)(uintptr_t)obj - oBattleObject_LinkedList_Size);
@@ -1111,23 +1111,23 @@ static void zero_fill_by_word(u32 dst, u32 byte_count) {
  * clears the active-object bitfield, clears the whole object array, then for
  * each object writes the sprite-data byte at +2 and the object's index at +3. */
 InitStructsResult initialize_structs_of_object_type(u32 object_type) {
-    u32 table_entry = A_InitializeStructsOfObjectType_ObjectInitializationTable + object_type * 16;
+    Rec_InitializeStructsOfObjectType_ObjectInitializationTable *table_entry = G(Rec_InitializeStructsOfObjectType_ObjectInitializationTable, A_InitializeStructsOfObjectType_ObjectInitializationTable + object_type * 16);
 
     /* Clear the active-object bitfield: one bit per object, rounded up to whole words. */
-    u32 bitfield_words = (LD8(table_entry + 0xC) + 0x1F) >> 5;
-    u32 bitfield_base = ActiveObjectBitfieldPointers[object_type];
+    u32 bitfield_words = ((u32)table_entry->unk_0C + 0x1F) >> 5;
+    u32 bitfield_base = (u32)(uintptr_t)ActiveObjectBitfieldPointers[object_type];
     zero_fill_by_word(bitfield_base, bitfield_words * 4);
 
     /* Clear the entire object array for this type. */
-    u32 linked_list_base = LD32(table_entry);
-    u32 array_size = LD16(table_entry + 8);
+    u32 linked_list_base = table_entry->unk_00;
+    u32 array_size = table_entry->unk_08;
     zero_fill_by_word(linked_list_base, array_size);
 
     /* Per-object header: sprite-data byte at +2, objects are object_size apart. */
-    u32 cursor = LD32(table_entry + 4);
-    u32 sprite_data = LD8(table_entry + 0xA);
-    u32 object_size = LD8(table_entry + 0xB);
-    u32 object_count = LD8(table_entry + 0xC);
+    u32 cursor = table_entry->unk_04;
+    u32 sprite_data = table_entry->unk_0A;
+    u32 object_size = table_entry->unk_0B;
+    u32 object_count = table_entry->unk_0C;
 
     /* Each object's +3 byte gets the loop counter (its index), not a constant.
      * The original tests the counter only after the first object is written
@@ -1300,18 +1300,18 @@ Next InitializeOverworldMapObjectStructs(void) {
  * in r5 (0 if nothing was spawned). */
 /* register form: the spawner takes its arguments in r0-r4 and hands the new object back in r5;
  * r4-r7 are restored because this function's caller expects them unchanged */
-static u32 call_spawner(u32 spawner, u32 entry, u32 object) {
+static u32 call_spawner(u32 spawner, Rec_spawner_entry *entry, u32 object) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 spawned;
 
-    R0 = LD8(entry + SPAWN_ENTRY_PARAM);
-    R1 = LD32(entry + SPAWN_ENTRY_ARG1);
-    R2 = LD32(entry + SPAWN_ENTRY_ARG2);
-    R3 = LD32(entry + SPAWN_ENTRY_ARG3);
-    R4 = LD32(entry + SPAWN_ENTRY_ARG4);
+    R0 = LD8((u32)(uintptr_t)entry + SPAWN_ENTRY_PARAM);
+    R1 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG1);
+    R2 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG2);
+    R3 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG3);
+    R4 = LD32((u32)(uintptr_t)entry + SPAWN_ENTRY_ARG4);
     R5 = object;
     R6 = spawner;
-    R7 = entry;
+    R7 = (u32)(uintptr_t)entry;
     GUEST_CALL_ADDR(spawner);
     spawned = R5;
 
@@ -1334,7 +1334,7 @@ static u32 spawn_objects_from_list(u32 entry, u32 object) {
             break;
 
         u32 spawner = SpawnObjectJumptable[type];
-        object = call_spawner(spawner, entry, object);
+        object = call_spawner(spawner, G(Rec_spawner_entry, entry), object);
         if (object != 0)
             spawned_count++;
 
@@ -1383,21 +1383,21 @@ static void call_object_free_routine(u32 routine, u32 object, u32 index, u32 typ
  * at least once once the type's bit is set, as the original's do-while does. */
 static void free_all_objects_of_type(u32 type_slot) {
     u32 index = 0;
-    u32 object = LD32(A_ObjectMemoryPointers + type_slot);
+    u32 object = ObjectMemoryPointers[type_slot / sizeof(*ObjectMemoryPointers)];
 
     do {
-        u32 bitfield = ActiveObjectBitfieldPointers[type_slot / sizeof(*ActiveObjectBitfieldPointers)];
-        u32 word = LD32(bitfield + ((index >> 5) << 2));
+        u32 *bitfield = ActiveObjectBitfieldPointers[type_slot / sizeof(*ActiveObjectBitfieldPointers)];
+        u32 word = bitfield[(index >> 5)];
         u32 active_bit = 0x80000000u >> (index & 31);
 
         if (word & active_bit) {
-            u32 routine = LD32(A_FreeObjectJumptable + type_slot);
+            u32 routine = FreeObjectJumptable[type_slot / sizeof(*FreeObjectJumptable)];
             call_object_free_routine(routine, object, index, type_slot);
         }
 
-        object += LD32(A_ObjectMemorySizes + type_slot);
+        object += ObjectMemorySizes[type_slot / sizeof(*ObjectMemorySizes)];
         index++;
-    } while ((s32)index < (s32)LD32(A_MaxAmountOfObjects + type_slot));
+    } while ((s32)index < (s32)MaxAmountOfObjects[type_slot / sizeof(*MaxAmountOfObjects)]);
 }
 
 /* Frees all objects of every type whose bit is set in type_mask (bit n = type n).
@@ -1589,13 +1589,13 @@ static SlotInfo register_object_in_slot(BattleObject *object) {
     u8 type = object->Type;
     const Rec_object_PtrPairs_800374C *pair_addr = &object_PtrPairs_800374C[(type & 0xF)];
     u32 slot_base = pair_addr->unk_00;
-    u32 count_ptr = pair_addr->unk_04;
-    u8 count = LD8(count_ptr);
+    u8 *count_ptr = pair_addr->unk_04;
+    u8 count = *count_ptr;
     u32 slot_offset = count << 2;
     ST32(slot_base + slot_offset, (u32)(uintptr_t)object);
-    ST8(count_ptr, count + 1);
+    *count_ptr = count + 1;
     SlotInfo info;
-    info.count_ptr = count_ptr;
+    info.count_ptr = (u32)(uintptr_t)count_ptr;
     info.slot_offset = slot_offset;
     return info;
 }
@@ -1638,9 +1638,9 @@ Next ZeroFillObjectInteractionAreas_800378C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2; } call_checkOWObjectInteractionAreasOverlap_8003894_result;
 /* register form: generated wrapper: checkOWObjectInteractionAreasOverlap_8003894 has no typed C interface yet */
-static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_checkOWObjectInteractionAreasOverlap_8003894(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
+static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_checkOWObjectInteractionAreasOverlap_8003894(OWObjectInteractionArea *r0, OWObjectInteractionArea *r1) {
+    R0 = (u32)(uintptr_t)r0;
+    R1 = (u32)(uintptr_t)r1;
     GUEST_CALL(checkOWObjectInteractionAreasOverlap_8003894);
     return (call_checkOWObjectInteractionAreasOverlap_8003894_result){ R0, R2 };
 }
@@ -1688,14 +1688,14 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
             OWPairResult dummy; /* not used, just for type; actual call below */
             (void)dummy;
             call_checkOWObjectInteractionAreasOverlap_8003894_result ov =
-                call_checkOWObjectInteractionAreasOverlap_8003894((uintptr_t)outer, (uintptr_t)inner);
+                call_checkOWObjectInteractionAreasOverlap_8003894(outer, inner);
             if (ov.r0 == 0)
                 continue;
 
             /* OR combined mask into outer area's event-flag word (*Unk_10) */
             u32 combined = outer_mask & inner_mask;
-            u32 outer_evt = outer->InteractionFlags;
-            ST32(outer_evt, combined | LD32(outer_evt));
+            u32 *outer_evt = G(u32, outer->InteractionFlags);
+            *outer_evt = combined | *outer_evt;
 
             /* If outer has the snap-player flag, copy inner coords to player */
             u32 outer_unk08 = outer->Flags;
@@ -1708,8 +1708,8 @@ static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
             /* OR (outer Unk_08) & (inner Unk_0c) into inner area's event word */
             u32 inner_mask2 = inner->InteractionFlagMask;
             u32 combined2 = outer_unk08 & inner_mask2;
-            u32 inner_evt = inner->InteractionFlags;
-            ST32(inner_evt, combined2 | LD32(inner_evt));
+            u32 *inner_evt = G(u32, inner->InteractionFlags);
+            *inner_evt = combined2 | *inner_evt;
         }
 
         r6 = i + 1;
@@ -1783,16 +1783,16 @@ enum {
  * table entry, which determines the carry and overflow flags on exit. */
 static u32 init_scenario_effect(u32 effect_id) {
     const u32 state = A_eScenarioEffectState2000780;
-    u32 entry_offset, entry;
+    u32 entry_offset; Rec_init_scenario_effect_entry *entry;
 
     call_ZeroFillByWord_initScenarioEffect_8003914(state, SCENARIO_EFFECT_STATE_SIZE_initScenarioEffect_8003914);
     ST8(state + SCENARIO_EFFECT_ID, effect_id);
 
     entry_offset = LD8(state + SCENARIO_EFFECT_ID) * SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914;
-    entry = A_jt_80038E8 + entry_offset;
+    entry = G(Rec_init_scenario_effect_entry, A_jt_80038E8 + entry_offset);
 
-    ST32(state + SCENARIO_EFFECT_WORD_4, LD32(entry + 0x8));
-    ST8(state + SCENARIO_EFFECT_BYTE_2, LD32(entry + 0xC));
+    ST32(state + SCENARIO_EFFECT_WORD_4, entry->unk_08);
+    ST8(state + SCENARIO_EFFECT_BYTE_2, entry->unk_0C);
 
     ST8(state + SCENARIO_EFFECT_ACTIVE, 1);
     ST8(state + SCENARIO_EFFECT_BYTE_3, 1);
@@ -2143,18 +2143,18 @@ static inline call_ZeroFillByWord_result_initMinigameEffect_8003a64 call_ZeroFil
 MinigameEffectResult init_minigame_effect(u32 effect_arg) {
     u8 effect_index = effect_arg;
     u32 table_offset = effect_index * 0x10;
-    u32 table_entry;
+    Rec_init_minigame_effect_table_entry *table_entry;
     MinigameEffectResult res;
 
     call_ZeroFillByWord_initMinigameEffect_8003a64(A_eStruct2001010, 0x48);
 
-    ST8(A_eStruct2001010 + (A_byte_2001011 - 0x2001010), effect_index);
+    eStruct2001010.Unk_01 = effect_index;
 
-    table_entry = A_off_80039F8 + table_offset;
-    ST32(A_eStruct2001010 + (A_dword_2001014 - 0x2001010), LD32(table_entry + 0x8));
-    ST8(A_eStruct2001010 + (A_byte_2001012 - 0x2001010), LD32(table_entry + 0xC));
+    table_entry = G(Rec_init_minigame_effect_table_entry, A_off_80039F8 + table_offset);
+    eStruct2001010.Unk_04 = table_entry->unk_08;
+    eStruct2001010.Unk_02 = table_entry->unk_0C;
     eStruct2001010.Unk_00 = 1;
-    ST8(A_eStruct2001010 + (A_byte_2001013 - 0x2001010), 1);
+    eStruct2001010.Unk_03 = 1;
 
     res.r0 = 1;
     res.r1 = 0x10;
@@ -2192,7 +2192,7 @@ static inline call_ZeroFillByWord_result_endMinigameEffectMaybe_8003a90 call_Zer
  * The original's pop restores r4-r7 afterwards, so they are put back here. */
 /* register form: the handler is guest code that reads r0, r1, r5, r7 and the flags as
  * inputs, and the original restores r4-r7 when the function returns */
-static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry) {
+static Struct2001010 *call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
@@ -2206,7 +2206,7 @@ static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry)
     SET_FLAGS_NZ(handler);
     GUEST_CALL_ADDR(handler);
 
-    u32 handler_r5 = R5;
+    Struct2001010 *handler_r5 = G(Struct2001010, R5);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -2217,13 +2217,13 @@ static u32 call_custom_end_handler(u32 handler, u32 state_base, u32 table_entry)
 /* Runs the minigame's custom end handler from its table entry (if it has one), then
  * clears the minigame state block. The block pointer is whatever r5 the handler left. */
 static void end_minigame_effect(void) {
-    u32 slot = LD8(A_eStruct2001010 + (A_byte_2001011 - A_eStruct2001010));
+    u32 slot = eStruct2001010.Unk_01;
     const Rec_off_80039F8 *table_entry = &off_80039F8[slot];
     u32 end_handler = table_entry->unk_04;
     Struct2001010 *clear_base = &eStruct2001010;
 
     if (end_handler != 0)
-        clear_base = G(Struct2001010, call_custom_end_handler(end_handler, A_eStruct2001010, (uintptr_t)table_entry));
+        clear_base = call_custom_end_handler(end_handler, A_eStruct2001010, (uintptr_t)table_entry);
 
     call_ZeroFillByWord_endMinigameEffectMaybe_8003a90((uintptr_t)clear_base, 0x48);
 }
@@ -2506,7 +2506,7 @@ Next e_isIdMatch(void) {
 
 typedef struct {
     u32 r0;          /* 0 if spawned, else the type argument unchanged */
-    u32 object;      /* address of the new object, or 0 if every slot is taken */
+    OWPlayerObject *object;      /* address of the new object, or 0 if every slot is taken */
     u32 cv_lhs;      /* operands of an addition that yields the final C and V flags */
     u32 cv_rhs;
 } OWPlayerSpawn;
@@ -2541,7 +2541,7 @@ static OWPlayerSpawn spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 p
 
     /* C is clear. V is left as it was if the first slot was free (no bounds
      * compare ran), and is clear otherwise. */
-    OWPlayerSpawn spawned = { 0, object, 0, 0 };
+    OWPlayerSpawn spawned = { 0, G(OWPlayerObject, object), 0, 0 };
     if (object == A_eOWPlayerObject) {
         spawned.cv_lhs = 0x7FFFFFFFu;    /* adding 1 to this overflows, adding 0 does not */
         spawned.cv_rhs = overflow_in;
@@ -2553,7 +2553,7 @@ static OWPlayerSpawn spawn_ow_player_object(u32 type, u32 x, u32 y, u32 z, u32 p
 Next SpawnOWPlayerObject(void) {
     OWPlayerSpawn spawn = spawn_ow_player_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG() != 0);
     R0 = spawn.r0;
-    R5 = spawn.object;
+    R5 = (u32)(uintptr_t)spawn.object;
     SET_FLAGS_ADD(spawn.cv_lhs, spawn.cv_rhs);   /* C and V */
     SET_FLAGS_NZ(0);                             /* both paths end on a MOV of 0 */
     RETURN_TO_CALLER();
@@ -2572,7 +2572,7 @@ Next SpawnOWPlayerObject(void) {
  * R8/R12 before the loop (matching the prologue's movs) and flow through to callees.
  * All callee-saved registers and the caller's R8/R9/R12 are restored before returning,
  * replicating the original's push {r4-r6} … pop sequence. */
-static void try_update_ow_players(u32 toolkit, u32 entryR8, u32 entryR12) {
+static void try_update_ow_players(Toolkit *toolkit, u32 entryR8, u32 entryR12) {
     /* Save the registers that the loop and callees will modify */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     u32 savedR8 = R8, savedR9 = R9, savedR12 = R12;
@@ -2589,8 +2589,8 @@ static void try_update_ow_players(u32 toolkit, u32 entryR8, u32 entryR12) {
         u8 flags = LD8(object + oObjectHeader_Flags);
 
         if (flags & OBJECT_FLAG_ACTIVE) {
-            u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-            bool paused = (LD8(gameState + oGameState_BattlePaused) != 0);
+            GameState *gameState = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+            bool paused = (LD8((u32)(uintptr_t)gameState + oGameState_BattlePaused) != 0);
 
             /* Skip if battle is paused and object doesn't opt into pause-update */
             if (!paused || (flags & OBJECT_FLAG_PAUSE_UPDATE)) {
@@ -2602,7 +2602,7 @@ static void try_update_ow_players(u32 toolkit, u32 entryR8, u32 entryR12) {
                 R0 = funcPtr;
                 R1 = tableOffset;
                 R5 = object;
-                R7 = gameState;
+                R7 = (u32)(uintptr_t)gameState;
                 /* R4, R6 retain their current values (callee-saved pass-through) */
 
                 GUEST_CALL_ADDR(funcPtr);
@@ -2622,7 +2622,7 @@ static void try_update_ow_players(u32 toolkit, u32 entryR8, u32 entryR12) {
  * Returns with R8/R9/R12 restored to entry, R4-R7 preserved, R0/R1/R3/LR clobbered,
  * R2/R10/R11 passed through from callees. */
 Next TryUpdateEachOWPlayerObject_8003BA2(void) {
-    try_update_ow_players(R10, R8, R12);
+    try_update_ow_players(G(Toolkit, R10), R8, R12);
     RETURN_TO_CALLER();
 }
 
@@ -2638,17 +2638,17 @@ Next TryUpdateEachOWPlayerObject_8003BA2(void) {
 
 /* register form: calls sprite_projectAndCull outside this file, which has no typed C interface yet.
  * The owning object is also passed in r5, which the original keeps live across the call. */
-static void sprite_project_and_cull(u32 position, u32 object) {
+static void sprite_project_and_cull(u32 position, OWPlayerObject *object) {
     R0 = position;
-    R5 = object;
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL(sprite_projectAndCull);
 }
 
 /* register form: calls sprite_ensureGfxResident outside this file, which has no typed C interface yet.
  * It also reads the owning object from r5, as in the original. */
-static void sprite_ensure_gfx_resident(u32 slot, u32 object) {
+static void sprite_ensure_gfx_resident(u32 slot, OWPlayerObject *object) {
     R0 = slot;
-    R5 = object;
+    R5 = (u32)(uintptr_t)object;
     GUEST_CALL(sprite_ensureGfxResident);
 }
 
@@ -2681,15 +2681,15 @@ static void update_overworld_player_sprites(void) {
         u8 flags = LD8(object);
 
         if (flags & OW_FLAG_VISIBLE) {
-            sprite_project_and_cull(object + OWOBJ_POSITION, object);
-            sprite_ensure_gfx_resident(0, object);
+            sprite_project_and_cull(object + OWOBJ_POSITION, G(OWPlayerObject, object));
+            sprite_ensure_gfx_resident(0, G(OWPlayerObject, object));
             sprite_queue_frame_pieces(2, 0x60, object + OWOBJ_SPRITE);  /* original's draw arguments */
         } else {
             /* Hidden: drop anything still queued for this object. */
             ST32(object + OWOBJ_SPRITE + OWOBJ_QUEUE_CNT, 0);
 
             if (flags & OW_FLAG_ACTIVE)
-                sprite_project_and_cull(object + OWOBJ_POSITION, object);
+                sprite_project_and_cull(object + OWOBJ_POSITION, G(OWPlayerObject, object));
         }
     }
 
@@ -2843,24 +2843,24 @@ static void sprite_update_pass(void) {
     u32 *slot_addr = object_PtrPairs;
 
     for (u32 i = 0; i < object_count; i++) {
-        u32 object = *slot_addr;
-        u32 status_flags = LD8(object);
+        u8 *object = G(u8, *slot_addr);
+        u32 status_flags = *object;
         slot_addr += 1;
 
         if (status_flags & 2) {
             /* fully visible: project, load gfx, queue sprite pieces */
-            call_project_and_cull(object + 0x34, object);      /* 0x34: transform */
-            call_ensure_gfx_resident(object);
-            call_queue_frame_pieces(object + 0x90);            /* 0x90: piece list */
+            call_project_and_cull((u32)(uintptr_t)object + 0x34, (u32)(uintptr_t)object);      /* 0x34: transform */
+            call_ensure_gfx_resident((u32)(uintptr_t)object);
+            call_queue_frame_pieces((u32)(uintptr_t)object + 0x90);            /* 0x90: piece list */
         } else {
             /* not drawn: clear the queued piece count (piece list + 0x24).
                No oBattleObject_ name for this offset was in the supplied list,
                so it stays a named address; replace with the field name if one exists. */
-            u32 piece_count_addr = object + 0x90 + 0x24;
-            ST32(piece_count_addr, 0);
+            u32 *piece_count_addr = G(u32, (u32)(uintptr_t)object + 0x90 + 0x24);
+            *piece_count_addr = 0;
             /* if bit 0 still set, keep its transform projected/culled */
             if (status_flags & 1)
-                call_project_and_cull(object + 0x34, object);
+                call_project_and_cull((u32)(uintptr_t)object + 0x34, (u32)(uintptr_t)object);
         }
     }
 
@@ -2989,17 +2989,17 @@ u32 render_object_sprites(u32 r3) {
     u32 *entry = dword_203A010;
 
     for (s32 i = 0; i < count; i++, entry += 1) {
-        u32 obj = *entry;
-        u32 flags = LD8(obj);
+        Rec_render_object_sprites_obj *obj = G(Rec_render_object_sprites_obj, *entry);
+        u32 flags = obj->unk_00;
 
         if (flags & OBJ_FLAG_VISIBLE) {
-            r3 = draw_visible_object(obj, flags);
+            r3 = draw_visible_object((u32)(uintptr_t)obj, flags);
         } else {
             /* not drawn this frame: drop its queued frame pieces */
-            ST32(obj + OBJ_FRAME_OFFSET + FRAME_PIECE_PTR, 0);
+            obj->unk_B4 = 0;
             r3 = 1;
             if (flags & OBJ_FLAG_PROJECT)
-                r3 = project_and_cull(obj, flags, 1);
+                r3 = project_and_cull((u32)(uintptr_t)obj, flags, 1);
         }
     }
 
@@ -3065,8 +3065,8 @@ static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_battle_upda
 }
 
 /* Sprite list of the battle scene: a count byte and an array of sprite pointers. */
-#define BATTLE_SPRITE_COUNT      A_byte_2036830
-#define BATTLE_SPRITE_LIST       A_byte_203F750
+#define BATTLE_SPRITE_COUNT      byte_2036830
+#define BATTLE_SPRITE_LIST       byte_203F750
 
 /* Bits of the sprite's first byte */
 #define SPRITE_FLAG_PROJECT      0x01   /* only project/cull the sprite */
@@ -3118,29 +3118,29 @@ static void leave_r3(u32 value) {
  * the others get their frame-piece count cleared and are only projected if asked to.
  * Finally records the palette count for group slot 4. */
 void update_battle_sprites(void) {
-    s32 remaining = LD8(BATTLE_SPRITE_COUNT);
-    u32 entry = BATTLE_SPRITE_LIST;
+    s32 remaining = BATTLE_SPRITE_COUNT;
+    u32 *entry = BATTLE_SPRITE_LIST;
     bool last_was_skipped = false;
 
     while (--remaining >= 0) {
-        u32 sprite = LD32(entry);
-        u32 flags = LD8(sprite);
+        Rec_update_battle_sprites_sprite *sprite = G(Rec_update_battle_sprites_sprite, *entry);
+        u32 flags = sprite->unk_00;
 
         if (flags & SPRITE_FLAG_DRAW) {
-            project_and_cull_battle_updateSprites_8004510(sprite);
-            ensure_gfx_resident(sprite);
-            queue_frame_pieces(sprite);
+            project_and_cull_battle_updateSprites_8004510((u32)(uintptr_t)sprite);
+            ensure_gfx_resident((u32)(uintptr_t)sprite);
+            queue_frame_pieces((u32)(uintptr_t)sprite);
             last_was_skipped = false;
         } else {
-            ST32(sprite + SPRITE_FRAME_OFFSET + FRAME_PIECE_COUNT_OFFSET, 0);
+            sprite->unk_A4 = 0;
             if (flags & SPRITE_FLAG_PROJECT) {
-                project_and_cull_battle_updateSprites_8004510(sprite);
+                project_and_cull_battle_updateSprites_8004510((u32)(uintptr_t)sprite);
                 last_was_skipped = false;
             } else {
                 last_was_skipped = true;
             }
         }
-        entry += 4;
+        entry += 1;
     }
 
     if (last_was_skipped)
@@ -3301,27 +3301,27 @@ static inline call_sprite_makeUnscalable_result_FreeOverworldNPCObject call_spri
 
 /* Clears this object's bit in the active-NPC bitfield, marks the object slot free,
  * then makes its sprite unscalable. The bit is 0x80000000 >> list index; indices of 32 or more clear it. */
-static void free_overworld_npc_object(u32 object) {
-    u32 list_index = LD8(object + oObjectHeader_ListIndex);
+static void free_overworld_npc_object(OverworldNPCObject *object) {
+    u32 list_index = LD8((u32)(uintptr_t)object + oObjectHeader_ListIndex);
     u32 slot_bit = 0;
     if (list_index < 32)
         slot_bit = 0x80000000u >> list_index;
 
     u32 active_bits = LD32(A_eActiveOverworldNPCObjectsBitfield) & ~slot_bit;
     ST32(A_eActiveOverworldNPCObjectsBitfield, active_bits);
-    ST8(object + oObjectHeader_Flags, 0);
+    ST8((u32)(uintptr_t)object + oObjectHeader_Flags, 0);
 
     /* register form: sprite_makeUnscalable reads the updated bitfield from r2 on entry,
      * and no wrapper parameter carries it, so r2 is set before the call. */
     R2 = active_bits;
-    call_sprite_makeUnscalable_FreeOverworldNPCObject(object);
+    call_sprite_makeUnscalable_FreeOverworldNPCObject((u32)(uintptr_t)object);
 }
 
 /* FreeOverworldNPCObject: r5 = object. The original pops the saved lr at the end,
  * so the caller's return address is restored after the call clobbers LR. */
 Next FreeOverworldNPCObject(void) {
     u32 return_address = LR;
-    free_overworld_npc_object(R5);
+    free_overworld_npc_object(G(OverworldNPCObject, R5));
     LR = return_address;
     RETURN_TO_CALLER();
 }
@@ -3405,7 +3405,7 @@ Next npc_clearOverworldNpcStateWord_8004702(void)
 /* ── SpawnOverworldMapObject ── */
 typedef struct {
     u32 resultIndex;  /* 0 on success, else the index argument unchanged */
-    u32 object;       /* spawned map object, or 0 if every slot is taken */
+    Rec_eOverworldMapObjects *object;       /* spawned map object, or 0 if every slot is taken */
     u32 flagAddendA;
     u32 flagAddendB;
 } MapObjectSpawn;
@@ -3438,7 +3438,7 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
             object->ObjectPtr = 0;
 
             result.resultIndex = 0;
-            result.object = A_eOverworldMapObjects + slot * sizeof(OverworldMapObject);
+            result.object = G(Rec_eOverworldMapObjects, A_eOverworldMapObjects + slot * sizeof(OverworldMapObject));
             /* Only the first slot preserves incoming overflow. */
             result.flagAddendA = preserveOverflow ? MAP_SPAWN_OVERFLOW_ADDEND : 0;
             result.flagAddendB = preserveOverflow ? 1 : 0;
@@ -3461,7 +3461,7 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
 Next SpawnOverworldMapObject(void) {
     MapObjectSpawn spawn = spawn_overworld_map_object(R0, R1, R2, R3, R4, OVERFLOW_FLAG());
     R0 = spawn.resultIndex;
-    R5 = spawn.object;
+    R5 = (u32)(uintptr_t)spawn.object;
     SET_FLAGS_ADD(spawn.flagAddendA, spawn.flagAddendB);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -3681,18 +3681,18 @@ static inline call_sprite_makeUnscalable_result_FreeOverworldMapObject call_spri
 /* Free an overworld map object's slot: clear its bit in the active-objects
  * bitfield (bit = ListIndex, 32 bits per word), zero the object's first byte,
  * then make its sprite unscalable. */
-static void free_overworld_map_object(u32 object) {
-    u32 list_index = LD8(object + oOverworldMapObject_ListIndex);
+static void free_overworld_map_object(OverworldMapObject *object) {
+    u32 list_index = LD8((u32)(uintptr_t)object + oOverworldMapObject_ListIndex);
 
     /* Bit for this slot: the top bit rotated right by list_index (mod 32) */
     u32 bit = 1u << (31u - (list_index & 31u));
 
     /* Each 32-bit word of the bitfield covers 32 slots */
-    u32 word_addr = A_eActiveOverworldMapObjectsBitfield + ((list_index >> 5) << 2);
-    u32 word = LD32(word_addr) & ~bit;
-    ST32(word_addr, word);
+    u32 *word_addr = &eActiveOverworldMapObjectsBitfield[list_index >> 5];
+    u32 word = LD32((u32)(uintptr_t)word_addr) & ~bit;
+    ST32((u32)(uintptr_t)word_addr, word);
 
-    ST8(object, 0);
+    ST8((u32)(uintptr_t)object, 0);
 
     /* register form: sprite_makeUnscalable's wrapper only sets r5, but the
      * callee sees r0-r3 as the original leaves them at the bl (r0 = bit,
@@ -3701,11 +3701,11 @@ static void free_overworld_map_object(u32 object) {
     R1 = 0;
     R2 = A_eActiveOverworldMapObjectsBitfield;
     R3 = word;
-    call_sprite_makeUnscalable_FreeOverworldMapObject(object);
+    call_sprite_makeUnscalable_FreeOverworldMapObject((u32)(uintptr_t)object);
 }
 
 Next FreeOverworldMapObject(void) {
-    free_overworld_map_object(R5);
+    free_overworld_map_object(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3732,7 +3732,7 @@ enum {
  *
  * register form: the routine takes its arguments in r5/r7 and may overwrite
  * r4-r9 and r12, which this function's callers expect to be preserved. */
-static u32 run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 game_state) {
+static ObjectHeader *run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 game_state) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
 
@@ -3741,7 +3741,7 @@ static u32 run_map_object_update(u32 handler, u32 type_offset, u32 object, u32 g
     R5 = object;
     R7 = game_state;
     GUEST_CALL_ADDR(handler);
-    u32 object_after = R5;
+    ObjectHeader *object_after = G(ObjectHeader, R5);
 
     R4 = saved_r4;
     R5 = saved_r5;
@@ -6447,10 +6447,10 @@ typedef struct {
     bool z, n, c, v;
 } call_battle_main_8007800_result;
 /* register form: generated wrapper: battle_main_8007800 has no typed C interface yet */
-static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u32 r4, GameState *r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R4 = r4;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     R6 = r6;
     R7 = r7;
     R8 = r8;
@@ -6473,7 +6473,7 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
 static void run_battle_step_and_maybe_enter_map(u32 battle_arg_2, u32 battle_arg_4, GameState *game_state, u32 battle_arg_6,
                                                 u32 battle_arg_7, u32 battle_arg_8, u32 battle_arg_9, u32 battle_arg_11, u32 battle_arg_12) {
     call_battle_main_8007800_result battle_step =
-        call_battle_main_8007800(battle_arg_2, battle_arg_4, (uintptr_t)game_state, battle_arg_6,
+        call_battle_main_8007800(battle_arg_2, battle_arg_4, game_state, battle_arg_6,
                                  battle_arg_7, battle_arg_8, battle_arg_9, battle_arg_11, battle_arg_12);
     if (!battle_step.z)
         return;
@@ -6874,14 +6874,14 @@ static inline void call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462(void
     hide_chatbox_visible(&eToolkit);
 }
 
-typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_ho_811ED1C_result;
+typedef struct { GameState *r5; u32 r7, r8, r9, r10, r11, r12; } call_ho_811ED1C_result;
 /* register form: generated wrapper: ho_811ED1C has no typed C interface yet */
 static inline call_ho_811ED1C_result call_ho_811ED1C(u32 r4, u32 r6, u32 r7) {
     R4 = r4;
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ho_811ED1C);
-    return (call_ho_811ED1C_result){ R5, R7, R8, R9, R10, R11, R12 };
+    return (call_ho_811ED1C_result){ G(GameState, R5), R7, R8, R9, R10, R11, R12 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_pet_menuUpdateAndHandleExit_8005462;
@@ -6967,9 +6967,9 @@ static void pet_menu_update_and_handle_exit(void) {
         return;
 
     /* Exit to the overworld; r5 is the game state that ho_811ED1C leaves behind */
-    u32 gameState = menu.r5;
-    ST8(gameState, GAMESTATE_MODE_OVERWORLD);
-    ST8(gameState + 0xE, 0);
+    GameState *gameState = menu.r5;
+    gameState->SubsystemIndex = GAMESTATE_MODE_OVERWORLD;
+    gameState->CoordInteractionValue = 0;
     call_owPlayer_ClearStateBytes_D_E_F_809E04C();
     clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x742);
     clear_event_flag_pet_menuUpdateAndHandleExit_8005462(0x743);
@@ -7051,7 +7051,7 @@ static inline call_RandomizeExtraToolkitPointers_result call_RandomizeExtraToolk
     return (call_RandomizeExtraToolkitPointers_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
+typedef struct { u32 r2, r3, r4, r5, r6, r8, r9; Toolkit *r10; u32 r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
 static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStatBoosts_813c3ac(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -7062,7 +7062,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result call_reloadCurNaviStat
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R2, R3, R4, R5, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reloadCurNaviStatBoosts_813c3ac_result){ R2, R3, R4, R5, R6, R8, R9, G(Toolkit, R10), R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Object types freed by the reset (passed in r0 by the original). */
@@ -7096,9 +7096,9 @@ u32 reset_game_and_goto_main_state(u32 r4, u32 r5, u32 r6, u32 r7) {
                                              freed.r9, freed.r11, freed.r12);
 
     /* Write the next main state through the toolkit's jumptable index pointer. */
-    u32 toolkit = reloaded.r10;
-    u32 jumptable_index_ptr = G(Toolkit, toolkit)->MainJumptableIndexPtr;
-    ST8(jumptable_index_ptr, MAIN_STATE_AFTER_RESET);
+    Toolkit *toolkit = reloaded.r10;
+    u8 *jumptable_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    *jumptable_index_ptr = MAIN_STATE_AFTER_RESET;
 
     return MAIN_STATE_AFTER_RESET;
 }
@@ -7502,7 +7502,7 @@ static inline call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSc
     return (call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE;
+typedef struct { u32 r2, r3, r4, r6, r8, r9; Toolkit *r10; u32 r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
 static inline call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE call_reloadCurNaviStatBoosts_813c3ac_gamestate_runOverworldSceneStep_80055CE(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -7513,7 +7513,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworld
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE){ R2, R3, R4, R6, R8, R9, G(Toolkit, R10), R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Overworld scene step: run the per-frame update and draw chain, then, unless the
@@ -7532,7 +7532,7 @@ static OverworldStepRegs overworld_scene_step(void) {
     call_FreeAllObjectsOfSpecifiedTypes_result_gamestate_runOverworldSceneStep_80055CE freed;
     call_RandomizeExtraToolkitPointers_result_gamestate_runOverworldSceneStep_80055CE extra;
     call_reloadCurNaviStatBoosts_813c3ac_result_gamestate_runOverworldSceneStep_80055CE reloaded;
-    u32 toolkit;
+    Toolkit *toolkit;
 
     /* Per-frame update and draw chain. */
     call_dispatch_80339CC_gamestate_runOverworldSceneStep_80055CE();
@@ -7575,11 +7575,11 @@ static OverworldStepRegs overworld_scene_step(void) {
     /* Set the main jumptable state to 0x44 through the toolkit's pointer.
      * (The original's load of the game-state pointer into r5 is dead and omitted.) */
     toolkit = reloaded.r10;
-    ST8(G(Toolkit, toolkit)->MainJumptableIndexPtr, 0x44);
+    ST8(toolkit->MainJumptableIndexPtr, 0x44);
 
     out.r8 = reloaded.r8;
     out.r9 = reloaded.r9;
-    out.r10 = reloaded.r10;
+    out.r10 = (u32)(uintptr_t)reloaded.r10;
     out.r11 = reloaded.r11;
     out.r12 = reloaded.r12;
     return out;
@@ -7985,7 +7985,7 @@ static inline call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHa
     return (call_RandomizeExtraToolkitPointers_result_gameState_tickFrameAndHandleFadeTransition){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition;
+typedef struct { u32 r2, r3, r4, r6, r8, r9; Toolkit *r10; u32 r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition;
 /* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
 static inline call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition call_reloadCurNaviStatBoosts_813c3ac_gameState_tickFrameAndHandleFadeTransition(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
@@ -7996,7 +7996,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAnd
     R11 = r11;
     R12 = r12;
     GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
-    return (call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_gameState_tickFrameAndHandleFadeTransition){ R2, R3, R4, R6, R8, R9, G(Toolkit, R10), R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define OBJECT_TYPES_TO_FREE_gameState_tickFrameAndHandleFadeTransition    0x21
@@ -8046,8 +8046,8 @@ static void tick_frame_and_handle_fade_transition(void) {
                                              freed.r9, freed.r11, freed.r12);
 
     /* Switch the main loop to the post-fade state. */
-    u32 main_index_ptr = LD32(reloaded.r10 + oToolkit_MainJumptableIndexPtr);
-    ST8(main_index_ptr, MAIN_STATE_AFTER_FADE);
+    u8 *main_index_ptr = G(u8, reloaded.r10->MainJumptableIndexPtr);
+    *main_index_ptr = MAIN_STATE_AFTER_FADE;
 }
 
 Next gameState_tickFrameAndHandleFadeTransition(void) {
@@ -8922,10 +8922,10 @@ static u32 check_map_warp_start(u32 entry_r5, Toolkit *toolkit) {
     /* Hand control to the cutscene for this warp's type, pointed at its data entry.  The
      * type byte indexes the jump table directly, one 4-byte word per type. */
     u32 data_offset = (warp_index - 1) * oWarpData_Size;
-    u32 warp_data = warp->WarpDataPtr + data_offset;
-    u32 warp_type = LD8(warp_data + oWarpData_warpType_02);
+    Rec_check_map_warp_start_warp_data *warp_data = G(Rec_check_map_warp_start_warp_data, warp->WarpDataPtr + data_offset);
+    u32 warp_type = warp_data->unk_02;
     u32 handler = JumpTable8005948[warp_type / sizeof(*JumpTable8005948)];
-    start_warp_cutscene(handler, warp_data, data_offset, (u32)(uintptr_t)game_state);
+    start_warp_cutscene(handler, (u32)(uintptr_t)warp_data, data_offset, (u32)(uintptr_t)game_state);
     return entry_r5;
 }
 
@@ -9432,16 +9432,16 @@ static void check_then_start_battle_body(GameState *gameState) {
     set_screen_fade(0x2C, 0x10); /* fade out into the battle */
 }
 
-static void check_then_start_battle(u32 toolkit) {
+static void check_then_start_battle(Toolkit *toolkit) {
     /* register form: the original keeps the game-state pointer in guest r5 across
      * every call below (mov r5,r10; ldr r5,[r5,#oToolkit_GameStatePtr]) and only
      * restores the caller's value with the final pop {r5}, so it has to live in R5
      * while the callees run. */
     u32 savedR5 = R5;
-    u32 gameState = LD32(toolkit + oToolkit_GameStatePtr);
-    R5 = gameState;
+    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+    R5 = (u32)(uintptr_t)gameState;
 
-    check_then_start_battle_body(G(GameState, gameState));
+    check_then_start_battle_body(gameState);
 
     R5 = savedR5;                /* the original's pop {r5} */
 }
@@ -9449,7 +9449,7 @@ static void check_then_start_battle(u32 toolkit) {
 /* checkThenStartBattle_8005A8C: checks the field-state guards and, if all pass,
  * starts the queued battle and fades the screen. r10 = toolkit. */
 Next checkThenStartBattle_8005A8C(void) {
-    check_then_start_battle(R10);
+    check_then_start_battle(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 

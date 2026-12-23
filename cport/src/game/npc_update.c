@@ -72,7 +72,7 @@ Next npc_drawSprites_800467C(void) {
     u32 npc = NPC_POOL;
     for (u32 n = 0; n < NPC_COUNT; n++, npc += oOverworldNPCObject_Size) {
         u32 flags = LD8(npc + OBJECT_FLAGS);
-        u32 sprite = npc + NPC_SPRITE;
+        Rec_npc_drawSprites_800467C_sprite *sprite = G(Rec_npc_drawSprites_800467C_sprite, npc + NPC_SPRITE);
         R1 = n;
         R2 = flags;
         if (flags & OBJECT_FLAG_VISIBLE) {
@@ -83,11 +83,11 @@ Next npc_drawSprites_800467C(void) {
             GUEST_CALL(sprite_ensureGfxResident);
             R0 = NPC_SPRITE_LAYER;
             R1 = NPC_LIST_BIAS;
-            R5 = sprite;
+            R5 = (u32)(uintptr_t)sprite;
             GUEST_CALL(sprite_queueFramePieces);
         } else {
-            R4 = sprite;
-            ST32(sprite + SPRITE_PIECE_MASK, 0);
+            R4 = (u32)(uintptr_t)sprite;
+            ST32((u32)(uintptr_t)sprite + SPRITE_PIECE_MASK, 0);
             R3 = 1;                                       /* as the original (`mov r3, #1; tst r2, r3`) */
             if (flags & OBJECT_FLAG_ACTIVE) {
                 R5 = npc;

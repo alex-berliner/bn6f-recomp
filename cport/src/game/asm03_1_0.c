@@ -240,38 +240,38 @@ static void call_noop_8033B08(u32 self) {
 }
 
 /* register form: calls ow_drawInternetHud outside this file, which has no typed C interface yet */
-static void call_sub_8033B0C(u32 self) {
-    R5 = self;
+static void call_sub_8033B0C(S2011E30 *self) {
+    R5 = (u32)(uintptr_t)self;
     GUEST_CALL(ow_drawInternetHud);
 }
 
 /* register form: calls onUpdateInInternet_8033B1E outside this file, which has no typed C interface yet */
-static void call_onUpdateInInternet_8033B1E(u32 self) {
-    R5 = self;
+static void call_onUpdateInInternet_8033B1E(S2011E30 *self) {
+    R5 = (u32)(uintptr_t)self;
     GUEST_CALL(onUpdateInInternet_8033B1E);
 }
 
 /* register form: calls internet_updateOverworldHud outside this file, which has no typed C interface yet */
-static void call_sub_8033B30(u32 self) {
-    R5 = self;
+static void call_sub_8033B30(S2011E30 *self) {
+    R5 = (u32)(uintptr_t)self;
     GUEST_CALL(internet_updateOverworldHud);
 }
 
 /* register form: calls internet_redrawOverworldUi outside this file, which has no typed C interface yet */
-static void call_sub_8033B46(u32 self) {
-    R5 = self;
+static void call_sub_8033B46(S2011E30 *self) {
+    R5 = (u32)(uintptr_t)self;
     GUEST_CALL(internet_redrawOverworldUi);
 }
 
 /* register form: calls ow_drawHudOverlays outside this file, which has no typed C interface yet */
-static void call_sub_8033B5C(u32 self) {
-    R5 = self;
+static void call_sub_8033B5C(S2011E30 *self) {
+    R5 = (u32)(uintptr_t)self;
     GUEST_CALL(ow_drawHudOverlays);
 }
 
 /* register form: calls ow_drawOverworldHud outside this file, which has no typed C interface yet */
-static void call_sub_8033B6E(u32 self) {
-    R5 = self;
+static void call_sub_8033B6E(S2011E30 *self) {
+    R5 = (u32)(uintptr_t)self;
     GUEST_CALL(ow_drawOverworldHud);
 }
 
@@ -309,10 +309,10 @@ static void run_real_world_handler(u32 slot, u32 self) {
 
 /* Run the internet handler for the table byte offset `slot`
  * (JumpTableInternet8033A4C entry slot / 4). */
-static void run_internet_handler(u32 slot, u32 self) {
+static void run_internet_handler(u32 slot, S2011E30 *self) {
     switch (slot) {
     case INTERNET_SLOT_NOOP:
-        call_noop_8033B08(self);
+        call_noop_8033B08((u32)(uintptr_t)self);
         break;
     case INTERNET_SLOT_OVERLAY:
     case INTERNET_SLOT_OVERLAY_B:
@@ -352,7 +352,7 @@ static void dispatch_pet_menu_scene(void) {
     if (mapGroup >= INTERNET_MAP_GROUP_START) {
         /* Internet: the state byte indexes the internet table directly. */
         u32 slot = eS2011E30.Idx_04 * STATE_SLOT_BYTES;
-        run_internet_handler(slot, A_eS2011E30);
+        run_internet_handler(slot, &eS2011E30);
         return;
     }
 
@@ -678,8 +678,8 @@ Next noop_8033B08(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(u32 r5) {
-    R5 = r5;
+static inline call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(S2011E30 *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
     return (call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud){ R2, R4, R5, R6, R7, R8 };
 }
@@ -702,7 +702,7 @@ static inline call_RenderMapName_8033EE8_result_ow_drawInternetHud call_RenderMa
 /* Draws the internet-mode HUD: HP digits for the object in r5, the battle-start
  * overlay (flag 1), then the map name. Each draw call leaves its own results in
  * the guest registers, and the original does not use them, so nothing is returned. */
-static void draw_internet_hud(u32 self) {
+static void draw_internet_hud(S2011E30 *self) {
     call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(self);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(1);
     call_RenderMapName_8033EE8_ow_drawInternetHud();
@@ -710,7 +710,7 @@ static void draw_internet_hud(u32 self) {
 
 /* ow_drawInternetHud(r5 = self, lr = return address) */
 Next ow_drawInternetHud(void) {
-    draw_internet_hud(R5);
+    draw_internet_hud(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -718,8 +718,8 @@ Next ow_drawInternetHud(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(u32 r5) {
-    R5 = r5;
+static inline call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(S2011E30 *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
     return (call_internet_drawHpDigits_8033E0C_result_onUpdateInInternet_8033B1E){ R2, R4, R5, R6, R7, R8 };
 }
@@ -739,7 +739,7 @@ static inline call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E call_
 
 /* Draw the Internet HP digits, draw the battle-start overlay with flag 1,
  * then render the map name. Matches the original's three calls in order. */
-static void update_in_internet(u32 self) {
+static void update_in_internet(S2011E30 *self) {
     call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(self);
     call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(1);
     call_RenderMapName_8033EE8_onUpdateInInternet_8033B1E();
@@ -747,7 +747,7 @@ static void update_in_internet(u32 self) {
 
 /* onUpdateInInternet_8033B1E: (r5 = self) -> r8 r9 r10 r11 r12 (left by RenderMapName) */
 Next onUpdateInInternet_8033B1E(void) {
-    update_in_internet(R5);
+    update_in_internet(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -755,8 +755,8 @@ Next onUpdateInInternet_8033B1E(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(u32 r5) {
-    R5 = r5;
+static inline call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(S2011E30 *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
     return (call_internet_drawHpDigits_8033E0C_result_internet_updateOverworldHud){ R2, R4, R5, R6, R7, R8 };
 }
@@ -787,7 +787,7 @@ static inline call_RenderMapName_8033EE8_result_internet_updateOverworldHud call
 
 /* Refresh the overworld HUD: HP digits, battle-start overlay, alert sound timer, map name.
  * `hud` is the HUD state pointer the original passes in r5 (S2011E30). */
-static void update_overworld_hud(u32 hud) {
+static void update_overworld_hud(S2011E30 *hud) {
     call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(hud);
 
     /* Overlay mode 1 reports its result registers (r2, r5) to the alert timer. */
@@ -801,7 +801,7 @@ static void update_overworld_hud(u32 hud) {
 /* internet_updateOverworldHud(r5 = HUD state) -> nothing; flags and registers
  * are left by the last wrapper call (RenderMapName). */
 Next internet_updateOverworldHud(void) {
-    update_overworld_hud(R5);
+    update_overworld_hud(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -810,18 +810,18 @@ Next internet_updateOverworldHud(void) {
 /* result field names are inferred from the callees' summaries */
 typedef struct { u32 hp_block_template, oam_dst, ui_state, digit_count, hp_block_index, hp_value; } call_internet_drawHpDigits_8033E0C_result;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result call_internet_drawHpDigits_8033E0C(u32 r5) {
-    R5 = r5;
+static inline call_internet_drawHpDigits_8033E0C_result call_internet_drawHpDigits_8033E0C(S2011E30 *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
     return (call_internet_drawHpDigits_8033E0C_result){ R2, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 alert_timer, overlay_dma_src, ui_state, oam_entry, frame_index; } call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi;
+typedef struct { u32 alert_timer, overlay_dma_src; S2011E30 *ui_state; u32 oam_entry, frame_index; } call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi;
 /* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
 static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(u32 r0) {
     R0 = r0;
     GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi){ R2, R4, R5, R6, R7 };
+    return (call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi){ R2, R4, G(S2011E30, R5), R6, R7 };
 }
 
 TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5);
@@ -839,14 +839,14 @@ static inline call_RenderMapName_8033EE8_result call_RenderMapName_8033EE8(void)
 
 /* Redraw the overworld UI: HP digits, battle-start overlay, alert sound timer,
  * then the map name. The map name's outputs are what the caller sees. */
-static void redraw_overworld_ui(u32 self_state) {
+static void redraw_overworld_ui(S2011E30 *self_state) {
     /* HP digits read the caller's UI state. */
     call_internet_drawHpDigits_8033E0C(self_state);
 
     /* Battle-start overlay in mode 1. The alert timer takes the overlay's timer and UI state. */
     call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi overlay =
         call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(1);
-    call_internet_tickAlertSoundTimer(overlay.alert_timer, G(S2011E30, overlay.ui_state));
+    call_internet_tickAlertSoundTimer(overlay.alert_timer, overlay.ui_state);
 
     /* Map name draws last; its outputs stay in the guest registers. */
     call_RenderMapName_8033EE8();
@@ -854,7 +854,7 @@ static void redraw_overworld_ui(u32 self_state) {
 
 /* internet_redrawOverworldUi: self state from the caller; outputs come from RenderMapName. */
 Next internet_redrawOverworldUi(void) {
-    redraw_overworld_ui(R5);
+    redraw_overworld_ui(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -862,8 +862,8 @@ Next internet_redrawOverworldUi(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(u32 r5) {
-    R5 = r5;
+static inline call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(S2011E30 *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
     return (call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays){ R2, R4, R5, R6, R7, R8 };
 }
@@ -887,7 +887,7 @@ static inline call_RenderMapName_8033EE8_result_ow_drawHudOverlays call_RenderMa
  * object in r5, the battle-start overlay (argument 1), then the map name.
  * Each step is a call into the game's own draw routines, which leave their
  * results in the registers the caller expects. */
-static void draw_hud_overlays(u32 hudObject) {
+static void draw_hud_overlays(S2011E30 *hudObject) {
     call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(hudObject);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(1);
     call_RenderMapName_8033EE8_ow_drawHudOverlays();
@@ -895,7 +895,7 @@ static void draw_hud_overlays(u32 hudObject) {
 
 /* ow_drawHudOverlays: r5 = HUD object. Outputs come from the last draw call. */
 Next ow_drawHudOverlays(void) {
-    draw_hud_overlays(R5);
+    draw_hud_overlays(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -903,8 +903,8 @@ Next ow_drawHudOverlays(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r4, r5, r6, r7, r8; } call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud;
 /* register form: generated wrapper: internet_drawHpDigits_8033E0C has no typed C interface yet */
-static inline call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(u32 r5) {
-    R5 = r5;
+static inline call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(S2011E30 *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(internet_drawHpDigits_8033E0C);
     return (call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud){ R2, R4, R5, R6, R7, R8 };
 }
@@ -926,7 +926,7 @@ static inline call_RenderMapName_8033EE8_result_ow_drawOverworldHud call_RenderM
 
 /* Draw the overworld HUD: the HP digits, then the battle-start overlay (mode 1), then the map name.
  * hud is the pointer the original keeps in r5 (the S2011E30 state) and passes to the HP digit drawer. */
-static void draw_overworld_hud(u32 hud) {
+static void draw_overworld_hud(S2011E30 *hud) {
     call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(hud);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(1);
     call_RenderMapName_8033EE8_ow_drawOverworldHud();
@@ -934,7 +934,7 @@ static void draw_overworld_hud(u32 hud) {
 
 /* ow_drawOverworldHud: no results of its own; the callees leave their registers and flags as they set them. */
 Next ow_drawOverworldHud(void) {
-    draw_overworld_hud(R5);
+    draw_overworld_hud(G(S2011E30, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1042,7 +1042,7 @@ u32 queue_real_world_navi_icon_oam(void) {
 
     /* Table entries are one word each, so the offset is index * 4. */
     u32 table_offset = icon_index << 2;
-    u32 icon_gfx = LD32(A_off_8033C24 + table_offset);
+    u32 icon_gfx = off_8033C24[table_offset / sizeof(*off_8033C24)];
     call_QueueWordAlignedGFXTransfer_battleObject_queueRealWorldNaviIconOAM_8033BE8(icon_gfx, NAVI_ICON_VRAM_DEST, NAVI_ICON_TILE_BYTES);
 
     call_sprite_queueOamEntryThunk_802FE28_battleObject_queueRealWorldNaviIconOAM_8033BE8(NAVI_ICON_OAM_ATTR, NAVI_ICON_OAM_POS, 1, 0);
@@ -1199,7 +1199,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 /* Returns the r2 and r5 values to leave behind. */
 TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5) {
     u32 timer = r5->EffectPending;
-    TimerTickResult_internet_tickAlertSoundTimer out = { r2, (u32)(uintptr_t)r5 };
+    TimerTickResult_internet_tickAlertSoundTimer out = { r2, r5 };
 
     if (timer > 1) {
         r5->EffectPending = timer - 1;
@@ -1209,8 +1209,8 @@ TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S201
     /* The sound call clobbers r2 and r5, so the reload uses the returned r5. */
     call_PlaySoundEffect_result snd = call_PlaySoundEffect(ALERT_SOUND_ID, r2);
     out.r2 = snd.r2;
-    out.r5 = snd.r5;
-    ST8(out.r5 + OFS_TIMER, ALERT_SOUND_RELOAD);
+    out.r5 = G(S2011E30, snd.r5);
+    out.r5->EffectPending = ALERT_SOUND_RELOAD;
     return out;
 }
 
@@ -1218,7 +1218,7 @@ TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S201
 Next internet_tickAlertSoundTimer(void) {
     TimerTickResult_internet_tickAlertSoundTimer t = tick_alert_sound_timer(R2, G(S2011E30, R5));
     R2 = t.r2;
-    R5 = t.r5;
+    R5 = (u32)(uintptr_t)t.r5;
     RETURN_TO_CALLER();
 }
 
@@ -1359,9 +1359,9 @@ struct hp_draw_regs {
     u32 r4, r5, r6, r7, r8;
 };
 
-static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
+static struct hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
     struct hp_draw_regs out;
-    u32 obj = entryObj;
+    S2011E30 *obj = entryObj;
     u32 easeDir = HP_DIR_STEADY;
     u32 r6Out = r6In;   /* the original only changes r6 when the ease block runs */
 
@@ -1370,10 +1370,10 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
         u32 navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
         call_GetMaxAndCurHPForCurPETNavi_80010D4_result hp =
             call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
-        obj = hp.r5;   /* the original keeps using the r5 this call returns */
+        obj = G(S2011E30, hp.r5);   /* the original keeps using the r5 this call returns */
 
         s32 target = hp.r0;
-        s32 shown = LD16(obj + OBJ_DISPLAY_HP);
+        s32 shown = obj->CurPETNaviMaxHP;
         s32 newShown = shown;
         if (target < shown) {
             easeDir = HP_DIR_FALLING;
@@ -1386,13 +1386,13 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
             if (newShown > target)
                 newShown = target;
         }
-        ST16(obj + OBJ_DISPLAY_HP, newShown);
+        obj->CurPETNaviMaxHP = newShown;
         r6Out = easeDir;
 
         /* Pick which HP-graphics row to upload. */
         navi = call_GetCurPETNavi_internet_drawHpDigits_8033E0C();
         hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi);
-        obj = hp.r5;
+        obj = G(S2011E30, hp.r5);
 
         u32 rowOffset;
         if (easeDir != HP_DIR_STEADY)
@@ -1403,7 +1403,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
     }
 
     /* Draw the HP value as four digits, most significant first. */
-    u32 bcd = call_memory_bcdConvert(LD16(obj + OBJ_DISPLAY_HP)).r0;
+    u32 bcd = call_memory_bcdConvert(obj->CurPETNaviMaxHP).r0;
     u32 printedNonZero = 0;
     for (u32 i = 0; i < 4; i++) {
         u32 shift = 12 - 4 * i;
@@ -1424,7 +1424,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
     call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x10288000, HP_LABEL_TILE, 1, 0);
 
     out.r4 = printedNonZero;
-    out.r5 = entryObj;               /* the original pops its entry r5 back on exit */
+    out.r5 = (u32)(uintptr_t)entryObj;               /* the original pops its entry r5 back on exit */
     out.r6 = r6Out;
     out.r7 = -4;                /* the digit loop ends with its counter at -4 */
     out.r8 = printedNonZero;
@@ -1432,7 +1432,7 @@ static struct hp_draw_regs draw_hp_digits(u32 entryObj, u32 r6In) {
 }
 
 Next internet_drawHpDigits_8033E0C(void) {
-    struct hp_draw_regs out = draw_hp_digits(R5, R6);
+    struct hp_draw_regs out = draw_hp_digits(G(S2011E30, R5), R6);
     R4 = out.r4;
     R5 = out.r5;
     R6 = out.r6;
@@ -2268,8 +2268,8 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
  * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
 static void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
     /* Select the enter-map state in the main jump table. */
-    u32 main_index_ptr = toolkit->MainJumptableIndexPtr;
-    ST8(main_index_ptr, MAIN_JUMPTABLE_INDEX_ENTER_MAP);
+    u8 *main_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    *main_index_ptr = MAIN_JUMPTABLE_INDEX_ENTER_MAP;
 
     call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C();
     call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C();
@@ -2318,9 +2318,9 @@ static inline void call_ZeroFillGFX30025c0(void) {
 
 void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj);
 /* generated wrapper: decompJackInAnimationGfx_8034314 calls its typed function jack_in_animation_gfx directly (C values, no guest registers) */
-static inline u32 call_decompJackInAnimationGfx_8034314(Rec_jack_in_animation_gfx_obj *obj) {
+static inline Rec_jack_in_animation_gfx_obj *call_decompJackInAnimationGfx_8034314(Rec_jack_in_animation_gfx_obj *obj) {
     jack_in_animation_gfx(obj);
-    return (u32)(uintptr_t)obj;
+    return obj;
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -2329,19 +2329,19 @@ static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-typedef struct { u32 r5; } call_SetScreenFade_result;
+typedef struct { SubMenu *r5; } call_SetScreenFade_result;
 /* register form: generated wrapper: SetScreenFade has no typed C interface yet */
 static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R5 };
+    return (call_SetScreenFade_result){ G(SubMenu, R5) };
 }
 
 typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_sub_80343B0_result;
 /* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
-static inline call_sub_80343B0_result call_sub_80343B0(u32 r5) {
-    R5 = r5;
+static inline call_sub_80343B0_result call_sub_80343B0(Rec_update_world_map_state *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
     return (call_sub_80343B0_result){ R5, R8, R9, R10, R11, R12 };
 }
@@ -2353,15 +2353,15 @@ static call_sub_80343B0_result init_jack_in_animation_screen(u32 state) {
     call_toolkit_applyOverlayPalette_80015FC(9);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
-    state = call_decompJackInAnimationGfx_8034314(G(Rec_jack_in_animation_gfx_obj, state));
+    state = (u32)(uintptr_t)call_decompJackInAnimationGfx_8034314(G(Rec_jack_in_animation_gfx_obj, state));
     call_SetRenderInfoLCDControl(0x1341);
 
     ST16(state + 4, 0x50);
     ST32(state + 8, 0);
-    state = call_SetScreenFade(0, 4).r5;
+    state = (u32)(uintptr_t)call_SetScreenFade(0, 4).r5;
     ST8(state + 1, 4);
 
-    return call_sub_80343B0(state);
+    return call_sub_80343B0(G(Rec_update_world_map_state, state));
 }
 
 /* initJackInAnimationScreen: r5 = state block. Returns r5 and r8-r12 as set by
@@ -2437,13 +2437,13 @@ typedef struct {
     u32 state, savedContextA, savedContextB, toolkit, updateContext, savedScratch;
 } call_sub_80343B0_result_ow_worldMapTick;
 /* register form: generated wrapper: ow_worldMapAnimTableAdvance_80343B0 has no typed C interface yet */
-static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldMapTick(u32 r5) {
-    R5 = r5;
+static inline call_sub_80343B0_result_ow_worldMapTick call_sub_80343B0_ow_worldMapTick(Rec_update_world_map_state *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(ow_worldMapAnimTableAdvance_80343B0);
     return (call_sub_80343B0_result_ow_worldMapTick){ R5, R8, R9, R10, R11, R12 };
 }
 
-static void world_map_tick(ObjectHeader *state, u32 stateAddress) {
+static void world_map_tick(ObjectHeader *state, Rec_update_world_map_state *stateAddress) {
     /* Reset the map state when the fade flag differs from 1. */
     if (!call_IsScreenFadeActive()) {
         state->Flags = OBJECT_FLAG_STOP_SPRITE_UPDATE;
@@ -2454,7 +2454,7 @@ static void world_map_tick(ObjectHeader *state, u32 stateAddress) {
 }
 
 Next ow_worldMapTick(void) {
-    world_map_tick(G(ObjectHeader, R5), R5);
+    world_map_tick(G(ObjectHeader, R5), G(Rec_update_world_map_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2537,8 +2537,8 @@ typedef struct {
 
 static MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
     /* Advance the main jumptable to step 4 */
-    u32 jumptableIndexPtr = toolkit->MainJumptableIndexPtr;
-    ST8(jumptableIndexPtr, 4);
+    u8 *jumptableIndexPtr = G(u8, toolkit->MainJumptableIndexPtr);
+    *jumptableIndexPtr = 4;
 
     /* Clear VRAM and the GFX buffers */
     call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC();
@@ -2622,11 +2622,11 @@ static inline void call_QueueWordAlignedGFXTransfer(u32 src, u32 dest, u32 size)
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool v; } call_CopyBackgroundTiles_result_sub_80343B0;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_80343B0 call_CopyBackgroundTiles_sub_80343B0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+static inline call_CopyBackgroundTiles_result_sub_80343B0 call_CopyBackgroundTiles_sub_80343B0(u32 r0, u32 r1, u32 r2, u16 *r3, u32 r4, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    R3 = r3;
+    R3 = (u32)(uintptr_t)r3;
     R4 = r4;
     R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
@@ -2667,7 +2667,7 @@ typedef struct {
  * old row). Then queue that row's palette into VRAM, re-stamp the standard
  * 32x20 BG tile block, tick every per-frame entity handler, and drain the
  * queued GFX list. */
-static UpdateWorldResult update_world_map(u32 state, u32 r10_in) {
+static UpdateWorldResult update_world_map(Rec_update_world_map_state *state, u32 r10_in) {
     UpdateWorldResult res;
     /* register form: r4/r6/r7 are preserved by the caller but clobbered
      * by QueueWordAlignedGFXTransfer, CopyBackgroundTiles,
@@ -2677,11 +2677,11 @@ static UpdateWorldResult update_world_map(u32 state, u32 r10_in) {
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
 
-    u32 base = A_off_8034400;
-    u32 row_idx = LD8(state + 3);
-    u32 row_ptr = base + row_idx;
-    u32 frames_left = LD16(state + 6);
-    u32 next_row_ptr;
+    Rec_off_8034400 *base = (Rec_off_8034400 *)&off_8034400;
+    u32 row_idx = LD8((u32)(uintptr_t)state + 3);
+    Rec_update_world_map_row_ptr *row_ptr = G(Rec_update_world_map_row_ptr, (u32)(uintptr_t)base + row_idx);
+    u32 frames_left = LD16((u32)(uintptr_t)state + 6);
+    Rec_update_world_map_row_ptr *next_row_ptr;
 
     if ((s32)frames_left > 1) {
         /* Same row, one fewer tick on its frame counter. */
@@ -2689,29 +2689,29 @@ static UpdateWorldResult update_world_map(u32 state, u32 r10_in) {
         next_row_ptr = row_ptr;
     } else {
         /* Counter elapsed -- peek at the next 12-byte row slot. */
-        u32 next_marker = LD32(row_ptr + 0xC);
+        u32 next_marker = LD32((u32)(uintptr_t)row_ptr + 0xC);
         if (next_marker == 0) {
             /* End-of-table sentinel: wrap to row 0 for the *next* tick.
              * The original keeps r3 on the row that just expired, so
              * the palette queued below still comes from that row. */
             row_idx = 0;
-            frames_left = LD32(base + (A_dword_8034408 - A_off_8034400));
+            frames_left = LD32((u32)(uintptr_t)base + (A_dword_8034408 - A_off_8034400));
             next_row_ptr = row_ptr;
         } else {
             /* Step to the next row and pick up its frame count. */
             row_idx += 0xC;
-            next_row_ptr = base + row_idx;
-            frames_left = LD32(next_row_ptr + 8);
+            next_row_ptr = G(Rec_update_world_map_row_ptr, (u32)(uintptr_t)base + row_idx);
+            frames_left = LD32((u32)(uintptr_t)next_row_ptr + 8);
         }
     }
 
-    ST8(state + 3, (u8)row_idx);
-    ST16(state + 6, (u16)frames_left);
+    ST8((u32)(uintptr_t)state + 3, (u8)row_idx);
+    ST16((u32)(uintptr_t)state + 6, (u16)frames_left);
 
     /* Queue the chosen row's palette source into palette_3001960. */
-    call_QueueWordAlignedGFXTransfer(LD32(next_row_ptr + 4), A_palette_3001960, 0x20);
+    call_QueueWordAlignedGFXTransfer(LD32((u32)(uintptr_t)next_row_ptr + 4), A_palette_3001960, 0x20);
     /* Re-stamp the standard 32x20 background tile block with the world tile IDs. */
-    call_CopyBackgroundTiles_sub_80343B0(0, 0, 1, A_eTileIds2017A04, 0x20, 0x14);
+    call_CopyBackgroundTiles_sub_80343B0(0, 0, 1, G(u16, A_eTileIds2017A04), 0x20, 0x14);
     /* Tick every per-frame entity update handler. */
     call_entity_runAllUpdateHandlers_80465BC();
     /* Drain the queued GFX list; r8/r9/r10/r11/r12 come from here. */
@@ -2726,7 +2726,7 @@ static UpdateWorldResult update_world_map(u32 state, u32 r10_in) {
      * entity_runAllUpdateHandlers_80465BC) read it straight from the guest
      * register, so this parameter is just along for the ride. */
     (void)r10_in;
-    res.r5 = state;
+    res.r5 = (u32)(uintptr_t)state;
     res.r8 = s.r8;
     res.r9 = s.r9;
     res.r10 = s.r10;
@@ -2736,7 +2736,7 @@ static UpdateWorldResult update_world_map(u32 state, u32 r10_in) {
 }
 
 Next ow_worldMapAnimTableAdvance_80343B0(void) {
-    UpdateWorldResult res = update_world_map(R5, R10);
+    UpdateWorldResult res = update_world_map(G(Rec_update_world_map_state, R5), R10);
     R5 = res.r5;
     R8 = res.r8;
     R9 = res.r9;
@@ -2803,8 +2803,8 @@ static inline call_sub_80353DA_result call_sub_80353DA(void) {
 
 typedef struct { u32 r2, r10, r11; } call_StoreMapScriptsThenRunOnInitMapScript_result;
 /* register form: generated wrapper: StoreMapScriptsThenRunOnInitMapScript has no typed C interface yet */
-static inline call_StoreMapScriptsThenRunOnInitMapScript_result call_StoreMapScriptsThenRunOnInitMapScript(u32 r0, u32 r1) {
-    R0 = r0;
+static inline call_StoreMapScriptsThenRunOnInitMapScript_result call_StoreMapScriptsThenRunOnInitMapScript(u8 *r0, u32 r1) {
+    R0 = (u32)(uintptr_t)r0;
     R1 = r1;
     GUEST_CALL(StoreMapScriptsThenRunOnInitMapScript);
     return (call_StoreMapScriptsThenRunOnInitMapScript_result){ R2, R10, R11 };
@@ -2855,17 +2855,17 @@ static void load_map(u32 map_group, u32 map_number) {
 
     /* Pick the script-pointer table for this map group, offset the group down
      * to 0 if it lives in the Internet range. */
-    u32 script_tables = A_RealWorldMapScriptPointers;
+    Rec_load_map_group_entry *script_tables = G(Rec_load_map_group_entry, A_RealWorldMapScriptPointers);
     if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        script_tables = A_InternetMapScriptPointers;
+        script_tables = G(Rec_load_map_group_entry, A_InternetMapScriptPointers);
         map_group -= INTERNET_MAP_GROUP_START;
     }
 
     /* Each group owns a pair of script tables (on-init, on-update), one entry
      * per map number. Resolve both pointer-to-pointer chains. */
-    u32 group_entry = script_tables + (map_group << 3);
-    u32 on_init_script  = LD32(LD32(group_entry)     + (map_number << 2));
-    u32 on_update_script = LD32(LD32(group_entry + 4) + (map_number << 2));
+    Rec_load_map_group_entry *group_entry = G(Rec_load_map_group_entry, (u32)(uintptr_t)script_tables + (map_group << 3));
+    u8 *on_init_script  = G(u8, LD32(LD32((u32)(uintptr_t)group_entry)     + (map_number << 2)));
+    u32 on_update_script = LD32(LD32((u32)(uintptr_t)group_entry + 4) + (map_number << 2));
 
     /* Store the script pair (which runs on_init for this map) and start music. */
     call_StoreMapScriptsThenRunOnInitMapScript(on_init_script, on_update_script);
@@ -3428,8 +3428,8 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
         return refuse_jack_in(0x16D0);
 
     /* The tile table entry must be valid (not 0xFF). */
-    u32 tile_table = game_state->Unk_64;
-    u8 tile_value = LD8(tile_table + index);
+    u8 *tile_table = G(u8, game_state->Unk_64);
+    u8 tile_value = tile_table[index];
     if (tile_value == 0xFF)
         return refuse_jack_in(0x16D0);
 
@@ -3572,15 +3572,15 @@ static void start_due_overworld_cutscene(void) {
         return;
     }
 
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 interaction = LD8(gameState + oGameState_CoordInteractionValue);
+    GameState *gameState = G(GameState, LD32(A_eToolkit + oToolkit_GameStatePtr));
+    u32 interaction = LD8((u32)(uintptr_t)gameState + oGameState_CoordInteractionValue);
     if (interaction == 0)
         return;
 
     R4 = interaction;
 
     /* The entry check hands back a new r7, which the next list search takes as input. */
-    u32 searchContext = gameState;
+    u32 searchContext = (u32)(uintptr_t)gameState;
     for (u32 list = 0; list < TRIGGER_LIST_COUNT; list++) {
         call_cutscene_findTriggerListEntryOffset_8034E3C_result entry =
             call_cutscene_findTriggerListEntryOffset_8034E3C(list, searchContext);
@@ -3676,32 +3676,32 @@ typedef struct {
 } EntryCheckResult;
 
 static EntryCheckResult check_entry_selectable(u32 entry, u32 category, u32 alliance) {
-    u32 byte_table = off_8034EDC[category];
+    u8 *byte_table = off_8034EDC[category];
 
     /* Category 0 has special shortcut checks before the byte-table lookup. */
     if (category == 0) {
         if (entry == 6) {
             /* Flag EVENT_E00 (0xE00) not set → entry 6 is selectable. */
             if (call_TestEventFlagFromImmediate_sub_8034E88(0xE, 0))
-                return (EntryCheckResult){ 1, byte_table, 0 };
+                return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
         }
         if (entry == 0xA)
-            return (EntryCheckResult){ 1, byte_table, 0 };
+            return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
     }
 
     /* General path: look up the required alliance byte for this entry. */
-    u8 table_byte = LD8(byte_table + (entry >> 1));
+    u8 table_byte = byte_table[(entry >> 1)];
     if (table_byte != alliance)
-        return (EntryCheckResult){ table_byte, byte_table, alliance };
+        return (EntryCheckResult){ table_byte, (u32)(uintptr_t)byte_table, alliance };
 
     /* Alliance matches; entry 8 additionally requires flag 0x0084 NOT set. */
     if (entry == 8) {
         if (!call_TestEventFlagFromImmediate_sub_8034E88(0, 0x84))
-            return (EntryCheckResult){ 0, byte_table, 0 };
-        return (EntryCheckResult){ 1, byte_table, 0 };
+            return (EntryCheckResult){ 0, (u32)(uintptr_t)byte_table, 0 };
+        return (EntryCheckResult){ 1, (u32)(uintptr_t)byte_table, 0 };
     }
 
-    return (EntryCheckResult){ 0, byte_table, 0 };
+    return (EntryCheckResult){ 0, (u32)(uintptr_t)byte_table, 0 };
 }
 
 /* story_checkEntryAlliance_8034E88(r0 = entry, r1 = category, r4 = alliance) -> r1 = result, r2 = table ptr */
@@ -3778,9 +3778,9 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
         }
     }
 
-    u32 groupTables = tableBase[groupIndex];
-    u32 mapTexts    = LD32(groupTables + mapNumber * 4);
-    u8 textIndex    = LD8(mapTexts + slot);
+    u32 *groupTables = G(u32, tableBase[groupIndex]);
+    u8 *mapTexts    = G(u8, groupTables[mapNumber]);
+    u8 textIndex    = mapTexts[slot];
     if (textIndex == 0xFF)
         return;                            /* 0xFF = nothing to show for this slot */
 
@@ -3892,8 +3892,8 @@ static inline void call_ClearEventFlagFromImmediate_cutscene_TryStartOnMapEnterA
 
 /* True when the game state's current map or map group differs from the last one,
  * i.e. the player just arrived on a new map. */
-static bool map_changed_since_last(u32 game_state_addr) {
-    GameState *game_state = G(GameState, game_state_addr);
+static bool map_changed_since_last(GameState *game_state_addr) {
+    GameState *game_state = game_state_addr;
     if (game_state->MapNumber != game_state->LastMapNumber)
         return true;
     return game_state->MapGroup != game_state->LastMapGroup;
@@ -3907,7 +3907,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(Toolkit *toolkit) {
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
      * Each call's Z flag is clear when the condition is false (the flag is set, or
      * a script is present), so we continue when Z is set. */
-    bool may_start = map_changed_since_last((uintptr_t)game_state)
+    bool may_start = map_changed_since_last(game_state)
                   && call_TestEventFlagFromImmediate_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(0x17, 3).z        /* EVENT_1703 */
                   && call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8();
 
@@ -4521,7 +4521,7 @@ static inline void call_start_cutscene(u32 script, u32 param) {
 #define GHOST_NAVI_ENTRY_SIZE   6
 
 /* Cutscene parameter words, 4 bytes per table entry above. */
-#define GHOST_NAVI_PARAMS       A_byte_803530C
+#define GHOST_NAVI_PARAMS       byte_803530C
 #define GHOST_NAVI_PARAM_SIZE   4
 
 /* Shared cutscene script run for every ghost Navi encounter. */
@@ -4548,19 +4548,19 @@ void ghost_navi_check(Toolkit *toolkit) {
         return;                   /* not on a ghost Navi trigger */
 
     for (u32 i = 0; ; i++) {
-        u32 entry = GHOST_NAVI_TABLE + i * GHOST_NAVI_ENTRY_SIZE;
-        u16 id = LD16(entry);
+        Rec_word_80352DC *entry = G(Rec_word_80352DC, GHOST_NAVI_TABLE + i * GHOST_NAVI_ENTRY_SIZE);
+        u16 id = entry->unk_00;
         if (id == 0)
             return;               /* end of table */
         if (id != (u16)trigger)
             continue;             /* different map's ghost */
-        if (!call_event_flag_set_ghostNaviCheck_8035274(LD16(entry + 2)))
+        if (!call_event_flag_set_ghostNaviCheck_8035274(entry->unk_02))
             continue;             /* this ghost hasn't appeared yet */
-        if (call_event_flag_set_ghostNaviCheck_8035274(LD16(entry + 4)))
+        if (call_event_flag_set_ghostNaviCheck_8035274(entry->unk_04))
             continue;             /* this ghost was already deleted */
 
         call_start_cutscene(GHOST_NAVI_SCRIPT,
-                       LD32(GHOST_NAVI_PARAMS + i * GHOST_NAVI_PARAM_SIZE));
+                       GHOST_NAVI_PARAMS[i]);
         return;
     }
 }
@@ -4736,8 +4736,8 @@ Next loc_80353EA(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* sprite_loadBeastSpAnims: 08035408-08035424 THUMB, bn6f asm03_1_0.s:3241
@@ -4746,7 +4746,7 @@ static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 gfxAnimList) {
  * the 0 result is returned here. */
 u32 load_beast_sp_anims(void) {
     /* NULL/negative-terminated list of GFX animation script pointers */
-    call_LoadGFXAnims_sprite_loadBeastSpAnims(A_off_8035418);
+    call_LoadGFXAnims_sprite_loadBeastSpAnims(off_8035418);
     return 0;
 }
 
@@ -4787,7 +4787,7 @@ void gate_load_death_gfx_anims(void) {
         return;
     if (call_get_battle_effects_sub_8035424() & BATTLE_EFFECT_FLAG_BIT3)
         return;
-    call_load_gfx_anims(G(u32, A_off_8035448));
+    call_load_gfx_anims(off_8035448);
 }
 
 Next battle_loadDeathAnims_8035424(void) {
@@ -5055,7 +5055,7 @@ static void load_gfx_anims_for_object(Toolkit *object, u32 *comparedMapId) {
 
     /* TestEventFlag: Z clear when the flag is set */
     if (!call_TestEventFlag(entry->unk_02).z)
-        call_LoadGFXAnims(G(u32, A_off_8035688));
+        call_LoadGFXAnims(off_8035688);
 }
 
 /* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> r1 = last map id compared;

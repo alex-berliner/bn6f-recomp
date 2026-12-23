@@ -54,8 +54,8 @@ enum { TYPE_FIX = 0x08 };   /* fixed-frequency sample: no resampling */
  * one word if bit 2 of the count is set, two more if bit 3 is, then four per
  * 16 samples (always at least one round of four). No song in the tested
  * routes turns reverb off, so this stays out of IWRAM. */
-COLD_PATH static void clear_buffer(u32 buf, u32 samples, u32 half) {
-    u32 right = buf, left = buf + half;
+COLD_PATH static void clear_buffer(u32 *buf, u32 samples, u32 half) {
+    u32 right = (u32)(uintptr_t)buf, left = (u32)(uintptr_t)buf + half;
     u32 blocks = samples >> 3;
     if (samples & 4) { U32(right) = 0; right += 4; U32(left) = 0; left += 4; }
     int odd = blocks & 1;
@@ -75,10 +75,10 @@ COLD_PATH static void clear_buffer(u32 buf, u32 samples, u32 half) {
 
 /* The previous buffer half becomes a quieter echo, or is cleared. `half`
  * is the distance to the left-channel buffer (PCM_DMA_BUF_SIZE). */
-IWRAM_HELPER __attribute__((noinline, optimize("O2"))) static void age_buffer(u32 info, u32 dma_counter, u32 buf, u32 samples, u32 half) {
-    u32 reverb = U8(info + SI_REVERB);
+IWRAM_HELPER __attribute__((noinline, optimize("O2"))) static void age_buffer(Rec_age_buffer_info *info, u32 dma_counter, u32 buf, u32 samples, u32 half) {
+    u32 reverb = U8((u32)(uintptr_t)info + SI_REVERB);
     if (reverb) {
-        u32 prev = dma_counter == 2 ? info + SI_PCM_BUFFER : buf + samples;
+        u32 prev = dma_counter == 2 ? (u32)(uintptr_t)info + SI_PCM_BUFFER : buf + samples;
         s32 n = (s32)samples;
         do {
             s32 sum = S8(buf + half) + S8(buf) + S8(prev + half) + S8(prev);
@@ -91,75 +91,75 @@ IWRAM_HELPER __attribute__((noinline, optimize("O2"))) static void age_buffer(u3
         } while (--n > 0);
         return;
     }
-    clear_buffer(buf, samples, half);
+    clear_buffer(G(u32, buf), samples, half);
 }
 
 /* Envelope step for one channel. Returns the new status, or -1 when the
  * channel has finished (status already cleared). */
-static int envelope(u32 ch, u32 wav, u32 *env_out) {
-    u32 status = U8(ch + CH_STATUS);
+static int envelope(Rec_envelope_ch *ch, Rec_envelope_wav *wav, u32 *env_out) {
+    u32 status = U8((u32)(uintptr_t)ch + CH_STATUS);
     u32 env;
     if (status & SF_START) {
         if (status & SF_STOP) {
-            U8(ch + CH_STATUS) = 0;
+            U8((u32)(uintptr_t)ch + CH_STATUS) = 0;
             return -1;
         }
         status = 3;                                  /* attack */
-        U8(ch + CH_STATUS) = 3;
-        U32(ch + CH_CUR_PTR) = wav + WAV_DATA;
-        U32(ch + CH_COUNT) = U32(wav + WAV_SIZE);
+        U8((u32)(uintptr_t)ch + CH_STATUS) = 3;
+        U32((u32)(uintptr_t)ch + CH_CUR_PTR) = (u32)(uintptr_t)wav + WAV_DATA;
+        U32((u32)(uintptr_t)ch + CH_COUNT) = U32((u32)(uintptr_t)wav + WAV_SIZE);
         env = 0;
-        U8(ch + CH_ENV_VOL) = 0;
-        U32(ch + CH_FW) = 0;
-        if (U8(wav + WAV_STATUS_HI) & 0xC0) {
+        U8((u32)(uintptr_t)ch + CH_ENV_VOL) = 0;
+        U32((u32)(uintptr_t)ch + CH_FW) = 0;
+        if (U8((u32)(uintptr_t)wav + WAV_STATUS_HI) & 0xC0) {
             status |= SF_LOOP;
-            U8(ch + CH_STATUS) = (u8)status;
+            U8((u32)(uintptr_t)ch + CH_STATUS) = (u8)status;
         }
         goto attack;
     }
-    env = U8(ch + CH_ENV_VOL);
+    env = U8((u32)(uintptr_t)ch + CH_ENV_VOL);
     if (status & SF_IEC) {
-        u32 len = U8(ch + CH_ECHO_LEN);
-        U8(ch + CH_ECHO_LEN) = (u8)(len - 1);
+        u32 len = U8((u32)(uintptr_t)ch + CH_ECHO_LEN);
+        U8((u32)(uintptr_t)ch + CH_ECHO_LEN) = (u8)(len - 1);
         if (len > 1)
             goto done;
-        U8(ch + CH_STATUS) = 0;
+        U8((u32)(uintptr_t)ch + CH_STATUS) = 0;
         return -1;
     }
     if (status & SF_STOP) {                          /* release */
-        env = (env * U8(ch + CH_RELEASE)) >> 8;
-        if (env > U8(ch + CH_ECHO_VOL))
+        env = (env * U8((u32)(uintptr_t)ch + CH_RELEASE)) >> 8;
+        if (env > U8((u32)(uintptr_t)ch + CH_ECHO_VOL))
             goto done;
     to_echo:
-        env = U8(ch + CH_ECHO_VOL);
+        env = U8((u32)(uintptr_t)ch + CH_ECHO_VOL);
         if (env == 0) {
-            U8(ch + CH_STATUS) = 0;
+            U8((u32)(uintptr_t)ch + CH_STATUS) = 0;
             return -1;
         }
         status |= SF_IEC;
-        U8(ch + CH_STATUS) = (u8)status;
+        U8((u32)(uintptr_t)ch + CH_STATUS) = (u8)status;
         goto done;
     }
     switch (status & SF_ENV_MASK) {
     case 2: {                                        /* decay */
-        u32 sustain = U8(ch + CH_SUSTAIN);
-        env = (env * U8(ch + CH_DECAY)) >> 8;
+        u32 sustain = U8((u32)(uintptr_t)ch + CH_SUSTAIN);
+        env = (env * U8((u32)(uintptr_t)ch + CH_DECAY)) >> 8;
         if (env > sustain)
             goto done;
         env = sustain;
         if (sustain == 0)
             goto to_echo;
         status--;
-        U8(ch + CH_STATUS) = (u8)status;
+        U8((u32)(uintptr_t)ch + CH_STATUS) = (u8)status;
         goto done;
     }
     case 3:
     attack:
-        env += U8(ch + CH_ATTACK);
+        env += U8((u32)(uintptr_t)ch + CH_ATTACK);
         if (env >= 0xFF) {
             env = 0xFF;
             status--;
-            U8(ch + CH_STATUS) = (u8)status;
+            U8((u32)(uintptr_t)ch + CH_STATUS) = (u8)status;
         }
         goto done;
     default:                                         /* sustain: unchanged */
@@ -191,7 +191,7 @@ static inline u32 rot8_add(u32 w, s32 sample, u32 vol16) {
 /* Fixed-frequency channel: one sample per output byte. Returns 0 when the
  * sample ran out without a loop (channel stopped). */
 IWRAM_HELPER __attribute__((noinline, optimize("O2")))
-static int mix_fixed(u32 ch, u32 o, u32 samples, u32 volr, u32 voll,
+static int mix_fixed(u8 *ch, u32 o, u32 samples, u32 volr, u32 voll,
                      u32 loop_start, u32 loop_len, u32 *count_io, u32 *src_io) {
     /* Counters wrap like the original's 32-bit registers: unsigned
      * arithmetic, signed only where the original compares signed. */
@@ -205,7 +205,7 @@ static int mix_fixed(u32 ch, u32 o, u32 samples, u32 volr, u32 voll,
         l = rot8_add(l, s, vl);
         if (--count == 0) {
             if (!loop_len) {
-                U8(ch + CH_STATUS) = 0;
+                U8((u32)(uintptr_t)ch + CH_STATUS) = 0;
                 while (++o & 3) {
                     r = rot8(r);
                     l = rot8(l);
@@ -231,12 +231,12 @@ static int mix_fixed(u32 ch, u32 o, u32 samples, u32 volr, u32 voll,
 /* Resampled channel: linear interpolation between neighbouring samples with
  * a 23-bit fractional position `fw` advancing by divFreq * frequency. */
 IWRAM_HELPER __attribute__((noinline, optimize("O2")))
-static int mix_resampled(u32 ch, u32 info, u32 o, u32 samples, u32 volr, u32 voll,
-                         u32 loop_start, u32 loop_len, u32 *count_io, u32 *src_io) {
+static int mix_resampled(Rec_mix_resampled_ch *ch, Rec_mix_resampled_info *info, u32 o, u32 samples, u32 volr, u32 voll,
+                         s8 *loop_start, u32 loop_len, u32 *count_io, u32 *src_io) {
     u32 count = *count_io;            /* wraps like a 32-bit register (see mix_fixed) */
     u32 src = *src_io, vr = volr << 16, vl = voll << 16, end = o + samples;
-    u32 fw = U32(ch + CH_FW);
-    u32 step = U32(info + SI_DIV_FREQ) * U32(ch + CH_FREQ);
+    u32 fw = U32((u32)(uintptr_t)ch + CH_FW);
+    u32 step = U32((u32)(uintptr_t)info + SI_DIV_FREQ) * U32((u32)(uintptr_t)ch + CH_FREQ);
     s32 s0 = S8(src);
     s32 delta = S8(++src) - s0;
     u32 r, l;
@@ -254,7 +254,7 @@ static int mix_resampled(u32 ch, u32 info, u32 o, u32 samples, u32 volr, u32 vol
             count -= advance;
             if (ran_out) {
                 if (!loop_len) {
-                    U8(ch + CH_STATUS) = 0;
+                    U8((u32)(uintptr_t)ch + CH_STATUS) = 0;
                     while (++o & 3) {
                         r = rot8(r);
                         l = rot8(l);
@@ -264,7 +264,7 @@ static int mix_resampled(u32 ch, u32 info, u32 o, u32 samples, u32 volr, u32 vol
                 }
                 /* Wrap into the loop, possibly several times. */
                 u32 back = -count;
-                src = loop_start;
+                src = (u32)(uintptr_t)loop_start;
                 for (;;) {
                     s64 sum = (s64)(s32)count + (s32)loop_len;   /* adds/bgt: exact result */
                     count += loop_len;
@@ -289,7 +289,7 @@ static int mix_resampled(u32 ch, u32 info, u32 o, u32 samples, u32 volr, u32 vol
     }
     *count_io = count;
     *src_io = src - 1;
-    U32(ch + CH_FW) = fw;
+    U32((u32)(uintptr_t)ch + CH_FW) = fw;
     return 1;
 }
 
@@ -297,16 +297,16 @@ static int mix_resampled(u32 ch, u32 info, u32 o, u32 samples, u32 volr, u32 vol
  * small; the per-sample loops above are ARM. */
 IWRAM_THUMB Next SoundMainRAM_iwram_03005700(void) {
     u32 sp = SP;                       /* SoundMain's frame */
-    u32 info = U32(sp + 0x18);
+    Rec_mix_resampled_info *info = G(Rec_mix_resampled_info, U32(sp + 0x18));
     u32 buf = R5, samples = R8;
     u32 max_lines = U32(sp + 0x14);
 
-    age_buffer(R0, R4, buf, samples, R6);
+    age_buffer(G(Rec_age_buffer_info, R0), R4, buf, samples, R6);
 
-    u32 ch = info + SI_CHANNELS;
-    for (u32 left = U8(info + SI_MAX_CHANS); ; ch += CH_SIZE) {
+    u32 ch = (u32)(uintptr_t)info + SI_CHANNELS;
+    for (u32 left = U8((u32)(uintptr_t)info + SI_MAX_CHANS); ; ch += CH_SIZE) {
         U32(sp + 4) = left;
-        u32 wav = U32(ch + CH_WAVE);
+        Rec_envelope_wav *wav = G(Rec_envelope_wav, U32(ch + CH_WAVE));
         if (max_lines) {
             /* Out of time for this frame: leave the remaining channels. */
             u32 line = U8(0x04000006);
@@ -316,10 +316,10 @@ IWRAM_THUMB Next SoundMainRAM_iwram_03005700(void) {
                 break;
         }
         u32 env;
-        int status = U8(ch + CH_STATUS) & SF_ON ? envelope(ch, wav, &env) : -1;
+        int status = U8(ch + CH_STATUS) & SF_ON ? envelope(G(Rec_envelope_ch, ch), wav, &env) : -1;
         if (status >= 0) {
             U8(ch + CH_ENV_VOL) = (u8)env;
-            env = ((U8(info + SI_MASTER_VOL) + 1) * env) >> 4;
+            env = ((U8((u32)(uintptr_t)info + SI_MASTER_VOL) + 1) * env) >> 4;
             U8(ch + CH_ENV_VOL_R) = (u8)((U8(ch + CH_RIGHT_VOL) * env) >> 8);
             U8(ch + CH_ENV_VOL_L) = (u8)((U8(ch + CH_LEFT_VOL) * env) >> 8);
             u32 volr = U8(ch + CH_ENV_VOL_R), voll = U8(ch + CH_ENV_VOL_L);
@@ -327,17 +327,17 @@ IWRAM_THUMB Next SoundMainRAM_iwram_03005700(void) {
             u32 loop_start = 0, loop_len = status & SF_LOOP;
             U32(sp + 0x10) = loop_len;
             if (loop_len) {
-                loop_start = wav + WAV_DATA + U32(wav + WAV_LOOP_START);
-                loop_len = U32(wav + WAV_SIZE) - U32(wav + WAV_LOOP_START);
+                loop_start = (u32)(uintptr_t)wav + WAV_DATA + U32((u32)(uintptr_t)wav + WAV_LOOP_START);
+                loop_len = U32((u32)(uintptr_t)wav + WAV_SIZE) - U32((u32)(uintptr_t)wav + WAV_LOOP_START);
                 U32(sp + 0xC) = loop_start;
                 U32(sp + 0x10) = loop_len;
             }
             U32(sp) = samples;
-            u32 out = U32(sp + 8);
+            u32 *out = G(u32, U32(sp + 8));
             u32 count = U32(ch + CH_COUNT), src = U32(ch + CH_CUR_PTR);
             int alive = U8(ch + CH_TYPE) & TYPE_FIX
-                ? mix_fixed(ch, out, samples, volr, voll, loop_start, loop_len, &count, &src)
-                : mix_resampled(ch, info, out, samples, volr, voll, loop_start, loop_len, &count, &src);
+                ? mix_fixed(G(u8, ch), (u32)(uintptr_t)out, samples, volr, voll, loop_start, loop_len, &count, &src)
+                : mix_resampled(G(Rec_mix_resampled_ch, ch), info, (u32)(uintptr_t)out, samples, volr, voll, G(s8, loop_start), loop_len, &count, &src);
             if (alive) {
                 U32(ch + CH_COUNT) = count;
                 U32(ch + CH_CUR_PTR) = src;
@@ -348,7 +348,7 @@ IWRAM_THUMB Next SoundMainRAM_iwram_03005700(void) {
     }
 
     /* SoundMain's epilogue: release the sound lock and its frame. */
-    U32(info + SI_IDENT) = SOUND_IDENT;
+    U32((u32)(uintptr_t)info + SI_IDENT) = SOUND_IDENT;
     sp += 0x1C;
     R8 = U32(sp + 0x00); R9 = U32(sp + 0x04); R10 = U32(sp + 0x08); R11 = U32(sp + 0x0C);
     R0 = R8; R1 = R9; R2 = R10;

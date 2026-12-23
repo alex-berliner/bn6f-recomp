@@ -58,11 +58,11 @@ enum { CAM_X = 0x3C, CAM_Y = 0x40, CAM_Z = 0x44, CAM_X_OFFSET = 0x48 };
 #define S16(a) (*(s16 *)(uintptr_t)(u32)(a))
 #define U32(a) (*(u32 *)(uintptr_t)(u32)(a))
 
-static inline u32 sprite_of(u32 obj) { return obj + (U8(obj + OBJ_SPRITE_OFFSET) & 0xF0); }
+static inline Rec_palette_slot_spr *sprite_of(OWPlayerObject *obj) { return G(Rec_palette_slot_spr, (u32)(uintptr_t)obj + (U8((u32)(uintptr_t)obj + OBJ_SPRITE_OFFSET) & 0xF0)); }
 
-static inline u32 frame_pieces(u32 spr) {
-    u32 data = U32(spr + SPR_DATA) + U32(U32(spr + SPR_HEADER) + 0x0C);
-    return data + U32(data + U8(U32(spr + SPR_FRAME)) * 4);
+static inline u32 frame_pieces(Rec_palette_slot_spr *spr) {
+    u32 *data = G(u32, U32((u32)(uintptr_t)spr + SPR_DATA) + U32(U32((u32)(uintptr_t)spr + SPR_HEADER) + 0x0C));
+    return (u32)(uintptr_t)data + U32((u32)(uintptr_t)data + U8(U32((u32)(uintptr_t)spr + SPR_FRAME)) * 4);
 }
 
 /* ── projection ──────────────────────────────────────────────────────── */
@@ -72,52 +72,52 @@ typedef struct { s32 x, y, y_first; } ScreenPos;
 /* Isometric camera (sub_300631C): screen x from x+y, screen y from (y-x)/2
  * minus height. The first piece may use a separate height (e.g. a shadow on
  * the floor below a jumping object). */
-IWRAM_HELPER static ScreenPos project_iso(u32 pos, u32 spr) {
+IWRAM_HELPER static ScreenPos project_iso(u32 pos, Rec_palette_slot_spr *spr) {
     u32 z_first;
-    if (!(U8(spr + SPR_FLAGS) & 4)) {
+    if (!(U8((u32)(uintptr_t)spr + SPR_FLAGS) & 4)) {
         R0 = pos;
         GUEST_CALL(checkZCoordModifiers_8031612);   /* floor height under the object */
         z_first = R0 << 16;
     } else {
         z_first = U32(pos + POS_Z);
     }
-    u32 cam = U32(R10 + TK_CAMERA);
-    u32 dx = U32(pos + POS_X) - U32(cam + CAM_X);
-    u32 dy = U32(pos + POS_Y) - U32(cam + CAM_Y);
+    Rec_project_iso_cam *cam = G(Rec_project_iso_cam, U32(R10 + TK_CAMERA));
+    u32 dx = U32(pos + POS_X) - U32((u32)(uintptr_t)cam + CAM_X);
+    u32 dy = U32(pos + POS_Y) - U32((u32)(uintptr_t)cam + CAM_Y);
     ScreenPos s;
     s.x = ((s32)(dx + dy) >> 16) + 0x78;
-    U16(spr + SPR_X) = (u16)s.x;
+    U16((u32)(uintptr_t)spr + SPR_X) = (u16)s.x;
     u32 half = (u32)((s32)(dy - dx) >> 1);
-    U16(spr + SPR_DEPTH) = (u16)((s32)(U32(cam + CAM_Z) + 0x800000 + half) >> 16);
-    s.y = ((s32)(half - U32(pos + POS_Z) + U32(cam + CAM_Z)) >> 16) + 0x52;
-    U8(spr + SPR_Y) = (u8)s.y;
-    s.y_first = ((s32)(half - z_first + U32(cam + CAM_Z)) >> 16) + 0x52;
-    U8(spr + SPR_Y_FIRST) = (u8)s.y_first;
+    U16((u32)(uintptr_t)spr + SPR_DEPTH) = (u16)((s32)(U32((u32)(uintptr_t)cam + CAM_Z) + 0x800000 + half) >> 16);
+    s.y = ((s32)(half - U32(pos + POS_Z) + U32((u32)(uintptr_t)cam + CAM_Z)) >> 16) + 0x52;
+    U8((u32)(uintptr_t)spr + SPR_Y) = (u8)s.y;
+    s.y_first = ((s32)(half - z_first + U32((u32)(uintptr_t)cam + CAM_Z)) >> 16) + 0x52;
+    U8((u32)(uintptr_t)spr + SPR_Y_FIRST) = (u8)s.y_first;
     return s;
 }
 
 /* Side-view camera (sprite_projectFromCamera), optionally mirrored horizontally. */
-IWRAM_HELPER static ScreenPos project_side(u32 pos, u32 spr, u32 mirror) {
-    u32 cam = U32(R10 + TK_CAMERA);
+IWRAM_HELPER static ScreenPos project_side(u32 pos, Rec_palette_slot_spr *spr, u32 mirror) {
+    Rec_project_side_cam *cam = G(Rec_project_side_cam, U32(R10 + TK_CAMERA));
     ScreenPos s;
-    s32 x = S16(pos + POS_X + 2) - ((s32)(U32(cam + CAM_X) + U32(cam + CAM_X_OFFSET)) >> 16);
-    u32 facing = U8(spr + SPR_MIRROR) & 0x30;
+    s32 x = S16(pos + POS_X + 2) - ((s32)(U32((u32)(uintptr_t)cam + CAM_X) + U32((u32)(uintptr_t)cam + CAM_X_OFFSET)) >> 16);
+    u32 facing = U8((u32)(uintptr_t)spr + SPR_MIRROR) & 0x30;
     if (mirror) {
         x = -x;
-        if (!(U8(spr + SPR_MIRROR) & 2))
-            facing = (U8(spr + SPR_MIRROR) ^ 0x10) & 0x30;
+        if (!(U8((u32)(uintptr_t)spr + SPR_MIRROR) & 2))
+            facing = (U8((u32)(uintptr_t)spr + SPR_MIRROR) ^ 0x10) & 0x30;
     }
-    U8(spr + SPR_FLIP) = (u8)((U8(spr + SPR_FLIP) & ~0x30u) | facing);
+    U8((u32)(uintptr_t)spr + SPR_FLIP) = (u8)((U8((u32)(uintptr_t)spr + SPR_FLIP) & ~0x30u) | facing);
     s.x = x + 0x78;
-    U16(spr + SPR_X) = (u16)s.x;
-    s32 ground = S16(pos + POS_Y + 2) - ((s32)U32(cam + CAM_Y) >> 16) + 0x50;
-    U16(spr + SPR_DEPTH) = (u16)ground;
-    s.y = ground - (S16(pos + POS_Z + 2) - ((s32)U32(cam + CAM_Z) >> 16));
-    U8(spr + SPR_Y) = (u8)s.y;
-    U8(spr + SPR_Y_FIRST) = (u8)ground;
-    u32 flags = U8(spr + SPR_FLAGS);
+    U16((u32)(uintptr_t)spr + SPR_X) = (u16)s.x;
+    s32 ground = S16(pos + POS_Y + 2) - ((s32)U32((u32)(uintptr_t)cam + CAM_Y) >> 16) + 0x50;
+    U16((u32)(uintptr_t)spr + SPR_DEPTH) = (u16)ground;
+    s.y = ground - (S16(pos + POS_Z + 2) - ((s32)U32((u32)(uintptr_t)cam + CAM_Z) >> 16));
+    U8((u32)(uintptr_t)spr + SPR_Y) = (u8)s.y;
+    U8((u32)(uintptr_t)spr + SPR_Y_FIRST) = (u8)ground;
+    u32 flags = U8((u32)(uintptr_t)spr + SPR_FLAGS);
     if (flags & 0x20)
-        U8(spr + SPR_Y_FIRST) = (u8)s.y;
+        U8((u32)(uintptr_t)spr + SPR_Y_FIRST) = (u8)s.y;
     s.y_first = flags & 4 ? s.y : ground;
     return s;
 }
@@ -131,7 +131,7 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
     u32 obj = R5, pos = R0;
     u32 obj_flags = U8(obj + OBJ_FLAGS);
     u32 mirror = U8(CAMERA_SCROLL);
-    u32 spr = sprite_of(obj);
+    Rec_palette_slot_spr *spr = sprite_of(G(OWPlayerObject, obj));
     ScreenPos s;
     switch (U8(SPRITE_LIMITS + 1)) {
     case 0: s = project_iso(pos, spr); break;
@@ -146,8 +146,8 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
     if (obj_flags & 8) {
         visible = on_screen(s.x, s.y, scroll);
     } else {
-        s32 y = U8(spr + SPR_FLAGS) & 1 ? s.y_first : s.y;
-        int hflip = (U8(spr + SPR_FLIP) & 0x10) != 0, vflip = (U8(spr + SPR_FLIP) & 0x20) != 0;
+        s32 y = U8((u32)(uintptr_t)spr + SPR_FLAGS) & 1 ? s.y_first : s.y;
+        int hflip = (U8((u32)(uintptr_t)spr + SPR_FLIP) & 0x10) != 0, vflip = (U8((u32)(uintptr_t)spr + SPR_FLIP) & 0x20) != 0;
         u32 bit = 0x80000000u;
         for (u32 p = frame_pieces(spr); U8(p) != 0xFF; p += 5, bit >>= 1) {
             s32 px = hflip ? -S8(p + 1) : S8(p + 1);
@@ -157,14 +157,14 @@ IWRAM_CODE Next sprite_projectAndCull(void) {
             y = s.y;
         }
     }
-    u32 flags = U8(spr + SPR_FLAGS);
+    u32 flags = U8((u32)(uintptr_t)spr + SPR_FLAGS);
     if (!(flags & 4)) {
         flags = (flags & ~0x0Au) | (visible & 0x7FFFFFFF ? 8 : 0) | (visible ? 2 : 0);
     } else {
         flags = (flags & ~0x0Au) | (visible ? 0x0A : 0);
     }
-    U8(spr + SPR_FLAGS) = (u8)flags;
-    U32(spr + SPR_PIECE_MASK) = visible;
+    U8((u32)(uintptr_t)spr + SPR_FLAGS) = (u8)flags;
+    U32((u32)(uintptr_t)spr + SPR_PIECE_MASK) = visible;
     RETURN_TO_CALLER();
 }
 
@@ -214,10 +214,10 @@ COLD_PATH static u32 tinted_palette(u32 pal, u32 effect) {
  * palette already loaded is shared, else the next free slot is taken. With
  * every slot taken, the sprite is skipped this frame (and, as in the
  * original, the palette's address comes back instead of a slot). */
-IWRAM_HELPER static u32 palette_slot(u32 spr) {
-    u32 pal = U32(U32(spr + SPR_HEADER) + 4) + 4 + U32(spr + SPR_DATA)
-              + (U8(spr + SPR_PAL_BANK) + U8(spr + SPR_PAL_INDEX)) * 32;
-    u32 effect = U16(spr + SPR_PAL_EFFECT);
+IWRAM_HELPER static u32 palette_slot(Rec_palette_slot_spr *spr) {
+    u32 pal = U32(U32((u32)(uintptr_t)spr + SPR_HEADER) + 4) + 4 + U32((u32)(uintptr_t)spr + SPR_DATA)
+              + (U8((u32)(uintptr_t)spr + SPR_PAL_BANK) + U8((u32)(uintptr_t)spr + SPR_PAL_INDEX)) * 32;
+    u32 effect = U16((u32)(uintptr_t)spr + SPR_PAL_EFFECT);
     if (effect)
         pal = tinted_palette(pal, effect);
     s32 used = (s32)U32(PALETTE_COUNT);
@@ -228,8 +228,8 @@ IWRAM_HELPER static u32 palette_slot(u32 spr) {
         if (palettes_equal(slot, pal))
             return (u32)i;
     if (i >= (s32)U8(SPRITE_LIMITS)) {
-        U8(spr + SPR_FLAGS) |= 0x10;
-        U32(spr + SPR_UPLOADED) = 0;
+        U8((u32)(uintptr_t)spr + SPR_FLAGS) |= 0x10;
+        U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
         return pal;
     }
     copy_palette(PALETTE_CACHE + i * 0x20, pal);
@@ -240,44 +240,44 @@ IWRAM_HELPER static u32 palette_slot(u32 spr) {
 /* sprite_ensureGfxResident(r0 = tile allocator index, r5 = object) */
 IWRAM_CODE Next sprite_ensureGfxResident(void) {
     u32 obj = R5, which = R0;
-    u32 spr = sprite_of(obj);
-    u32 flags = U8(spr + SPR_FLAGS) & ~0x10u;
-    U8(spr + SPR_FLAGS) = (u8)flags;
+    Rec_palette_slot_spr *spr = sprite_of(G(OWPlayerObject, obj));
+    u32 flags = U8((u32)(uintptr_t)spr + SPR_FLAGS) & ~0x10u;
+    U8((u32)(uintptr_t)spr + SPR_FLAGS) = (u8)flags;
     if (!(flags & 2)) {
-        U32(spr + SPR_UPLOADED) = 0;
+        U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
         RETURN_TO_CALLER();
     }
     /* every entry of the allocator table is dword_200F350 */
     u32 alloc = U32(IWRAM_ROM(TILE_ALLOCATORS) + which * 4);
-    u32 gfx = U32(U32(spr + SPR_HEADER)) + U32(spr + SPR_DATA);   /* {u32 size; tiles...} */
+    u32 gfx = U32(U32((u32)(uintptr_t)spr + SPR_HEADER)) + U32((u32)(uintptr_t)spr + SPR_DATA);   /* {u32 size; tiles...} */
     u32 tile;
     if (tile_cache_find(gfx, &tile)) {
-        U16(spr + SPR_TILE) = (u16)tile;
-        U32(spr + SPR_UPLOADED) = gfx;
+        U16((u32)(uintptr_t)spr + SPR_TILE) = (u16)tile;
+        U32((u32)(uintptr_t)spr + SPR_UPLOADED) = gfx;
     } else {
         u32 next = U16(alloc);
-        if (next != U16(spr + SPR_TILE))
-            U32(spr + SPR_UPLOADED) = 0;
+        if (next != U16((u32)(uintptr_t)spr + SPR_TILE))
+            U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
         u32 tiles = U32(gfx) >> 5;
         if ((s32)(next - FIRST_ALLOC_TILE + tiles) >= (s32)U16(SPRITE_LIMITS + 2)) {
-            U8(spr + SPR_FLAGS) |= 0x10;            /* out of OBJ VRAM: skip this frame */
-            U32(spr + SPR_UPLOADED) = 0;
+            U8((u32)(uintptr_t)spr + SPR_FLAGS) |= 0x10;            /* out of OBJ VRAM: skip this frame */
+            U32((u32)(uintptr_t)spr + SPR_UPLOADED) = 0;
             RETURN_TO_CALLER();
         }
         tile_cache_add(gfx, next);
-        U16(spr + SPR_TILE) = (u16)next;
+        U16((u32)(uintptr_t)spr + SPR_TILE) = (u16)next;
         U16(alloc) = (u16)(next + tiles);
-        if (U32(spr + SPR_UPLOADED) != gfx) {
-            U32(spr + SPR_UPLOADED) = gfx;
+        if (U32((u32)(uintptr_t)spr + SPR_UPLOADED) != gfx) {
+            U32((u32)(uintptr_t)spr + SPR_UPLOADED) = gfx;
             R0 = gfx + 4;
-            R1 = OBJ_VRAM + U16(spr + SPR_TILE) * 32;
+            R1 = OBJ_VRAM + U16((u32)(uintptr_t)spr + SPR_TILE) * 32;
             R2 = U32(gfx);
             GUEST_CALL(QueueEightWordAlignedGFXTransfer);
         }
     }
-    if ((U8(spr + SPR_ATTR2_HI) & 0xF0) < 0xF0 && !(U8(spr + SPR_FLAGS) & 0x10)) {
+    if ((U8((u32)(uintptr_t)spr + SPR_ATTR2_HI) & 0xF0) < 0xF0 && !(U8((u32)(uintptr_t)spr + SPR_FLAGS) & 0x10)) {
         u32 slot = palette_slot(spr);
-        U8(spr + SPR_ATTR2_HI) = (u8)((U8(spr + SPR_ATTR2_HI) & ~0xF0u) | slot << 4);
+        U8((u32)(uintptr_t)spr + SPR_ATTR2_HI) = (u8)((U8((u32)(uintptr_t)spr + SPR_ATTR2_HI) & ~0xF0u) | slot << 4);
     }
     RETURN_TO_CALLER();
 }

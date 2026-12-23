@@ -187,15 +187,15 @@ static void teleport_player_to_map_entry_spot(void) {
         entryIndex = gameState->MapNumber;
 
     /* Each table entry is 16 bytes: +0 x, +2 y, +4 facing, +6 animation (halfwords). */
-    u32 entry = A_byte_808C684 + (entryIndex << 4);
+    Rec_byte_808C684 *entry = G(Rec_byte_808C684, A_byte_808C684 + (entryIndex << 4));
 
     /* x and y are stored in the upper halfword of the 32-bit coordinates. */
-    u32 x = (u32)LD16(entry) << 16;
-    u32 y = (u32)LD16(entry + 2) << 16;
+    u32 x = (u32)entry->unk_00 << 16;
+    u32 y = (u32)entry->unk_02 << 16;
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, 0);
 
-    call_SetOWPlayerFacingDirection(LD16(entry + 4));
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(LD16(entry + 6));
+    call_SetOWPlayerFacingDirection(entry->unk_04);
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(entry->unk_06);
 }
 
 /* ow_teleportPlayerToMapEntrySpot: no outputs; the original's final r0 = 0 is not a result. */
@@ -363,7 +363,7 @@ static inline call_sprite_runFrameAlternatingLists_result call_sprite_runFrameAl
 /* Index of the first entry in byte_808CA18 whose bits are all held in keys, or 8 if none. */
 static u32 find_scripted_direction(u32 keys) {
     for (u32 i = 0; i < 8; i++) {
-        u32 mask = LD8(A_byte_808CA18 + i);
+        u32 mask = byte_808CA18[i];
         if ((keys & mask) == mask)
             return i;
     }
@@ -409,9 +409,9 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     u32 queue_arg = keys;
     if (dir < 8) {
         u32 b_offset = (keys & KEY_B) ? 0x10 : 0;
-        u32 entry = A_byte_808CA24 + dir * 2 + b_offset;
-        s32 dx = LDS8(entry);
-        s32 dy = LDS8(entry + 1);
+        Rec_camera_scriptedMoveStep_entry *entry = G(Rec_camera_scriptedMoveStep_entry, A_byte_808CA24 + dir * 2 + b_offset);
+        s32 dx = LDS8((u32)(uintptr_t)entry);
+        s32 dy = LDS8((u32)(uintptr_t)entry + 1);
         target_x = cam_x + ((u32)dx << 16);
         target_y = cam_y + ((u32)dy << 16);
         queue_arg = dir;
@@ -420,19 +420,19 @@ static u32 camera_scriptedMoveStep(u32 unk_r1, u32 unk_r2) {
     /* register form: the 12-byte move record lives on the guest stack and its address is
      * passed to sub_80303FC, which reads or writes it. */
     SP -= 12;
-    u32 record = SP;
-    ST32(record, target_x);
-    ST32(record + 4, target_y);
-    ST32(record + 8, 0);
+    Rec_position_outside_map_pos *record = G(Rec_position_outside_map_pos, SP);
+    ST32((u32)(uintptr_t)record, target_x);
+    ST32((u32)(uintptr_t)record + 4, target_y);
+    ST32((u32)(uintptr_t)record + 8, 0);
 
-    u32 reached = call_sub_80303FC(record).r0;
+    u32 reached = call_sub_80303FC((u32)(uintptr_t)record).r0;
     if (reached != 0) {
         /* Target reached: queue the move's sprite and keep the camera where it is. */
         call_sprite_queueIndexedOamEntry(queue_arg);
         call_SetCameraXYZ(cam_x, cam_y, 0);
     } else {
         /* Still moving: put the camera at the target (the record may have been updated). */
-        call_SetCameraXYZ(LD32(record), LD32(record + 4), LD32(record + 8));
+        call_SetCameraXYZ(LD32((u32)(uintptr_t)record), LD32((u32)(uintptr_t)record + 4), LD32((u32)(uintptr_t)record + 8));
     }
     call_sprite_runFrameAlternatingLists();
 
@@ -719,14 +719,14 @@ static inline call_sub_808D11C_result call_sub_808D11C(void) {
     return (call_sub_808D11C_result){ R2, R5, R9, R12 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C;
+typedef struct { u32 r3, r4, r5, r6, r7; Toolkit *r10; bool c, v; } call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C;
 /* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
 static inline call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C call_sound_8000672_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C){ R3, R4, R5, R6, R7, G(Toolkit, R10), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
@@ -746,24 +746,24 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
 
 void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj);
 /* generated wrapper: field_calcFacingTargetTile_808CCAC calls its typed function set_facing_adjusted_coords directly (C values, no guest registers) */
-static inline u32 call_sub_808CCAC(Rec_set_facing_adjusted_coords_obj *obj) {
+static inline Rec_set_facing_adjusted_coords_obj *call_sub_808CCAC(Rec_set_facing_adjusted_coords_obj *obj) {
     set_facing_adjusted_coords(obj);
-    return (u32)(uintptr_t)obj;
+    return obj;
 }
 
-typedef struct { u32 r2, r5, r9, r10, r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
+typedef struct { u32 r2, r5, r9; Toolkit *r10; u32 r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
 /* register form: generated wrapper: reqBBS_pollTouchTrigger_808CD04 has no typed C interface yet */
 static inline call_reqBBS_pollTouchTrigger_808CD04_result call_reqBBS_pollTouchTrigger_808CD04(void) {
     GUEST_CALL(reqBBS_pollTouchTrigger_808CD04);
-    return (call_reqBBS_pollTouchTrigger_808CD04_result){ R2, R5, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_reqBBS_pollTouchTrigger_808CD04_result){ R2, R5, R9, G(Toolkit, R10), R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r5, r10; } call_pet_randomEncounterRewardStep_808CD24_result;
+typedef struct { u32 r2, r5; Toolkit *r10; } call_pet_randomEncounterRewardStep_808CD24_result;
 /* register form: generated wrapper: pet_randomEncounterRewardStep_808CD24 has no typed C interface yet */
 static inline call_pet_randomEncounterRewardStep_808CD24_result call_pet_randomEncounterRewardStep_808CD24(u32 r2) {
     R2 = r2;
     GUEST_CALL(pet_randomEncounterRewardStep_808CD24);
-    return (call_pet_randomEncounterRewardStep_808CD24_result){ R2, R5, R10 };
+    return (call_pet_randomEncounterRewardStep_808CD24_result){ R2, R5, G(Toolkit, R10) };
 }
 
 typedef struct { bool c, v; } call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
@@ -775,11 +775,11 @@ static inline call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounte
     return (call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r5, r10; } call_jackIn_attemptJackInCheck_808CFB8_result;
+typedef struct { u32 r0, r2, r5; Toolkit *r10; } call_jackIn_attemptJackInCheck_808CFB8_result;
 /* register form: generated wrapper: jackIn_attemptJackInCheck_808CFB8 has no typed C interface yet */
 static inline call_jackIn_attemptJackInCheck_808CFB8_result call_jackIn_attemptJackInCheck_808CFB8(void) {
     GUEST_CALL(jackIn_attemptJackInCheck_808CFB8);
-    return (call_jackIn_attemptJackInCheck_808CFB8_result){ R0, R2, R5, R10 };
+    return (call_jackIn_attemptJackInCheck_808CFB8_result){ R0, R2, R5, G(Toolkit, R10) };
 }
 
 typedef struct { u32 r2, r5, r9, r12; } call_sub_808D108_result;
@@ -789,12 +789,12 @@ static inline call_sub_808D108_result call_sub_808D108(void) {
     return (call_sub_808D108_result){ R2, R5, R9, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r10; } call_battle_pickBattleStateInitPtr_808CC34_result;
+typedef struct { u32 r0, r1, r2, r3; Toolkit *r10; } call_battle_pickBattleStateInitPtr_808CC34_result;
 /* register form: generated wrapper: battle_pickBattleStateInitPtr_808CC34 has no typed C interface yet */
 static inline call_battle_pickBattleStateInitPtr_808CC34_result call_battle_pickBattleStateInitPtr_808CC34(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_pickBattleStateInitPtr_808CC34);
-    return (call_battle_pickBattleStateInitPtr_808CC34_result){ R0, R1, R2, R3, R10 };
+    return (call_battle_pickBattleStateInitPtr_808CC34_result){ R0, R1, R2, R3, G(Toolkit, R10) };
 }
 
 typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C;
@@ -835,7 +835,7 @@ typedef struct { u32 r2, r3, r10, r11; } EncounterStepResult;
 /* Drives the overworld random-encounter step machine for the PET area.
  * Returns the registers (r2, r3, r10, r11) that the original leaves for callers.
  * r5/r9/r12 are preserved by the original's push/pop, so they are not returned. */
-static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
+static EncounterStepResult pet_tryStartRandomEncounterStep(Toolkit *r10, u32 r11) {
     /* Local data-pointer slot (caller's r5 is restored by pop; this is the working copy) */
     u32 dataPtr = dword_808CA44;
     /* The original does `ldr r5, [dword_808CA44]` and keeps it in r5 for the whole routine;
@@ -862,11 +862,11 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
             r3 = f2.r3;
             if (f2.z) {
                 /* EVENT_9D8 not set — abort */
-                return (EncounterStepResult){r2, r3, r10, r11};
+                return (EncounterStepResult){r2, r3, (u32)(uintptr_t)r10, r11};
             }
 
             /* Skip encounter on the dedicated no-encounter map */
-            GameState *gameStatePtr = G(GameState, (u32)(uintptr_t)G(Toolkit, r10)->GameStatePtr);
+            GameState *gameStatePtr = G(Toolkit, r10)->GameStatePtr;
             u8 mapGroup = gameStatePtr->MapGroup;
             if (mapGroup != MAP_GROUP_OVERWORLD) {
                 call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C snd =
@@ -884,7 +884,7 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
         call_TestPETMenuDataFlag_result pet = call_TestPETMenuDataFlag(PET_MENU_FLAG_INDEX);
         r2 = pet.r2;
         if (!pet.z) {
-            return (EncounterStepResult){r2, r3, r10, r11};
+            return (EncounterStepResult){r2, r3, (u32)(uintptr_t)r10, r11};
         }
     }
 
@@ -907,8 +907,8 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
         ST8(dataPtr + ENC_STEPS_OFFSET, steps);
 
         if (steps == 0) {
-            u32 reset = call_sub_808CCAC(G(Rec_set_facing_adjusted_coords_obj, dataPtr));
-            dataPtr = reset;
+            Rec_set_facing_adjusted_coords_obj *reset = call_sub_808CCAC(G(Rec_set_facing_adjusted_coords_obj, dataPtr));
+            dataPtr = (u32)(uintptr_t)reset;
             ST8(dataPtr + ENC_STEPS_OFFSET, ENC_STEP_RESET);
         }
     }
@@ -963,13 +963,13 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
         }
     }
 
-    return (EncounterStepResult){r2, r3, r10, r11};
+    return (EncounterStepResult){r2, r3, (u32)(uintptr_t)r10, r11};
 }
 
 Next pet_tryStartRandomEncounterStep_808CB0C(void) {
     /* push {r4-r7,lr} ... pop {r4-r7,pc}: r4-r7 reach the caller as they arrived */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    EncounterStepResult out = pet_tryStartRandomEncounterStep(R10, R11);
+    EncounterStepResult out = pet_tryStartRandomEncounterStep(G(Toolkit, R10), R11);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -1303,8 +1303,8 @@ static inline call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer call_R
  * the object stores the integer part at +0x16/+0x18 and +0x1A/+0x1C. */
 static void snap_object_to_player_position(Rec_snap_object_to_player_position_object *object) {
     call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer player = call_ReadOWPlayerObjectCoords_object_snapPosToPlayer();
-    u16 x = (u16)((s32)player.x >> 16);
-    u16 y = (u16)((s32)player.y >> 16);
+    u16 x = player.x >> 16;
+    u16 y = player.y >> 16;
 
     object->unk_1A = x;
     object->unk_1C = y;
@@ -1420,11 +1420,11 @@ static inline u32 call_reqBBS_81409E4(void) {
  * generated wrapper already leaves them in place, so nothing here touches them.
  */
 static u32 poll_touch_trigger(void) {
-    u32 workBase = dword_808CA44;   /* pointer to the work area (0x2000B40) */
+    Rec_poll_touch_trigger_workBase *workBase = G(Rec_poll_touch_trigger_workBase, dword_808CA44);   /* pointer to the work area (0x2000B40) */
     u32 triggerId = call_reqBBS_81409E4();
 
     if (triggerId >= 0xC0 && triggerId <= 0xCC) {
-        ST8(workBase + 5, triggerId);       /* byte_2000B45: last touch id */
+        workBase->unk_05 = triggerId;       /* byte_2000B45: last touch id */
         return 1;
     }
     return 0;
@@ -1493,20 +1493,20 @@ static inline void call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_
  * return its post-call value.
  */
 
-typedef struct { u32 r2, r5, r10; } RewardStepResult;
+typedef struct { u32 r2, r5; Toolkit *r10; } RewardStepResult;
 
-static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, u32 r10)
+static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, Toolkit *r10)
 {
     RewardStepResult out = { r2, r5, r10 };
 
     /* Pet AI battle-state pointer; query the active AI mode for this map group. */
-    u32 aiState = dword_808CA44;
+    Rec_pet_randomEncounterRewardStep_body_aiState *aiState = G(Rec_pet_randomEncounterRewardStep_body_aiState, dword_808CA44);
     u32 mode = call_ai_getAIModeForMapGroup_808D084_pet_randomEncounterRewardStep_808CD24();
 
     /* Pick this mode's flag-ID list, then the entry for the current area. */
-    u32 flagList = off_808CD68[mode];
-    u32 area = LD8(aiState + 5);               /* area byte lives at +5, base 0xC0 */
-    u16 flag = LD16(flagList + (area - 0xC0) * 2);
+    u16 *flagList = off_808CD68[mode];
+    u32 area = aiState->unk_05;               /* area byte lives at +5, base 0xC0 */
+    u16 flag = flagList[(area - 0xC0)];
 
     /* If the area reward flag is already set, nothing to do. */
     if (!call_TestEventFlag_pet_randomEncounterRewardStep_808CD24(flag))           /* Z set = flag not set yet */
@@ -1518,7 +1518,7 @@ static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, u32 r
     if (call_TestEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(0xB, 0xF1)) {  /* Z set = BF1 not yet set */
         call_PlaySoundEffect_result_pet_randomEncounterRewardStep_808CD24 sfx = call_PlaySoundEffect_pet_randomEncounterRewardStep_808CD24(0xD4, r2);
         out.r2 = sfx.r2;
-        out.r10 = sfx.r10;
+        out.r10 = G(Toolkit, sfx.r10);
         call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_808CD24(0xB, 0xF1);
     }
 
@@ -1527,10 +1527,10 @@ static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, u32 r
 
 /* pet_randomEncounterRewardStep_808CD24(r2, r5, r10) -> r2, r5, r10 */
 Next pet_randomEncounterRewardStep_808CD24(void) {
-    RewardStepResult out = pet_randomEncounterRewardStep_body(R2, R5, R10);
+    RewardStepResult out = pet_randomEncounterRewardStep_body(R2, R5, G(Toolkit, R10));
     R2  = out.r2;
     R5  = out.r5;
-    R10 = out.r10;
+    R10 = (u32)(uintptr_t)out.r10;
     RETURN_TO_CALLER();
 }
 
@@ -1718,7 +1718,7 @@ static inline call_ClearEventFlagRange_result_init_applyBeastSpScenarioEventFlag
 }
 
 /* Table of per-mode flag entry arrays (indexed by AI mode 0..3). */
-#define BEAST_SP_FLAG_TABLES 0x0808CEBC
+#define BEAST_SP_FLAG_TABLES off_808CEBC
 
 /* Each entry is 8 bytes: [u16 setFlag | u16 clearStart | u16 clearEnd | u16 padding] */
 
@@ -1726,21 +1726,21 @@ void apply_beast_sp_scenario_event_flags(void) {
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084_init_applyBeastSpScenarioEventFlags();
 
     /* Select the flag-entry table for this AI mode. */
-    u32 table_ptr = LD32(BEAST_SP_FLAG_TABLES + (ai_mode << 2));
+    Rec_apply_beast_sp_scenario_event_flags_base *table_ptr = G(Rec_apply_beast_sp_scenario_event_flags_base, BEAST_SP_FLAG_TABLES[ai_mode]);
 
     /* Modes 0-2 have 3 entries; mode 3 has 4 entries. */
     u32 entry_count = ((s32)ai_mode < 3) ? 3 : 4;
 
     for (u32 i = 0; i < entry_count; i++) {
-        u32 base = table_ptr + (i << 3); /* 8 bytes per entry */
+        Rec_apply_beast_sp_scenario_event_flags_base *base = G(Rec_apply_beast_sp_scenario_event_flags_base, (u32)(uintptr_t)table_ptr + (i << 3)); /* 8 bytes per entry */
 
         /* Set the "achieved" flag for this scenario beat. */
-        u32 set_flag = LD16(base);
+        u32 set_flag = base->unk_00;
         call_SetEventFlag_init_applyBeastSpScenarioEventFlags(set_flag);
 
         /* Clear the previous beats' flags in [start, end]. */
-        u32 clear_start = LD16(base + 2);
-        u32 clear_end   = LD16(base + 4);
+        u32 clear_start = base->unk_02;
+        u32 clear_end   = base->unk_04;
         call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(clear_start, clear_end);
     }
 }
@@ -1941,39 +1941,39 @@ typedef struct {
 } JackInCheck;
 
 static JackInCheck attempt_jack_in_check(void) {
-    u32 state = dword_808CA44;
+    BattleObject *state = G(BattleObject, dword_808CA44);
     JackInCheck out;
     out.result = 0;
 
     call_ReadOWPlayerObjectCoords_result_jackIn_attemptJackInCheck_808CFB8 coords = call_ReadOWPlayerObjectCoords_jackIn_attemptJackInCheck_808CFB8();
     call_battleObject_computePanelOffsetFromCoords_808D034_result panel =
-        call_battleObject_computePanelOffsetFromCoords_808D034(coords.r0, coords.r1, state);
+        call_battleObject_computePanelOffsetFromCoords_808D034(coords.r0, coords.r1, (u32)(uintptr_t)state);
     out.r2 = panel.r2;
 
-    ST16(state + JACKIN_PANEL, panel.r2);
-    if (panel.r2 != LD16(state + JACKIN_LAST_PANEL)) {
+    ST16((u32)(uintptr_t)state + JACKIN_PANEL, panel.r2);
+    if (panel.r2 != LD16((u32)(uintptr_t)state + JACKIN_LAST_PANEL)) {
         /* Player moved to a different panel: check for a jack-in area there. */
-        ST16(state + JACKIN_LAST_PANEL, panel.r2);
+        ST16((u32)(uintptr_t)state + JACKIN_LAST_PANEL, panel.r2);
         call_ai_isPosInModeArea_result area = call_ai_isPosInModeArea(panel.r0, panel.r1);
         out.r2 = area.r2;
 
         if (!area.z) {
             out.result = 1;
-            u32 group = LD8(state + JACKIN_SPOT_GROUP);
-            s32 spot = LD8(state + JACKIN_SPOT_ID);
+            u32 group = LD8((u32)(uintptr_t)state + JACKIN_SPOT_GROUP);
+            s32 spot = LD8((u32)(uintptr_t)state + JACKIN_SPOT_ID);
 
             if (spot >= 0x71 && spot <= 0x90) {
                 u32 bits_offset = JACKIN_USED_BITS + ((group - 0x72) << 2);
-                u32 used_bits = LD32(state + bits_offset);
+                u32 used_bits = LD32((u32)(uintptr_t)state + bits_offset);
                 u32 spot_bit = 1u << (spot - 0x71);
                 out.r2 = bits_offset;
 
                 if (used_bits & spot_bit) {
                     /* Spot already used: bump the reject counter and buzz. */
-                    s32 count = (s32)LD16(state + JACKIN_REJECT_COUNT) + 1;
+                    s32 count = (s32)LD16((u32)(uintptr_t)state + JACKIN_REJECT_COUNT) + 1;
                     if (count >= 0xFFFF)
                         count = 0xFFFF;
-                    ST16(state + JACKIN_REJECT_COUNT, count);
+                    ST16((u32)(uintptr_t)state + JACKIN_REJECT_COUNT, count);
 
                     call_PlaySoundEffect_result snd =
                         call_PlaySoundEffect(SOUND_JACKIN_REJECT, bits_offset);
@@ -1982,13 +1982,13 @@ static JackInCheck attempt_jack_in_check(void) {
                     out.result = 2;
                 } else {
                     /* First visit: mark the spot as used. */
-                    ST32(state + bits_offset, used_bits | spot_bit);
+                    ST32((u32)(uintptr_t)state + bits_offset, used_bits | spot_bit);
                 }
             }
         }
     }
 
-    ST8(state + JACKIN_RESULT, out.result);
+    ST8((u32)(uintptr_t)state + JACKIN_RESULT, out.result);
     return out;
 }
 
@@ -2087,11 +2087,11 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_getAIModeForChipForMap
  * table entry is two signed bytes, loaded with sign extension. */
 AIModeChipPair ai_getAIModeChipPair(void) {
     u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_getAIModeForChipForMapGroup_808D060();
-    u32 entry = AI_MODE_TABLE + mode * 2;
+    Rec_byte_808D07C *entry = G(Rec_byte_808D07C, AI_MODE_TABLE + mode * 2);
 
     AIModeChipPair pair;
-    pair.mode_a = LDS8(entry + 0);
-    pair.mode_b = LDS8(entry + 1);
+    pair.mode_a = entry->unk_00;
+    pair.mode_b = entry->unk_01;
     return pair;
 }
 
@@ -2135,7 +2135,7 @@ typedef struct {
     u32 r2;       /* index + 1 when the original computes it, else the value passed in */
 } PosInModeAreaResult;
 
-#define AI_MODE_AREA_TABLE   A_byte_808D0FC
+#define AI_MODE_AREA_TABLE   byte_808D0FC
 #define AI_MODE_EXTRA_OFFSET (A_byte_808D104 - A_byte_808D0FC)
 
 /* Check whether a map position lies inside the area for the current AI mode.
@@ -2147,7 +2147,7 @@ static PosInModeAreaResult is_pos_in_mode_area(s32 x, s32 y, u32 r2) {
     PosInModeAreaResult out;
     u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_isPosInModeArea();
     u32 index = mode << 1;
-    s32 lo = LD8(AI_MODE_AREA_TABLE + index);
+    s32 lo = AI_MODE_AREA_TABLE[index];
     s32 hi;
 
     out.result = 0;
@@ -2157,7 +2157,7 @@ static PosInModeAreaResult is_pos_in_mode_area(s32 x, s32 y, u32 r2) {
         if (y > lo)
             return out;
         out.r2 = index + 1;
-        hi = LD8(AI_MODE_AREA_TABLE + out.r2);
+        hi = AI_MODE_AREA_TABLE[out.r2];
         if (y < hi)
             return out;
         out.result = 1;
@@ -2166,15 +2166,15 @@ static PosInModeAreaResult is_pos_in_mode_area(s32 x, s32 y, u32 r2) {
 
     if (x >= lo) {
         out.r2 = index + 1;
-        hi = LD8(AI_MODE_AREA_TABLE + out.r2);
+        hi = AI_MODE_AREA_TABLE[out.r2];
         if (x <= hi)
             out.result = 1;
         return out;
     }
 
     if (index == 2) {
-        s32 extra_min_x = LD8(AI_MODE_AREA_TABLE + AI_MODE_EXTRA_OFFSET);
-        s32 extra_min_y = LD8(AI_MODE_AREA_TABLE + AI_MODE_EXTRA_OFFSET + 1);
+        s32 extra_min_x = AI_MODE_AREA_TABLE[AI_MODE_EXTRA_OFFSET];
+        s32 extra_min_y = AI_MODE_AREA_TABLE[AI_MODE_EXTRA_OFFSET + 1];
         if (x >= extra_min_x && y >= extra_min_y)
             out.result = 1;
     }

@@ -19,11 +19,11 @@ static inline void call_ZeroFillByByte_toolkit_resetToolState_813B768(u8 *dst, u
 /* Clear the toolkit's 16-bit counter and zero-fill its 16-byte buffer.
  * `toolkit` is the toolkit structure pointer (r10 on entry). */
 static void toolkit_reset_tool_state(Toolkit *toolkit) {
-    u32 counter_ptr = toolkit->Unk2004334_Ptr;
-    ST16(counter_ptr, 0);
+    u16 *counter_ptr = G(u16, toolkit->Unk2004334_Ptr);
+    *counter_ptr = 0;
 
-    u32 buffer_ptr = toolkit->Unk200431c_Ptr;
-    call_ZeroFillByByte_toolkit_resetToolState_813B768(G(u8, buffer_ptr), 0x10);
+    u8 *buffer_ptr = G(u8, toolkit->Unk200431c_Ptr);
+    call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, 0x10);
 }
 
 /* toolkit_resetToolState_813B768: r10 = toolkit pointer, returns to lr. */
@@ -369,9 +369,9 @@ Next ai_stampAreaPattern(void) {
 /* Reads one byte of the battle item-flag table: the entry at flag_index + slot * 7,
  * where the table pointer lives in the toolkit struct. */
 u8 read_item_flag_byte(u32 flag_index, u32 slot) {
-    u32 table = eToolkit.Unk200414c_Ptr;
+    u8 *table = G(u8, eToolkit.Unk200414c_Ptr);
     u32 entry_offset = flag_index + slot * 7;
-    return LD8(table + entry_offset);
+    return table[entry_offset];
 }
 
 /* battle_checkItemFlagFor_813B9B4(r0 = flag index, r1 = slot) -> r0 = flag byte, r2 = 7
@@ -387,13 +387,13 @@ Next battle_checkItemFlagFor_813B9B4(void) {
 /* Clear every entry in the 49-byte table at toolkit->Unk200414c that equals id + 1.
  * Matching entries become 0 (free). */
 void release_matching_slots(u32 id, Toolkit *toolkit) {
-    u32 table = toolkit->Unk200414c_Ptr;
+    u8 *table = G(u8, toolkit->Unk200414c_Ptr);
     u32 wanted = id + 1;
     u32 i;
 
     for (i = 0; i < 0x31; i++) {
-        if (LD8(table + i) == wanted)
-            ST8(table + i, 0);
+        if (table[i] == wanted)
+            table[i] = 0;
     }
 }
 
@@ -406,14 +406,14 @@ Next navicust_clearPartIdFromGrid_813B9C4(void) {
 /* ── getIndexedDataTable_813B9E0 ── */
 /* Look up entry `index` in the table of pointers to the indexed data tables
  * (off_813B9F0). Each entry is a 32-bit pointer. */
-u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index) {
+u8 *get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index) {
     /* ROM table of pointers to the indexed data tables */
     return off_813B9F0[index];
 }
 
 /* getIndexedDataTable_813B9E0(r0 = index) -> r0 = table pointer */
 Next getIndexedDataTable_813B9E0(void) {
-    R0 = get_indexed_data_table_getIndexedDataTable_813B9E0(R0);
+    R0 = (u32)(uintptr_t)get_indexed_data_table_getIndexedDataTable_813B9E0(R0);
     RETURN_TO_CALLER();
 }
 
@@ -489,14 +489,14 @@ Next req_queueAddEntry(void) {
 #define TOOLKIT_SLOT_SIZE 8
 
 void clear_toolkit_slot(Toolkit *toolkit, u32 slot_index) {
-    u32 table = toolkit->Unk2004190_Ptr;
-    u32 slot = table + slot_index * TOOLKIT_SLOT_SIZE;
+    Rec_clear_toolkit_slot_slot *table = G(Rec_clear_toolkit_slot_slot, toolkit->Unk2004190_Ptr);
+    Rec_clear_toolkit_slot_slot *slot = G(Rec_clear_toolkit_slot_slot, (u32)(uintptr_t)table + slot_index * TOOLKIT_SLOT_SIZE);
 
-    ST16(slot, 0);
-    ST8(slot + 3, 0);
-    ST8(slot + 4, 0);
-    ST8(slot + 5, 0);
-    ST8(slot + 6, 0);
+    slot->unk_00 = 0;
+    slot->unk_03 = 0;
+    slot->unk_04 = 0;
+    slot->unk_05 = 0;
+    slot->unk_06 = 0;
 }
 
 Next navicust_clearPartListEntry_813BA48(void) {
@@ -788,14 +788,14 @@ Next battle_checkPanelPlacement_813BB00(void) {
 
 /* ── navicust_checkPieceOverlap ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap;
+typedef struct { u32 r0, r8, r9; Toolkit *r10; u32 r11, r12; } call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap;
 /* register form: generated wrapper: ai_dispatchFromGlobalByte has no typed C interface yet */
 static inline call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap call_ai_dispatchFromGlobalByte_navicust_checkPieceOverlap(u32 r0) {
     u32 saved_r5 = R5;   /* navicust_checkPieceOverlap pushes and pops r5 (push {r4-r7,lr}) */
     R0 = r0;
     GUEST_CALL(ai_dispatchFromGlobalByte);
     R5 = saved_r5;
-    return (call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap){ R0, R8, R9, R10, R11, R12 };
+    return (call_ai_dispatchFromGlobalByte_result_navicust_checkPieceOverlap){ R0, R8, R9, G(Toolkit, R10), R11, R12 };
 }
 
 /* Check whether a 7x7 window scan finds a cell where both the ai_dispatch
@@ -814,7 +814,7 @@ static overlap_result check_piece_overlap(u32 dispatch_arg, u32 col_in, u32 row_
 
     /* grid A = ai_dispatch result; grid B = toolkit table shifted to (col-3, row-3) */
     u32 ptr_a = ai.r0;
-    u32 base_b = LD32(ai.r10 + oToolkit_Unk200414c_Ptr);
+    u32 base_b = ai.r10->Unk200414c_Ptr;
     s32 col_off = col_in - 3;
     s32 row_off = row_in - 3;
     u32 ptr_b = base_b + (7 * row_off + col_off);
@@ -910,17 +910,17 @@ static inline void call_sub_813C584(u8 *p) {
 /* Initialize the toolkit's battle-related state: zero several buffers, then run the
  * sub-init routines in sequence on the pointer pulled from the toolkit struct. */
 static void init_battle_state(Toolkit *toolkit_ptr) {
-    u32 state_ptr = toolkit_ptr->Unk200431c_Ptr;
-    call_zero_fill(G(u8, state_ptr), 0x10);
-    call_zero_fill(G(u8, A_unk_2006CF8), 0x31);
-    call_zero_fill(G(u8, A_unk_2006C88), 0x31);
-    call_zero_fill(G(u8, A_unk_2006CC0), 0x31);
-    call_sub_813BC1C(G(u8, state_ptr));
-    call_sub_813BC98(G(u8, state_ptr));
+    u8 *state_ptr = G(u8, toolkit_ptr->Unk200431c_Ptr);
+    call_zero_fill(state_ptr, 0x10);
+    call_zero_fill(unk_2006CF8, 0x31);
+    call_zero_fill(unk_2006C88, 0x31);
+    call_zero_fill(unk_2006CC0, 0x31);
+    call_sub_813BC1C(state_ptr);
+    call_sub_813BC98(state_ptr);
     call_sub_813BD24();
     call_sub_813BE8C();
     call_sub_813BEA8();
-    call_sub_813C584(G(u8, state_ptr));
+    call_sub_813C584(state_ptr);
 }
 
 /* battle_initState_813BBD4(r10 -> toolkit_ptr) -> r0..r12 unchanged */
@@ -1031,7 +1031,7 @@ static inline u32 call_sub_813B780_sub_813BC98(u32 index) {
 }
 
 /* Marker byte array the game keeps at 0x2006C88; one slot per scanned entry. */
-#define MARKER_ARRAY A_unk_2006C88
+#define MARKER_ARRAY unk_2006C88
 
 /* Scan the 0x31 ally/entry records for the current battle.
  *
@@ -1073,7 +1073,7 @@ void scan_entries_and_count_ranks(u8 *rank_array) {
             rank_array[idx] = (u32)rank_array[idx] + 1;
         } else {
             /* Unusable item: flag this entry in the marker array. */
-            ST8(MARKER_ARRAY + entry, entry + 1);
+            MARKER_ARRAY[entry] = entry + 1;
         }
     }
 }
@@ -1087,13 +1087,13 @@ Next battle_naviCustScanEntriesAndCountRanks_813BC98(void) {
 /* ── getWorkAreaPtr_2006CF8_813BD0C ── */
 /* Returns the guest address of the work area at 0x02006CF8 (the original loads it
  * from a literal pool entry and returns it in r7). */
-u32 work_area_ptr_2006CF8(void) {
-    return A_unk_2006CF8;
+u8 *work_area_ptr_2006CF8(void) {
+    return unk_2006CF8;
 }
 
 /* getWorkAreaPtr_2006CF8_813BD0C: no arguments; returns the work area pointer in r7. */
 Next getWorkAreaPtr_2006CF8_813BD0C(void) {
-    R7 = work_area_ptr_2006CF8();
+    R7 = (u32)(uintptr_t)work_area_ptr_2006CF8();
     RETURN_TO_CALLER();
 }
 
@@ -1112,13 +1112,13 @@ Next battle_loadNavicustProgramTable_813BD10(void) {
 
 /* ── getWorkAreaPtr_2006CC0_813BD14 ── */
 /* Returns the address of the work area at 0x02006CC0 (the original loads it as a constant). */
-u32 work_area_address(void) {
-    return A_unk_2006CC0;
+u8 *work_area_address(void) {
+    return unk_2006CC0;
 }
 
 /* Loads the work area address into r7 and returns to the caller. */
 Next getWorkAreaPtr_2006CC0_813BD14(void) {
-    R7 = work_area_address();
+    R7 = (u32)(uintptr_t)work_area_address();
     RETURN_TO_CALLER();
 }
 
@@ -1136,17 +1136,17 @@ static inline u32 call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTarget
     return toolkit_unk2004190_entry_ptr(index).entry_ptr;
 }
 
-typedef struct { u32 r6, r7, r8, r9, r10, r11, r12; } call_battleObject_collectTargetsInRegion_813BD90_result;
+typedef struct { u32 r6, r7; u8 *r8; u32 r9, r10, r11, r12; } call_battleObject_collectTargetsInRegion_813BD90_result;
 /* register form: generated wrapper: battleObject_collectTargetsInRegion_813BD90 has no typed C interface yet */
-static inline call_battleObject_collectTargetsInRegion_813BD90_result call_battleObject_collectTargetsInRegion_813BD90(u32 r0, u32 r1, u32 r2, u32 r3, u32 r6, u32 r8) {
+static inline call_battleObject_collectTargetsInRegion_813BD90_result call_battleObject_collectTargetsInRegion_813BD90(u32 r0, u32 r1, u32 r2, u32 r3, u32 r6, u8 *r8) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R6 = r6;
-    R8 = r8;
+    R8 = (u32)(uintptr_t)r8;
     GUEST_CALL(battleObject_collectTargetsInRegion_813BD90);
-    return (call_battleObject_collectTargetsInRegion_813BD90_result){ R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battleObject_collectTargetsInRegion_813BD90_result){ R6, R7, G(u8, R8), R9, R10, R11, R12 };
 }
 
 void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, Toolkit *tool_ptr);
@@ -1165,8 +1165,8 @@ static void update_target_panels_all_rows(void) {
     };
 
     for (u32 index = 0; index < ENTRY_COUNT; ++index) {
-        u32 targets = A_byte_2006C50;
-        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(G(u8, targets), ENTRY_COUNT);
+        u8 *targets = byte_2006C50;
+        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(targets, ENTRY_COUNT);
 
         u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(index);
         u32 objectId = LD16(entry);
@@ -1232,7 +1232,7 @@ static bool is_in_seen_list(u32 id) {
  * the AI's region pattern covers it, it holds an id other than excludedIndex + 1 that
  * is not in the seen list, and the affinity check on its panel returns zero in r1.
  * Collected ids are appended as bytes at `out`; returns the new end of that buffer. */
-static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
+static u8 *collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 regionArg,
                                      u32 excludedIndex, u32 out, Toolkit *toolkit) {
     u32 excludedId = excludedIndex + 1;
     u32 pattern = call_battleObject_runAIDispatchTable_813B7A0(object, regionArg).r0;
@@ -1264,13 +1264,13 @@ static u32 collect_targets_in_region(u32 object, u32 centerX, u32 centerY, u32 r
         pattern += GRID_SIZE;
         y++;
     }
-    return out;
+    return G(u8, out);
 }
 
 /* battleObject_collectTargetsInRegion_813BD90(r0 = object, r1 = panel x, r2 = panel y,
  * r3 = region argument, r6 = excluded index, r8 = output buffer) -> r8 = buffer end */
 Next battleObject_collectTargetsInRegion_813BD90(void) {
-    R8 = collect_targets_in_region(R0, R1, R2, R3, R6, R8, G(Toolkit, R10));
+    R8 = (u32)(uintptr_t)collect_targets_in_region(R0, R1, R2, R3, R6, R8, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1301,7 +1301,7 @@ void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, To
     u32 self_type = LD8(self_obj_ptr + 3);
 
     /* The counter array is reached through the toolkit at a fixed offset */
-    u32 counter_base = tool_ptr->Unk200431c_Ptr;
+    u8 *counter_base = G(u8, tool_ptr->Unk200431c_Ptr);
 
     for (u32 i = 0; i < byte_2006C50_count; i++) {
         u32 slot = byte_2006C50[i];
@@ -1324,7 +1324,7 @@ void increment_counters_for_matching_objects(u32 obj_index, u32 caller_entry, To
 
         /* Match found: increment the per-kind counter */
         u32 counter_idx = LD8(ref_obj_ptr + 4);
-        ST8(counter_base + counter_idx, LD8(counter_base + counter_idx) + 1);
+        counter_base[counter_idx] = (u32)counter_base[counter_idx] + 1;
     }
 }
 
@@ -1416,7 +1416,7 @@ void scan_unknown_entries(Toolkit *toolkit, u8 *id_buf) {
         /* Check whether this ID is already in the buffer. */
         bool seen = false;
         for (u32 j = 0; j < 0x31; j++) {
-            if (LD8(id_buf + j) == id) {
+            if (id_buf[j] == id) {
                 seen = true;
                 break;
             }
@@ -1425,17 +1425,17 @@ void scan_unknown_entries(Toolkit *toolkit, u8 *id_buf) {
             continue;
 
         /* Record the new ID. */
-        ST8(id_buf + collected, id);
+        id_buf[collected] = id;
         collected++;
     }
 
     /* Update the toolkit's tally counters when more than four IDs collected. */
     if (collected > 4) {
-        u32 tally = toolkit->Unk200431c_Ptr;
+        Rec_scan_unknown_entries_tally *tally = G(Rec_scan_unknown_entries_tally, toolkit->Unk200431c_Ptr);
         if (collected == 5)
-            ST8(tally + 0xB, LD8(tally + 0xB) + 1);
+            tally->unk_0B = (u32)tally->unk_0B + 1;
         else
-            ST8(tally + 0xC, LD8(tally + 0xC) + 2);
+            tally->unk_0C = (u32)tally->unk_0C + 2;
     }
 }
 
@@ -1449,8 +1449,8 @@ Next battle_naviCustCountDistinctColours_813BEA8(void) {
 /* Look up the table byte at index in the toolkit's Unk200431c table and cap it at 3.
  * Returns the capped value (the original computes min(byte, 3) unsigned). */
 static u32 get_unk200431c_byte_capped3(u32 index, Toolkit *toolkit) {
-    u32 table = toolkit->Unk200431c_Ptr;
-    u32 value = LD8(table + index);
+    u8 *table = G(u8, toolkit->Unk200431c_Ptr);
+    u32 value = table[index];
     if (value > 3)
         value = 3;
     return value;
@@ -1612,9 +1612,9 @@ enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
 /* Clear the PET's stat slot buffer (found through the toolkit).
  * The fill's leftover value is left as the fill leaves it. */
 static void zero_stat_slot_buffer(void) {
-    u32 buffer = eToolkit.Unk200431c_Ptr;
+    u8 *buffer = G(u8, eToolkit.Unk200431c_Ptr);
 
-    call_ZeroFillByByte_pet_zeroStatSlotBuffer(G(u8, buffer), STAT_SLOT_BUFFER_SIZE);
+    call_ZeroFillByByte_pet_zeroStatSlotBuffer(buffer, STAT_SLOT_BUFFER_SIZE);
 }
 
 /* pet_zeroStatSlotBuffer() */
@@ -1625,7 +1625,7 @@ Next pet_zeroStatSlotBuffer(void) {
 
 /* ── navicust_grantProgramsFromTable ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
+typedef struct { u32 r1, r2, r3, r4, r5, r6; u8 *r7; u32 r8, r9, r10, r11, r12; } call_GiveNaviCustPrograms_result;
 /* register form: generated wrapper: GiveNaviCustPrograms has no typed C interface yet */
 static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0, u32 r1, u32 r2, u32 r5, u32 r7, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
@@ -1637,7 +1637,7 @@ static inline call_GiveNaviCustPrograms_result call_GiveNaviCustPrograms(u32 r0,
     R11 = r11;
     R12 = r12;
     GUEST_CALL(GiveNaviCustPrograms);
-    return (call_GiveNaviCustPrograms_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_GiveNaviCustPrograms_result){ R1, R2, R3, R4, R5, R6, G(u8, R7), R8, R9, R10, R11, R12 };
 }
 
 /* Grants the programs listed in StructArr_813944C. Records 1..46 sit 0x40 bytes apart,
@@ -1649,15 +1649,15 @@ static u32 grant_programs_from_table(u32 r9, u32 r11, u32 r12) {
     u32 table_id = 0x94;
     u32 record = 1;
     u32 last_r1 = 0;
-    u32 slot_base;
+    u8 *slot_base;
     call_GiveNaviCustPrograms_result res;
 
     do {
-        slot_base = A_StructArr_813944C + 0x40 * record + 3;
+        slot_base = &StructArr_813944C[0x40 * record + 3];
         for (u32 slot = 0; slot < 0x40; slot += 0x10) {
-            last_r1 = LD8(slot_base + slot);
+            last_r1 = slot_base[slot];
             if (last_r1 != 0) {
-                res = call_GiveNaviCustPrograms(table_id, last_r1, 9, table_id, slot_base, r9, r11, r12);
+                res = call_GiveNaviCustPrograms(table_id, last_r1, 9, table_id, (u32)(uintptr_t)slot_base, r9, r11, r12);
                 last_r1 = res.r1;
                 table_id = res.r5;
                 slot_base = res.r7;
@@ -1705,28 +1705,28 @@ static inline u32 call_battleObject_getByIndex_813B780_battle_beastOutApplyCross
     return battle_object_slot_address(index);
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
+typedef struct { u8 *r1; u32 r4, r5, r6, r7; } call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result;
 /* register form: generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 has no typed C interface yet */
 static inline call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C(void) {
     GUEST_CALL(battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8);
-    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){ R1, R4, R5, R6, R7 };
+    return (call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_result){ G(u8, R1), R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r4, r5, r6, r7; } call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
+typedef struct { u8 *r1; u32 r4, r5, r6, r7; } call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result;
 /* register form: generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 has no typed C interface yet */
 static inline call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C(void) {
     GUEST_CALL(submenu_getBeastOutGateAnimScriptTablePtr_813C4C8);
-    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ R1, R4, R5, R6, R7 };
+    return (call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_result){ G(u8, R1), R4, R5, R6, R7 };
 }
 
 void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
     u32 primaryColors = A_byte_813C188 + variant * 14;
     u32 secondaryColors = A_byte_813C1A4 + variant * 14;
     u32 targetId = call_battle_checkItemFlagFor_813B9B4(item, flag);
-    u32 slotIds = eToolkit.Unk200414c_Ptr;
+    u8 *slotIds = G(u8, eToolkit.Unk200414c_Ptr);
 
     for (u32 slot = 0; slot < 0x31; ++slot) {
-        u32 id = LD8(slotIds + slot);
+        u32 id = slotIds[slot];
         if (id != targetId || id == 0)
             continue;
 
@@ -1734,8 +1734,8 @@ void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
         u32 object = call_battleObject_getByIndex_813B780_battle_beastOutApplyCrossChanges_813C06C(LD16(entry));
         u32 colorOffset = LD8(object + 3) * 2;
 
-        u32 handlers = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C().r1;
-        bool singleColor = LD8(handlers + slot) != 0;
+        u8 *handlers = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8_battle_beastOutApplyCrossChanges_813C06C().r1;
+        bool singleColor = handlers[slot] != 0;
         u16 color = LD16(primaryColors + colorOffset);
 
         /* Some slots use a single replacement color. */
@@ -1746,8 +1746,8 @@ void apply_beast_out_cross_changes(u32 item, u32 flag, u32 variant) {
                 color = variant ? 0x522E : 0x35C3;
         }
 
-        u32 gateTable = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C().r1;
-        u32 colorIndex = LD8(gateTable + slot);
+        u8 *gateTable = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8_battle_beastOutApplyCrossChanges_813C06C().r1;
+        u32 colorIndex = gateTable[slot];
         if (colorIndex == 0)
             continue;
 
@@ -1784,15 +1784,15 @@ static inline u32 call_battleObject_getByIndex_813B780_navicust_drawBoardTilemap
     return battle_object_slot_address(index);
 }
 
-u32 beast_out_ap_power_table_entry(void);
+u8 *beast_out_ap_power_table_entry(void);
 /* generated wrapper: battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 calls its typed function beast_out_ap_power_table_entry directly (C values, no guest registers) */
-static inline u32 call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
+static inline u8 *call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
     return beast_out_ap_power_table_entry();
 }
 
-u32 beast_out_gate_anim_script_table(void);
+u8 *beast_out_gate_anim_script_table(void);
 /* generated wrapper: submenu_getBeastOutGateAnimScriptTablePtr_813C4C8 calls its typed function beast_out_gate_anim_script_table directly (C values, no guest registers) */
-static inline u32 call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
+static inline u8 *call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
     return beast_out_gate_anim_script_table();
 }
 
@@ -1815,13 +1815,13 @@ static inline u32 call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
 u32 draw_board_tilemap(u32 arg, Toolkit *toolkit) {
     u32 tile_table = A_byte_813C2EC + arg * BOARD_ROW_STRIDE;
     u32 alt_table = A_byte_813C308 + arg * BOARD_ROW_STRIDE;
-    u32 owner_table = toolkit->Unk200414c_Ptr;
+    u8 *owner_table = G(u8, toolkit->Unk200414c_Ptr);
     u16 *dest = unk_30019E0;
 
     for (u32 index = 0; index < BOARD_CELL_COUNT; index++) {
         /* Resolve the cell's owner. 'cell' is the entry or battle object the
          * original keeps in r7; 'slot' is the byte the original reads from it. */
-        u32 owner_id = LD8(owner_table + index);
+        u32 owner_id = owner_table[index];
         u32 cell = A_byte_813C2A0;      /* no owner: static zero block */
         u32 slot = 0;
         if (owner_id != 0) {
@@ -1835,8 +1835,8 @@ u32 draw_board_tilemap(u32 arg, Toolkit *toolkit) {
         u32 offset = slot << 1;
 
         /* Only the flag table (r1) is used from this call. */
-        u32 flag_table = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8();
-        bool active = LD8(flag_table + index) != 0;
+        u8 *flag_table = call_battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8();
+        bool active = flag_table[index] != 0;
         u32 tile = LD16(tile_table + offset);
 
         /* Active cells get a value chosen by whether the tile is special and by arg. */
@@ -1851,8 +1851,8 @@ u32 draw_board_tilemap(u32 arg, Toolkit *toolkit) {
         }
 
         /* Only the gate table (r1) is used from this call. */
-        u32 gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8();
-        u32 gate = LD8(gate_table + index);
+        u8 *gate_table = call_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8();
+        u32 gate = gate_table[index];
         dest = &unk_30019E0[gate];
 
         if (gate != 0) {
@@ -1888,7 +1888,7 @@ static inline void call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(u8 *dst, u32
 
 /* Clear the 8-byte buffer at unk_2000090 (zero-fill by byte). */
 static void clear_erase_buffer(void) {
-    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(G(u8, A_unk_2000090), ERASE_BUFFER_BYTES);
+    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(unk_2000090, ERASE_BUFFER_BYTES);
 }
 
 /* eraseMem_ClearBuffer_813C324: no inputs or outputs; returns to the caller via lr. */
@@ -2021,7 +2021,7 @@ static void set_navi_stat(u8 navi, u8 stat, u16 value) {
  * Real world (map_group < 0x80): full-heal slot 0 and active navi if EVENT_PET_NAVI_ACTIVE.
  * Internet (map_group >= 0x80): clamp CurHP to MaxHP for slot 0, then for the active navi.
  */
-static void reload_cur_navi_stat_boosts(u32 toolkit) {
+static void reload_cur_navi_stat_boosts(Toolkit *toolkit) {
     /* If no PET navi (GetCurPETNavi returns 0), apply navi stats and check EVENT_163 */
     if (get_cur_pet_navi_reloadCurNaviStatBoosts_813c3ac() == 0) {
         apply_navi_stats_maybe();
@@ -2030,8 +2030,8 @@ static void reload_cur_navi_stat_boosts(u32 toolkit) {
         }
     }
 
-    u32 game_state = LD32(toolkit + oToolkit_GameStatePtr);
-    u8 map_group = LD8(game_state + oGameState_MapGroup);
+    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+    u8 map_group = LD8((u32)(uintptr_t)game_state + oGameState_MapGroup);
 
     if ((s32)map_group < (s32)0x80) {
         /* Real world: full heal if EVENT_PET_NAVI_ACTIVE is set */
@@ -2076,7 +2076,7 @@ Next reloadCurNaviStatBoosts_813c3ac(void) {
     /* r6 and r7 come back as they were: the original pushes and pops r4-r7, and
      * applyNaviStatsMaybe_813C458 changes r6 and r7 */
     u32 saved_r6 = R6, saved_r7 = R7;
-    reload_cur_navi_stat_boosts(R10);
+    reload_cur_navi_stat_boosts(G(Toolkit, R10));
     R6 = saved_r6;
     R7 = saved_r7;
     RETURN_TO_CALLER();
@@ -2229,7 +2229,7 @@ static inline u32 call_CheckKeyItem(u32 keyIndex) {
 /* Looks up the Beast Out AP/power entry for the key item's check result.
  * The key-item check returns a small index; each index selects a word in the
  * table of pointers to the three attack-data blocks. */
-u32 beast_out_ap_power_table_entry(void) {
+u8 *beast_out_ap_power_table_entry(void) {
     u32 key_item_owned = call_CheckKeyItem(KEY_ITEM_BEAST_OUT_PICK);
     u32 table_offset = key_item_owned << 2;     /* one 32-bit pointer per index */
     /* ROM table of Beast Out attack-data pointers */
@@ -2238,7 +2238,7 @@ u32 beast_out_ap_power_table_entry(void) {
 
 /* battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8 () -> handler pointer */
 Next battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8(void) {
-    R1 = beast_out_ap_power_table_entry();
+    R1 = (u32)(uintptr_t)beast_out_ap_power_table_entry();
     RETURN_TO_CALLER();
 }
 
@@ -2254,7 +2254,7 @@ static inline u32 call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_81
  * Returns the pointer to the selected table. */
 #define KEY_ITEM_BEAST_OUT_GATE 0x71
 
-u32 beast_out_gate_anim_script_table(void) {
+u8 *beast_out_gate_anim_script_table(void) {
     u32 variant = call_CheckKeyItem_submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(KEY_ITEM_BEAST_OUT_GATE);
     return off_813C4DC[variant];
 }
@@ -2262,7 +2262,7 @@ u32 beast_out_gate_anim_script_table(void) {
 /* Returns the beast-out gate animation script table pointer. The extra
  * key item results of the CheckKeyItem call are not written here. */
 Next submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
-    R1 = beast_out_gate_anim_script_table();
+    R1 = (u32)(uintptr_t)beast_out_gate_anim_script_table();
     RETURN_TO_CALLER();
 }
 
@@ -2279,9 +2279,9 @@ static inline u32 call_check_key_item(u32 item_id) {
     return check_key_item_CheckKeyItem(item_id, &eToolkit).r0;
 }
 
-u32 get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index);
+u8 *get_indexed_data_table_getIndexedDataTable_813B9E0(u32 index);
 /* generated wrapper: getIndexedDataTable_813B9E0 calls its typed function get_indexed_data_table_getIndexedDataTable_813B9E0 directly (C values, no guest registers) */
-static inline u32 call_get_indexed_data_table(u32 index) {
+static inline u8 *call_get_indexed_data_table(u32 index) {
     return get_indexed_data_table_getIndexedDataTable_813B9E0(index);
 }
 
@@ -2319,8 +2319,8 @@ static inline u32 call_resolve_item_object(u32 item_index) {
  */
 void gather_and_count_items(u8 *count_array) {
     /* Clear the two scratch buffers */
-    call_zero_fill_sub_813C584(G(u8, A_byte_2006D68), ITEM_BUFFER_SIZE);
-    call_zero_fill_sub_813C584(G(u8, A_byte_2006DA0), ITEM_BUFFER_SIZE);
+    call_zero_fill_sub_813C584(byte_2006D68, ITEM_BUFFER_SIZE);
+    call_zero_fill_sub_813C584(byte_2006DA0, ITEM_BUFFER_SIZE);
 
     /*
      * Scan the 7x7 item grid.  Each cell whose type byte equals 3
@@ -2330,10 +2330,10 @@ void gather_and_count_items(u8 *count_array) {
     for (int row = 0; row < GRID_DIMENSION; row++) {
         for (int col = 0; col < GRID_DIMENSION; col++) {
             u32 key_status = call_check_key_item(KEY_ITEM_ID);
-            u32 table      = call_get_indexed_data_table(key_status);
+            u8 *table      = call_get_indexed_data_table(key_status);
             u32 offset     = (row + GRID_BASE_ROW) * GRID_ROW_STRIDE
                            + (u32)(col + GRID_BASE_COL);
-            if (LD8(table + offset) == SLOT_TYPE_MATCH) {
+            if (table[offset] == SLOT_TYPE_MATCH) {
                 u32 entry = call_lookup_battle_item(col, row);
                 if (entry != 0) {
                     byte_2006D68[found_count] = entry;
@@ -2400,8 +2400,8 @@ Next beastAi_getAttackTypeAffinity_813C624(void) {
 /* Clears the halfword that the toolkit's Unk2004334 pointer refers to.
  * The pointer is loaded from the toolkit struct at `toolkit`; nothing is returned. */
 void clear_toolkit_unk2004334_halfword(Toolkit *toolkit) {
-    u32 target = toolkit->Unk2004334_Ptr;
-    ST16(target, 0);
+    u16 *target = G(u16, toolkit->Unk2004334_Ptr);
+    *target = 0;
 }
 
 /* battle_naviStatsClearHalfword_813C678(r10 = toolkit) -> no outputs */
@@ -2421,37 +2421,37 @@ static inline call_ZeroFillByByte_result call_ZeroFillByByte(u32 r0, u32 r1) {
     return (call_ZeroFillByByte_result){ R1, R2 };
 }
 
-u32 work_area_ptr_2006CF8(void);
+u8 *work_area_ptr_2006CF8(void);
 /* generated wrapper: getWorkAreaPtr_2006CF8_813BD0C calls its typed function work_area_ptr_2006CF8 directly (C values, no guest registers) */
-static inline u32 call_getWorkAreaPtr_2006CF8_813BD0C(void) {
+static inline u8 *call_getWorkAreaPtr_2006CF8_813BD0C(void) {
     return work_area_ptr_2006CF8();
 }
 
-typedef struct { u32 r0, r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
+typedef struct { u16 *r0; u32 r2; } call_toolkit_getUnk2004190EntryPtr_813B9FC_result;
 /* register form: generated wrapper: toolkit_getUnk2004190EntryPtr_813B9FC has no typed C interface yet */
 static inline call_toolkit_getUnk2004190EntryPtr_813B9FC_result call_toolkit_getUnk2004190EntryPtr_813B9FC(u32 r0) {
     R0 = r0;
     GUEST_CALL(toolkit_getUnk2004190EntryPtr_813B9FC);
-    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result){ R0, R2 };
+    return (call_toolkit_getUnk2004190EntryPtr_813B9FC_result){ G(u16, R0), R2 };
 }
 
-typedef struct { u32 r0, r2; } call_battleObject_getByIndex_813B780_result;
+typedef struct { u8 *r0; u32 r2; } call_battleObject_getByIndex_813B780_result;
 /* register form: generated wrapper: battleObject_getByIndex_813B780 has no typed C interface yet */
 static inline call_battleObject_getByIndex_813B780_result call_battleObject_getByIndex_813B780(u32 r0) {
     R0 = r0;
     GUEST_CALL(battleObject_getByIndex_813B780);
-    return (call_battleObject_getByIndex_813B780_result){ R0, R2 };
+    return (call_battleObject_getByIndex_813B780_result){ G(u8, R0), R2 };
 }
 
 u32 navicust_program_table_address(void);
 /* generated wrapper: battle_loadNavicustProgramTable_813BD10 calls its typed function navicust_program_table_address directly (C values, no guest registers) */
-static inline u32 call_battle_loadNavicustProgramTable_813BD10(void) {
-    return navicust_program_table_address();
+static inline u8 *call_battle_loadNavicustProgramTable_813BD10(void) {
+    return G(u8, navicust_program_table_address());
 }
 
-u32 work_area_address(void);
+u8 *work_area_address(void);
 /* generated wrapper: getWorkAreaPtr_2006CC0_813BD14 calls its typed function work_area_address directly (C values, no guest registers) */
-static inline u32 call_getWorkAreaPtr_2006CC0_813BD14(void) {
+static inline u8 *call_getWorkAreaPtr_2006CC0_813BD14(void) {
     return work_area_address();
 }
 
@@ -2488,8 +2488,8 @@ static void invoke_navicust_program(u32 handler, u32 program_id, u32 slot, u32 b
 
 /* Program ID for a 1-based kind stored in a list (0 if the entry is empty). */
 static u32 program_id_for_kind(u32 kind) {
-    u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(kind - 1).r0;
-    return LD16(entry);
+    u16 *entry = call_toolkit_getUnk2004190EntryPtr_813B9FC(kind - 1).r0;
+    return *entry;
 }
 
 /* Runs the handler of the program with this ID for the given list slot. */
@@ -2501,7 +2501,7 @@ static void run_program(u32 program_id, u32 slot, u32 base) {
 /* True if `kind` already appears in the active table after `slot`. */
 static bool kind_listed_after(u32 kind, u32 slot) {
     for (u32 j = slot + 1; j < ACTIVE_KIND_SLOTS; j++) {
-        if (LD8(ACTIVE_KIND_TABLE + j) == kind)
+        if (byte_2006DD8[j] == kind)
             return true;
     }
     return false;
@@ -2517,10 +2517,10 @@ static void apply_first_pass(u8 *base) {
         u32 program_id = program_id_for_kind(kind);
         if (program_id == 0)
             continue;
-        u32 object = call_battleObject_getByIndex_813B780(program_id).r0;
-        u32 object_kind = LD8(object);
+        u8 *object = call_battleObject_getByIndex_813B780(program_id).r0;
+        u32 object_kind = *object;
         if (object_kind != 0) {
-            ST8(ACTIVE_KIND_TABLE + slot, object_kind);
+            byte_2006DD8[slot] = object_kind;
             if (kind_listed_after(object_kind, slot))
                 continue;
         }
@@ -2543,9 +2543,9 @@ static void apply_list_pass(u8 *base) {
 
 static void apply_navicust_programs(void) {
     call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
-    apply_first_pass(G(u8, call_getWorkAreaPtr_2006CF8_813BD0C()));
-    apply_list_pass(G(u8, call_battle_loadNavicustProgramTable_813BD10()));
-    apply_list_pass(G(u8, call_getWorkAreaPtr_2006CC0_813BD14()));
+    apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C());
+    apply_list_pass(call_battle_loadNavicustProgramTable_813BD10());
+    apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14());
     call_petnavi_setStat42ToStat3EPlusCounter_803CED4();
     call_battle_clearIncompatibleChipSlot_813CEA0();
 }
@@ -3844,7 +3844,7 @@ Next navicust_NCP_ChargMAX(void) {
 #define HP_PLUS_50_AMOUNT 0x32
 
 typedef struct {
-    u32 statsAddr;      /* NaviCust stats block that was updated */
+    u16 *statsAddr;      /* NaviCust stats block that was updated */
     u32 oldHPBonus;     /* HP bonus before this program was applied */
     u32 newHPBonus;     /* untruncated sum; only the low halfword is stored */
 } HPPlusResult;
@@ -3854,10 +3854,10 @@ typedef struct {
 static HPPlusResult apply_hp_plus_50(void) {
     HPPlusResult result;
 
-    result.statsAddr = eToolkit.Unk2004334_Ptr;
-    result.oldHPBonus = LD16(result.statsAddr);
+    result.statsAddr = G(u16, eToolkit.Unk2004334_Ptr);
+    result.oldHPBonus = *result.statsAddr;
     result.newHPBonus = result.oldHPBonus + HP_PLUS_50_AMOUNT;
-    ST16(result.statsAddr, result.newHPBonus);
+    *result.statsAddr = result.newHPBonus;
     return result;
 }
 
@@ -3865,7 +3865,7 @@ static HPPlusResult apply_hp_plus_50(void) {
  * flags come from the add. */
 Next navicust_NCP_HPPlus50(void) {
     HPPlusResult result = apply_hp_plus_50();
-    R0 = result.statsAddr;
+    R0 = (u32)(uintptr_t)result.statsAddr;
     R1 = result.newHPBonus;
     SET_FLAGS_ADD(result.oldHPBonus, HP_PLUS_50_AMOUNT);
     RETURN_TO_CALLER();
@@ -3876,7 +3876,7 @@ Next navicust_NCP_HPPlus50(void) {
 
 /* Where the bonus was applied, and the value it held beforehand. */
 struct HPBonusResult {
-    u32 bonusAddr;
+    u16 *bonusAddr;
     u32 oldBonus;
 };
 
@@ -3884,9 +3884,9 @@ struct HPBonusResult {
 static struct HPBonusResult add_hp_plus_100(void) {
     struct HPBonusResult result;
 
-    result.bonusAddr = eToolkit.Unk2004334_Ptr;
-    result.oldBonus = LD16(result.bonusAddr);
-    ST16(result.bonusAddr, result.oldBonus + HP_PLUS_100_BONUS);
+    result.bonusAddr = G(u16, eToolkit.Unk2004334_Ptr);
+    result.oldBonus = *result.bonusAddr;
+    *result.bonusAddr = result.oldBonus + HP_PLUS_100_BONUS;
     return result;
 }
 
@@ -3894,7 +3894,7 @@ static struct HPBonusResult add_hp_plus_100(void) {
  * flags of the add. */
 Next navicust_NCP_HPPlus100(void) {
     struct HPBonusResult result = add_hp_plus_100();
-    R0 = result.bonusAddr;
+    R0 = (u32)(uintptr_t)result.bonusAddr;
     R1 = result.oldBonus + HP_PLUS_100_BONUS;
     SET_FLAGS_ADD(result.oldBonus, HP_PLUS_100_BONUS);
     RETURN_TO_CALLER();
@@ -3931,7 +3931,7 @@ Next navicust_NCP_HPPlus200(void) {
 #define NCP_HP_PLUS_300_BONUS 0x12C
 
 typedef struct {
-    u32 bonusAddr;   /* where the NaviCust HP bonus halfword lives */
+    u16 *bonusAddr;   /* where the NaviCust HP bonus halfword lives */
     u32 oldBonus;    /* HP bonus before this program was applied */
 } HPBonusUpdate_navicust_NCP_HPPlus300;
 
@@ -3939,9 +3939,9 @@ typedef struct {
 static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update;
 
-    update.bonusAddr = eToolkit.Unk2004334_Ptr;
-    update.oldBonus = LD16(update.bonusAddr);
-    ST16(update.bonusAddr, update.oldBonus + NCP_HP_PLUS_300_BONUS);
+    update.bonusAddr = G(u16, eToolkit.Unk2004334_Ptr);
+    update.oldBonus = *update.bonusAddr;
+    *update.bonusAddr = update.oldBonus + NCP_HP_PLUS_300_BONUS;
     return update;
 }
 
@@ -3949,7 +3949,7 @@ static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
  * amount added; flags from the addition */
 Next navicust_NCP_HPPlus300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300();
-    R0 = update.bonusAddr;
+    R0 = (u32)(uintptr_t)update.bonusAddr;
     R1 = update.oldBonus + NCP_HP_PLUS_300_BONUS;
     R2 = NCP_HP_PLUS_300_BONUS;
     SET_FLAGS_ADD(update.oldBonus, NCP_HP_PLUS_300_BONUS);
@@ -3961,11 +3961,11 @@ Next navicust_NCP_HPPlus300(void) {
  * The bonus lives in the halfword pointed to by the toolkit's Unk2004334 field (offset 0). */
 static void ncp_add_hp_plus_400(void)
 {
-    u32 bonusPtr = eToolkit.Unk2004334_Ptr;
-    u16 hpBonus  = LD16(bonusPtr);
+    u16 *bonusPtr = G(u16, eToolkit.Unk2004334_Ptr);
+    u16 hpBonus  = *bonusPtr;
 
     hpBonus += 0x190;               /* +400 HP */
-    ST16(bonusPtr, hpBonus);
+    *bonusPtr = hpBonus;
 }
 
 /* navicust_NCP_HPPlus400() -> nothing */
@@ -3978,7 +3978,7 @@ Next navicust_NCP_HPPlus400(void) {
 #define NCP_HPPLUS500_BONUS 500
 
 typedef struct {
-    u32 statsAddr;   /* block holding the NaviCust HP bonus */
+    u16 *statsAddr;   /* block holding the NaviCust HP bonus */
     u32 oldBonus;    /* HP bonus before this program */
     u32 newBonus;    /* untruncated sum; only the low 16 bits are stored */
 } HPPlusResult_navicust_NCP_HPPlus500;
@@ -3987,17 +3987,17 @@ typedef struct {
 static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result;
 
-    result.statsAddr = eToolkit.Unk2004334_Ptr;
-    result.oldBonus = LD16(result.statsAddr);
+    result.statsAddr = G(u16, eToolkit.Unk2004334_Ptr);
+    result.oldBonus = *result.statsAddr;
     result.newBonus = result.oldBonus + NCP_HPPLUS500_BONUS;
-    ST16(result.statsAddr, result.newBonus);
+    *result.statsAddr = result.newBonus;
     return result;
 }
 
 /* navicust_NCP_HPPlus500 -> stats block, new bonus, the 500 bonus constant, flags from the old bonus + 500 */
 Next navicust_NCP_HPPlus500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500();
-    R0 = result.statsAddr;
+    R0 = (u32)(uintptr_t)result.statsAddr;
     R1 = result.newBonus;
     R2 = NCP_HPPLUS500_BONUS;
     SET_FLAGS_ADD(result.oldBonus, NCP_HPPLUS500_BONUS);
@@ -5598,8 +5598,8 @@ void check_chip_vs_navi_stat(Toolkit *toolkit) {
 
     /* locate the u16 chip-ID entry in the pack's data table */
     u32 chip_table = toolkit->S_Chip_2002178_Ptr;
-    u32 entry_addr = (chip_index * 0x3C) + chip_table + (slot_val << 1);
-    u16 chip_bitfield = LD16(entry_addr);
+    u16 *entry_addr = G(u16, (chip_index * 0x3C) + chip_table + (slot_val << 1));
+    u16 chip_bitfield = *entry_addr;
 
     /* split the 18-bit field into two 9-bit halves, fetch chip record */
     u32 chip_ptr = decode_chip_from_bitfield(chip_bitfield);
@@ -6770,7 +6770,7 @@ Next rfu_setLinkStatusByte_813D62C(void) {
 /* Reads the jack-in flag byte. Returns it zero-extended, so the caller's
  * nz test checks whether the flag is set. */
 u32 read_jack_in_flag(void) {
-    return LD8(A_byte_2009470);
+    return byte_2009470;
 }
 
 /* ow_checkJackInFlag: outputs r0 = jack-in flag, with N/Z set from it */
@@ -7703,12 +7703,12 @@ Next rfu_tryInitLink(void) {
 
 /* ── sub_813DADC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r12; bool z, n; } call_rfu_checkIdMatch_result;
+typedef struct { u32 r2, r3, r4; Rec_rfu_checkIdMatch_result_r5 *r5; u32 r6, r7, r8, r12; bool z, n; } call_rfu_checkIdMatch_result;
 /* register form: generated wrapper: rfu_checkIdMatch has no typed C interface yet */
 static inline call_rfu_checkIdMatch_result call_rfu_checkIdMatch(u32 r6) {
     R6 = r6;
     GUEST_CALL(rfu_checkIdMatch);
-    return (call_rfu_checkIdMatch_result){ R2, R3, R4, R5, R6, R7, R8, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_rfu_checkIdMatch_result){ R2, R3, R4, G(Rec_rfu_checkIdMatch_result_r5, R5), R6, R7, R8, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 void store_byte_200BC55(u8 value);
@@ -7737,7 +7737,7 @@ static u32 update_rfu_link_status(u32 caller_r6) {
     call_rfu_checkIdMatch_result match = call_rfu_checkIdMatch(RFU_CHECK_ID_VALUE);
     u32 status = match.z ? RFU_LINK_STATUS_NO_MATCH : RFU_LINK_STATUS_MATCH;
 
-    ST8(match.r5 + RFU_RECORD_ID_OFFSET, match.r6);
+    match.r5->unk_02 = match.r6;
     call_rfu_setLinkStatusByte_813D62C(status);
 
     return caller_r6;

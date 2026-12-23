@@ -1,0 +1,57 @@
+# parts whose accesses tools/value_pass.py leaves as they are: part, why
+MapScriptCutsceneCmd_write_eStruct2001c04_byte	random inputs only
+MapScriptCutsceneCmd_write_hword	a captured or synthetic call
+NPCCommand_set_z_reach	random inputs only
+STWI_set_Callback_S	random inputs only
+STWI_stop_timer	random inputs only
+SetCurPETNaviStatsByte	random inputs only
+SetNaviStatsByte	random inputs only
+Terminate_ePalette20097a0_Transform	random inputs only
+aiAttack_runCurrentStepHandler_810C9B8	a byte offset is divided into an index
+ai_dispatchAttackScriptStep_80F2B48	a byte offset is divided into an index
+ai_dispatchAttackStep_80F8996	a byte offset is divided into an index
+ai_waitThenResetScript	random inputs only
+battleObjectInitRecoverablePhase	random inputs only
+battleObject_dispatchSpriteInitByMode_811E61C	a byte offset is divided into an index
+battleObject_initAndRunAI_8016B02	random inputs only
+battleObject_togglePlayerAllyLockout_808FF44	random inputs only
+battle_beastSpDialogAwaitChatboxClearB_81372E4	random inputs only
+battle_beastSpWaitChatboxFreeStep_813749C	random inputs only
+battle_dispatchJumpByActorSlotAndAction_804C404	a byte offset is divided into an index
+battle_dispatchModeAndRunUpdates	a byte offset is divided into an index
+battle_processCollisionEvent_80C5C40	a byte offset is divided into an index
+battle_resetS200F348StateAndDispatch_803FB28	random inputs only
+battle_resetStateAndSetMainJump_803CCC0	random inputs only
+battle_runObjectAction_80D24F0	a byte offset is divided into an index
+battle_setByte67ToOne	random inputs only
+battlerFinishAction_803A84E	random inputs only
+chatbox_8043008	random inputs only
+chatbox_dispatchStateHandler_802728C	a byte offset is divided into an index
+chatbox_setState50IfFlag80Clear_813725C	random inputs only
+chatbox_sprite_8042770	random inputs only
+chatbox_stackPop	random inputs only
+chatbox_store40IfFlag80Clear_81371A0	random inputs only
+encryption_copyByteXor6fToToolkitBuffer_8006e3c	random inputs only
+initSaveStateBlock_8048F9C	random inputs only
+link_resetOrStartWaitTimer_8130864	random inputs only
+link_stateMachineRunStep_8144250	random inputs only
+mysteryData_writeFlagPairAtOffset_809FACE	random inputs only
+objectStepTable_803A886	random inputs only
+object_setBattleEffectParam2_800B884	random inputs only
+object_setCollisionStatusEffect2	random inputs only
+object_updateCollisionAndDestroy	a byte offset is divided into an index
+playCurMoveSfxAndMarkObject_803AED8	random inputs only
+rfu_UNI_PARENT_getDRAC_ACK	random inputs only
+startScreen_init_802F530	random inputs only
+sub_801FFD6	random inputs only
+sub_80385F0	random inputs only
+sub_80BBAB8	random inputs only
+sub_80BC3AE	a captured or synthetic call
+sub_812365C	a byte offset is divided into an index
+sub_812CDF4	random inputs only
+t4_0x24_80E2F56	a byte offset is divided into an index
+battle_collectStandardObjectIds	a filled-in call
+sub_80E146C	a filled-in call
+sub_813278C	random inputs only
+submenu_restoreSnapshot	random inputs only
+battle_clearImpactSlot	random inputs only

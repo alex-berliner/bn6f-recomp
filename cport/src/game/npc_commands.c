@@ -17,12 +17,12 @@ enum { NPC_CUR_ACTION = 0x09, NPC_ACTION_STOP = 0 };   /* bn6f include/structs/O
  * the NPC script stream. Returns the word in r0; r1..r3 also hold the shifted
  * byte values the original leaves behind, since callers may inspect them. */
 Next ReadNPCScriptWord(void) {
-    u32 addr = R0;
+    u8 *addr = G(u8, R0);
 
-    u32 byte0 = LD8(addr + 0);
-    u32 byte1 = LD8(addr + 1) << 8;
-    u32 byte2 = LD8(addr + 2) << 16;
-    u32 byte3 = LD8(addr + 3) << 24;
+    u32 byte0 = LD8((u32)(uintptr_t)addr + 0);
+    u32 byte1 = LD8((u32)(uintptr_t)addr + 1) << 8;
+    u32 byte2 = LD8((u32)(uintptr_t)addr + 2) << 16;
+    u32 byte3 = LD8((u32)(uintptr_t)addr + 3) << 24;
 
     R1 = byte0;
     R2 = byte1;
@@ -129,23 +129,23 @@ Next npc_waitCutsceneVar_809ea82(void) {
     u32 savedR4 = R4;
     u32 savedR7 = R7;
 
-    u32 cutsceneState = LD32(R10 + oToolkit_CutsceneStatePtr);
+    u8 *cutsceneState = G(u8, LD32(R10 + oToolkit_CutsceneStatePtr));
     u32 varIndex      = LD32(R5 + oOverworldNPCObject_CutsceneVarIndexToWaitFor);
     u32 varValue      = LD32(R5 + oOverworldNPCObject_CutsceneVarValueToWaitFor);
 
     R1 = varValue;
-    R4 = cutsceneState;
+    R4 = (u32)(uintptr_t)cutsceneState;
     R7 = oOverworldNPCObject_CutsceneVarValueToWaitFor;
 
     /* Watched variable reached its target: release the NPC's follow-up script. */
-    R0 = LD8(cutsceneState + varIndex);
+    R0 = LD8((u32)(uintptr_t)cutsceneState + varIndex);
     SET_FLAGS_CMP(R0, varValue);         /* as the original (cmp r0, r1) */
     if (R0 == varValue)
         GUEST_CALL(npc_enableScript0x19_809f516);
 
     /* Continue with the NPC's secondary script regardless. */
     R1 = varValue;
-    R4 = cutsceneState;
+    R4 = (u32)(uintptr_t)cutsceneState;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
 
     R4 = savedR4;

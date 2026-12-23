@@ -48,8 +48,8 @@ void startScreen_clear_and_reset_index(Toolkit *toolkit) {
     call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
     /* Write 0 to the main jump-table index byte, selecting the render step */
-    u32 index_ptr = toolkit->MainJumptableIndexPtr;
-    ST8(index_ptr, 0);
+    u8 *index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    ST8((u32)(uintptr_t)index_ptr, 0);
 }
 
 /* startScreen_init_802F530(r10 = toolkit) -> nz = Z (result 0) */
@@ -324,33 +324,33 @@ AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) {
     u32 scale_x = raw_x >> 2;
     u32 scale_y = raw_y >> 2;
     u32 table_index = tag << 1;
-    u32 entry_a = A_word_200A6F0 + 12u * index;
-    u32 entry_b = A_word_200A6F0 + 12u * (index + 0x10u);
+    S200A6F0 *entry_a = G(S200A6F0, A_word_200A6F0 + 12u * index);
+    S200A6F0 *entry_b = G(S200A6F0, A_word_200A6F0 + 12u * (index + 0x10u));
     u32 last;
     AffineSetup out;
 
-    ST8(entry_b + 8, 0);
-    ST8(entry_a + 8, tag);
+    entry_b->Unk_08 = 0;
+    entry_a->Unk_08 = tag;
 
     /* First pair: rotation values scaled by scale_x. */
     u32 dx = call_battle_aiDivMod_802FF10(scale_x);
-    ST8(entry_a + 9, dx);
-    ST16(entry_b + 0, scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4);
-    ST16(entry_a + 0, scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4);
-    ST16(entry_b + 2, scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4);
-    ST16(entry_a + 2, scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4);
+    entry_a->Unk_09 = dx;
+    entry_b->Unk_00 = scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4;
+    entry_a->Unk_00 = scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4;
+    entry_b->Unk_02 = scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4;
+    entry_a->Unk_02 = scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4;
 
     /* Second pair: scale_y, with the negated sine. */
     u32 dy = call_battle_aiDivMod_802FF10(scale_y);
-    ST8(entry_a + 10, dy);
-    ST16(entry_b + 6, scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4);
-    ST16(entry_a + 6, scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4);
-    ST16(entry_b + 4, scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4);
+    entry_a->Unk_0a = dy;
+    entry_b->Unk_06 = scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4;
+    entry_a->Unk_06 = scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4;
+    entry_b->Unk_04 = scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4;
 
     last = scaled_sample(A_math_sinTable, table_index, scale_y, true);
-    ST16(entry_a + 4, last >> 4);
+    entry_a->Unk_04 = last >> 4;
 
-    out.entry = entry_a;
+    out.entry = (u32)(uintptr_t)entry_a;
     out.table_index = table_index;
     out.scale_y = scale_y;
     out.result = last >> 4;
@@ -433,7 +433,7 @@ Next cleareMemory_802FF2C(void) {
 /* Saved high registers that the original pushes on entry and pops back before
  * returning, so the caller sees them unchanged. */
 typedef struct {
-    u32 r5, r6, r7, r8, r9, r12;
+    GameState *r5; u32 r6, r7, r8, r9, r12;
 } CameraSavedRegisters;
 
 /* register form: calls ZeroFillByWord outside this file, which has no typed C interface yet */
@@ -536,8 +536,8 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
  * restores r5-r9/r12 exactly as the original's epilogue does. */
 Next camera_init_802FF4C(void) {
     CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4, G(Toolkit, R10),
-        (CameraSavedRegisters){ R5, R6, R7, R8, R9, R12 });
-    R5 = saved.r5; R6 = saved.r6; R7 = saved.r7;
+        (CameraSavedRegisters){ G(GameState, R5), R6, R7, R8, R9, R12 });
+    R5 = (u32)(uintptr_t)saved.r5; R6 = saved.r6; R7 = saved.r7;
     R8 = saved.r8; R9 = saved.r9; R12 = saved.r12;
     RETURN_TO_CALLER();
 }
@@ -572,7 +572,7 @@ static inline void call_camera_SavePosition_803011A(Camera *camera) {
  * Leaves r10 and r11 as the dispatch update left them. */
 
 typedef struct {
-    u32 r4, r5, r6, r7, r8, r9, r12;
+    u32 r4; GameState *r5; u32 r6, r7, r8, r9, r12;
 } camera_saved_regs_t;
 
 /* register form: the handler is called through a code address (`mov lr, pc; bx r0`)
@@ -611,9 +611,9 @@ static void camera_update(void) {
 /* Entry point: the callee calls above clobber r4-r9 and r12, so the values from entry
  * are kept and written back, as the original's push/pop does. */
 Next camera_802FFF4(void) {
-    camera_saved_regs_t saved = {R4, R5, R6, R7, R8, R9, R12};
+    camera_saved_regs_t saved = {R4, G(GameState, R5), R6, R7, R8, R9, R12};
     camera_update();
-    R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
+    R4 = saved.r4, R5 = (u32)(uintptr_t)saved.r5, R6 = saved.r6, R7 = saved.r7,
     R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
     RETURN_TO_CALLER();
 }
@@ -855,11 +855,11 @@ Next nullsub_7(void) {
  * The source pointer is read once, before any field is written, as the
  * original does. */
 static void camera_load_position_from_source(Camera *camera) {
-    u32 source = camera->PositionSrcPtr;
+    Rec_camera_load_position_from_source_source *source = G(Rec_camera_load_position_from_source_source, camera->PositionSrcPtr);
 
-    camera->X = LD32(source);
-    camera->Y = LD32(source + 4);
-    camera->Z = LD32(source + 8);
+    camera->X = source->unk_00;
+    camera->Y = source->unk_04;
+    camera->Z = source->unk_08;
 }
 
 /* camera_LoadPositionFromSource_8030126(r5 = camera) -> no results.
@@ -944,12 +944,12 @@ typedef struct {
 /* Adds the camera's scroll movement since the last frame to the BG scroll registers
  * of the render info. Returns the operands of the Y add for the flag update. */
 static ScrollAddOperands apply_scroll_delta_to_bg_scroll(Rec_apply_scroll_delta_to_bg_scroll_camera *camera) {
-    u32 delta_x = (u32)camera->ScrollX - (u32)camera->SavedScrollX;
-    u32 delta_y = (u32)camera->CameraYInt - (u32)camera->SavedCameraYInt;
+    u32 delta_x = camera->ScrollX - (u32)camera->SavedScrollX;
+    u32 delta_y = camera->CameraYInt - camera->SavedCameraYInt;
 
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
-    u32 bg_scroll_x = (u32)render_info->BGScrollXOffset + delta_x;
+    u32 bg_scroll_x = render_info->BGScrollXOffset + delta_x;
     u32 bg_scroll_y_before = render_info->BGScrollY;
     u32 bg_scroll_y = bg_scroll_y_before + delta_y;
 
@@ -1440,39 +1440,39 @@ Next nullsub_60(void) {
  * tilemap will be decompressed into. */
 void init_map_tiles_state(u32 map_group, u32 map_number) {
     const u32 *descriptor_table;
-    u32 callback_table;
+    u32 *callback_table;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
         /* Real-world maps: both tables are always present. */
         descriptor_table = realWorldMapBgDescriptors_80329A8;
-        callback_table = A_realWorldMapCallbackTable;
+        callback_table = G(u32, A_realWorldMapCallbackTable);
     } else {
         /* Internet maps use their own table set, indexed from 0. */
         descriptor_table = internetMapBgDescriptors_80329C4;
-        callback_table = A_internetMapCallbackTable;
+        callback_table = G(u32, A_internetMapCallbackTable);
         map_group -= INTERNET_MAP_GROUP_START;
     }
 
-    u32 descriptor = descriptor_table[map_group]
-                   + map_number * oMapBGDescriptor_Size;
-    eMapTilesState200be70.MapBGDescriptorPtr = descriptor;
+    Rec_init_map_tiles_state_descriptor *descriptor = G(Rec_init_map_tiles_state_descriptor, descriptor_table[map_group]
+                   + map_number * oMapBGDescriptor_Size);
+    eMapTilesState200be70.MapBGDescriptorPtr = (u32)(uintptr_t)descriptor;
 
     /* The entry holds three consecutive 32-bit callback pointers; copy each
      * one into its matching state field, in order. */
-    u32 callbacks = LD32(callback_table + map_group * 4)
-                  + map_number * MAP_CALLBACK_ENTRY_SIZE;
+    u32 *callbacks = G(u32, callback_table[map_group]
+                  + map_number * MAP_CALLBACK_ENTRY_SIZE);
     for (u32 i = 0; i < 3; i++) {
         ST32(A_eMapTilesState200be70 + oMapTilesState200be70_UnkCallback_18 + i * 4,
-             LD32(callbacks + i * 4));
+             callbacks[i]);
     }
 
-    u32 tilemap = LD32(descriptor + oMapBGDescriptor_TilemapPtr);
+    Rec_init_map_tiles_state_tilemap *tilemap = G(Rec_init_map_tiles_state_tilemap, descriptor->unk_08);
     u32 decomp_buffer = A_eDecompBuffer2013A00;
 
-    eMapTilesState200be70.MapWidth = LD8(tilemap + oMapBGTilemapHeader_Width);
-    eMapTilesState200be70.MapHeight = LD8(tilemap + oMapBGTilemapHeader_Height);
-    eMapTilesState200be70.PalettePtr = LD32(descriptor + oMapBGDescriptor_PalettePtr);
-    eMapTilesState200be70.TilesetPtr = LD32(descriptor + oMapBGDescriptor_TilesetPtr);
+    eMapTilesState200be70.MapWidth = tilemap->unk_00;
+    eMapTilesState200be70.MapHeight = tilemap->unk_01;
+    eMapTilesState200be70.PalettePtr = descriptor->unk_04;
+    eMapTilesState200be70.TilesetPtr = descriptor->unk_00;
     eMapTilesState200be70.UnkCallback0C = decomp_buffer;
 }
 
@@ -1524,9 +1524,9 @@ static u32 position_outside_map(Rec_position_outside_map_pos *pos) {
 
     /* Isometric projection: tile column and row from the 16.16 position. */
     s32 col_world = (s32)(0u - x - y) >> 16;
-    s32 col = (s32)(0u - (u32)col_world) >> 3;
-    s32 row_world = (s32)((u32)((s32)(x - y) >> 1) + h) >> 16;
-    s32 row = (s32)(0u - (u32)row_world) >> 3;
+    s32 col = (s32)(0u - col_world) >> 3;
+    s32 row_world = (s32)(((s32)(x - y) >> 1) + h) >> 16;
+    s32 row = (s32)(0u - row_world) >> 3;
 
     /* Shift the origin by half the map size (the map is centred on the origin). */
     s32 width = eMapTilesState200be70.MapWidth;
@@ -1650,8 +1650,8 @@ void decomp_and_copy_map_tiles(void)
 
     /* BG tilemap: copy the plain header with CopyWords, then LZ77-decompress
      * the tile entries following it into the buffer behind that header. */
-    u32 bg_desc = eMapTilesState200be70.MapBGDescriptorPtr;
-    u32 tilemap = LD32(bg_desc + oMapBGDescriptor_TilemapPtr);
+    Rec_decomp_and_copy_map_tiles_bg_desc *bg_desc = G(Rec_decomp_and_copy_map_tiles_bg_desc, eMapTilesState200be70.MapBGDescriptorPtr);
+    u32 tilemap = bg_desc->unk_08;
     call_CopyWords(tilemap, A_eDecompBuffer2013A00, oMapBGTilemapHeader_Size);
     call_SWI_LZ77UnCompReadNormalWrite8bit_result decomp =
         call_SWI_LZ77UnCompReadNormalWrite8bit(
@@ -1748,7 +1748,7 @@ static BGAnimLoadResult load_bg_anim_data(Rec_load_bg_anim_data_anim *anim, Tool
         overflow = queued.v;
     }
 
-    u32 gfx = anim->GFXSrc;
+    Rec_load_bg_anim_data_gfx *gfx = anim->GFXSrc;
     if (gfx == 0) {
         set_carry_overflow(&result, carry, overflow);
         result.nz_value = 0;
@@ -1756,20 +1756,20 @@ static BGAnimLoadResult load_bg_anim_data(Rec_load_bg_anim_data_anim *anim, Tool
     }
 
     /* Tile graphics: word 0 gives the size, word 1 the offset of the LZ77 data. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(gfx + LD32(gfx + 4), A_eDecompressionBuf2034A00);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((u32)(uintptr_t)gfx + gfx->unk_04, A_eDecompressionBuf2034A00);
     u32 gfx_dest = anim->GFXDest;
-    u32 gfx_size = LD32(gfx) << 2;
+    u32 gfx_size = gfx->unk_00 << 2;
     call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, gfx_dest, gfx_size);
 
     /* Tilemap: width and height bytes, with the LZ77 data at offset 0xC. */
-    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData(anim->TilemapSrc + 0xC,
+    call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((u32)(uintptr_t)anim->TilemapSrc + 0xC,
                                            A_eDecompressionBuf2034A00);
     u32 dest_offset = anim->TilemapDestOffset;
     u32 tilemap_base = toolkit->iBGTileIdBlocks_Ptr;
     u32 tilemap_dest = dest_offset + tilemap_base;
-    u32 tilemap = anim->TilemapSrc;
-    u32 width = LD8(tilemap);
-    u32 height = LD8(tilemap + 1);
+    Rec_load_bg_anim_data_tilemap *tilemap = anim->TilemapSrc;
+    u32 width = tilemap->unk_00;
+    u32 height = tilemap->unk_01;
     call_CopyByEightWords_result_LoadBGAnimData copied =
         call_CopyByEightWords_LoadBGAnimData(A_eDecompressionBuf2034A00, tilemap_dest, (width * height) << 1);
 
@@ -2024,10 +2024,10 @@ Next chatbox_setBgTile(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3; bool c, v; } call_redrawBGTileMapWholeWindow_803086C_result;
 /* register form: generated wrapper: redrawBGTileMapWholeWindow_803086C has no typed C interface yet */
-static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMapWholeWindow_803086C(u32 r0, u32 r1, u32 r5) {
+static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMapWholeWindow_803086C(u32 r0, u32 r1, MapTilesState200be70 *r5) {
     R0 = r0;
     R1 = r1;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(redrawBGTileMapWholeWindow_803086C);
     return (call_redrawBGTileMapWholeWindow_803086C_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -2041,7 +2041,7 @@ static void redraw_tilemap_at_camera(Toolkit *toolkit) {
 
     call_redrawBGTileMapWholeWindow_803086C(camera_x >> 3,
                                             camera_y >> 3,
-                                            A_eMapTilesState200be70);
+                                            &eMapTilesState200be70);
 }
 
 /* register form: the original pushes r4-r7, r8, r9 and r12 and pops them after the
@@ -2374,35 +2374,35 @@ static inline void call_overworldObject55_ReadStreamEntry_8031A68(u32 *arg) {
 static void decompress_coord_event(s32 map_group, u32 map_number,
                                    u32 in_r4, u32 in_r5, u32 in_r6, u32 in_r7,
                                    u32 in_r8, u32 in_r9, u32 in_r12) {
-    u32 table;
+    u32 *table;
     u32 group;
-    u32 map_entries;
-    u32 record;
+    u32 *map_entries;
+    Rec_decompress_coord_event_record *record;
     u32 buf;
 
     /* Internet maps live in a separate table, indexed from the first
      * internet group; everything below that is a real-world group. */
     if (map_group >= (s32)INTERNET_MAP_GROUP_START) {
-        table = A_pt_803354C;
+        table = G(u32, A_pt_803354C);
         group = (u32)map_group - INTERNET_MAP_GROUP_START;
     } else {
-        table = A_pt_8033530;
+        table = G(u32, A_pt_8033530);
         group = (u32)map_group;
     }
 
     /* table[group] -> per-map array of record pointers, then [map_number]. */
-    map_entries = LD32(table + group * 4);
-    record = LD32(map_entries + map_number * 4);
+    map_entries = G(u32, LD32((u32)(uintptr_t)table + group * 4));
+    record = G(Rec_decompress_coord_event_record, LD32((u32)(uintptr_t)map_entries + map_number * 4));
 
     buf = A_DecompBuf_2027A00;
 
     /* Compressed payload sits after the four section offsets. */
-    call_lz77_uncompress(record + 0x10, buf);
+    call_lz77_uncompress((u32)(uintptr_t)record + 0x10, buf);
 
-    call_sub_8030B0C(G(u32, LD32(record + 0x00) + buf));
-    call_sub_8031600(G(u32, LD32(record + 0x04) + buf));
-    call_chatbox_loadScriptWordAndResetScroll_803189C(G(u32, LD32(record + 0x08) + buf));
-    call_overworldObject55_ReadStreamEntry_8031A68(G(u32, LD32(record + 0xC) + buf));
+    call_sub_8030B0C(G(u32, LD32((u32)(uintptr_t)record + 0x00) + buf));
+    call_sub_8031600(G(u32, LD32((u32)(uintptr_t)record + 0x04) + buf));
+    call_chatbox_loadScriptWordAndResetScroll_803189C(G(u32, LD32((u32)(uintptr_t)record + 0x08) + buf));
+    call_overworldObject55_ReadStreamEntry_8031A68(G(u32, LD32((u32)(uintptr_t)record + 0xC) + buf));
 
     /* register form: the guest callees leave clobbered values in r5/r12 (and
      * may clobber the other callee-saved registers too); the original caller
@@ -2442,7 +2442,7 @@ void coordEvent_initTableHeader(u32 *dataPtr) {
     u32 firstWord = *dataPtr;
 
     word_2011D14 = firstWord;
-    dword_2011D10 = (u32)(uintptr_t)dataPtr + COORD_TABLE_COUNT_WORD_BYTES;
+    dword_2011D10 = (uintptr_t)dataPtr + COORD_TABLE_COUNT_WORD_BYTES;
     byte_2011D18 = COORD_EVENT_END_MARKER;
     byte_2011D19 = COORD_EVENT_END_MARKER;
 }
@@ -2455,20 +2455,20 @@ Next coordEvent_initTableHeader_8030B0C(void) {
 
 /* ── checkCollision_8030b6a ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_owObject_lineDraw_8030CAC_result;
+typedef struct { Rec_ow_line_draw_obj *r0; Rec_dword_2011A20 *r5; } call_owObject_lineDraw_8030CAC_result;
 /* register form: generated wrapper: owObject_lineDraw_8030CAC has no typed C interface yet */
 static inline call_owObject_lineDraw_8030CAC_result call_owObject_lineDraw_8030CAC(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(owObject_lineDraw_8030CAC);
-    return (call_owObject_lineDraw_8030CAC_result){ R0, R5 };
+    return (call_owObject_lineDraw_8030CAC_result){ G(Rec_ow_line_draw_obj, R0), G(Rec_dword_2011A20, R5) };
 }
 
 typedef struct { u32 r2, r3; } call_findFirstEntryWithId_8030B1E_result;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result call_findFirstEntryWithId_8030B1E(u32 r1, u32 r5) {
+static inline call_findFirstEntryWithId_8030B1E_result call_findFirstEntryWithId_8030B1E(u32 r1, Rec_dword_2011A20 *r5) {
     R1 = r1;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
     return (call_findFirstEntryWithId_8030B1E_result){ R2, R3 };
 }
@@ -2503,11 +2503,11 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
 #define COLL_RECORD_STEP        4      /* size of one record: u16 id, u16 data offset */
 #define COLL_OBJ_POS            0x0A   /* signed 16-bit object field tested against the record range */
 #define COLL_EVENT_FLAG_BASE    0x1640 /* first event flag used by record flag bytes */
-#define COLL_OBJECT_PTR         A_dword_200F3D0  /* holds the current object pointer */
+#define COLL_OBJECT_PTR         dword_200F3D0  /* holds the current object pointer */
 #define COLL_HANDLER_TABLE      A_dword_8030C40  /* table of handler code addresses */
 
 typedef struct {
-    u32 r0, r1, r2, r3, r12;
+    Rec_ow_line_draw_obj *r0; u32 r1, r2, r3, r12;
 } CollisionHandlerRegs;
 
 /* register form: GUEST_CALL_ADDR returns only R0, but the handler's r1, r2, r3 and r12
@@ -2525,42 +2525,42 @@ static CollisionHandlerRegs call_collision_handler(u32 handler, u32 obj, u32 id,
     R7 = rec;
     R12 = acc;
     GUEST_CALL_ADDR(handler);
-    return (CollisionHandlerRegs){ R0, R1, R2, R3, R12 };
+    return (CollisionHandlerRegs){ G(Rec_ow_line_draw_obj, R0), R1, R2, R3, R12 };
 }
 
 /* One full scan. Returns the accumulator, or 0 if a handler result pushed the hit total to 4
  * or more (after copying the object's words, as the original does). */
 static u32 scan_collision_list(u32 obj) {
-    u32 base = COLL_BASE_ADDR;
+    Rec_dword_2011A20 *base = G(Rec_dword_2011A20, COLL_BASE_ADDR);
     u32 acc = 0;   /* the r12 accumulator, updated by handler calls */
 
-    ST32(COLL_OBJECT_PTR, obj);
-    ST8(base + COLL_OFF_HIT_TOTAL, 0);
+    COLL_OBJECT_PTR = obj;
+    base->unk_0B = 0;
 
     for (;;) {   /* one pass over the id list; a handler result may restart it */
-        ST32(base + COLL_OFF_SCAN_END, base + COLL_OFF_SCAN_START);
-        ST8(base + COLL_OFF_PASS_BYTE, 0);
-        ST16(base + COLL_OFF_PASS_HALF, 0);
+        base->unk_14 = (u32)(uintptr_t)base + COLL_OFF_SCAN_START;
+        base->unk_0A = 0;
+        base->unk_06 = 0;
 
-        call_owObject_lineDraw_8030CAC_result ld = call_owObject_lineDraw_8030CAC(obj, base);
-        obj = ld.r0;
+        call_owObject_lineDraw_8030CAC_result ld = call_owObject_lineDraw_8030CAC(obj, (u32)(uintptr_t)base);
+        obj = (u32)(uintptr_t)ld.r0;
         base = ld.r5;
 
-        u32 cursor = base + COLL_OFF_SCAN_START;
-        ST32(base + COLL_OFF_CURSOR, cursor);
+        u16 *cursor = G(u16, (u32)(uintptr_t)base + COLL_OFF_SCAN_START);
+        base->unk_10 = (u32)(uintptr_t)cursor;
 
         bool restart = false;
-        while (cursor != LD32(base + COLL_OFF_SCAN_END)) {
-            u32 id = LD16(cursor);
+        while ((u32)(uintptr_t)cursor != base->unk_14) {
+            u32 id = *cursor;
             call_findFirstEntryWithId_8030B1E_result found =
                 call_findFirstEntryWithId_8030B1E(id, base);
 
             u32 record = found.r2;
             while (record != 0 && LD16(record) == id) {
                 /* record: data pointer + offset gives min, range, flag byte, handler index */
-                u32 rec = LD32(base + COLL_OFF_DATA) + LD16(record + 2);
-                s32 min = LDS8(rec);
-                s32 max = min + LD8(rec + 2);
+                Rec_scan_collision_list_rec *rec = G(Rec_scan_collision_list_rec, base->unk_00 + LD16(record + 2));
+                s32 min = rec->unk_00;
+                s32 max = min + (u32)rec->unk_02;
                 s32 pos = LDS16(obj + COLL_OBJ_POS);
 
                 if (pos < min || pos > max) {       /* outside the range: next record */
@@ -2568,8 +2568,8 @@ static u32 scan_collision_list(u32 obj) {
                     continue;
                 }
 
-                u8 flags = LD8(rec + 1);
-                ST8(base + COLL_OFF_FLAG_BYTE, flags);
+                u8 flags = rec->unk_01;
+                base->unk_0C_u8 = flags;
 
                 u32 arg3 = pos;
                 if (flags & 0x80) {
@@ -2583,24 +2583,24 @@ static u32 scan_collision_list(u32 obj) {
                     arg3 = te.r3;
                 }
 
-                u32 idx4 = LD8(rec + 3) << 2;
+                u32 idx4 = (u32)rec->unk_03 << 2;
                 u32 handler = LD32(COLL_HANDLER_TABLE + idx4);
                 CollisionHandlerRegs h = call_collision_handler(handler, obj, id, record,
-                                                                arg3, base, rec, idx4, acc);
-                obj = h.r0;
+                                                                arg3, (u32)(uintptr_t)base, (u32)(uintptr_t)rec, idx4, acc);
+                obj = (u32)(uintptr_t)h.r0;
                 id = h.r1;
                 acc = h.r12;
 
-                s32 hits = LD8(base + COLL_OFF_HIT_TOTAL) + h.r3;
-                ST8(base + COLL_OFF_HIT_TOTAL, hits);
+                s32 hits = (u32)base->unk_0B + h.r3;
+                base->unk_0B = hits;
 
                 if (hits >= 4) {
                     /* enough hits: copy the words at +0x0C..+0x14 over the first three
                      * words of the object pointer saved at entry, then finish with 0 */
-                    u32 p = LD32(COLL_OBJECT_PTR);
-                    ST32(p, LD32(p + 0x0C));
-                    ST32(p + 4, LD32(p + 0x10));
-                    ST32(p + 8, LD32(p + 0x14));
+                    Rec_scan_collision_list_p *p = G(Rec_scan_collision_list_p, COLL_OBJECT_PTR);
+                    p->unk_00 = p->unk_0C;
+                    p->unk_04 = p->unk_10;
+                    p->unk_08 = p->unk_14;
                     return 0;
                 }
                 if (h.r3 != 0) {                    /* handler asked for a rescan */
@@ -2614,8 +2614,8 @@ static u32 scan_collision_list(u32 obj) {
                 break;
 
             /* no more matching records for this id: advance the cursor */
-            cursor = LD32(base + COLL_OFF_CURSOR) + COLL_CURSOR_STEP;
-            ST32(base + COLL_OFF_CURSOR, cursor);
+            cursor = G(u16, base->unk_10 + COLL_CURSOR_STEP);
+            base->unk_10 = (u32)(uintptr_t)cursor;
         }
 
         if (!restart)
@@ -2626,11 +2626,11 @@ static u32 scan_collision_list(u32 obj) {
 /* register form: the original pushes r4-r9 and r12 on entry and pops them back on every
  * exit. The callees it reaches may leave these changed, so their entry values are kept
  * here and written back once the scan has finished. */
-static u32 check_collision(u32 obj) {
+static u32 check_collision(Rec_ow_line_draw_obj *obj) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
 
-    u32 result = scan_collision_list(obj);
+    u32 result = scan_collision_list((u32)(uintptr_t)obj);
 
     R4 = saved_r4;
     R5 = saved_r5;
@@ -2643,7 +2643,7 @@ static u32 check_collision(u32 obj) {
 }
 
 Next checkCollision_8030b6a(void) {
-    R0 = check_collision(R0);
+    R0 = check_collision(G(Rec_ow_line_draw_obj, R0));
     RETURN_TO_CALLER();
 }
 
@@ -2664,11 +2664,11 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
     /* First draw at the "next" position. */
     s32 next_x = obj->NextX;
     s32 next_y = obj->NextY;
-    call_draw_tile((u32)(uintptr_t)obj, 0, 0, 0, next_x, ctx, 0, next_y);
+    call_draw_tile((uintptr_t)obj, 0, 0, 0, next_x, ctx, 0, next_y);
 
     /* Deltas from current (offset 2/6) to target (offset 0xE/0x12). */
-    s32 dx = (u32)obj->unk_02 - (u32)obj->NextX;
-    s32 dy = (u32)obj->unk_06 - (u32)obj->NextY;
+    s32 dx = obj->unk_02 - (u32)obj->NextX;
+    s32 dy = obj->unk_06 - (u32)obj->NextY;
 
     s32 adx = dx < 0 ? -dx : dx;
     s32 ady = dy < 0 ? -dy : dy;
@@ -2692,7 +2692,7 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
         }
 
         /* Final draw at cur position. */
-        call_draw_tile((u32)(uintptr_t)obj, adx, ady, sx,
+        call_draw_tile((uintptr_t)obj, adx, ady, sx,
                   end_x, ctx, end_x, obj->unk_06);
         return sx;
 
@@ -2714,7 +2714,7 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
                       x, err, end_y, y);
         }
 
-        call_draw_tile((u32)(uintptr_t)obj, adx, ady, sx,
+        call_draw_tile((uintptr_t)obj, adx, ady, sx,
                   obj->unk_02, ctx,
                   end_y, obj->unk_06);
         return sx;
@@ -2735,7 +2735,7 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
                       x, ctx, end_y, y);
         }
 
-        call_draw_tile((u32)(uintptr_t)obj, adx, ady, sx,
+        call_draw_tile((uintptr_t)obj, adx, ady, sx,
                   obj->unk_02, ctx,
                   end_y, obj->unk_06);
         return sx;
@@ -2743,7 +2743,7 @@ static u32 ow_line_draw(Rec_ow_line_draw_obj *obj, u32 ctx) {
     } else {
         /* Degenerate: dx == 0 and dy == 0, no line to draw. */
         s32 tgt_y = obj->NextY;
-        call_draw_tile((u32)(uintptr_t)obj, 0, 0, tgt_y,
+        call_draw_tile((uintptr_t)obj, 0, 0, tgt_y,
                   obj->unk_02, ctx, 0,
                   obj->unk_06);
         return tgt_y;
@@ -2776,29 +2776,29 @@ Next owObject_lineDraw_8030CAC(void) {
  * dword_2011D10.  A run of positions over the same tile is recorded only once,
  * and once 16 entries are held further tiles are ignored. */
 void trail_add_tile(s32 x, s32 y) {
-    u32 trail = A_dword_2011D10;
+    Rec_dword_2011A20 *trail = G(Rec_dword_2011A20, A_dword_2011D10);
 
     /* Flatten the position into a single tile index: each axis is converted
      * from pixels (8 px per tile) and biased (x by half the pitch, y by half
      * the row bias); the pitch's low bit is dropped for the row stride. */
-    u32 pitch = LD8(trail + oTrail_Pitch);
+    u32 pitch = trail->unk_08_u8;
     u32 column = (x >> 3) + (pitch >> 1);
-    u32 row = (y >> 3) + (LD8(trail + oTrail_RowBias) >> 1);
+    u32 row = (y >> 3) + (trail->unk_09 >> 1);
     u32 tile = row * (pitch & ~1u) + column;
 
-    u32 count = LD8(trail + oTrail_Count);
-    if (LD16(trail + oTrail_LastTile) == tile || count + 1 >= TRAIL_MAX_ENTRIES)
+    u32 count = trail->unk_0A;
+    if (trail->unk_06 == tile || count + 1 >= TRAIL_MAX_ENTRIES)
         return; /* same tile as the previous entry, or the recorder is full */
 
-    ST16(trail + oTrail_LastTile, tile);
-    ST8(trail + oTrail_Count, count + 1);
-    ST32(trail + oTrail_BytesUsed, LD32(trail + oTrail_BytesUsed) + TRAIL_ENTRY_SIZE);
+    trail->unk_06 = tile;
+    trail->unk_0A = count + 1;
+    trail->unk_14 = trail->unk_14 + TRAIL_ENTRY_SIZE;
 
     /* Fill the next free entry, indexed by the count from before the increment. */
-    u32 entry = trail + oTrail_Entries + TRAIL_ENTRY_SIZE * count;
-    ST16(entry + oTrailEntry_Tile, tile);
-    ST32(entry + oTrailEntry_X, x & ~7u);
-    ST32(entry + oTrailEntry_Y, y & ~7u);
+    Rec_trail_add_tile_entry *entry = G(Rec_trail_add_tile_entry, (u32)(uintptr_t)trail + oTrail_Entries + TRAIL_ENTRY_SIZE * count);
+    entry->unk_00 = tile;
+    entry->unk_04 = x & ~7u;
+    entry->unk_08 = y & ~7u;
 }
 
 /* owObject_trailAddTile_8030DA2(r4 = pixel x, r7 = pixel y) -> r0, r4, r5, r7 unchanged.
@@ -3229,7 +3229,7 @@ ProjectRayResult project_ray_divide(s32 dividend, s32 divisor) {
         /* INT_MIN stays negative after negation. Preserve the original
          * signed comparison and wrapping subtraction in this case. */
         while (dividend >= divisor) {
-            dividend = (u32)dividend - divisor;
+            dividend = dividend - divisor;
             steps++;
         }
     } else {
@@ -3381,7 +3381,7 @@ static CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in,
     CameraDeltaResult res;
     u32 dx = dx_raw << 14;
     u32 dy = dy_raw << 14;
-    u32 camera, x, y;
+    Rec_camera_move_by_delta_camera *camera; u32 x, y;
 
     res.r4 = r4_in;
     res.r6 = r6_in;
@@ -3397,20 +3397,20 @@ static CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in,
 
     res.r3 = 1;
     res.r4 = A_dword_200F3E0;
-    camera = dword_200F3D0;
+    camera = G(Rec_camera_move_by_delta_camera, dword_200F3D0);
 
     /* X position: add the delta and the limits-block offset. */
-    x = LD32(camera) + dx;
+    x = camera->unk_00 + dx;
     x += dword_200F3F8;
-    ST32(camera, x);
+    camera->unk_00 = x;
 
     /* Y position: same, using the second offset. The flags come from the
      * final add, so keep its operands for the adapter. */
-    y = LD32(camera + 4) + dy;
+    y = camera->unk_04 + dy;
     res.flag_a = y;
     res.flag_b = dword_200F3FC;
     res.r6 = y + res.flag_b;
-    ST32(camera + 4, res.r6);
+    camera->unk_04 = res.r6;
 
     return res;
 }
@@ -3435,9 +3435,9 @@ static u32 fixed_to_pixels(u32 fixedValue) {
 }
 
 static void sprite_worldToScreenPos(Rec_sprite_worldToScreenPos_sprite *sprite, Rec_sprite_worldToScreenPos_owner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos) {
-    u32 view = owner->unk_10;
-    u32 viewX = LD32(view + 4) << 2;
-    u32 viewY = LD32(view + 8) << 2;
+    Rec_sprite_worldToScreenPos_view *view = owner->unk_10;
+    u32 viewX = view->unk_04 << 2;
+    u32 viewY = view->unk_08 << 2;
 
     /* Left edge: world X plus the sprite's X offset, minus the view X. */
     sprite->unk_00 = fixed_to_pixels(worldPos->unk_00 + sprite->unk_18) - viewX;
@@ -3894,11 +3894,11 @@ Next battle_advanceCinematicCameraByTextboxCharCount_8031264(void) {
 /* ── camera_panOnScrollLineTest_803128E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sub_8031122 has no typed C interface yet */
-static inline u32 call_sub_8031122_sub_803128E(u32 r0, u32 r5) {
+static inline u32 *call_sub_8031122_sub_803128E(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(sub_8031122);
-    return R0;
+    return G(u32, R0);
 }
 
 PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
@@ -3954,12 +3954,12 @@ static ScrollCheckRegs scroll_check_and_nudge_camera(u32 in_r0, u32 in_r1, u32 i
     u32 left_test;
     call_battle_scrollHitTestLineVsWedge_8030F7C_result hit;
     call_camera_moveByDelta_80310B0_result_sub_803128E cam;
-    u32 probe_result;
+    u32 *probe_result;
     u32 hit_seed;
 
     /* Probe a point, then test it against the scroll line (span 0x20, slot 0). */
     probe_result = call_sub_8031122_sub_803128E(in_r0, in_r5);
-    left_test = call_math_pointLeftOfLineTest_80315DC(G(u32, probe_result), 0, 0x20, 0x20, 0);
+    left_test = call_math_pointLeftOfLineTest_80315DC(probe_result, 0, 0x20, 0x20, 0);
 
     out.r3 = 0;
     if (left_test != 0) {
@@ -4207,12 +4207,12 @@ Next sub_8031330(void) {
 Next camera_recenterAndSetCtrlBits_803135E(void) {
     /* Reserve the same 20 bytes the original's push {r0-r2,r5,lr} uses,
      * so any callee that peeks at the frame sees the same layout. */
-    u32 sp = SP -= 20;
-    ST32(sp,      R0);
-    ST32(sp + 4,  R1);
-    ST32(sp + 8,  R2);
-    ST32(sp + 12, R5);
-    ST32(sp + 16, LR);
+    Rec_camera_recenterAndSetCtrlBits_803135E_sp *sp = G(Rec_camera_recenterAndSetCtrlBits_803135E_sp, SP -= 20);
+    ST32((u32)(uintptr_t)sp,      R0);
+    ST32((u32)(uintptr_t)sp + 4,  R1);
+    ST32((u32)(uintptr_t)sp + 8,  R2);
+    ST32((u32)(uintptr_t)sp + 12, R5);
+    ST32((u32)(uintptr_t)sp + 16, LR);
 
     /* Seed the base view via scroll_updateObjectDelta_80311B6 (return values ignored). */
     GUEST_CALL(scroll_updateObjectDelta_80311B6);
@@ -4238,12 +4238,12 @@ Next camera_recenterAndSetCtrlBits_803135E(void) {
     R12 = R0;
 
     /* pop {r0-r2,r5,pc} -- restore the snapshot and return to caller. */
-    R0  = LD32(sp);
-    R1  = LD32(sp + 4);
-    R2  = LD32(sp + 8);
-    R5  = LD32(sp + 12);
-    LR  = LD32(sp + 16);
-    SP = sp + 20;
+    R0  = LD32((u32)(uintptr_t)sp);
+    R1  = LD32((u32)(uintptr_t)sp + 4);
+    R2  = LD32((u32)(uintptr_t)sp + 8);
+    R5  = LD32((u32)(uintptr_t)sp + 12);
+    LR  = LD32((u32)(uintptr_t)sp + 16);
+    SP = (u32)(uintptr_t)sp + 20;
 
     RETURN_TO_CALLER();
 }
@@ -5297,20 +5297,20 @@ Next sub_8031600(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612 call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(u32 r0, u32 r5) {
+static inline call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612 call_getOWObjectGridCellIndex_80316F8_checkZCoordModifiers_8031612(u32 r0, Rec_dword_2011A20 *r5) {
     R0 = r0;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
     return (call_getOWObjectGridCellIndex_80316F8_result_checkZCoordModifiers_8031612){ R1, R3 };
 }
 
-typedef struct { u32 r2, r3; } call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612;
+typedef struct { u32 r2; Rec_check_z_coord_modifiers_best *r3; } call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612 call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(u32 r1, u32 r5) {
+static inline call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612 call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(u32 r1, Rec_dword_2011A20 *r5) {
     R1 = r1;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
-    return (call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612){ R2, R3 };
+    return (call_findFirstEntryWithId_8030B1E_result_checkZCoordModifiers_8031612){ R2, G(Rec_check_z_coord_modifiers_best, R3) };
 }
 
 /* register form: The modifier handlers use the scan registers as arguments
@@ -5338,7 +5338,7 @@ static void call_z_modifier_handler(u32 object, u32 cell, u32 entry,
 static void check_z_coord_modifiers(u32 object) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     u32 saved8 = R8, saved9 = R9, saved12 = R12;
-    u32 grid = A_dword_2011A20;
+    Rec_dword_2011A20 *grid = &dword_2011A20;
 
     ST32(A_dword_200F3D0, object);
 
@@ -5347,8 +5347,8 @@ static void check_z_coord_modifiers(u32 object) {
         call_findFirstEntryWithId_8030B1E_checkZCoordModifiers_8031612(cell, grid);
 
     u32 entry = first.r2;
-    u32 best = first.r3;
-    u32 lastModifier = 0;
+    Rec_check_z_coord_modifiers_best *best = first.r3;
+    Rec_check_z_coord_modifiers_best *lastModifier = 0;
     u32 type = 0xFF;
 
     if (entry != 0) {
@@ -5357,31 +5357,31 @@ static void check_z_coord_modifiers(u32 object) {
         /* Choose the highest modifier at or below the object's height.
          * The last entry wins when heights are equal. */
         while (LD16(entry) == cell) {
-            lastModifier = LD32(grid) + LD16(entry + 2);
-            s32 height = (s32)LDS8(lastModifier);
+            lastModifier = G(Rec_check_z_coord_modifiers_best, LD32((u32)(uintptr_t)grid) + LD16(entry + 2));
+            s32 height = (s32)LDS8((u32)(uintptr_t)lastModifier);
             s32 objectHeight = (s32)LDS16(object + 0xA);
 
             if (objectHeight >= height &&
-                (best == 0 || (s32)LDS8(best) <= height))
+                (best == 0 || (s32)LDS8((u32)(uintptr_t)best) <= height))
                 best = lastModifier;
 
             entry += 4;
         }
 
         if (best != 0) {
-            ST32(A_dword_2011A34, best);
-            type = LD8(best + 3);
+            ST32(A_dword_2011A34, (u32)(uintptr_t)best);
+            type = LD8((u32)(uintptr_t)best + 3);
         }
     }
 
     if (type != 0xFF) {
-        call_z_modifier_handler(object, cell, entry, best, lastModifier, type);
+        call_z_modifier_handler(object, cell, entry, (u32)(uintptr_t)best, (u32)(uintptr_t)lastModifier, type);
     } else {
         /* All no-handler paths end with an equal comparison. */
         R0 = 0;
         R1 = 0;
         R2 = entry;
-        R3 = best;
+        R3 = (u32)(uintptr_t)best;
         SET_FLAGS_CMP(0, 0);
     }
 
@@ -5432,7 +5432,7 @@ RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_targe
     value = read_coord_units(G(u32, source + 0x10)) - target_y2;
     block[4] = value;
 
-    res.r0 = (u32)(uintptr_t)block;
+    res.r0 = block;
     res.r6 = source;
     res.r7 = value;
     return res;
@@ -5441,7 +5441,7 @@ RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_targe
 /* battle_calcRelPosToTarget_803172E(r0 = source object, r5 = target object) -> r0, r6, r7 */
 Next battle_calcRelPosToTarget_803172E(void) {
     RelPosResult res = calc_rel_pos_to_target(R0, G(Rec_calc_rel_pos_to_target_target, R5));
-    R0 = res.r0;
+    R0 = (u32)(uintptr_t)res.r0;
     R6 = res.r6;
     R7 = res.r7;
     RETURN_TO_CALLER();
@@ -5457,15 +5457,15 @@ EntryHeaderRegs get_current_entry_header(u32 selector) {
 
     regs.table_base = A_dword_2011A20;
     /* Header pointer lives at dword_2011A34, i.e. table_base + 0x14. */
-    regs.header_ptr = dword_2011A34;
-    regs.signed_byte0 = LDS8(regs.header_ptr);
+    regs.header_ptr = G(Rec_EntryHeaderRegs_header_ptr, dword_2011A34);
+    regs.signed_byte0 = regs.header_ptr->unk_00;
 
     if (selector == 1)
-        regs.byte2 = LD8(regs.header_ptr + 2);
+        regs.byte2 = regs.header_ptr->unk_02;
     else
         regs.byte2 = 0;
 
-    regs.byte1 = LD8(regs.header_ptr + 1);
+    regs.byte1 = regs.header_ptr->unk_01;
     return regs;
 }
 
@@ -5475,7 +5475,7 @@ Next table_GetCurrentEntryHeader_8031760(void) {
 
     R0 = (u32)regs.signed_byte0;
     R1 = regs.byte2;
-    R2 = regs.header_ptr;
+    R2 = (u32)(uintptr_t)regs.header_ptr;
     R3 = regs.byte1;
     R5 = regs.table_base;
     RETURN_TO_CALLER();
@@ -5533,7 +5533,7 @@ Next sub_8031784(void) {
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_sub_803178A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
 }
 
 typedef struct { u32 r0, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_sub_803178A;
@@ -5596,7 +5596,7 @@ Next sub_803178A(void) {
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80317A6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
 }
 
 typedef struct { u32 r0, r4, r6, r7; } call_textbox_computeCursorBlinkAdvance_80315B8_result_sub_80317A6;
@@ -5660,7 +5660,7 @@ enum {
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80317C2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
 }
 
 typedef struct { u32 advance, blink_timer, blink_frame, blink_length; } call_textbox_computeCursorBlinkAdvance_80315B8_result;
@@ -5726,7 +5726,7 @@ Next textbox_sumCursorEntryHeader_80317C2(void) {
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E_battle_edgeTestGetCurrentTableEntry(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
 }
 
 typedef struct { u32 r0, r4, r6, r7; } call_math_pointCrossHalfPlaneTest_8031594_result_battle_edgeTestGetCurrentTableEntry;
@@ -5832,7 +5832,7 @@ Next table_GetCurrentEntryColumnCount_80317FA(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -5893,7 +5893,7 @@ static FlagCompare compare_for_carry_overflow(bool carry, bool overflow) {
 }
 
 static ZModifierResult ow_z_modifier_shifted_half(u32 rel_ptr_in, Rec_calc_rel_pos_to_target_target *r5_in) {
-    u32 rel =
+    u32 *rel =
         call_battle_calcRelPosToTarget_803172E_ow_computeZModifierShiftedHalf_8031808(rel_ptr_in, r5_in);
 
     call_table_GetCurrentEntryHeader_8031760_result_ow_computeZModifierShiftedHalf_8031808 hdr =
@@ -5902,7 +5902,7 @@ static ZModifierResult ow_z_modifier_shifted_half(u32 rel_ptr_in, Rec_calc_rel_p
 
     u32 header_sum = hdr.r0 + hdr.r1;
     u32 doubled = header_sum << 1;
-    u32 shifted = (u32)asr_by_amount((s32)LD32(rel), shift);
+    u32 shifted = (u32)asr_by_amount((s32)*rel, shift);
     u32 diff = doubled - shifted;
 
     /* Signed overflow of doubled - shifted (the original's SUBS). */
@@ -5938,7 +5938,7 @@ Next ow_computeZModifierShiftedHalf_8031808(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcPanelDistance_803182A(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -5983,7 +5983,7 @@ struct PanelDistanceResult {
 static struct PanelDistanceResult calc_panel_distance(u32 r0_in, Rec_calc_rel_pos_to_target_target *r5_in) {
     struct PanelDistanceResult out;
     call_table_GetCurrentEntryHeader_8031760_result_battle_calcPanelDistance_803182A entry;
-    u32 saved_ptr, shift, width, diff, doubled, loaded, sum;
+    u32 *saved_ptr; u32 shift, width, diff, doubled, loaded, sum;
     u32 carry, overflow;
 
     /* Pointer to a stored value, kept across the second call. */
@@ -5998,7 +5998,7 @@ static struct PanelDistanceResult calc_panel_distance(u32 r0_in, Rec_calc_rel_po
     doubled = diff << 1;
 
     /* Add the shifted stored value, then halve with an arithmetic shift. */
-    loaded = asr_by_reg_battle_calcPanelDistance_803182A(LD32(saved_ptr), shift);
+    loaded = asr_by_reg_battle_calcPanelDistance_803182A(*saved_ptr, shift);
     sum = doubled + loaded;
     out.value = (s32)sum >> 1;
     out.shifted = lsr_by_reg_battle_calcPanelDistance_803182A(2, shift);
@@ -6042,7 +6042,7 @@ Next battle_calcPanelDistance_803182A(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6091,7 +6091,7 @@ static u32 lsr_by_reg(u32 value, u32 amount) {
 static DistPanelResult calc_dist_panel_between(u32 relArg, Rec_calc_rel_pos_to_target_target *r5) {
     DistPanelResult res;
     call_table_GetCurrentEntryHeader_8031760_result entry;
-    u32 relPos, shift, doubled, scaled, diff;
+    u32 *relPos; u32 shift, doubled, scaled, diff;
     bool overflow, carry;
 
     relPos = call_battle_calcRelPosToTarget_803172E_battle_calcDistPanelBetween_8031852(relArg, r5);
@@ -6099,7 +6099,7 @@ static DistPanelResult calc_dist_panel_between(u32 relArg, Rec_calc_rel_pos_to_t
 
     shift = entry.r3 & 0xFF;
     doubled = (entry.r0 + entry.r1) << 1;
-    scaled = asr_by_reg(LD32(relPos + 4), shift);
+    scaled = asr_by_reg(relPos[1], shift);
     diff = doubled - scaled;
 
     /* V from the subtraction: signed overflow of doubled - scaled. */
@@ -6140,7 +6140,7 @@ Next battle_calcDistPanelBetween_8031852(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_8031874(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031874(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6182,7 +6182,7 @@ static ScaledMidpoint calc_scaled_midpoint(u32 target_arg0, Rec_calc_rel_pos_to_
     ScaledMidpoint out;
 
     /* Relative position of the target; the record pointer comes back in r0. */
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031874(target_arg0, target_arg5);
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031874(target_arg0, target_arg5);
 
     /* Current entry header for index 1. */
     call_table_GetCurrentEntryHeader_8031760_result_sub_8031874 hdr =
@@ -6194,7 +6194,7 @@ static ScaledMidpoint calc_scaled_midpoint(u32 target_arg0, Rec_calc_rel_pos_to_
     extent <<= 1;
 
     /* field at offset 4 of the position record, scaled by the same shift */
-    u32 field = asr_by_reg_sub_8031874(LD32(rel_pos + 4), amount);
+    u32 field = asr_by_reg_sub_8031874(rel_pos[1], amount);
 
     /* midpoint = (extent + field) / 2, arithmetic */
     u32 sum = extent + field;
@@ -6352,7 +6352,7 @@ enum {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6372,9 +6372,9 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountFor
  * to the actor, classify it with a half-plane test, and look up the actor count for the
  * resulting index. */
 static u32 count_actors_on_target_side(u32 target, Rec_calc_rel_pos_to_target_target *actor) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(target, actor);
+    u32 *relPos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountForTargetSide(target, actor);
     u32 sideIndex = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountForTargetSide(
-        G(u32, relPos),
+        relPos,
         AI_SIDE_EDGE_START_X,
         AI_SIDE_EDGE_START_Y,
         AI_SIDE_EDGE_END_X,
@@ -6393,7 +6393,7 @@ Next battle_aiActorCountForTargetSide(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80319B6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319B6(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6413,7 +6413,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_80319B6(u32 aiInde
  * with fixed box arguments (8, 8, 0, 0x10), then map the result to an
  * actor count. Returns the final r0. */
 static u32 resolve_target_actor_count(u32 targetSlot, Rec_calc_rel_pos_to_target_target *relArg) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_sub_80319B6(targetSlot, relArg);
+    u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319B6(targetSlot, relArg);
     u32 blinkResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319B6(G(Rec_cursor_blink_setup_cursor, relPos), 8, 8, 0, 0x10);
     return call_battle_aiIndexToActorCount_8031980_sub_80319B6(blinkResult);
 }
@@ -6428,7 +6428,7 @@ Next sub_80319B6(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_80319CE(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_80319CE(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6448,7 +6448,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_80319CE(u32 aiInde
  * The original passes the target's relative position through the cursor blink
  * routine and then into the actor-count lookup, which yields the result. */
 static u32 refresh_target_cursor_and_count(u32 target, Rec_calc_rel_pos_to_target_target *slot) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_sub_80319CE(target, slot);
+    u32 *relPos = call_battle_calcRelPosToTarget_803172E_sub_80319CE(target, slot);
     /* Cursor blink parameters: r2 = 0, r3 = 0x10, r4 = 8, r5 = 8 */
     u32 cursorResult = call_textbox_computeCursorBlinkAdvance_80315B8_sub_80319CE(G(Rec_cursor_blink_setup_cursor, relPos), 0, 0x10, 8, 8);
     return call_battle_aiIndexToActorCount_8031980_sub_80319CE(cursorResult);
@@ -6464,7 +6464,7 @@ Next sub_80319CE(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6492,10 +6492,10 @@ enum {
  * classify that offset with the half-plane test, and return the actor count
  * for the resulting index. */
 static u32 count_actors_by_target_side(u32 target, Rec_calc_rel_pos_to_target_target *actor) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(target, actor);
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByTargetSide(target, actor);
 
     u32 side_index = call_math_pointCrossHalfPlaneTest_8031594_battle_aiActorCountByTargetSide(
-        G(u32, rel_pos),
+        rel_pos,
         HALF_PLANE_ARG_X_MIN,
         HALF_PLANE_ARG_Y_MIN,
         HALF_PLANE_ARG_X_MAX,
@@ -6563,7 +6563,7 @@ Next battle_aiTargetInRangeActorCount(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_8031A16(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A16(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6583,8 +6583,8 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_8031A16(u32 aiInde
  * half-plane (with the fixed 0x10 bounds), then look up the actor count for the resulting AI index.
  * Returns the actor count (r0). The condition flags are left as the final callee set them. */
 static u32 count_actors_past_halfplane(u32 position_index, Rec_calc_rel_pos_to_target_target *target_index) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A16(position_index, target_index);
-    u32 ai_index = call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(G(u32, rel_pos), 0, 0x10, 0, 0x10);
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A16(position_index, target_index);
+    u32 ai_index = call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(rel_pos, 0, 0x10, 0, 0x10);
     return call_battle_aiIndexToActorCount_8031980_sub_8031A16(ai_index);
 }
 
@@ -6598,7 +6598,7 @@ Next sub_8031A16(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_sub_8031A2E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_sub_8031A2E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6618,7 +6618,7 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_8031A2E(u32 aiInde
  * position relative to the attacker, look up its cursor/blink step, then map
  * that step to the actor count. Returns the result in r0. */
 static u32 find_actor_for_target(u32 target_pos, Rec_calc_rel_pos_to_target_target *slot) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A2E(target_pos, slot);
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A2E(target_pos, slot);
     u32 blink_step = call_textbox_computeCursorBlinkAdvance_80315B8_sub_8031A2E(G(Rec_cursor_blink_setup_cursor, rel_pos), 0, 0x10, 0, 0x10);
     return call_battle_aiIndexToActorCount_8031980_sub_8031A2E(blink_step);
 }
@@ -6633,7 +6633,7 @@ Next sub_8031A2E(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -6653,8 +6653,8 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByF
  * Finds the target's position relative to the field's dividing line, then
  * returns the actor count for that side. */
 static u32 ai_actor_count_by_field_side(u32 target, Rec_calc_rel_pos_to_target_target *actor) {
-    u32 rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(target, actor);
-    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(G(u32, rel_pos), 0, 0x10, 0x10, 0);
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(target, actor);
+    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(rel_pos, 0, 0x10, 0x10, 0);
     return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByFieldSide(side);
 }
 
@@ -6713,18 +6713,18 @@ Next overworldObject55_ReadStreamEntry_8031A68(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result;
 /* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
-static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
+static inline call_getOWObjectGridCellIndex_80316F8_result call_getOWObjectGridCellIndex_80316F8(Rec_check_player_interaction_coords *r0, Rec_dword_2011A20 *r5) {
+    R0 = (u32)(uintptr_t)r0;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(getOWObjectGridCellIndex_80316F8);
     return (call_getOWObjectGridCellIndex_80316F8_result){ R1, R3 };
 }
 
 typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a;
 /* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
-static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, u32 r5) {
+static inline call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(u32 r1, Rec_dword_2011A20 *r5) {
     R1 = r1;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(findFirstEntryWithId_8030B1E);
     return (call_findFirstEntryWithId_8030B1E_result_checkCoordinateTrigger_8031a7a){ R2 };
 }
@@ -6771,31 +6771,31 @@ static CoordinateTrigger find_coordinate_trigger(Rec_check_player_interaction_co
     u32 cell, entry;
 
     dword_200F3D0 = (uintptr_t)coords;
-    cell = call_getOWObjectGridCellIndex_80316F8((uintptr_t)coords, A_dword_2013920).r1;
-    entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, A_dword_2013920).r2;
+    cell = call_getOWObjectGridCellIndex_80316F8(coords, G(Rec_dword_2011A20, A_dword_2013920)).r1;
+    entry = call_findFirstEntryWithId_8030B1E_checkCoordinateTrigger_8031a7a(cell, G(Rec_dword_2011A20, A_dword_2013920)).r2;
     if (entry == 0)
         return trigger;
 
     /* entries are { u16 cell; u16 record offset }, grouped by cell */
     for (; LD16(entry) == cell; entry += 4) {
-        u32 record = LD16(entry + 2) + dword_2013920;
-        s32 start = LDS8(record);
+        Rec_find_coordinate_trigger_record *record = G(Rec_find_coordinate_trigger_record, LD16(entry + 2) + dword_2013920);
+        s32 start = record->unk_00;
         s32 position = coords->unk_0A;
         u32 width, type, table_offset, handler, result;
 
         if (position < start)
             continue;
-        width = LD8(record + 2);
+        width = record->unk_02;
         if (position > (s32)(start + width))
             continue;
 
         /* run the shape test for this record's type */
-        dword_2013934 = record;
-        type = LD8(record + 3);
+        dword_2013934 = (u32)(uintptr_t)record;
+        type = record->unk_03;
         table_offset = type * 4;
         handler = jt_8031B10[table_offset / sizeof(*jt_8031B10)];
         result = run_trigger_test(handler, (uintptr_t)coords, cell, entry, width,
-                                  A_dword_2013920, table_offset, record, type);
+                                  A_dword_2013920, table_offset, (u32)(uintptr_t)record, type);
         if (result == 0)
             continue;
 
@@ -6848,8 +6848,8 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode) {
         return result;
     }
     /* Follow the state pointer stored at +0x14 and read the blink byte at +1. */
-    u32 blink_state_ptr = dword_2013934;
-    result.blink_state = LD8(blink_state_ptr + 1);
+    Rec_chatbox_getCursorBlinkState_blink_state_ptr *blink_state_ptr = G(Rec_chatbox_getCursorBlinkState_blink_state_ptr, dword_2013934);
+    result.blink_state = blink_state_ptr->unk_01;
     return result;
 }
 
@@ -6913,7 +6913,7 @@ Next sub_8031B94(void) {
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
 static inline u32 call_battle_calcRelPosToTarget_803172E(u32 source, Rec_calc_rel_pos_to_target_target *target) {
-    return calc_rel_pos_to_target(source, target).r0;
+    return (u32)(uintptr_t)calc_rel_pos_to_target(source, target).r0;
 }
 
 /* The first output is the half-plane side flag; the others are scratch values the caller ignores. */
@@ -7133,7 +7133,7 @@ enum {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
-static inline u32 call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
+static inline u32 *call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     return calc_rel_pos_to_target(source, target).r0;
 }
 
@@ -7161,8 +7161,8 @@ typedef struct {
  * against fixed bounds (offset 0, width ATTACK_RANGE_WIDTH, extent ATTACK_RANGE_EXTENT),
  * then the chatbox cursor blink lookup on the test result. */
 static CheckInRangeResult battleObject_checkInAttackRange(u32 battleObject, Rec_calc_rel_pos_to_target_target *target) {
-    u32 relPos = call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(battleObject, target);
-    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(G(u32, relPos), 0, ATTACK_RANGE_WIDTH, ATTACK_RANGE_EXTENT, ATTACK_RANGE_EXTENT);
+    u32 *relPos = call_battle_calcRelPosToTarget_803172E_battleObject_checkInAttackRange_08031BE2(battleObject, target);
+    u32 halfPlaneResult = call_math_pointCrossHalfPlaneTest_8031594_battleObject_checkInAttackRange_08031BE2(relPos, 0, ATTACK_RANGE_WIDTH, ATTACK_RANGE_EXTENT, ATTACK_RANGE_EXTENT);
     call_chatbox_getCursorBlinkState_8031B7C_result_battleObject_checkInAttackRange_08031BE2 blink =
         call_chatbox_getCursorBlinkState_8031B7C_battleObject_checkInAttackRange_08031BE2(halfPlaneResult);
 
@@ -7374,7 +7374,7 @@ Next battle_aiPointLeftOfLineSideTest_8031C42(void) {
  * clears the object's flags byte, and makes its sprite unscalable.
  * Leaves r0..r3 and the flags as sprite_makeUnscalable leaves them. */
 Next FreeOWPlayerObject(void) {
-    u32 obj = R5;
+    OWPlayerObject *obj = G(OWPlayerObject, R5);
 
     /* push {lr}: the callee runs with SP four bytes below entry SP,
      * and the saved value becomes the final LR (pop {pc}). */
@@ -7385,14 +7385,14 @@ Next FreeOWPlayerObject(void) {
     /* Each active player object owns one bit of the shared bitmask,
      * selected by its position in the object list. A register LSR with
      * a count of 32 or more produces 0 on ARM, i.e. no bit is cleared. */
-    u32 listIndex = LD8(obj + oObjectHeader_ListIndex);
+    u32 listIndex = LD8((u32)(uintptr_t)obj + oObjectHeader_ListIndex);
     u32 bit = (listIndex < 32) ? (0x80000000u >> listIndex) : 0;
 
-    u32 bitfieldAddr = A_eActiveOWPlayerObjectBitfield;
-    u32 cleared = LD32(bitfieldAddr) & ~bit;
-    ST32(bitfieldAddr, cleared);
+    u32 *bitfieldAddr = &eActiveOWPlayerObjectBitfield;
+    u32 cleared = LD32((u32)(uintptr_t)bitfieldAddr) & ~bit;
+    ST32((u32)(uintptr_t)bitfieldAddr, cleared);
 
-    ST8(obj + oObjectHeader_Flags, 0);
+    ST8((u32)(uintptr_t)obj + oObjectHeader_Flags, 0);
 
     /* Match the register state the original has at the call site
      * (r0 = the shifted bit, r1 = 0 from the flags store,

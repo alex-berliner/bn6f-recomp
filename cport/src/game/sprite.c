@@ -102,8 +102,8 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
     /* Use the sprite listed for this id in the table at 0x200DCA0, if there is one */
     u32 spriteData = call_lookupValueForIdInTableAt_200DCA0_8002986((category << 8) | index);
     if (spriteData == 0) {
-        u32 categoryList = LD32(A_SpritePointersList + category);
-        spriteData = LD32(categoryList + index * 4);
+        u32 *categoryList = G(u32, LD32(A_SpritePointersList + category));
+        spriteData = categoryList[index];
         /* Entries with the top bit set fall back to the white dot placeholder */
         if ((s32)spriteData < 0)
             spriteData = A_spriteWhiteDot;
@@ -116,9 +116,9 @@ u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHe
 
 /* sprite_load(r0 = SpriteFlags2, r1 = category, r2 = index, r5 = object) -> r1 = SpriteFlags2 */
 Next sprite_load(void) {
-    u32 object = R5;
-    R1 = load_object_sprite_sprite_load(R0, R1, R2, G(ObjectHeader, object));
-    R5 = object;    /* r5 is preserved, though sprite_initialize was given the sprite pointer */
+    ObjectHeader *object = G(ObjectHeader, R5);
+    R1 = load_object_sprite_sprite_load(R0, R1, R2, object);
+    R5 = (u32)(uintptr_t)object;    /* r5 is preserved, though sprite_initialize was given the sprite pointer */
     RETURN_TO_CALLER();
 }
 
@@ -201,16 +201,16 @@ static inline void call_sprite_initialize_initGuiSprite_8002770(u32 r0, u32 r5) 
  * fallback replaces it. `spriteByte3` is stored at byte 3 of the sprite after
  * initialization. */
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3) {
-    u32 sprite = object + 0x20;
-    u32 spriteData = LD32(A_guiSpritePtrs + spriteId * 4);
+    ObjectSprite *sprite = G(ObjectSprite, object + 0x20);
+    u32 spriteData = guiSpritePtrs[spriteId];
 
     /* negative entries (ROM/RAM pointers with bit 31 set) fall back */
     if ((s32)spriteData < 0)
         spriteData = fallbackSprite;
 
-    call_sprite_initialize_initGuiSprite_8002770(spriteData, sprite);
-    ST8(sprite + 3, spriteByte3);
-    ST16(sprite + 0x16, 0x80);
+    call_sprite_initialize_initGuiSprite_8002770(spriteData, (u32)(uintptr_t)sprite);
+    sprite->SpriteFlags2 = spriteByte3;
+    sprite->CurFrame = 0x80;
 }
 
 /* initGuiSprite_8002770(r0 = sprite id, r1 = fallback sprite, r5 = object) */
@@ -241,11 +241,11 @@ static inline void call_sprite_initialize_sprite_initMugshot(u32 resource_base, 
  * the sprite with it, and sets the sprite's 0x80 flag at offset 0x16 of the
  * sprite block at offset 0x20 of the object passed in. */
 static void init_mugshot_sprite(u32 mugshot_index, u32 sprite_obj) {
-    u32 mugshot = sprite_obj + 0x20;
+    ObjectSprite *mugshot = G(ObjectSprite, sprite_obj + 0x20);
     u32 sprite_data = mugshotSpritePtrs[mugshot_index];
 
-    call_sprite_initialize_sprite_initMugshot(sprite_data, G(ObjectSprite, mugshot));
-    ST16(mugshot + 0x16, 0x80);
+    call_sprite_initialize_sprite_initMugshot(sprite_data, mugshot);
+    mugshot->CurFrame = 0x80;
 }
 
 /* sprite_initMugshot(r0 = mugshot index, r5 = sprite object); no outputs.
@@ -320,16 +320,16 @@ Next palette_InitTransferState_80027D4(void) {
  *   +0x2 (u16): 0x2FF
  * The literal pool word at 0x08002810 is 0x2FF. The disassembly comment "=0xff"
  * is wrong: the game stores 0x2FF, so byte +0x3 becomes 0x02. */
-#define SPRITE_PROJECTION_BLOCK   A_byte_20098A8
+#define SPRITE_PROJECTION_BLOCK   byte_20098A8
 #define SPRITE_PROJECTION_MODE_A  8
 #define SPRITE_PROJECTION_MODE_B  4
 #define SPRITE_PROJECTION_LIMIT   0x2FF
 
 /* Reset the sprite projection parameter block. */
 static void init_sprite_projection(void) {
-    ST8(SPRITE_PROJECTION_BLOCK + 0x1, SPRITE_PROJECTION_MODE_B);
-    ST8(SPRITE_PROJECTION_BLOCK + 0x0, SPRITE_PROJECTION_MODE_A);
-    ST16(SPRITE_PROJECTION_BLOCK + 0x2, SPRITE_PROJECTION_LIMIT);
+    SPRITE_PROJECTION_BLOCK.unk_01 = SPRITE_PROJECTION_MODE_B;
+    SPRITE_PROJECTION_BLOCK.unk_00 = SPRITE_PROJECTION_MODE_A;
+    SPRITE_PROJECTION_BLOCK.unk_02 = SPRITE_PROJECTION_LIMIT;
 }
 
 /* battle_initSpriteProjection: 080027E4-080027F4 THUMB, bn6f sprite.s:270
@@ -385,15 +385,15 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
  * The frame record at that pointer is a size word followed by tile data.
  * Does nothing if this frame is already the one last uploaded. */
 void load_anim_frame_tiles(Rec_load_anim_frame_tiles_obj *obj) {
-    u32 frame = LD32(obj->unk_1C) + obj->unk_18;
+    u32 *frame = G(u32, *obj->unk_1C + obj->unk_18);
 
-    if (frame == obj->unk_24)
+    if ((u32)(uintptr_t)frame == obj->unk_24)
         return;
 
-    obj->unk_24 = frame;                 /* remember the uploaded frame */
+    obj->unk_24 = (u32)(uintptr_t)frame;                 /* remember the uploaded frame */
 
-    u32 tile_bytes = LD32(frame);            /* size word at the frame record */
-    u32 tile_src = frame + 4;                /* tile data follows the size word */
+    u32 tile_bytes = *frame;            /* size word at the frame record */
+    u32 tile_src = (u32)(uintptr_t)frame + 4;                /* tile data follows the size word */
     u32 vram_dest = 0x06010000u + ((u32)obj->unk_08 << 5);   /* OBJ tile base + slot offset */
 
     call_QueueEightWordAlignedGFXTransfer(tile_src, vram_dest, tile_bytes);
@@ -635,13 +635,13 @@ static bool decompress_listed_sprites(u32 entry) {
         if (is_sprite_cached(spriteId))
             continue;
 
-        u32 categoryTable = LD32(spriteTable + (spriteId >> 8));
-        u32 spritePtr = LD32(categoryTable + (spriteId & 0xFF) * 4);
+        u32 *categoryTable = G(u32, LD32(spriteTable + (spriteId >> 8)));
+        u32 spritePtr = categoryTable[(spriteId & 0xFF)];
         if ((s32)spritePtr >= 0)
             continue;                       /* top bit clear: not compressed */
 
-        u32 src = spritePtr & 0x7FFFFFFF;
-        u32 size = LD32(src) >> 8;          /* size from the LZ77 header */
+        u32 *src = G(u32, spritePtr & 0x7FFFFFFF);
+        u32 size = *src >> 8;          /* size from the LZ77 header */
         if ((s32)(dest + size) >= (s32)CACHE_AREA_END)
             return false;
 
@@ -653,7 +653,7 @@ static bool decompress_listed_sprites(u32 entry) {
         ST16(SPRITE_CACHE + CACHE_IDS + slot * 2, spriteId);
         ST32(SPRITE_CACHE + CACHE_DATA_PTRS + slot * 4, dest + 4);
         ST8(SPRITE_CACHE + CACHE_COUNT, slot + 1);
-        call_SWI_LZ77UnCompReadNormalWrite8bit(src, dest);
+        call_SWI_LZ77UnCompReadNormalWrite8bit((u32)(uintptr_t)src, dest);
 
         dest += size;
         ST32(SPRITE_CACHE + CACHE_NEXT_FREE, dest);
@@ -682,7 +682,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 
 #define LOADED_SPRITE_COUNT     A_byte_200DCA0
 #define LOADED_SPRITE_KEYS      (A_byte_200DCA0 + 0x04)
 #define LOADED_SPRITE_DATA      (A_byte_200DCA0 + 0x1C)
-#define SPRITE_BUFFER_NEXT      A_dword_200DCEC
+#define SPRITE_BUFFER_NEXT      dword_200DCEC
 #define SPRITE_BUFFER_END       A_dword_2033000
 #define MAX_LOADED_SPRITES      12
 #define SPRITE_COMPRESSED_FLAG  0x80000000u
@@ -695,15 +695,15 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(u32 
  * or the table is full. */
 static bool decompress_sprite(u32 category, u32 index) {
     u32 key = (category << 8) | index;
-    u32 dest = LD32(SPRITE_BUFFER_NEXT);
+    u32 dest = SPRITE_BUFFER_NEXT;
 
-    u32 list = LD32(A_SpritePointersList + (key >> 8));
-    u32 pointer = LD32(list + (key & 0xFF) * 4);
+    u32 *list = G(u32, LD32(A_SpritePointersList + (key >> 8)));
+    u32 pointer = list[(key & 0xFF)];
     if (!(pointer & SPRITE_COMPRESSED_FLAG))
         return false;
 
-    u32 src = pointer & ~SPRITE_COMPRESSED_FLAG;
-    u32 size = LD32(src) >> 8;          /* unpacked size, from the LZ77 header */
+    u32 *src = G(u32, pointer & ~SPRITE_COMPRESSED_FLAG);
+    u32 size = *src >> 8;          /* unpacked size, from the LZ77 header */
     if ((s32)(dest + size) >= (s32)SPRITE_BUFFER_END)
         return false;
 
@@ -715,8 +715,8 @@ static bool decompress_sprite(u32 category, u32 index) {
     ST32(LOADED_SPRITE_DATA + count * 4, dest + 4);   /* data starts after a 4-byte prefix */
     ST8(LOADED_SPRITE_COUNT, count + 1);
 
-    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress(src, dest);
-    ST32(SPRITE_BUFFER_NEXT, dest + size);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompress((u32)(uintptr_t)src, dest);
+    SPRITE_BUFFER_NEXT = dest + size;
     return true;
 }
 
@@ -801,8 +801,8 @@ Next sub_8002ADE(void) {
 typedef struct { u32 r0, r5; } call_sprite_clearSlot_8002BCC_result;
 void sprite_clear_slot(BattleObject *slot_base);
 /* register form: generated wrapper: sprite_clearSlot_8002BCC runs its typed function sprite_clear_slot directly (the adapter's statements, no GUEST_CALL) */
-static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(u32 r5) {
-    R5 = r5;
+static inline call_sprite_clearSlot_8002BCC_result call_sprite_clearSlot_8002BCC(BattleObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     sprite_clear_slot(G(BattleObject, R5));
     return (call_sprite_clearSlot_8002BCC_result){ R0, R5 };
 }
@@ -837,7 +837,7 @@ typedef struct {
 typedef struct {
     u32 loaded;          /* r0 on exit */
     u32 cmp_a, cmp_b;    /* operands of the last flag-setting compare */
-    u32 r5;              /* r5 on exit: entry value, restored by the original's pop */
+    BattleObject *r5;              /* r5 on exit: entry value, restored by the original's pop */
     u32 r1, r2, r3;      /* r1..r3 on exit: entry r8, r9, r12, restored by the original's pops */
 } SpriteDecompressResult;
 
@@ -864,14 +864,14 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
     }
 
     /* Look up the compressed data. The sprite has data only when bit 31 is set. */
-    u32 table = LD32(A_SpritePointersList + (key >> 8));
-    u32 data_word = LD32(table + ((key & 0xFF) << 2));
+    u32 *table = G(u32, LD32(A_SpritePointersList + (key >> 8)));
+    u32 data_word = table[(key & 0xFF)];
     if ((s32)data_word >= 0)
         return outcome(0, data_word, 0);
-    u32 src = data_word & 0x7FFFFFFF;
+    u32 *src = G(u32, data_word & 0x7FFFFFFF);
 
     /* The decompressed size is in the LZ77 header. It must stay below the buffer limit. */
-    u32 size = LD32(src) >> 8;
+    u32 size = *src >> 8;
     u32 new_free = free_ptr + size;
     if ((s32)new_free >= (s32)SLOT_BUFFER_LIMIT)
         return outcome(0, new_free, SLOT_BUFFER_LIMIT);
@@ -885,14 +885,14 @@ static DecompressOutcome decompress_new_sprite(u32 key, u32 slot) {
      * The slot count is not changed here. */
     ST16(slot + SLOT_KEY_LIST_OFFSET + count * 2, key);
     ST32(slot + SLOT_DEST_LIST_OFFSET + count * 4, free_ptr + 4);
-    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp(src, free_ptr);
+    call_SWI_LZ77UnCompReadNormalWrite8bit_sprite_decompressTemp((u32)(uintptr_t)src, free_ptr);
 
     /* Last flag-setting op on this path: SUBS of (free_ptr + 4) by 4. */
     return outcome(1, free_ptr + 4, 4);
 }
 
 static SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
-                                                     u32 entry_r5, u32 entry_r8,
+                                                     BattleObject *entry_r5, u32 entry_r8,
                                                      u32 entry_r9, u32 entry_r12) {
     SpriteDecompressResult res;
     DecompressOutcome done;
@@ -901,7 +901,7 @@ static SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
     /* register form: sprite_clearSlot_8002BCC reads the shifted key from r0, but its
      * generated wrapper only takes r5, so r0 must be set in the guest register first. */
     R0 = (entry_r0 << 8) | entry_r1;
-    cleared = call_sprite_clearSlot_8002BCC(A_byte_200DCA0);
+    cleared = call_sprite_clearSlot_8002BCC(G(BattleObject, A_byte_200DCA0));
 
     done = decompress_new_sprite(cleared.r0, cleared.r5);
 
@@ -917,12 +917,12 @@ static SpriteDecompressResult sprite_decompress_temp(u32 entry_r0, u32 entry_r1,
 
 /* sprite_decompressTemp: r0 = result, r1..r3 = entry r8, r9, r12, r5 restored, C/V from the last compare. */
 Next sprite_decompressTemp(void) {
-    SpriteDecompressResult res = sprite_decompress_temp(R0, R1, R5, R8, R9, R12);
+    SpriteDecompressResult res = sprite_decompress_temp(R0, R1, G(BattleObject, R5), R8, R9, R12);
     R0 = res.loaded;
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
-    R5 = res.r5;
+    R5 = (u32)(uintptr_t)res.r5;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     RETURN_TO_CALLER();
 }
@@ -1118,29 +1118,29 @@ Next sprite_setAlpha_8002c7a(void) {
 
 SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase, Toolkit *toolkit) {
     SpriteAlphaResult_sprite_setAlpha res;
-    u32 spriteBase, flags, block, byte0, alphaMinus16;
+    ObjectSprite *spriteBase; u32 flags; S2009740 *block; u32 byte0, alphaMinus16;
 
     /* The sprite block starts at the object header with the low nibble of the type byte cleared. */
-    spriteBase = (uintptr_t)objectBase + (objectBase->TypeAndSpriteOffset & 0xF0);
-    flags = G(ObjectSprite, spriteBase)->SpriteFlags;
+    spriteBase = G(ObjectSprite, (uintptr_t)objectBase + (objectBase->TypeAndSpriteOffset & 0xF0));
+    flags = spriteBase->SpriteFlags;
     flags = (flags & ~0x0Cu) | spriteBits;
-    G(ObjectSprite, spriteBase)->SpriteFlags = flags;
+    spriteBase->SpriteFlags = flags;
 
     /* Alpha block in the toolkit. Byte 0 is written twice: first with bits 6-7 cleared, then zeroed
      * below. The first write is kept so the write sequence matches the original. */
-    block = (uintptr_t)toolkit->Unk2009740_Ptr;
-    byte0 = LD8(block) & 0x3F;
-    ST8(block, byte0);
-    ST8(block + 2, alpha);
+    block = toolkit->Unk2009740_Ptr;
+    byte0 = block->Unk_00 & 0x3F;
+    block->Unk_00 = byte0;
+    block->Unk_02 = alpha;
     alphaMinus16 = alpha - 0x10;
-    ST8(block + 3, 0u - alphaMinus16);
-    ST8(block, 0);
-    ST8(block + 1, 0x3F);
+    block->Unk_03 = 0u - alphaMinus16;
+    block->Unk_00 = 0;
+    block->Unk_01 = 0x3F;
 
     res.r0 = 0x3F;
     res.r1 = byte0;
     res.r2 = 0;
-    res.r3 = block;
+    res.r3 = (u32)(uintptr_t)block;
     res.alphaMinus16 = alphaMinus16;
     return res;
 }
@@ -1224,8 +1224,8 @@ MosaicScalingResult get_mosaic_scaling_params(ObjectHeader *object) {
      * at offset 2 of that table. The table's struct has no named fields here, so the
      * offset stays a number and the address is named for what it points to. */
     S2009740 *scalingTable = eToolkit.Unk2009740_Ptr;
-    u32 scalingParamByte = (u32)(uintptr_t)scalingTable + 2;
-    result.scalingParam = LD8(scalingParamByte);
+    u8 *scalingParamByte = &scalingTable->Unk_02;
+    result.scalingParam = *scalingParamByte;
 
     return result;
 }
@@ -1261,11 +1261,11 @@ Next sub_8002CF6(void) {
 /* register form: calls loc_8002D22 outside this file, which has no typed C interface yet.
    The original push {r5,lr} must be replicated because loc_8002D22's pop {r5,lr}
    restores the caller's r5 and return address. */
-static void tail_cont_scalable(u32 scaled_ptr, u32 rounded_offset) {
+static void tail_cont_scalable(ObjectSprite *scaled_ptr, u32 rounded_offset) {
     SP -= 8;
     ST32(SP, R5);
     ST32(SP + 4, LR);
-    R5 = scaled_ptr;
+    R5 = (u32)(uintptr_t)scaled_ptr;
     R3 = rounded_offset;
     GUEST_CALL(loc_8002D22);
     /* loc_8002D22 pops {r5,lr} and returns to sprite_makeScalable's caller. */
@@ -1278,7 +1278,7 @@ static void sprite_make_scalable(ObjectHeader *obj, u32 obj_addr) {
     u32 raw_off = obj->SpriteOffset;
     u32 rounded = (raw_off >> 4) << 4;
     u32 scaled  = obj_addr + rounded;
-    tail_cont_scalable(scaled, rounded);
+    tail_cont_scalable(G(ObjectSprite, scaled), rounded);
 }
 
 /* sprite_makeScalable(r5 = object ptr) → tail-calls loc_8002D22 */
@@ -1313,9 +1313,9 @@ typedef struct {
  * register form: the flags are set here because C and V must stay untouched when the
  * sprite already has a slot, but change when a slot is requested, and the adapters
  * cannot branch. */
-static ActorSlotResult assign_actor_slot(u32 sprite, u32 r2) {
+static ActorSlotResult assign_actor_slot(ObjectSprite *sprite, u32 r2) {
     ActorSlotResult result;
-    u32 sprite_flags = LD8(sprite + oObjectSprite_SpriteFlags);
+    u32 sprite_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags);
 
     if (sprite_flags & SPRITE_ACTOR_SLOT_ASSIGNED) {
         result.assigned = 0;
@@ -1335,12 +1335,12 @@ static ActorSlotResult assign_actor_slot(u32 sprite, u32 r2) {
         return result;
     }
 
-    u32 new_flags = LD8(sprite + oObjectSprite_SpriteFlags) | SPRITE_ACTOR_SLOT_ASSIGNED;
-    ST8(sprite + oObjectSprite_SpriteFlags, new_flags);
+    u32 new_flags = LD8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags) | SPRITE_ACTOR_SLOT_ASSIGNED;
+    ST8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags, new_flags);
 
-    u32 flags3 = LD8(sprite + oObjectSprite_SpriteFlags3);
+    u32 flags3 = LD8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags3);
     flags3 = (flags3 & ~(u32)SPRITE_ACTOR_SLOT_MASK) | (slot.r0 << 1);
-    ST8(sprite + oObjectSprite_SpriteFlags3, flags3);
+    ST8((u32)(uintptr_t)sprite + oObjectSprite_SpriteFlags3, flags3);
 
     result.assigned = 1;
     result.r1 = SPRITE_ACTOR_SLOT_MASK;
@@ -1353,7 +1353,7 @@ static ActorSlotResult assign_actor_slot(u32 sprite, u32 r2) {
 
 /* battle_assignActorSlotToSprite(r5 = sprite) -> r0 = 1 if a slot was assigned */
 Next battle_assignActorSlotToSprite(void) {
-    ActorSlotResult result = assign_actor_slot(R5, R2);
+    ActorSlotResult result = assign_actor_slot(G(ObjectSprite, R5), R2);
     R0 = result.assigned;
     R1 = result.r1;
     R2 = result.r2;
@@ -1362,7 +1362,7 @@ Next battle_assignActorSlotToSprite(void) {
 
 /* Entry after the push: the jumping function already saved r5 and lr. */
 Next loc_8002D22(void) {
-    ActorSlotResult result = assign_actor_slot(R5, R2);
+    ActorSlotResult result = assign_actor_slot(G(ObjectSprite, R5), R2);
     R0 = result.assigned;
     R1 = result.r1;
     R2 = result.r2;
@@ -1551,11 +1551,11 @@ static FinalPaletteResult set_final_palette(ObjectHeader *object, u32 palette_bi
     /* The sprite block offset lives in the high nibble; clearing the low nibble
      * gives the offset, which is then added to the object pointer. */
     res.sprite_base = object->TypeAndSpriteOffset & SPRITE_PALETTE_MASK;
-    res.sprite = res.sprite_base + (u32)(uintptr_t)object;
+    res.sprite = G(ObjectSprite, res.sprite_base + (u32)(uintptr_t)object);
 
-    u32 attr = LD8(res.sprite + oObjectSprite_OamAttributes);
+    u32 attr = res.sprite->OamAttributes;
     attr = (attr & ~SPRITE_PALETTE_MASK) | palette_bits;
-    ST8(res.sprite + oObjectSprite_OamAttributes, attr);
+    res.sprite->OamAttributes = attr;
 
     res.attr = attr;
     res.palette = palette_bits;
@@ -1574,7 +1574,7 @@ Next sprite_forceWhitePalette(void) {
     R0 = res.attr;
     R1 = res.palette;
     R2 = res.mask;
-    R3 = res.sprite;
+    R3 = (u32)(uintptr_t)res.sprite;
     SET_FLAGS_ADD(res.sprite_base, R5);  /* C and V from the ADDS */
     SET_FLAGS_NZ(R0);                    /* N and Z from the final ORR */
     RETURN_TO_CALLER();
@@ -1586,7 +1586,7 @@ Next sprite_setFinalPalette(void) {
     R0 = res.attr;
     R1 = res.palette;
     R2 = res.mask;
-    R3 = res.sprite;
+    R3 = (u32)(uintptr_t)res.sprite;
     SET_FLAGS_ADD(res.sprite_base, R5);  /* C and V from the ADDS */
     SET_FLAGS_NZ(R0);                    /* N and Z from the final ORR */
     RETURN_TO_CALLER();
@@ -1817,16 +1817,16 @@ Next sprite_removeShadow(void) {
  * Selects the sub-block from the high nibble of byte +2 of the object, follows two
  * pointers stored in it, and returns the word at the resulting address shifted right by 5.
  * Read-only: no memory is written. */
-static u32 read_object_field_shifted(u32 object) {
-    u32 sub_block = object + (LD8(object + 2) & 0xF0);
-    u32 table = LD32(LD32(sub_block + 0x1C));
-    u32 field_addr = table + LD32(sub_block + 0x18);
-    return LD32(field_addr) >> 5;
+static u32 read_object_field_shifted(Rec_read_object_field_shifted_object *object) {
+    Rec_read_object_field_shifted_sub_block *sub_block = G(Rec_read_object_field_shifted_sub_block, (u32)(uintptr_t)object + (object->unk_02 & 0xF0));
+    u32 table = LD32(sub_block->unk_1C);
+    u32 *field_addr = G(u32, table + sub_block->unk_18);
+    return *field_addr >> 5;
 }
 
 /* sub_8002E68: r5 = object -> r0 = shifted field value */
 Next sub_8002E68(void) {
-    R0 = read_object_field_shifted(R5);
+    R0 = read_object_field_shifted(G(Rec_read_object_field_shifted_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1852,8 +1852,8 @@ static EntryFields read_entry_fields(Rec_read_entry_fields_entry *entry) {
         return out;
 
     Rec_read_entry_fields_entry *block = entry + (entry->unk_02 >> 4);
-    out.value_c = (u32)block->unk_0C & ENTRY_VALUE_C_MASK;
-    out.value_e = (u32)block->unk_0E & ENTRY_VALUE_E_MASK;
+    out.value_c = block->unk_0C & ENTRY_VALUE_C_MASK;
+    out.value_e = block->unk_0E & ENTRY_VALUE_E_MASK;
     out.valid = 1;
     return out;
 }
@@ -1930,7 +1930,7 @@ Next sprite_setColorShader(void) {
 /* ── sprite_getColorShader ── */
 /* Returns the color-shader halfword of the sprite attached to an object.
  * The sprite block is found from the object's header. */
-u16 get_sprite_color_shader(u32 object) {
+u16 get_sprite_color_shader(BattleObject *object) {
     ObjectHeader *header = (ObjectHeader *)object;
     ObjectSprite *sprite = object_sprite(header);
     return sprite->ColorShader;
@@ -1942,7 +1942,7 @@ u16 get_sprite_color_shader(u32 object) {
  *   clobbers (unused by callers): nz c v r3
  *   preserved: - */
 Next sprite_getColorShader(void) {
-    R0 = get_sprite_color_shader(R0);
+    R0 = get_sprite_color_shader(G(BattleObject, R0));
     RETURN_TO_CALLER();
 }
 

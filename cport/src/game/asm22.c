@@ -28,7 +28,7 @@ static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworl
  * The count is also stored in the map-object state, then objects 0..count-1
  * are spawned with type 9. */
 static void spawn_map_objects(Toolkit *toolkit) {
-    u32 objectState = areaStatePointer_8086D18;
+    Rec_spawn_map_objects_objectState *objectState = G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18);
     GameState *gameState = toolkit->GameStatePtr;
     u32 tableIndex;
     u32 count;
@@ -40,7 +40,7 @@ static void spawn_map_objects(Toolkit *toolkit) {
         tableIndex = 3;
 
     count = dword_8086F58[tableIndex];
-    ST8(objectState + (A_byte_2011A9A - 0x2011A90), count);
+    objectState->unk_0A = count;
 
     /* the original loop always spawns at least one object */
     i = 0;
@@ -89,7 +89,7 @@ typedef struct {
  * swarm state, then spawn the objects one by one (indices 0..count-1).
  * Like the original do/while loop, at least one object is always spawned. */
 static SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
-    u32 swarm_state = areaStatePointer_8086D18;
+    Rec_spawn_object_swarm_swarm_state *swarm_state = G(Rec_spawn_object_swarm_swarm_state, areaStatePointer_8086D18);
     GameState *game_state = toolkit->GameStatePtr;
 
     /* Map group 0x81 picks its table entry from game state byte 5;
@@ -99,7 +99,7 @@ static SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
         table_index = game_state->MapNumber;
 
     s32 swarm_size = dword_8086F9C[table_index];
-    ST8(swarm_state + (A_byte_2011A9B - 0x2011A90), swarm_size);
+    swarm_state->unk_0B = swarm_size;
 
     s32 index = 0;
     do {
@@ -149,7 +149,7 @@ static u32 battle_slot_flag_is_set(void) {
     else
         slot = 3;
 
-    flag_id = LD16(A_byte_8086FD0 + slot * 2);
+    flag_id = byte_8086FD0[slot];
 
     if (!call_TestEventFlag_sub_8086FA4(flag_id).z)   /* TestEventFlag: Z clear when the flag is set */
         return 1;
@@ -471,14 +471,14 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
  * slot is overwritten before it is read. */
 void refresh_coord_history(u32 object) {
     for (int slot = COORD_HISTORY_SLOTS - 2; slot >= 0; slot--) {
-        u32 src = object + COORD_HISTORY_OFFSET + slot * COORD_SLOT_SIZE;
-        u32 dst = src + COORD_SLOT_SIZE;
-        u32 x = LD32(src);
-        u32 y = LD32(src + 4);
-        u32 z = LD32(src + 8);
-        ST32(dst, x);
-        ST32(dst + 4, y);
-        ST32(dst + 8, z);
+        Rec_refresh_coord_history_src *src = G(Rec_refresh_coord_history_src, object + COORD_HISTORY_OFFSET + slot * COORD_SLOT_SIZE);
+        Rec_refresh_coord_history_dst *dst = G(Rec_refresh_coord_history_dst, (u32)(uintptr_t)src + COORD_SLOT_SIZE);
+        u32 x = src->unk_00;
+        u32 y = src->unk_04;
+        u32 z = src->unk_08;
+        dst->unk_00 = x;
+        dst->unk_04 = y;
+        dst->unk_08 = z;
     }
 
     /* Newest entry: where the player stands right now. The callee's r2

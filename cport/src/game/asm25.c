@@ -230,11 +230,11 @@ static inline void call_owPlayer_setS2000AA0Param0x4_809e314(u32 r0) {
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r0, u32 r1, u32 r2, u32 r5) {
+static inline call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r0, u32 r1, u32 r2, OWPlayerObject *r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_load);
     return (call_sprite_load_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R4, R5 };
 }
@@ -262,8 +262,8 @@ static inline void call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8A
 
 typedef struct { u32 r2, r4, r5; bool z, n, c, v; } call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC(OWPlayerObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R2, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
@@ -312,14 +312,14 @@ static void spawn_player_after_reset(Toolkit *toolkit) {
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* reload the player's sprite and restart its current animation, without a shadow */
-    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, (uintptr_t)player);
+    call_sprite_load_weatherComp_spawnPlayerAfterReset_808F8AC(0x80, 0x1C, 0x6C, player);
     call_sprite_setAnimation_weatherComp_spawnPlayerAfterReset_808F8AC(player->AnimationSelect, (uintptr_t)player);
     call_sprite_loadAnimationData_weatherComp_spawnPlayerAfterReset_808F8AC((uintptr_t)player);
     call_sprite_noShadow_weatherComp_spawnPlayerAfterReset_808F8AC((uintptr_t)player);
-    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC((uintptr_t)player);
+    call_sprite_update_weatherComp_spawnPlayerAfterReset_808F8AC(player);
 
-    u32 palette_source = owPlayerStatePtr_808F5D4;
-    call_SetOWPlayerNaviPaletteIndex_weatherComp_spawnPlayerAfterReset_808F8AC(LD8(palette_source + 0x1C));
+    Rec_spawn_player_after_reset_palette_source *palette_source = G(Rec_spawn_player_after_reset_palette_source, owPlayerStatePtr_808F5D4);
+    call_SetOWPlayerNaviPaletteIndex_weatherComp_spawnPlayerAfterReset_808F8AC(palette_source->unk_1C);
 
     /* write the player's current coordinates back, with 0x400000 as the third argument */
     call_ReadOWPlayerObjectCoords_result_weatherComp_spawnPlayerAfterReset_808F8AC coords = call_ReadOWPlayerObjectCoords_weatherComp_spawnPlayerAfterReset_808F8AC();
@@ -475,23 +475,23 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
     out.r6 = r6;
     out.r7 = r7;
 
-    u32 bus   = owPlayerStatePtr_808F5D4;
-    u32 state = LD8(bus + BUS_STATE);
+    Rec_read_map_entry_objPtr *bus   = G(Rec_read_map_entry_objPtr, owPlayerStatePtr_808F5D4);
+    u32 state = LD8((u32)(uintptr_t)bus + BUS_STATE);
 
     /* Step 0: the ride has not started yet - mark it started, clear the
      * two gate event flags and set up the bus approach. */
     if ((s32)state <= 0) {
-        ST8(bus + BUS_RIDE_DONE, 0xFF);
+        ST8((u32)(uintptr_t)bus + BUS_RIDE_DONE, 0xFF);
         call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BUS_RIDE, 0xE4);    /* EVENT_BE4 */
         call_ClearEventFlagFromImmediate(EVENT_FLAG_BANK_BUS_RIDE, 0xE5);    /* EVENT_BE5 */
-        call_sub_808FA7C_result begin = call_sub_808FA7C(state, bus, r6, r7);
+        call_sub_808FA7C_result begin = call_sub_808FA7C(state, (u32)(uintptr_t)bus, r6, r7);
         state = begin.r4;
-        bus   = begin.r5;
+        bus   = G(Rec_read_map_entry_objPtr, begin.r5);
         r6    = begin.r6;
         r7    = begin.r7;
         call_owPlayer_disableWallCollision_809e254();
         state = state + 1;
-        ST8(bus + BUS_STATE, state);
+        ST8((u32)(uintptr_t)bus + BUS_STATE, state);
     }
 
     /* Step 1: step the player towards the bus until it has reached it. */
@@ -499,20 +499,20 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
         if (!call_owPlayer_stepTowardTarget().z)
             return out;                 /* player still walking: keep riding */
         state = state + 1;
-        ST8(bus + BUS_STATE, state);
+        ST8((u32)(uintptr_t)bus + BUS_STATE, state);
     }
 
     /* Step 2: the bus has pulled in - reset the player's navi palette,
      * spawn the bus map object and seat the player inside it. */
     if ((s32)state <= 2) {
-        call_sub_808FA84_result arrive = call_sub_808FA84(state, bus, r6, r7);
+        call_sub_808FA84_result arrive = call_sub_808FA84(state, (u32)(uintptr_t)bus, r6, r7);
         state = arrive.r4;
-        bus   = arrive.r5;
+        bus   = G(Rec_read_map_entry_objPtr, arrive.r5);
         call_ZeroOWPlayerNaviPaletteIndex();
-        call_ow_spawnMapObject1b(bus);
+        call_ow_spawnMapObject1b((u32)(uintptr_t)bus);
         call_ow_seatPlayerForBusRide();
         state = state + 1;
-        ST8(bus + BUS_STATE, state);
+        ST8((u32)(uintptr_t)bus + BUS_STATE, state);
         return out;
     }
 
@@ -523,16 +523,16 @@ static BusRideResult run_bus_ride_sequence(u32 r4, u32 r5, u32 r6, u32 r7) {
 
     call_owPlayer_enableWallCollision_809e248();
     state = 0;
-    ST8(bus + BUS_STATE, state);
+    ST8((u32)(uintptr_t)bus + BUS_STATE, state);
     call_resetStruct2000aa0State_809E3B2();
 
-    u32 x = LD16(bus + BUS_ARRIVE_X) << 16;
-    u32 y = LD16(bus + BUS_ARRIVE_Y) << 16;
+    u32 x = LD16((u32)(uintptr_t)bus + BUS_ARRIVE_X) << 16;
+    u32 y = LD16((u32)(uintptr_t)bus + BUS_ARRIVE_Y) << 16;
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(
         x, y, 0x00400000);
 
-    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(LD8(bus + BUS_ANIM_SELECT));
-    call_SetOWPlayerFacingDirection(LD8(bus + BUS_FACING));
+    call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(LD8((u32)(uintptr_t)bus + BUS_ANIM_SELECT));
+    call_SetOWPlayerFacingDirection(LD8((u32)(uintptr_t)bus + BUS_FACING));
     call_reqBBS_clearFlag_8140A0C();
 
     out.r0 = 0;                 /* ride complete */
@@ -571,11 +571,11 @@ static inline void call_owPlayer_zeroS2000AA0Param0x4_809e312(void) {
 
 typedef struct { u32 r4, r5; } call_sprite_load_result;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, u32 r5) {
+static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, OWPlayerObject *r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_load);
     return (call_sprite_load_result){ R4, R5 };
 }
@@ -663,7 +663,7 @@ static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) 
     /* The overworld player object lives behind the toolkit's game state. */
     player = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
 
-    loaded = call_sprite_load(0x80, 0x18, 0x37, (uintptr_t)player);
+    loaded = call_sprite_load(0x80, 0x18, 0x37, player);
     r5 = loaded.r5;
 
     /* Use the animation id stored in the player object. */
@@ -746,7 +746,7 @@ static u32 step_axis_toward(u32 pos, u32 target, bool *stepped) {
 u32 ow_player_step_toward_target(void) {
     /* The turn routine's r4/r5 results are not used: the original keeps its own
      * moved flag (starting at 0) and the object pointer loaded before the call. */
-    u32 obj = owPlayerStatePtr_808F5D4;
+    Rec_ow_player_step_toward_target_obj *obj = G(Rec_ow_player_step_toward_target_obj, owPlayerStatePtr_808F5D4);
     bool stepped = false;
 
     call_owPlayer_turnTowardTarget_808FA38();
@@ -757,10 +757,10 @@ u32 ow_player_step_toward_target(void) {
 
     /* Target X is a 16-bit field at +0x12, Y a 32-bit field at +0x14; both are
      * shifted into 16.16 form. */
-    u32 target_x = LD16(obj + 0x12) << 16;
+    u32 target_x = (u32)obj->unk_12 << 16;
     x = step_axis_toward(x, target_x, &stepped);
 
-    u32 target_y = LD32(obj + 0x14) << 16;
+    u32 target_y = obj->unk_14 << 16;
     y = step_axis_toward(y, target_y, &stepped);
 
     /* Second argument of the write-back is 0x40 << 16 = 0x400000. */
@@ -812,7 +812,7 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
  */
 
 /* Angle octant (1..7) -> walk animation id (ROM table at byte_808FA74). */
-#define OW_WALK_ANIM_TABLE A_byte_808FA74
+#define OW_WALK_ANIM_TABLE byte_808FA74
 
 /* Offsets within the overworld player object (base 0x2000310). */
 #define OWPLAYERAnim      (A_byte_2000321   - 0x2000310)
@@ -832,7 +832,7 @@ void player_turn_toward_target(void) {
     if (octant == 0)
         return;                         /* already facing the target */
 
-    u32 anim = LD8(OW_WALK_ANIM_TABLE + octant);
+    u32 anim = OW_WALK_ANIM_TABLE[octant];
     if (anim == LD8(player + OWPLAYERAnim))
         return;                         /* already playing that animation */
 
@@ -920,7 +920,7 @@ Next sub_808FA84(void) {
  * table, anything else the second 6-byte-stride table. The row comes from the current map
  * group (0x85 uses row 3), and the column from the player's state byte at +0xE. */
 void load_player_frame_data(u32 table_select) {
-    u32 player = owPlayerStatePtr_808F5D4;
+    Rec_load_player_frame_data_player *player = G(Rec_load_player_frame_data_player, owPlayerStatePtr_808F5D4);
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
@@ -931,30 +931,30 @@ void load_player_frame_data(u32 table_select) {
     else
         row = game_state->MapNumber;
 
-    u32 frame = LD8(player + 0xe);     /* byte_200031E */
+    u32 frame = player->unk_0E;     /* byte_200031E */
 
     /* Pick the table and the size of each frame entry for this selector. */
-    u32 table_base;
+    u32 *table_base;
     u32 entry_stride;
     if (table_select == 0) {
-        table_base = A_off_808FAE8;
+        table_base = off_808FAE8;
         entry_stride = 8;
     } else if (table_select == 1) {
-        table_base = A_off_808FAF8;
+        table_base = off_808FAF8;
         entry_stride = 6;
     } else {
-        table_base = A_off_808FB08;
+        table_base = off_808FB08;
         entry_stride = 6;
     }
 
     /* The table holds one pointer per row; that pointer leads to the frame list. */
-    u32 record = LD32(table_base + row * 4) + entry_stride * frame;
+    Rec_load_player_frame_data_record *record = G(Rec_load_player_frame_data_record, table_base[row] + entry_stride * frame);
 
     /* Copy the record's two halfwords and two bytes into the player state. */
-    ST16(player + (A_word_2000322 - 0x2000310), LD16(record));
-    ST16(player + (A_dword_2000324 - 0x2000310), LD16(record + 2));
-    ST8(player + (A_byte_200031F - 0x2000310), LD8(record + 4));
-    ST8(player + (A_byte_2000320 - 0x2000310), LD8(record + 5));
+    player->unk_12 = record->unk_00;
+    player->unk_14 = record->unk_02;
+    player->unk_0F = record->unk_04;
+    player->unk_10 = record->unk_05;
 }
 
 /* sub_808FA8C: the head sets table selector 2, then falls into the shared body. */
@@ -1017,9 +1017,9 @@ static u32 end_event_reset_player(void) {
     call_ow_seatPlayerForBusRide_ow_endEventResetPlayer();
     call_owPlayer_clearInteractionLocked_809e23c_ow_endEventResetPlayer();
 
-    u32 player_state = owPlayerStatePtr_808F5D4;
-    ST8(player_state + (A_byte_200032C - 0x2000310), 0);
-    return player_state;
+    Rec_end_event_reset_player_player_state *player_state = G(Rec_end_event_reset_player_player_state, owPlayerStatePtr_808F5D4);
+    player_state->unk_1C = 0;
+    return (u32)(uintptr_t)player_state;
 }
 
 /* ow_endEventResetPlayer: r10 lr -> nz c v r0 r1 r2 r3 r4 r5 r6 lr
@@ -1333,20 +1333,20 @@ static inline call_SetCameraXYZ_result_camera_loadMapCameraPos call_SetCameraXYZ
 /* Put the camera at the current map's starting position (Z = 0).
  * unk is handed through to camera_writeUnk03_14_80301b2. Always returns 0. */
 static u32 load_map_camera_pos(u32 unk) {
-    u32 game_state, entry, pos, x, y;
+    GameState *game_state; u32 entry; Rec_byte_808FC24 *pos; u32 x, y;
 
     call_camera_writeUnk03_14_80301b2_camera_loadMapCameraPos(0, unk);
 
-    game_state = (u32)(uintptr_t)eToolkit.GameStatePtr;
-    if (G(GameState, game_state)->MapGroup == FIXED_CAMERA_MAP_GROUP)
+    game_state = eToolkit.GameStatePtr;
+    if (game_state->MapGroup == FIXED_CAMERA_MAP_GROUP)
         entry = FIXED_CAMERA_ENTRY;
     else
-        entry = G(GameState, game_state)->MapNumber;
+        entry = game_state->MapNumber;
 
     /* the table's integer coordinates become 16.16 fixed point */
-    pos = A_byte_808FC24 + entry * MAP_CAMERA_POS_SIZE;
-    x = (u32)LD16(pos) << 16;
-    y = (u32)LD16(pos + 2) << 16;
+    pos = G(Rec_byte_808FC24, A_byte_808FC24 + entry * MAP_CAMERA_POS_SIZE);
+    x = (u32)pos->unk_00 << 16;
+    y = (u32)pos->unk_02 << 16;
     call_SetCameraXYZ_camera_loadMapCameraPos(x, y, 0);
 
     return 0;
@@ -1377,8 +1377,8 @@ static inline call_SetEventFlag_result_sub_808FC34 call_SetEventFlag_sub_808FC34
  * looked up in a table of 16-bit flag IDs.
  * Returns 0, the value the original leaves in r0 (callers see it in the N/Z flags). */
 static u32 set_event_flag_for_player_state(void) {
-    u32 playerState = owPlayerStatePtr_808F5D4;
-    u32 index = LD8(playerState + PLAYER_STATE_FLAG_INDEX);
+    Rec_set_event_flag_for_player_state_playerState *playerState = G(Rec_set_event_flag_for_player_state_playerState, owPlayerStatePtr_808F5D4);
+    u32 index = playerState->unk_0C;
     u32 eventFlag = byte_808FC50[index];
 
     call_SetEventFlag_sub_808FC34(eventFlag);
@@ -1408,8 +1408,8 @@ static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
 /* Clear the event flag selected by the overworld player's current index
  * (looked up in a table of halfword flag IDs). Always returns 0. */
 static u32 clear_active_event_flag(void) {
-    u32 player_state = owPlayerStatePtr_808F5D4;
-    u32 flag_index = LD8(player_state + PLAYER_STATE_ACTIVE_FLAG_INDEX);
+    Rec_clear_active_event_flag_player_state *player_state = G(Rec_clear_active_event_flag_player_state, owPlayerStatePtr_808F5D4);
+    u32 flag_index = player_state->unk_0C;
     u32 flag_id = byte_808FC74[flag_index];
 
     call_ClearEventFlag(flag_id);
@@ -1557,14 +1557,14 @@ static inline void call_PlaySoundEffect_ow_startBeastOutHit(u32 sound_id, u32 so
 #define PLAYER_HIT_TIMER   0x17   /* dword_2000324+3: countdown, 15 frames */
 
 static u32 start_beast_out_hit(u32 soundArg2, u32 savedR5) {
-    u32 player = owPlayerStatePtr_808F5D4;
+    Rec_start_beast_out_hit_player *player = G(Rec_start_beast_out_hit_player, owPlayerStatePtr_808F5D4);
 
     /* byte_808FD14 maps facing direction -> hit direction (5,5,7,7,1,1,3,3). */
     u32 facing = call_GetOWPlayerFacingDirection();
     u32 hitDir = byte_808FD14[facing];
 
-    ST8(player + PLAYER_HIT_DIR, hitDir);
-    ST8(player + PLAYER_HIT_TIMER, 0xF);
+    player->unk_18 = hitDir;
+    player->unk_17 = 0xF;
 
     call_PlaySoundEffect_ow_startBeastOutHit(SOUND_HIT_6B, soundArg2);
 
@@ -1622,12 +1622,12 @@ static struct OWMoveResult ow_player_step(u32 r2_in, u32 r3_in, u32 r7_in) {
     struct OWMoveResult res = { 0, r2_in, r3_in, r7_in };
 
     /* Load the state-block pointer from the global indirection. */
-    u32 state = owPlayerStatePtr_808F5D4;
+    Rec_ow_player_step_state *state = G(Rec_ow_player_step_state, owPlayerStatePtr_808F5D4);
 
     /* Decrement the remaining-move counter; stop when it hits zero. */
-    u8 counter = LD8(state + OW_COUNTER_OFF);
+    u8 counter = state->unk_17;
     counter -= 1;
-    ST8(state + OW_COUNTER_OFF, counter);
+    state->unk_17 = counter;
     if (counter == 0)
         return res;
 
@@ -1638,7 +1638,7 @@ static struct OWMoveResult ow_player_step(u32 r2_in, u32 r3_in, u32 r7_in) {
 
     /* Offset by step distance in the facing direction:
      * 1 → +x,  3 → +y,  5 → −x,  other → −y */
-    u8 dir = LD8(state + OW_DIRECTION_OFF);
+    u8 dir = state->unk_18;
     if (dir == 1)      x += OW_STEP_DISTANCE;
     else if (dir == 3) y += OW_STEP_DISTANCE;
     else if (dir == 5) x -= OW_STEP_DISTANCE;
@@ -1697,11 +1697,11 @@ void request_map_params(Toolkit *toolkit)
     else
         index = gameState->MapNumber;
 
-    u32 entry = MAP_PARAM_TABLE + index * MAP_PARAM_STRIDE;
-    call_req_setFourParams(LD16(entry)     << 16,
-                           LD16(entry + 2) << 16,
-                           LD16(entry + 4) << 16,
-                           LD16(entry + 6) << 16);
+    Rec_byte_808FD98 *entry = G(Rec_byte_808FD98, MAP_PARAM_TABLE + index * MAP_PARAM_STRIDE);
+    call_req_setFourParams((u32)entry->unk_00     << 16,
+                           (u32)entry->unk_02 << 16,
+                           (u32)entry->unk_04 << 16,
+                           (u32)entry->unk_06 << 16);
 }
 
 /* weather_requestMapParams_808FD64(r10 = toolkit) -> r2 r3 left by req_setFourParams */
@@ -1919,14 +1919,14 @@ static inline call_sub_809032C_result call_sub_809032C(u32 r2, u32 r3, u32 r4, u
  * r8, r9, r11 and r12 are only handed on to ow_endScenarioEffect1IfActive_809032C.
  * Returns caller_r5 unchanged: the original saves and restores r5 around the work. */
 static u32 init_overworld_bus(u32 caller_r5, u32 r8, u32 r9, u32 r11, u32 r12) {
-    u32 bus_state = off_808FDB8[0];
+    Rec_read_map_entry_objPtr *bus_state = G(Rec_read_map_entry_objPtr, off_808FDB8[0]);
 
     if (call_TestEventFlagFromImmediate(EVENT_BFB >> 8, EVENT_BFB & 0xFF).z)    /* flag clear */
         call_ZeroFillByWord(off_808FDB8[0], BUS_STATE_SIZE);
 
-    ST32(bus_state + oBusState_SpawnParam, 0xFF);
+    ST32((u32)(uintptr_t)bus_state + oBusState_SpawnParam, 0xFF);
 
-    call_ow_spawnMapObject1b_result_ow_initBus spawned = call_ow_spawnMapObject1b_ow_initBus(bus_state);
+    call_ow_spawnMapObject1b_result_ow_initBus spawned = call_ow_spawnMapObject1b_ow_initBus((u32)(uintptr_t)bus_state);
     call_bbs_requestOnEventBE4_809003C_result requested = call_bbs_requestOnEventBE4_809003C();
     call_sub_809032C(spawned.r2, requested.r3, requested.r4, spawned.r6, r8, r9, r11, r12);
 
@@ -1970,10 +1970,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
 }
 
 u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base);
-typedef struct { u32 weather_component; bool z; } call_weatherComp_checkRingCapture_809019C_result;
+typedef struct { Rec_spawn_object_near_player_weather *weather_component; bool z; } call_weatherComp_checkRingCapture_809019C_result;
 /* generated wrapper: weatherComp_checkRingCapture_809019C calls its typed function check_ring_capture directly (C values, no guest registers) */
-static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(u32 weather_comp_ptr) {
-    u32 result = check_ring_capture(weather_comp_ptr, A_eToolkit);
+static inline call_weatherComp_checkRingCapture_809019C_result call_weatherComp_checkRingCapture_809019C(Rec_spawn_object_near_player_weather *weather_comp_ptr) {
+    u32 result = check_ring_capture((u32)(uintptr_t)weather_comp_ptr, A_eToolkit);
     return (call_weatherComp_checkRingCapture_809019C_result){ weather_comp_ptr, result == 0 };
 }
 
@@ -1987,15 +1987,15 @@ static inline call_weatherComp_layOrbTrail_809005C_result call_weatherComp_layOr
 
 void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather);
 /* generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 calls its typed function spawn_object_near_player directly (C values, no guest registers) */
-static inline u32 call_weatherComp_spawnObject1DNearPlayer_80900C8(Rec_spawn_object_near_player_weather *weather) {
+static inline Rec_spawn_object_near_player_weather *call_weatherComp_spawnObject1DNearPlayer_80900C8(Rec_spawn_object_near_player_weather *weather) {
     spawn_object_near_player(weather);
-    return (u32)(uintptr_t)weather;
+    return weather;
 }
 
 typedef struct { u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e; } call_weatherComp_pickScript_8090104_result;
 /* register form: generated wrapper: weatherComp_pickScript_8090104 has no typed C interface yet */
-static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(u32 r5) {
-    R5 = r5;
+static inline call_weatherComp_pickScript_8090104_result call_weatherComp_pickScript_8090104(Rec_spawn_object_near_player_weather *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(weatherComp_pickScript_8090104);
     return (call_weatherComp_pickScript_8090104_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12 };
 }
@@ -2015,7 +2015,7 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * object 0x1D near the player. Then it picks a cutscene script and starts it
  * if one was chosen. */
 static void update_cutscene_weather(void) {
-    u32 weather_component = off_808FDB8[0];    /* weather component state */
+    Rec_spawn_object_near_player_weather *weather_component = G(Rec_spawn_object_near_player_weather, off_808FDB8[0]);    /* weather component state */
 
     /* IsScreenFadeActive: Z set while the fade is still running */
     if (call_IsScreenFadeActive().z)
@@ -2027,8 +2027,8 @@ static void update_cutscene_weather(void) {
 
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
-        if (!call_weatherComp_layOrbTrail_809005C(weather_component).z)
-            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(G(Rec_spawn_object_near_player_weather, weather_component));
+        if (!call_weatherComp_layOrbTrail_809005C((u32)(uintptr_t)weather_component).z)
+            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
     }
 
     call_weatherComp_pickScript_8090104_result pick =
@@ -2052,9 +2052,9 @@ Next cutsceneWeather_update_808FE74(void) {
 
 /* ── battle_runBattleFrameForCyberWorld_808FEA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battleObject_togglePlayerAllyLockout(u32 object);
+Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(Rec_battleObject_togglePlayerAllyLockout_object *object);
 /* generated wrapper: battleObject_togglePlayerAllyLockout_808FF44 calls its typed function battleObject_togglePlayerAllyLockout directly (C values, no guest registers) */
-static inline u32 call_battleObject_togglePlayerAllyLockout_808FF44(u32 object) {
+static inline Rec_battleObject_togglePlayerAllyLockout_object *call_battleObject_togglePlayerAllyLockout_808FF44(Rec_battleObject_togglePlayerAllyLockout_object *object) {
     return battleObject_togglePlayerAllyLockout(object);
 }
 
@@ -2105,14 +2105,14 @@ static struct CyberFrameRegs runCyberWorldFrame(Toolkit *toolkit, u32 r8, u32 r9
         return out;
 
     /* Cyber World state handle from the pointer table. */
-    u32 stateHandle = off_808FDB8[0];
+    Rec_battleObject_togglePlayerAllyLockout_object *stateHandle = G(Rec_battleObject_togglePlayerAllyLockout_object, off_808FDB8[0]);
 
     /* Re-apply the ally lockout; the callee repoints r5 to the state
      * struct it worked on, and that value is what the byte below reads. */
-    u32 state = call_battleObject_togglePlayerAllyLockout_808FF44(stateHandle);
+    Rec_battleObject_togglePlayerAllyLockout_object *state = call_battleObject_togglePlayerAllyLockout_808FF44(stateHandle);
 
     /* byte_2000315 (state+5): when set, skip AI dispatch this frame. */
-    if (LD8(state + 5) != 0)
+    if (state->unk_05 != 0)
         return out;
 
     call_battle_callAIDispatch_8046818();
@@ -2209,7 +2209,7 @@ static u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *
     else
         row = game_state->MapNumber;
 
-    u32 table_byte = LD8(A_dword_808FF2C + row);
+    u32 table_byte = dword_808FF2C[row];
     spawn_ptr->unk_0A = table_byte;
 
     /* TestEventFlagFromImmediate(EVENT_BFB): Z set means the flag is not set */
@@ -2291,14 +2291,14 @@ static inline void call_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 
  * If the PET menu data flag is set, lock the ally out (store 1).
  * Otherwise, if the ally was locked out, clear its AI chip queue and
  * unlock it (store 0); if it was already unlocked, do nothing. */
-u32 battleObject_togglePlayerAllyLockout(u32 object) {
+Rec_battleObject_togglePlayerAllyLockout_object *battleObject_togglePlayerAllyLockout(Rec_battleObject_togglePlayerAllyLockout_object *object) {
     /* TestPETMenuDataFlag: Z clear when the flag is set */
     if (!call_TestPETMenuDataFlag(1)) {
-        ST8(object + 5, 1);
-    } else if (LD8(object + 5) != 0) {
+        ST8((u32)(uintptr_t)object + 5, 1);
+    } else if (LD8((u32)(uintptr_t)object + 5) != 0) {
         call_sub_80468BA();
         call_battleObject_initAIChipQueueSlot_80468C6(0, 0, 0);
-        ST8(object + 5, 0);
+        ST8((u32)(uintptr_t)object + 5, 0);
     }
     return object;
 }
@@ -2306,7 +2306,7 @@ u32 battleObject_togglePlayerAllyLockout(u32 object) {
 /* battleObject_togglePlayerAllyLockout_808FF44(r5 = battle object) -> r5
  * The object pointer is passed through unchanged; only the flag byte is written. */
 Next battleObject_togglePlayerAllyLockout_808FF44(void) {
-    R5 = battleObject_togglePlayerAllyLockout(R5);
+    R5 = (u32)(uintptr_t)battleObject_togglePlayerAllyLockout(G(Rec_battleObject_togglePlayerAllyLockout_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2938,11 +2938,11 @@ static u32 pick_script(u32 obj) {
  * so r4 is zeroed for the first callee and both are restored afterwards. */
 Next weatherComp_pickScript_8090104(void) {
     u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
+    Rec_spawn_object_near_player_weather *saved_r5 = G(Rec_spawn_object_near_player_weather, R5);
     R4 = 0;
-    R0 = pick_script(saved_r5);
+    R0 = pick_script((u32)(uintptr_t)saved_r5);
     R4 = saved_r4;
-    R5 = saved_r5;
+    R5 = (u32)(uintptr_t)saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -2957,8 +2957,8 @@ static inline bool call_TestEventFlagFromImmediate_weatherComp_checkRingCapture_
 
 bool is_position_in_tornado_ring(u32 object, u32 slot);
 /* generated wrapper: weatherComp_isTornadoInRing_809022C calls its typed function is_position_in_tornado_ring directly (C values, no guest registers) */
-static inline bool call_weatherComp_isTornadoInRing_809022C(u32 slot, u32 object) {
-    bool result = is_position_in_tornado_ring(object, slot);
+static inline bool call_weatherComp_isTornadoInRing_809022C(u32 slot, Rec_spawn_object_near_player_weather *object) {
+    bool result = is_position_in_tornado_ring((u32)(uintptr_t)object, slot);
     return ((u32)result) == 0;
 }
 
@@ -2990,7 +2990,7 @@ u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
     /* The ring count is only checked after each pass, so ring 0 is always examined. */
     do {
         /* Skip rings with no tornado. */
-        bool t = call_weatherComp_isTornadoInRing_809022C(ring, weather_comp_ptr);
+        bool t = call_weatherComp_isTornadoInRing_809022C(ring, G(Rec_spawn_object_near_player_weather, weather_comp_ptr));
         if (t)
             continue;
 
@@ -3096,7 +3096,7 @@ Next weatherComp_findRingCapture_80901EC(void) {
  * The object holds the ring's point count at +6, the crossing counter at +9,
  * x positions at +0x40 and y positions at +0x46. All coordinates are signed. */
 bool is_position_in_tornado_ring(u32 object, u32 slot) {
-    u32 ring = off_808FDB8[((A_dword_808FDBC - 0x808FDB8)) / sizeof(*off_808FDB8)];
+    s16 *ring = G(s16, off_808FDB8[((A_dword_808FDBC - 0x808FDB8)) / sizeof(*off_808FDB8)]);
     s32 i = 0;
     s32 point_count;
 
@@ -3104,11 +3104,11 @@ bool is_position_in_tornado_ring(u32 object, u32 slot) {
 
     do {
         s32 x = LDS16(object + (slot << 1) + 0x40) - 0x14;
-        s32 start_x = LDS16(ring + i * 2);
+        s32 start_x = ring[i];
 
         if (x <= start_x) {
             s32 y = LDS16(object + (slot << 1) + 0x46);
-            s32 start_y = LDS16(ring + TORNADO_RING_Y_TABLE + i * 2);
+            s32 start_y = ring[i + 30];
             bool above_start = y > start_y;
 
             /* The edge ends at the next point, wrapping back to the first one. */
@@ -3120,7 +3120,7 @@ bool is_position_in_tornado_ring(u32 object, u32 slot) {
             if (i >= last)
                 next = 0;
 
-            s32 end_y = LDS16(ring + TORNADO_RING_Y_TABLE + next * 2);
+            s32 end_y = ring[next + 30];
             bool above_end = y > end_y;
 
             if (above_start != above_end)
@@ -3155,7 +3155,7 @@ static inline call_TestEventFlag_result_sub_80902DC call_TestEventFlag_sub_80902
 
 /* Flag-ID lookup table for the current map: one u16 flag id per map number,
  * indexed after doubling (each entry is a halfword). */
-#define MAP_FLAG_TABLE A_byte_8090300
+#define MAP_FLAG_TABLE byte_8090300
 /* Map group 0x85 ignores the map number and always uses table entry 3. */
 #define SPECIAL_MAP_ENTRY 3
 
@@ -3178,7 +3178,7 @@ static MapFlagResult check_current_map_event_flag(Toolkit *toolkit, u32 r4, u32 
         ? SPECIAL_MAP_ENTRY
         : game_state->MapNumber;
 
-    u16 flag_id = LD16(MAP_FLAG_TABLE + entry * 2);
+    u16 flag_id = MAP_FLAG_TABLE[entry];
     out.flag_set = !call_TestEventFlag_sub_80902DC(flag_id).z; /* Z clear when the flag is set */
     return out;
 }

@@ -68,7 +68,7 @@ static void acdc_town_enter_map_group(GameState *gameState) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data */
-    warp->WarpDataPtr = G(u32, A_off_804CE68)[mapNumber];
+    warp->WarpDataPtr = off_804CE68[mapNumber];
 
     /* Map tiles and coordinate-triggered events */
     init_map_tiles_state(gameState->MapGroup, gameState->MapNumber);
@@ -85,7 +85,7 @@ static void acdc_town_enter_map_group(GameState *gameState) {
     /* Uncompressed sprites used by this map */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     mapNumber = gameState->MapNumber;
-    call_uncompSprite_8002906(G(u32, A_off_804CEFC)[mapNumber]);
+    call_uncompSprite_8002906(off_804CEFC[mapNumber]);
 
     /* Map text and NPC/objects */
     call_chatbox_uncompMapTextArchives_803FD08();
@@ -93,7 +93,7 @@ static void acdc_town_enter_map_group(GameState *gameState) {
 
     /* Per-map data pointer */
     mapNumber = gameState->MapNumber;
-    gameState->Unk_64 = G(u32, A_off_804D0E4)[mapNumber];
+    gameState->Unk_64 = off_804D0E4[mapNumber];
 }
 
 /* ACDCTown_EnterMapGroup(r5 = game state, r10 = toolkit);
@@ -120,7 +120,7 @@ static inline void call_LoadGFXAnims(u32 *gfxAnimList) {
 /* Load ACDC Town's background tile animations. The table holds one
  * 0xFFFFFFFF-terminated list of animation scripts per map (all empty here). */
 static void load_acdc_town_gfx_anims(u32 table_offset) {
-    call_LoadGFXAnims(G(u32, off_804CF44[table_offset / sizeof(*off_804CF44)]));
+    call_LoadGFXAnims(off_804CF44[table_offset / sizeof(*off_804CF44)]);
 }
 
 /* ACDCTown_LoadGFXAnims(r1 = map index within ACDC Town) */
@@ -143,7 +143,7 @@ static inline call_SpawnObjectsFromList_result call_SpawnObjectsFromList(u32 r0,
 }
 
 /* ACDC Town: one spawn list per map number (byte_804CFBC, byte_804CFD4, dword_804D08C, ...). */
-#define ACDC_TOWN_SPAWN_LISTS  A_off_804CF9C
+#define ACDC_TOWN_SPAWN_LISTS  off_804CF9C
 
 /* Spawn the map objects of the current ACDC Town map.
  * The callee's register and flag results are what the caller sees. */
@@ -151,7 +151,7 @@ void spawn_acdc_town_map_objects(Toolkit *toolkit, u32 r5)
 {
     GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(ACDC_TOWN_SPAWN_LISTS + map_number * 4);
+    u32 spawn_list = ACDC_TOWN_SPAWN_LISTS[map_number];
 
     call_SpawnObjectsFromList(spawn_list, r5);
 }
@@ -215,9 +215,9 @@ static inline void call_CentralTown_SpawnMapObjectsForMap(u32 r5) {
 }
 
 /* Per-map-number ROM tables for the Central Town map group (word entries). */
-#define CENTRAL_TOWN_WARP_DATA    A_asm04                              /* off_804E38C */
-#define CENTRAL_TOWN_SPRITE_LISTS A_off_804E698                        /* sprites to decompress */
-#define CENTRAL_TOWN_UNK_64_TABLE A_off_804E9CC
+#define CENTRAL_TOWN_WARP_DATA    asm04                              /* off_804E38C */
+#define CENTRAL_TOWN_SPRITE_LISTS off_804E698                        /* sprites to decompress */
+#define CENTRAL_TOWN_UNK_64_TABLE off_804E9CC
 #define MAP_SPRITE_STATE_BUFFER   A_eT4BattleObject20_LinkedList_Prev  /* unk_2037800 */
 
 /* Load everything needed to enter a Central Town map: warp data, tiles,
@@ -226,7 +226,7 @@ static void central_town_enter_map(GameState *state) {
 
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map = state->MapNumber;
-    warp->WarpDataPtr = G(u32, CENTRAL_TOWN_WARP_DATA)[warp_map];
+    warp->WarpDataPtr = CENTRAL_TOWN_WARP_DATA[warp_map];
 
     /* background tiles */
     u32 tiles_group = state->MapGroup;
@@ -251,13 +251,13 @@ static void central_town_enter_map(GameState *state) {
     /* sprites used by this map */
     init_uncomp_sprite_state(MAP_SPRITE_STATE_BUFFER);
     u32 sprite_map = state->MapNumber;
-    call_uncompSprite_8002906_CentralTown_EnterMapGroup(G(u32, CENTRAL_TOWN_SPRITE_LISTS)[sprite_map]);
+    call_uncompSprite_8002906_CentralTown_EnterMapGroup(CENTRAL_TOWN_SPRITE_LISTS[sprite_map]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CentralTown_EnterMapGroup();
     call_CentralTown_SpawnMapObjectsForMap((uintptr_t)state);
 
     u32 table_map = state->MapNumber;
-    state->Unk_64 = G(u32, CENTRAL_TOWN_UNK_64_TABLE)[table_map];
+    state->Unk_64 = CENTRAL_TOWN_UNK_64_TABLE[table_map];
 }
 
 /* CentralTown_EnterMapGroup(r5 = game state, r10 = toolkit); r4 is preserved. */
@@ -272,8 +272,8 @@ Next CentralTown_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_CentralTown_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_CentralTown_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py)
@@ -284,7 +284,7 @@ static inline void call_LoadGFXAnims_CentralTown_LoadGFXAnims(u32 gfxAnimList) {
  * off_804E6E4 holds, per map, a 0xFFFFFFFF-terminated list of GFX anim scripts. */
 static void load_central_town_gfx_anims(u32 map_index) {
     /* Guest address of this map's GFX anim script list. */
-    u32 anim_list = off_804E6E4[map_index];
+    u32 *anim_list = off_804E6E4[map_index];
 
     call_LoadGFXAnims_CentralTown_LoadGFXAnims(anim_list);
 }
@@ -390,7 +390,7 @@ static void cyber_academy_enter_map_group(GameState *game) {
     u32 map_number = game->MapNumber;
 
     /* Point the warp state at this map's warp table */
-    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = G(u32, A_asm05)[map_number];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm05[map_number];
 
     call_initMapTilesState_803037c_CyberAcademy_EnterMapGroup(game->MapGroup, game->MapNumber);
     call_decompressCoordEventData_8030aa4_CyberAcademy_EnterMapGroup(game->MapGroup, game->MapNumber);
@@ -406,14 +406,14 @@ static void cyber_academy_enter_map_group(GameState *game) {
     /* Load this map's sprite set */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game->MapNumber;
-    call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(G(u32, A_off_80526F4)[map_number]);
+    call_uncompSprite_8002906_CyberAcademy_EnterMapGroup(off_80526F4[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_CyberAcademy_EnterMapGroup();
     call_CyberAcademy_SpawnMapObjectsForMap((uintptr_t)game);
 
     /* Per-map data pointer */
     map_number = game->MapNumber;
-    game->Unk_64 = G(u32, A_off_8052EE8)[map_number];
+    game->Unk_64 = off_8052EE8[map_number];
 }
 
 /* CyberAcademy_EnterMapGroup(r5 = game state, r10 = toolkit).
@@ -432,8 +432,8 @@ Next CyberAcademy_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* Start the GFX animations of one Cyber Academy map. Each table entry points to that map's
@@ -441,7 +441,7 @@ static inline void call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(u32 gfxAnimList) 
  * The list is loaded by the game's LoadGFXAnims, called through its generated wrapper
  * call_LoadGFXAnims_CyberAcademy_LoadGFXAnims, which takes the list's address as a guest value. */
 static void load_cyber_academy_gfx_anims(u32 map_index) {
-    u32 anim_list = off_8052778[map_index];
+    u32 *anim_list = off_8052778[map_index];
     call_LoadGFXAnims_CyberAcademy_LoadGFXAnims(anim_list);
 }
 
@@ -549,7 +549,7 @@ static inline call_SeasideTown_SpawnMapObjectsForMap_result call_SeasideTown_Spa
 static u32 seaside_town_enter_map_group(GameState *game_state) {
 
     /* per-map warp data */
-    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = G(u32, A_asm06)[game_state->MapNumber];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = asm06[game_state->MapNumber];
 
     call_initMapTilesState_803037c_SeasideTown_EnterMapGroup(game_state->MapGroup,
                                                              game_state->MapNumber);
@@ -564,13 +564,13 @@ static u32 seaside_town_enter_map_group(GameState *game_state) {
 
     /* load the map's sprites from its sprite list */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
-    call_uncompSprite_8002906_SeasideTown_EnterMapGroup(G(u32, A_off_8059624)[game_state->MapNumber]);
+    call_uncompSprite_8002906_SeasideTown_EnterMapGroup(off_8059624[game_state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SeasideTown_EnterMapGroup();
     u32 state_after_spawn = call_SeasideTown_SpawnMapObjectsForMap((uintptr_t)game_state).game_state;
 
     /* per-map pointer */
-    game_state->Unk_64 = G(u32, A_off_8059DE8)[game_state->MapNumber];
+    game_state->Unk_64 = off_8059DE8[game_state->MapNumber];
 
     return state_after_spawn;
 }
@@ -602,8 +602,8 @@ static u32 seaside_gfx_anim_offset(u32 map_index) {
 
 /* Load the tile/palette animation scripts for the given Seaside Town map. */
 static void seaside_town_load_gfx_anims(u32 table_offset) {
-    u32 anim_scripts = LD32(SEASIDE_GFX_ANIM_TABLE + table_offset);
-    call_LoadGFXAnims_SeasideTown_LoadGFXAnims(G(u32, anim_scripts));
+    u32 *anim_scripts = G(u32, LD32(SEASIDE_GFX_ANIM_TABLE + table_offset));
+    call_LoadGFXAnims_SeasideTown_LoadGFXAnims(anim_scripts);
 }
 
 /* SeasideTown_LoadGFXAnims(r1 = map index); other outputs are what LoadGFXAnims leaves.
@@ -708,7 +708,7 @@ static u32 green_town_enter_map_group(GameState *game_state) {
 
     /* Point the warp state at this map's warp table */
     Warp2011bb0 *warp_state = eToolkit.Warp2011bb0_Ptr;
-    warp_state->WarpDataPtr = G(u32, A_asm07)[map_number];
+    warp_state->WarpDataPtr = asm07[map_number];
 
     call_initMapTilesState_803037c_GreenTown_EnterMapGroup(game_state->MapGroup,
                                                            game_state->MapNumber);
@@ -726,14 +726,14 @@ static u32 green_town_enter_map_group(GameState *game_state) {
     /* Load this map's uncompressed sprite set */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_GreenTown_EnterMapGroup(G(u32, A_off_805DF74)[map_number]);
+    call_uncompSprite_8002906_GreenTown_EnterMapGroup(off_805DF74[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_GreenTown_EnterMapGroup();
     call_GreenTown_SpawnMapObjectsForMap((uintptr_t)game_state);
 
     /* Per-map data pointer */
     map_number = game_state->MapNumber;
-    game_state->Unk_64 = G(u32, A_off_805E1FC)[map_number];
+    game_state->Unk_64 = off_805E1FC[map_number];
 
     return (uintptr_t)game_state;
 }
@@ -762,8 +762,8 @@ static inline void call_LoadGFXAnims_GreenTown_LoadGFXAnims(u32 *gfxAnimList) {
 /* Start the background tile/palette animations for a Green Town map.
  * off_805DFB4 holds one 0xFFFFFFFF-terminated list of GFX anim scripts per map. */
 static void load_green_town_gfx_anims(u32 map) {
-    u32 anim_list = off_805DFB4[map];
-    call_LoadGFXAnims_GreenTown_LoadGFXAnims(G(u32, anim_list));
+    u32 *anim_list = off_805DFB4[map];
+    call_LoadGFXAnims_GreenTown_LoadGFXAnims(anim_list);
 }
 
 /* GreenTown_LoadGFXAnims(r1 = map number within Green Town) */
@@ -786,7 +786,7 @@ static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap c
 }
 
 /* GreenTown spawn lists, indexed by the current map number (5 maps). */
-#define GREEN_TOWN_SPAWN_LIST_TABLE A_pt_805E008
+#define GREEN_TOWN_SPAWN_LIST_TABLE pt_805E008
 
 /* Spawn the map objects of the current Green Town map.
  * SpawnObjectsFromList leaves r0-r12 and the flags as this function's
@@ -794,7 +794,7 @@ static inline call_SpawnObjectsFromList_result_GreenTown_SpawnMapObjectsForMap c
 void green_town_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = toolkit->GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(GREEN_TOWN_SPAWN_LIST_TABLE + map_number * 4);
+    u32 spawn_list = GREEN_TOWN_SPAWN_LIST_TABLE[map_number];
     call_SpawnObjectsFromList_GreenTown_SpawnMapObjectsForMap(spawn_list, r5);
 }
 
@@ -868,7 +868,7 @@ static u32 sky_town_enter_map_group(GameState *state) {
     u32 map_number = state->MapNumber;
 
     /* A_asm08 is off_8060184: warp data pointers, indexed by map number */
-    warp->WarpDataPtr = G(u32, A_asm08)[map_number];
+    warp->WarpDataPtr = asm08[map_number];
 
     call_initMapTilesState_803037c_SkyTown_EnterMapGroup(state->MapGroup, state->MapNumber);
     call_decompressCoordEventData_8030aa4_SkyTown_EnterMapGroup(state->MapGroup, state->MapNumber);
@@ -882,13 +882,13 @@ static u32 sky_town_enter_map_group(GameState *state) {
     /* load this map's sprites */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev); /* unk_2037800 */
     map_number = state->MapNumber;
-    call_uncompSprite_8002906_SkyTown_EnterMapGroup(G(u32, A_off_80603D8)[map_number]);
+    call_uncompSprite_8002906_SkyTown_EnterMapGroup(off_80603D8[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SkyTown_EnterMapGroup();
     call_SkyTown_SpawnMapObjectsForMap((uintptr_t)state);
 
     map_number = state->MapNumber;
-    state->Unk_64 = G(u32, A_off_80606BC)[map_number];
+    state->Unk_64 = off_80606BC[map_number];
 
     return (uintptr_t)state;
 }
@@ -916,8 +916,8 @@ static inline void call_LoadGFXAnims_SkyTown_LoadGFXAnims(u32 *gfxAnimList) {
 /* Start the background tile animations for the given Sky Town sub-area. */
 static void load_sky_town_gfx_anims(u32 area)
 {
-    u32 scriptList = off_8060418[area];
-    call_LoadGFXAnims_SkyTown_LoadGFXAnims(G(u32, scriptList));
+    u32 *scriptList = off_8060418[area];
+    call_LoadGFXAnims_SkyTown_LoadGFXAnims(scriptList);
 }
 
 /* SkyTown_LoadGFXAnims(r1 = sub-area index) */
@@ -1011,9 +1011,9 @@ static inline void call_ExpoSite_SpawnMapObjectsForMap(u32 r5) {
 }
 
 /* Per-map tables of the Expo Site map group, indexed by map number. */
-#define EXPO_WARP_DATA_TABLE     A_asm09                               /* off_8062728 */
-#define EXPO_SPRITE_LOAD_TABLE   A_off_8062B1C
-#define EXPO_MAP_UNK64_TABLE     A_off_8063008
+#define EXPO_WARP_DATA_TABLE     asm09                               /* off_8062728 */
+#define EXPO_SPRITE_LOAD_TABLE   off_8062B1C
+#define EXPO_MAP_UNK64_TABLE     off_8063008
 #define EXPO_UNCOMP_SPRITE_STATE A_eT4BattleObject20_LinkedList_Prev   /* unk_2037800 */
 
 /* Load everything needed to enter a map of the Expo Site group:
@@ -1023,7 +1023,7 @@ static void expo_site_enter_map_group(GameState *state) {
 
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    warp->WarpDataPtr = G(u32, EXPO_WARP_DATA_TABLE)[state->MapNumber];
+    warp->WarpDataPtr = EXPO_WARP_DATA_TABLE[state->MapNumber];
 
     call_initMapTilesState_803037c_ExpoSite_EnterMapGroup(state->MapGroup, state->MapNumber);
     call_decompressCoordEventData_8030aa4_ExpoSite_EnterMapGroup(state->MapGroup, state->MapNumber);
@@ -1036,12 +1036,12 @@ static void expo_site_enter_map_group(GameState *state) {
 
     /* Load this map's sprites */
     init_uncomp_sprite_state(EXPO_UNCOMP_SPRITE_STATE);
-    call_uncompSprite_8002906_ExpoSite_EnterMapGroup(G(u32, EXPO_SPRITE_LOAD_TABLE)[state->MapNumber]);
+    call_uncompSprite_8002906_ExpoSite_EnterMapGroup(EXPO_SPRITE_LOAD_TABLE[state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_ExpoSite_EnterMapGroup();
     call_ExpoSite_SpawnMapObjectsForMap((uintptr_t)state);
 
-    state->Unk_64 = G(u32, EXPO_MAP_UNK64_TABLE)[state->MapNumber];
+    state->Unk_64 = EXPO_MAP_UNK64_TABLE[state->MapNumber];
 }
 
 /* ExpoSite_EnterMapGroup(r5 = game state, r10 = toolkit);
@@ -1101,7 +1101,7 @@ static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap ca
 }
 
 /* Per-map object spawn lists for the Expo Site area, indexed by map number. */
-#define EXPO_SITE_SPAWN_LIST_TABLE  A_pt_8062BE4
+#define EXPO_SITE_SPAWN_LIST_TABLE  pt_8062BE4
 
 /* Spawn the map objects of the current Expo Site map: look up the spawn list
  * for the game state's map number and hand it to SpawnObjectsFromList.
@@ -1109,7 +1109,7 @@ static inline call_SpawnObjectsFromList_result_ExpoSite_SpawnMapObjectsForMap ca
 void expo_site_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *game_state = toolkit->GameStatePtr;
     u8 map_number = game_state->MapNumber;
-    u32 spawn_list = LD32(EXPO_SITE_SPAWN_LIST_TABLE + map_number * 4);
+    u32 spawn_list = EXPO_SITE_SPAWN_LIST_TABLE[map_number];
 
     call_SpawnObjectsFromList_ExpoSite_SpawnMapObjectsForMap(spawn_list, r5);
 }
@@ -1200,7 +1200,7 @@ static void enter_map_group(GameState *game_state, u32 game_state_addr) {
 
     /* Warp data table: a table of u32 entries at A_asm10, indexed by map number
      * (off_8066020 in the disassembly). */
-    warp->WarpDataPtr = G(u32, A_asm10)[map_number];
+    warp->WarpDataPtr = asm10[map_number];
 
     call_RobotControlComp_LoadBGAnim();
 
@@ -1227,7 +1227,7 @@ static void enter_map_group(GameState *game_state, u32 game_state_addr) {
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game_state->MapNumber;
     /* Sprite list table: a table of u32 entries at A_off_8066434, indexed by map number. */
-    call_uncompSprite_8002906_RobotControlComp_EnterMapGroup(G(u32, A_off_8066434)[map_number]);
+    call_uncompSprite_8002906_RobotControlComp_EnterMapGroup(off_8066434[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_RobotControlComp_EnterMapGroup();
     call_RobotControlComp_SpawnMapObjectsForMap(game_state_addr);
@@ -1247,15 +1247,15 @@ Next RobotControlComp_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* Load the GFX animation scripts for one robot control computer:
  * look up its script table in off_8066464 (one pointer per computer)
  * and hand it to LoadGFXAnims. */
 static void load_robot_control_gfx_anims(u32 tableOffset) {
-    u32 animScripts = off_8066464[tableOffset / sizeof(*off_8066464)];
+    u32 *animScripts = off_8066464[tableOffset / sizeof(*off_8066464)];
     call_LoadGFXAnims_RobotControlComp_LoadGFXAnims(animScripts);
 }
 
@@ -1499,7 +1499,7 @@ static void aquarium_comp_enter_map_group(GameState *state) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp_state = eToolkit.Warp2011bb0_Ptr;
     /* no struct: map warp-data pointer table, indexed by map number */
-    u32 warp_data = G(u32, A_off_80676E8)[map_number];
+    u32 warp_data = off_80676E8[map_number];
     warp_state->WarpDataPtr = warp_data;
 
     call_AquariumComp_LoadBGAnim();
@@ -1515,7 +1515,7 @@ static void aquarium_comp_enter_map_group(GameState *state) {
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = state->MapNumber;
     /* no struct: sprite-set pointer table, indexed by map number */
-    call_uncompSprite_8002906_AquariumComp_EnterMapGroup(G(u32, A_off_8067BC0)[map_number]);
+    call_uncompSprite_8002906_AquariumComp_EnterMapGroup(off_8067BC0[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_AquariumComp_EnterMapGroup();
     call_AquariumComp_SpawnMapObjectsForMap((uintptr_t)state);
@@ -1540,15 +1540,15 @@ u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly.
  * The argument is the guest address of the script list; the wrapper converts it to the
  * pointer that the callee takes. */
-static inline void call_LoadGFXAnims_AquariumComp_LoadGFXAnims(u32 gfxAnimListAddr) {
-    load_gfx_anim_list(G(u32, gfxAnimListAddr));
+static inline void call_LoadGFXAnims_AquariumComp_LoadGFXAnims(u32 *gfxAnimListAddr) {
+    load_gfx_anim_list(gfxAnimListAddr);
 }
 
 /* Start the background tile animations for one of the three Aquarium Comp areas.
  * area_offset is the area index times 4 (an offset into the table of script lists).
  * All three areas currently use the same list of animation scripts. */
 static void load_aquarium_comp_gfx_anims(u32 area_offset) {
-    u32 anim_script_list = off_8067BF8[area_offset / sizeof(*off_8067BF8)];
+    u32 *anim_script_list = off_8067BF8[area_offset / sizeof(*off_8067BF8)];
 
     call_LoadGFXAnims_AquariumComp_LoadGFXAnims(anim_script_list);
 }
@@ -1813,7 +1813,7 @@ static void judge_tree_comp_enter_map_group(GameState *gameState) {
 
     /* Per-map warp data table */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    warp->WarpDataPtr = G(u32, A_off_8068CCC)[mapNumber];
+    warp->WarpDataPtr = off_8068CCC[mapNumber];
 
     call_JudgeTreeComp_LoadBGAnim();
 
@@ -1833,7 +1833,7 @@ static void judge_tree_comp_enter_map_group(GameState *gameState) {
     /* Map-specific sprites */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     mapNumber = gameState->MapNumber;
-    call_uncompSprite_8002906_JudgeTreeComp_EnterMapGroup(G(u32, A_off_806909C)[mapNumber]);
+    call_uncompSprite_8002906_JudgeTreeComp_EnterMapGroup(off_806909C[mapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_JudgeTreeComp_EnterMapGroup();
     call_JudgeTreeComp_SpawnMapObjectsForMap((uintptr_t)gameState);
@@ -1858,15 +1858,15 @@ Next JudgeTreeComp_EnterMapGroup(void) {
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims takes the guest address of its script list in r0 and
  * calls its typed function load_gfx_anim_list with that address as a guest pointer */
-static inline void call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(u32 anim_list_addr) {
-    load_gfx_anim_list(G(u32, anim_list_addr));
+static inline void call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(u32 *anim_list_addr) {
+    load_gfx_anim_list(anim_list_addr);
 }
 
 /* Start the GFX animations for one Judge Tree computer map.
  * off_80690D4 is a table of GFX animation script lists, one 32-bit guest pointer per map.
  * table_offset is the map's byte offset into that table (map index * 4). */
 static void load_judge_tree_comp_gfx_anims(u32 table_offset) {
-    u32 anim_list_addr = off_80690D4[table_offset / sizeof(*off_80690D4)];
+    u32 *anim_list_addr = off_80690D4[table_offset / sizeof(*off_80690D4)];
 
     call_LoadGFXAnims_JudgeTreeComp_LoadGFXAnims(anim_list_addr);
 }
@@ -2112,8 +2112,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_MrWeather
 }
 
 /* Per-map warp data table and per-map sprite load data table for this map group. */
-#define MRWEATHER_WARP_DATA_TABLE    A_off_80698DC
-#define MRWEATHER_SPRITE_LOAD_TABLE  A_off_806A04C
+#define MRWEATHER_WARP_DATA_TABLE    off_80698DC
+#define MRWEATHER_SPRITE_LOAD_TABLE  off_806A04C
 #define MRWEATHER_SPRITE_STATE_BUF   A_eT4BattleObject20_LinkedList_Prev
 
 /* Enter a map of the Mr. Weather computer group: set the warp data, load the BG
@@ -2125,7 +2125,7 @@ static u32 mrweather_enter_map_group(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data */
-    warp->WarpDataPtr = G(u32, MRWEATHER_WARP_DATA_TABLE)[map_number];
+    warp->WarpDataPtr = MRWEATHER_WARP_DATA_TABLE[map_number];
 
     call_MrWeatherComp_LoadBGAnim();
 
@@ -2144,7 +2144,7 @@ static u32 mrweather_enter_map_group(GameState *game_state) {
     /* Load this map's sprites */
     init_uncomp_sprite_state(MRWEATHER_SPRITE_STATE_BUF);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(G(u32, MRWEATHER_SPRITE_LOAD_TABLE)[map_number]);
+    call_uncompSprite_8002906_MrWeatherComp_EnterMapGroup(MRWEATHER_SPRITE_LOAD_TABLE[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_MrWeatherComp_EnterMapGroup();
     call_MrWeatherComp_SpawnMapObjectsForMap((uintptr_t)game_state);
@@ -2169,15 +2169,15 @@ Next MrWeatherComp_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims takes a guest address, so the conversion to a host pointer happens here, at the call boundary */
-static inline void call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(u32 anim_script_list_addr) {
-    load_gfx_anim_list(G(u32, anim_script_list_addr));
+static inline void call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(u32 *anim_script_list_addr) {
+    load_gfx_anim_list(anim_script_list_addr);
 }
 
 /* Load the graphics animations for one of Mr. Weather's weather types.
  * off_806A084 is a table of guest pointers to GFX anim script lists, one word per type;
  * table_offset is the byte offset of the wanted type's entry. */
 static void load_weather_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = off_806A084[table_offset / sizeof(*off_806A084)];
+    u32 *anim_script_list = off_806A084[table_offset / sizeof(*off_806A084)];
 
     call_LoadGFXAnims_MrWeatherComp_LoadGFXAnims(anim_script_list);
 }
@@ -2440,9 +2440,9 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_PavilionC
 static u32 pavilion_comp_enter_map_group(GameState *game_state) {
 
     /* Point the warp state at this map's warp table. */
-    u32 warp_addr = (uintptr_t)eToolkit.Warp2011bb0_Ptr;
+    Warp2011bb0 *warp_addr = eToolkit.Warp2011bb0_Ptr;
     u32 warp_map_number = game_state->MapNumber;
-    G(Warp2011bb0, warp_addr)->WarpDataPtr = G(u32, A_off_806A7AC)[warp_map_number];
+    warp_addr->WarpDataPtr = off_806A7AC[warp_map_number];
 
     call_PavilionComp_LoadBGAnim();
 
@@ -2472,7 +2472,7 @@ static u32 pavilion_comp_enter_map_group(GameState *game_state) {
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     {
         u32 number = game_state->MapNumber;
-        call_uncompSprite_8002906_PavilionComp_EnterMapGroup(G(u32, A_off_806AA64)[number]);
+        call_uncompSprite_8002906_PavilionComp_EnterMapGroup(off_806AA64[number]);
     }
 
     call_chatbox_uncompMapTextArchives_803FD08_PavilionComp_EnterMapGroup();
@@ -2495,15 +2495,15 @@ Next PavilionComp_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_PavilionComp_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_PavilionComp_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* Load the GFX animation scripts for one Pavilion Comp area.
  * The table at off_806AABC holds one guest address per area, each pointing to a
  * 0xFFFFFFFF-terminated script list; table_offset is the area's byte offset into that table. */
 static void load_pavilion_comp_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = off_806AABC[table_offset / sizeof(*off_806AABC)];
+    u32 *anim_script_list = off_806AABC[table_offset / sizeof(*off_806AABC)];
     /* LoadGFXAnims takes the guest address of the list in r0 and leaves its own
      * results in the registers, so nothing is returned here. */
     call_LoadGFXAnims_PavilionComp_LoadGFXAnims(anim_script_list);
@@ -2789,8 +2789,8 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_HomePages
 }
 
 /* Per-map tables of the HomePages map group, indexed by map number. */
-#define HOMEPAGES_WARP_DATA_TABLE    A_off_806BFF8   /* warp data pointer per map */
-#define HOMEPAGES_SPRITE_LOAD_TABLE  A_off_806C2A0   /* SpriteLoadData pointer per map */
+#define HOMEPAGES_WARP_DATA_TABLE    off_806BFF8   /* warp data pointer per map */
+#define HOMEPAGES_SPRITE_LOAD_TABLE  off_806C2A0   /* SpriteLoadData pointer per map */
 #define HOMEPAGES_SPRITE_STATE_BUF   A_eT4BattleObject20_LinkedList_Prev /* unk_2037800 */
 
 /* Set up a HomePages map: warp data, BG animation, tiles, coord events, camera,
@@ -2802,7 +2802,7 @@ static void homepages_enter_map_group(GameState *game_state) {
     /* Point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 map_number = game_state->MapNumber;
-    warp->WarpDataPtr = G(u32, HOMEPAGES_WARP_DATA_TABLE)[map_number];
+    warp->WarpDataPtr = HOMEPAGES_WARP_DATA_TABLE[map_number];
 
     call_HomePages_LoadBGAnim();
 
@@ -2825,7 +2825,7 @@ static void homepages_enter_map_group(GameState *game_state) {
     /* Load this map's sprites */
     init_uncomp_sprite_state(HOMEPAGES_SPRITE_STATE_BUF);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_HomePages_EnterMapGroup(G(u32, HOMEPAGES_SPRITE_LOAD_TABLE)[map_number]);
+    call_uncompSprite_8002906_HomePages_EnterMapGroup(HOMEPAGES_SPRITE_LOAD_TABLE[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_HomePages_EnterMapGroup();
 
@@ -2858,9 +2858,9 @@ static inline void call_LoadGFXAnims_HomePages_LoadGFXAnims(u32 *gfxAnimList) {
  * table_offset is the HomePage index * 4. The table holds, per HomePage, a
  * 0xFFFFFFFF-terminated list of GFX anim scripts (entry 4 is null). */
 static void load_home_page_gfx_anims(u32 table_offset) {
-    u32 anim_script_list = off_806C2F4[table_offset / sizeof(*off_806C2F4)];
+    u32 *anim_script_list = G(u32, off_806C2F4[table_offset / sizeof(*off_806C2F4)]);
 
-    call_LoadGFXAnims_HomePages_LoadGFXAnims(G(u32, anim_script_list));
+    call_LoadGFXAnims_HomePages_LoadGFXAnims(anim_script_list);
 }
 
 /* HomePages_LoadGFXAnims(r1 = HomePage index).
@@ -3315,7 +3315,7 @@ static u32 enter_map_group_Comps1_EnterMapGroup(GameState *game_state) {
     u32 map_number = game_state->MapNumber;
 
     /* The warp data table is indexed by map number. */
-    warp->WarpDataPtr = G(u32, A_off_806D6B0)[map_number];
+    warp->WarpDataPtr = off_806D6B0[map_number];
 
     call_Comps1_LoadBGAnim();
 
@@ -3339,7 +3339,7 @@ static u32 enter_map_group_Comps1_EnterMapGroup(GameState *game_state) {
     /* Load this map's uncompressed sprites. */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     map_number = game_state->MapNumber;
-    call_uncompSprite_8002906_Comps1_EnterMapGroup(G(u32, A_off_806D95C)[map_number]);
+    call_uncompSprite_8002906_Comps1_EnterMapGroup(off_806D95C[map_number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Comps1_EnterMapGroup();
     comps1_spawn_map_objects_for_map(&eToolkit, (uintptr_t)game_state);
@@ -3362,8 +3362,8 @@ Next Comps1_EnterMapGroup(void) {
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly.
  * Takes the guest address of the script list and makes the pointer here. */
-static inline void call_LoadGFXAnims_Comps1_LoadGFXAnims(u32 scriptListAddr) {
-    load_gfx_anim_list(G(u32, scriptListAddr));
+static inline void call_LoadGFXAnims_Comps1_LoadGFXAnims(u32 *scriptListAddr) {
+    load_gfx_anim_list(scriptListAddr);
 }
 
 /* Look up the GFX animation script list for this Comps1 map variant and load it.
@@ -3371,7 +3371,7 @@ static inline void call_LoadGFXAnims_Comps1_LoadGFXAnims(u32 scriptListAddr) {
  * Every entry of the 16-entry table points to the same list (off_806DA50). */
 static void comps1_load_gfx_anims(u32 table_offset) {
     /* no struct: table entry holding the address of a GFX animation script list */
-    u32 script_list_addr = off_806DA10[table_offset / sizeof(*off_806DA10)];
+    u32 *script_list_addr = off_806DA10[table_offset / sizeof(*off_806DA10)];
     call_LoadGFXAnims_Comps1_LoadGFXAnims(script_list_addr);
 }
 
@@ -3431,14 +3431,14 @@ enum {
 void load_comps1_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     u32 map_number = game_state->MapNumber;
-    u32 scroll_entry = A_off_806DA90 + map_number * SCROLL_ENTRY_SIZE;
+    Rec_off_806DA90 *scroll_entry = G(Rec_off_806DA90, A_off_806DA90 + map_number * SCROLL_ENTRY_SIZE);
 
-    call_SetBGScrollCallbacks_Comps1_LoadBGAnim(LD32(scroll_entry + SCROLL_ENTRY_CALLBACK0_Comps1_LoadBGAnim),
-                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK1_Comps1_LoadBGAnim),
-                              LD32(scroll_entry + SCROLL_ENTRY_CALLBACK2_Comps1_LoadBGAnim));
+    call_SetBGScrollCallbacks_Comps1_LoadBGAnim(scroll_entry->unk_00,
+                              scroll_entry->unk_04,
+                              scroll_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Comps1_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Comps1_LoadBGAnim(lcd_control | LD32(scroll_entry + SCROLL_ENTRY_LCD_BITS_Comps1_LoadBGAnim));
+    call_SetRenderInfoLCDControl_Comps1_LoadBGAnim(lcd_control | scroll_entry->unk_0C);
 
     /* The map number is read again, then used to pick the map's animation list. */
     map_number = game_state->MapNumber;
@@ -3652,7 +3652,7 @@ static inline call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap call
 }
 
 /* Comps1 area: table of MapObjectSpawnData lists, one per map number. */
-#define COMPS1_SPAWN_LIST_TABLE A_pt_806DCEC
+#define COMPS1_SPAWN_LIST_TABLE pt_806DCEC
 
 /* Spawn the map objects for the current Comps1 map.
  * Looks up the spawn list for GameState.MapNumber and hands it to
@@ -3661,7 +3661,7 @@ static inline call_SpawnObjectsFromList_result_Comps1_SpawnMapObjectsForMap call
 void comps1_spawn_map_objects_for_map(Toolkit *toolkit, u32 object) {
     GameState *gameState = toolkit->GameStatePtr;
     u8  mapNumber = gameState->MapNumber;
-    u32 spawnList = LD32(COMPS1_SPAWN_LIST_TABLE + (u32)mapNumber * 4);
+    u32 spawnList = COMPS1_SPAWN_LIST_TABLE[mapNumber];
 
     call_SpawnObjectsFromList_Comps1_SpawnMapObjectsForMap(spawnList, object);
 }
@@ -3746,7 +3746,7 @@ static void enter_map_group_Comps2_EnterMapGroup(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* Point the warp state at this map's warp data. */
-    warp->WarpDataPtr = G(u32, A_off_806FA98)[game_state->MapNumber];
+    warp->WarpDataPtr = off_806FA98[game_state->MapNumber];
     call_Comps2_LoadBGAnim();
 
     /* The map IDs are re-read from the game state before each use. */
@@ -3769,7 +3769,7 @@ static void enter_map_group_Comps2_EnterMapGroup(GameState *game_state) {
     /* Set up the sprite decompression buffer (unk_2037800), then load this map's sprites. */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     number = game_state->MapNumber;
-    call_uncompSprite_8002906_Comps2_EnterMapGroup(G(u32, A_off_806FC6C)[number]);
+    call_uncompSprite_8002906_Comps2_EnterMapGroup(off_806FC6C[number]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Comps2_EnterMapGroup();
     call_Comps2_SpawnMapObjectsForMap((uintptr_t)game_state);
@@ -3803,12 +3803,12 @@ static inline void call_LoadGFXAnims_Comps2_LoadGFXAnims(u32 *gfxAnimList) {
  * LoadGFXAnims leaves its outputs (r1, r2, r4..r12) in the registers itself. */
 static void comps2_load_gfx_anims(u32 component_index) {
     u32 table_offset = component_index * 4;
-    u32 anim_list = LD32(COMPS2_GFX_ANIM_TABLE + table_offset);
+    u32 *anim_list = G(u32, LD32(COMPS2_GFX_ANIM_TABLE + table_offset));
     /* register form: the original leaves the scaled table offset in r1 across the
      * call, and LoadGFXAnims hands r1 back unchanged when its list ends at once,
      * so callers can see it; the generated wrapper only sets r0. */
     R1 = table_offset;
-    call_LoadGFXAnims_Comps2_LoadGFXAnims(G(u32, anim_list));
+    call_LoadGFXAnims_Comps2_LoadGFXAnims(anim_list);
 }
 
 /* Comps2_LoadGFXAnims(r1 = component index) */
@@ -4169,15 +4169,15 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_CentralAr
  * Some output registers are left as the last callees set them. */
 
 /* Per-map pointers to this group's warp data (indexed by map number). */
-#define CENTRAL_AREA_WARP_DATA_TABLE    A_off_8071584
+#define CENTRAL_AREA_WARP_DATA_TABLE    off_8071584
 /* Per-map SpriteLoadData lists (byte_8071BC0, byte_8071BCA, byte_8071BD2). */
-#define CENTRAL_AREA_SPRITE_LOAD_TABLE  A_off_8071BB4
+#define CENTRAL_AREA_SPRITE_LOAD_TABLE  off_8071BB4
 /* Uncompressed-sprite state buffer (unk_2037800). */
 #define UNCOMP_SPRITE_STATE_BUFFER      A_eT4BattleObject20_LinkedList_Prev
 
 static void central_area_enter_map_group(GameState *game_state) {
-    const u32 *warp_data_table = G(u32, CENTRAL_AREA_WARP_DATA_TABLE);
-    const u32 *sprite_load_table = G(u32, CENTRAL_AREA_SPRITE_LOAD_TABLE);
+    const u32 *warp_data_table = CENTRAL_AREA_WARP_DATA_TABLE;
+    const u32 *sprite_load_table = CENTRAL_AREA_SPRITE_LOAD_TABLE;
     u32 map_number = game_state->MapNumber;
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
@@ -4225,8 +4225,8 @@ Next CentralArea_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_CentralArea_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_CentralArea_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* The generated wrapper call_LoadGFXAnims_CentralArea_LoadGFXAnims(u32 r0) comes from the tool and is not defined here.
@@ -4237,7 +4237,7 @@ static inline void call_LoadGFXAnims_CentralArea_LoadGFXAnims(u32 gfxAnimList) {
  * from the per-map pointer table. The table holds guest addresses, which
  * LoadGFXAnims takes directly, so no address conversion is needed here. */
 static void load_central_area_gfx_anims(u32 map_index) {
-    u32 anim_script_list = off_8071BF8[map_index];
+    u32 *anim_script_list = off_8071BF8[map_index];
 
     call_LoadGFXAnims_CentralArea_LoadGFXAnims(anim_script_list);
 }
@@ -4476,7 +4476,7 @@ static void enter_seaside_map_group(GameState *game_state) {
     u32 map_number = game_state->MapNumber;
 
     /* per-map warp table */
-    warp->WarpDataPtr = G(u32, A_off_8074F30)[map_number];
+    warp->WarpDataPtr = off_8074F30[map_number];
 
     call_SeasideArea_LoadBGAnim();
     call_initMapTilesState_803037c_SeasideArea_EnterMapGroup(game_state->MapGroup,
@@ -4492,7 +4492,7 @@ static void enter_seaside_map_group(GameState *game_state) {
 
     /* load the sprite list for this map */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
-    u32 sprite_list = G(u32, A_off_80754B0)[game_state->MapNumber];
+    u32 sprite_list = off_80754B0[game_state->MapNumber];
     call_uncompSprite_8002906_SeasideArea_EnterMapGroup(sprite_list);
 
     call_chatbox_uncompMapTextArchives_803FD08_SeasideArea_EnterMapGroup();
@@ -4515,8 +4515,8 @@ Next SeasideArea_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_SeasideArea_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_SeasideArea_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* Load the animated-tile script list for one Seaside area variant.
@@ -4524,7 +4524,7 @@ static inline void call_LoadGFXAnims_SeasideArea_LoadGFXAnims(u32 gfxAnimList) {
  * 0xFFFFFFFF-terminated array of GFXAnimScript pointers. variant_offset
  * (variant * 4) selects the list. */
 static void load_seaside_gfx_anims(u32 variant_offset) {
-    u32 script_list = off_80754F4[variant_offset / sizeof(*off_80754F4)];
+    u32 *script_list = off_80754F4[variant_offset / sizeof(*off_80754F4)];
     call_LoadGFXAnims_SeasideArea_LoadGFXAnims(script_list);
 }
 
@@ -4588,14 +4588,14 @@ enum {
  * enable its LCD control bits and load its BG tile animation. */
 void load_seaside_area_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
-    u32 setup = A_off_8075568 + game_state->MapNumber * BG_SETUP_SIZE;
+    Rec_off_8075568 *setup = (Rec_off_8075568 *)&off_8075568[game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(LD32(setup + BG_SETUP_SCROLL_ARG0_SeasideArea_LoadBGAnim),
-                              LD32(setup + BG_SETUP_SCROLL_ARG1_SeasideArea_LoadBGAnim),
-                              LD32(setup + BG_SETUP_SCROLL_ARG2_SeasideArea_LoadBGAnim));
+    call_SetBGScrollCallbacks_SeasideArea_LoadBGAnim(setup->unk_00,
+                              setup->unk_04,
+                              setup->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim();
-    call_SetRenderInfoLCDControl_SeasideArea_LoadBGAnim(lcd_control | LD32(setup + BG_SETUP_LCD_BITS));
+    call_SetRenderInfoLCDControl_SeasideArea_LoadBGAnim(lcd_control | setup->unk_0C);
 
     /* The map number is read again to pick the animation data. */
     u32 map = game_state->MapNumber;
@@ -4676,7 +4676,7 @@ static inline call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap
 }
 
 /* Per-map spawn lists for the Seaside area, indexed by map number. */
-#define SEASIDE_AREA_MAP_SPAWN_LISTS  A_off_8075608
+#define SEASIDE_AREA_MAP_SPAWN_LISTS  off_8075608
 
 /* Spawn the map objects for the current Seaside map. The pointer table is read with
  * the raw map number, as the original does (no bounds check). All register and flag
@@ -4684,7 +4684,7 @@ static inline call_SpawnObjectsFromList_result_SeasideArea_SpawnMapObjectsForMap
 void seaside_area_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *gameState = toolkit->GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
-    u32 spawnList = LD32(SEASIDE_AREA_MAP_SPAWN_LISTS + (u32)mapNumber * 4);
+    u32 spawnList = SEASIDE_AREA_MAP_SPAWN_LISTS[mapNumber];
     call_SpawnObjectsFromList_SeasideArea_SpawnMapObjectsForMap(spawnList, r5);
 }
 
@@ -4696,34 +4696,34 @@ Next SeasideArea_SpawnMapObjectsForMap(void) {
 
 /* ── GreenArea_EnterMapGroup ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_GreenArea_LoadBGAnim_result;
+typedef struct { u32 r4; GameState *r5; u32 r6, r7; } call_GreenArea_LoadBGAnim_result;
 void green_area_load_bg_anim(Toolkit *toolkit);
 /* register form: generated wrapper: GreenArea_LoadBGAnim runs its typed function green_area_load_bg_anim directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GreenArea_LoadBGAnim_result call_GreenArea_LoadBGAnim(void) {
     green_area_load_bg_anim(G(Toolkit, R10));
-    return (call_GreenArea_LoadBGAnim_result){ R4, R5, R6, R7 };
+    return (call_GreenArea_LoadBGAnim_result){ R4, G(GameState, R5), R6, R7 };
 }
 
-typedef struct { u32 r5, r8, r9, r12; } call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup;
+typedef struct { GameState *r5; u32 r8, r9, r12; } call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup;
 void init_map_tiles_state(u32 map_group, u32 map_number);
 /* register form: generated wrapper: initMapTilesState_803037c runs its typed function init_map_tiles_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup call_initMapTilesState_803037c_GreenArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     init_map_tiles_state(R0, R1);
-    return (call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup){ R5, R8, R9, R12 };
+    return (call_initMapTilesState_803037c_result_GreenArea_EnterMapGroup){ G(GameState, R5), R8, R9, R12 };
 }
 
-typedef struct { u32 r5, r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup;
+typedef struct { GameState *r5; u32 r6, r7, r8, r9, r12; } call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup;
 /* register form: generated wrapper: decompressCoordEventData_8030aa4 has no typed C interface yet */
 static inline call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup call_decompressCoordEventData_8030aa4_GreenArea_EnterMapGroup(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(decompressCoordEventData_8030aa4);
-    return (call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup){ R5, R6, R7, R8, R9, R12 };
+    return (call_decompressCoordEventData_8030aa4_result_GreenArea_EnterMapGroup){ G(GameState, R5), R6, R7, R8, R9, R12 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_GreenArea_EnterMapGroup;
+typedef struct { u32 r4; GameState *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_camera_init_802FF4C_result_GreenArea_EnterMapGroup;
 /* register form: generated wrapper: camera_init_802FF4C has no typed C interface yet */
 static inline call_camera_init_802FF4C_result_GreenArea_EnterMapGroup call_camera_init_802FF4C_GreenArea_EnterMapGroup(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
     R0 = r0;
@@ -4732,39 +4732,39 @@ static inline call_camera_init_802FF4C_result_GreenArea_EnterMapGroup call_camer
     R3 = r3;
     R4 = r4;
     GUEST_CALL(camera_init_802FF4C);
-    return (call_camera_init_802FF4C_result_GreenArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_camera_init_802FF4C_result_GreenArea_EnterMapGroup){ R4, G(GameState, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup;
+typedef struct { GameState *r5; u32 r8, r9, r10, r11, r12; } call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup;
 void decomp_and_copy_map_tiles(void);
 /* register form: generated wrapper: decompAndCopyMapTiles_8030472 runs its typed function decomp_and_copy_map_tiles directly (the adapter's statements, no GUEST_CALL) */
 static inline call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup call_decompAndCopyMapTiles_8030472_GreenArea_EnterMapGroup(void) {
     decomp_and_copy_map_tiles();
-    return (call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup){ R5, R8, R9, R10, R11, R12 };
+    return (call_decompAndCopyMapTiles_8030472_result_GreenArea_EnterMapGroup){ G(GameState, R5), R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r5; } call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup;
+typedef struct { GameState *r5; } call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup;
 void init_uncomp_sprite_state(u32 slot_value);
 /* register form: generated wrapper: initUncompSpriteState_80028d4 runs its typed function init_uncomp_sprite_state directly (the adapter's statements, no GUEST_CALL) */
 static inline call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(u32 r0) {
     R0 = r0;
     init_uncomp_sprite_state(R0);
-    return (call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup){ R5 };
+    return (call_initUncompSpriteState_80028d4_result_GreenArea_EnterMapGroup){ G(GameState, R5) };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9; } call_uncompSprite_8002906_result_GreenArea_EnterMapGroup;
+typedef struct { u32 r4; GameState *r5; u32 r6, r7, r8, r9; } call_uncompSprite_8002906_result_GreenArea_EnterMapGroup;
 /* register form: generated wrapper: uncompSprite_8002906 has no typed C interface yet */
 static inline call_uncompSprite_8002906_result_GreenArea_EnterMapGroup call_uncompSprite_8002906_GreenArea_EnterMapGroup(u32 r0) {
     R0 = r0;
     GUEST_CALL(uncompSprite_8002906);
-    return (call_uncompSprite_8002906_result_GreenArea_EnterMapGroup){ R4, R5, R6, R7, R8, R9 };
+    return (call_uncompSprite_8002906_result_GreenArea_EnterMapGroup){ R4, G(GameState, R5), R6, R7, R8, R9 };
 }
 
-typedef struct { u32 r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup;
+typedef struct { GameState *r5; } call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup;
 /* register form: generated wrapper: chatbox_uncompMapTextArchives_803FD08 has no typed C interface yet */
 static inline call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup(void) {
     GUEST_CALL(chatbox_uncompMapTextArchives_803FD08);
-    return (call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup){ R5 };
+    return (call_chatbox_uncompMapTextArchives_803FD08_result_GreenArea_EnterMapGroup){ G(GameState, R5) };
 }
 
 void spawn_green_area_map_objects(Toolkit *toolkit, u32 r5);
@@ -4783,28 +4783,28 @@ static inline void call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea
  * collision/event data, camera, sprites, text and map objects, then start any
  * cutscene that should play after jacking in.
  * game_state is re-read from each callee that hands r5 back, as the original does. */
-static void green_area_enter_map_group(u32 game_state, Toolkit *toolkit) {
+static void green_area_enter_map_group(GameState *game_state, Toolkit *toolkit) {
     Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
-    u32 map_number = G(GameState, game_state)->MapNumber;
+    u32 map_number = game_state->MapNumber;
 
     /* per-map warp data table */
     warp->WarpDataPtr = off_8077618[map_number];
 
     game_state = call_GreenArea_LoadBGAnim().r5;
 
-    u32 map_group = G(GameState, game_state)->MapGroup;
-    map_number = G(GameState, game_state)->MapNumber;
+    u32 map_group = game_state->MapGroup;
+    map_number = game_state->MapNumber;
     game_state = call_initMapTilesState_803037c_GreenArea_EnterMapGroup(map_group, map_number).r5;
 
-    map_group = G(GameState, game_state)->MapGroup;
-    map_number = G(GameState, game_state)->MapNumber;
+    map_group = game_state->MapGroup;
+    map_number = game_state->MapNumber;
     game_state = call_decompressCoordEventData_8030aa4_GreenArea_EnterMapGroup(map_group, map_number).r5;
 
-    u32 player_x = G(GameState, game_state)->PlayerX;
-    u32 player_y = G(GameState, game_state)->PlayerY;
-    u32 player_z = G(GameState, game_state)->PlayerZ;
-    map_group = G(GameState, game_state)->MapGroup;
-    map_number = G(GameState, game_state)->MapNumber;
+    u32 player_x = game_state->PlayerX;
+    u32 player_y = game_state->PlayerY;
+    u32 player_z = game_state->PlayerZ;
+    map_group = game_state->MapGroup;
+    map_number = game_state->MapNumber;
     game_state = call_camera_init_802FF4C_GreenArea_EnterMapGroup(player_x, player_y, player_z,
                                           map_group, map_number).r5;
 
@@ -4812,11 +4812,11 @@ static void green_area_enter_map_group(u32 game_state, Toolkit *toolkit) {
 
     /* map sprites: state buffer, then this map's sprite load list */
     game_state = call_initUncompSpriteState_80028d4_GreenArea_EnterMapGroup(A_eT4BattleObject20_LinkedList_Prev).r5;
-    map_number = G(GameState, game_state)->MapNumber;
+    map_number = game_state->MapNumber;
     game_state = call_uncompSprite_8002906_GreenArea_EnterMapGroup(off_8077D64[map_number]).r5;
 
     game_state = call_chatbox_uncompMapTextArchives_803FD08_GreenArea_EnterMapGroup().r5;
-    call_GreenArea_SpawnMapObjectsForMap(game_state);
+    call_GreenArea_SpawnMapObjectsForMap((u32)(uintptr_t)game_state);
     call_cutscene_TryStartOnMapEnterAfterJackIn_8034FB8_GreenArea_EnterMapGroup();
 }
 
@@ -4824,7 +4824,7 @@ static void green_area_enter_map_group(u32 game_state, Toolkit *toolkit) {
  * r8-r12 are left as the callees set them; r4-r7 are restored. */
 Next GreenArea_EnterMapGroup(void) {
     u32 game_state = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    green_area_enter_map_group(game_state, G(Toolkit, R10));
+    green_area_enter_map_group(G(GameState, game_state), G(Toolkit, R10));
     R4 = saved_r4;
     R5 = game_state;
     R6 = saved_r6;
@@ -4845,12 +4845,12 @@ static inline void call_LoadGFXAnims_GreenArea_LoadGFXAnims(u32 *gfxAnimList) {
  * (each list ends with 0xFFFFFFFF); LoadGFXAnims starts every script in it. */
 static void green_area_load_gfx_anims(u32 map_index) {
     u32 table_offset = map_index * 4;
-    u32 anim_script_list = LD32(A_off_8077D9C + table_offset);
+    u32 *anim_script_list = G(u32, LD32(A_off_8077D9C + table_offset));
     /* register form: the original passes the scaled table offset in r1 to
      * LoadGFXAnims, which leaves r1 untouched on some paths, so callers see
      * it as this function's r1 result; the generated wrapper only sets r0. */
     R1 = table_offset;
-    call_LoadGFXAnims_GreenArea_LoadGFXAnims(G(u32, anim_script_list));
+    call_LoadGFXAnims_GreenArea_LoadGFXAnims(anim_script_list);
 }
 
 /* GreenArea_LoadGFXAnims(r1 = map index within the area) */
@@ -5076,7 +5076,7 @@ static void enter_underground_map_group(GameState *gameState) {
     u32 mapNumber = gameState->MapNumber;
 
     /* Warp data table, indexed by map number */
-    warp->WarpDataPtr = G(u32, A_off_80790A4)[mapNumber];
+    warp->WarpDataPtr = off_80790A4[mapNumber];
 
     call_Underground_LoadBGAnim();
 
@@ -5096,7 +5096,7 @@ static void enter_underground_map_group(GameState *gameState) {
     /* Reset the uncompressed sprite buffer (0x02037800), then load this map's sprites */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     mapNumber = gameState->MapNumber;
-    call_uncompSprite_8002906_Underground_EnterMapGroup(G(u32, A_off_8079380)[mapNumber]);
+    call_uncompSprite_8002906_Underground_EnterMapGroup(off_8079380[mapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Underground_EnterMapGroup();
     call_Underground_SpawnMapObjectsForMap((uintptr_t)gameState);
@@ -5126,9 +5126,9 @@ static inline void call_LoadGFXAnims_Underground_LoadGFXAnims(u32 *gfxAnimList) 
 /* Start the background/tile graphics animations for an Underground map.
  * `map` picks that map's GFX animation script list from the table. */
 static void load_underground_gfx_anims(u32 map) {
-    u32 anim_script_list = off_80793AC[map];
+    u32 *anim_script_list = off_80793AC[map];
 
-    call_LoadGFXAnims_Underground_LoadGFXAnims(G(u32, anim_script_list));
+    call_LoadGFXAnims_Underground_LoadGFXAnims(anim_script_list);
 }
 
 /* Underground_LoadGFXAnims(r1 = map index) */
@@ -5184,13 +5184,12 @@ enum {
  * callbacks, enable its LCD control bits and load its BG tile animation. */
 void load_underground_bg_anim(Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
-    u32 bg_entry = A_off_8079420
-                 + (u32)game_state->MapNumber * UNDERGROUND_BG_ENTRY_SIZE;
+    Rec_off_8079420 *bg_entry = (Rec_off_8079420 *)&off_8079420[(u32)game_state->MapNumber];
 
-    call_SetBGScrollCallbacks_Underground_LoadBGAnim(LD32(bg_entry), LD32(bg_entry + 4), LD32(bg_entry + 8));
+    call_SetBGScrollCallbacks_Underground_LoadBGAnim(bg_entry->unk_00, bg_entry->unk_04, bg_entry->unk_08);
 
     u32 lcd_control = call_GetRenderInfoLCDControl_Underground_LoadBGAnim();
-    call_SetRenderInfoLCDControl_Underground_LoadBGAnim(lcd_control | LD32(bg_entry + UNDERGROUND_BG_LCD_BITS));
+    call_SetRenderInfoLCDControl_Underground_LoadBGAnim(lcd_control | bg_entry->unk_0C);
 
     u32 map_number = game_state->MapNumber;
     call_LoadBGAnimData_Underground_LoadBGAnim(off_8079444[map_number]);
@@ -5360,7 +5359,7 @@ static u32 sky_acdc_area_enter_map_group(GameState *gameState) {
 
     /* Point the warp state at this map's warp data */
     u32 warpMapNumber = gameState->MapNumber;
-    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = G(u32, A_off_8079F74)[warpMapNumber];
+    eToolkit.Warp2011bb0_Ptr->WarpDataPtr = off_8079F74[warpMapNumber];
 
     call_SkyACDCArea_LoadBGAnim();
 
@@ -5385,7 +5384,7 @@ static u32 sky_acdc_area_enter_map_group(GameState *gameState) {
     /* Load this map's sprite set */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
     u32 spriteMapNumber = gameState->MapNumber;
-    call_uncompSprite_8002906_SkyACDCArea_EnterMapGroup(G(u32, A_off_807A944)[spriteMapNumber]);
+    call_uncompSprite_8002906_SkyACDCArea_EnterMapGroup(off_807A944[spriteMapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_SkyACDCArea_EnterMapGroup();
     call_SkyACDCArea_SpawnMapObjectsForMap((uintptr_t)gameState);
@@ -5406,8 +5405,8 @@ Next SkyACDCArea_EnterMapGroup(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* Start the background tile animations for a Sky/ACDC area map.
@@ -5415,7 +5414,7 @@ static inline void call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(u32 gfxAnimList) {
  * 0xFFFFFFFF-terminated GFX anim script lists.
  * The registers callers read afterwards are the ones LoadGFXAnims leaves behind. */
 static void load_sky_acdc_gfx_anims(u32 list_offset) {
-    u32 anim_list = off_807A988[list_offset / sizeof(*off_807A988)];
+    u32 *anim_list = off_807A988[list_offset / sizeof(*off_807A988)];
 
     call_LoadGFXAnims_SkyACDCArea_LoadGFXAnims(anim_list);
 }
@@ -5628,14 +5627,14 @@ static inline call_SpawnObjectsFromList_result_SkyACDCArea_SpawnMapObjectsForMap
 }
 
 /* Spawn lists of the Sky/ACDC area, one per map number. */
-#define SKY_ACDC_SPAWN_LISTS  A_pt_807AAF0
+#define SKY_ACDC_SPAWN_LISTS  pt_807AAF0
 
 /* Spawn the map objects of the current Sky/ACDC area map.
  * Picks this map's spawn list from the table and hands it to SpawnObjectsFromList. */
 void sky_acdc_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *gameState = toolkit->GameStatePtr;
     u32 mapNumber = gameState->MapNumber;
-    u32 spawnList = LD32(SKY_ACDC_SPAWN_LISTS + mapNumber * 4);
+    u32 spawnList = SKY_ACDC_SPAWN_LISTS[mapNumber];
     call_SpawnObjectsFromList_SkyACDCArea_SpawnMapObjectsForMap(spawnList, r5);
 }
 
@@ -5720,7 +5719,7 @@ static u32 undernet_enter_map_group(GameState *gameState) {
 
     /* point the warp state at this map's warp data */
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
-    const u32 *warpDataByMap = G(u32, A_off_807C82C);
+    const u32 *warpDataByMap = off_807C82C;
     u32 warpData = warpDataByMap[gameState->MapNumber];
     warp->WarpDataPtr = warpData;
 
@@ -5747,7 +5746,7 @@ static u32 undernet_enter_map_group(GameState *gameState) {
     /* load this map's list of sprites */
     init_uncomp_sprite_state(A_unk_2037800);
     mapNumber = gameState->MapNumber;
-    const u32 *spriteListByMap = G(u32, A_off_807CE50);
+    const u32 *spriteListByMap = off_807CE50;
     call_uncompSprite_8002906_Undernet_EnterMapGroup(spriteListByMap[mapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_Undernet_EnterMapGroup();
@@ -5778,12 +5777,12 @@ static inline void call_LoadGFXAnims_Undernet_LoadGFXAnims(u32 *gfxAnimList) {
  * pointers; the selected list goes to LoadGFXAnims. */
 static void load_undernet_gfx_anims(u32 variant) {
     u32 table_offset = variant * 4;
-    u32 anim_list = LD32(A_off_807CEA4 + table_offset);
+    u32 *anim_list = G(u32, LD32(A_off_807CEA4 + table_offset));
     /* register form: the original passes the scaled table offset to LoadGFXAnims
      * in r1, which LoadGFXAnims leaves unchanged on some paths and callers then
      * see as this function's r1; the wrapper only sets r0 */
     R1 = table_offset;
-    call_LoadGFXAnims_Undernet_LoadGFXAnims(G(u32, anim_list));
+    call_LoadGFXAnims_Undernet_LoadGFXAnims(anim_list);
 }
 
 /* Undernet_LoadGFXAnims(r1 = variant); r1, r2, r4..r12 are left as LoadGFXAnims leaves them */
@@ -5943,7 +5942,7 @@ static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap ca
 }
 
 /* Table of per-map spawn lists for the Undernet maps (one pointer per map number). */
-#define UNDERNET_SPAWN_LIST_TABLE A_pt_807D014
+#define UNDERNET_SPAWN_LIST_TABLE pt_807D014
 
 /* Spawn the map objects of the current Undernet map: look up the spawn list
  * for the map number in the game state and hand it to SpawnObjectsFromList.
@@ -5952,7 +5951,7 @@ static inline call_SpawnObjectsFromList_result_Undernet_SpawnMapObjectsForMap ca
 void undernet_spawn_map_objects(Toolkit *toolkit, u32 r5) {
     GameState *gameState = toolkit->GameStatePtr;
     u8 mapNumber = gameState->MapNumber;
-    u32 spawnList = LD32(UNDERNET_SPAWN_LIST_TABLE + mapNumber * 4);
+    u32 spawnList = UNDERNET_SPAWN_LIST_TABLE[mapNumber];
 
     call_SpawnObjectsFromList_Undernet_SpawnMapObjectsForMap(spawnList, r5);
 }
@@ -6038,7 +6037,7 @@ static void enter_graveyard_immortal_area(GameState *game_state) {
     Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
 
     /* per-map warp data table */
-    warp->WarpDataPtr = G(u32, A_off_807EA6C)[game_state->MapNumber];
+    warp->WarpDataPtr = off_807EA6C[game_state->MapNumber];
 
     call_GraveyardImmortalArea_LoadBGAnim();
 
@@ -6055,7 +6054,7 @@ static void enter_graveyard_immortal_area(GameState *game_state) {
 
     /* load this map's sprites */
     init_uncomp_sprite_state(A_eT4BattleObject20_LinkedList_Prev);
-    call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(G(u32, A_off_807ED34)[game_state->MapNumber]);
+    call_uncompSprite_8002906_GraveyardImmortalArea_EnterMapGroup(off_807ED34[game_state->MapNumber]);
 
     call_chatbox_uncompMapTextArchives_803FD08_GraveyardImmortalArea_EnterMapGroup();
     call_GraveyardImmortalArea_SpawnMapObjectsForMap((uintptr_t)game_state);

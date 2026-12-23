@@ -12,9 +12,9 @@
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_enemy_info_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx, u32 *offset);
 /* generated wrapper: GetVerActorTyAndAIIdx_80182B4 calls its typed function get_enemy_info_GetVerActorTyAndAIIdx_80182B4 directly (C values, no guest registers) */
-static inline u32 call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
+static inline Rec_resolve_enemy_ai_record_info *call_GetVerActorTyAndAIIdx_80182B4(u32 enemy_idx) {
     u32 offset;
-    u32 result = get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset);
+    Rec_resolve_enemy_ai_record_info *result = G(Rec_resolve_enemy_ai_record_info, get_enemy_info_GetVerActorTyAndAIIdx_80182B4(enemy_idx, &offset));
     return result;
 }
 
@@ -26,12 +26,12 @@ typedef struct {
 
 /* Look up the enemy's chip record by actor type, AI index, and version. */
 static EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
-    u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex);
-    u8 actorType = LD8(info + 1);
-    u8 aiIndex = LD8(info + 2);
-    u8 version = LD8(info);
+    Rec_resolve_enemy_ai_record_info *info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex);
+    u8 actorType = info->unk_01;
+    u8 aiIndex = info->unk_02;
+    u8 version = info->unk_00;
 
-    u32 aiTable = LD32(A_off_80AED74 + actorType * 4);
+    u32 aiTable = off_80AED74[actorType];
     u32 aiOffset = aiIndex * 4;
     u32 versionTable = LD32(aiTable + aiOffset);
     u32 versionOffset = version * 0x20;

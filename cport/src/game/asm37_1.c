@@ -281,13 +281,13 @@ Next ow_setWarpTrigger(void) {
 /* ── e_getField18Ptr ── */
 /* Address of field 0x18 inside the eStruct2001010 block.
  * The original's push/pop restores r4-r7, so only r0 is written. */
-static u32 eStruct2001010_field18_address(void) {
-    return A_eStruct2001010 + 0x18;
+static Rec_link_field18_and_set_event702_field18 *eStruct2001010_field18_address(void) {
+    return G(Rec_link_field18_and_set_event702_field18, A_eStruct2001010 + 0x18);
 }
 
 /* e_getField18Ptr(void) -> r0 = &eStruct2001010.field18 */
 Next e_getField18Ptr(void) {
-    R0 = eStruct2001010_field18_address();
+    R0 = (u32)(uintptr_t)eStruct2001010_field18_address();
     RETURN_TO_CALLER();
 }
 
@@ -323,11 +323,11 @@ static inline call_battle_callAIDispatch_8046818_result call_battle_callAIDispat
     return (call_battle_callAIDispatch_8046818_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result;
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9; Toolkit *r10; u32 r11, r12; } call_battleObject_updateSpriteGfxForAll_8046854_result;
 /* register form: generated wrapper: battleObject_updateSpriteGfxForAll_8046854 has no typed C interface yet */
 static inline call_battleObject_updateSpriteGfxForAll_8046854_result call_battleObject_updateSpriteGfxForAll_8046854(void) {
     GUEST_CALL(battleObject_updateSpriteGfxForAll_8046854);
-    return (call_battleObject_updateSpriteGfxForAll_8046854_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+    return (call_battleObject_updateSpriteGfxForAll_8046854_result){ R2, R3, R4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12 };
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battle_gfx_renderLatticeOrSpinner_811E0BA_result;
@@ -404,9 +404,9 @@ static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
         return;                         /* group not allowed → exit */
 
     /* One-shot "initialise this battle" flag at eStruct2001010 + 3. */
-    u32 flagAddr = A_eStruct2001010 + (A_byte_2001013 - 0x2001010);
-    if (LD8(flagAddr) != 0) {
-        ST8(flagAddr, 0);              /* consume the flag */
+    u8 *flagAddr = &eStruct2001010.Unk_03;
+    if (*flagAddr != 0) {
+        *flagAddr = 0;              /* consume the flag */
         call_sub_80468BA();
         call_battleObject_initAIChipQueueSlot_80468C6(1, 0, 0);
         call_battleObject_initAIChipQueueSlot_80468C6(2, 1, 0);
@@ -421,7 +421,7 @@ static void performBeastOutBattleAiTick(u32 r4, u32 r6, u32 r7, u32 r10) {
 
     /* r10 (toolkit ptr) is live from updateSpriteGfxForAll; subsequent
      * gate calls read it but do not modify it. */
-    u32 toolkitPtr = gfx.r10;
+    Toolkit *toolkitPtr = gfx.r10;
 
     /* Gate: no cutscene script running (Z must be set). */
     if (!call_IsCutsceneScriptNonNull())
@@ -1016,7 +1016,7 @@ static inline u32 call_sub_8142080(void) {
  * and return it in bits 16-23. */
 u32 get_shifted_enemy_table_byte(void) {
     u32 enemy_index = call_sub_8142080();
-    return (u32)dword_81420C4[enemy_index] << 16;
+    return dword_81420C4[enemy_index] << 16;
 }
 
 /* battle_getShiftedEnemyTableByte_81420B0: r10 -> r0 (r4-r7 preserved) */
@@ -1039,11 +1039,11 @@ static inline call_TestEventFlag_result_getSetFlagCount call_TestEventFlag_getSe
  * Each 4-byte entry is { u16 firstFlag; u16 flagCount }, selected by table_index.
  * Returns the number of flags that are set. */
 u32 count_set_event_flags(u32 table_index) {
-    u32 entry = A_byte_8142120 + (table_index << 2);
+    u16 *entry = G(u16, A_byte_8142120 + (table_index << 2));
     u32 set_count = 0;
 
-    for (s32 i = 0; i < (s32)LD16(entry + 2); i++) {
-        u32 flag = LD16(entry) + i;
+    for (s32 i = 0; i < (s32)entry[1]; i++) {
+        u32 flag = (u32)*entry + i;
         /* TestEventFlag: Z clear when the flag is set */
         if (!call_TestEventFlag_getSetFlagCount(flag).z)
             set_count++;
@@ -1112,9 +1112,9 @@ static inline call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102
  * The entry's first halfword is passed as r0 and its second as r2 to ClearEventFlagRange. */
 void clear_enemy_flag_range(void) {
     u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_battle_clearEnemyFlagRange_8142102();
-    u32 entry = A_byte_8142120 + enemy_index * 4;
-    u32 first_flag = LD16(entry);
-    u32 second_flag = LD16(entry + 2);
+    u16 *entry = G(u16, A_byte_8142120 + enemy_index * 4);
+    u32 first_flag = *entry;
+    u32 second_flag = entry[1];
     call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(first_flag, second_flag);
 }
 
@@ -1179,11 +1179,11 @@ Next e_disableScenarioEffect(void) {
 
 /* ── e_scenarioEffectEnable ── */
 /* Scenario effect enable flag: the byte at A_eScenarioEffectState2000780 + 0xD. */
-#define SCENARIO_EFFECT_ENABLE_FLAG (A_eScenarioEffectState2000780 + 0xD)
+#define SCENARIO_EFFECT_ENABLE_FLAG byte_200078D
 
 /* Turn the scenario effect on by setting its enable byte to 1. */
 static void enable_scenario_effect(void) {
-    ST8(SCENARIO_EFFECT_ENABLE_FLAG, 1);
+    SCENARIO_EFFECT_ENABLE_FLAG = 1;
 }
 
 /* e_scenarioEffectEnable: 0814215A-08142166 THUMB, bn6f asm37_1.s:905
@@ -1443,7 +1443,7 @@ static void append_scenario_effect_entry(u32 index) {
     ST32(state + counterOffset, counter + 1);
 
     u32 entryOffset = (counter << 2) + 0x2C;
-    u32 value = LD8(A_dword_8142220 + index);
+    u32 value = dword_8142220[index];
     ST32(state + entryOffset, value);
 }
 
@@ -1460,12 +1460,12 @@ Next sub_8142204(void) {
 
 /* Pop the newest scenario effect entry. Returns 0 if the stack is empty. */
 static u32 pop_scenario_effect_entry(void) {
-    s32 count = (s32)LD32(A_byte_20007A8);
+    s32 count = (s32)byte_20007A8;
     if (count <= 0)
         return 0;
 
     u32 top = (u32)count - 1;
-    ST32(A_byte_20007A8, top);
+    byte_20007A8 = top;
     return LD32(SCENARIO_EFFECT_STACK_ENTRIES + top * 4);
 }
 
@@ -2093,13 +2093,13 @@ static inline bool call_TestEventFlag_getSoulWeaponsUnlockedCount(u32 flag) {
 static u32 count_soul_weapons_unlocked(void) {
     u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponsUnlockedCount();
     u16 flag_base = byte_8142774[map_index];
-    s32 entry_count = (s32)call_getSoulWeaponsMapParam();
+    s32 entry_count = call_getSoulWeaponsMapParam();
     u32 unlocked = 0;
 
     /* Walk the entries from last to first. */
     for (s32 i = entry_count - 1; i >= 0; i--) {
         /* TestEventFlag: Z clear when the flag is set. */
-        if (!call_TestEventFlag_getSoulWeaponsUnlockedCount((u32)flag_base + (u32)i))
+        if (!call_TestEventFlag_getSoulWeaponsUnlockedCount(flag_base + (u32)i))
             unlocked++;
     }
     return unlocked;
@@ -2246,7 +2246,7 @@ u32 get_soul_weapons_map_index(Toolkit *toolkit);
  * Returns the soul weapon ID for a map index. */
 static u32 soul_weapon_id_from_map_index(u32 map_index) {
     const u16 *entry_addr = &byte_8142804[map_index];
-    return (u16)*entry_addr;
+    return *entry_addr;
 }
 
 /* Soul weapon ID for the current map: find the map's list position, then look up its ID. */
@@ -2678,7 +2678,7 @@ static u32 init_player_offset_matrix(void) {
     u32 table_index = read_scenario_effect_state_byte();
 
     /* Table of pointers at off_8142A1C, one record list per effect */
-    u32 table_base = G(u32, A_off_8142A1C)[table_index];
+    u32 table_base = off_8142A1C[table_index];
 
     /* Facing masked to even (0,2,4,6) picks the sub-record */
     u32 facing = call_GetOWPlayerFacingDirection();
@@ -2823,7 +2823,7 @@ static inline call_get_isAdjacentPos_result call_get_isAdjacentPos(u32 r0, u32 r
  * 8 bytes, tile id at +4) that are adjacent to the player's current tile.
  * Returns the count. r1 holds the tile id of the last active entry, and r5/r7 are
  * restored to their entry values by the original's pop, so they are passed through. */
-#define OW_ENTRY_TABLE  A_byte_2006670
+#define OW_ENTRY_TABLE  byte_2006670
 #define OW_ENTRY_COUNT  0x14
 #define OW_ENTRY_SIZE   8
 #define OW_ENTRY_TILE   4
@@ -2839,17 +2839,17 @@ static AdjacentScan count_adjacent_entries(u32 r1_in, u32 r5_in, u32 r7_in) {
     AdjacentScan out;
     u32 count = 0;
     u32 last_tile = r1_in;
-    u32 entry = OW_ENTRY_TABLE;
+    Rec_byte_2006670 *entry = OW_ENTRY_TABLE;
 
-    for (u32 slot = 0; slot < OW_ENTRY_COUNT; slot++, entry += OW_ENTRY_SIZE) {
+    for (u32 slot = 0; slot < OW_ENTRY_COUNT; slot++, entry += 1) {
         /* Skip empty slots. */
-        if (LD16(entry + OW_ENTRY_TILE) == 0)
+        if (entry->unk_04 == 0)
             continue;
 
         /* Get the player's tile, then test this entry's tile against it. */
         struct_player_placeholder_unused:;
         call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA();
-        last_tile = LD16(entry + OW_ENTRY_TILE);
+        last_tile = entry->unk_04;
         if (!call_get_isAdjacentPos(call_ow_getPlayerTileMapIndex_8142990_sub_8142ADA(), last_tile).z)
             count++;
     }
@@ -2928,10 +2928,10 @@ static inline call_ReadOWPlayerObjectCoords_result_battleObject_getPanelChipByIn
 }
 
 u32 battleObject_slotAddress(u32 index);
-typedef struct { u32 result; u32 value; } call_battleObject_getByIndex_81428C2_result;
+typedef struct { Rec_battleObject_getByIndex_81428C2_result_result *result; u32 value; } call_battleObject_getByIndex_81428C2_result;
 /* generated wrapper: battleObject_getByIndex_81428C2 calls its typed function battleObject_slotAddress directly (C values, no guest registers) */
 static inline call_battleObject_getByIndex_81428C2_result call_battleObject_getByIndex_81428C2(u32 index) {
-    u32 result = battleObject_slotAddress(index);
+    Rec_battleObject_getByIndex_81428C2_result_result *result = G(Rec_battleObject_getByIndex_81428C2_result_result, battleObject_slotAddress(index));
     return (call_battleObject_getByIndex_81428C2_result){ result, 8 };
 }
 
@@ -2960,7 +2960,7 @@ PanelChipLookup find_player_panel_chip(OverworldMapObject *obj) {
     /* Look up the panel object by index and read its chip index. */
     call_battleObject_getByIndex_81428C2_result panel = call_battleObject_getByIndex_81428C2(obj->Param1);
     out.r1 = panel.value;
-    out.chip = LD16(panel.result + 4);
+    out.chip = panel.result->unk_04;
     return out;
 }
 
@@ -3021,14 +3021,14 @@ static u32 soul_effect_tile(Rec_soul_effect_tile_entry *entry) {
 /* Pass 1: an effect lying exactly on the tile the scenario reports. */
 static bool find_effect_on_scenario_tile(u32 *dir) {
     for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
-        u32 entry = soul_effect_entry(i);
-        if (soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)) == 0)
+        Rec_soul_effect_tile_entry *entry = G(Rec_soul_effect_tile_entry, soul_effect_entry(i));
+        if (soul_effect_tile(entry) == 0)
             continue;
-        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)))
+        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != soul_effect_tile(entry))
             continue;
         *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
                    call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
-                   soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)));
+                   soul_effect_tile(entry));
         return true;
     }
     return false;
@@ -3037,16 +3037,16 @@ static bool find_effect_on_scenario_tile(u32 *dir) {
 /* Pass 2: an effect adjacent to the player's current tile. */
 static bool find_effect_adjacent_to_player(u32 *dir) {
     for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
-        u32 entry = soul_effect_entry(i);
-        if (soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)) == 0)
+        Rec_soul_effect_tile_entry *entry = G(Rec_soul_effect_tile_entry, soul_effect_entry(i));
+        if (soul_effect_tile(entry) == 0)
             continue;
         u32 playerTile = call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect();
-        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)));
+        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, soul_effect_tile(entry));
         if (!adjacent)
             continue;
         *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
                    call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
-                   soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)));
+                   soul_effect_tile(entry));
         return true;
     }
     return false;
@@ -3113,12 +3113,12 @@ enum {
 
 /* register form: the original brackets the spawn with push/pop {r0-r7}, so the
  * spawn calls' leftovers in r1-r7 must not reach PlaySoundEffect or the caller. */
-static void spawn_slot_effect(u32 slot) {
+static void spawn_slot_effect(Rec_byte_2006670 *slot) {
     u32 saved_r1 = R1, saved_r2 = R2, saved_r3 = R3;
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
 
     call_GetSoulWeaponCursorCameraCoords_result_sub_8142BB6 coords =
-        call_GetSoulWeaponCursorCameraCoords_sub_8142BB6(LD16(slot + SLOT_ID));
+        call_GetSoulWeaponCursorCameraCoords_sub_8142BB6(LD16((u32)(uintptr_t)slot + SLOT_ID));
     call_map_allocObject_8004822(EFFECT_OBJECT_TYPE, coords.r0, coords.r1, coords.r2, 0);
 
     R1 = saved_r1;
@@ -3148,7 +3148,7 @@ static void trigger_slot_effects(void) {
             continue;
 
         slot->unk_06 = SLOT_STATE_TRIGGERED;
-        spawn_slot_effect((uintptr_t)slot);
+        spawn_slot_effect(slot);
         play_effect_sound();
     }
 }
@@ -3215,17 +3215,17 @@ static inline call_get_isAdjacentPos_result_ow_markAdjacentNavicust call_get_isA
  * Shared by ow_markAdjacentNavicust and loc_8142BFE; `mark` is the value written. */
 static void mark_adjacent_navicust_slots(u32 mark) {
     for (u32 i = 0; i < NAVICUST_SLOT_COUNT; i++) {
-        u32 slot = NAVICUST_SLOT_BASE + i * NAVICUST_SLOT_SIZE;
+        Rec_byte_2006670 *slot = G(Rec_byte_2006670, NAVICUST_SLOT_BASE + i * NAVICUST_SLOT_SIZE);
 
-        if (LD16(slot + NAVICUST_SLOT_POS) == 0)     /* unused slot: skip */
+        if (slot->unk_04 == 0)     /* unused slot: skip */
             continue;
 
         u32 player_tile = call_ow_getPlayerTileMapIndex_8142990_ow_markAdjacentNavicust().r0;
-        u32 slot_tile = LD16(slot + NAVICUST_SLOT_POS);
+        u32 slot_tile = slot->unk_04;
 
         /* get_isAdjacentPos returns Z set when NOT adjacent */
         if (!call_get_isAdjacentPos_ow_markAdjacentNavicust(player_tile, slot_tile).z)
-            ST8(slot + NAVICUST_SLOT_MARK, mark);
+            slot->unk_06 = mark;
     }
 }
 
@@ -3424,12 +3424,12 @@ static inline u32 call_sub_8142D58(void) {
     return calc_map_tile_offset();
 }
 
-typedef struct { u32 r0, r5; } call_sub_8142DA0_result;
+typedef struct { u32 r0; Rec_resolve_map_tile_address_tiles_state *r5; } call_sub_8142DA0_result;
 /* register form: generated wrapper: map_resolveTileAddress_8142DA0 has no typed C interface yet */
 static inline call_sub_8142DA0_result call_sub_8142DA0(u32 r0) {
     R0 = r0;
     GUEST_CALL(map_resolveTileAddress_8142DA0);
-    return (call_sub_8142DA0_result){ R0, R5 };
+    return (call_sub_8142DA0_result){ R0, G(Rec_resolve_map_tile_address_tiles_state, R5) };
 }
 
 /* Resolve a map-tile data pointer: combines the tile offset returned by
@@ -3445,9 +3445,9 @@ static u32 resolve_map_tile_address(void) {
        carried into map_resolveTileAddress_8142DA0).  Offset 0xC holds the tile-table base; the field
        at +8 gives the per-tile stride base.  The final address is the tile offset
        from step2.r0 added to the tile array computed here. */
-    u32 tiles_state  = step2.r5;
-    u32 tile_table   = LD32(tiles_state + 0xC);   /* dword_200BE7C */
-    u32 tile_array   = LD32(tile_table + 8) + tile_table;
+    Rec_resolve_map_tile_address_tiles_state *tiles_state  = step2.r5;
+    Rec_resolve_map_tile_address_tile_table *tile_table   = G(Rec_resolve_map_tile_address_tile_table, LD32((u32)(uintptr_t)tiles_state + 0xC));   /* dword_200BE7C */
+    u32 tile_array   = LD32((u32)(uintptr_t)tile_table + 8) + (u32)(uintptr_t)tile_table;
 
     return step2.r0 + tile_array;
 }
@@ -3616,7 +3616,7 @@ Next map_resolveTileAddress_8142DA0(void) {
 
 /* ── ow_getAreaMapTilesOffset ── */
 /* Tile-offset lookup table for area maps: one halfword per map area. */
-#define AREA_MAP_TILE_OFFSETS A_byte_8142E0C
+#define AREA_MAP_TILE_OFFSETS byte_8142E0C
 
 /* Return the tile offset used to draw the area map for the current map.
  * Map group 0x85 is the special Sky Area, which always uses entry 3;
@@ -3632,7 +3632,7 @@ u32 ow_getAreaMapTilesOffset_impl(void) {
     else
         area_id = game_state->MapNumber;  /* current area number */
 
-    return LD16(AREA_MAP_TILE_OFFSETS + (area_id << 1));
+    return AREA_MAP_TILE_OFFSETS[area_id];
 }
 
 /* ow_getAreaMapTilesOffset() -> r0 */
@@ -3721,7 +3721,7 @@ static inline call_ClearEventFlagFromImmediate_result_sub_8142ECC call_ClearEven
 }
 
 /* Spawn the remaining Cybercrow objects and return the list terminator. */
-static u32 spawn_cybercrow_objects(u32 *areaTable, bool secondList) {
+static Rec_setup_cybercrow_lesson_terminator *spawn_cybercrow_objects(u32 *areaTable, bool secondList) {
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_sub_8142ECC();
     u32 entry = areaTable[area];
 
@@ -3741,7 +3741,7 @@ static u32 spawn_cybercrow_objects(u32 *areaTable, bool secondList) {
         call_SpawnOverworldMapObject_sub_8142ECC(0x16, x, y, z, objectId);
     }
 
-    return entry;
+    return G(Rec_setup_cybercrow_lesson_terminator, entry);
 }
 
 static u32 setup_cybercrow_lesson(void) {
@@ -3760,9 +3760,9 @@ static u32 setup_cybercrow_lesson(void) {
         call_clearCybercrowLesson();
     }
 
-    u32 terminator = spawn_cybercrow_objects(G(u32, A_off_8142E14), false);
-    call_sub_81433C2(LD8(terminator + 1));
-    spawn_cybercrow_objects(G(u32, A_off_8142E1C), true);
+    Rec_setup_cybercrow_lesson_terminator *terminator = spawn_cybercrow_objects(off_8142E14, false);
+    call_sub_81433C2(terminator->unk_01);
+    spawn_cybercrow_objects(off_8142E1C, true);
 
     /* Restore an overworld object for each active lesson slot. */
     for (u32 slot = 0; slot < 8; ++slot) {
@@ -4327,8 +4327,8 @@ Next ow_cybercrowGetCrowRecord(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
-static inline u32 call_ow_cybercrowGetCrowRecord(u32 index) {
-    return cybercrow_record_address(index);
+static inline u8 *call_ow_cybercrowGetCrowRecord(u32 index) {
+    return G(u8, cybercrow_record_address(index));
 }
 
 RngStep advance_rng_GetRNG(void);
@@ -4343,7 +4343,7 @@ static inline u32 call_GetRNG(void) {
 /* Timer = 30 + a random 0..63. Stores it in the crow record returned by
  * ow_cybercrowGetCrowRecord(crow_id). */
 static void set_random_timer(u32 crow_id) {
-    u32 record = call_ow_cybercrowGetCrowRecord(crow_id);
+    u32 record = (u32)(uintptr_t)call_ow_cybercrowGetCrowRecord(crow_id);
     u32 rng = call_GetRNG();
     u16 timer = 0x1E + (rng & 0x3F);
     ST16(record + CROW_RECORD_TIMER_OFFSET, timer);
@@ -4366,8 +4366,8 @@ Next init_setRandomTimer(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
-static inline u32 call_ow_cybercrowGetCrowRecord_sub_8143220(u32 index) {
-    return cybercrow_record_address(index);
+static inline u8 *call_ow_cybercrowGetCrowRecord_sub_8143220(u32 index) {
+    return G(u8, cybercrow_record_address(index));
 }
 
 RngStep advance_rng_GetRNG(void);
@@ -4393,7 +4393,7 @@ typedef struct {
  * state as 1. The caller's r4/r5/r7 are passed in and returned unchanged, since the
  * original restores them from the stack. */
 static crow_saved_regs reseed_crow_record(u32 crowId, u32 savedR4, u32 savedR5, u32 savedR7) {
-    u32 record = call_ow_cybercrowGetCrowRecord_sub_8143220(crowId);
+    u32 record = (u32)(uintptr_t)call_ow_cybercrowGetCrowRecord_sub_8143220(crowId);
     u32 rng = call_GetRNG_sub_8143220();
     u32 randomPart = rng & 0x3F;
     u16 value = 0x1E + randomPart;
@@ -4563,16 +4563,16 @@ Next getCybercrowCrowsState3(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
-static inline u32 call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(u32 index) {
-    return cybercrow_record_address(index);
+static inline u8 *call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(u32 index) {
+    return G(u8, cybercrow_record_address(index));
 }
 
 /* Set a crow's record state byte, except when it is already 3, which is never overwritten.
  * The original reads the record pointer from the wrapper's r0 and does not write r4-r7. */
 void set_crow_record_state(u32 crowId, u8 newState) {
-    u32 record = call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(crowId);
-    if (LD8(record) != 3)
-        ST8(record, newState);
+    u8 *record = call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(crowId);
+    if (*record != 3)
+        *record = newState;
 }
 
 /* ow_cybercrowSetCrowRecordState(r0 = crow id, r1 = new state) -> nothing */
@@ -4673,10 +4673,10 @@ static u32 try_spawn_cybercrow(void) {
         u32 dx = (u32)LDS16(A_math_cosTable + angleOffset) << 16;
         u32 dy = (u32)LDS16(A_math_sinTable + angleOffset) << 16;
 
-        u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-        u32 player = LD32(gameState + oGameState_OverworldPlayerObjectPtr);
-        ST32(slot + 8, LD32(player + 0x1C) - dx);
-        u32 playerY = LD32(player + 0x20);
+        GameState *gameState = G(GameState, LD32(A_eToolkit + oToolkit_GameStatePtr));
+        Rec_try_spawn_cybercrow_player *player = G(Rec_try_spawn_cybercrow_player, LD32((u32)(uintptr_t)gameState + oGameState_OverworldPlayerObjectPtr));
+        ST32(slot + 8, LD32((u32)(uintptr_t)player + 0x1C) - dx);
+        u32 playerY = LD32((u32)(uintptr_t)player + 0x20);
         ST32(slot + 0xC, playerY - dy);
 
         SET_FLAGS_CMP(playerY, dy);
@@ -5663,8 +5663,8 @@ GroundmanMapLookup lookup_groundman_minigame_map(void) {
     GroundmanMapLookup lookup;
 
     lookup.index = call_GetGroundmanMinigameMapIndex_get_groundmanMinigameMapId();
-    lookup.map_table = A_dword_8143C2C;
-    lookup.map_id = LD16(lookup.map_table + lookup.index * 2);
+    lookup.map_table = dword_8143C2C;
+    lookup.map_id = lookup.map_table[lookup.index];
     return lookup;
 }
 
@@ -5672,7 +5672,7 @@ GroundmanMapLookup lookup_groundman_minigame_map(void) {
 Next get_groundmanMinigameMapId(void) {
     GroundmanMapLookup lookup = lookup_groundman_minigame_map();
     R0 = lookup.map_id;
-    R1 = lookup.map_table;
+    R1 = (u32)(uintptr_t)lookup.map_table;
     /* N, Z, C as from `lsl index, #1`. This also clears V, whereas the original keeps the
      * callee's V; the two agree as long as GetGroundmanMinigameMapIndex returns with V clear. */
     SET_FLAGS_ADD(lookup.index, lookup.index);
@@ -5975,11 +5975,11 @@ typedef struct {
     u32 count;
     u32 second_count;
     u32 last_flag_value;
-    u32 passthrough_a;
+    ObjectHeader *passthrough_a;
     u32 passthrough_b;
 } CountSetEventFlagsResult;
 
-static CountSetEventFlagsResult count_set_event_flags_countSetEventFlags(u32 initial_value, u32 passthrough_a, u32 passthrough_b) {
+static CountSetEventFlagsResult count_set_event_flags_countSetEventFlags(u32 initial_value, ObjectHeader *passthrough_a, u32 passthrough_b) {
     CountSetEventFlagsResult res;
     u32 total_entries = call_get_eStruct2001010Field10();
     u32 set_count = 0;
@@ -6005,11 +6005,11 @@ static CountSetEventFlagsResult count_set_event_flags_countSetEventFlags(u32 ini
 /* countSetEventFlags (0x08143D4C): lr = return address.
  * Returns R0 = count, R1 = second entry count, R3/R5/R7 as described above. */
 Next countSetEventFlags(void) {
-    CountSetEventFlagsResult res = count_set_event_flags_countSetEventFlags(R3, R5, R7);
+    CountSetEventFlagsResult res = count_set_event_flags_countSetEventFlags(R3, G(ObjectHeader, R5), R7);
     R0 = res.count;
     R1 = res.second_count;
     R3 = res.last_flag_value;
-    R5 = res.passthrough_a;
+    R5 = (u32)(uintptr_t)res.passthrough_a;
     R7 = res.passthrough_b;
     RETURN_TO_CALLER();
 }
@@ -6680,22 +6680,22 @@ typedef struct {
 } BounceResult;
 
 static BounceResult bounce_value(u32 entry_r2, u32 entry_r3) {
-    u32 base = A_eStruct2001010;
+    Struct2001010 *base = &eStruct2001010;
     u32 out_r3 = entry_r3;
     u32 pos, vel, accel, next, new_pos, new_vel, reversed;
     BounceResult out;
 
     /* Play the bounce sound when the position is at rest at zero.
      * The sound call leaves its own r5 behind, and the struct is read from there. */
-    if (LD32(base + BOUNCE_POS_OFF) == 0) {
+    if (LD32((u32)(uintptr_t)base + BOUNCE_POS_OFF) == 0) {
         call_PlaySoundEffect_result_e_bounceValue snd = call_PlaySoundEffect_e_bounceValue(SFX_BOUNCE, entry_r2);
         out_r3 = snd.r3;
-        base = snd.r5;
+        base = G(Struct2001010, snd.r5);
     }
 
-    pos   = LD32(base + BOUNCE_POS_OFF);
-    vel   = LD32(base + BOUNCE_VEL_OFF);
-    accel = LD32(base + BOUNCE_ACCEL_OFF);
+    pos   = LD32((u32)(uintptr_t)base + BOUNCE_POS_OFF);
+    vel   = LD32((u32)(uintptr_t)base + BOUNCE_VEL_OFF);
+    accel = LD32((u32)(uintptr_t)base + BOUNCE_ACCEL_OFF);
     next    = pos + vel;
     new_vel = vel + accel;
 
@@ -6725,9 +6725,9 @@ static BounceResult bounce_value(u32 entry_r2, u32 entry_r3) {
         }
     }
 
-    ST32(base + BOUNCE_POS_OFF, new_pos);
-    ST32(base + BOUNCE_VEL_OFF, new_vel);
-    ST32(base + BOUNCE_ACCEL_OFF, accel);
+    ST32((u32)(uintptr_t)base + BOUNCE_POS_OFF, new_pos);
+    ST32((u32)(uintptr_t)base + BOUNCE_VEL_OFF, new_vel);
+    ST32((u32)(uintptr_t)base + BOUNCE_ACCEL_OFF, accel);
 
     out.r1 = new_vel;
     out.r2 = accel;

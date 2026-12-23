@@ -228,7 +228,7 @@ static s32 init_leap_movement(Rec_init_leap_movement_npc *npc) {
     npc->HopDeltaCompounded = speed << 12;
 
     s32 distance = npc->MovementDistance;
-    npc->HopDelta = (u32)distance << 12;
+    npc->HopDelta = distance << 12;
 
     npc->InteractionLocked = 1;
     npc->MovementFlag_0a = LEAP_MOVEMENT_FLAG;
@@ -260,8 +260,8 @@ static inline call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_80
 
 typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e;
 /* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
-static inline call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(u32 r5) {
-    R5 = r5;
+static inline call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(OverworldNPCObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_enableScript0x19_809f516);
     return (call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -282,9 +282,9 @@ static NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
     result.floorZ = call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e((u32)(uintptr_t)npc + oOverworldNPCObject_Coords).r0 << 16;
 
     /* Table entry: which coordinate to move, and whether to subtract or add. */
-    u32 entry = A_NPCLeapDirectionTable + (u32)npc->Undetected_06 * 2;
-    u32 axisOffset = LD8(entry);
-    u32 isNegative = LD8(entry + 1);
+    Rec_NPCLeapDirectionTable *entry = G(Rec_NPCLeapDirectionTable, A_NPCLeapDirectionTable + (u32)npc->Undetected_06 * 2);
+    u32 axisOffset = entry->unk_00;
+    u32 isNegative = entry->unk_01;
     u32 step = npc->MovementCoordOffset;
 
     if (isNegative != 0)
@@ -303,7 +303,7 @@ static NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
         /* Landed: snap to the floor, unlock interaction and resume the script. */
         ST32((u32)(uintptr_t)npc + oOverworldNPCObject_Z, result.floorZ);
         npc->InteractionLocked = 0;
-        call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e script = call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e((u32)(uintptr_t)npc);
+        call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e script = call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(npc);
         result.r0 = script.r0;
         result.nzValue = script.n ? 0x80000000u : (script.z ? 0u : 1u);
     } else {
@@ -338,8 +338,8 @@ static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers
 
 typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result;
 /* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
-static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(u32 r5) {
-    R5 = r5;
+static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(OverworldNPCObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_enableScript0x19_809f516);
     return (call_npc_enableScript0x19_809f516_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -374,18 +374,18 @@ static LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
     u32 z_check_shifted = z_check << 16;
 
     /* Move the coordinate chosen by the leap table by one step, down or up. */
-    u32 table_entry = LEAP_TABLE + (u32)npc->Undetected_06 * 2;
-    u32 field_offset = LD8(table_entry);
-    u32 decrease = LD8(table_entry + 1);
+    Rec_byte_809EA34 *table_entry = G(Rec_byte_809EA34, LEAP_TABLE + (u32)npc->Undetected_06 * 2);
+    u32 field_offset = table_entry->unk_00;
+    u32 decrease = table_entry->unk_01;
     u32 step = npc->MovementCoordOffset;
 
-    u32 coord_addr = (u32)(uintptr_t)npc + field_offset;
-    u16 coord = LD16(coord_addr);
+    u16 *coord_addr = G(u16, (u32)(uintptr_t)npc + field_offset);
+    u16 coord = *coord_addr;
     if (decrease != 0)
         coord = (u16)(coord - step);
     else
         coord = (u16)(coord + step);
-    ST16(coord_addr, coord);
+    *coord_addr = coord;
 
     /* Accumulate the hop delta. */
     u32 hop_delta = npc->HopDelta;
@@ -414,7 +414,7 @@ static LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
          * the same N and Z, with C=1 and V=0. */
         call_npc_enableScript0x19_809f516_result enable;
         npc->InteractionLocked = 0;
-        enable = call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da((u32)(uintptr_t)npc);
+        enable = call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(npc);
 
         out.r0 = enable.r0;
         out.r1 = hop_delta;
@@ -451,16 +451,16 @@ static inline call_sprite_getFrameParameters_result call_sprite_getFrameParamete
 }
 
 /* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
-static inline void call_npc_enableScript0x19_809f516(u32 r5) {
-    R5 = r5;
+static inline void call_npc_enableScript0x19_809f516(OverworldNPCObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_enableScript0x19_809f516);
 }
 
 typedef struct { u32 npcAddr, toolkitAddr, scriptState; } call_npc_runSecondaryScriptMaybe_809ebf8_result;
 /* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecondaryScriptMaybe_809ebf8(u32 r2, u32 r5) {
+static inline call_npc_runSecondaryScriptMaybe_809ebf8_result call_npc_runSecondaryScriptMaybe_809ebf8(u32 r2, OverworldNPCObject *r5) {
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
     return (call_npc_runSecondaryScriptMaybe_809ebf8_result){ R5, R10, R11 };
 }
@@ -478,13 +478,13 @@ enum {
  * In every case it then hands off to the secondary script runner, which gets the
  * caller's argument on the first run, or a sprite frame parameter afterwards. */
 static void npc_wait_anim_frame(OverworldNPCObject *npc, u32 secondaryArg) {
-    u32 npcAddr = (uintptr_t)npc;
+    OverworldNPCObject *npcAddr = npc;
 
     if (npc->MovementFlag_0a == 0) {
         npc->MovementFlag_0a = MOVEMENT_FLAG_AWAITING_FRAME;
     } else {
         u32 target = npc->Unk_80;
-        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters(npcAddr);
+        call_sprite_getFrameParameters_result frame = call_sprite_getFrameParameters((u32)(uintptr_t)npcAddr);
         bool reached;
 
         secondaryArg = frame.frameParam2;
@@ -509,9 +509,9 @@ Next npc_waitAnimFrame_809ea3c(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r10, r11; } call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74;
 /* register form: generated wrapper: npc_runSecondaryScriptMaybe_809ebf8 has no typed C interface yet */
-static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74 call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(u32 r2, u32 r5) {
+static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74 call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(u32 r2, OverworldNPCObject *r5) {
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_runSecondaryScriptMaybe_809ebf8);
     return (call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallback_809ea74){ R5, R10, R11 };
 }
@@ -520,16 +520,16 @@ static inline call_npc_runSecondaryScriptMaybe_809ebf8_result_npc_runNativeCallb
  * r5, r10 and r11 are left as the secondary script runner leaves them. */
 /* register form: the callback is reached through a code address, and whatever it
  * leaves in r2 and r5 is handed straight on to the secondary script runner. */
-static void run_npc_native_callback(u32 npc) {
-    u32 callback = LD32(npc + oOverworldNPCObject_Undetected_7c);
+static void run_npc_native_callback(OverworldNPCObject *npc) {
+    u32 callback = LD32((u32)(uintptr_t)npc + oOverworldNPCObject_Undetected_7c);
 
     GUEST_CALL_ADDR(callback);                       /* r2 and r5 pass through from entry */
-    call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(R2, R5);
+    call_npc_runSecondaryScriptMaybe_809ebf8_npc_runNativeCallback_809ea74(R2, G(OverworldNPCObject, R5));
 }
 
 /* npc_runNativeCallback_809ea74(r2, r5 = NPC object) -> r5, r10, r11 */
 Next npc_runNativeCallback_809ea74(void) {
-    run_npc_native_callback(R5);
+    run_npc_native_callback(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -638,17 +638,17 @@ Next npc_waitMysteryDataTaken_809eaa0(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5; bool c, v; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(u32 r5) {
-    R5 = r5;
+static inline call_sprite_update_result call_sprite_update(OverworldNPCObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result){ R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r2, r3, r5, r10, r11; } call_npc_createInteractionAreas_809F526_result;
 /* register form: generated wrapper: npc_createInteractionAreas_809F526 has no typed C interface yet */
-static inline call_npc_createInteractionAreas_809F526_result call_npc_createInteractionAreas_809F526(u32 r3, u32 r5) {
+static inline call_npc_createInteractionAreas_809F526_result call_npc_createInteractionAreas_809F526(u32 r3, OverworldNPCObject *r5) {
     R3 = r3;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(npc_createInteractionAreas_809F526);
     return (call_npc_createInteractionAreas_809F526_result){ R2, R3, R5, R10, R11 };
 }
@@ -676,28 +676,28 @@ static void call_chatbox_action(u32 handler, u32 action_index, u32 npc) { /* reg
 }
 
 /* The interaction areas take a value that the sprite update leaves behind. */
-static void refresh_sprite_and_areas(u32 npc_addr) { /* register form: sprite_update's leftover r3 and r5 are handed straight to the next callee */
+static void refresh_sprite_and_areas(OverworldNPCObject *npc_addr) { /* register form: sprite_update's leftover r3 and r5 are handed straight to the next callee */
     call_sprite_update(npc_addr);
-    call_npc_createInteractionAreas_809F526(R3, R5);
+    call_npc_createInteractionAreas_809F526(R3, G(OverworldNPCObject, R5));
 }
 
 /* npc and npc_addr are the same NPC object: the struct view and the address
  * the callees take. */
-static void npc_inChatbox_update(OverworldNPCObject *npc, u32 npc_addr) {
+static void npc_inChatbox_update(OverworldNPCObject *npc, OverworldNPCObject *npc_addr) {
     u32 action_index = npc->CurAction;
     u32 handler = off_809EAFC[action_index / sizeof(*off_809EAFC)]; /* Action handler table */
-    call_chatbox_action(handler, action_index, npc_addr);
+    call_chatbox_action(handler, action_index, (u32)(uintptr_t)npc_addr);
 
     refresh_sprite_and_areas(npc_addr);
 
     /* Record a capsule only when flag 0x40 is set in UnkFlags_60. */
     if (npc->UnkFlags_60 & OW_NPC_UNK_FLAGS_60_0x40)
-        call_recordCapsule_809F922(npc_addr);
+        call_recordCapsule_809F922((u32)(uintptr_t)npc_addr);
 }
 
 /* npc_inChatbox_809EADA(r5 = OverworldNPCObject) */
 Next npc_inChatbox_809EADA(void) {
-    npc_inChatbox_update(G(OverworldNPCObject, R5), R5);
+    npc_inChatbox_update(G(OverworldNPCObject, R5), G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -761,8 +761,8 @@ static u8 call_get_cur_pet_navi(void) {
 }
 
 /* register form: calls chatbox_runScript outside this file, which has no typed C interface yet */
-static void call_chatbox_run_script(u32 archive, u8 idx, u32 npc_ptr) {
-    R0 = archive; R1 = idx; R5 = npc_ptr;
+static void call_chatbox_run_script(u32 archive, u8 idx, OverworldNPCObject *npc_ptr) {
+    R0 = archive; R1 = idx; R5 = (u32)(uintptr_t)npc_ptr;
     GUEST_CALL(chatbox_runScript);
 }
 
@@ -834,7 +834,7 @@ static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, Toolkit *toolki
             u8 navi = call_get_cur_pet_navi();
             if (navi != 0) {
                 u32 archive = npc_ptr->TextScriptPtr;
-                call_chatbox_run_script(archive, 0x78, (u32)(uintptr_t)npc_ptr);
+                call_chatbox_run_script(archive, 0x78, npc_ptr);
                 goto done;
             }
         }
@@ -842,7 +842,7 @@ static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, Toolkit *toolki
         /* normal NPC chatbox script */
         u32 archive = npc_ptr->TextScriptPtr;
         u8 idx = npc_ptr->TextScriptIndex;
-        call_chatbox_run_script(archive, idx, (u32)(uintptr_t)npc_ptr);
+        call_chatbox_run_script(archive, idx, npc_ptr);
     } else {
         /* map-loaded text script */
         u8 sid = npc_ptr->TextScriptIndex;
@@ -923,11 +923,11 @@ Next npc_inChatbox_curAction_waitClose_809EBBC(void) {
  * read back from r6.
  * register form: the handler takes the NPC in r5 and the cursor in r6, and
  * returns the advanced cursor in r6. Returns that new cursor. */
-static u32 run_npc_command(u32 npc, u32 script) {
-    u32 table_offset = (u32)LD8(script) << 2;   /* jumptable index, left in r0 */
+static u32 run_npc_command(u32 npc, u8 *script) {
+    u32 table_offset = (u32)LD8((u32)(uintptr_t)script) << 2;   /* jumptable index, left in r0 */
     R0 = table_offset;
     R5 = npc;
-    R6 = script;
+    R6 = (u32)(uintptr_t)script;
     GUEST_CALL_ADDR(LD32(A_NPCCommandsJumptable + table_offset));
     return R6;
 }
@@ -939,7 +939,7 @@ static u32 run_npc_command(u32 npc, u32 script) {
 static void run_npc_primary_script(u32 npc_addr, OverworldNPCObject *npc) {
     while (npc->TerminateScript_19 == 0) {
         u32 script = npc->AnimationScriptPtr;
-        u32 next_script = run_npc_command(npc_addr, script);
+        u32 next_script = run_npc_command(npc_addr, G(u8, script));
         npc->AnimationScriptPtr = next_script;
     }
 }
@@ -1008,11 +1008,11 @@ Next NPCCommand_end(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 sprite, object; } call_sprite_load_result;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result call_sprite_load_NPCCommand_free_and_end(u32 r0, u32 r1, u32 r2, u32 r5) {
+static inline call_sprite_load_result call_sprite_load_NPCCommand_free_and_end(u32 r0, u32 r1, u32 r2, ObjectHeader *r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_load);
     return (call_sprite_load_result){ R4, R5 };
 }
@@ -1027,8 +1027,8 @@ static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData
 
 typedef struct { u32 slotMask, object; bool carry; } call_FreeOverworldNPCObject_result;
 /* register form: generated wrapper: FreeOverworldNPCObject has no typed C interface yet */
-static inline call_FreeOverworldNPCObject_result call_FreeOverworldNPCObject(u32 r5) {
-    R5 = r5;
+static inline call_FreeOverworldNPCObject_result call_FreeOverworldNPCObject(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(FreeOverworldNPCObject);
     return (call_FreeOverworldNPCObject_result){ R2, R5, CARRY_FLAG() };
 }
@@ -1052,9 +1052,9 @@ static void npc_free_and_end(ObjectHeader *npc) {
     call_sprite_load_NPCCommand_free_and_end(NPC_PLACEHOLDER_SPRITE_BANK,
                                             NPC_PLACEHOLDER_SPRITE_INDEX,
                                             NPC_PLACEHOLDER_SPRITE_VARIANT,
-                                            (uintptr_t)npc);
+                                            npc);
     call_sprite_loadAnimationData((uintptr_t)npc);
-    call_FreeOverworldNPCObject((uintptr_t)npc);
+    call_FreeOverworldNPCObject(npc);
     call_npc_disableScript0x19_809f51e((uintptr_t)npc);
 }
 
@@ -1212,8 +1212,8 @@ enum { NPC_CLEAR_EVENT_FLAG_CMD_SIZE = 3 };
  * in the NPC script, clear every event flag named in it, and advance the script
  * pointer past the opcode and the bitfield. */
 static u32 clear_event_flag_advance(u32 script_ptr) {
-    u32 bitfield_addr = script_ptr + 1;
-    u16 flag_bits = read_npc_script_halfword_ReadNPCScriptHalfword(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, bitfield_addr));
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *bitfield_addr = G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_ptr + 1);
+    u16 flag_bits = read_npc_script_halfword_ReadNPCScriptHalfword(bitfield_addr);
     call_ClearEventFlag(flag_bits);
     return script_ptr + NPC_CLEAR_EVENT_FLAG_CMD_SIZE;
 }
@@ -1282,21 +1282,21 @@ typedef struct {
     u32 r6;
 } ZReachCommandResult;
 
-static ZReachCommandResult npc_command_set_z_reach(u32 npc, u32 script) {
-    u8 z_reach = LD8(script + 1);
-    ST8(npc + oOverworldNPCObject_ZReach, z_reach);
+static ZReachCommandResult npc_command_set_z_reach(OverworldNPCObject *npc, Rec_npc_command_set_z_reach_script *script) {
+    u8 z_reach = LD8((u32)(uintptr_t)script + 1);
+    ST8((u32)(uintptr_t)npc + oOverworldNPCObject_ZReach, z_reach);
 
-    ZReachCommandResult result = { z_reach, script + 2 };
+    ZReachCommandResult result = { z_reach, (u32)(uintptr_t)script + 2 };
     return result;
 }
 
 /* Flags come from the final ADDS r6, #2, so they are those of script + 2. */
 Next NPCCommand_set_z_reach(void) {
-    u32 script = R6;
-    ZReachCommandResult result = npc_command_set_z_reach(R5, script);
+    Rec_npc_command_set_z_reach_script *script = G(Rec_npc_command_set_z_reach_script, R6);
+    ZReachCommandResult result = npc_command_set_z_reach(G(OverworldNPCObject, R5), script);
     R0 = result.r0;
     R6 = result.r6;
-    SET_FLAGS_ADD(script, 2);
+    SET_FLAGS_ADD((u32)(uintptr_t)script, 2);
     RETURN_TO_CALLER();
 }
 
@@ -1329,7 +1329,7 @@ Next NPCCommand_shift_center(void) {
  * Returns the updated flags word (the original leaves it in r1). */
 static u32 enable_npc_interaction(Rec_enable_npc_interaction_npc *npc) {
     u32 flags = npc->UnkFlags_60;
-    flags &= ~(u32)OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
+    flags &= ~OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
     npc->UnkFlags_60 = flags;
     return flags;
 }
@@ -2320,7 +2320,7 @@ static u32 set_animation_force_update(OverworldNPCObject *npc, u8 *script_ptr) {
     u8 animation = read_script_byte(script_ptr, 1);  /* operand byte after the opcode */
     npc->AnimationSelect = animation;
     npc->AnimationSelectUpdate = ~animation;
-    return (u32)(uintptr_t)script_ptr + SET_ANIMATION_FORCE_UPDATE_CMD_BYTES;
+    return (uintptr_t)script_ptr + SET_ANIMATION_FORCE_UPDATE_CMD_BYTES;
 }
 
 /* NPCCommand_set_animation_force_update: 0809F12C-0809F138 THUMB, bn6f npc.s:2215
@@ -2918,8 +2918,8 @@ typedef struct {
 } call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals;
 
 /* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
-static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_equals(u32 r0) {
-    R0 = r0;
+static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_equals(u8 *r0) {
+    R0 = (u32)(uintptr_t)r0;
     GUEST_CALL(ReadNPCScriptWord);
     return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_cutscene_var_equals){ R0, R1, R2, R3 };
 }
@@ -2943,7 +2943,7 @@ static u32 jump_if_cutscene_var_equals(const u8 *script) {
         return (uintptr_t)&script[CUTSCENE_JUMP_COMMAND_SIZE];
 
     return call_ReadNPCScriptWord_NPCCommand_jump_if_cutscene_var_equals(
-        (uintptr_t)&script[CUTSCENE_JUMP_TARGET]).word;
+        &script[CUTSCENE_JUMP_TARGET]).word;
 }
 
 /* NPCCommand_jump_if_cutscene_var_equals: 0809F2A2-0809F2C0 THUMB */
@@ -3672,11 +3672,11 @@ static inline call_ConvertGroundmanMinigameGridCoordsToMapCoords_result call_Con
 
 typedef struct { u32 r4, r5; } call_sprite_load_result_NPCCommand_init_groundman_minigame_prog;
 /* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_NPCCommand_init_groundman_minigame_prog call_sprite_load_NPCCommand_init_groundman_minigame_prog(u32 r0, u32 r1, u32 r2, u32 r5) {
+static inline call_sprite_load_result_NPCCommand_init_groundman_minigame_prog call_sprite_load_NPCCommand_init_groundman_minigame_prog(u32 r0, u32 r1, u32 r2, ObjectHeader *r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sprite_load);
     return (call_sprite_load_result_NPCCommand_init_groundman_minigame_prog){ R4, R5 };
 }
@@ -3691,8 +3691,8 @@ static inline call_sprite_loadAnimationData_result_NPCCommand_init_groundman_min
 
 typedef struct { u32 r2, r5; bool c; } call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog;
 /* register form: generated wrapper: FreeOverworldNPCObject has no typed C interface yet */
-static inline call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(u32 r5) {
-    R5 = r5;
+static inline call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(ObjectHeader *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(FreeOverworldNPCObject);
     return (call_FreeOverworldNPCObject_result_NPCCommand_init_groundman_minigame_prog){ R2, R5, CARRY_FLAG() };
 }
@@ -3707,9 +3707,9 @@ static inline void call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_
  * then free the NPC object and disable its script. */
 static void remove_groundman_prog(ObjectHeader *npc) {
     npc->Flags = OBJECT_FLAG_ACTIVE;
-    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, (uintptr_t)npc);
+    call_sprite_load_NPCCommand_init_groundman_minigame_prog(0x80, 0x1C, 0xA0, npc);
     call_sprite_loadAnimationData_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
-    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
+    call_FreeOverworldNPCObject_NPCCommand_init_groundman_minigame_prog(npc);
     call_npc_disableScript0x19_809f51e_NPCCommand_init_groundman_minigame_prog((uintptr_t)npc);
 }
 
@@ -4255,12 +4255,12 @@ static u32 check_npc_collision(Toolkit *toolkit) {
 
     while (remaining != 0) {
         remaining -= 1;
-        u32 npc = LD32(list_ptr);
+        Rec_check_npc_collision_npc *npc = G(Rec_check_npc_collision_npc, LD32(list_ptr));
 
         /* NPC must be on the same Z-plane as the player. */
-        if (LD32(npc + 0x2C) == player_obj->Z) {
-            s32 dx   = LD32(npc + 0x24) - player_obj->X;
-            s32 dy   = LD32(npc + 0x28) - player_obj->Y;
+        if (npc->unk_2C == player_obj->Z) {
+            s32 dx   = npc->unk_24 - player_obj->X;
+            s32 dy   = npc->unk_28 - player_obj->Y;
             s32 diff = dx - dy;
             s32 sum  = dx + dy;
 
@@ -4268,7 +4268,7 @@ static u32 check_npc_collision(Toolkit *toolkit) {
             if (diff <= DIAMOND_DX_MAX && diff >= DIAMOND_DY_MIN &&
                 sum  <= DIAMOND_SUM_MAX && sum >= DIAMOND_SUM_MIN) {
                 found   = true;
-                hit_npc = npc;
+                hit_npc = (u32)(uintptr_t)npc;
                 break;
             }
         }

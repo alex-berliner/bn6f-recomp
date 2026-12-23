@@ -138,7 +138,7 @@ static inline void call_SetEventFlag(u32 flag) {
 }
 
 ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
-typedef struct { u32 quantityOffset; u32 slotCode; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
+typedef struct { u8 *quantityOffset; u32 slotCode; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
 static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 chip_id, u32 search_code) {
     ChipCodeLookup result = lookup_chip_code_entry(&eToolkit, chip_id, search_code);
@@ -188,14 +188,14 @@ GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
     /* Locate the chip's quantity slot in the pack. */
     call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result slot =
         call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(chipIdx, codeLetter);
-    u32 quantityOffset = slot.quantityOffset;
+    u8 *quantityOffset = slot.quantityOffset;
 
     /* Add the chips at that slot; the outcome is the value the function returns. */
-    u32 added = call_addChipsToChipPackOffset_8021b5a(G(u8, quantityOffset), count);
+    u32 added = call_addChipsToChipPackOffset_8021b5a(quantityOffset, count);
 
     /* Update the slot's field using the slot code from the lookup. */
     call_setUnkFieldOfChipCodeInChipPack_81376b8_result unk =
-        call_setUnkFieldOfChipCodeInChipPack_81376b8(quantityOffset, slot.slotCode);
+        call_setUnkFieldOfChipCodeInChipPack_81376b8((u32)(uintptr_t)quantityOffset, slot.slotCode);
 
     out.chipsAdded = added;
     out.entryField = unk.unkField1;
@@ -232,7 +232,7 @@ static inline void call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(u32 
 
 ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
-static inline u32 call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_id, u32 search_code) {
+static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_id, u32 search_code) {
     return lookup_chip_code_entry(&eToolkit, chip_id, search_code).entry_address;
 }
 
@@ -269,10 +269,10 @@ PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 
     call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(CHIP_LIBRARY_FLAG_BASE + chip_idx);
 
     /* Find where this chip's entry lives in the pack, then add the chips there. */
-    u32 slot =
+    u8 *slot =
         call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(chip_idx, search_item);
     call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A added =
-        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(G(u8, slot), count);
+        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(slot, count);
 
     out.result = added.result;
     out.outcome = added.outcome;
@@ -345,7 +345,7 @@ static inline void call_encryption_applyPack_8006e70_pack_setChipQuantity(u32 in
 
 ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
-static inline u32 call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(u32 chip_id, u32 search_code) {
+static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(u32 chip_id, u32 search_code) {
     return lookup_chip_code_entry(&eToolkit, chip_id, search_code).entry_address;
 }
 
@@ -354,9 +354,9 @@ static u32 set_chip_quantity(u32 chipIndex, u32 chipCode, u32 quantity) {
     if (quantity != 0)
         call_encryption_applyPack_8006e70_pack_setChipQuantity(chipIndex);
 
-    u32 quantityAddr =
+    u8 *quantityAddr =
         call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(chipIndex, chipCode);
-    ST8(quantityAddr, quantity);
+    *quantityAddr = quantity;
     return quantity;
 }
 
@@ -387,7 +387,7 @@ ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_
 static inline struct ChipCodeQuantity call_find_chip_code_quantity(u32 chip_idx, u32 chip_code, u32 amount) {
     struct ChipCodeQuantity found;
     ChipCodeLookup result = lookup_chip_code_entry(&eToolkit, chip_idx, chip_code);
-    found.owned_count = G(u8, result.entry_address);
+    found.owned_count = result.entry_address;
     found.empty_value = result.code_index;
     return found;
 }
@@ -445,12 +445,12 @@ static bool chip_code_is_valid(u32 chip_idx, u32 search_item) {
 }
 
 /* register form: calls getOffsetToQuantityOfChipCodeMaybe_8021c7c outside this file, which has no typed C interface yet */
-static u32 chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
+static u8 *chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
     R0 = chip_idx;
     R1 = search_item;
     R2 = off;
     GUEST_CALL(getOffsetToQuantityOfChipCodeMaybe_8021c7c);
-    return R0;                   /* pointer to the quantity byte for this code */
+    return G(u8, R0);                   /* pointer to the quantity byte for this code */
 }
 
 /* Return the number of copies owned with this chip code. */
@@ -481,13 +481,13 @@ ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
     if (!call_pack_test_passes(chip_id))
         return (ChipSum){0, 0};
 
-    u32 base  = toolkit->Unk2002230_Ptr;
-    u32 entry = base + chip_id * 12;  /* 12 bytes per chip entry */
+    Rec_compute_chip_count_entry *base  = G(Rec_compute_chip_count_entry, toolkit->Unk2002230_Ptr);
+    Rec_compute_chip_count_entry *entry = G(Rec_compute_chip_count_entry, (u32)(uintptr_t)base + chip_id * 12);  /* 12 bytes per chip entry */
 
-    u32 b0 = LD8(entry);
-    u32 b1 = LD8(entry + 1);
-    u32 b2 = LD8(entry + 2);
-    u32 b3 = LD8(entry + 3);
+    u32 b0 = entry->unk_00;
+    u32 b1 = entry->unk_01;
+    u32 b2 = entry->unk_02;
+    u32 b3 = entry->unk_03;
 
     return (ChipSum){b0 + b1 + b2 + b3, b3};
 }
@@ -591,8 +591,8 @@ Next zeroFill_e2002230(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_getChip8021DA8(u32 which_chip) {
-    return chip_data_ptr_getChip8021DA8(which_chip).addr;
+static inline u8 *call_getChip8021DA8(u32 which_chip) {
+    return G(u8, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
 /* Result of the chip-code lookup: the entry address, plus the values the
@@ -612,11 +612,11 @@ static u32 find_chip_code_index(u8 *chip_data, u32 search_code) {
  * address of that entry in the toolkit's 12-byte-per-chip table. */
 ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
-    u32 chip_data = call_getChip8021DA8(chip_id);
-    u32 code_index = find_chip_code_index(G(u8, chip_data), search_code);
+    u8 *chip_data = call_getChip8021DA8(chip_id);
+    u32 code_index = find_chip_code_index(chip_data, search_code);
     u32 table = toolkit->Unk2002230_Ptr;
 
-    found.entry_address = table + 12 * chip_id + code_index;
+    found.entry_address = G(u8, table + 12 * chip_id + code_index);
     found.chip_id = chip_id;
     found.code_index = code_index;
     return found;
@@ -626,7 +626,7 @@ ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_
  * r10 = toolkit) -> r0 = entry address, r2 = chip id, r3 = code index */
 Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
     ChipCodeLookup found = lookup_chip_code_entry(G(Toolkit, R10), R0, R1);
-    R0 = found.entry_address;
+    R0 = (u32)(uintptr_t)found.entry_address;
     R2 = found.chip_id;
     R3 = found.code_index;
     RETURN_TO_CALLER();
@@ -643,8 +643,8 @@ Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
 /* generated wrapper: getChip8021DA8 calls its typed function chip_data_ptr_getChip8021DA8 directly (C values, no guest registers) */
-static inline u32 call_get_chip_data(s32 chip_index) {
-    return chip_data_ptr_getChip8021DA8((u32)chip_index).addr;
+static inline u8 *call_get_chip_data(s32 chip_index) {
+    return G(u8, chip_data_ptr_getChip8021DA8((u32)chip_index).addr);
 }
 
 PackByteCheck check_pack_byte(u32 index);
@@ -663,20 +663,20 @@ static s32 count_valid_chip_slots(Toolkit *toolkit) {
     s32 type2_total = 0;
 
     for (s32 idx = 0; idx < NUM_CHIPS; idx++) {
-        u32 chip = call_get_chip_data(idx);
+        u8 *chip = call_get_chip_data(idx);
         if (!call_chip_pack_eligible(idx))
             continue;
 
         for (s32 slot = 0; slot < SLOTS_PER_CHIP; slot++) {
-            u8 slot_val = LD8(chip + slot);
+            u8 slot_val = chip[slot];
             if (slot_val == CHIP_EMPTY)
                 continue;
-            if (LD8(chip + CHIP_FLAGS_OFFSET) & CHIP_FLAGS_EXCLUDE)
+            if (chip[9] & CHIP_FLAGS_EXCLUDE)
                 continue;
 
             u8 entry = *(u8 *)(chip_table_base + CHIP_TABLE_STRIDE * idx + slot);
             total += entry;
-            if (LD8(chip + CHIP_TYPE_OFFSET) == 2)
+            if (chip[7] == 2)
                 type2_total += entry;
         }
     }
@@ -733,8 +733,8 @@ typedef struct {
 /* Increment the byte counter at table + record_index * 0x170 + counter_offset,
  * unless it is already saturated at 0xFF. */
 static CounterBumpResult bump_record_counter(u32 record_index, u32 counter_offset) {
-    u32 counter_addr = A_unk_203A0A0 + record_index * RECORD_TABLE_STRIDE + counter_offset;
-    u32 count = LD8(counter_addr);
+    u8 *counter_addr = G(u8, A_unk_203A0A0 + record_index * RECORD_TABLE_STRIDE + counter_offset);
+    u32 count = *counter_addr;
     CounterBumpResult res;
 
     res.flag_lhs = count;
@@ -745,7 +745,7 @@ static CounterBumpResult bump_record_counter(u32 record_index, u32 counter_offse
     } else {
         /* Bump: the original's ADDS count, #1 */
         res.new_count = count + 1;
-        ST8(counter_addr, res.new_count);
+        *counter_addr = res.new_count;
         res.flag_rhs = 1;
     }
     return res;

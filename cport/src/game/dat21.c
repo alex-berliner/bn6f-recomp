@@ -332,7 +332,7 @@ static inline call_SetEventFlagFromImmediate_result_sub_8083C6C call_SetEventFla
  * still clear, record its index in the scenario state block and set both that
  * flag and EVENT_4E9. Does nothing while EVENT_4E9 is already set. */
 static void register_new_request(void) {
-    u32 scenarioState = scenarioStateBlockPtr_8083C38;
+    Rec_register_new_request_scenarioState *scenarioState = G(Rec_register_new_request_scenarioState, scenarioStateBlockPtr_8083C38);
 
     /* Z is clear when the flag is set */
     if (!call_TestEventFlagFromImmediate_sub_8083C6C(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C).z)
@@ -341,22 +341,22 @@ static void register_new_request(void) {
     /* Pick the table of event flags from byte 5 of the game state */
     GameState *gameState = eToolkit.GameStatePtr;
     u32 selector = gameState->MapNumber;
-    u32 flagTable;
+    u16 *flagTable;
     if (selector == 0)
-        flagTable = A_byte_8083CD4;
+        flagTable = byte_8083CD4;
     else if (selector == 1)
-        flagTable = A_byte_8083CE0;
+        flagTable = byte_8083CE0;
     else
-        flagTable = A_byte_8083CF2;
+        flagTable = byte_8083CF2;
 
     s32 requestId = call_reqBBS_81409E4().r0;
     if (requestId == 0 || requestId < FIRST_REQUEST_ID || requestId > LAST_REQUEST_ID)
         return;
 
     u32 requestIndex = requestId - FIRST_REQUEST_ID;
-    ST8(scenarioState + 4, requestIndex);
+    scenarioState->unk_04 = requestIndex;
 
-    u32 requestFlag = LD16(flagTable + requestIndex * 2);
+    u32 requestFlag = flagTable[requestIndex];
     if (!call_TestEventFlag(requestFlag).z)
         return;
 
@@ -411,21 +411,21 @@ typedef struct {
 /* entry_r1 is r1 as the caller left it; the original only changes r1 on the
  * paths that do not expire. */
 static SoundCountdownResult tick_scenario_countdown(u32 entry_r1, u32 r2) {
-    u32 state = scenarioStateBlockPtr_8083C38;
+    Rec_tick_scenario_countdown_state *state = G(Rec_tick_scenario_countdown_state, scenarioStateBlockPtr_8083C38);
     SoundCountdownResult result = { entry_r1, 0 };
 
     /* Decrement the main countdown. The expiry test is on the full 32-bit
      * result, so a stored 0 (which becomes 0xFF) does not count as expired. */
-    u32 before = LD8(state + oScenarioState_TickCountdown);
+    u32 before = state->unk_06;
     u32 after = before - 1;
-    ST8(state + oScenarioState_TickCountdown, (u8)after);
+    state->unk_06 = (u8)after;
     if (after == 0)
         return result;   /* expired: r1 unchanged, flags from 0 */
 
     /* Drain the secondary countdown if it is running. */
-    u8 extra = LD8(state + oScenarioState_ExtraCountdown);
+    u8 extra = state->unk_0F;
     if (extra != 0)
-        ST8(state + oScenarioState_ExtraCountdown, extra - 1);
+        state->unk_0F = extra - 1;
 
     /* Play the tick sound when the low nibble of the main countdown is 0xF.
      * The original sets r1 = 0xF before the call; the adapter provides that
@@ -666,8 +666,8 @@ static inline call_sub_8084214_result call_sub_8084214(u32 r5) {
 
 typedef struct { u32 r2, r3, r5; } call_sub_8084080_result;
 /* register form: generated wrapper: sub_8084080 has no typed C interface yet */
-static inline call_sub_8084080_result call_sub_8084080(u32 r5) {
-    R5 = r5;
+static inline call_sub_8084080_result call_sub_8084080(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(sub_8084080);
     return (call_sub_8084080_result){ R2, R3, R5 };
 }
@@ -775,7 +775,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
                 call_sub_8083F80(time_left, (uintptr_t)scene, r7);
         }
 
-        if (tick_intro_timer(G(u16, (uintptr_t)scene + INTRO_TIMER_16)) != 0) {
+        if (tick_intro_timer(&scene->unk_16) != 0) {
             call_load_gfx_anim_8083FC0(scene);
             return true;
         }
@@ -798,8 +798,8 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
 
     /* step 3: wait on timer 14 */
     if (state <= 3) {
-        if (tick_intro_timer(G(u16, (uintptr_t)scene + INTRO_TIMER_14)) != 0) {
-            call_sub_8084080((uintptr_t)scene);
+        if (tick_intro_timer(&scene->unk_14) != 0) {
+            call_sub_8084080(scene);
             return true;
         }
         /* the state is not advanced here; step 4 does it */
@@ -816,7 +816,7 @@ static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32
     }
 
     /* step 5: closing animation */
-    if (tick_intro_timer(G(u16, (uintptr_t)scene + INTRO_TIMER_12)) != 0) {
+    if (tick_intro_timer(&scene->unk_12) != 0) {
         call_load_gfx_anim_8083FFC(scene);
         return true;
     }
@@ -928,17 +928,17 @@ static inline call_reqBBS_clearFlag_8140A0C_result_sub_8083F34 call_reqBBS_clear
 /* Reset the state struct after running its callback and reloading graphics,
  * then clear the PET-disabled and related event flags and the BBS request flag. */
 static void reset_state_8083F34(u32 r4, u32 r6, u32 r7) {
-    u32 state = scenarioStateBlockPtr_8083C38;
+    Rec_reset_state_8083F34_state *state = G(Rec_reset_state_8083F34_state, scenarioStateBlockPtr_8083C38);
 
     call_run_eStruct200a6a0_Callback_8002484(r4, r6, r7);
     call_load_gfx_anim_8084068_sub_8083F34();
 
-    ST8(state + STATE_FIELD_8, 2);
-    ST8(state + STATE_MODE, 0);
-    ST8(state + STATE_SUBMODE, 0);
-    ST8(state + STATE_FIELD_2, 0);
-    ST8(state + STATE_FIELD_3, 0);
-    ST8(state + STATE_FIELD_7, 0);
+    state->unk_08 = 2;
+    state->unk_00 = 0;
+    state->unk_01 = 0;
+    state->unk_02 = 0;
+    state->unk_03 = 0;
+    state->unk_07 = 0;
 
     call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_PET_DISABLED_HI, EVENT_PET_DISABLED_LO);
     call_ClearEventFlagFromImmediate_sub_8083F34(EVENT_4E9_HI, EVENT_4E9_LO);
@@ -1164,9 +1164,9 @@ Next load_gfx_anim_8084068(void) {
 
 /* ── sub_8084080 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 spawn_map_object_set(u32 context);
+Rec_object_offset_point_object *spawn_map_object_set(Rec_object_offset_point_object *context);
 /* generated wrapper: ow_spawnFiveMapObjectSet_80841F0 calls its typed function spawn_map_object_set directly (C values, no guest registers) */
-static inline u32 call_sub_80841F0(u32 context) {
+static inline Rec_object_offset_point_object *call_sub_80841F0(Rec_object_offset_point_object *context) {
     return spawn_map_object_set(context);
 }
 
@@ -1188,8 +1188,8 @@ static void update_countdown(u32 obj) {
 
     if (phase == 0) {
         /* Setup keeps the caller's phase value; only the object pointer is taken back. */
-        u32 setup = call_sub_80841F0(obj);
-        obj = setup;
+        Rec_object_offset_point_object *setup = call_sub_80841F0(G(Rec_object_offset_point_object, obj));
+        obj = (u32)(uintptr_t)setup;
         ST8(obj + OBJ_PHASE_TIMER, PHASE_FRAMES);
         phase += 1;
         ST8(obj + OBJ_PHASE, phase);
@@ -1220,10 +1220,10 @@ static void update_countdown(u32 obj) {
 /* sub_8084080(r5 = object); r2/r3 are left as the setup call leaves them, if it runs */
 Next sub_8084080(void) {
     u32 savedR4 = R4;
-    u32 obj = R5;
-    update_countdown(obj);
+    Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj = G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5);
+    update_countdown((u32)(uintptr_t)obj);
     R4 = savedR4;   /* the setup call may change r4/r5; the original restores both */
-    R5 = obj;
+    R5 = (u32)(uintptr_t)obj;
     RETURN_TO_CALLER();
 }
 
@@ -1383,11 +1383,11 @@ Next sub_80841B0(void) {
 /* ── ow_spawnFiveMapObjectSet_80841F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, Rec_object_offset_point_object *object);
-typedef struct { u32 x; u32 y; u32 context; } call_sub_8084258_result;
+typedef struct { u32 x; u32 y; Rec_object_offset_point_object *context; } call_sub_8084258_result;
 /* generated wrapper: ow_computeAdjacentPointForObject_8084258 calls its typed function object_offset_point directly (C values, no guest registers) */
 static inline call_sub_8084258_result call_sub_8084258(u32 index, Rec_object_offset_point_object *object) {
     OffsetPoint_ow_computeAdjacentPointForObject_8084258 result = object_offset_point(index, object);
-    return (call_sub_8084258_result){ result.x, result.y, (u32)(uintptr_t)object };
+    return (call_sub_8084258_result){ result.x, result.y, object };
 }
 
 typedef struct { u32 out0, out1, out2, out_slot; } call_SpawnOverworldMapObject_result_sub_80841F0;
@@ -1408,9 +1408,9 @@ static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworl
 
 /* Spawn the five map objects of type 5, each at the point ow_computeAdjacentPointForObject_8084258 gives for its index.
  * The context pointer is carried across the spawns; returns it. */
-u32 spawn_map_object_set(u32 context) {
+Rec_object_offset_point_object *spawn_map_object_set(Rec_object_offset_point_object *context) {
     for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
-        call_sub_8084258_result point = call_sub_8084258(index, G(Rec_object_offset_point_object, context));
+        call_sub_8084258_result point = call_sub_8084258(index, context);
         context = point.context;
         call_SpawnOverworldMapObject_sub_80841F0(MAP_OBJECT_TYPE, point.x, point.y,
                                      MAP_OBJECT_Z, index);
@@ -1421,7 +1421,7 @@ u32 spawn_map_object_set(u32 context) {
 /* ow_spawnFiveMapObjectSet_80841F0(r5) -> r2, r3 (as left by the last spawn), r4 (unchanged), r5 */
 Next ow_spawnFiveMapObjectSet_80841F0(void) {
     u32 caller_r4 = R4;
-    R5 = spawn_map_object_set(R5);
+    R5 = (u32)(uintptr_t)spawn_map_object_set(G(Rec_object_offset_point_object, R5));
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }
@@ -1480,7 +1480,7 @@ enum {
  * is added to Y when the orientation is 0 or 2, and to X otherwise. */
 OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, Rec_object_offset_point_object *object) {
     u32 orientation = object->unk_05;
-    u32 offset = (u32)objAdjacentPixelOffsets[index] << 16;
+    u32 offset = objAdjacentPixelOffsets[index] << 16;
     OffsetPoint_ow_computeAdjacentPointForObject_8084258 point;
 
     point.x = object->unk_18;
@@ -2059,8 +2059,8 @@ typedef struct {
  * particular area) and return 0; otherwise return 1. */
 static AreaPhaseResult consume_pending_area_phase(u32 r1, u32 r2) {
     AreaPhaseResult result;
-    u32 areaState = areaStatePointer_8086D18;
-    u32 phase = LD8(areaState + AREA_STATE_PHASE);
+    Rec_consume_pending_area_phase_areaState *areaState = G(Rec_consume_pending_area_phase_areaState, areaStatePointer_8086D18);
+    u32 phase = areaState->unk_09;
     u32 areaId;
 
     if (phase != AREA_PHASE_PENDING) {
@@ -2071,10 +2071,10 @@ static AreaPhaseResult consume_pending_area_phase(u32 r1, u32 r2) {
         return result;
     }
 
-    ST8(areaState + AREA_STATE_PHASE, 0);
+    areaState->unk_09 = 0;
     result.stillWaiting = 0;
 
-    areaId = LD8(LD32(A_eToolkit + TOOLKIT_GAME_STATE_PTR_sub_8086DBC) + GAME_STATE_AREA_ID);
+    areaId = eToolkit.GameStatePtr->MapGroup;
     result.r1 = areaId;
 
     if (areaId != AREA_ID_WITH_SFX) {
@@ -2143,8 +2143,8 @@ static inline call_ZeroFillByWord_result_sub_8086DF8 call_ZeroFillByWord_sub_808
 
 typedef struct { u32 r4, r5, r7; } call_init_playerTrailCoords_result;
 /* register form: generated wrapper: init_playerTrailCoords has no typed C interface yet */
-static inline call_init_playerTrailCoords_result call_init_playerTrailCoords(u32 r5) {
-    R5 = r5;
+static inline call_init_playerTrailCoords_result call_init_playerTrailCoords(Rec_setup_area_objects_area *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(init_playerTrailCoords);
     return (call_init_playerTrailCoords_result){ R4, R5, R7 };
 }
@@ -2230,12 +2230,12 @@ static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(voi
  * trail from the save and spawn the current map's objects.
  * Every exit leaves Z set and N clear. */
 static void setup_area_objects(void) {
-    u32 area = areaStatePointer_8086D18;
+    Rec_setup_area_objects_area *area = G(Rec_setup_area_objects_area, areaStatePointer_8086D18);
 
-    call_ZeroFillByWord_sub_8086DF8(area, AREA_STATE_SIZE_sub_8086DF8);
-    ST8(area + 0x4, 0xA);
-    ST8(area + 0xD, 0xF);
-    ST8(area + 0x3, 1);
+    call_ZeroFillByWord_sub_8086DF8((u32)(uintptr_t)area, AREA_STATE_SIZE_sub_8086DF8);
+    area->unk_04 = 0xA;
+    area->unk_0D = 0xF;
+    area->unk_03 = 1;
 
     /* each of these can move r4/r5, which the next one picks up */
     call_init_playerTrailCoords_result coords = call_init_playerTrailCoords(area);
@@ -2358,9 +2358,9 @@ static inline call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result ca
 typedef struct { u32 r5; } call_startScreen_runBeastCutscene_8086FD8_result;
 void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolkit *toolkit, u32 r2_in);
 /* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 runs its typed function beast_cutscene_transition directly (the adapter's statements, no GUEST_CALL) */
-static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, u32 r5) {
+static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, Rec_beast_cutscene_transition_state *r5) {
     R2 = r2;
-    R5 = r5;
+    R5 = (u32)(uintptr_t)r5;
     beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), G(Toolkit, R10), R2);
     return (call_startScreen_runBeastCutscene_8086FD8_result){ R5 };
 }
@@ -2404,7 +2404,7 @@ static void battle_beast_sp_update_step(u32 r2) {
         data = refreshed.r5;
     }
 
-    data = call_startScreen_runBeastCutscene_8086FD8(r2, data).r5;
+    data = call_startScreen_runBeastCutscene_8086FD8(r2, G(Rec_beast_cutscene_transition_state, data)).r5;
 
     if (!call_TestEventFlagFromImmediate(EVENT_5ED >> 8, EVENT_5ED & 0xFF).z)
         data = call_battle_beastSpStartCutscene(data).r5;

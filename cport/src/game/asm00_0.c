@@ -432,12 +432,12 @@ static inline call_sound_8000808_result_sound_dispatchCueHandler_800068A call_so
  * off_8000704 and pass it to sound_8000808 with the fixed battle_smashFx parameter block.
  * r1 and the saved r10 are forwarded as arguments. The original restores r10 through a
  * push/pop, so the result is r10 itself, which the adapter writes to r2. */
-#define SOUND_CUE_HANDLER_TABLE A_off_8000704
+#define SOUND_CUE_HANDLER_TABLE off_8000704
 #define SOUND_CUE_HANDLER_ARG   (A_battle_smashFx_SetParams_814E87C + 1)
 
 u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value) {
     /* Table of u32 handler pointers, indexed by cue index * 4. */
-    u32 handler = LD32(SOUND_CUE_HANDLER_TABLE + (cueIndex << 2));
+    u32 handler = SOUND_CUE_HANDLER_TABLE[cueIndex];
     call_sound_8000808_sound_dispatchCueHandler_800068A(handler, r1Arg, r10Value, SOUND_CUE_HANDLER_ARG);
     return r10Value;
 }
@@ -586,8 +586,8 @@ static inline call_sound_8000808_result_main_drainPendingRequestQueueAndForwardS
 }
 
 #define REQUEST_QUEUE_COUNT      A_dword_200A490            /* pending requests */
-#define REQUEST_QUEUE_GENERATION A_byte_200A494             /* cycles 0..25, one step per drain */
-#define REQUEST_QUEUE_SOUND      A_dword_200A498            /* pointer to a deferred sound request, or 0 */
+#define REQUEST_QUEUE_GENERATION byte_200A494             /* cycles 0..25, one step per drain */
+#define REQUEST_QUEUE_SOUND      dword_200A498            /* pointer to a deferred sound request, or 0 */
 #define REQUEST_QUEUE_ENTRIES    (A_dword_200A490 + 0xC)    /* { arg0, arg1, arg2, handler } */
 #define REQUEST_ENTRY_SIZE       16
 #define GENERATION_COUNT         26
@@ -634,19 +634,19 @@ static void finish_without_sound_request(void) {
 
 /* Run every pending request, empty the queue, then forward the deferred sound request. */
 static void drain_pending_requests(void) {
-    u32 remaining = LD32(REQUEST_QUEUE_COUNT);
-    u32 sound_request;
+    u32 remaining = dword_200A490;
+    Rec_drain_pending_requests_sound_request *sound_request;
 
     if (remaining != 0) {
         u32 entry = REQUEST_QUEUE_ENTRIES;
-        u32 generation = LD8(REQUEST_QUEUE_GENERATION) + 1;
+        u32 generation = (u32)REQUEST_QUEUE_GENERATION + 1;
         bool first = true;
 
         if (generation >= GENERATION_COUNT)
             generation = 0;
-        ST8(REQUEST_QUEUE_GENERATION, generation);
+        REQUEST_QUEUE_GENERATION = generation;
         /* the handlers may post a new deferred sound request */
-        ST32(REQUEST_QUEUE_SOUND, 0);
+        REQUEST_QUEUE_SOUND = 0;
 
         do {
             u32 arg0 = LD32(entry);
@@ -660,13 +660,13 @@ static void drain_pending_requests(void) {
         } while (--remaining != 0);
     }
 
-    ST32(REQUEST_QUEUE_COUNT, 0);
+    dword_200A490 = 0;
 
-    sound_request = LD32(REQUEST_QUEUE_SOUND);
+    sound_request = G(Rec_drain_pending_requests_sound_request, REQUEST_QUEUE_SOUND);
     if (sound_request != 0) {
-        prepare_sound_request(sound_request);
-        call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(LD32(sound_request), LD32(sound_request + 4),
-                           LD32(sound_request + 8), LD32(sound_request + 12));
+        prepare_sound_request((u32)(uintptr_t)sound_request);
+        call_sound_8000808_main_drainPendingRequestQueueAndForwardSoundReq_80007BE(sound_request->unk_00, sound_request->unk_04,
+                           sound_request->unk_08, sound_request->unk_0C);
     } else {
         finish_without_sound_request();
     }
@@ -718,11 +718,11 @@ SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1,
     flags.lhs = entry_offset;
     flags.rhs = (u32)(uintptr_t)queue;
 
-    u32 new_entry = entry_offset + (u32)(uintptr_t)queue;
+    u32 *new_entry = G(u32, entry_offset + (u32)(uintptr_t)queue);
     u32 words[SOUND_ENTRY_WORDS] = {entry_word0, entry_word1,
                                     entry_word2, entry_word3};
     for (u32 i = 0; i < SOUND_ENTRY_WORDS; i++)
-        ST32(new_entry + i * 4, words[i]);
+        new_entry[i] = words[i];
     return flags;
 }
 
@@ -1025,12 +1025,12 @@ Next CopyHalfwords(void) {
  * the saved ones (they must be read back from the guest stack to match). */
 Next CopyWords(void) {
     /* push {r0-r3,lr} */
-    u32 saved = SP -= 20;
-    ST32(saved + 0,  R0);
-    ST32(saved + 4,  R1);
-    ST32(saved + 8,  R2);
-    ST32(saved + 12, R3);
-    ST32(saved + 16, LR);
+    Rec_CopyWords_saved *saved = G(Rec_CopyWords_saved, SP -= 20);
+    ST32((u32)(uintptr_t)saved + 0,  R0);
+    ST32((u32)(uintptr_t)saved + 4,  R1);
+    ST32((u32)(uintptr_t)saved + 8,  R2);
+    ST32((u32)(uintptr_t)saved + 12, R3);
+    ST32((u32)(uintptr_t)saved + 16, LR);
 
     /* lsr r2, r2, #2: CpuSet takes a unit count, not a byte count.
      * The shift sets C from bit 1 of the original size. */
@@ -1046,11 +1046,11 @@ Next CopyWords(void) {
 
     /* pop {r0-r3,pc}: read back whatever now sits in the save area, since
      * the copy may have overwritten it when dest overlaps the stack. */
-    R0 = LD32(saved + 0);
-    R1 = LD32(saved + 4);
-    R2 = LD32(saved + 8);
-    R3 = LD32(saved + 12);
-    SP = saved + 20;
+    R0 = LD32((u32)(uintptr_t)saved + 0);
+    R1 = LD32((u32)(uintptr_t)saved + 4);
+    R2 = LD32((u32)(uintptr_t)saved + 8);
+    R3 = LD32((u32)(uintptr_t)saved + 12);
+    SP = (u32)(uintptr_t)saved + 20;
     RETURN_TO_CALLER();
 }
 
@@ -1069,13 +1069,13 @@ Next CopyWords(void) {
  * NZ from the word count, C from the bit shifted out of "lsr r2, r2, #2". */
 Next CopyByEightWords(void) {
     /* push {r0-r3,lr} */
-    u32 frame = SP - 20;
-    SP = frame;
-    ST32(frame,      R0);
-    ST32(frame +  4, R1);
-    ST32(frame +  8, R2);
-    ST32(frame + 12, R3);
-    ST32(frame + 16, LR);
+    Rec_CopyByEightWords_frame *frame = G(Rec_CopyByEightWords_frame, SP - 20);
+    SP = (u32)(uintptr_t)frame;
+    ST32((u32)(uintptr_t)frame,      R0);
+    ST32((u32)(uintptr_t)frame +  4, R1);
+    ST32((u32)(uintptr_t)frame +  8, R2);
+    ST32((u32)(uintptr_t)frame + 12, R3);
+    ST32((u32)(uintptr_t)frame + 16, LR);
 
     /* CpuFastSet takes the transfer length in words: size / 4.
      * Mode = word count OR copy mask (0): copy words, not fill. */
@@ -1088,12 +1088,12 @@ Next CopyByEightWords(void) {
     GUEST_CALL(SWI_CpuFastSet);
 
     /* pop {r0-r3,pc} -- whatever the stack holds now. */
-    R0 = LD32(frame);
-    R1 = LD32(frame + 4);
-    R2 = LD32(frame + 8);
-    R3 = LD32(frame + 12);
-    LR = LD32(frame + 16);
-    SP = frame + 20;
+    R0 = LD32((u32)(uintptr_t)frame);
+    R1 = LD32((u32)(uintptr_t)frame + 4);
+    R2 = LD32((u32)(uintptr_t)frame + 8);
+    R3 = LD32((u32)(uintptr_t)frame + 12);
+    LR = LD32((u32)(uintptr_t)frame + 16);
+    SP = (u32)(uintptr_t)frame + 20;
 
     /* The original returns through the popped PC, so LR carries the
      * (possibly clobbered) return address into RETURN_TO_CALLER(). */
@@ -1247,16 +1247,16 @@ Next FillByEightWords(void) {
  * First waits for any transfer still running on that channel to finish. */
 static void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control) {
     /* The channel's register block base comes from the DMA source-address table. */
-    u32 regs = LD32(A_off_80009EC + (channel << 2));
+    Rec_dma_program_channel_regs *regs = G(Rec_dma_program_channel_regs, off_80009EC[channel]);
 
     /* Wait until the channel's enable bit clears. */
-    while (LD32(regs + DMA_CNT_OFFSET) & DMA_CNT_ENABLE) {
+    while (LD32((u32)(uintptr_t)regs + DMA_CNT_OFFSET) & DMA_CNT_ENABLE) {
         /* spin */
     }
 
-    ST32(regs, src);
-    ST32(regs + 4, dst);
-    ST32(regs + DMA_CNT_OFFSET, count | control);
+    regs->unk_00 = src;
+    regs->unk_04 = dst;
+    regs->unk_08 = count | control;
 }
 
 /* memory_80009CC(r0 = src, r1 = dst, r2 = control, r3 = channel, r4 = count) */
@@ -1394,13 +1394,13 @@ Next ProcessGFXTransferQueue(void) {
  * indexed by copy_type. The original keeps r7 (copy_type) intact, so the
  * adapter does not write R7. */
 void queue_gfx_transfer_QueueUnk00GFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
-    s32 count = (s32)eGfxTransferQueueCount;
+    s32 count = eGfxTransferQueueCount;
     if (count >= GFX_QUEUE_CAPACITY_QueueUnk00GFXTransfer)
         return;
 
     /* Claim the next slot. */
     Rec_fiveWordArr200B4B0 *entry = &fiveWordArr200B4B0[count];
-    eGfxTransferQueueCount = (u32)count + 1;
+    eGfxTransferQueueCount = count + 1;
 
     entry->unk_00 = src;
     entry->unk_04 = dest;
@@ -1775,14 +1775,14 @@ static CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
         u32 source = source_word & ~COPY_SOURCE_COMPRESSED;
 
         if (source_word & COPY_SOURCE_COMPRESSED) {
-            u32 buffer = LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER);
-            u32 swi_r3 = call_SWI_LZ77UnCompReadNormalWrite8bit(source, buffer).r3;
+            u32 *buffer = G(u32, LD32(entry + COPY_ENTRY_SIZE_OR_BUFFER));
+            u32 swi_r3 = call_SWI_LZ77UnCompReadNormalWrite8bit(source, (u32)(uintptr_t)buffer).r3;
             u32 dest = LD32(entry + COPY_ENTRY_DEST);
 
             if (dest != 0) {
                 /* decompressed size is in bits 8-31 of the word at the buffer start */
-                u32 size = (LD32(buffer) >> 8) - 4;
-                copy_block(buffer + 4, dest, size, &result);
+                u32 size = (*buffer >> 8) - 4;
+                copy_block((u32)(uintptr_t)buffer + 4, dest, size, &result);
             } else {
                 result.r1 = 0;
                 result.r3 = swi_r3;
@@ -1871,8 +1871,8 @@ static void queue_eight_word_aligned_transfer(u32 src, u32 dest, u32 size) {
  * Unpacked data begins with a word whose top 24 bits give its total size in
  * bytes, counting that header word itself.
  */
-void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 list) {
-    for (u32 entry = list; ; entry += GFX_TRANSFER_ENTRY_SIZE) {
+void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 *list) {
+    for (u32 entry = (u32)(uintptr_t)list; ; entry += GFX_TRANSFER_ENTRY_SIZE) {
         u32 source = LD32(entry);
         if (source == 0)
             break; /* end of the list */
@@ -1881,15 +1881,15 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 list) {
 
         if (source & GFX_SOURCE_PACKED) {
             /* Unpack the compressed graphics into the scratch buffer. */
-            u32 buffer = LD32(entry + 8);
-            lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, buffer);
+            u32 *buffer = G(u32, LD32(entry + 8));
+            lz77_unpack_to_buffer(source & ~GFX_SOURCE_PACKED, (u32)(uintptr_t)buffer);
 
             dest = LD32(entry + 4);
             if (dest == 0)
                 continue; /* unpacked only; nothing to queue */
 
-            src = buffer + 4;                 /* skip the size header, */
-            size = (LD32(buffer) >> 8) - 4;   /* which counts itself */
+            src = (u32)(uintptr_t)buffer + 4;                 /* skip the size header, */
+            size = (*buffer >> 8) - 4;   /* which counts itself */
         } else {
             src = source;
             dest = LD32(entry + 4);
@@ -1913,7 +1913,7 @@ void queue_gfx_transfers_in_list_QueueGFXTransfersInList(u32 list) {
 /* r1-r3 keep whatever the last queued transfer left in them and r4-r7 are
  * popped back unchanged, so this adapter writes no output registers. */
 Next QueueGFXTransfersInList(void) {
-    queue_gfx_transfers_in_list_QueueGFXTransfersInList(R0);
+    queue_gfx_transfers_in_list_QueueGFXTransfersInList(G(u32, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1922,7 +1922,7 @@ Next QueueGFXTransfersInList(void) {
  * Not called by any code in the game. The result is left in r0. */
 static u32 sum_vcount_and_counter(void) {
     u32 vcount = REG_VCOUNT;
-    u32 counter = LD32(A_dword_2009CC0);
+    u32 counter = dword_2009CC0;
     return vcount + counter;
 }
 
@@ -2122,12 +2122,12 @@ static void shuffle_byte_list_ShuffleByteList_SecondaryRNG(u32 list, s32 modulus
         s32 first_index = div_remainder((s32)call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
         s32 second_index = div_remainder((s32)call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
 
-        u32 first_addr = list + (u32)first_index;
-        u32 second_addr = list + (u32)second_index;
+        u8 *first_addr = G(u8, list + (u32)first_index);
+        u8 *second_addr = G(u8, list + (u32)second_index);
 
-        u8 first_byte = LD8(first_addr);
-        ST8(first_addr, LD8(second_addr));
-        ST8(second_addr, first_byte);
+        u8 first_byte = *first_addr;
+        *first_addr = *second_addr;
+        *second_addr = first_byte;
 
         count--;
     } while (count != 0);
@@ -2169,13 +2169,13 @@ void shuffle_hword_pair(u32 base, u32 divisor, u32 count) {
         u32 indexA = random_slot_index(divisor);
         u32 indexB = random_slot_index(divisor);
 
-        u32 addrA = base + indexA * 2;   /* halfword slots */
-        u32 addrB = base + indexB * 2;
+        u16 *addrA = G(u16, base + indexA * 2);   /* halfword slots */
+        u16 *addrB = G(u16, base + indexB * 2);
 
-        u16 valueA = LD16(addrA);
-        u16 valueB = LD16(addrB);
-        ST16(addrA, valueB);             /* swap the two halfwords */
-        ST16(addrB, valueA);
+        u16 valueA = *addrA;
+        u16 valueB = *addrB;
+        *addrA = valueB;             /* swap the two halfwords */
+        *addrB = valueA;
     } while (--count != 0);
 }
 
@@ -2434,7 +2434,7 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
 /* Result of the head: the S2001c04 block pointer (r3), the capped frame count (r0), and the
  * uncapped count, which sets the flags as the original's compare does unless the cap applies. */
 typedef struct {
-    u32 state;
+    S2001c04 *state;
     u32 frames;
     u32 incremented;
 } GameTimeTick;
@@ -2450,8 +2450,8 @@ static u32 store_game_time_frames(u32 frames, Rec_store_game_time_frames_state *
 static GameTimeTick increment_and_cap_game_time(void) {
     GameTimeTick tick;
 
-    tick.state = (u32)(uintptr_t)eToolkit.S2001c04_Ptr;
-    tick.incremented = LD32(tick.state + oS2001c04_GameTimeFrames) + 1;
+    tick.state = eToolkit.S2001c04_Ptr;
+    tick.incremented = tick.state->GameTimeFrames + 1;
     tick.frames = tick.incremented;
     if ((s32)tick.incremented > GAME_TIME_FRAME_CAP)
         tick.frames = GAME_TIME_FRAME_CAP;
@@ -2465,7 +2465,7 @@ Next CapIncrementGameTimeFrames(void) {
     GameTimeTick tick = increment_and_cap_game_time();
     R0 = tick.frames;
     R1 = GAME_TIME_FRAME_CAP;
-    R3 = tick.state;
+    R3 = (u32)(uintptr_t)tick.state;
     if (tick.frames == tick.incremented)
         SET_FLAGS_CMP(tick.incremented, GAME_TIME_FRAME_CAP);
     else
@@ -2489,8 +2489,8 @@ Next loc_8000E20(void) {
 S2001c04Read read_s2001c04_field_18(void) {
     S2001c04Read result;
 
-    result.structPtr = (uintptr_t)eToolkit.S2001c04_Ptr;
-    result.value = LD32(result.structPtr + S2001C04_FIELD_18);
+    result.structPtr = eToolkit.S2001c04_Ptr;
+    result.value = result.structPtr->GameTimeFrames;
     return result;
 }
 
@@ -2498,7 +2498,7 @@ S2001c04Read read_s2001c04_field_18(void) {
 Next sub_8000E28(void) {
     S2001c04Read result = read_s2001c04_field_18();
     R0 = result.value;
-    R3 = result.structPtr;
+    R3 = (u32)(uintptr_t)result.structPtr;
     RETURN_TO_CALLER();
 }
 
@@ -2753,7 +2753,7 @@ Next GetTitleScreenIconCount(void) {
 
 /* ── init_saveFresh ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_toolkit_initAndVerifyWorkArea_0803F838_result;
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9; Toolkit *r10; u32 r11, r12; bool z, n; } call_toolkit_initAndVerifyWorkArea_0803F838_result;
 /* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
 static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R7 = r7;
@@ -2762,7 +2762,7 @@ static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_in
     R11 = r11;
     R12 = r12;
     GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
-    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){ R2, R4, R5, R6, R7, R8, R9, G(Toolkit, R10), R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -2805,8 +2805,8 @@ static void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 
     call_SetEventFlagFromImmediate_result flag =
         call_SetEventFlagFromImmediate(EVENT_1001 >> 8, EVENT_1001 & 0xFF);
 
-    u32 saveState = LD32(work.r10 + oToolkit_S2001c04_Ptr);
-    ST32(saveState + 0x18, saveValue);
+    Rec_init_fresh_save_saveState *saveState = G(Rec_init_fresh_save_saveState, (u32)(uintptr_t)work.r10->S2001c04_Ptr);
+    saveState->unk_18 = saveValue;
 
     call_save_writeAndVerifyEWRAMToSRAM_803F79E(
         flag.mask, work.r2, flag.address, saveValue, work.r5, work.r6, work.r7,
@@ -3258,13 +3258,13 @@ static u32 remap_halfword_nibbles(u8 *table, u32 value) {
  * each in place. byteLength is the buffer size in bytes, and the first halfword
  * processed is at byteLength - 2. */
 static void remap_halfwords_backward(u32 base, u32 byteLength) {
-    u32 table = A_byte_8001144;
+    u8 *table = byte_8001144;
     s32 offset = (s32)byteLength - 2;
     s32 previous;
 
     do {
-        u32 addr = base + (u32)offset;
-        ST16(addr, remap_halfword_nibbles(G(u8, table), LD16(addr)));
+        u16 *addr = G(u16, base + (u32)offset);
+        *addr = remap_halfword_nibbles(table, *addr);
         previous = offset;
         offset -= 2;
     } while (previous >= 2);
@@ -3848,9 +3848,9 @@ Next math_getThrowSpeeds(void) {
  * bits: flag bits to OR in. */
 void or_alliance_permission_flags(u32 bits) {
     BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 flags_addr = (uintptr_t)battle_state + oBattleState_AlliancePermissionFlags;
-    u32 flags = LD32(flags_addr);
-    ST32(flags_addr, flags | bits);
+    u32 *flags_addr = &battle_state->AlliancePermissionFlags;
+    u32 flags = *flags_addr;
+    *flags_addr = flags | bits;
 }
 
 /* battle_orStateFlags5c_8001382(r0 = bits); no outputs */
@@ -4157,9 +4157,9 @@ Next GetPositiveSignedRNGSecondary(void) {
 /* Advance the RNG seed word at dword_20018E8 by one step:
  * rotate left by one, add 1, then xor with 0x873CA9E5. */
 static void advance_rng_seed(void) {
-    u32 seed = LD32(A_dword_20018E8);
+    u32 seed = dword_20018E8;
     u32 shifted = (seed << 1) + (seed >> 31);   /* rotate left by one */
-    ST32(A_dword_20018E8, (shifted + 1) ^ 0x873CA9E5);
+    dword_20018E8 = (shifted + 1) ^ 0x873CA9E5;
 }
 
 /* dead_rng_800157C: 0800157C-080015B4 THUMB.
@@ -4255,14 +4255,14 @@ Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
  * into the toolkit's render-info write area (the block at +4 of the render-info
  * pointer). Returns the address of that write area. */
 u32 apply_overlay_palette(u32 entry_index) {
-    u32 entry_addr = A_byte_8001618 + (entry_index << 3);
-    u32 write_area = (uintptr_t)eToolkit.RenderInfoPtr + 4;
+    u32 *entry_addr = G(u32, A_byte_8001618 + (entry_index << 3));
+    u32 *write_area = G(u32, (uintptr_t)eToolkit.RenderInfoPtr + 4);
     u32 word;
 
     /* copy the two words of the entry, in order */
     for (word = 0; word < 2; word++)
-        ST32(write_area + word * 4, LD32(entry_addr + word * 4));
-    return write_area;
+        write_area[word] = entry_addr[word];
+    return (u32)(uintptr_t)write_area;
 }
 
 Next toolkit_applyOverlayPalette_80015FC(void) {
@@ -4290,7 +4290,7 @@ static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_apply
 void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
     const u32 *table;
     u32 index;
-    u32 group_row;
+    u8 *group_row;
     u32 map_id;
 
     if ((s32)map_group >= (s32)INTERNET_MAP_GROUP_START) {
@@ -4302,8 +4302,8 @@ void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number) {
     }
 
     /* Each table entry is a pointer to that group's array of map IDs. */
-    group_row = table[index];
-    map_id = LD8(group_row + map_number);
+    group_row = G(u8, table[index]);
+    map_id = group_row[map_number];
 
     call_toolkit_applyOverlayPalette_80015FC(map_id);
 }
@@ -4653,7 +4653,7 @@ Next copyMemory_8001850(void) {
 /* Results of bgmap_WriteTileIdAtBlock_800187C, returned to the adapter. */
 typedef struct {
     u32 offset;          /* byte offset of the block inside the tile-ID map */
-    u32 address;         /* guest address the tile ID was written to */
+    u16 *address;         /* guest address the tile ID was written to */
     u32 screen_offset;   /* screen << 11, returned as the screen offset */
     u32 map_base;        /* tile-ID block table pointer; used for the flags */
 } TileIdWriteResult;
@@ -4667,8 +4667,8 @@ static TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
     result.screen_offset = screen << 11;
     result.offset = (column << 1) + (row << 6) + result.screen_offset;
     result.map_base = eToolkit.iBGTileIdBlocks_Ptr;
-    result.address = result.map_base + result.offset;
-    ST16(result.address, tile_id);
+    result.address = G(u16, result.map_base + result.offset);
+    *result.address = tile_id;
     return result;
 }
 
@@ -4677,7 +4677,7 @@ static TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
 Next bgmap_WriteTileIdAtBlock_800187C(void) {
     TileIdWriteResult result = write_tile_id_at_block(R0, R1, R2, R3);
     R0 = result.offset;
-    R1 = result.address;
+    R1 = (u32)(uintptr_t)result.address;
     R2 = result.screen_offset;
     SET_FLAGS_ADD(result.map_base, result.offset);
     RETURN_TO_CALLER();
@@ -4770,18 +4770,18 @@ Next CopyBackgroundTiles(void) {
  * lr and the flags). Nothing here can be expressed as typed values without changing
  * behaviour. */
 static void call_sub_3005EBA_with_frame(void) {
-    u32 frame = SP - 12;
-    SP = frame;
-    ST32(frame, R6);
-    ST32(frame + 4, R7);
-    ST32(frame + 8, LR);
+    Rec_sub_3005EBA_with_frame_frame *frame = G(Rec_sub_3005EBA_with_frame_frame, SP - 12);
+    SP = (u32)(uintptr_t)frame;
+    ST32((u32)(uintptr_t)frame, R6);
+    ST32((u32)(uintptr_t)frame + 4, R7);
+    ST32((u32)(uintptr_t)frame + 8, LR);
 
     GUEST_CALL_ADDR(A_sub_3005EBA + 1);   /* mov lr, pc; bx r7 */
 
-    R6 = LD32(frame);
-    R7 = LD32(frame + 4);
-    LR = LD32(frame + 8);                 /* pop {pc}: return address to the caller */
-    SP = frame + 12;
+    R6 = LD32((u32)(uintptr_t)frame);
+    R7 = LD32((u32)(uintptr_t)frame + 4);
+    LR = LD32((u32)(uintptr_t)frame + 8);                 /* pop {pc}: return address to the caller */
+    SP = (u32)(uintptr_t)frame + 12;
 }
 
 /* Thin adapter: the caller's registers pass straight through to sub_3005EBA. */
@@ -4811,11 +4811,11 @@ typedef struct {
 static BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count)
 {
     u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
-    u32 dst = blocks + (layer << 11) + (row << 6);
+    u16 *dst = G(u16, blocks + (layer << 11) + (row << 6));
 
     u32 column = startColumn & 0x1F;
     do {
-        ST16(dst + (column << 1), LD16(src));
+        dst[column] = LD16(src);
         column = (column + 1) & 0x1F;
         src += 2;
         count--;
@@ -5462,26 +5462,26 @@ static void step_gfx_anim(GFXAnimState *state, u32 index) {
         return;
 
     u32 command = state->Command;
-    u32 entry = state->CommandPos + LD32(A_byte_8001C08 + command);
-    u32 control = LD32(entry);
+    Rec_step_gfx_anim_entry *entry = G(Rec_step_gfx_anim_entry, state->CommandPos + LD32(A_byte_8001C08 + command));
+    u32 control = entry->unk_00;
 
     if (control == GFXANIM_CTRL_END) {
         state->IsActive = 0;    /* script finished */
         return;
     }
     if (control == GFXANIM_CTRL_SET_LOOP) {
-        entry = LD32(entry + 4);
-        state->LoopAddress = entry;
+        entry = G(Rec_step_gfx_anim_entry, entry->unk_04);
+        state->LoopAddress = (u32)(uintptr_t)entry;
     } else if (control == GFXANIM_CTRL_LOOP_BACK) {
-        entry = state->LoopAddress;
+        entry = G(Rec_step_gfx_anim_entry, state->LoopAddress);
     }
 
-    state->CommandPos = entry;
-    state->Timer = LD32(entry + 4);
+    state->CommandPos = (u32)(uintptr_t)entry;
+    state->Timer = entry->unk_04;
 
     command = state->Command;
     u32 handler = off_8001C24[command / sizeof(*off_8001C24)];
-    run_gfx_anim_handler(handler, entry, command, (u32)(uintptr_t)state, index);
+    run_gfx_anim_handler(handler, (u32)(uintptr_t)entry, command, (u32)(uintptr_t)state, index);
 }
 
 /* Advance every active GFX animation (palette/tile animations, sounds, flags). */
@@ -6207,8 +6207,8 @@ Next palette_fillSoftwareSlot_8002378(void) {
 PaletteSlot terminate_palette_slot(u32 slotIndex) {
     PaletteSlot slot;
     slot.size = sizeof(Palette20097a0);
-    slot.slotAddress = A_ePalette20097a0 + slotIndex * sizeof(Palette20097a0);
-    ST8(slot.slotAddress + oPalette20097a0_ActiveFlag, 0);
+    slot.slotAddress = G(Palette20097a0, A_ePalette20097a0 + slotIndex * sizeof(Palette20097a0));
+    ST8((u32)(uintptr_t)slot.slotAddress + oPalette20097a0_ActiveFlag, 0);
     return slot;
 }
 
@@ -6216,7 +6216,7 @@ PaletteSlot terminate_palette_slot(u32 slotIndex) {
 Next Terminate_ePalette20097a0_Transform(void) {
     PaletteSlot slot = terminate_palette_slot(R0);
     R1 = slot.size;
-    R2 = slot.slotAddress;
+    R2 = (u32)(uintptr_t)slot.slotAddress;
     RETURN_TO_CALLER();
 }
 
@@ -6260,13 +6260,13 @@ Next sprite_isPaletteActive(void) {
  * Returns the first nonzero flag byte found, or 0 if every slot is clear.
  * The slot is checked before the limit, so the first slot is always read. */
 static u32 find_set_palette_flag(void) {
-    u32 slot = A_ePalette20097a0;
+    u8 *slot = ePalette20097a0;
     do {
-        u8 flag = LD8(slot);
+        u8 flag = *slot;
         if (flag != 0)
             return flag;
-        slot += (u32)sizeof(Palette20097a0);
-    } while ((s32)slot < 0x108);
+        slot += sizeof(Palette20097a0);
+    } while ((s32)(u32)(uintptr_t)slot < 0x108);
     return 0;
 }
 
@@ -6336,9 +6336,9 @@ static void get_palette_and_transition(void) {
 
             if ((s32)palette_index < 6) {
                 /* Small indices select a row of a lookup table: first and last colour index. */
-                u32 entry = A_unk_200F388 + palette_index;
-                u32 first = LD8(entry);
-                u32 last = LD8(entry + 1);
+                Rec_get_palette_and_transition_entry *entry = G(Rec_get_palette_and_transition_entry, A_unk_200F388 + palette_index);
+                u32 first = entry->unk_00;
+                u32 last = entry->unk_01;
                 r1_value = first << 5;
                 dest = A_iPallete3001750 + r1_value;
                 byte_count = last - first;
@@ -6423,16 +6423,16 @@ static void run_guest_callback(u32 target) { /* register form: calls through a g
 
 /* Callback first (only if the slot is active and has one), then clear the block. */
 void run_eStruct_callback_and_clear(void) {
-    u32 estruct = A_eStruct200a6a0;
+    Rec_eStruct200a6a0 *estruct = G(Rec_eStruct200a6a0, A_eStruct200a6a0);
 
-    bool slot_active = LD8(estruct) != 0;
+    bool slot_active = estruct->unk_00 != 0;
     if (slot_active) {
-        u32 callback = LD32(estruct + ESTRUCT_CALLBACK_OFFSET);
+        u32 callback = LD32((u32)(uintptr_t)estruct + ESTRUCT_CALLBACK_OFFSET);
         if (callback != 0)
             run_guest_callback(callback);
     }
 
-    call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484(estruct, ESTRUCT_SIZE_BYTES);
+    call_ZeroFillByWord_run_eStruct200a6a0_Callback_8002484((u32)(uintptr_t)estruct, ESTRUCT_SIZE_BYTES);
 }
 
 Next run_eStruct200a6a0_Callback_8002484(void) {
@@ -6472,16 +6472,16 @@ Next zeroFill_80024A2(void) {
  * address in r0; otherwise this returns immediately. The caller's r4-r7
  * are preserved across the call (the original pushes/pops them around it). */
 Next event_runArmedCallback_80024AE(void) {
-    u32 record = A_eStruct200a6a0;
-    u32 armed = LD8(record);
+    Rec_eStruct200a6a0 *record = G(Rec_eStruct200a6a0, A_eStruct200a6a0);
+    u32 armed = LD8((u32)(uintptr_t)record);
 
     SET_FLAGS_NZ(armed); /* tst r0, r0 */
 
     if (armed != 0) {
         u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
 
-        R5 = record;
-        R0 = LD32(record + 4); /* the handler runs with its own address in r0 */
+        R5 = (u32)(uintptr_t)record;
+        R0 = LD32((u32)(uintptr_t)record + 4); /* the handler runs with its own address in r0 */
         dispatch(R0);
 
         /* The original returns through a pop {r4-r7,pc} after the callback,
@@ -6653,7 +6653,7 @@ void copy_800260C_impl(void) {
     call_init_ow_map_objs();
     call_sprite_reset_obj_vars();
 
-    call_zero_fill_byte(G(u8, A_unk_200F388), 7u);
+    call_zero_fill_byte(unk_200F388, 7u);
 }
 
 /* Thin adapter: inputs r2/r3/r4/r7 are untouched by the typed function, so they pass through

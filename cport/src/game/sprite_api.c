@@ -157,8 +157,8 @@ Next sprite_recordPaletteCountToGroupSlot_80028C0(void) {
 Next sprite_loadPalette_8002818(void) {
     /* Source of the palette data. */
     if (LD32(R5 + 0x34) == 0) {
-        u32 sheet = LD32(R5 + 0x1C);
-        R0 = LD32(sheet + 4) + 4 + LD32(R5 + 0x18);
+        Rec_sprite_loadPalette_8002818_sheet *sheet = G(Rec_sprite_loadPalette_8002818_sheet, LD32(R5 + 0x1C));
+        R0 = LD32((u32)(uintptr_t)sheet + 4) + 4 + LD32(R5 + 0x18);
     } else {
         R0 = LD32(R5 + 0x34);
     }

@@ -174,13 +174,13 @@ Next divsi3_814DA9C(void) {
 typedef struct { u32 r2, r3; } VsyncOffRegisters;
 
 static VsyncOffRegisters sound_vsync_off(void) {
-    u32 info = LD32(SOUND_INFO_PTR);
-    u32 ident = LD32(info + SOUND_INFO_IDENT);
+    u32 *info = G(u32, LD32(SOUND_INFO_PTR));
+    u32 ident = LD32((u32)(uintptr_t)info + SOUND_INFO_IDENT);
 
     if ((u32)(ident + ID_TEST_ADDEND) > 1u)  /* neither ID_NUMBER nor ID_NUMBER + 1 */
-        return (VsyncOffRegisters){ .r2 = info, .r3 = ID_TEST_ADDEND };
+        return (VsyncOffRegisters){ .r2 = (u32)(uintptr_t)info, .r3 = ID_TEST_ADDEND };
 
-    ST32(info + SOUND_INFO_IDENT, ident + ID_STEP);
+    ST32((u32)(uintptr_t)info + SOUND_INFO_IDENT, ident + ID_STEP);
 
     ST16(A_Timer0Control, 0);                    /* stop Timer 0 */
 
@@ -192,11 +192,11 @@ static VsyncOffRegisters sound_vsync_off(void) {
     ST16(A_DMA1Control, DMA_32BIT_CONTROL);      /* both controls: 32-bit transfers */
     ST16(A_DMA1Control + 0xC, DMA_32BIT_CONTROL);
 
-    u32 zero = SP -= 4;                          /* the word the fill reads over and over */
-    ST32(zero, 0);
+    u32 *zero = G(u32, SP -= 4);                          /* the word the fill reads over and over */
+    ST32((u32)(uintptr_t)zero, 0);
 
-    R0 = zero;
-    R1 = info + SOUND_INFO_PCM_BUFFER;
+    R0 = (u32)(uintptr_t)zero;
+    R1 = (u32)(uintptr_t)info + SOUND_INFO_PCM_BUFFER;
     R2 = CPU_FILL_32BIT;
     R3 = 0x400;                                  /* as the original: its shifted control word */
     swi_call(SWI_CPU_SET);                       /* CpuFill32 zero over pcmBuffer */
@@ -298,28 +298,28 @@ Next m4aSoundVSyncOn_814EF94(void) {
 static VsyncOnRegisters sample_freq_set(u32 sound_id) {
     sound_vsync_off();
 
-    u32 info = LD32(SOUND_INFO_PTR);
+    Rec_sample_freq_set_info *info = G(Rec_sample_freq_set_info, LD32(SOUND_INFO_PTR));
 
     /* the rate group: bits 16-19 of the sound id */
     u32 freq = (sound_id & 0xF0000u) >> 16;
-    ST8(info + SOUND_INFO_FREQ, freq);
+    ST8((u32)(uintptr_t)info + SOUND_INFO_FREQ, freq);
 
     u32 samples_per_vblank = LD16(PCM_RATE_TABLE + (freq - 1u) * 2u);
-    ST32(info + SOUND_INFO_PCM_SAMPLES_PER_VBLANK, samples_per_vblank);
+    ST32((u32)(uintptr_t)info + SOUND_INFO_PCM_SAMPLES_PER_VBLANK, samples_per_vblank);
 
     /* pcmDmaPeriod: how many vblanks one PCM buffer lasts */
-    ST8(info + SOUND_INFO_PCM_DMA_PERIOD,
+    ST8((u32)(uintptr_t)info + SOUND_INFO_PCM_DMA_PERIOD,
         (u8)divide_signed((s32)PCM_DMA_BUF_SIZE, (s32)samples_per_vblank).quotient);
 
     /* pcmFreq: the mix rate in hundredths of a hertz */
     Division mix =
         divide_signed((s32)(PCM_FREQ_NUMERATOR * samples_per_vblank + PCM_FREQ_ROUNDING),
                       (s32)PCM_FREQ_DIVISOR);
-    ST32(info + SOUND_INFO_PCM_FREQ, (u32)mix.quotient);
+    ST32((u32)(uintptr_t)info + SOUND_INFO_PCM_FREQ, (u32)mix.quotient);
 
     /* divFreq: half of the clock divided by the mix rate, rounded up */
     Division clock = divide_signed((s32)TIMER_CLOCK, mix.quotient);
-    ST32(info + SOUND_INFO_DIV_FREQ, (u32)(((s32)clock.quotient + 1) >> 1));
+    ST32((u32)(uintptr_t)info + SOUND_INFO_DIV_FREQ, (u32)(((s32)clock.quotient + 1) >> 1));
 
     /* the original ends in m4aSoundVSyncOn with the registers this leaves */
     return sound_vsync_on(clock.r1, clock.r12);

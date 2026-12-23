@@ -55,7 +55,7 @@ static u32 call_guest_routine(u32 target, u32 selector) {
  * Returns the routine's r0. */
 static u32 dispatch_by_state(u8 *state_ptr) {
     u32 selector = *state_ptr;
-    u32 target = LD32(A_off_8089154 + selector);
+    u32 target = off_8089154[selector / sizeof(*off_8089154)];
     return call_guest_routine(target, selector);
 }
 
@@ -86,12 +86,12 @@ static inline call_doPETEffect_8033fc0_result call_doPETEffect_8033fc0(u32 r0, u
     return (call_doPETEffect_8033fc0_result){ R3, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_submenu_loadSelectedEntryGfx_result;
+typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_submenu_loadSelectedEntryGfx_result;
 /* register form: generated wrapper: submenu_loadSelectedEntryGfx has no typed C interface yet */
 static inline call_submenu_loadSelectedEntryGfx_result call_submenu_loadSelectedEntryGfx(u32 r0) {
     R0 = r0;
     GUEST_CALL(submenu_loadSelectedEntryGfx);
-    return (call_submenu_loadSelectedEntryGfx_result){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_submenu_loadSelectedEntryGfx_result){ R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* sub_8089160: 08089160-0808917C THUMB, bn6f asm23.s:453
@@ -108,7 +108,7 @@ static u32 setup_pet_effect_menu(u32 r1_in) {
 
     /* The entry graphics call returns the menu state pointer in r5. */
     call_submenu_loadSelectedEntryGfx_result gfx = call_submenu_loadSelectedEntryGfx(0);
-    ST8(gfx.r5, 4);
+    *gfx.r5 = 4;
 
     return 1;
 }
@@ -161,13 +161,13 @@ static inline call_sprite_runFrameAlternatingLists_result call_sprite_runFrameAl
     return (call_sprite_runFrameAlternatingLists_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5, r10; bool c, v; } call_PlaySoundEffect_result_sub_808917C;
+typedef struct { u32 r1, r2, r3; u8 *r5; u32 r10; bool c, v; } call_PlaySoundEffect_result_sub_808917C;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result_sub_808917C call_PlaySoundEffect_sub_808917C(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_sub_808917C){ R1, R2, R3, R5, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_PlaySoundEffect_result_sub_808917C){ R1, R2, R3, G(u8, R5), R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 enum {
@@ -188,17 +188,17 @@ static u32 update_camera_scroll(u32 soundArg, u32 state) {
     u32 savedR4 = R4;
     u32 savedR5 = R5;
     u32 savedR7 = R7;
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+    Rec_update_camera_scroll_joypad *joypad = G(Rec_update_camera_scroll_joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
 
-    if (LD16(joypad + 2) & CAMERA_KEY_L) {
+    if (LD16((u32)(uintptr_t)joypad + 2) & CAMERA_KEY_L) {
         R1 = CAMERA_KEY_L;
         call_PlaySoundEffect_result_sub_808917C sound = call_PlaySoundEffect_sub_808917C(SOUND_EXIT_SUBMENU, soundArg);
-        ST8(sound.r5, CAMERA_STATE_EXIT);
+        ST8((u32)(uintptr_t)sound.r5, CAMERA_STATE_EXIT);
         R5 = savedR5;
         return 1;
     }
 
-    u32 heldKeys = LD16(joypad);
+    u32 heldKeys = LD16((u32)(uintptr_t)joypad);
     u32 directionKeys = 0;
     u32 direction;
 
@@ -214,9 +214,9 @@ static u32 update_camera_scroll(u32 soundArg, u32 state) {
         call_GetCameraXYZ_result camera = call_GetCameraXYZ();
 
         /* Each table entry is a signed (x, y) step in whole units; positions are 16.16. */
-        u32 step = A_off_8089214 + (direction << 1) + speedOffset;
-        u32 stepX = (u32)LDS8(step) << 16;
-        u32 stepY = (u32)LDS8(step + 1) << 16;
+        Rec_update_camera_scroll_step *step = G(Rec_update_camera_scroll_step, A_off_8089214 + (direction << 1) + speedOffset);
+        u32 stepX = (u32)LDS8((u32)(uintptr_t)step) << 16;
+        u32 stepY = (u32)LDS8((u32)(uintptr_t)step + 1) << 16;
         u32 newX = camera.r0 + stepX;
         u32 newY = camera.r1 + stepY;
 
@@ -227,7 +227,7 @@ static u32 update_camera_scroll(u32 soundArg, u32 state) {
 
         R1 = newY;
         R2 = camera.r2;
-        R3 = step;
+        R3 = (u32)(uintptr_t)step;
         R4 = direction;
         R7 = stepY;
         call_sub_80303FC_result check = call_sub_80303FC(SP);
@@ -402,8 +402,8 @@ static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overfl
 /* Pick the frame's sprite list (first list if the frame index is below 8),
  * run it, then run the fixed trailing list. Returns the flags of the last run. */
 static CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
-    u32 frame_ptr = eToolkit.CurFramePtr;
-    u32 frame_index = LD16(frame_ptr) & 0x1F;
+    u16 *frame_ptr = G(u16, eToolkit.CurFramePtr);
+    u32 frame_index = *frame_ptr & 0x1F;
 
     u32 first_list = A_byte_80892A4;
     if (frame_index < 8)
@@ -739,11 +739,11 @@ static inline void call_camera_startCutsceneScript(CutsceneState *cameraState, u
 }
 
 typedef struct { u32 scratch1, scratch2, scratch3, stateObject; } call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep;
-u32 clear_entry_and_make_unscalable(u32 index, u32 saved_r5);
+CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *saved_r5);
 /* register form: generated wrapper: battle_clearEntryFlagAndMakeUnscalable_80468EC runs its typed function clear_entry_and_make_unscalable directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep call_battle_clearEntryFlagAndMakeUnscalable_80468EC_battle_scenarioEffectInputStep(u32 r0) {
     R0 = r0;
-    R5 = clear_entry_and_make_unscalable(R0, R5);
+    R5 = (u32)(uintptr_t)clear_entry_and_make_unscalable(R0, G(CutsceneState, R5));
     return (call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result_battle_scenarioEffectInputStep){ R1, R2, R3, R5 };
 }
 
@@ -1093,7 +1093,7 @@ static inline call_battle_tickChipLockout_8089CB4_result_battle_tickChipLockoutA
 }
 
 typedef struct {
-    u32 fadeLevel, fadeParams, fadeSlot, stateAddr;
+    u32 fadeLevel, fadeParams, fadeSlot; SubMenu *stateAddr;
     bool c, v;
 } call_SetScreenFade_result;
 
@@ -1102,7 +1102,7 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_SetScreenFade_result){ R1, R2, R3, G(SubMenu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define CHATBOX_BLOCK_FLAG       0x80
@@ -1490,7 +1490,7 @@ static inline call_battle_tickChipLockout_8089CB4_result_battle_processChipLocko
     return (call_battle_tickChipLockout_8089CB4_result_battle_processChipLockout){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ow_markAdjacentNavicust_result;
+typedef struct { u32 r1, r2, r3; u8 *r5; bool c, v; } call_ow_markAdjacentNavicust_result;
 /* register form: generated wrapper: ow_markAdjacentNavicust has no typed C interface yet */
 static inline call_ow_markAdjacentNavicust_result call_ow_markAdjacentNavicust(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -1498,7 +1498,7 @@ static inline call_ow_markAdjacentNavicust_result call_ow_markAdjacentNavicust(u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(ow_markAdjacentNavicust);
-    return (call_ow_markAdjacentNavicust_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ow_markAdjacentNavicust_result){ R1, R2, R3, G(u8, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* battle_processChipLockout (bn6f 0x080898E8): if the chip lockout tick reports
@@ -1511,7 +1511,7 @@ static void process_chip_lockout(u32 r4, u32 r5, u32 r6, u32 r7) {
 
     call_ow_markAdjacentNavicust_result mark = call_ow_markAdjacentNavicust(r4, r5, r6, r7);
     /* The original stores through the r5 that ow_markAdjacentNavicust returned. */
-    ST8(mark.r5, 0x40);
+    *mark.r5 = 0x40;
 }
 
 /* battle_processChipLockout(void): r0 = 1 on return.
@@ -1669,7 +1669,7 @@ static CutsceneTurnResult run_cutscene_turn_anim_step(u32 r5_entry, u32 r7_entry
 
     /* Pick the turn animation for the resulting facing direction. */
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_cutsceneTurnAnimStep();
-    u32 anim = LD8(A_byte_8089958 + facing);
+    u32 anim = byte_8089958[facing];
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_cutsceneTurnAnimStep(anim);
 
     /* Start the cutscene script; the store below goes through the r5 it returns. */
@@ -1726,9 +1726,9 @@ static void chip_lockout_expire(u32 chip) {
 
 /* battle_chipLockoutExpire: 08089960-0808997E. Always returns r0 = 1. */
 Next battle_chipLockoutExpire(void) {
-    u32 chip = R5;
-    chip_lockout_expire(chip);
-    R5 = chip;              /* the original pops r5 back to its entry value */
+    CutsceneState *chip = G(CutsceneState, R5);
+    chip_lockout_expire((u32)(uintptr_t)chip);
+    R5 = (u32)(uintptr_t)chip;              /* the original pops r5 back to its entry value */
     R0 = 1;
     SET_FLAGS_NZ(R0);       /* MOV r0,#1 sets N and Z only; C and V stay from the last callee */
     RETURN_TO_CALLER();
@@ -1794,7 +1794,7 @@ static inline call_battle_tickChipLockout_8089CB4_result_sub_80899D8 call_battle
     return (call_battle_tickChipLockout_8089CB4_result_sub_80899D8){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sub_8142BF4_result;
+typedef struct { u32 r1, r2, r3; u8 *r5; bool c, v; } call_sub_8142BF4_result;
 /* register form: generated wrapper: sub_8142BF4 has no typed C interface yet */
 static inline call_sub_8142BF4_result call_sub_8142BF4(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
@@ -1802,7 +1802,7 @@ static inline call_sub_8142BF4_result call_sub_8142BF4(u32 r4, u32 r5, u32 r6, u
     R6 = r6;
     R7 = r7;
     GUEST_CALL(sub_8142BF4);
-    return (call_sub_8142BF4_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sub_8142BF4_result){ R1, R2, R3, G(u8, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Once the screen fade has finished and the chip lockout is clear, call
@@ -1818,7 +1818,7 @@ static void check_fade_and_chip_lockout(u32 arg_r4, u32 arg_r5, u32 arg_r6, u32 
 
     /* sub_8142BF4 may change r5, so store to the address it returns */
     call_sub_8142BF4_result res = call_sub_8142BF4(arg_r4, arg_r5, arg_r6, arg_r7);
-    ST8(res.r5, 0x58);
+    *res.r5 = 0x58;
 }
 
 /* sub_80899D8(r4..r7 = pass-through, r10 = toolkit) -> r0 = 1 always */
@@ -1969,12 +1969,12 @@ static inline bool call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutT
     return result == 0;
 }
 
-typedef struct { u32 r0, r4, r5, r7; } call_battle_getSoulWeaponBase_81427CE_result;
+typedef struct { u32 r0, r4; CutsceneState *r5; u32 r7; } call_battle_getSoulWeaponBase_81427CE_result;
 u32 soul_weapon_base_value(void);
 /* register form: generated wrapper: battle_getSoulWeaponBase_81427CE runs its typed function soul_weapon_base_value directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_getSoulWeaponBase_81427CE_result call_battle_getSoulWeaponBase_81427CE(void) {
     R0 = soul_weapon_base_value();
-    return (call_battle_getSoulWeaponBase_81427CE_result){ R0, R4, R5, R7 };
+    return (call_battle_getSoulWeaponBase_81427CE_result){ R0, R4, G(CutsceneState, R5), R7 };
 }
 
 typedef struct { u32 r3; } call_ClearEventFlag_result;
@@ -1985,19 +1985,19 @@ static inline call_ClearEventFlag_result call_ClearEventFlag(u32 r0) {
     return (call_ClearEventFlag_result){ R3 };
 }
 
-typedef struct { u32 r0, r5, r7; } call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60;
+typedef struct { u32 r0; CutsceneState *r5; Rec_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60_r7 *r7; } call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60;
 /* register form: generated wrapper: e_scenarioEffectStateCountersAnySet has no typed C interface yet */
 static inline call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60(void) {
     GUEST_CALL(e_scenarioEffectStateCountersAnySet);
-    return (call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60){ R0, R5, R7 };
+    return (call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60){ R0, G(CutsceneState, R5), G(Rec_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60_r7, R7) };
 }
 
-typedef struct { u32 r5; } call_e_clearScenarioEffectValue_result;
+typedef struct { CutsceneState *r5; } call_e_clearScenarioEffectValue_result;
 void clear_scenario_effect_value(void);
 /* register form: generated wrapper: e_clearScenarioEffectValue runs its typed function clear_scenario_effect_value directly (the adapter's statements, no GUEST_CALL) */
 static inline call_e_clearScenarioEffectValue_result call_e_clearScenarioEffectValue(void) {
     clear_scenario_effect_value();
-    return (call_e_clearScenarioEffectValue_result){ R5 };
+    return (call_e_clearScenarioEffectValue_result){ G(CutsceneState, R5) };
 }
 
 /* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
@@ -2023,44 +2023,44 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
     return (call_TestEventFlagFromImmediate_result){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r4, r5, r6; } call_GetSoulWeaponsMapIndex_result;
+typedef struct { u32 r0, r4; CutsceneState *r5; u32 r6; } call_GetSoulWeaponsMapIndex_result;
 u32 get_soul_weapons_map_index(Toolkit *toolkit);
 /* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
     R0 = get_soul_weapons_map_index(G(Toolkit, R10));
-    return (call_GetSoulWeaponsMapIndex_result){ R0, R4, R5, R6 };
+    return (call_GetSoulWeaponsMapIndex_result){ R0, R4, G(CutsceneState, R5), R6 };
 }
 
-typedef struct { u32 r2, r3, r5, r8, r9, r10, r11, r12; } call_sprite_loadBeastSpAnims_result;
+typedef struct { u32 r2, r3; CutsceneState *r5; u32 r8, r9, r10, r11, r12; } call_sprite_loadBeastSpAnims_result;
 u32 load_beast_sp_anims(void);
 /* register form: generated wrapper: sprite_loadBeastSpAnims runs its typed function load_beast_sp_anims directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sprite_loadBeastSpAnims_result call_sprite_loadBeastSpAnims(void) {
     R0 = load_beast_sp_anims();
-    return (call_sprite_loadBeastSpAnims_result){ R2, R3, R5, R8, R9, R10, R11, R12 };
+    return (call_sprite_loadBeastSpAnims_result){ R2, R3, G(CutsceneState, R5), R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
+typedef struct { u32 r3, r4; CutsceneState *r5; u32 r6, r7, r10; } call_PlaySoundEffect_result;
 /* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
 static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
     R0 = r0;
     R2 = r2;
     GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R3, R4, R5, R6, R7, R10 };
+    return (call_PlaySoundEffect_result){ R3, R4, G(CutsceneState, R5), R6, R7, R10 };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
+typedef struct { u32 r1, r2, r4; CutsceneState *r5; u32 r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
 /* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
 static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
     GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
-    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, R5, R6, R7 };
+    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R1, R2, R4, G(CutsceneState, R5), R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; } call_PlayMapMusic_result;
+typedef struct { u32 r1, r2, r3, r4; CutsceneState *r5; u32 r6, r7, r10; } call_PlayMapMusic_result;
 /* register form: generated wrapper: PlayMapMusic has no typed C interface yet */
 static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
     R2 = r2;
     GUEST_CALL(PlayMapMusic);
-    return (call_PlayMapMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
+    return (call_PlayMapMusic_result){ R1, R2, R3, R4, G(CutsceneState, R5), R6, R7, R10 };
 }
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
@@ -2084,15 +2084,15 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
 
     /* Lockout over. Callees return r5/r7 too; later code uses the latest values. */
     call_battle_getSoulWeaponBase_81427CE_result soulWeapon = call_battle_getSoulWeaponBase_81427CE();
-    state_ptr = soulWeapon.r5;
+    state_ptr = (u32)(uintptr_t)soulWeapon.r5;
     call_ClearEventFlag(soulWeapon.r0);
 
     call_e_scenarioEffectStateCountersAnySet_result_battle_handleChipLockoutTransition_8089A60 counters = call_e_scenarioEffectStateCountersAnySet_battle_handleChipLockoutTransition_8089A60();
-    state_ptr = counters.r5;
-    ST32(counters.r7 + 0x10, counters.r0);
+    state_ptr = (u32)(uintptr_t)counters.r5;
+    counters.r7->unk_10 = counters.r0;
 
     call_e_clearScenarioEffectValue_result clearedValue = call_e_clearScenarioEffectValue();
-    state_ptr = clearedValue.r5;
+    state_ptr = (u32)(uintptr_t)clearedValue.r5;
 
     /* Event flags EVENT_740 and EVENT_225, passed as the original's r0/r1 pairs. */
     call_SetEventFlagFromImmediate(7, 0x40);
@@ -2107,21 +2107,21 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
     bool event28Set = !eventFlag.z;
     if (!event28Set) {
         call_GetSoulWeaponsMapIndex_result soulWeaponMap = call_GetSoulWeaponsMapIndex();
-        state_ptr = soulWeaponMap.r5;
+        state_ptr = (u32)(uintptr_t)soulWeaponMap.r5;
         if ((s32)soulWeaponMap.r0 < 6) {
             call_sprite_loadBeastSpAnims_result beast = call_sprite_loadBeastSpAnims();
-            state_ptr = beast.r5;
+            state_ptr = (u32)(uintptr_t)beast.r5;
 
             /* 0x164 = 0x65 + 0xFF; PlaySoundEffect takes r2 from the beast call. */
             call_PlaySoundEffect_result sound = call_PlaySoundEffect(0x164, beast.r2);
-            state_ptr = sound.r5;
+            state_ptr = (u32)(uintptr_t)sound.r5;
 
             call_playCertainMapMusicBasedOnEventByte_8036e44_result music =
                 call_playCertainMapMusicBasedOnEventByte_8036e44();
-            state_ptr = music.r5;
+            state_ptr = (u32)(uintptr_t)music.r5;
 
             call_PlayMapMusic_result map = call_PlayMapMusic(music.r2);
-            state_ptr = map.r5;
+            state_ptr = (u32)(uintptr_t)map.r5;
         }
     }
 
@@ -2145,13 +2145,13 @@ static inline bool call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(C
     return result == 0;
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result_ai_chipLockoutWaitState;
+typedef struct { u32 r1, r2, r3; CutsceneState *r5; bool c, v; } call_ai_runChatScript_result_ai_chipLockoutWaitState;
 /* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
 static inline call_ai_runChatScript_result_ai_chipLockoutWaitState call_ai_runChatScript_ai_chipLockoutWaitState(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(ai_runChatScript);
-    return (call_ai_runChatScript_result_ai_chipLockoutWaitState){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ai_runChatScript_result_ai_chipLockoutWaitState){ R1, R2, R3, G(CutsceneState, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
@@ -2163,7 +2163,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(u32 va
 static u32 update_chip_lockout_wait_state(u32 aiData) {
     if (!call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(G(CutsceneState, aiData))) {
         /* Run the lockout chat and advance to the next AI state. */
-        aiData = call_ai_runChatScript_ai_chipLockoutWaitState(0x0C, aiData).r5;
+        aiData = (u32)(uintptr_t)call_ai_runChatScript_ai_chipLockoutWaitState(0x0C, aiData).r5;
         call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(30, G(CutsceneState, aiData));
         ST8(aiData, 0x68);
     }
@@ -2172,9 +2172,9 @@ static u32 update_chip_lockout_wait_state(u32 aiData) {
 }
 
 Next ai_chipLockoutWaitState(void) {
-    u32 aiData = R5;
-    R0 = update_chip_lockout_wait_state(aiData);
-    R5 = aiData;
+    CutsceneState *aiData = G(CutsceneState, R5);
+    R0 = update_chip_lockout_wait_state((u32)(uintptr_t)aiData);
+    R5 = (u32)(uintptr_t)aiData;
     RETURN_TO_CALLER();
 }
 
@@ -2271,13 +2271,13 @@ static inline bool call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLoc
     return result == 0;
 }
 
-typedef struct { u32 r5; } call_chatbox_storeWord_8045EDC_result;
+typedef struct { CutsceneState *r5; } call_chatbox_storeWord_8045EDC_result;
 /* register form: generated wrapper: chatbox_storeWord_8045EDC has no typed C interface yet */
 static inline call_chatbox_storeWord_8045EDC_result call_chatbox_storeWord_8045EDC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(chatbox_storeWord_8045EDC);
-    return (call_chatbox_storeWord_8045EDC_result){ R5 };
+    return (call_chatbox_storeWord_8045EDC_result){ G(CutsceneState, R5) };
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result;
@@ -2306,7 +2306,7 @@ static u32 chip_lockout_lockout_and_attack(CutsceneState *entry, Rec_chip_lockou
 
     /* Show the message whose id is stored at owner+0x10. */
     u32 message_id = owner->unk_10;
-    u32 state_ptr = call_chatbox_storeWord_8045EDC(2, message_id).r5;
+    u32 state_ptr = (u32)(uintptr_t)call_chatbox_storeWord_8045EDC(2, message_id).r5;
 
     /* Run the attack chat script, then set the attack AI data. */
     state_ptr = call_ai_runChatScript(0x11, state_ptr).r5;
@@ -2414,13 +2414,13 @@ static inline call_battle_tickChipLockout_8089CB4_result_sub_8089B7E call_battle
     return (call_battle_tickChipLockout_8089CB4_result_sub_8089B7E){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_ai_runChatScript_result_sub_8089B7E;
+typedef struct { u32 r1, r2, r3; CutsceneState *r5; bool c, v; } call_ai_runChatScript_result_sub_8089B7E;
 /* register form: generated wrapper: ai_runChatScript has no typed C interface yet */
 static inline call_ai_runChatScript_result_sub_8089B7E call_ai_runChatScript_sub_8089B7E(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
     GUEST_CALL(ai_runChatScript);
-    return (call_ai_runChatScript_result_sub_8089B7E){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_ai_runChatScript_result_sub_8089B7E){ R1, R2, R3, G(CutsceneState, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 /* Chip-lockout check for the battle object at state_ptr. If the lockout tick
@@ -2430,7 +2430,7 @@ static u32 chip_lockout_check(u32 state_ptr) {
     if (!call_battle_tickChipLockout_8089CB4_sub_8089B7E(state_ptr).z) {
         /* The script call may change r5, so store through its returned value. */
         call_ai_runChatScript_result_sub_8089B7E script = call_ai_runChatScript_sub_8089B7E(0, state_ptr);
-        state_ptr = script.r5;
+        state_ptr = (u32)(uintptr_t)script.r5;
         ST8(state_ptr, 0x78);
     }
     return 1;
@@ -2752,11 +2752,11 @@ static inline void call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089
     focus_camera_on_player_coords(G(Toolkit, A_eToolkit));
 }
 
-typedef struct { u32 r0, r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;
+typedef struct { u32 r0; Rec_GetSoulWeaponsMapIndex_result_sub_8089C78_r5 *r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;
 /* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
 static inline call_GetSoulWeaponsMapIndex_result_sub_8089C78 call_GetSoulWeaponsMapIndex_sub_8089C78(void) {
     GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result_sub_8089C78){ R0, R5 };
+    return (call_GetSoulWeaponsMapIndex_result_sub_8089C78){ R0, G(Rec_GetSoulWeaponsMapIndex_result_sub_8089C78_r5, R5) };
 }
 
 /* Typed result: r0, plus r1/r2 which are only valid where mask is all ones.
@@ -2792,7 +2792,7 @@ static ChipLockoutResult_sub_8089C78 tick_lockout_and_set_map_entry(CutsceneStat
     map = call_GetSoulWeaponsMapIndex_sub_8089C78();
     entryOffset = 0x10 * map.r0;
     entryAddr = A_byte_80894D4 + entryOffset;
-    ST32(map.r5 + 0x34, entryAddr);   /* map.r5 is the object pointer after the call */
+    map.r5->unk_34 = entryAddr;   /* map.r5 is the object pointer after the call */
 
     out.r0 = 0;
     out.r1 = entryAddr;
@@ -3008,8 +3008,8 @@ Next ow_allocateThreeMapObjects_8089CF8(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 leftover_first, leftover_second, leftover_third; } call_FreeOverworldMapObject_result;
 /* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
-static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(u32 r5) {
-    R5 = r5;
+static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(OverworldMapObject *r5) {
+    R5 = (u32)(uintptr_t)r5;
     GUEST_CALL(FreeOverworldMapObject);
     return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
 }
@@ -3023,7 +3023,7 @@ static u32 free_map_object_trio(u32 caller_object, const u32 *objects) {
     for (u32 slot = 0; slot < MAP_OBJECT_TRIO_SLOTS; slot++) {
         u32 object = objects[slot];
         if (object != 0)
-            call_FreeOverworldMapObject(object);
+            call_FreeOverworldMapObject(G(OverworldMapObject, object));
     }
     return caller_object;
 }
@@ -3122,7 +3122,7 @@ static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleOb
 /* Typed interface of battle_clearEntryFlagAndMakeUnscalable_80468EC: clears the flag
  * byte of entry `index` and makes its sprite unscalable. The value it returns is not
  * needed here; the caller's kept value is passed through unchanged. */
-u32 clear_entry_and_make_unscalable(u32 index, u32 kept_value);
+CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *kept_value);
 
 /* Battle actor slot whose AI chip queue is initialized here. */
 enum { BATTLE_ACTOR_SLOT_AI_QUEUE = 3 };
@@ -3132,20 +3132,20 @@ typedef struct { u32 queue_result; u32 kept_value; } init_ai_chip_queue_slot3_re
 /* Clear the entry flag for slot 0, then initialize the AI chip queue slot for battle
  * actor slot 3 with list arguments (0, 0). The kept value is handed back unchanged so
  * the caller's value is restored on return. */
-static init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(u32 kept_value) {
+static init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_value) {
     init_ai_chip_queue_slot3_result result;
     clear_entry_and_make_unscalable(0, kept_value);
     call_battleObject_initAIChipQueueSlot_80468C6_result queue_init =
         call_battleObject_initAIChipQueueSlot_80468C6(BATTLE_ACTOR_SLOT_AI_QUEUE, 0, 0);
     result.queue_result = queue_init.queue_result;
-    result.kept_value = kept_value;
+    result.kept_value = (u32)(uintptr_t)kept_value;
     return result;
 }
 
 /* battle_initAIChipQueueSlot3(void): thin adapter; r1 and r5 come from the typed function,
  * and the flags are left by the queue-init call. */
 Next battle_initAIChipQueueSlot3(void) {
-    init_ai_chip_queue_slot3_result result = init_ai_chip_queue_slot3(R5);
+    init_ai_chip_queue_slot3_result result = init_ai_chip_queue_slot3(G(CutsceneState, R5));
     R1 = result.queue_result;
     R5 = result.kept_value;
     RETURN_TO_CALLER();

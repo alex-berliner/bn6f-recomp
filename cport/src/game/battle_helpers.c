@@ -61,10 +61,10 @@ Next GetBattleNaviStatsByte_AllianceFromBattleObject(void) {
  * record and unpack it: r0 = actor type, r1 = AI index, r2 = version. */
 Next unpackVerActorTyAndAIIdx_800F29C(void) {
     GUEST_CALL(GetVerActorTyAndAIIdx_80182B4); // r0 -> struct { u8 version; u8 actor_type; u8 ai_index; }
-    u32 info = R0;
-    u32 version    = LD8(info);
-    u32 actor_type = LD8(info + 1);
-    u32 ai_index   = LD8(info + 2);
+    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info = G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0);
+    u32 version    = LD8((u32)(uintptr_t)info);
+    u32 actor_type = LD8((u32)(uintptr_t)info + 1);
+    u32 ai_index   = LD8((u32)(uintptr_t)info + 2);
     R0 = actor_type;
     R1 = ai_index;
     R2 = version;

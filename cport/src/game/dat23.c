@@ -229,13 +229,13 @@ static inline call_battle_getShiftedEnemyTableByte_81420B0_result call_battle_ge
     return (call_battle_getShiftedEnemyTableByte_81420B0_result){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r2, r3, r4, r5; } call_sub_8089F70_result;
+typedef struct { u32 r0, r2, r3, r4; Rec_step_until_enemy_table_value_state *r5; } call_sub_8089F70_result;
 /* register form: generated wrapper: cutscene_spinPlayerAroundCenterStep_8089F70 has no typed C interface yet */
 static inline call_sub_8089F70_result call_sub_8089F70(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
     GUEST_CALL(cutscene_spinPlayerAroundCenterStep_8089F70);
-    return (call_sub_8089F70_result){ R0, R2, R3, R4, R5 };
+    return (call_sub_8089F70_result){ R0, R2, R3, R4, G(Rec_step_until_enemy_table_value_state, R5) };
 }
 
 /* Run one step of the sequence: call cutscene_spinPlayerAroundCenterStep_8089F70, count the step, and once its
@@ -248,13 +248,13 @@ static u32 step_until_enemy_table_value(void) {
     u32 target = lookup.r0;
 
     call_sub_8089F70_result step = call_sub_8089F70(lookup.r5, lookup.r7);
-    u32 state = step.r5;                      /* address of the sequence's state block */
+    Rec_step_until_enemy_table_value_state *state = step.r5;                      /* address of the sequence's state block */
 
-    u32 step_count = LD16(state + 0x18) + 1;
-    ST16(state + 0x18, step_count);
+    u32 step_count = (u32)state->unk_18 + 1;
+    state->unk_18 = step_count;
 
     if (step.r0 == target)
-        ST8(state, 2);                        /* target reached: advance the state */
+        state->unk_00 = 2;                        /* target reached: advance the state */
 
     return step_count;
 }
@@ -553,11 +553,11 @@ static inline call_ow_restorePlayerSpriteAfterBeastOut_result call_ow_restorePla
     return (call_ow_restorePlayerSpriteAfterBeastOut_result){ R2, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetStruct2000aa0State_809E3B2_result;
+typedef struct { u32 r4, r5, r6; Rec_restore_overworld_player_record *r7; } call_resetStruct2000aa0State_809E3B2_result;
 /* register form: generated wrapper: resetStruct2000aa0State_809E3B2 has no typed C interface yet */
 static inline call_resetStruct2000aa0State_809E3B2_result call_resetStruct2000aa0State_809E3B2(void) {
     GUEST_CALL(resetStruct2000aa0State_809E3B2);
-    return (call_resetStruct2000aa0State_809E3B2_result){ R4, R5, R6, R7 };
+    return (call_resetStruct2000aa0State_809E3B2_result){ R4, R5, R6, G(Rec_restore_overworld_player_record, R7) };
 }
 
 typedef struct { u32 r1, r4, r5; } call_reqBBS_clearFlag_8140A0C_result;
@@ -582,10 +582,10 @@ static u32 restore_overworld_player(void) {
     call_ow_restorePlayerSpriteAfterBeastOut();
 
     /* the reset leaves r7 pointing at the record that holds the facing direction */
-    u32 record = call_resetStruct2000aa0State_809E3B2().r7;
+    Rec_restore_overworld_player_record *record = call_resetStruct2000aa0State_809E3B2().r7;
 
     call_reqBBS_clearFlag_8140A0C();
-    call_SetOWPlayerFacingDirection_sub_808A0A6(LD8(record + 4));
+    call_SetOWPlayerFacingDirection_sub_808A0A6(record->unk_04);
     return 0;
 }
 
@@ -668,11 +668,11 @@ Next owPlayer_orbitAroundAnchor_808A0BE(void) {
 
 /* ── sub_808A174 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_e_getField18Ptr_result;
+typedef struct { Rec_link_field18_and_set_event702_field18 *r0; Rec_link_field18_and_set_event702_object *r5; } call_e_getField18Ptr_result;
 /* register form: generated wrapper: e_getField18Ptr has no typed C interface yet */
 static inline call_e_getField18Ptr_result call_e_getField18Ptr(void) {
     GUEST_CALL(e_getField18Ptr);
-    return (call_e_getField18Ptr_result){ R0, R5 };
+    return (call_e_getField18Ptr_result){ G(Rec_link_field18_and_set_event702_field18, R0), G(Rec_link_field18_and_set_event702_object, R5) };
 }
 
 typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result_sub_808A174;
@@ -693,18 +693,18 @@ static u32 link_field18_and_set_event702(void) {
     /* The callee leaves its own r5 behind, and the original stores through
      * that value, so use the returned r5 as the object pointer. */
     call_e_getField18Ptr_result lookup = call_e_getField18Ptr();
-    u32 field18 = lookup.r0;
-    u32 object = lookup.r5;
+    Rec_link_field18_and_set_event702_field18 *field18 = lookup.r0;
+    Rec_link_field18_and_set_event702_object *object = lookup.r5;
 
-    ST32(object + 0x34, field18);
+    object->unk_34 = (u32)(uintptr_t)field18;
 
-    ST8(object + 6, LD8(field18 + 0x10));
-    ST8(object + 7, LD8(field18 + 0x11));
+    object->unk_06 = field18->unk_10;
+    object->unk_07 = field18->unk_11;
 
     /* Toolkit field at 0x3C points to a sub-struct that also receives two bytes. */
     GameState *toolkit_sub = eToolkit.GameStatePtr;
-    toolkit_sub->EnterMapFadeParam1 = LD8(field18 + 0x12);
-    toolkit_sub->EnterMapFadeParam2 = LD8(field18 + 0x13);
+    toolkit_sub->EnterMapFadeParam1 = field18->unk_12;
+    toolkit_sub->EnterMapFadeParam2 = field18->unk_13;
 
     /* EVENT_702: flag group 7, bit 2. */
     call_SetEventFlagFromImmediate(7, 2);
@@ -764,7 +764,7 @@ static u32 clear_enemy_event_flags(void) {
 
     /* Look up the flag for the current enemy index in the table at byte_808A1D0 (halfword entries). */
     u32 enemy_index = call_battle_getEnemyIndexFromMapGroup_8142080_sub_808A19C();
-    u16 table_flag = LD16(A_byte_808A1D0 + (enemy_index << 1));
+    u16 table_flag = byte_808A1D0[enemy_index];
     call_ClearEventFlag(table_flag);
 
     /* movflag EVENT_677 and EVENT_678: group 6, flags 0x77 and 0x78. */

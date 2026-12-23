@@ -59,8 +59,8 @@ static inline void call_copy_words_via_wrapper(u32 src, u32 dst, u32 ctrl) {
 
 /* Starts or cancels the pending DMA0 request. */
 void dma0_process_pending_request(void) {
-    u32 request = A_byte_20081B0;
-    u8 kind = LD8(request);
+    Rec_byte_20081B0 *request = G(Rec_byte_20081B0, A_byte_20081B0);
+    u8 kind = request->unk_00;
 
     if (kind == DMA0_REQUEST_IDLE)
         return;
@@ -70,23 +70,23 @@ void dma0_process_pending_request(void) {
          LD32(A_DMA0SourceAddress + 8) & ~DMA_ENABLE_BIT);
 
     if (kind == DMA0_REQUEST_CANCEL) {
-        ST8(request, 0);
+        request->unk_00 = 0;
         return;
     }
 
     /* Program the DMA0 registers from the request block. */
-    REG_DMA0SAD = LD32(request + 0xC);
-    REG_DMA0DAD = LD32(request + 8);
+    REG_DMA0SAD = request->unk_0C;
+    REG_DMA0DAD = request->unk_08;
     {
-        u32 control = LD8(request + 1) | (LD16(request + 2) << 16);
+        u32 control = request->unk_01 | ((u32)request->unk_02 << 16);
         ST32(A_DMA0SourceAddress + 8, control);
     }
 
     /* Run the word copy for this request. */
     {
-        u32 ctrl = LD32(request + 0x10);
-        u32 src = LD32(request + 4);
-        u32 dst = LD32(request + 0xC);
+        u32 ctrl = request->unk_10;
+        u32 src = request->unk_04;
+        u32 dst = request->unk_0C;
         call_copy_words_via_wrapper(src, dst, ctrl);
     }
 }
@@ -262,7 +262,7 @@ Next irq_enableBits(void) {
 /* Disable interrupts (IME = 0), clear the given bits in the IE register,
  * then restore the previous IME value. Returns the new IE value. */
 static u32 clear_irq_enable_bits(u32 bits) {
-    u16 saved_ime = (u16)REG_IME;
+    u16 saved_ime = REG_IME;
     REG_IME = 0;
 
     u32 ie = REG_IE & ~bits;
@@ -725,7 +725,7 @@ static PaletteScan scan_saved_palettes(u32 src, s32 count, s32 r6_in) {
 static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_in, u32 r6_in) {
     PaletteSlotResult res;
     u32 src = object_palette_source(object);
-    u32 obj = (u32)(uintptr_t)object;
+    ObjectSprite *obj = object;
     u32 r3 = r3_in;
     u32 r6 = r6_in;
     s32 count = dword_200F340;
@@ -740,7 +740,7 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
             call_palette_addOrSubtractColor(shader, (shader >> 15) << 2, 0x20,
                                             A_iPallete3001750);
         src = A_iPallete3001750;
-        obj = shaded.r5;
+        obj = G(ObjectSprite, shaded.r5);
         r3 = shaded.r3;
         r6 = shaded.r6;
     }
@@ -761,8 +761,8 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
 
             if (room.at_or_above != 0) {
                 /* Pool has room: mark the object as using a palette slot. */
-                ST8(obj + 3, LD8(obj + 3) | OBJ_PALETTE_IN_USE);
-                ST32(obj + 0x24, 0);
+                obj->SpriteFlags2 = obj->SpriteFlags2 | OBJ_PALETTE_IN_USE;
+                obj->SpriteRenderDataPtr = 0;
                 slot = src;
                 v = room.v;
             } else {
@@ -778,7 +778,7 @@ static PaletteSlotResult acquire_obj_palette_slot(ObjectSprite *object, u32 r3_i
 
     res.slot = slot;
     res.count = count;
-    res.object = obj;
+    res.object = (u32)(uintptr_t)obj;
     res.r3 = r3;
     res.r6 = r6;
     res.v = v;
@@ -978,7 +978,7 @@ static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera
 
     /* Screen X: world X minus camera X (16.16 fixed point, shake included). */
     u32 scroll_x = (s32)(cam->nextX_3c + cam->ShakeOffsetX) >> 16;
-    u32 x = (u32)pos->unk_02 - scroll_x;
+    u32 x = pos->unk_02 - scroll_x;
     if (mirrored)
         x = 0 - x;
 
@@ -997,12 +997,12 @@ static ProjectedSprite project_sprite_from_camera(Rec_project_sprite_from_camera
 
     /* Screen Y: world Y minus camera Y, offset by the screen Y origin. */
     u32 scroll_y = (s32)cam->nextY_40 >> 16;
-    u32 screen_y = (u32)pos->unk_06 - scroll_y + SPRITE_SCREEN_Y_ORIGIN;
+    u32 screen_y = pos->unk_06 - scroll_y + SPRITE_SCREEN_Y_ORIGIN;
     sprite->unk_0A = screen_y;
 
     /* Depth: subtracting it from screen Y gives the final Y. */
     u32 scroll_z = (s32)cam->nextZ_44 >> 16;
-    u32 depth = (u32)pos->unk_0A - scroll_z;
+    u32 depth = pos->unk_0A - scroll_z;
     u32 final_y = screen_y - depth;
     sprite->unk_0E = final_y;
     sprite->unk_0F = screen_y;
@@ -1111,10 +1111,10 @@ static s32 wrap_add(s32 a, s32 b) { return a + (u32)b; }
 
 /* Signed byte from a 4-column table: row from piece byte 4 (low nibble, 4 bytes
  * per row), column from piece byte 3 (low nibble). */
-static s32 piece_table_s8(u32 table, Rec_piece_offsets_plain_piece *piece) {
+static s32 piece_table_s8(s8 *table, Rec_piece_offsets_plain_piece *piece) {
     u32 row = (piece->unk_04 & 0xF) << 2;
     u32 column = piece->unk_03 & 0xF;
-    return LDS8(table + row + column);
+    return LDS8((u32)(uintptr_t)table + row + column);
 }
 
 /* Untransformed piece: raw offsets, with the object's 0x10 and 0x20 flags
@@ -1126,9 +1126,9 @@ static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Re
     s32 y = piece->unk_02;
 
     if (object_flags & 0x10)
-        x = -x + piece_table_s8(IWRAM_ROM(A_byte_300670C), piece);
+        x = -x + piece_table_s8(G(s8, IWRAM_ROM(A_byte_300670C)), piece);
     if (object_flags & 0x20)
-        y = -y + piece_table_s8(IWRAM_ROM(A_byte_3006718), piece);
+        y = -y + piece_table_s8(G(s8, IWRAM_ROM(A_byte_3006718)), piece);
 
     out.x = x;
     out.y = y;
@@ -1141,7 +1141,7 @@ static PieceOffsets piece_offsets_plain(Rec_piece_offsets_plain_piece *piece, Re
 static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *piece, Rec_piece_offsets_plain_object *object, u32 transform, u32 side) {
     PieceOffsets out;
     u32 entry_index = (object->unk_13 & 0x3E) >> 1;
-    u32 entry;
+    S200A6F0 *entry;
     u32 angle;
     s32 scale_x, scale_y, sin_v, cos_v;
     s32 dx, dy, sum_x, sum_y;
@@ -1153,23 +1153,23 @@ static PieceOffsets piece_offsets_transformed(Rec_piece_offsets_plain_piece *pie
         transform &= ~TRANSFORM_SIDE_BIT;
     }
 
-    entry = A_word_200A6F0 + entry_index * PIECE_ENTRY_SIZE;
-    angle = ((LD8(entry + 8) + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
-    scale_x = LD8(entry + 9);
-    scale_y = LD8(entry + 0xA);
+    entry = G(S200A6F0, A_word_200A6F0 + entry_index * PIECE_ENTRY_SIZE);
+    angle = (((u32)entry->Unk_08 + 0x40) & 0xFF) << 1;   /* byte offset into 16-bit trig tables */
+    scale_x = entry->Unk_09;
+    scale_y = entry->Unk_0a;
     sin_v = (s16)math_sinTable[angle / sizeof(*math_sinTable)];
     cos_v = math_cosTable[angle / sizeof(*math_cosTable)];
 
-    dx = (u32)piece->unk_01 - piece_table_s8(IWRAM_ROM(A_byte_30066F4), piece);
-    dy = (u32)piece->unk_02 - piece_table_s8(IWRAM_ROM(A_byte_3006700), piece);
+    dx = (u32)piece->unk_01 - piece_table_s8(G(s8, IWRAM_ROM(A_byte_30066F4)), piece);
+    dy = (u32)piece->unk_02 - piece_table_s8(G(s8, IWRAM_ROM(A_byte_3006700)), piece);
 
     sum_x = wrap_add(wrap_mul(wrap_mul(dx, scale_x), sin_v),
                      wrap_mul(wrap_mul(dy, scale_y), cos_v));
     sum_y = wrap_add(wrap_mul(wrap_mul(dx, scale_x), -cos_v),
                      wrap_mul(wrap_mul(dy, scale_y), sin_v));
 
-    out.x = (sum_x >> 12) + piece_table_s8(IWRAM_ROM(A_byte_300670C), piece);
-    out.y = (sum_y >> 12) + piece_table_s8(IWRAM_ROM(A_byte_3006718), piece);
+    out.x = (sum_x >> 12) + piece_table_s8(G(s8, IWRAM_ROM(A_byte_300670C)), piece);
+    out.y = (sum_y >> 12) + piece_table_s8(G(s8, IWRAM_ROM(A_byte_3006718)), piece);
     out.transform = transform;
     out.side = side;
     return out;
@@ -1205,38 +1205,38 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
     AnimLoadResult res;
     u32 resource = sprite->AnimationResourcePtr;
     u32 anim_offset = sprite->AnimationIndex << 2;
-    u32 subframe;
+    Rec_load_animation_frame_subframe *subframe;
     u32 frame_table;
-    u32 frame;
+    Rec_load_animation_frame_frame *frame;
 
     if ((sprite->SpriteFlags2 & 0x80) == 0) {
         /* Normal sprites: the sub-frame is the first entry of the resource. */
-        subframe = resource + LD32(resource);
-        sprite->AnimationSubFramePtr = subframe;
+        subframe = G(Rec_load_animation_frame_subframe, resource + LD32(resource));
+        sprite->AnimationSubFramePtr = (u32)(uintptr_t)subframe;
 
-        frame_table = resource + LD32(subframe + 8);
-        frame = frame_table + LD32(frame_table + anim_offset);
-        sprite->AnimFrameDataPtr = frame;
-        sprite->AnimFrameDuration = LD8(frame + 1);
-        sprite->AttributeFlags = LD8(frame + 2);
+        frame_table = resource + subframe->unk_08;
+        frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table + anim_offset));
+        sprite->AnimFrameDataPtr = (u32)(uintptr_t)frame;
+        sprite->AnimFrameDuration = frame->unk_01;
+        sprite->AttributeFlags = frame->unk_02;
     } else {
         /* Flagged sprites: the sub-frame is selected by the animation index,
          * and duration and attributes come from the sub-frame header. */
-        subframe = resource + LD32(resource + anim_offset);
-        sprite->AnimationSubFramePtr = subframe;
+        subframe = G(Rec_load_animation_frame_subframe, resource + LD32(resource + anim_offset));
+        sprite->AnimationSubFramePtr = (u32)(uintptr_t)subframe;
 
-        frame_table = resource + LD32(subframe + 8);
-        frame = frame_table + LD32(frame_table);
-        sprite->AnimFrameDataPtr = frame;
-        sprite->AnimFrameDuration = LD8(subframe + 0x10);
-        sprite->AttributeFlags = LD8(subframe + 0x12);
+        frame_table = resource + subframe->unk_08;
+        frame = G(Rec_load_animation_frame_frame, frame_table + LD32(frame_table));
+        sprite->AnimFrameDataPtr = (u32)(uintptr_t)frame;
+        sprite->AnimFrameDuration = subframe->unk_10;
+        sprite->AttributeFlags = subframe->unk_12;
     }
 
     /* Common tail: the palette row comes from the palette table entry for this frame. */
     {
-        u32 palette_offset = LD32(subframe + 0xC);
+        u32 palette_offset = subframe->unk_0C;
         u32 palette_base = resource + palette_offset;
-        u32 loaded = LD32(palette_base + (LD8(frame) << 2));
+        u32 loaded = LD32(palette_base + ((u32)frame->unk_00 << 2));
         u32 sum = loaded + palette_base;
         u32 palette_byte = LD8(sum + 4);
         u32 row = palette_byte >> 4;
@@ -1265,7 +1265,7 @@ AnimLoadResult load_animation_frame(ObjectSprite *sprite) {
         res.palette_offset = palette_offset;
         res.palette_row = row;
         res.sum = sum;
-        res.subframe = subframe;
+        res.subframe = (u32)(uintptr_t)subframe;
         res.flag_a = flag_a;
         res.flag_b = flag_b;
     }
@@ -1331,8 +1331,8 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
                 r3 = sub;
                 sprite->AnimationSubFramePtr = sub;
                 u32 resource = sprite->AnimationResourcePtr;
-                u32 entry = resource + LD32(sub + 8);
-                sprite->AnimFrameDataPtr = entry + LD32(entry);
+                u32 *entry = G(u32, resource + LD32(sub + 8));
+                sprite->AnimFrameDataPtr = (u32)(uintptr_t)entry + *entry;
                 sprite->AnimFrameDuration = LD8(sub + 0x10);
                 sprite->AttributeFlags = LD8(sub + 0x12);
                 continue;
@@ -1347,10 +1347,10 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     }
 
     /* Draw: look up the palette row of the current frame. */
-    u32 frame = sprite->AnimFrameDataPtr;
-    u32 index = LD8(frame) << 2;
-    u32 sub = sprite->AnimationSubFramePtr;
-    u32 offset = LD32(sub + 0xC);
+    u8 *frame = G(u8, sprite->AnimFrameDataPtr);
+    u32 index = LD8((u32)(uintptr_t)frame) << 2;
+    Rec_update_sprite_animation_sub *sub = G(Rec_update_sprite_animation_sub, sprite->AnimationSubFramePtr);
+    u32 offset = LD32((u32)(uintptr_t)sub + 0xC);
     u32 base = sprite->AnimationResourcePtr + offset;
     u32 record = base + LD32(base + index);
     u32 palette = LD8(record + 4) >> 4;
@@ -1527,9 +1527,9 @@ static void shell_sort_records_by_field(u32 records, s32 count, u32 keyIndex,
                 } while (j >= 0);
             }
 
-            u32 slot = records + (j + gap) * SORT_RECORD_SIZE;
+            u32 *slot = G(u32, records + (j + gap) * SORT_RECORD_SIZE);
             for (u32 word = 0; word < SORT_RECORD_WORDS; word++)
-                ST32(slot + word * 4, held[word]);
+                slot[word] = held[word];
         }
     }
 }
@@ -1631,7 +1631,7 @@ static void draw_script_char(ScriptRender *state, u32 glyph) {
 
 /* Render a text script into a tile buffer, then queue the tiles for transfer to vramDest
  * (if it is not 0). Returns the number of characters drawn. */
-static u32 render_script_to_buffer(u32 script, u32 buffer, u32 vramDest, u32 width,
+static u32 render_script_to_buffer(u8 *script, u32 buffer, u32 vramDest, u32 width,
                                    u32 height, u32 r6, u32 fontOffset) {
     S200A220 *render = eToolkit.Unk200a220_Ptr;
     ScriptRender state;
@@ -1642,7 +1642,7 @@ static u32 render_script_to_buffer(u32 script, u32 buffer, u32 vramDest, u32 wid
     render->Unk_34 = 0;
     render->Unk_30 = 0;
 
-    state.script = script;
+    state.script = (u32)(uintptr_t)script;
     state.tiles = buffer;
     state.running = 1;
     state.r4 = 0;
@@ -1674,7 +1674,7 @@ static u32 render_script_to_buffer(u32 script, u32 buffer, u32 vramDest, u32 wid
 /* textGfx_renderScriptToBuffer(r0 = script, r2 = tile buffer, r3 = VRAM dest or 0,
  * r4 = width, r5 = height, r6, r7 = font table offset) -> r0 = characters drawn */
 Next textGfx_renderScriptToBuffer_3006B94(void) {
-    R0 = render_script_to_buffer(R0, R2, R3, R4, R5, R6, R7);
+    R0 = render_script_to_buffer(G(u8, R0), R2, R3, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -1975,8 +1975,8 @@ static PrintNumberResult chatbox_print_number(Rec_chatbox_print_number_descripto
     u32 flags = descriptor->unk_01;
     u32 value;
     if (flags & 0x80) {
-        u32 entry = off_8043C8C[(flags & 0x7F)];
-        value = LD16(entry);
+        u16 *entry = off_8043C8C[(flags & 0x7F)];
+        value = *entry;
     } else {
         S200A220 *battle_table = eToolkit.Unk200a220_Ptr;
         value = LD32((uintptr_t)battle_table + (flags << 2) + 8);
@@ -2342,25 +2342,25 @@ typedef struct {
 } EntryAddress;
 
 /* Resolve a relative entry pointer to an absolute address. */
-static EntryAddress resolve_entry_address(u32 entry) {
+static EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry) {
     EntryAddress out;
-    u32 index = LD8(entry + 2);
+    u32 index = entry->unk_02;
 
     if (index == NO_TABLE_INDEX) {
         /* No table entry: the result is the entry plus 3. */
-        out.address = entry + 3;
-        out.lhs = entry;
+        out.address = (u32)(uintptr_t)entry + 3;
+        out.lhs = (u32)(uintptr_t)entry;
         out.rhs = 3;
         return out;
     }
 
     S200A220 *battle_state = eToolkit.Unk200a220_Ptr;
-    u32 table = battle_state->Unk_40;
-    u32 offset = LD16(table + (index << 1));
+    Rec_resolve_entry_address_entry *table = G(Rec_resolve_entry_address_entry, battle_state->Unk_40);
+    u32 offset = LD16((u32)(uintptr_t)table + (index << 1));
 
     /* Result is the table base plus the 16-bit offset for this slot. */
-    out.address = table + offset;
-    out.lhs = table;
+    out.address = (u32)(uintptr_t)table + offset;
+    out.lhs = (u32)(uintptr_t)table;
     out.rhs = offset;
     return out;
 }
@@ -2368,7 +2368,7 @@ static EntryAddress resolve_entry_address(u32 entry) {
 /* sub_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address.
  * Flags come from the final ADDS, as in the original. */
 Next sub_3006F24(void) {
-    EntryAddress resolved = resolve_entry_address(R0);
+    EntryAddress resolved = resolve_entry_address(G(Rec_resolve_entry_address_entry, R0));
     R0 = resolved.address;
     SET_FLAGS_ADD(resolved.lhs, resolved.rhs);
     RETURN_TO_CALLER();
@@ -2429,8 +2429,8 @@ typedef struct {
 
 static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_by_type_descriptor *descriptor) {
     u32 type_index = descriptor->unk_01;
-    u32 table = IWRAM_ROM(A_byte_3006F6C);
-    u32 skip_size = LD8(table + type_index);
+    u8 *table = G(u8, IWRAM_ROM(A_byte_3006F6C));
+    u32 skip_size = table[type_index];
     TileDescriptorSkip result;
     result.next_address = (u32)(uintptr_t)descriptor + skip_size;
     result.skip_size = skip_size;
@@ -2474,11 +2474,11 @@ typedef struct {
 /* Step past a sprite record: the step size (2 or 4 for the known kinds) is
  * looked up in byte_3006F84 using the record's second byte. */
 static TileStep lookup_tile_step(Rec_lookup_tile_step_record *record) {
-    u32 step_table = IWRAM_ROM(A_byte_3006F84);
+    u8 *step_table = G(u8, IWRAM_ROM(A_byte_3006F84));
     TileStep step;
 
     step.kind = record->unk_01;
-    step.next = (u32)(uintptr_t)record + LD8(step_table + step.kind);
+    step.next = (u32)(uintptr_t)record + (u32)step_table[step.kind];
     return step;
 }
 
@@ -2985,9 +2985,9 @@ Next battle_processCollisionHit(void) {
  * The indices are not range-checked, so the table base must be the one the
  * original's literal pool holds. */
 u32 primary_element_weakness(u32 row_element, u32 column_element) {
-    u32 table = IWRAM_ROM(A_byte_3007444);
+    u8 *table = G(u8, IWRAM_ROM(A_byte_3007444));
     u32 index = row_element * ELEMENT_COUNT + column_element;
-    return LD8(table + index);
+    return table[index];
 }
 
 /* getPrimaryElementWeaknessMultipler_3007432(r0 = row element, r1 = column element) -> r0 */
@@ -2998,16 +2998,16 @@ Next getPrimaryElementWeaknessMultipler_3007432(void) {
 
 /* ── sub_3007460 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0; } call__object_getPanelDataOffset_result_sub_3007460;
+typedef struct { PanelData *r0; } call__object_getPanelDataOffset_result_sub_3007460;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
 static inline call__object_getPanelDataOffset_result_sub_3007460 call__object_getPanelDataOffset_sub_3007460(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result_sub_3007460){ R0 };
+    return (call__object_getPanelDataOffset_result_sub_3007460){ G(PanelData, R0) };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call__object_setPanelType_result_sub_3007460;
+typedef struct { u32 r4, r5, r6; Rec__object_setPanelType_result_sub_3007460_r7 *r7; } call__object_setPanelType_result_sub_3007460;
 /* register form: generated wrapper: _object_setPanelType has no typed C interface yet */
 static inline call__object_setPanelType_result_sub_3007460 call__object_setPanelType_sub_3007460(u32 r0, u32 r1, u32 r2, u32 r7) {
     R0 = r0;
@@ -3015,7 +3015,7 @@ static inline call__object_setPanelType_result_sub_3007460 call__object_setPanel
     R2 = r2;
     R7 = r7;
     GUEST_CALL(_object_setPanelType);
-    return (call__object_setPanelType_result_sub_3007460){ R4, R5, R6, R7 };
+    return (call__object_setPanelType_result_sub_3007460){ R4, R5, R6, G(Rec__object_setPanelType_result_sub_3007460_r7, R7) };
 }
 
 /* Turns a panel into type 2 when a primary-element-2 collision hits an object
@@ -3034,14 +3034,14 @@ void convert_panel_on_collision(CollisionData *collision, CollisionData *object)
         return;
 
     /* Look up the panel under the object (panel column at +0xA, row at +0xB). */
-    u32 panel = call__object_getPanelDataOffset_sub_3007460(object->PanelX, object->PanelY).r0;
-    if (G(PanelData, panel)->Type != 7)
+    PanelData *panel = call__object_getPanelDataOffset_sub_3007460(object->PanelX, object->PanelY).r0;
+    if (panel->Type != 7)
         return;
 
     /* Change the panel to type 2, then mark the object. */
     call__object_setPanelType_result_sub_3007460 set =
         call__object_setPanelType_sub_3007460(object->PanelX, object->PanelY, 2, (u32)(uintptr_t)object);
-    ST8(set.r7 + 0x11, 0x50);
+    set.r7->unk_11 = 0x50;
 }
 
 /* sub_3007460(r6 = collision, r7 = object) */
@@ -3253,9 +3253,9 @@ static RemoveCollisionExit clear_grid_panels(u32 entryR4, u32 collision) {
 /* Region bit 0x80 clear: walk the (dx, dy) offset list for this region, relative to the
  * panel that the object occupies, flipped by its facing direction. entryR7 is passed on
  * to _object_updatePanelParameters unchanged. */
-static RemoveCollisionExit clear_shape_panels(u32 region, u32 collision_addr, u32 entryR7) {
-    CollisionData *collision = G(CollisionData, collision_addr);
-    u32 listPtr = PanelOffsetListsPointerTable[region];
+static RemoveCollisionExit clear_shape_panels(u32 region, CollisionData *collision_addr, u32 entryR7) {
+    CollisionData *collision = collision_addr;
+    u32 listPtr = (u32)(uintptr_t)PanelOffsetListsPointerTable[region];
     u32 flip = object_getFlipDirection_call(collision->Alliance,
                                             collision->Flip);
 
@@ -3264,11 +3264,11 @@ static RemoveCollisionExit clear_shape_panels(u32 region, u32 collision_addr, u3
         u32 panelY = LDS8(listPtr + 1) + collision->PanelY;
 
         /* Skip offsets that fall outside the battlefield. */
-        if (!object_isValidPanel_zero(panelX, panelY, collision_addr)) {
-            call_object_testAndClearCollisionIndexBit(panelX, panelY, collision_addr);
-            call__object_updatePanelParameters(panelX, panelY, listPtr, collision_addr, flip, entryR7);
-            call_object_linkCollisionData(panelX, panelY, collision_addr);
-            call_object_applyElementPanelRules_3007708(panelX, panelY, collision_addr);
+        if (!object_isValidPanel_zero(panelX, panelY, (u32)(uintptr_t)collision_addr)) {
+            call_object_testAndClearCollisionIndexBit(panelX, panelY, (u32)(uintptr_t)collision_addr);
+            call__object_updatePanelParameters(panelX, panelY, listPtr, (u32)(uintptr_t)collision_addr, flip, entryR7);
+            call_object_linkCollisionData(panelX, panelY, (u32)(uintptr_t)collision_addr);
+            call_object_applyElementPanelRules_3007708(panelX, panelY, (u32)(uintptr_t)collision_addr);
         }
         listPtr += 2;
     }
@@ -3289,7 +3289,7 @@ static RemoveCollisionExit remove_collision_data(BattleObject *battleObject, u32
     if (region & 0x80)
         exit = clear_grid_panels(entryR4, (uintptr_t)collision);
     else
-        exit = clear_shape_panels(region, (uintptr_t)collision, entryR7);
+        exit = clear_shape_panels(region, collision, entryR7);
 
     /* The original pops r4-r7 back to their entry values before returning. */
     exit.r4 = entryR4;
@@ -3420,13 +3420,13 @@ Next object_checkCollisionFlagsAndLinkPair(void) {
 
 /* ── applyHeatOnGrassDamage_300766c ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c;
+typedef struct { PanelData *r0; u32 r3; } call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
 static inline call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c call__object_getPanelDataOffset_applyHeatOnGrassDamage_300766c(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c){ R0, R3 };
+    return (call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c){ G(PanelData, R0), R3 };
 }
 
 /* Heat hitting grass deals its self-damage to the attacker; any other hit deals none.
@@ -3435,9 +3435,9 @@ static inline call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_3007
 static u32 heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack) {
     u32 panel_x = collision->PanelX;
     u32 panel_y = collision->PanelY;
-    u32 panel_data = call__object_getPanelDataOffset_applyHeatOnGrassDamage_300766c(panel_x, panel_y).r0;
+    PanelData *panel_data = call__object_getPanelDataOffset_applyHeatOnGrassDamage_300766c(panel_x, panel_y).r0;
 
-    u32 panel_type = G(PanelData, panel_data)->Type;
+    u32 panel_type = panel_data->Type;
     u32 element = attack->PrimaryElement;
 
     /* 6 = grass panel type */
@@ -3530,13 +3530,13 @@ Next sub_3007692(void) {
 
 /* ── object_applyElementPanelRules_3007708 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708;
+typedef struct { PanelData *r0; u32 r1, r3; } call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
 static inline call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708 call__object_getPanelDataOffset_object_applyElementPanelRules_3007708(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708){ R0, R1, R3 };
+    return (call__object_getPanelDataOffset_result_object_applyElementPanelRules_3007708){ G(PanelData, R0), R1, R3 };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; } call__object_setPanelType_result;
@@ -3580,9 +3580,9 @@ static PanelRuleRegs object_applyElementPanelRules(u32 x, u32 y, CollisionData *
 
     u32 flags = collision->SelfCollisionTypeFlags;
     if (flags & 0xC000000)
-        return (PanelRuleRegs){ panel.r0, 0xC000000, flags };
+        return (PanelRuleRegs){ (u32)(uintptr_t)panel.r0, 0xC000000, flags };
 
-    u32 panelType = LD8(panel.r0 + oPanelData_Type);
+    u32 panelType = panel.r0->Type;
 
     if (panelType == 6) {
         /* Type 6 panels are converted only by a Heat element hit. */
@@ -3635,7 +3635,7 @@ static inline call_object_setPanelCollisionBit_result call_object_setPanelCollis
     return (call_object_setPanelCollisionBit_result){ R2 };
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C;
+typedef struct { u32 r1, r2, r3, r4; CollisionData *r5; u32 r6, r7; } call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C;
 /* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
 static inline call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C call__object_updatePanelParameters_object_updateCollisionPanels_300777C(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -3645,7 +3645,7 @@ static inline call__object_updatePanelParameters_result_object_updateCollisionPa
     R6 = r6;
     R7 = r7;
     GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C){ R1, R2, R3, R4, R5, R6, R7 };
+    return (call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C){ R1, R2, R3, R4, G(CollisionData, R5), R6, R7 };
 }
 
 /* Operands of the final compare. The adapter sets N Z C V from lhs - rhs. */
@@ -3709,10 +3709,10 @@ static void guest_setBlockTableRegs(u32 table_word0, u32 table_word1) {
 static CompareOperands update_offset_list_panels(CollisionData *object, u32 entry_r8) {
     CompareOperands last;
     u32 region = object->Region;
-    u32 list = PanelOffsetListsPointerTable[region];
-    u32 data = (u32)(uintptr_t)object;
-    u32 flip = guest_getFlipDirection(G(CollisionData, data)->Alliance,
-                                      G(CollisionData, data)->Flip,
+    u32 list = (u32)(uintptr_t)PanelOffsetListsPointerTable[region];
+    CollisionData *data = object;
+    u32 flip = guest_getFlipDirection(data->Alliance,
+                                      data->Flip,
                                       entry_r8);
 
     for (;;) {
@@ -3721,14 +3721,14 @@ static CompareOperands update_offset_list_panels(CollisionData *object, u32 entr
             break;                                  /* end-of-list marker */
 
         s32 dy = LDS8(list + 1);
-        u32 panel_y_byte = G(CollisionData, data)->PanelY;
-        u32 panel_x = dx * flip + G(CollisionData, data)->PanelX;
+        u32 panel_y_byte = data->PanelY;
+        u32 panel_x = dx * flip + data->PanelX;
         u32 panel_y = dy + panel_y_byte;
 
         if (!guest_isValidPanel_Z(panel_x, panel_y, panel_y_byte)) {
-            call_object_setPanelCollisionBit(panel_x, panel_y, data);
+            call_object_setPanelCollisionBit(panel_x, panel_y, (u32)(uintptr_t)data);
             call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C upd =
-                call__object_updatePanelParameters_object_updateCollisionPanels_300777C(panel_x, panel_y, list, data, flip, panel_x);
+                call__object_updatePanelParameters_object_updateCollisionPanels_300777C(panel_x, panel_y, list, (u32)(uintptr_t)data, flip, panel_x);
             list = upd.r4;
             data = upd.r5;
             flip = upd.r6;
@@ -3743,10 +3743,10 @@ static CompareOperands update_offset_list_panels(CollisionData *object, u32 entr
 
 /* Region bit 7 set: check a fixed block of panel slots (columns 1..6, rows 1..3).
  * Each accepted slot gets its collision bit set and its parameters updated. */
-static CompareOperands update_fixed_block_panels(u32 object, u32 entry_r4, u32 entry_r8) {
+static CompareOperands update_fixed_block_panels(CollisionData *object, u32 entry_r4, u32 entry_r8) {
     CompareOperands last;
-    u32 data = object;
-    u32 region = G(CollisionData, data)->Region;
+    CollisionData *data = object;
+    u32 region = data->Region;
     const Rec_byte_8019C34 *table = &byte_8019C34[(region & 0x7F)];   /* 8-byte entries */
     u32 word0 = table->unk_00;
     u32 word1 = table->unk_04;
@@ -3758,9 +3758,9 @@ static CompareOperands update_fixed_block_panels(u32 object, u32 entry_r4, u32 e
     for (row = 1; (s32)row <= 3; row++) {
         for (column = 1; (s32)column <= 6; column++) {
             if (guest_checkPanelParameters(column, row, word0, word1) != 0) {
-                call_object_setPanelCollisionBit(column, row, data);
+                call_object_setPanelCollisionBit(column, row, (u32)(uintptr_t)data);
                 call__object_updatePanelParameters_result_object_updateCollisionPanels_300777C upd =
-                    call__object_updatePanelParameters_object_updateCollisionPanels_300777C(row, entry_r8, r4, data, column, row);
+                    call__object_updatePanelParameters_object_updateCollisionPanels_300777C(row, entry_r8, r4, (u32)(uintptr_t)data, column, row);
                 r4 = upd.r4;
                 data = upd.r5;
                 column = upd.r6;                    /* loop counters come back from the callee */
@@ -3783,7 +3783,7 @@ static CollisionUpdateExit update_collision_panels(CollisionData *object, u32 en
     u32 region = object->Region;
 
     if (region & 0x80)
-        last = update_fixed_block_panels((u32)(uintptr_t)object, entry_r4, entry_r8);
+        last = update_fixed_block_panels(object, entry_r4, entry_r8);
     else
         last = update_offset_list_panels(object, entry_r8);
 
@@ -3827,7 +3827,7 @@ static inline u32 call_get_alliance_direction(u32 field4, u32 field5) {
  * The offset list for the object's shape holds (dx, dy) pairs ending with 0x7F.
  * dx is mirrored by the object's alliance direction (+1 or -1). */
 static void clear_object_collision_area(CollisionData *object) {
-    u32 offsets = PanelOffsetListsPointerTable[object->Region];
+    u32 offsets = (u32)(uintptr_t)PanelOffsetListsPointerTable[object->Region];
     u32 direction = call_get_alliance_direction(object->Alliance, object->Flip);
     u32 entry = offsets;
 
@@ -4061,7 +4061,7 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
     /* (panelY * 8 + panelX) * 32, then add the ePanelData base */
     u32 offset = ((panelY << 3) + panelX) << 5;
 
-    out.panelData = offset + A_ePanelData;
+    out.panelData = G(PanelData, offset + A_ePanelData);
     out.auxValue = A_ePanelData;             /* the base is reloaded here */
     out.checkedIndex = rowIndex;
     out.flagLhs = offset;                    /* the final add */
@@ -4074,7 +4074,7 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
  * sets N, Z, C, V. */
 Next _object_getPanelDataOffset(void) {
     PanelDataLookup lookup = lookup_panel_data(R0, R1);
-    R0 = lookup.panelData;
+    R0 = (u32)(uintptr_t)lookup.panelData;
     R1 = lookup.auxValue;
     R3 = lookup.checkedIndex;
     SET_FLAGS_ADD(lookup.flagLhs, lookup.flagRhs);
@@ -4148,13 +4148,13 @@ Next object_orHighCollisionFlagsForMaskedEntities(void) {
 
 /* ── _object_setPanelType ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; bool c, v; } call__object_getPanelDataOffset_result;
+typedef struct { PanelData *r0; u32 r1; bool c, v; } call__object_getPanelDataOffset_result;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
 static inline call__object_getPanelDataOffset_result call__object_getPanelDataOffset(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call__object_getPanelDataOffset_result){ G(PanelData, R0), R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r7; bool z, n, c, v; } call__object_updatePanelParameters_result__object_setPanelType;
@@ -4184,8 +4184,8 @@ typedef struct {
  * r7 is only handed on to the panel parameter update. */
 static SetPanelTypeResult set_panel_type(u32 x, u32 y, u32 type, u32 r7) {
     SetPanelTypeResult result;
-    u32 panel = call__object_getPanelDataOffset(x, y).r0;
-    u32 old_type = G(PanelData, panel)->Type;
+    PanelData *panel = call__object_getPanelDataOffset(x, y).r0;
+    u32 old_type = panel->Type;
 
     if (old_type == 0) {
         result.r3 = old_type;
@@ -4193,9 +4193,9 @@ static SetPanelTypeResult set_panel_type(u32 x, u32 y, u32 type, u32 r7) {
         return result;
     }
 
-    G(PanelData, panel)->Type = type;
+    panel->Type = type;
     if (type >= PANEL_TYPE_STATUS_RESET_FIRST && type <= PANEL_TYPE_STATUS_RESET_LAST)
-        G(PanelData, panel)->PanelStatusFlags = PANEL_STATUS_RESET_VALUE;
+        panel->PanelStatusFlags = PANEL_STATUS_RESET_VALUE;
 
     call__object_updatePanelParameters_result__object_setPanelType update =
         call__object_updatePanelParameters__object_setPanelType(x, y, x, y, type, r7);

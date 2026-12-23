@@ -61,7 +61,7 @@ Next setBGTileIdsBlocks1And2_8030628(void) {
  * Returns the grid index in r1 (r3 ends as the 7 used for the tile mask). */
 Next getOWObjectGridCellIndex_80316F8(void) {
     u32 obj = R0;
-    u32 st = R5;
+    Rec_dword_2011A20 *st = G(Rec_dword_2011A20, R5);
 
     s32 x = (s32)LDS16(obj + 2); /* oOWObjectCoords_X: ldrsh, as the original */
     s32 y = (s32)LDS16(obj + 6); /* oOWObjectCoords_Y: ldrsh */
@@ -73,17 +73,17 @@ Next getOWObjectGridCellIndex_80316F8(void) {
     /* unk06 and unk07 are the grid's width/height in half-tiles?; the
      * index uses unk06/2 as column offset, unk07/2 as row offset, and
      * unk06 (with its low bit cleared) as the row stride */
-    u32 colOff = LD8(st + 6) >> 1; /* unk06/2 */
-    u32 rowOff = LD8(st + 7) >> 1; /* unk07/2 */
+    u32 colOff = LD8((u32)(uintptr_t)st + 6) >> 1; /* unk06/2 */
+    u32 rowOff = LD8((u32)(uintptr_t)st + 7) >> 1; /* unk07/2 */
 
     /* index = (unk06 & ~1) * (y/8 + unk07/2) + x/8 + unk06/2 */
-    ST16(st + 8, (colOff * 2) * (tileY + rowOff) + tileX + colOff);
+    ST16((u32)(uintptr_t)st + 8, (colOff * 2) * (tileY + rowOff) + tileX + colOff);
 
     /* remember the top-left corner of the object's current tile */
-    ST32(st + oUnk_Ex2011a20_Unk_0c, (u32)x & ~7u);
-    ST32(st + oUnk_Ex2011a20_Unk_10, (u32)y & ~7u);
+    ST32((u32)(uintptr_t)st + oUnk_Ex2011a20_Unk_0c, (u32)x & ~7u);
+    ST32((u32)(uintptr_t)st + oUnk_Ex2011a20_Unk_10, (u32)y & ~7u);
 
-    R1 = LD16(st + 8);
+    R1 = LD16((u32)(uintptr_t)st + 8);
     R3 = 7;
     RETURN_TO_CALLER();
 }
@@ -99,15 +99,15 @@ Next getOWObjectGridCellIndex_80316F8(void) {
  * table is empty). */
 Next findFirstEntryWithId_8030B1E(void) {
     u32 id = R1;
-    u32 header = R5;
-    u32 count = LD16(header + 4);   /* oUnk_Ex2011a20_Unk_04 */
+    Rec_dword_2011A20 *header = G(Rec_dword_2011A20, R5);
+    u32 count = LD16((u32)(uintptr_t)header + 4);   /* oUnk_Ex2011a20_Unk_04 */
 
     if (count == 0) {
         R2 = 0;
         RETURN_TO_CALLER();
     }
 
-    u32 base = LD32(header);        /* oUnk_Ex2011a20_UnkPtr_00 */
+    u32 base = LD32((u32)(uintptr_t)header);        /* oUnk_Ex2011a20_UnkPtr_00 */
     R8 = base;
     R3 = count;                     /* upper bound of the search range */
 
@@ -187,24 +187,24 @@ Next checkLayerPriority_80318b0(void) {
                 break;
             }
 
-            u32 rec = LD32(table) + LD16(entry + 2);
+            Rec_checkLayerPriority_80318b0_rec *rec = G(Rec_checkLayerPriority_80318b0_rec, LD32(table) + LD16(entry + 2));
             s32 y = (s32)LDS16(obj + 0xA);   /* ldrsh */
-            s32 top = (s8)LD8(rec);
-            if (y < top || y > top + (s32)LD8(rec + 2)) {
+            s32 top = (s8)LD8((u32)(uintptr_t)rec);
+            if (y < top || y > top + (s32)LD8((u32)(uintptr_t)rec + 2)) {
                 entry += 4;         /* vertical span misses; try next entry */
                 continue;
             }
 
             /* Hit: remember the record and dispatch on its kind. */
-            ST32(table + 0x14, rec);
-            u32 kind = LD8(rec + 3);
+            ST32(table + 0x14, (u32)(uintptr_t)rec);
+            u32 kind = LD8((u32)(uintptr_t)rec + 3);
             R0 = obj;
             R1 = id;
             R2 = entry;
-            R3 = LD8(rec + 2);
+            R3 = LD8((u32)(uintptr_t)rec + 2);
             R5 = table;
             R6 = kind * 4;
-            R7 = rec;
+            R7 = (u32)(uintptr_t)rec;
             switch (kind) {
             case 1:  GUEST_CALL(battle_aiActorCountForTargetSide); break;
             case 2:  GUEST_CALL(sub_80319B6); break;
@@ -241,25 +241,25 @@ Next checkLayerPriority_80318b0(void) {
  * act as a wildcard: the X and Y tests are skipped entirely and only Z
  * decides. Coordinates and bounds are signed 32-bit fixed point, so compare
  * them signed. */
-static u32 layerRegionContainsObject(u32 object, u32 region)
+static u32 layerRegionContainsObject(Rec_layerRegionContainsObject_object *object, Rec_layerRegionContainsObject_region *region)
 {
-    const s32 xLow = (s32)LD32(region + oStruct8034460_XLowerBound);
-    const s32 xHigh = (s32)LD32(region + oStruct8034460_XUpperBound);
+    const s32 xLow = (s32)LD32((u32)(uintptr_t)region + oStruct8034460_XLowerBound);
+    const s32 xHigh = (s32)LD32((u32)(uintptr_t)region + oStruct8034460_XUpperBound);
 
     if (xLow != xHigh) {
-        const s32 x = (s32)LD32(object + COORDS_X_FULL);
-        const s32 y = (s32)LD32(object + COORDS_Y_FULL);
-        const s32 yLow = (s32)LD32(region + oStruct8034460_YLowerBound);
-        const s32 yHigh = (s32)LD32(region + oStruct8034460_YUpperBound);
+        const s32 x = (s32)LD32((u32)(uintptr_t)object + COORDS_X_FULL);
+        const s32 y = (s32)LD32((u32)(uintptr_t)object + COORDS_Y_FULL);
+        const s32 yLow = (s32)LD32((u32)(uintptr_t)region + oStruct8034460_YLowerBound);
+        const s32 yHigh = (s32)LD32((u32)(uintptr_t)region + oStruct8034460_YUpperBound);
 
         if (x < xLow || x > xHigh || y < yLow || y > yHigh)
             return 0;
     }
 
     {
-        const s32 z = (s32)LD32(object + COORDS_Z_FULL);
-        const s32 zLow = (s32)LD32(region + REGION_Z_LOW);
-        const s32 zHigh = (s32)LD32(region + REGION_Z_HIGH);
+        const s32 z = (s32)LD32((u32)(uintptr_t)object + COORDS_Z_FULL);
+        const s32 zLow = (s32)LD32((u32)(uintptr_t)region + REGION_Z_LOW);
+        const s32 zHigh = (s32)LD32((u32)(uintptr_t)region + REGION_Z_HIGH);
         return (u32)(z >= zLow && z <= zHigh);
     }
 }
@@ -288,7 +288,7 @@ Next applyLayerEffectToOWObject_8035694(void)
         if (regionMapId < 0)
             break; /* negative map id marks the end of the table */
 
-        if (regionMapId == (s32)mapId && layerRegionContainsObject(object, region)) {
+        if (regionMapId == (s32)mapId && layerRegionContainsObject(G(Rec_layerRegionContainsObject_object, object), G(Rec_layerRegionContainsObject_region, region))) {
             layer = LD32(region + oStruct8034460_Unk_0c);
             matched = 1;
         } else {
@@ -341,8 +341,8 @@ Next createOWObjectInteractionArea_80037ac(void) {
     R2 = z | (R3 << 16);    /* oOWObjectInteractionArea.Z_Radius_ZReachAmount */
     R3 <<= 16;              /* the original leaves r3 shifted after packing */
 
-    u32 countPtr = A_eNumOWObjectInteractionAreas;
-    u32 count = LD32(countPtr);
+    u32 *countPtr = &eNumOWObjectInteractionAreas;
+    u32 count = LD32((u32)(uintptr_t)countPtr);
     SET_FLAGS_CMP(count, 0x20);
     if ((s32)count >= 0x20) {
         /* Array full: drop the request; flags stay from the comparison. */
@@ -350,15 +350,15 @@ Next createOWObjectInteractionArea_80037ac(void) {
     }
 
     /* Entry slot = array base + index * entry size. */
-    u32 entry = A_eOWObjectInteractionAreas
-              + count * oOWObjectInteractionArea_Size;
-    ST32(entry + AREA_XY_PACKED, R1);
-    ST32(entry + AREA_Z_KIND, R2);
-    ST32(entry + AREA_WORD_08, R4);
-    ST32(entry + oOWObjectInteractionArea_InteractionFlagMask, R5);
-    ST32(entry + oOWObjectInteractionArea_InteractionFlags, R6);
+    OWObjectInteractionArea *entry = G(OWObjectInteractionArea, A_eOWObjectInteractionAreas
+              + count * oOWObjectInteractionArea_Size);
+    ST32((u32)(uintptr_t)entry + AREA_XY_PACKED, R1);
+    ST32((u32)(uintptr_t)entry + AREA_Z_KIND, R2);
+    ST32((u32)(uintptr_t)entry + AREA_WORD_08, R4);
+    ST32((u32)(uintptr_t)entry + oOWObjectInteractionArea_InteractionFlagMask, R5);
+    ST32((u32)(uintptr_t)entry + oOWObjectInteractionArea_InteractionFlags, R6);
 
-    ST32(countPtr, count + 1);
+    ST32((u32)(uintptr_t)countPtr, count + 1);
     SET_FLAGS_ADD(count, 1); /* mirrors the original's ADDS r0, #1 */
     RETURN_TO_CALLER();
 }
@@ -493,20 +493,20 @@ enum {  /* OWObjectInteractionArea as halfwords: x, y, z, radius, z reach */
  * otherwise A's Z coordinate (plus A's reach amount when A was the one
  * reaching). */
 Next checkOWObjectInteractionAreasOverlap_8003894(void) {
-    u32 areaA = R0;
-    u32 areaB = R1;
+    OWObjectInteractionArea *areaA = G(OWObjectInteractionArea, R0);
+    OWObjectInteractionArea *areaB = G(OWObjectInteractionArea, R1);
 
     /* Squared distance between the two centers in the X/Y plane, and the
      * squared sum of the two radii. All arithmetic is 32-bit like the
      * original's MUL/ADD instructions. */
-    u32 dx = (u32)((s32)LDS16(areaA + AREA16_X)
-                 - (s32)LDS16(areaB + AREA16_X));
-    u32 dy = (u32)((s32)LDS16(areaA + AREA16_Y)
-                 - (s32)LDS16(areaB + AREA16_Y));
+    u32 dx = (u32)((s32)LDS16((u32)(uintptr_t)areaA + AREA16_X)
+                 - (s32)LDS16((u32)(uintptr_t)areaB + AREA16_X));
+    u32 dy = (u32)((s32)LDS16((u32)(uintptr_t)areaA + AREA16_Y)
+                 - (s32)LDS16((u32)(uintptr_t)areaB + AREA16_Y));
     u32 distSq = dx * dx + dy * dy;
 
-    u32 radiusSum = LD8(areaA + AREA16_RADIUS)
-                  + LD8(areaB + AREA16_RADIUS);
+    u32 radiusSum = LD8((u32)(uintptr_t)areaA + AREA16_RADIUS)
+                  + LD8((u32)(uintptr_t)areaB + AREA16_RADIUS);
     u32 radiusSumSq = radiusSum * radiusSum;
 
     if ((s32)distSq >= (s32)radiusSumSq) {
@@ -515,17 +515,17 @@ Next checkOWObjectInteractionAreasOverlap_8003894(void) {
         RETURN_TO_CALLER();
     }
 
-    s32 zA = (s32)LDS16(areaA + AREA16_Z);
-    s32 zB = (s32)LDS16(areaB + AREA16_Z);
+    s32 zA = (s32)LDS16((u32)(uintptr_t)areaA + AREA16_Z);
+    s32 zB = (s32)LDS16((u32)(uintptr_t)areaB + AREA16_Z);
 
     if (zA < zB) {
         /* A is below B, so A is the one reaching toward B */
-        s32 zAReached = zA + (s32)LD8(areaA + AREA16_ZREACHAMOUNT);
+        s32 zAReached = zA + (s32)LD8((u32)(uintptr_t)areaA + AREA16_ZREACHAMOUNT);
         R2 = (u32)zAReached;
         R0 = (zB <= zAReached) ? 1 : 0;
     } else {
         /* B is below (or level with) A, so B is the one reaching toward A */
-        s32 zBReached = zB + (s32)LD8(areaB + AREA16_ZREACHAMOUNT);
+        s32 zBReached = zB + (s32)LD8((u32)(uintptr_t)areaB + AREA16_ZREACHAMOUNT);
         R2 = (u32)zA;
         R0 = (zA <= zBReached) ? 1 : 0;
     }

@@ -68,91 +68,91 @@ enum { CGB_VOL_CHANGED = 1, CGB_FREQ_CHANGED = 2 };
 static void call1(GuestFn fn, u32 a0) { R0 = a0; GUEST_CALL(fn); }
 
 /* Follow a channel list link; a channel linked to itself ends the list. */
-static u32 next_channel(u32 ch) {
-    u32 next = U32(ch + CH_NEXT);
-    if (next == ch) {
+static u32 next_channel(Rec_play_mp *ch) {
+    Rec_crossfade_color_channels_sprite *next = G(Rec_crossfade_color_channels_sprite, U32((u32)(uintptr_t)ch + CH_NEXT));
+    if ((u32)(uintptr_t)next == (u32)(uintptr_t)ch) {
         next = 0;
-        U32(ch + CH_NEXT) = 0;
+        U32((u32)(uintptr_t)ch + CH_NEXT) = 0;
     }
-    return next;
+    return (u32)(uintptr_t)next;
 }
 
 /* Count down the gate time of each sounding note; free stopped channels. */
-static void update_gate_times(u32 trk) {
-    for (u32 ch = U32(trk + TR_CHAN); ch; ch = next_channel(ch)) {
-        u32 status = U8(ch + CH_STATUS);
+static void update_gate_times(Rec_update_gate_times_trk *trk) {
+    for (Rec_play_mp *ch = G(Rec_play_mp, U32((u32)(uintptr_t)trk + TR_CHAN)); ch; ch = G(Rec_play_mp, next_channel(ch))) {
+        u32 status = U8((u32)(uintptr_t)ch + CH_STATUS);
         if (!(status & CHN_ON)) {
-            call1(ClearChain, ch);
+            call1(ClearChain, (u32)(uintptr_t)ch);
             continue;
         }
-        u32 gate = U8(ch + CH_GATE_TIME);
+        u32 gate = U8((u32)(uintptr_t)ch + CH_GATE_TIME);
         if (gate) {
-            U8(ch + CH_GATE_TIME) = (u8)--gate;
+            U8((u32)(uintptr_t)ch + CH_GATE_TIME) = (u8)--gate;
             if (gate == 0)
-                U8(ch + CH_STATUS) = (u8)(status | CHN_STOP);
+                U8((u32)(uintptr_t)ch + CH_STATUS) = (u8)(status | CHN_STOP);
         }
     }
 }
 
 /* Run the track's commands until one sets a wait. Returns 0 if a command
  * stopped the track (its flags became 0). */
-static int run_commands(u32 si, u32 mp, u32 trk) {
-    while (U8(trk + TR_WAIT) == 0) {
-        u32 p = U32(trk + TR_CMD_PTR);
+static int run_commands(Rec_run_commands_si *si, Rec_play_mp *mp, Rec_run_commands_trk *trk) {
+    while (U8((u32)(uintptr_t)trk + TR_WAIT) == 0) {
+        u8 *p = G(u8, U32((u32)(uintptr_t)trk + TR_CMD_PTR));
         u32 cmd = U8(p);
         if (cmd < 0x80) {
-            cmd = U8(trk + TR_RUNNING_STATUS);      /* running status: repeat the last note/command */
+            cmd = U8((u32)(uintptr_t)trk + TR_RUNNING_STATUS);      /* running status: repeat the last note/command */
         } else {
-            U32(trk + TR_CMD_PTR) = p + 1;
+            U32((u32)(uintptr_t)trk + TR_CMD_PTR) = (u32)(uintptr_t)p + 1;
             if (cmd >= 0xBD)
-                U8(trk + TR_RUNNING_STATUS) = (u8)cmd;
+                U8((u32)(uintptr_t)trk + TR_RUNNING_STATUS) = (u8)cmd;
         }
         if (cmd >= 0xCF) {                          /* note */
-            R0 = cmd - 0xCF; R1 = mp; R2 = trk;
-            GUEST_CALL_ADDR(U32(si + SI_PLY_NOTE));
+            R0 = cmd - 0xCF; R1 = (u32)(uintptr_t)mp; R2 = (u32)(uintptr_t)trk;
+            GUEST_CALL_ADDR(U32((u32)(uintptr_t)si + SI_PLY_NOTE));
         } else if (cmd > 0xB0) {                    /* MPlayJumpTable command */
-            U8(mp + MP_CMD) = (u8)(cmd - 0xB1);
-            R0 = mp; R1 = trk;
-            GUEST_CALL_ADDR(U32(U32(si + SI_JUMP_TABLE) + (cmd - 0xB1) * 4));
-            if (U8(trk + TR_FLAGS) == 0)
+            U8((u32)(uintptr_t)mp + MP_CMD) = (u8)(cmd - 0xB1);
+            R0 = (u32)(uintptr_t)mp; R1 = (u32)(uintptr_t)trk;
+            GUEST_CALL_ADDR(U32(U32((u32)(uintptr_t)si + SI_JUMP_TABLE) + (cmd - 0xB1) * 4));
+            if (U8((u32)(uintptr_t)trk + TR_FLAGS) == 0)
                 return 0;
         } else {                                    /* wait */
-            U8(trk + TR_WAIT) = U8(CLOCK_TABLE + cmd - 0x80);
+            U8((u32)(uintptr_t)trk + TR_WAIT) = U8(CLOCK_TABLE + cmd - 0x80);
         }
     }
     return 1;
 }
 
 /* Step the track's LFO (vibrato/tremolo/pan modulation). */
-static void step_lfo(u32 trk) {
-    u32 speed = U8(trk + TR_LFO_SPEED);
-    if (speed == 0 || U8(trk + TR_MOD) == 0)
+static void step_lfo(Rec_step_lfo_trk *trk) {
+    u32 speed = U8((u32)(uintptr_t)trk + TR_LFO_SPEED);
+    if (speed == 0 || U8((u32)(uintptr_t)trk + TR_MOD) == 0)
         return;
-    if (U8(trk + TR_LFO_DELAY_C)) {
-        U8(trk + TR_LFO_DELAY_C)--;
+    if (U8((u32)(uintptr_t)trk + TR_LFO_DELAY_C)) {
+        U8((u32)(uintptr_t)trk + TR_LFO_DELAY_C)--;
         return;
     }
     /* Triangle wave from the phase counter. The phase sum is used unwrapped,
      * as the original does. */
-    u32 phase = U8(trk + TR_LFO_SPEED_C) + speed;
-    U8(trk + TR_LFO_SPEED_C) = (u8)phase;
+    u32 phase = U8((u32)(uintptr_t)trk + TR_LFO_SPEED_C) + speed;
+    U8((u32)(uintptr_t)trk + TR_LFO_SPEED_C) = (u8)phase;
     s32 wave = ((phase - 0x40) & 0x80) ? (s8)phase : (s32)(0x80 - phase);
-    s32 mod = (s32)(U8(trk + TR_MOD) * (u32)wave) >> 6;
-    if ((u8)(U8(trk + TR_MOD_M) ^ mod) == 0)
+    s32 mod = (s32)(U8((u32)(uintptr_t)trk + TR_MOD) * (u32)wave) >> 6;
+    if ((u8)(U8((u32)(uintptr_t)trk + TR_MOD_M) ^ mod) == 0)
         return;
-    U8(trk + TR_MOD_M) = (u8)mod;
-    U8(trk + TR_FLAGS) |= U8(trk + TR_MOD_T) == 0 ? TRK_PITCH : TRK_VOL;
+    U8((u32)(uintptr_t)trk + TR_MOD_M) = (u8)mod;
+    U8((u32)(uintptr_t)trk + TR_FLAGS) |= U8((u32)(uintptr_t)trk + TR_MOD_T) == 0 ? TRK_PITCH : TRK_VOL;
 }
 
 /* One sequencer tick for every track. Returns the bit mask of live tracks. */
-static u32 tick(u32 si, u32 mp) {
+static u32 tick(Rec_run_commands_si *si, Rec_play_mp *mp) {
     u32 live = 0;
-    u32 trk = U32(mp + MP_TRACKS);
-    s32 n = U8(mp + MP_TRACK_COUNT);
+    u32 trk = U32((u32)(uintptr_t)mp + MP_TRACKS);
+    s32 n = U8((u32)(uintptr_t)mp + MP_TRACK_COUNT);
     for (u32 bit = 1;; bit <<= 1, trk += TR_SIZE) {
         if (U8(trk + TR_FLAGS) & TRK_EXIST) {
             live |= bit;
-            update_gate_times(trk);
+            update_gate_times(G(Rec_update_gate_times_trk, trk));
             if (U8(trk + TR_FLAGS) & TRK_START) {
                 call1(Clear64byte, trk);
                 U8(trk + TR_FLAGS) = TRK_EXIST;
@@ -161,9 +161,9 @@ static u32 tick(u32 si, u32 mp) {
                 U8(trk + TR_LFO_SPEED) = 0x16;
                 U8(trk + TR_TONE_TYPE) = 1;
             }
-            if (run_commands(si, mp, trk)) {
+            if (run_commands(si, mp, G(Rec_run_commands_trk, trk))) {
                 U8(trk + TR_WAIT)--;
-                step_lfo(trk);
+                step_lfo(G(Rec_step_lfo_trk, trk));
             }
         }
         if (--n <= 0)
@@ -173,16 +173,16 @@ static u32 tick(u32 si, u32 mp) {
 }
 
 /* Push changed volume/pitch of each track to its channels. */
-static void update_channels(u32 si, u32 mp) {
-    u32 trk = U32(mp + MP_TRACKS);
-    s32 n = U8(mp + MP_TRACK_COUNT);
+static void update_channels(Rec_run_commands_si *si, Rec_play_mp *mp) {
+    u32 trk = U32((u32)(uintptr_t)mp + MP_TRACKS);
+    s32 n = U8((u32)(uintptr_t)mp + MP_TRACK_COUNT);
     u32 r4 = R4, r5 = R5;
     for (;; trk += TR_SIZE) {
         u32 flags = U8(trk + TR_FLAGS);
         if ((flags & TRK_EXIST) && (flags & (TRK_VOL | TRK_PITCH))) {
-            R0 = mp; R1 = trk;
+            R0 = (u32)(uintptr_t)mp; R1 = trk;
             GUEST_CALL(TrkVolPitSet);
-            for (u32 ch = U32(trk + TR_CHAN); ch; ch = next_channel(ch)) {
+            for (u32 ch = U32(trk + TR_CHAN); ch; ch = next_channel(G(Rec_play_mp, ch))) {
                 if (!(U8(ch + CH_STATUS) & CHN_ON)) {
                     call1(ClearChain, ch);
                     continue;
@@ -201,7 +201,7 @@ static void update_channels(u32 si, u32 mp) {
                         key = 0;
                     if (cgb) {
                         R0 = cgb; R1 = (u32)key; R2 = U8(trk + TR_PITCH);
-                        GUEST_CALL_ADDR(U32(si + SI_CGB_FREQ));
+                        GUEST_CALL_ADDR(U32((u32)(uintptr_t)si + SI_CGB_FREQ));
                         U32(ch + CH_FREQ) = R0;
                         U8(ch + CH_MODIFY) |= CGB_FREQ_CHANGED;
                     } else {
@@ -219,47 +219,47 @@ static void update_channels(u32 si, u32 mp) {
 }
 
 /* Advance one player by a frame (the part after the chain call). */
-__attribute__((noinline)) static void play(u32 mp) {
-    if ((s32)U32(mp + MP_STATUS) >= 0) {
-        u32 si = U32(SOUND_INFO);
-        call1(FadeOutBody, mp);
-        if ((s32)U32(mp + MP_STATUS) >= 0) {
+__attribute__((noinline)) static void play(Rec_play_mp *mp) {
+    if ((s32)U32((u32)(uintptr_t)mp + MP_STATUS) >= 0) {
+        Rec_run_commands_si *si = G(Rec_run_commands_si, U32(SOUND_INFO));
+        call1(FadeOutBody, (u32)(uintptr_t)mp);
+        if ((s32)U32((u32)(uintptr_t)mp + MP_STATUS) >= 0) {
             /* tempoC accumulates tempoI per frame; every TICK units is a tick */
-            u32 t = U16(mp + MP_TEMPO_C) + U16(mp + MP_TEMPO_I);
+            u32 t = U16((u32)(uintptr_t)mp + MP_TEMPO_C) + U16((u32)(uintptr_t)mp + MP_TEMPO_I);
             for (;;) {
-                U16(mp + MP_TEMPO_C) = (u16)t;
+                U16((u32)(uintptr_t)mp + MP_TEMPO_C) = (u16)t;
                 if (t < TICK)
                     break;
                 u32 live = tick(si, mp);
-                U32(mp + MP_CLOCK)++;
+                U32((u32)(uintptr_t)mp + MP_CLOCK)++;
                 if (!live) {
-                    U32(mp + MP_STATUS) = 0x80000000u;      /* song ended */
+                    U32((u32)(uintptr_t)mp + MP_STATUS) = 0x80000000u;      /* song ended */
                     goto unlock;
                 }
-                U32(mp + MP_STATUS) = live;
-                t = U16(mp + MP_TEMPO_C) - TICK;
+                U32((u32)(uintptr_t)mp + MP_STATUS) = live;
+                t = U16((u32)(uintptr_t)mp + MP_TEMPO_C) - TICK;
             }
             update_channels(si, mp);
         }
     }
 unlock:
-    U32(mp + MP_IDENT) = ID_NUMBER;
+    U32((u32)(uintptr_t)mp + MP_IDENT) = ID_NUMBER;
 }
 
 /* MPlayMain for one player: lock it (a player that is already locked, e.g.
  * being set up by the game, ends the chain), let the next player in the
  * chain run, then advance this one. */
-static void run_chain(u32 mp, int depth) {
-    if (U32(mp + MP_IDENT) != ID_NUMBER)
+static void run_chain(Rec_play_mp *mp, int depth) {
+    if (U32((u32)(uintptr_t)mp + MP_IDENT) != ID_NUMBER)
         return;
-    U32(mp + MP_IDENT) = ID_NUMBER + 1;
-    u32 next = U32(mp + MP_NEXT);
+    U32((u32)(uintptr_t)mp + MP_IDENT) = ID_NUMBER + 1;
+    u32 next = U32((u32)(uintptr_t)mp + MP_NEXT);
     if (next) {
-        u32 arg = U32(mp + MP_NEXT_ARG);
+        Rec_play_mp *arg = G(Rec_play_mp, U32((u32)(uintptr_t)mp + MP_NEXT_ARG));
         if ((next & ~1u) == MPLAY_MAIN && depth < MAX_CHAIN) {
             run_chain(arg, depth + 1);
         } else {
-            R0 = arg;                               /* some other chained routine */
+            R0 = (u32)(uintptr_t)arg;                               /* some other chained routine */
             GUEST_CALL_ADDR(next);
         }
     }
@@ -267,6 +267,6 @@ static void run_chain(u32 mp, int depth) {
 }
 
 Next MPlayMain(void) {
-    run_chain(R0, 0);
+    run_chain(G(Rec_play_mp, R0), 0);
     RETURN_TO_CALLER();
 }

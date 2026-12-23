@@ -911,7 +911,7 @@ def render(decl: list[Shape], path: Path = HEADER) -> str:
     rows, have = [], set()
     if path.exists():           # a declared label keeps its line: installed C uses it in that shape (t[i] or t)
         for m in DECL.finditer(path.read_text()):
-            rows.append((int(m[5], 16), m[0]))
+            rows.append((int(m["at"], 16), m[0]))
             have.add(m[1])
     rows += [(sh.address, declaration(sh)) for sh in decl if sh.label not in have]
     lines = [HEADER_TOP.rstrip("\n"), ""] + [line for _, line in sorted(rows)]
@@ -929,10 +929,12 @@ def render_records(decl: list[Shape], path: Path = RECORDS) -> str:
     for sh in decl:
         if sh.record and not sh.record.named and sh.record.type not in blocks:
             blocks[sh.record.type] = (sh.address, typedef_text(sh.record, sh.address))
-    return RECORDS_TOP + "\n".join(t for _, t in sorted(blocks.values(), key=lambda x: x[0])) + ("" if blocks else "")
+    text = "\n".join(t for _, t in sorted(blocks.values(), key=lambda x: x[0]))
+    ahead = sorted(set(re.findall(r"^\s+(Rec_\w+) \*\w+;", text, re.M)))      # a member that points to a record (tools/value_types.py)
+    return RECORDS_TOP + "".join(f"typedef struct {t} {t};\n" for t in ahead) + ("\n" if ahead else "") + text
 
 
-DECL = re.compile(r"^#define (\w+) \((?:\*\(|\()(const )?(\w+) \*\)\(uintptr_t\)A_(\w+)\)\)?[ \t]*/\* 0x([0-9A-Fa-f]+) ([a-z ]+?)(?:, (\d+) entries|, unsized)?(?:, stride (\d+))?[ \t]*\*/$", re.M)
+DECL = re.compile(r"^#define (\w+) \((?:\*\(|\()(const )?(\w+) \*(?P<elements>const \*)?\)\(uintptr_t\)A_(?P<label>\w+)\)\)?[ \t]*/\* 0x(?P<at>[0-9A-Fa-f]+) (?P<shape>[a-z ]+?)(?:, (?P<n>\d+) entries|, unsized)?(?:, stride (?P<stride>\d+))?[ \t]*\*/$", re.M)
 
 
 @dataclasses.dataclass
@@ -944,6 +946,7 @@ class Decl:
     shape: str                 # array | jump table | scalar | record | record array (ctype is then the struct)
     count: int | None
     stride: int | None = None  # record array: the struct's size
+    pointee: str | None = None # a table of pointers (tools/value_types.py): what its elements point to; ctype is u32
 
 
 def declared(path: Path = HEADER) -> dict[str, Decl]:
@@ -951,7 +954,9 @@ def declared(path: Path = HEADER) -> dict[str, Decl]:
     out = {}
     if path.exists():
         for m in DECL.finditer(path.read_text()):
-            out[m[1]] = Decl(m[1], m[3], bool(m[2]), int(m[5], 16), m[6].strip(), int(m[7]) if m[7] else None, int(m[8]) if m[8] else None)
+            table = bool(m["elements"])              # `(BattleObject *const *)`: a table of words that point to BattleObjects
+            out[m[1]] = Decl(m[1], "u32" if table else m[3], table or bool(m[2]), int(m["at"], 16), m["shape"].strip(),
+                             int(m["n"]) if m["n"] else None, int(m["stride"]) if m["stride"] else None, m[3] if table else None)
     return out
 
 

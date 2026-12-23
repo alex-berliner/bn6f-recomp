@@ -330,41 +330,41 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
  * the masked state bits (0) when player 1's packet carries none, and
  * link_getSlotState_803F740 keeps it when the link mode has no slot table. */
 static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
-    u32 linkState, recvBase, battleState, transferBuf, info, held, idx, counter;
+    Struct203F7D8 *linkState; Rec_unk_20399F0 *recvBase; BattleState *battleState; u32 transferBuf, info, held, idx, counter;
     u32 left_r2 = 0;    /* the original's r2 when it calls link_getSlotState_803F740 */
 
     if (mode != 2)
         return;
 
-    linkState = A_eStruct203F7D8;
-    recvBase = A_unk_20399F0;
-    battleState = (uintptr_t)toolkit->BattleStatePtr;
+    linkState = &eStruct203F7D8;
+    recvBase = unk_20399F0;
+    battleState = toolkit->BattleStatePtr;
     transferBuf = A_battleLinkTransferBuffer;
 
     /* Packet from player 0 */
-    info = LD16(recvBase + 2);
+    info = recvBase->unk_02;
     if (info & 0xFC00) {
         call_input_recordStateChangeForEntry_800A0D6(0, info);
-        G(BattleState, battleState)->BackgroundType = LD8(recvBase + 6);
-        unk_2036120.unk_2C = LD16(recvBase + 0xC);
-        idx = LDS8(recvBase + 4);
+        battleState->BackgroundType = recvBase->unk_06;
+        unk_2036120.unk_2C = recvBase->unk_0C;
+        idx = recvBase->unk_04;
         if ((s32)idx >= 0)
-            ST32(transferBuf + (idx << 2), LD32(recvBase + 8));
+            ST32(transferBuf + (idx << 2), recvBase->unk_08);
     }
 
     /* Packet from player 1 */
-    recvBase += 0x10;
+    recvBase += 1;
     transferBuf = A_dword_203F5A0;
-    info = LD8(linkState);
+    info = linkState->Unk_00;
     if (info != 0)
-        info = LD16(recvBase + 2);
-    if (LD8(linkState) == 0 || (info & 0xFC00)) {
+        info = recvBase->unk_02;
+    if (linkState->Unk_00 == 0 || (info & 0xFC00)) {
         left_r2 = call_input_recordStateChangeForEntry_800A0D6(1, info).r2;
-        G(BattleState, battleState)->PendingFieldChange = LD8(recvBase + 6);
-        unk_20362F0.unk_2C = LD16(recvBase + 0xC);
-        idx = LDS8(recvBase + 4);
+        battleState->PendingFieldChange = recvBase->unk_06;
+        unk_20362F0.unk_2C = recvBase->unk_0C;
+        idx = recvBase->unk_04;
         if ((s32)idx >= 0)
-            ST32(transferBuf + (idx << 2), LD32(recvBase + 8));
+            ST32(transferBuf + (idx << 2), recvBase->unk_08);
     }
 
     /* Build our outgoing packet */
@@ -377,11 +377,11 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
         out->unk_0C = slot.r0;
     }
 
-    if (LD8(linkState + 2) & 1) {
+    if (linkState->Unk_02 & 1) {
         if (call_net_isLinkConnected_803EA2C() != 0)
             return;
-        counter = LDS8(linkState + 3) - 1;
-        ST8(linkState + 3, counter);
+        counter = (u32)(s8)linkState->Unk_03 - 1;
+        linkState->Unk_03 = counter;
         if ((s32)counter >= 0) {
             /* Send the next queued word */
             out->unk_04 = counter;
@@ -391,7 +391,7 @@ static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     }
 
     /* Nothing queued: clear the pending flag and send "no entry" */
-    ST8(linkState + 2, LD8(linkState + 2) & ~1u);
+    linkState->Unk_02 = linkState->Unk_02 & ~1u;
     out->unk_04 = 0xFF;
 }
 
@@ -422,7 +422,7 @@ static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlo
 
 typedef struct {
     u32 value;
-    u32 source;
+    S203CBE0 *source;
     u32 slot;
     u32 flagValue;
     u32 compareLeft;
@@ -430,16 +430,16 @@ typedef struct {
 } BattleLinkUpdateResult;
 
 /* Apply a player's input and any accompanying transfer word. */
-static u32 apply_battle_link_entry(u32 player, u32 entry, u32 input,
-                                   u32 field, u32 playerState, u32 buffer,
+static u32 apply_battle_link_entry(u32 player, Rec_unk_20399F0 *entry, u32 input,
+                                   u8 *field, u32 playerState, u32 buffer,
                                    BattleLinkUpdateResult *result) {
     call_input_recordStateChangeForEntry_800A0D6_result_sub_801FFD6 change =
         call_input_recordStateChangeForEntry_800A0D6_sub_801FFD6(player, input);
 
-    ST8(field, LD8(entry + 6));
-    ST16(playerState + 0x2C, LD16(entry + 0xC));
+    ST8((u32)(uintptr_t)field, LD8((u32)(uintptr_t)entry + 6));
+    ST16(playerState + 0x2C, LD16((u32)(uintptr_t)entry + 0xC));
 
-    s32 index = LDS8(entry + 4);
+    s32 index = LDS8((u32)(uintptr_t)entry + 4);
     u32 offset = (u32)index;
     bool carry = change.c;
 
@@ -447,7 +447,7 @@ static u32 apply_battle_link_entry(u32 player, u32 entry, u32 input,
     if ((index < 0) == change.v) {
         carry = (offset & 0x40000000u) != 0;
         offset <<= 2;
-        ST32(buffer + offset, LD32(entry + 8));
+        ST32(buffer + offset, LD32((u32)(uintptr_t)entry + 8));
     }
 
     /* Reproduce carry and overflow independently of the final TST. */
@@ -457,11 +457,11 @@ static u32 apply_battle_link_entry(u32 player, u32 entry, u32 input,
     return offset;
 }
 
-static BattleLinkUpdateResult update_battle_link(u32 mode, u32 link,
+static BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
                                                  u32 previousSource,
                                                  u32 previousSlot) {
     BattleLinkUpdateResult result = {
-        mode, previousSource, previousSlot, mode - 1, mode, 1
+        mode, G(S203CBE0, previousSource), previousSlot, mode - 1, mode, 1
     };
 
     if (mode == 1)
@@ -471,11 +471,11 @@ static BattleLinkUpdateResult update_battle_link(u32 mode, u32 link,
         u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
         u32 entry = A_unk_20399F0;
         u32 input = LD16(entry + 2);
-        link = A_eStruct203F7D8;
+        link = &eStruct203F7D8;
 
         if (input & 0xFC00) {
             result.value = apply_battle_link_entry(
-                0, entry, input, battle + oBattleState_BackgroundType,
+                0, G(Rec_unk_20399F0, entry), input, G(u8, battle + oBattleState_BackgroundType),
                 A_unk_2036120, A_battleLinkTransferBuffer, &result);
         }
 
@@ -484,52 +484,52 @@ static BattleLinkUpdateResult update_battle_link(u32 mode, u32 link,
         result.compareRight = 1;
 
         /* An inactive link supplies an empty input for player two. */
-        bool active = LD8(link) != 0;
+        bool active = LD8((u32)(uintptr_t)link) != 0;
         input = active ? LD16(entry + 2) : 0;
         if (!active || (input & 0xFC00)) {
             result.value = apply_battle_link_entry(
-                1, entry, input, battle + oBattleState_PendingFieldChange,
+                1, G(Rec_unk_20399F0, entry), input, G(u8, battle + oBattleState_PendingFieldChange),
                 A_unk_20362F0, A_dword_203F5A0, &result);
         }
     }
 
     if (mode & 0x10) {
-        result.source = mode;
+        result.source = G(S203CBE0, mode);
         result.slot = 0x10;
         result.flagValue = 0x10;
         return result;
     }
 
     /* Build the outgoing packet from the local battle state. */
-    u32 packet = A_eStruct2036780;
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    ST16(packet + 2, LD16(joypad + oJoypad_Held));
+    Rec_eStruct2036780 *packet = &eStruct2036780;
+    Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
+    ST16((u32)(uintptr_t)packet + 2, LD16((u32)(uintptr_t)joypad + oJoypad_Held));
 
-    u32 battle = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    ST8(packet + 6, LD8(battle + oBattleState_StateFlags));
+    BattleState *battle = G(BattleState, LD32(A_eToolkit + oToolkit_BattleStatePtr));
+    ST8((u32)(uintptr_t)packet + 6, LD8((u32)(uintptr_t)battle + oBattleState_StateFlags));
 
     call_link_getSlotState_803F740_result_sub_801FFD6 slot =
         call_link_getSlotState_803F740_sub_801FFD6(4);
-    ST16(packet + 0xC, slot.r0);
+    ST16((u32)(uintptr_t)packet + 0xC, slot.r0);
     result.slot = slot.r2;
     result.compareLeft = slot.v ? (slot.c ? 0x80000000u : 0x7FFFFFFFu)
                                 : (slot.c ? 1u : 0u);
     result.compareRight = slot.v && !slot.c ? 0xFFFFFFFFu : 1u;
 
     /* Send queued words in descending index order. */
-    if (LD8(link + 2) & 1) {
-        s32 count = LDS8(link + 3);
+    if (LD8((u32)(uintptr_t)link + 2) & 1) {
+        s32 count = LDS8((u32)(uintptr_t)link + 3);
         s32 index = count - 1;
-        ST8(link + 3, index);
+        ST8((u32)(uintptr_t)link + 3, index);
         result.compareLeft = (u32)count;
         result.compareRight = 1;
 
         if (index >= 0) {
-            ST8(packet + 4, index);
+            ST8((u32)(uintptr_t)packet + 4, index);
             u32 offset = (u32)index * 4;
-            result.source = A_dword_203CBE0;
-            result.value = LD32(result.source + offset);
-            ST32(packet + 8, result.value);
+            result.source = &dword_203CBE0;
+            result.value = LD32((u32)(uintptr_t)result.source + offset);
+            ST32((u32)(uintptr_t)packet + 8, result.value);
             result.flagValue = offset;
             result.compareLeft = 0;
             return result;
@@ -537,19 +537,19 @@ static BattleLinkUpdateResult update_battle_link(u32 mode, u32 link,
     }
 
     /* No transfer word remains for this packet. */
-    ST8(link + 2, LD8(link + 2) & ~1u);
-    ST8(packet + 4, 0xFF);
+    ST8((u32)(uintptr_t)link + 2, LD8((u32)(uintptr_t)link + 2) & ~1u);
+    ST8((u32)(uintptr_t)packet + 4, 0xFF);
     result.value = 0xFF;
-    result.source = 1;
+    result.source = G(S203CBE0, 1);
     result.flagValue = 0xFF;
     return result;
 }
 
 Next sub_801FFD6(void) {
     u32 savedLink = R4, savedPacket = R5;
-    BattleLinkUpdateResult result = update_battle_link(R0, R4, R1, R2);
+    BattleLinkUpdateResult result = update_battle_link(R0, G(Struct203F7D8, R4), R1, R2);
     R0 = result.value;
-    R1 = result.source;
+    R1 = (u32)(uintptr_t)result.source;
     R2 = result.slot, R4 = savedLink, R5 = savedPacket;
     SET_FLAGS_CMP(result.compareLeft, result.compareRight);
     SET_FLAGS_NZ(result.flagValue);

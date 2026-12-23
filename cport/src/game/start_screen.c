@@ -565,9 +565,9 @@ static void start_screen_menu_update(StartScreen *self) {
 
 /* load_game_802F756 */
 static void start_screen_load_game(StartScreen *self) {
-    u32 toolkit = A_eToolkit;
-    u32 main_jt = LD32(toolkit + oToolkit_MainJumptableIndexPtr);
-    ST8(main_jt, 4);
+    Toolkit *toolkit = &eToolkit;
+    u8 *main_jt = G(u8, LD32((u32)(uintptr_t)toolkit + oToolkit_MainJumptableIndexPtr));
+    ST8((u32)(uintptr_t)main_jt, 4);
 
     call_SetRenderInfoLCDControl(0x1140);
     call_zeroFill_813D960();
@@ -575,10 +575,10 @@ static void start_screen_load_game(StartScreen *self) {
     switch (self->CurrCursorPos) {
         case 0:
             call_resetOverworldScene_800260C();
-            call_initNewGameData_8004DF0(toolkit);
+            call_initNewGameData_8004DF0((u32)(uintptr_t)toolkit);
             call_scenario_prepareEnterMap_8004D48();
             call_sub_81440D8();
-            call_rfu_REQ_stopMode(toolkit);
+            call_rfu_REQ_stopMode((u32)(uintptr_t)toolkit);
             if (self->Unk_02 != 0) {
                 call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
             }
@@ -589,7 +589,7 @@ static void start_screen_load_game(StartScreen *self) {
                 call_scenario_prepareEnterMap_8004D48();
                 call_SetEventFlagFromImmediate(EVENT_1704 >> 8, EVENT_1704 & 0xFF);
                 call_sub_81440D8();
-                call_rfu_REQ_stopMode(toolkit);
+                call_rfu_REQ_stopMode((u32)(uintptr_t)toolkit);
                 break;
             }
             /* fall through when Unk_02 == 0 */
@@ -610,8 +610,8 @@ static void start_screen_load_game(StartScreen *self) {
 
 /* menu_onStartPressBeginTransition_802F7E8 */
 static void menu_on_start_press_begin_transition(StartScreen *self) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    u16 held_start = LD16(joypad + 2);
+    Rec_menu_on_start_press_begin_transition_joypad *joypad = G(Rec_menu_on_start_press_begin_transition_joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
+    u16 held_start = LD16((u32)(uintptr_t)joypad + 2);
 
     if (held_start & 8) {
         call_zeroFill_813D960();
@@ -624,8 +624,8 @@ static void menu_on_start_press_begin_transition(StartScreen *self) {
 
 /* sub_802F81C */
 static void start_screen_menu_update_input(StartScreen *self) {
-    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-    u16 pressed = LD16(joypad + oJoypad_Pressed);
+    Joypad *joypad = G(Joypad, LD32(A_eToolkit + oToolkit_JoypadPtr));
+    u16 pressed = LD16((u32)(uintptr_t)joypad + oJoypad_Pressed);
 
     if (pressed & 9) {
         IsScreenFadeActive_result fade = call_IsScreenFadeActive();
@@ -639,7 +639,7 @@ static void start_screen_menu_update_input(StartScreen *self) {
         return;
     }
 
-    u16 move_buttons = LD16(joypad + 4);
+    u16 move_buttons = LD16((u32)(uintptr_t)joypad + 4);
 
     if (move_buttons & 0x40) {
         u8 old = self->CurrCursorPos;
@@ -672,8 +672,8 @@ static void start_screen_menu_update_input(StartScreen *self) {
 
 /* sub_802F88E */
 static void start_screen_do_random_script(void) {
-    u32 frame_ptr = LD32(A_eToolkit + oToolkit_CurFramePtr);
-    u16 frame = LD16(frame_ptr);
+    u16 *frame_ptr = G(u16, LD32(A_eToolkit + oToolkit_CurFramePtr));
+    u16 frame = LD16((u32)(uintptr_t)frame_ptr);
     if ((frame & 0x3f) <= 0x20) {
         call_scriptListRun_8001158(G(const u8, A_byte_802F8AC));
     }
@@ -725,14 +725,14 @@ static void start_screen_update_frame(StartScreen *self) {
 
 /* sprite_submitOamSet_802F994 */
 static void start_screen_submit_oam_set(u32 index) {
-    u32 script_addr = LD32(A_off_802F9A8 + (index * 4u));
-    call_scriptListRun_8001158(G(const u8, script_addr));
+    u8 *script_addr = G(u8, LD32(A_off_802F9A8 + (index * 4u)));
+    call_scriptListRun_8001158(script_addr);
 }
 
 /* playOamSeq_802F9EC */
 static void start_screen_play_oam_seq(u32 index) {
-    u32 script_addr = LD32(A_off_802FA00 + (index * 4u));
-    call_scriptListRun_8001158(G(const u8, script_addr));
+    u8 *script_addr = G(u8, LD32(A_off_802FA00 + (index * 4u)));
+    call_scriptListRun_8001158(script_addr);
 }
 
 /* loadTitleBlob_802FB10 */
@@ -830,20 +830,20 @@ static void start_screen_set_num_choices(StartScreen *self) {
 
 /* start_screen_resetSpritePoolFromTable0_802FDB0 / start_screen_resetSpritePoolFromTable1_802FDB4 */
 u32 start_screen_init_sprite_pool(u32 table_index) {
-    u32 src = LD32(A_off_802FDF4 + table_index);
+    Rec_start_screen_init_sprite_pool_src *src = G(Rec_start_screen_init_sprite_pool_src, LD32(A_off_802FDF4 + table_index));
 
-    call_CopyWords(src, A_iSpriteLayerLists, 0x20);
+    call_CopyWords((u32)(uintptr_t)src, A_iSpriteLayerLists, 0x20);
 
     for (u32 i = 0; i < 4; i++) {
-        u32 word0 = LD32(src + (i * 8u));
-        u32 word1 = LD32(src + (i * 8u) + 4u);
-        call_WordFill(word0, G(u32, word1), 0xFFFFFFFFu);
+        u32 word0 = LD32((u32)(uintptr_t)src + (i * 8u));
+        u32 *word1 = G(u32, LD32((u32)(uintptr_t)src + (i * 8u) + 4u));
+        call_WordFill(word0, word1, 0xFFFFFFFFu);
     }
 
     call_ZeroFillByEightWords(A_iSpritePool, 0x400);
     ST32(A_iSpritePoolUsed, 0);
 
-    return src + 0x20;
+    return (u32)(uintptr_t)src + 0x20;
 }
 
 /* copyObjAttributesToIWRAM_802FE0C */

@@ -431,7 +431,9 @@ class FunctionRewriter:
         self.assigned: set[str] = set()
         self.last_semicolon = 0
         self.data_vars: dict[str, DataPointer] = {}    # local pointers to a data label: `const Rec_x *p = &x[i]`
-        self.local = local_defines(text)
+        self.twice: set[str] = set()       # names that two blocks declare with different types
+        self.local = {**enum_constants(text), **local_defines(text)}
+        self.head = max(b.rfind(";", 0, self.lo), b.rfind("}", 0, self.lo), -1) + 1     # the signature
         self.wait = self.wait_loops()
 
     def line(self, at: int) -> int:
@@ -496,6 +498,66 @@ class FunctionRewriter:
         g = re.fullmatch(r"G\(\s*(\w+)\s*,.*\)", t, re.S)
         if g and self.m.struct(g[1]):
             return Base("ptr", self.m.canon(g[1]), self.src[a:z].strip(), True)
+        if T := self.pointer_type(t):               # `s.object`, `obj->RelatedObject1Ptr`, `find_object(i)`
+            at = self.b.index(t, a, z)
+            return Base("ptr", T, self.rewrite(at, at + len(t)).strip(), True)
+        return None
+
+    # -- the type of an expression (tools/value_types.py declares results and members as `T *`) ----------
+
+    def declared_pointer(self, t: str, more: bool) -> DataPointer | None:
+        """The pointer T (a name, a member path, a call, a table element) when it points to numbers or to a record of
+        bn6f_records.h: `u8 *p`, `Rec_x *p`. A record with no index is left to the struct rules, which know every member."""
+        import data_types
+        if not re.match(r"[A-Za-z_]\w*\s*(?:$|\(|\.|->|\[)", t) or t in self.convert or t in self.m.offsets:
+            return None
+        ty = self.type_of(t)
+        if not ty or not ty.endswith("*"):
+            return None
+        if ty[:-1] in SCALAR:
+            return DataPointer(ty[:-1], False, SCALAR[ty[:-1]][0] // 8)
+        size = data_types.record_sizes().get(ty[:-1]) if ty[:-1] in self.m.records else None
+        return DataPointer(ty[:-1], False, size) if size and more else None
+
+    def pointer_type(self, t: str) -> str | None:
+        """The struct that the expression T (a member path or a call) points to by its declared type, or None."""
+        ty = self.type_of(t) if re.match(r"[A-Za-z_]\w*\s*(?:\(|\.|->|\[)", t) else None
+        return self.m.canon(ty[:-1]) if ty and ty.endswith("*") and self.m.struct(ty[:-1]) else None
+
+    def type_of(self, t: str) -> str | None:
+        """`T *` as "T*", a struct as its name; None when the part does not say."""
+        t = t.strip()
+        m = re.search(r"(->|\.)\s*(\w+)$", t)
+        if m and t[:m.start()].count("(") == t[:m.start()].count(")"):
+            base = self.type_of(t[:m.start()])
+            if not base or base.endswith("*") != (m[1] == "->"):
+                return None
+            name = base.rstrip("*")
+            own = part_types(self.src)[0].get(name)
+            if own is not None:
+                return own.get(m[2])
+            st = self.m.struct(name)
+            lf = next((x for x in st.leaves if x.path == m[2]), None) if st else None
+            return f"{lf.pointee}*" if lf and lf.typed and lf.pointee else None
+        g = re.fullmatch(r"G\(\s*(\w+)\s*,.*\)", t, re.S)
+        if g:
+            return f"{g[1]}*"
+        e = re.match(r"(\w+)\s*\[", t)
+        if e and match_paren(t, e.end() - 1) == len(t) - 1:              # an element of a table of pointers
+            d = self.m.data.get(e[1])
+            return f"{d.pointee}*" if d is not None and d.pointee else None
+        c = re.match(r"(\w+)\s*\(", t)
+        if c and match_paren(t, c.end() - 1) == len(t) - 1:
+            return part_types(self.src)[1].get(c[1])
+        if IDENT.fullmatch(t):
+            if t in self.twice:
+                return None
+            if t in self.vars:
+                return f"{self.vars[t]}*"
+            if t in self.m.globals:
+                return self.m.globals[t]
+            d = re.search(rf"(?<![\w.>])(?:const\s+)?([A-Za-z_]\w*)\s*(\*?)\s*{re.escape(t)}\s*(?=[=;,)\[])", self.b[self.head:self.hi])
+            return f"{d[1]}{d[2]}" if d and d[1] not in KEYWORDS else None
         return None
 
     def untyped_base(self, a: int, z: int) -> Base:
@@ -517,6 +579,14 @@ class FunctionRewriter:
             return Base("ptr", None, "", False, (a, z))
         raise Fail("base has no struct type")
 
+    def constant(self, t: str) -> int | None:
+        """The value of a term made of the part's own constants; an address (`A_x`) is no offset."""
+        import data_types
+        if not re.search(r"[A-Za-z_]", t) or re.fullmatch(r"\(*A_\w+\)*", t) or "(" in re.sub(r"^\(+", "", t) and re.search(r"\w\s*\(", t):
+            return None
+        v = data_types.const_value(t, self.local, self.m.defines, data_types.label_addresses(), self.m.offsets)
+        return v if v is not None and 0 <= v < 0x10000 else None
+
     # -- addresses ---------------------------------------------------------------------------------
 
     def resolve(self, lo: int, hi: int, width: int) -> Lv:
@@ -531,6 +601,9 @@ class FunctionRewriter:
                 return self.data_access(terms, r, m.data[t[2:]], width)
             if t in self.data_vars:
                 return self.pointer_access(terms, r, t, width)
+            if d := self.declared_pointer(t, len(terms) > 1):
+                at = b.index(t, r[0], r[1])
+                return self.pointer_access(terms, r, self.rewrite(at, at + len(t)).strip(), width, d)
         consts: list[tuple[str, str, int]] = []
         literal = 0
         others: list[tuple[int, int]] = []
@@ -542,6 +615,8 @@ class FunctionRewriter:
                 consts.append(m.offsets[t])
             elif t in self.local or t in m.defines:
                 literal += self.local.get(t, m.defines.get(t, 0))
+            elif (v := self.constant(t)) is not None:            # `#define X (BASE + 4)`, `(A_x - 0x2000780)`, an enum constant
+                literal += v
             elif re.fullmatch(r"o[A-Z]\w*_\w+", t):
                 raise Fail("offset constant is not a bn6f struct field")
             else:
@@ -597,6 +672,8 @@ class FunctionRewriter:
             return self.finish(mem, prefix, literal, idx, width, base, br, btype)
         found = m.at_offset(cur.name, literal, width)
         primary = [lf for lf in found if not lf.alias]
+        if len({lf.path for lf in primary}) > 1 and len(one := [lf for lf in primary if not lf.count]) == 1:
+            primary = one                               # ExtraVars[3] is ExtraByte63 too: the member with its own name
         if not found:
             raise Fail(f"{cur.name} has no {width}-bit field at {literal:#x}")
         if len({lf.path for lf in primary}) > 1:
@@ -609,7 +686,7 @@ class FunctionRewriter:
         b, m = self.b, self.m
         if d.shape.startswith("record"):
             return self.record_access(terms, base, d, width)
-        leaf = Leaf(d.name, 0, d.ctype, 0 if d.shape == "scalar" else (d.count or 1), None, False)
+        leaf = Leaf(d.name, 0, d.ctype, 0 if d.shape == "scalar" else (d.count or 1), d.pointee, False, bool(d.pointee))
         if leaf.width != width:
             raise Fail(f"{width}-bit access of a {leaf.width}-bit data label ({d.name})")
         elem = width // 8
@@ -751,9 +828,9 @@ class FunctionRewriter:
             a, z = na, nz
         return literal, (self.rewrite(a, z) if size == 1 else self.scaled(a, z, size)).strip()
 
-    def pointer_access(self, terms: list[tuple[int, int]], base: tuple[int, int], name: str, width: int) -> Lv:
+    def pointer_access(self, terms: list[tuple[int, int]], base: tuple[int, int], name: str, width: int, d: DataPointer | None = None) -> Lv:
         """`p + 4` is `p->unk_04` (a record) or `p[2]` (u16 elements); `p + i * 12 + 4` is `p[i].unk_04`."""
-        d = self.data_vars[name]
+        d = d or self.data_vars[name]
         literal, index = self.offset_parts(terms, base, d.size)
         st = self.m.data_struct(d.ctype)
         if st is None:
@@ -1106,6 +1183,38 @@ def enum_constants(text: str) -> dict[str, int]:
     return _ENUMS[id(text)]
 
 
+_TYPES: dict[int, tuple[dict[str, dict[str, str]], dict[str, str]]] = {}
+
+
+def struct_members(body: str) -> dict[str, str]:
+    """`u32 a, b; T *c;` -> {a: u32, b: u32, c: T*}."""
+    out = {}
+    for d in body.split(";"):
+        m = re.match(r"\s*(?:const\s+)?(?:struct\s+)?(\w+)\s*(.*)$", d, re.S)
+        for x in (m[2].split(",") if m else []):
+            q = re.fullmatch(r"\s*(\*?)\s*(\w+)\s*(?:\[\w*\]\s*)?", x)
+            if q:
+                out[q[2]] = m[1] + q[1]
+    return out
+
+
+def part_types(text: str) -> tuple[dict[str, dict[str, str]], dict[str, str]]:
+    """(the structs the part defines, with the ones of typed_calls.h: name -> {member: type}, function -> result type)."""
+    if id(text) not in _TYPES:
+        shared = HEADER.with_name("typed_calls.h")
+        structs, calls = {}, {}
+        for t in ([blank(shared.read_text())] if shared.exists() else []) + [blank(text)]:
+            for m in re.finditer(r"\bstruct\s*(\w*)\s*\{([^{}]*)\}\s*(\w*)\s*;", t):
+                for n in (m[1], m[3]):
+                    if n:
+                        structs[n] = struct_members(m[2])
+            for m in re.finditer(r"^(?:(?:static|inline|extern)\s+)*(?:const\s+)?(?:struct\s+)?(\w+)\s*(\*?)\s*(\w+)\s*\([^;{}]*\)\s*[;{]", t, re.M):
+                calls[m[3]] = m[1] + m[2]
+        _TYPES.clear()
+        _TYPES[id(text)] = (structs, calls)
+    return _TYPES[id(text)]
+
+
 def local_defines(text: str) -> dict[str, int]:
     """The numeric `#define NAME 0x1C` lines of the part (a named offset the part defines itself)."""
     if id(text) not in _DEFINES:
@@ -1137,6 +1246,13 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
     for lm in re.finditer(r"(?<![\w.>])([A-Za-z_]\w*)\s*\*\s*(\w+)\s*(?==|;)", b[b0:b1]):    # pointer locals (an earlier pass, or typed by hand)
         if m.struct(lm[1]):
             fw.vars[lm[2]] = m.canon(lm[1])
+    kinds: dict[str, set[str]] = {}
+    for lm in re.finditer(r"(?<![\w.>])([A-Za-z_]\w*)(?:\s+|\s*(\*)\s*)(\w+)\s*(?==(?!=)|;)", b[b0:b1]):
+        if lm[1] not in KEYWORDS and lm[1] not in ("const", "static", "struct", "goto"):
+            kinds.setdefault(lm[3], set()).add(lm[1] + (lm[2] or ""))
+    fw.twice = {n for n, ts in kinds.items() if len(ts) > 1}
+    for n in fw.twice:
+        fw.vars.pop(n, None)
     # locals: `u32 name [= init];` at a statement start, alone in its declaration
     decls: dict[str, tuple[int, int, int | None]] = {}        # name -> (start, end of `u32 name`, init end or None)
     dup: set[str] = set()
@@ -1161,7 +1277,7 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
             if n in fw.vars:
                 raise Fail("a name with two declarations")
             dup.add(n)
-    cand = {n for n in set(params) | set(decls) if n not in dup and not (n.endswith("_addr") and n[:-5] in fw.vars)}
+    cand = {n for n in set(params) | set(decls) if n not in dup | fw.twice and not (n.endswith("_addr") and n[:-5] in fw.vars)}
     # how each candidate is used
     bad: set[str] = set()
     rhs: dict[str, list[tuple[int, int]]] = {n: [] for n in cand}

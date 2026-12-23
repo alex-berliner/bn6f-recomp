@@ -956,6 +956,16 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   a member the struct lacks (`python3 tools/param_types.py stats`). `struct_sig` then moves the types into the signatures.
   Over the whole tree: `param_types.py header --write`, `param_pass.py apply`, `param_pass.py test`, `param_pass.py objects`; the parts in
   `tools/param_pass_skip.tsv` keep their body.
+- **Value types** (2026-12-23; `tools/value_types.py`, `tools/value_pass.py`; no model; after the parameter types). The same for
+  every other `u32` that holds an address: locals, results, members of result structs, elements of ROM tables, data labels.
+  libclang follows each value through the whole tree and its declaration becomes a pointer (a known struct, an element
+  pointer, or a record). `tools/address_macros.py` opens the macros that name an address and closes them again; then
+  struct_pass turns the accesses into fields and cast_pass takes out the casts nothing needs. An address made from a hardware
+  register's keeps its volatile accesses wherever the value goes (`timer + 2` in AgbRFU_checkID: the ROM hung at its start,
+  and only the routes showed it). Needs the libclang bindings (`PYTHONPATH`, `LIBCLANG`; see the docstring). Run:
+  `value_pass.py apply`, `value_pass.py test --before TREE` (TREE: a worktree with the C before the pass, built), then
+  `retest.py --all`, `gate.py --all` and the route suite; `tools/value_pass_skip.tsv` lists the parts that keep their body.
+  Tests: `python3 -m pytest tools/test_value_pass.py -q`.
 - **Struct signatures** (2026-12-11; `tools/struct_sig.py`, `batch --struct-sig N`; no model): the struct pass keeps
   `u32 p_addr` and starts the body with `T *p = G(T, p_addr);` so that no caller changes. This step changes the
   signature: the parameter is `T *p`, the conversion line goes, and the same step updates every use site, so typed

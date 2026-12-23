@@ -83,7 +83,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
  * then sets the trail-copied flag. Returns the save-state offset just past the
  * last copied word (0xE0), which the original leaves in r2. */
 static u32 copy_player_trail_from_save(u32 trail) {
-    u32 save = LD32(A_beastStartScreenCutscene_8086D1C);
+    u32 save = beastStartScreenCutscene_8086D1C;
     u32 i;
 
     for (i = 0; i < TRAIL_HEADER_BYTES; i++)

@@ -58,26 +58,26 @@ static const s8 kHalfHeight[12] = { -4, -8, -16, -32, -4, -4, -8, -16, -8, -16, 
 static const s8 kWidth[12]      = { -8, -16, -32, -64, -16, -32, -32, -64, -8, -8, -16, -32 }; /* byte_300670C */
 static const s8 kHeight[12]     = { -8, -16, -32, -64, -8, -8, -16, -32, -16, -32, -32, -64 }; /* byte_3006718 */
 
-static inline u32 shape_size(u32 piece) {
-    return (U8(piece + PC_SHAPE) & 0xF) * 4 + (U8(piece + PC_SIZE) & 0xF);
+static inline u32 shape_size(Rec_affine_piece_offset_piece *piece) {
+    return (U8((u32)(uintptr_t)piece + PC_SHAPE) & 0xF) * 4 + (U8((u32)(uintptr_t)piece + PC_SIZE) & 0xF);
 }
 
 /* Affine (rotated/scaled) sprite: the piece's offset from the sprite centre
  * is rotated and scaled, and the attribute's affine slot is chosen (slot + 16
  * for the first piece). Rare, so it stays out of IWRAM. */
-COLD_PATH static void affine_piece_offset(u32 spr, u32 piece, u32 *attr, u32 first, s32 *dx, s32 *dy) {
+COLD_PATH static void affine_piece_offset(Rec_affine_piece_offset_spr *spr, Rec_affine_piece_offset_piece *piece, u32 *attr, u32 first, s32 *dx, s32 *dy) {
     u32 k = shape_size(piece);
-    u32 slot = (U8(spr + SPR_AFFINE) & 0x3E) >> 1;
+    u32 slot = (U8((u32)(uintptr_t)spr + SPR_AFFINE) & 0x3E) >> 1;
     if (first) {
         *attr += 0x20000000u;
         slot += 16;
     } else {
         *attr &= ~0x20000000u;
     }
-    u32 m = AFFINE_PARAMS + slot * 12;
-    u32 angle = ((U8(m + 8) + 0x40) & 0xFF) * 2;
-    s32 sx = (S8(piece + PC_X) - kHalfWidth[k]) * U8(m + 9);
-    s32 sy = (S8(piece + PC_Y) - kHalfHeight[k]) * U8(m + 10);
+    Rec_affine_piece_offset_m *m = G(Rec_affine_piece_offset_m, AFFINE_PARAMS + slot * 12);
+    u32 angle = ((U8((u32)(uintptr_t)m + 8) + 0x40) & 0xFF) * 2;
+    s32 sx = (S8((u32)(uintptr_t)piece + PC_X) - kHalfWidth[k]) * U8((u32)(uintptr_t)m + 9);
+    s32 sy = (S8((u32)(uintptr_t)piece + PC_Y) - kHalfHeight[k]) * U8((u32)(uintptr_t)m + 10);
     s32 sin = S16(SIN_TABLE + angle), cos = S16(COS_TABLE + angle);
     *dx = ((s32)((u32)sx * (u32)sin + (u32)sy * (u32)cos) >> 12) + kWidth[k];
     *dy = ((s32)((u32)sx * (u32)-cos + (u32)sy * (u32)sin) >> 12) + kHeight[k];
@@ -85,16 +85,16 @@ COLD_PATH static void affine_piece_offset(u32 spr, u32 piece, u32 *attr, u32 fir
 
 /* Offset of a piece from the sprite's position (sprite_transformPieceOffsets): regular
  * sprites mirror it if flipped. */
-IWRAM_HELPER static void piece_offset(u32 spr, u32 piece, u32 *attr, u32 first, s32 *dx, s32 *dy) {
+IWRAM_HELPER static void piece_offset(Rec_affine_piece_offset_spr *spr, Rec_affine_piece_offset_piece *piece, u32 *attr, u32 first, s32 *dx, s32 *dy) {
     if (*attr & 0x300) {
         affine_piece_offset(spr, piece, attr, first, dx, dy);
         return;
     }
     u32 k = shape_size(piece);
-    s32 x = S8(piece + PC_X), y = S8(piece + PC_Y);
-    if (U8(spr + SPR_AFFINE) & 0x10)
+    s32 x = S8((u32)(uintptr_t)piece + PC_X), y = S8((u32)(uintptr_t)piece + PC_Y);
+    if (U8((u32)(uintptr_t)spr + SPR_AFFINE) & 0x10)
         x = -x + kWidth[k];
-    if (U8(spr + SPR_AFFINE) & 0x20)
+    if (U8((u32)(uintptr_t)spr + SPR_AFFINE) & 0x20)
         y = -y + kHeight[k];
     *dx = x;
     *dy = y;
@@ -103,19 +103,19 @@ IWRAM_HELPER static void piece_offset(u32 spr, u32 piece, u32 *attr, u32 first, 
 /* Link one entry into its layer list. Returns 0 if its list position is
  * out of range (the caller stops queueing). */
 IWRAM_HELPER static int link_entry(u32 attr01, u32 attr2, u32 layer, s32 depth) {
-    u32 lh = LAYER_HEADS + layer * 8;
-    if (depth >= (s32)U32(lh + 4) || depth < 0)
+    u32 *lh = G(u32, LAYER_HEADS + layer * 8);
+    if (depth >= (s32)U32((u32)(uintptr_t)lh + 4) || depth < 0)
         return 0;
-    u32 head = U32(lh) + depth;
+    u8 *head = G(u8, U32(lh) + depth);
     u32 n = U32(SPRITE_COUNT);
     U32(SPRITE_COUNT) = n + 1;
     u32 next = U8(head);
     U8(head) = (u8)n;
-    u32 slot = SPRITE_POOL + n * 8;
+    u32 *slot = G(u32, SPRITE_POOL + n * 8);
     U32(slot) = attr01;
-    U16(slot + 4) = (u16)attr2;
-    U8(slot + 7) = (u8)next;
-    U8(slot + 6) = 0xFF;
+    U16((u32)(uintptr_t)slot + 4) = (u16)attr2;
+    U8((u32)(uintptr_t)slot + 7) = (u8)next;
+    U8((u32)(uintptr_t)slot + 6) = 0xFF;
     return 1;
 }
 
@@ -187,7 +187,7 @@ IWRAM_CODE Next sprite_queueFramePieces(void) {
         if (mask & 0x80000000u) {
             u32 attr = U32(spr + SPR_ATTR01) | (U8(spr + SPR_MOSAIC) & 0x40) << 6;
             s32 dx, dy;
-            piece_offset(spr, piece, &attr, first, &dx, &dy);
+            piece_offset(G(Rec_affine_piece_offset_spr, spr), G(Rec_affine_piece_offset_piece, piece), &attr, first, &dx, &dy);
             u32 size = U8(piece + PC_SIZE);
             attr |= (u32)((S16(spr + SPR_X) + dx) & 0x1FF) << 16;     /* X */
             attr |= size << 30;                                        /* size */

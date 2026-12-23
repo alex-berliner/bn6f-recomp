@@ -37,11 +37,11 @@ IWRAM_CODE Next sprite_buildOamShadow(void) {
             for (u32 idx = LD8(head); idx != NO_SPRITE;) {
                 if (oam >= OAM_SHADOW_END)
                     goto full;
-                u32 sprite = SPRITE_POOL + idx * 8;
-                ST32(oam, LD32(sprite));             /* attr0, attr1 */
-                ST16(oam + 4, LD16(sprite + 4));      /* attr2 */
+                Rec_sprite_buildOamShadow_sprite *sprite = G(Rec_sprite_buildOamShadow_sprite, SPRITE_POOL + idx * 8);
+                ST32(oam, LD32((u32)(uintptr_t)sprite));             /* attr0, attr1 */
+                ST16(oam + 4, LD16((u32)(uintptr_t)sprite + 4));      /* attr2 */
                 oam += 8;
-                idx = LD8(sprite + 7);
+                idx = LD8((u32)(uintptr_t)sprite + 7);
             }
         }
     }

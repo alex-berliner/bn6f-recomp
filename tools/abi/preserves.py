@@ -1493,7 +1493,8 @@ class Frame:
                 if v[0] == "P" and k[0] == "K":
                     loc = self.pointee(v[1], k[1])
                     v = self.read(loc)
-                elif loc is not None and loc.startswith("$") and k[0] == "K":
+                elif loc is not None and loc.startswith("$") and k[0] == "K" and v[0] in ("R", "T"):
+                    # an array of its own; any other value is a pointer (`p[2] = 0` leaves P as it was)
                     f = f"[{k[1]}]"
                     v, loc = field_of(v, f), f"{loc}.{f}"
                 else:

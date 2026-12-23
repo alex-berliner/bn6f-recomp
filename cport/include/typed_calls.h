@@ -81,7 +81,7 @@ typedef struct {
 /* ClearAIDataUnk0x48Flag */
 typedef struct {
     u32 flags;
-    u32 ai_data;
+    AIData *ai_data;
 } ClearAIFlagResult;
 
 /* ClearAIData_Unk_44_Flag */
@@ -93,12 +93,12 @@ typedef struct {
 /* GetAIDataUnk0x48Flag */
 struct AIDataFlagsResult_GetAIDataUnk0x48Flag {
     u32 flags;
-    u32 ai_data;
+    AIData *ai_data;
 };
 
 /* GetAIData_Unk_44_Flag */
 typedef struct {
-    u32 ai_data;
+    AIData *ai_data;
     u32 flags;
 } AIDataFlags;
 
@@ -258,7 +258,7 @@ typedef struct {
 typedef struct {
     u32 tile_base;
     u32 dialog_state;
-    u32 text_cursor;
+    OverworldNPCObject *text_cursor;
     u32 transfer_size;
     u32 transfer_dest;
 } NaviCustDialogResult;
@@ -266,7 +266,7 @@ typedef struct {
 /* SetAIDataUnk0x48Flag */
 typedef struct {
     u32 flags;
-    u32 ai_data;
+    AIData *ai_data;
 } AIDataFlagsResult;
 
 /* SetAIData_Unk_44_Flag */
@@ -279,7 +279,7 @@ typedef struct {
 typedef struct {
     u32 base;   /* Toolkit->NaviStatsPtr */
     u32 scaled; /* navi index * oNaviStats_Size */
-    u32 entry;  /* base + scaled: address of the navi's stats record */
+    u8 *entry;  /* base + scaled: address of the navi's stats record */
 } NaviStatsSlot;
 
 /* SetCurPETNaviStatsHword */
@@ -303,7 +303,7 @@ typedef struct { u32 r1, r2; } call_Terminate_ePalette20097a0_Transform_result_T
 /* Terminate_ePalette20097a0_Transform */
 typedef struct {
     u32 size;
-    u32 slotAddress;
+    Palette20097a0 *slotAddress;
 } PaletteSlot;
 
 /* TestPETMenuDataFlag */
@@ -316,13 +316,13 @@ typedef struct {
 /* UpdateBattleObjectLinkedList */
 typedef struct {
     u32 object;
-    u32 sentinel;
-    u32 prev;
+    BattleObjectsLinkedListSentinel *sentinel;
+    BattleObject *prev;
 } BattleObjectLink;
 
 /* _object_getPanelDataOffset */
 typedef struct {
-    u32 panelData;       /* panel data address, or 0 when off the grid */
+    PanelData *panelData;       /* panel data address, or 0 when off the grid */
     u32 auxValue;        /* panelY when off the grid, ePanelData base when on it */
     u32 checkedIndex;    /* the zero-based index that was last range-checked */
     u32 flagLhs;         /* operands of the flag-setting ADDS */
@@ -496,7 +496,7 @@ typedef struct {
 
 /* battleObject_initAIChipQueueSlot_80468C6 */
 typedef struct {
-    u32 entry;   /* address of the initialized slot (returned in r0) */
+    Rec_AiChipQueueSlot_entry *entry;   /* address of the initialized slot (returned in r0) */
     u32 offset;  /* index * entry size (returned in r1) */
 } AiChipQueueSlot;
 
@@ -537,13 +537,13 @@ typedef struct {
 typedef struct {
     u32 r0;
     u32 r1;
-    u32 r5;
+    BattleObject *r5;
 } spawn_linked_result;
 
 /* battleObject_submenuHandleBPress_8133BB4 */
 struct b_submenu_out {
     u32 nz_val; /* pass to SET_FLAGS_NZ */
-    u32 r2, r5, r10;
+    u32 r2; SubMenu *r5; u32 r10;
 };
 
 /* battleObject_updateShieldOrStatusEffect_813468C */
@@ -565,7 +565,7 @@ typedef struct {
 /* battle_GetObjectByteAt14_800A9E2 */
 typedef struct {
     u32 value;
-    u32 state_ptr;
+    BattleState *state_ptr;
 } BattleByteResult;
 
 /* battle_SpawnAndInitObjectType3_80C4FFE */
@@ -635,7 +635,7 @@ typedef struct {
 } AttackStepResult_battle_attackUpdateOnHitFrame_8111A72;
 
 /* battle_beastOut_uploadSprites_813660C */
-typedef struct { u32 attr0, attr1, attr2; } call_sprite_writeBeastOutOamAttr0_result;
+typedef struct { u8 *attr0; u32 attr1, attr2; } call_sprite_writeBeastOutOamAttr0_result;
 
 /* battle_beastPwrAtk_addScaledBase_8012642 */
 typedef struct {
@@ -647,7 +647,7 @@ typedef struct {
 
 /* battle_calcRelPosToTarget_803172E */
 typedef struct {
-    u32 r0;   /* block address (A_dword_200F3E0) */
+    u32 *r0;   /* block address (A_dword_200F3E0) */
     u32 r6;   /* source object pointer, passed through unchanged */
     u32 r7;   /* last value written (next y relative to target) */
 } RelPosResult;
@@ -668,7 +668,7 @@ typedef struct {
 
 /* battle_collisionSetPackedParam */
 typedef struct {
-    u32 collisionData;  /* the object's collision data */
+    CollisionData *collisionData;  /* the object's collision data */
     u32 highBits;       /* high parameter, shifted into place */
     u32 packed;         /* highBits + low parameter */
 } PackedParamResult;
@@ -710,7 +710,7 @@ typedef struct {
     u32 panel_x;   /* output r0 (0 = success) */
     u32 panel_y;   /* output r1 */
     u32 extra_r2;  /* output r2 – own panel X or callee data */
-    u32 self;      /* output r5 – passed through unchanged */
+    BattleObject *self;      /* output r5 – passed through unchanged */
     u32 extra_r3;  /* output r3 - own panel Y or callee data */
 } ForwardPanelResult;
 
@@ -722,14 +722,14 @@ typedef struct {
 
 /* battle_findPlayer */
 typedef struct {
-    u32 actor;
+    BattleObject *actor;
     u32 flags_lhs;
     u32 flags_rhs;
 } FindPlayerResult;
 
 /* battle_findStateEntryByTagBytes_800AE54 */
 typedef struct {
-    u32 found;      /* matching battle object address, or 0 */
+    BattleObject *found;      /* matching battle object address, or 0 */
     u32 remaining;  /* slots left to scan */
     u32 cursor;     /* address of the slot being examined */
 } BattleEntryScan;
@@ -759,12 +759,12 @@ typedef struct {
 /* battle_getObjectAllianceTeam_800F49E */
 typedef struct {
     u32 team;       /* r0: entry indexed by the object's alliance */
-    u32 table_base; /* r1: base address of the alliance team table */
+    u32 *table_base; /* r1: base address of the alliance team table */
 } AllianceTeamLookup;
 
 /* battle_getParam2RecordPtr */
 typedef struct {
-    u32 entry;   /* the input value, unchanged */
+    BattleObject *entry;   /* the input value, unchanged */
     u32 record;  /* record address = entry + PARAM2_RECORD_BASE + Param2 * PARAM2_RECORD_SIZE */
 } Param2RecordPtrs;
 
@@ -805,7 +805,7 @@ typedef struct {
 typedef struct {
     u32 result;       /* r0: 1 while the battle is running, 0 when it is over */
     u32 lastByte;     /* r1: the last byte the original loaded and tested */
-    u32 battleState;  /* r3: battle state pointer from the toolkit */
+    BattleState *battleState;  /* r3: battle state pointer from the toolkit */
 } BattleOverResult;
 
 /* battle_isCustGaugeFull_800A21C */
@@ -838,7 +838,7 @@ typedef struct {
 /* battle_networkInvert */
 typedef struct {
     u32 result;       /* r0: value ^ player side */
-    u32 battle_state; /* r1: pointer to the battle state */
+    BattleState *battle_state; /* r1: pointer to the battle state */
     u32 player_side;  /* r2: player side byte, zero-extended */
 } InvertResult;
 
@@ -862,7 +862,7 @@ typedef struct {
 
 /* battle_preUpdateAndGetPlayerObject_80103EC */
 typedef struct {
-    u32 object, aux_2, kept_1, kept_2, kept_3;
+    BattleObject *object; u32 aux_2, kept_1, kept_2, kept_3;
 } PlayerLookupResult;
 
 /* battle_randTierFromParam1Table_81167D2 */
@@ -876,7 +876,7 @@ typedef struct {
 
 /* battle_setFlags */
 typedef struct {
-    u32 battleState;
+    BattleState *battleState;
     u32 flags;
 } BattleFlagsResult;
 
@@ -926,12 +926,12 @@ typedef struct {
 /* battle_spawnObjectWithAlliance */
 typedef struct {
     u32 r1, r2, r3;
-    u32 parent;
+    BattleObject *parent;
 } SpawnWithAllianceResult;
 
 /* battle_spawnOwnedObject54 */
 typedef struct {
-    u32 r0, r1, r2, r3, r5;
+    BattleObject *r0; u32 r1, r2, r3; BattleObject *r5;
 } SpawnOwnedResult;
 
 /* battle_spawnType13LinkedCopy */
@@ -1013,7 +1013,7 @@ typedef struct {
     u32 text;      /* r0: the selected LZ77-compressed text script pointer */
     u32 slotTable; /* r3 before the final index is added, kept for the flags */
     u32 slotOffset;/* r2 as the original leaves it: 4 * oGameState_ChatboxMessageSlot */
-    u32 slotPtr;   /* r3 as the original leaves it: &table[Unk_08] */
+    u32 *slotPtr;   /* r3 as the original leaves it: &table[Unk_08] */
 } CompTextLookup;
 
 /* chatbox_selectCompTextByMap_8040794 */
@@ -1166,7 +1166,7 @@ typedef struct {
 
 /* getOffsetToQuantityOfChipCodeMaybe_8021c7c */
 typedef struct {
-    u32 entry_address;
+    u8 *entry_address;
     u32 chip_id;
     u32 code_index;
 } ChipCodeLookup;
@@ -1195,14 +1195,14 @@ typedef struct {
 /* get_groundmanMinigameMapId */
 typedef struct {
     u32 map_id;     /* map group/number of the current minigame stage */
-    u32 map_table;  /* address of the map ID table (the original leaves it in r1) */
+    u16 *map_table;  /* address of the map ID table (the original leaves it in r1) */
     u32 index;      /* stage index, needed for the flags of the original's index * 2 */
 } GroundmanMapLookup;
 
 /* goldMysteryData_GetEntryDataIfIdMatches_809FE44 */
 typedef struct {
     u32 r3;
-    u32 r4;
+    Rec_extract_gold_output_entry_addr *r4;
 } GoldMysteryLookup;
 
 /* groundmanMinigame_getEntryFlagPair_8143B5E */
@@ -1220,7 +1220,7 @@ typedef struct {
 
 /* ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 */
 typedef struct {
-    u32 actor;   /* r0: battle actor whose collision is on the panel, or 0 */
+    BattleObject *actor;   /* r0: battle actor whose collision is on the panel, or 0 */
     u32 r1;      /* r1 as the original leaves it */
     u32 slot;    /* r3: list slot reached, or r3 as left by object_getPanelParameters
                   * when the panel flag test fails */
@@ -1243,7 +1243,7 @@ typedef struct {
 /* internet_tickAlertSoundTimer */
 typedef struct {
     u32 r2;
-    u32 r5;
+    S2011E30 *r5;
 } TimerTickResult_internet_tickAlertSoundTimer;
 
 /* list_tryAddUniqueEntry_800AA1A */
@@ -1254,8 +1254,8 @@ typedef struct {
 
 /* lookupMapEntryPair_80A54A4 */
 typedef struct {
-    u32 first_entry;
-    u32 second_entry;
+    Rec_setup_sprite_from_map_table *first_entry;
+    Rec_setup_sprite_from_map_entry *second_entry;
 } MapEntryPair;
 
 /* markBattleObjCurDone_803ABDC */
@@ -1379,7 +1379,7 @@ typedef struct {
 
 /* object_createCollisionData */
 typedef struct {
-    u32 data;               /* new collision data, or 0 if every slot is taken */
+    CollisionData *data;               /* new collision data, or 0 if every slot is taken */
     u32 r1;                 /* value the original leaves in r1 */
     u32 active;             /* active-slot bitfield, left in r2 */
     u32 bitfield_addr;      /* address of that bitfield, left in r3 */
@@ -1475,7 +1475,7 @@ typedef struct {
 
 /* object_resolveTableEntryByIndex_8134538 */
 typedef struct {
-    u32 value_a, value_b, value_c, value_d;
+    u32 value_a; SubMenu *value_b; u32 value_c, value_d;
 } object_resolve_regs;
 
 /* object_setAnimation */
@@ -1486,13 +1486,13 @@ typedef struct {
 
 /* object_setFlag1 */
 typedef struct {
-    u32 collisionData;
+    CollisionData *collisionData;
     u32 flags;
 } SetFlagResult;
 
 /* object_setFlag2 */
 typedef struct {
-    u32 collisionData;
+    CollisionData *collisionData;
     u32 flags2;
 } ObjectFlags2Update;
 
@@ -1694,7 +1694,7 @@ struct SoundChanResult {
 
 /* spawnIllusionObject_80E33FA */
 typedef struct {
-    u32 r0, r1, r2, r3, r5;
+    u32 r0, r1, r2, r3; BattleObject *r5;
 } illusion_spawn_result;
 
 /* spawnThunderboltObject_80C7D50 */
@@ -1703,7 +1703,7 @@ typedef struct {
     u32 flag_mask;
     u32 header_flags;
     u32 alliance;
-    u32 source_address;
+    BattleObject *source_address;
     u32 condition_value;
 } thunderbolt_spawn_result;
 
@@ -1731,13 +1731,13 @@ typedef struct {
     u32 attr;        /* new OamAttributes byte value (r0) */
     u32 palette;     /* palette bits written into the attribute (r1) */
     u32 mask;        /* palette field cleared before the write (r2) */
-    u32 sprite;      /* address of the object's sprite data (r3) */
+    ObjectSprite *sprite;      /* address of the object's sprite data (r3) */
     u32 sprite_base; /* left operand of the ADDS that formed sprite (C/V come from it) */
 } FinalPaletteResult;
 
 /* sprite_getCoordinates */
 typedef struct {
-    u32 base; /* r3 */
+    Rec_SpriteCoords_base *base; /* r3 */
     s32 x;    /* r0 */
     s32 y;    /* r1 */
 } SpriteCoords;
@@ -1843,7 +1843,7 @@ typedef struct {
 
 /* streamReadNextByte_814E7C0 */
 typedef struct {
-    u32 cursor;
+    u8 *cursor;
     u32 byte;
 } StreamByte;
 
@@ -1856,7 +1856,7 @@ typedef struct {
 /* sub_8000E28 */
 typedef struct {
     u32 value;      /* word at +0x18 of the struct */
-    u32 structPtr;  /* address of the S2001c04 struct */
+    S2001c04 *structPtr;  /* address of the S2001c04 struct */
 } S2001c04Read;
 
 /* sub_800A8D4 */
@@ -1892,18 +1892,18 @@ typedef struct {
 
 /* sub_80E2ACA */
 typedef struct {
-    u32 object;        /* spawned object, 0 if the spawn failed */
+    BattleObject *object;        /* spawned object, 0 if the spawn failed */
     u32 r1;            /* panel X, or the copied alliance/flip halfword on success */
     u32 panelY;
     u32 relatedObject;
-    u32 parent;
+    BattleObject *parent;
 } SpawnAtPanelResult;
 
 /* sub_80F71E0 */
 typedef struct {
     u32 picked;
     u32 battle_object;
-    u32 ai_vars;
+    AIAttackVars *ai_vars;
 } attack_pick_result;
 
 /* sub_80F9E6C */
@@ -1926,7 +1926,7 @@ typedef struct {
 typedef struct {
     u32 r0;
     u32 r1;
-    u32 r5;
+    BattleObject *r5;
 } PanelPick_sub_8103B20;
 
 /* sub_8107F5C */
@@ -1938,7 +1938,7 @@ typedef struct {
 /* sub_811B984 */
 typedef struct {
     u32 offset;
-    u32 sum;
+    Rec_copy_record_position_record *sum;
 } NibbleAddress;
 
 /* sub_811F184 */
@@ -1957,7 +1957,7 @@ typedef struct {
 /* sub_81325F4 */
 typedef struct {
     u32 value;
-    u32 table;
+    u8 *table;
 } TableLookup_sub_81325F4;
 
 /* sub_8132614 */
@@ -2050,7 +2050,7 @@ typedef struct {
 typedef struct {
     u32 object;      /* r0: the spawned object, or 0 if no slot was free */
     u32 r1, r2, r3;  /* leftover register values, which differ per path */
-    u32 parent;      /* r5: the spawning object, restored */
+    BattleObject *parent;      /* r5: the spawning object, restored */
     u32 flag_value;  /* value that N/Z reflect on return */
 } SpawnResult_sub_80D4C0A;
 
@@ -2135,7 +2135,7 @@ typedef struct {
 
 /* battle_beastOutGetMapEntry */
 typedef struct {
-    u32 entry;        /* address of the 8-byte map entry */
+    Rec_beastOutInit_mapEntry *entry;        /* address of the 8-byte map entry */
     u32 table_offset; /* byte offset of the row in the pointer table (row * 4) */
 } BeastOutMapEntry;
 
@@ -2162,7 +2162,7 @@ typedef struct {
 } CountdownStep_e_countdownExpired;
 
 /* freeOverworldMapObject_trampoline_80A93D0 */
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOverworldMapObject_result_sub_80A93D0;
+typedef struct { u32 r0, r1, r2, r3; OverworldMapObject *r5; bool z, n, c, v; } call_FreeOverworldMapObject_result_sub_80A93D0;
 
 /* getTableEntryPtr32_802D064 */
 typedef struct {
@@ -2193,7 +2193,7 @@ typedef struct {
 /* ow_spawnLogoutObject */
 typedef struct {
     u32 r4;
-    u32 r5;
+    Rec_spawn_logout_object_r5 *r5;
     u32 r6;
     u32 r10;
 } LogoutSpawnResult;
@@ -2222,7 +2222,7 @@ typedef struct {
 
 /* sprite_setAnimPtrFromId */
 struct AnimPtrResult {
-    u32 table;       /* returned to the caller as the table address */
+    u32 *table;       /* returned to the caller as the table address */
     u32 flag_probe;  /* 0x7FFFFFFF if V should be set, else 0 */
 };
 
@@ -2241,14 +2241,14 @@ typedef struct {
 /* table_GetByte16Row_203EAE0_800AB3A */
 typedef struct {
     u32 byte_value;
-    u32 row_address;
+    u8 *row_address;
 } ByteRowLookup;
 
 /* table_GetCurrentEntryHeader_8031760 */
 typedef struct {
     s32 signed_byte0;   /* r0: header byte 0, sign-extended */
     u32 byte2;          /* r1: header byte 2 when selector == 1, else 0 */
-    u32 header_ptr;     /* r2: current entry header address */
+    Rec_EntryHeaderRegs_header_ptr *header_ptr;     /* r2: current entry header address */
     u32 byte1;          /* r3: header byte 1 */
     u32 table_base;     /* r5: table base, dword_2011A20 */
 } EntryHeaderRegs;

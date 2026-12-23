@@ -136,16 +136,16 @@ static void draw_panel_strip(u32 column, u32 row, u32 side) {
 /* ---- the panel tile animations (stepPanelTileAnimations_800C192) ---- */
 
 static void advance_panel_animations(void) {
-    u32 counters = A_byte_2036740;
+    u8 *counters = byte_2036740;
     u32 list = A_off_800C1DC;
     for (;;) {
-        u32 anim = LD32(list);
+        Rec_advance_panel_animations_anim *anim = G(Rec_advance_panel_animations_anim, LD32(list));
         if (anim == 0)
             return;
 
-        u32 delay_slot = LD8(anim + ANIM_DELAY_SLOT);
-        u32 delay = LD8(counters + delay_slot) - 1;
-        ST8(counters + delay_slot, delay);
+        u32 delay_slot = LD8((u32)(uintptr_t)anim + ANIM_DELAY_SLOT);
+        u32 delay = LD8((u32)(uintptr_t)counters + delay_slot) - 1;
+        ST8((u32)(uintptr_t)counters + delay_slot, delay);
         R2 = delay;                          /* leftover register, as the original */
 
         if ((s32)delay > 0) {                /* still waiting for the next frame */
@@ -154,18 +154,18 @@ static void advance_panel_animations(void) {
         }
 
         /* the wait is over: the next frame, wrapping, and its delay */
-        u32 frame_slot = LD8(anim + ANIM_FRAME_SLOT);
-        u32 frame_count = LD8(anim + ANIM_FRAME_COUNT);
+        u32 frame_slot = LD8((u32)(uintptr_t)anim + ANIM_FRAME_SLOT);
+        u32 frame_count = LD8((u32)(uintptr_t)anim + ANIM_FRAME_COUNT);
         R3 = frame_count;                    /* leftover register, as the original */
-        u32 frame = LD8(counters + frame_slot) + 1;
+        u32 frame = LD8((u32)(uintptr_t)counters + frame_slot) + 1;
         if ((s32)frame >= (s32)frame_count)
             frame = 0;
-        ST8(counters + frame_slot, frame);
+        ST8((u32)(uintptr_t)counters + frame_slot, frame);
 
-        u32 next = anim + ANIM_FRAMES + frame * 8;
-        ST8(counters + delay_slot, (u8)LD32(next + 4));
-        R0 = LD32(next);                     /* the frame's tiles */
-        R1 = LD32(anim + ANIM_BUFFER);
+        Rec_advance_panel_animations_next *next = G(Rec_advance_panel_animations_next, (u32)(uintptr_t)anim + ANIM_FRAMES + frame * 8);
+        ST8((u32)(uintptr_t)counters + delay_slot, (u8)LD32((u32)(uintptr_t)next + 4));
+        R0 = LD32((u32)(uintptr_t)next);                     /* the frame's tiles */
+        R1 = LD32((u32)(uintptr_t)anim + ANIM_BUFFER);
         R2 = 0x20;
         GUEST_CALL(CopyByEightWords);
         list += 4;

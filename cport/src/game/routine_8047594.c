@@ -119,16 +119,16 @@ static bool event_flag_set(u32 flag) {
     return (R0 & R1) != 0;
 }
 
-static u32 view_mode(u32 menu) { return LD32(LD32(menu + MENU_VIEW_PTR)); }
+static u32 view_mode(Rec_view_mode_menu *menu) { return LD32(LD32((u32)(uintptr_t)menu + MENU_VIEW_PTR)); }
 
 /* ── the name rows ────────────────────────────────────────────────── */
 
 /* drawPlainChipRow_804760E: a plain entry — its name from the fixed script, then a
  * blank tile in the code column (plain rows show no code letter). */
-static void draw_plain_chip_row(u32 slot, u32 chip, u32 menu) {
+static void draw_plain_chip_row(u32 slot, u32 chip, Rec_draw_plain_chip_row_menu *menu) {
     u32 row = ROW_BYTES * slot;
     render_tiles(NAME_SCRIPT, chip, DECOMP_NAMES + row, VRAM_NAMES + row, 8);
-    render_tiles(LD32(menu + MENU_SYMBOL_SCRIPT), SYM_BLANK, DECOMP_CODE + row, VRAM_CODE + row, 1);
+    render_tiles(LD32((u32)(uintptr_t)menu + MENU_SYMBOL_SCRIPT), SYM_BLANK, DECOMP_CODE + row, VRAM_CODE + row, 1);
 }
 
 /* drawCodedChipRow_8047664: a coded chip — name from the banked tables, then the code
@@ -163,9 +163,9 @@ static void draw_secret_chip_row(u32 slot, u32 entry, u32 menu) {
 }
 
 /* drawBlankChipRow_8047760: a blank row — 16 blank tiles across the name area. */
-static void draw_blank_chip_row(u32 slot, u32 menu) {
+static void draw_blank_chip_row(u32 slot, Rec_draw_blank_chip_row_menu *menu) {
     u32 row = ROW_BYTES * slot;
-    render_tiles(LD32(menu + MENU_SYMBOL_SCRIPT), SYM_BLANK, DECOMP_NAMES + row, VRAM_NAMES + row, 16);
+    render_tiles(LD32((u32)(uintptr_t)menu + MENU_SYMBOL_SCRIPT), SYM_BLANK, DECOMP_NAMES + row, VRAM_NAMES + row, 16);
 }
 
 /* ── the strip and the dimming ────────────────────────────────────── */
@@ -178,14 +178,14 @@ static void draw_blank_chip_row(u32 slot, u32 menu) {
  * view 1, a blank strip in the library view for chips whose chip+0x2420
  * flag is clear, and the "no code" strip for chips without a code. */
 static void draw_chip_row_strip(u32 slot, u32 value, u32 has_code, u32 chip,
-                                u32 palette, u32 menu, u32 toolkit) {
+                                u32 palette, u32 menu, Toolkit *toolkit) {
     R0 = slot; R1 = value; R2 = has_code; R3 = chip; R4 = palette; R5 = menu;
     R7 = palette << 3;                 /* as the original passes it on */
     GUEST_CALL(menu_scaleValueUnlessModeOne_8047CDC);
     u32 row = ROW_BYTES * slot;
-    ST32(LD32(toolkit + oToolkit_Unk200a220_Ptr) + 8, R1);
+    ST32(LD32((u32)(uintptr_t)toolkit + oToolkit_Unk200a220_Ptr) + 8, R1);
 
-    u32 view = view_mode(menu);
+    u32 view = view_mode(G(Rec_view_mode_menu, menu));
     u32 strip;
     if (view == VIEW_LIBRARY && palette != 0 && !event_flag_set(chip + FLAG_CHIP_OWNED)) {
         strip = SYM_BLANK;             /* unregistered: skips the no-code check */
@@ -224,23 +224,23 @@ static void dim_unowned_chip_strip(u32 slot, u32 entry, u32 chip, u32 code,
 
     u32 mark = (slot & 1) ? 0x4000 : 0x3000;
     u32 shift = palette << 13;
-    u32 strip = A_byte_202F800 + slot * 0x48;
+    u16 *strip = G(u16, A_byte_202F800 + slot * 0x48);
     for (u32 i = 0; i < 10; i++)
-        ST16(strip + i * 2, ((LD16(strip + i * 2) & 0xFFF) | mark) + shift);
+        ST16((u32)(uintptr_t)strip + i * 2, ((LD16((u32)(uintptr_t)strip + i * 2) & 0xFFF) | mark) + shift);
     for (u32 i = 0; i < 10; i++)
-        ST16(strip + 0x24 + i * 2, ((LD16(strip + 0x24 + i * 2) & 0xFFF) | mark) + shift);
+        ST16((u32)(uintptr_t)strip + 0x24 + i * 2, ((LD16((u32)(uintptr_t)strip + 0x24 + i * 2) & 0xFFF) | mark) + shift);
 }
 
 /* ── the five rows (drawChipListFiveRows_8047594) ──────────────────────────────────── */
 
 /* Draw entries[first .. first+4] at screen rows 0..4; returns the address
  * one past the last entry, where the original's entry pointer ends. */
-u32 draw_chip_list_rows(u32 first, u32 entries, u32 menu, u32 toolkit) {
-    u32 entry = entries + first * ENTRY_SIZE;
+u32 draw_chip_list_rows(u32 first, Rec_byte_2019A00 *entries, u32 menu, Toolkit *toolkit) {
+    u32 entry = (u32)(uintptr_t)entries + first * ENTRY_SIZE;
     for (u32 slot = 0; slot < 5; slot++, entry += ENTRY_SIZE) {
         switch (LD8(entry + ENTRY_KIND)) {
         case KIND_PLAIN:
-            draw_plain_chip_row(slot, LD16(entry + ENTRY_CHIP), menu);
+            draw_plain_chip_row(slot, LD16(entry + ENTRY_CHIP), G(Rec_draw_plain_chip_row_menu, menu));
             break;
         case KIND_CODED:
             dim_unowned_chip_strip(slot, entry, LD16(entry + ENTRY_CHIP), LD8(entry + ENTRY_CODE),
@@ -254,7 +254,7 @@ u32 draw_chip_list_rows(u32 first, u32 entries, u32 menu, u32 toolkit) {
             draw_secret_chip_row(slot, entry, menu);
             break;
         default:
-            draw_blank_chip_row(slot, menu);
+            draw_blank_chip_row(slot, G(Rec_draw_blank_chip_row_menu, menu));
             continue;                  /* a blank row draws no strip */
         }
         draw_chip_row_strip(slot, LD16(entry + ENTRY_VALUE), LD8(entry + ENTRY_HAS_CODE),
@@ -270,7 +270,7 @@ u32 draw_chip_list_rows(u32 first, u32 entries, u32 menu, u32 toolkit) {
 Next drawChipListFiveRows_8047594(void) {
     const u32 menu = R5, toolkit = R10, saved_r6 = R6;
 
-    R7 = draw_chip_list_rows(R0, R1, menu, toolkit);
+    R7 = draw_chip_list_rows(R0, G(Rec_byte_2019A00, R1), menu, G(Toolkit, toolkit));
 
     /* as the original leaves them: r5 and r6 popped back, the row counter
      * run to 5, the entry pointer one past the last row; r2 and r4 keep
@@ -284,7 +284,7 @@ Next drawChipListFiveRows_8047594(void) {
 /* drawPlainChipRow_804760E(r0 = row, r1 = chip, r5 = screen state): a plain row. */
 Next drawPlainChipRow_804760E(void) {
     const u32 slot = R0, menu = R5, entry = R7;
-    draw_plain_chip_row(slot, R1, menu);
+    draw_plain_chip_row(slot, R1, G(Rec_draw_plain_chip_row_menu, menu));
     R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r6 keeps the render's leftover */
     RETURN_TO_CALLER();
 }
@@ -301,7 +301,7 @@ Next drawCodedChipRow_8047664(void) {
 /* drawBlankChipRow_8047760(r0 = row, r5 = screen state): a blank row. */
 Next drawBlankChipRow_8047760(void) {
     const u32 slot = R0, menu = R5, entry = R7;
-    draw_blank_chip_row(slot, menu);
+    draw_blank_chip_row(slot, G(Rec_draw_blank_chip_row_menu, menu));
     R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r2/r4 keep the render's leftovers */
     RETURN_TO_CALLER();
 }
@@ -311,7 +311,7 @@ Next drawBlankChipRow_8047760(void) {
  * strip. */
 Next sub_8047790(void) {
     const u32 slot = R0, menu = R5, entry = R7;
-    draw_chip_row_strip(slot, R1, R2, R3, R4, menu, R10);
+    draw_chip_row_strip(slot, R1, R2, R3, R4, menu, G(Toolkit, R10));
     R0 = slot; R5 = menu; R7 = entry;  /* the original's pops; r2/r4 keep the render's leftovers */
     RETURN_TO_CALLER();
 }

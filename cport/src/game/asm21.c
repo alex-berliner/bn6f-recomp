@@ -112,8 +112,8 @@ static void init_puzzle_field_bg_and_anims(void) {
     u32 bg_anim_data = off_8080F98[field];
     call_LoadBGAnimData(bg_anim_data);
 
-    u32 gfx_anim_data = off_8081220[field];
-    call_LoadGFXAnims(G(u32, gfx_anim_data));
+    u32 *gfx_anim_data = G(u32, off_8081220[field]);
+    call_LoadGFXAnims(gfx_anim_data);
 
     if (call_GetBattleMode() == 1)
         return;
@@ -239,8 +239,8 @@ u32 weather_comp_status(Toolkit *toolkit) {
     /* If the battle-settings byte at +4 isn't 0xFF we're in a non-standard
      * battle; return that byte unchanged. */
     BattleState *battle_state = toolkit->BattleStatePtr;
-    u32 battle_settings = battle_state->BattleSettings;
-    u32 settings_byte = LD8(battle_settings + 4);
+    Rec_weather_comp_status_battle_settings *battle_settings = G(Rec_weather_comp_status_battle_settings, battle_state->BattleSettings);
+    u32 settings_byte = battle_settings->unk_04;
     if (settings_byte != 0xFF)
         return settings_byte;
 
@@ -252,11 +252,11 @@ u32 weather_comp_status(Toolkit *toolkit) {
         return 7;
 
     /* Index the per-group byte table (pt_808139C). */
-    u32 table = pt_808139C[(map_group - 0x80)];
+    u8 *table = G(u8, pt_808139C[(map_group - 0x80)]);
     if (table == 0)
         return 7;
 
-    u32 weather_byte = LD8(table + map_number);
+    u32 weather_byte = table[map_number];
     if (weather_byte != 0x10)
         return weather_byte;
 

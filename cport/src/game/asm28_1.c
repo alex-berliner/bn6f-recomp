@@ -47,8 +47,8 @@ static inline void call_byte_fill(u8 *mem, int count, u8 fill) {
 
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
 /* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
-static inline u32 call_resolve_map_group(u32 entry_type, u32 param) {
-    return resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(entry_type, param);
+static inline u32 call_resolve_map_group(u32 entry_type, Rec_extract_gold_output_entry_addr *param) {
+    return resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(entry_type, (u32)(uintptr_t)param);
 }
 
 /* register form: calls mysteryData_rollPlacementAndContents_809FA68 outside this file, which has no typed C interface yet */
@@ -141,23 +141,23 @@ static void process_mystery_data_map_groups(void) {
 
             /* allocate 16-byte scratch buffer on the guest stack */
             SP -= 0x10;
-            u32 buf = SP;
-            u32 write_pos = buf;
+            u8 *buf = G(u8, SP);
+            u32 write_pos = (u32)(uintptr_t)buf;
 
             /* register form: ByteFill needs guest-stack address (SP) as mem */
-            call_byte_fill(G(u8, buf), 0x10, 0xFF);
+            call_byte_fill(buf, 0x10, 0xFF);
 
             /* walk 12-byte entries until type byte is 0 */
             while (LD8(r7) != 0) {
                 u32 type = LD8(r7);
 
                 if (type == 5) {
-                    u32 param = LD32(r7 + 8);
+                    Rec_extract_gold_output_entry_addr *param = G(Rec_extract_gold_output_entry_addr, LD32(r7 + 8));
                     u32 resolved = call_resolve_map_group(type, param);
 
                     u32 off4 = LD32(r7 + 4);
                     u32 sub_r0, sub_r1;
-                    call_sub_809FA68(off4, resolved, buf, &sub_r0, &sub_r1);
+                    call_sub_809FA68(off4, resolved, (u32)(uintptr_t)buf, &sub_r0, &sub_r1);
 
                     /* store resolved id byte into scratch buffer */
                     ST8(write_pos, sub_r1);
@@ -219,22 +219,22 @@ typedef struct {
  * The weights are built in a 0x20-byte scratch buffer on the stack. */
 static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 excludeList) {
     WeightedPickPair result;
-    u32 buf;
+    u8 *buf;
     u32 count;
     u32 entry;
     u32 first = firstTable;
 
     /* register form: the guest address of a stack buffer is passed to the callee */
     SP -= 0x20;
-    buf = SP;
+    buf = G(u8, SP);
 
     if (firstTable != 0) {
         count = 0;
         for (entry = firstTable; LD8(entry) != 0; entry += 8) {
-            ST8(buf + count, LD8(entry + 1));
+            ST8((u32)(uintptr_t)buf + count, LD8(entry + 1));
             count++;
         }
-        first = call_pickWeightedIndex_8000E3A(buf, count).r0;
+        first = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count).r0;
     }
 
     count = 0;
@@ -253,12 +253,12 @@ static WeightedPickPair pick_two_weighted(u32 firstTable, u32 secondTable, u32 e
             }
             p++;
         }
-        ST8(buf + count, weight);
+        ST8((u32)(uintptr_t)buf + count, weight);
         count++;
     }
 
     result.first = first;
-    result.second = call_pickWeightedIndex_8000E3A(buf, count).r0;
+    result.second = call_pickWeightedIndex_8000E3A((u32)(uintptr_t)buf, count).r0;
 
     SP += 0x20;
     return result;
@@ -274,9 +274,9 @@ Next mysteryData_rollPlacementAndContents_809FA68(void) {
 
 /* ── mysteryData_writeFlagPairAtOffset_809FACE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
-static inline u32 call_sub_809FADE_sub_809FACE(u32 index) {
+static inline Rec_set_record_byte_pair_record *call_sub_809FADE_sub_809FACE(u32 index) {
     return table_entry_address(index, G(Toolkit, A_eToolkit));
 }
 
@@ -284,10 +284,10 @@ static inline u32 call_sub_809FADE_sub_809FACE(u32 index) {
  * which the wrapper leaves as on entry), then store the two byte values into
  * its first two fields. */
 void set_record_byte_pair(u32 key, u32 first, u32 second) {
-    u32 record = call_sub_809FADE_sub_809FACE(key);
+    Rec_set_record_byte_pair_record *record = call_sub_809FADE_sub_809FACE(key);
 
-    ST8(record, first);
-    ST8(record + 1, second);
+    ST8((u32)(uintptr_t)record, first);
+    ST8((u32)(uintptr_t)record + 1, second);
 }
 
 /* mysteryData_writeFlagPairAtOffset_809FACE(r0 = key, r1 = first byte, r2 = second byte)
@@ -304,31 +304,31 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
 /* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
  * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
-u32 table_entry_address(u32 index, Toolkit *toolkit) {
+Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit) {
     u32 table_base = toolkit->Unk2004348_Ptr;
     u32 entry_offset = (index - 0x1400) * 2;
-    return table_base + entry_offset;
+    return G(Rec_set_record_byte_pair_record, table_base + entry_offset);
 }
 
 /* mysteryData_getFlagEntryAddr_809FADE(r0 = index, r10 = toolkit) -> r0 */
 Next mysteryData_getFlagEntryAddr_809FADE(void) {
-    R0 = table_entry_address(R0, G(Toolkit, R10));
+    R0 = (u32)(uintptr_t)table_entry_address(R0, G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
 /* ── mysteryData_InitMapGroupTables_809FAF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: clearMysteryDataEventFlags_809FB04 has no typed C interface yet */
-static inline void call_clearMysteryDataEventFlags_809FB04(u32 r4) {
-    R4 = r4;
+static inline void call_clearMysteryDataEventFlags_809FB04(Rec_RealWorldMysteryDataMapGroupEntries *r4) {
+    R4 = (u32)(uintptr_t)r4;
     GUEST_CALL(clearMysteryDataEventFlags_809FB04);
 }
 
 /* mysteryData_InitMapGroupTables_809FAF4: clears the event flags of both
  * mystery-data map-group tables (Internet, then Real World). */
 static void init_mystery_map_group_tables(void) {
-    call_clearMysteryDataEventFlags_809FB04(A_InternetMysteryDataMapGroupEntries);
-    call_clearMysteryDataEventFlags_809FB04(A_RealWorldMysteryDataMapGroupEntries);
+    call_clearMysteryDataEventFlags_809FB04(G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries));
+    call_clearMysteryDataEventFlags_809FB04((Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries);
 }
 
 /* The original saves r4-r7 on entry and restores them on exit (pop {r4-r7,pc}),
@@ -427,9 +427,9 @@ static void clear_mystery_data_event_flags(u32 group, u32 *r5Out, u32 *r6Out, u3
 }
 
 Next clearMysteryDataEventFlags_809FB04(void) {
-    u32 group = R4;
+    Rec_RealWorldMysteryDataMapGroupEntries *group = G(Rec_RealWorldMysteryDataMapGroupEntries, R4);
     u32 r5 = R5, r6 = R6, r7 = R7;
-    clear_mystery_data_event_flags(group, &r5, &r6, &r7);
+    clear_mystery_data_event_flags((u32)(uintptr_t)group, &r5, &r6, &r7);
     R5 = r5;
     R6 = r6;
     R7 = r7;
@@ -445,9 +445,9 @@ static inline bool call_TestEventFlag_getMysteryDataRewards(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-u32 table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
-static inline u32 call_sub_809FADE(u32 index) {
+static inline Rec_set_record_byte_pair_record *call_sub_809FADE(u32 index) {
     return table_entry_address(index, G(Toolkit, A_eToolkit));
 }
 
@@ -475,7 +475,7 @@ static u32 clamp_to_list(s32 limit, s32 count) {
 MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 flag) {
     MysteryDataRewards out;
     s32 count;
-    u32 data;
+    Rec_set_record_byte_pair_record *data;
 
     if (type == UNK_MYSTERY_DATA_2 || type == UNK_MYSTERY_DATA_4) {
         /* Fixed variants: always pick the first entry (or -1 if the list is empty) */
@@ -489,18 +489,18 @@ MysteryDataRewards get_mystery_data_rewards(u32 type, u32 list1, u32 list2, u32 
     /* Blue/Purple (and any other type): depends on the event flag */
     if (call_TestEventFlag_getMysteryDataRewards(flag)) {
         data = call_sub_809FADE(flag);
-        out.r1 = LD8(data + 1);
-        out.r0 = LD8(data);
+        out.r1 = data->unk_01;
+        out.r0 = data->unk_00;
         return out;
     }
 
     count = count_reward_entries(list1);
     data = call_sub_809FADE(flag);
-    out.r0 = clamp_to_list(LD8(data) + 1, count);
+    out.r0 = clamp_to_list((u32)data->unk_00 + 1, count);
 
     count = count_reward_entries(list2);
     data = call_sub_809FADE(flag);
-    out.r1 = clamp_to_list(LD8(data + 1) + 1, count);
+    out.r1 = clamp_to_list((u32)data->unk_01 + 1, count);
     return out;
 }
 
@@ -536,16 +536,16 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
 
 /* ── mysteryData_registerNpcVisit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
-static inline u32 call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
+static inline Rec_set_record_byte_pair_record *call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
     return table_entry_address(index, G(Toolkit, A_eToolkit));
 }
 
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
 /* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
-static inline void call_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry) {
-    resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(group_id, entry);
+static inline void call_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, Rec_extract_gold_output_entry_addr *entry) {
+    resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(group_id, (u32)(uintptr_t)entry);
 }
 
 u32 bump_if_matches_slot(u32 count, u32 id);
@@ -571,18 +571,18 @@ static NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
     GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
-    u32 groupTable;
+    Rec_RealWorldMysteryDataMapGroupEntries *groupTable;
 
     /* Internet maps are numbered from 0x80 and use their own table */
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START) {
         mapGroup -= MAP_GROUP_REAL_WORLD_START;
-        groupTable = A_InternetMysteryDataMapGroupEntries;
+        groupTable = G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries);
     } else {
-        groupTable = A_RealWorldMysteryDataMapGroupEntries;
+        groupTable = (Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries;
     }
 
-    u32 mapTable = LD32(groupTable + mapGroup * 8 + 4);
-    u32 entry = LD32(mapTable + mapNumber * 4);
+    u32 *mapTable = G(u32, groupTable[mapGroup].unk_04);
+    u32 entry = mapTable[mapNumber];
 
     /* Scan the map's entry list (terminated by a zero first byte) for this NPC */
     for (;;) {
@@ -600,11 +600,11 @@ static NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
     u32 entryKind = LD8(entry);
     u32 entryByte1 = LD8(entry + 1);
 
-    u32 visitInfo = call_sub_809FADE_mysteryData_registerNpcVisit(npcId);
-    u32 dataPtr = LD32(entry + 4) + LD8(visitInfo) * 8 + 2;
+    Rec_set_record_byte_pair_record *visitInfo = call_sub_809FADE_mysteryData_registerNpcVisit(npcId);
+    u32 dataPtr = LD32(entry + 4) + (u32)visitInfo->unk_00 * 8 + 2;
 
     /* Resolve the map group entry (its result pointer is indexed but unused) */
-    call_mysteryData_resolveMapGroupEntry_809FBF2(entryKind, LD32(entry + 8));
+    call_mysteryData_resolveMapGroupEntry_809FBF2(entryKind, G(Rec_extract_gold_output_entry_addr, LD32(entry + 8)));
 
     res.result = call_sub_809FE36(entryKind, npcId);
     res.entryByte1 = entryByte1;
@@ -631,7 +631,7 @@ Next mysteryData_registerNpcVisit(void) {
  *   preserved: r4 r5 r6 r7 r12 */
 
 typedef struct { u32 r0, r1, r2, r3, cmp_val; } MysteryDataResult;
-typedef struct { u32 out_index, out_base; } GoldEntryPair;
+typedef struct { u32 out_index; Rec_extract_gold_output_entry_addr *out_base; } GoldEntryPair;
 
 /* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
 CurPETNaviInfo read_cur_pet_navi(void);
@@ -652,27 +652,27 @@ static inline u32 call_get_navi_stats_byte(u32 pet_id, u32 byte_index) {
 }
 
 /* register form: calls mysteryData_getFlagEntryAddr_809FADE outside this file, which has no typed C interface yet */
-u32 table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
-static inline u32 call_pet_resolve_lookup(u32 navi_id) {
-    u32 outcome = table_entry_address(navi_id, &eToolkit);
-    u32 result = outcome;
+static inline Rec_set_record_byte_pair_record *call_pet_resolve_lookup(u32 navi_id) {
+    Rec_set_record_byte_pair_record *outcome = table_entry_address(navi_id, &eToolkit);
+    Rec_set_record_byte_pair_record *result = outcome;
     return result;
 }
 
 /* register form: calls mysteryData_resolveMapGroupEntry_809FBF2 outside this file, which has no typed C interface yet */
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
 /* generated wrapper: mysteryData_resolveMapGroupEntry_809FBF2 calls its typed function resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2 directly (C values, no guest registers) */
-static inline u32 call_resolve_map_group_entry(u32 type, u32 data_ptr, u32 entry_ptr, u32 special, u32 navi_id, u32 pet_info) {
-    u32 outcome = resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(type, data_ptr);
-    u32 result = outcome;
+static inline Rec_extract_gold_output_entry_addr *call_resolve_map_group_entry(u32 type, Rec_extract_gold_output_entry_addr *data_ptr, u32 entry_ptr, u32 special, u32 navi_id, u32 pet_info) {
+    Rec_extract_gold_output_entry_addr *outcome = G(Rec_extract_gold_output_entry_addr, resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(type, (u32)(uintptr_t)data_ptr));
+    Rec_extract_gold_output_entry_addr *result = outcome;
     return result;
 }
 
 /* register form: calls goldMysteryData_GetEntryDataIfIdMatches_809FE44 outside this file, which has no typed C interface yet */
-GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, u32 r4);
+GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 r3, Rec_extract_gold_output_entry_addr *r4);
 /* generated wrapper: goldMysteryData_GetEntryDataIfIdMatches_809FE44 calls its typed function lookup_gold_mystery_entry directly (C values, no guest registers) */
-static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, u32 base_ptr) {
+static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, Rec_extract_gold_output_entry_addr *base_ptr) {
     GoldMysteryLookup result = lookup_gold_mystery_entry(navi_id, index, base_ptr);
     GoldEntryPair r;
     r.out_index = result.r3;
@@ -695,11 +695,11 @@ static MysteryDataResult extract_gold_output(Rec_extract_gold_output_entry_addr 
 
 /* Cyclically scan 8 gold entries (stride 8) for the (remaining_count+1)-th
  * entry whose type byte is 3 or 7.  Wraps around indefinitely until found. */
-static u32 scan_gold_cyclic(u32 base, u32 remaining_count) {
+static Rec_extract_gold_output_entry_addr *scan_gold_cyclic(Rec_extract_gold_output_entry_addr *base, u32 remaining_count) {
     u32 idx = 0;
     for (;;) {
-        u32 pos = base + idx * 8;
-        u32 t = LD8(pos);
+        Rec_extract_gold_output_entry_addr *pos = G(Rec_extract_gold_output_entry_addr, (u32)(uintptr_t)base + idx * 8);
+        u32 t = pos->unk_00;
         if (t == 3 || t == 7) {
             if ((s32)remaining_count - 1 < 0)
                 return pos;
@@ -724,18 +724,18 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) 
     u32 map_group  = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
 
-    u32 table;
+    Rec_RealWorldMysteryDataMapGroupEntries *table;
     if (map_group >= MAP_GROUP_REAL_WORLD_START) {
         map_group -= MAP_GROUP_REAL_WORLD_START;
-        table = A_InternetMysteryDataMapGroupEntries;
+        table = G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries);
     } else {
-        table = A_RealWorldMysteryDataMapGroupEntries;
+        table = (Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries;
     }
 
     /* Two-level index: group table (8-byte entries, word at +4 = sub-list ptr)
      * then sub-list of 4-byte map-number entries. */
-    u32 group_entry = LD32(table + map_group * 8 + 4);
-    u32 entry_addr  = LD32(group_entry + map_number * 4);
+    u32 *group_entry = G(u32, table[map_group].unk_04);
+    u32 entry_addr  = group_entry[map_number];
 
     /* Linear search (stride 0xC) for the entry whose u16 Navi ID at +2 matches. */
     while (LD8(entry_addr) != 0) {
@@ -751,26 +751,26 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) 
     }
 
     /* Found: resolve PET info and mystery-group entry data. */
-    u32 pet_info     = call_pet_resolve_lookup(navi_id);
+    Rec_set_record_byte_pair_record *pet_info     = call_pet_resolve_lookup(navi_id);
     u32 mystery_type = LD8(entry_addr);
-    u32 data_ptr     = LD32(entry_addr + 8);
+    Rec_extract_gold_output_entry_addr *data_ptr     = G(Rec_extract_gold_output_entry_addr, LD32(entry_addr + 8));
 
-    u32 resolved = call_resolve_map_group_entry(mystery_type, data_ptr, entry_addr,
-                                           special, navi_id, pet_info);
+    Rec_extract_gold_output_entry_addr *resolved = call_resolve_map_group_entry(mystery_type, data_ptr, entry_addr,
+                                           special, navi_id, (u32)(uintptr_t)pet_info);
 
-    u32 skip_index = LD8(pet_info + 1);
+    u32 skip_index = pet_info->unk_01;
 
     if (mystery_type == 5 && special) {
         /* Type-5 with special Navi: cyclic scan through gold entries. */
         GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
-        u32 found = scan_gold_cyclic(gp.out_base, gp.out_index);
-        return extract_gold_output(G(Rec_extract_gold_output_entry_addr, found), mystery_type);
+        Rec_extract_gold_output_entry_addr *found = scan_gold_cyclic(gp.out_base, gp.out_index);
+        return extract_gold_output(found, mystery_type);
     }
 
     /* Normal path: direct index into the gold-entry array. */
     GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
-    u32 target = gp.out_base + gp.out_index * 8;
-    return extract_gold_output(G(Rec_extract_gold_output_entry_addr, target), mystery_type);
+    Rec_extract_gold_output_entry_addr *target = G(Rec_extract_gold_output_entry_addr, (u32)(uintptr_t)gp.out_base + gp.out_index * 8);
+    return extract_gold_output(target, mystery_type);
 }
 
 /* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
@@ -811,7 +811,7 @@ static inline call_sub_809FA68_result call_sub_809FA68_sub_809FD70(u32 r0, u32 r
     return (call_sub_809FA68_result){ R1, R6 };
 }
 
-#define MYSTERY_STATE_BASE      A_byte_2000210
+#define MYSTERY_STATE_BASE      byte_2000210
 #define MYSTERY_ENTRY_SIZE_sub_809FD70      0xC
 #define MYSTERY_WEIGHT_BUF_SIZE 0x20
 #define MYSTERY_OUT_BUF_SIZE    0x10
@@ -820,42 +820,42 @@ static inline call_sub_809FA68_result call_sub_809FA68_sub_809FD70(u32 r0, u32 r
  * Stores the chosen index at +3, the entry's ID at +4 and the resolved value at +2.
  * register form: both stack buffers' guest addresses are passed to callees (SP -= N; ... SP += N;) */
 static void pick_gold_mystery_data(void) {
-    u32 state = MYSTERY_STATE_BASE;
+    S2000210 *state = &MYSTERY_STATE_BASE;
     u32 entry = A_GoldMysteryDataEntries;
     u32 count = 0;
-    u32 weights;
-    u32 outBuf;
+    u8 *weights;
+    u8 *outBuf;
     u32 index;
     u32 chosen;
     u32 param;
     u32 result;
 
-    ST8(state + 2, 0);
-    ST16(state + 6, 0);
-    ST16(state + 4, 0);
+    ST8((u32)(uintptr_t)state + 2, 0);
+    ST16((u32)(uintptr_t)state + 6, 0);
+    ST16((u32)(uintptr_t)state + 4, 0);
 
     /* Build the weight table on the stack, one byte per entry, until the terminator */
     SP -= MYSTERY_WEIGHT_BUF_SIZE;
-    weights = SP;
+    weights = G(u8, SP);
     while (LD32(entry) != 0) {
-        ST8(weights + count, LD32(entry + 8));
+        ST8((u32)(uintptr_t)weights + count, LD32(entry + 8));
         entry += MYSTERY_ENTRY_SIZE_sub_809FD70;
         count++;
     }
 
-    index = call_pickWeightedIndex_8000E3A_sub_809FD70(weights, count).r0;
+    index = call_pickWeightedIndex_8000E3A_sub_809FD70((u32)(uintptr_t)weights, count).r0;
 
     SP -= MYSTERY_OUT_BUF_SIZE;
-    outBuf = SP;
-    ST8(state + 3, index);
+    outBuf = G(u8, SP);
+    ST8((u32)(uintptr_t)state + 3, index);
 
     chosen = A_GoldMysteryDataEntries + index * MYSTERY_ENTRY_SIZE_sub_809FD70;
-    ST16(state + 4, LD32(chosen));
+    ST16((u32)(uintptr_t)state + 4, LD32(chosen));
     param = LD32(chosen + 4);
 
-    call_ByteFill(G(u8, outBuf), MYSTERY_OUT_BUF_SIZE, 0xFF);
-    result = call_sub_809FA68_sub_809FD70(0, param, outBuf).r1;
-    ST8(state + 2, result);
+    call_ByteFill(outBuf, MYSTERY_OUT_BUF_SIZE, 0xFF);
+    result = call_sub_809FA68_sub_809FD70(0, param, (u32)(uintptr_t)outBuf).r1;
+    ST8((u32)(uintptr_t)state + 2, result);
 
     SP += MYSTERY_OUT_BUF_SIZE;
     SP += MYSTERY_WEIGHT_BUF_SIZE;
@@ -896,14 +896,14 @@ struct MysteryDataRoll {
  * reserved so the buffer sits at the same guest stack address the original uses (it
  * pushes five registers before subtracting 0x10), which also keeps SP identical while
  * the callees run. */
-static u32 hash_scratch_state(u32 stateAddr) {
+static u32 hash_scratch_state(S2000210 *stateAddr) {
     SP -= 0x24;
     R0 = SP;
     R1 = 0x10;
     R2 = 0x20;
     GUEST_CALL(ByteFill);
     R0 = SP;
-    R1 = LD16(stateAddr + 6);   /* re-read the state halfword, as the original does after the fill */
+    R1 = LD16((u32)(uintptr_t)stateAddr + 6);   /* re-read the state halfword, as the original does after the fill */
     GUEST_CALL(pickWeightedIndex_8000E3A);
     SP += 0x24;
     return R0;
@@ -922,12 +922,12 @@ static struct MysteryDataRoll roll_mystery_data(u32 inR1, u32 inR3) {
     if (state == 0)
         return out;
 
-    u32 target = hash_scratch_state(A_byte_2000210) + 1;
+    u32 target = hash_scratch_state(&byte_2000210) + 1;
 
     u32 map = LD8(A_byte_2000210 + 4);
     u32 group = LD8(A_byte_2000210 + 5);
-    u32 entryList = LD32(A_InternetMysteryDataMapGroupEntries + ((map - 0x80) * 8 + 4));
-    u32 entry = LD32(entryList + group * 4);
+    u32 *entryList = G(u32, LD32(A_InternetMysteryDataMapGroupEntries + ((map - 0x80) * 8 + 4)));
+    u32 entry = entryList[group];
 
     u32 hits = 0;
     for (;;) {
@@ -982,7 +982,7 @@ Next bumpCounterIfMatchesWord2000210_6_809FE36(void) {
 
 /* ── goldMysteryData_GetEntryDataIfIdMatches_809FE44 ── */
 /* Keep the previous content byte and data pointer if the registered ID differs. */
-GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 content, u32 data) {
+GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 content, Rec_extract_gold_output_entry_addr *data) {
     if (id == byte_2000210.Unk_06) {
         u8 entry_index = byte_2000210.Unk_03;
         data = GoldMysteryDataEntries[entry_index].unk_04;
@@ -993,9 +993,9 @@ GoldMysteryLookup lookup_gold_mystery_entry(u32 id, u32 content, u32 data) {
 }
 
 Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
-    GoldMysteryLookup result = lookup_gold_mystery_entry(R0, R3, R4);
+    GoldMysteryLookup result = lookup_gold_mystery_entry(R0, R3, G(Rec_extract_gold_output_entry_addr, R4));
     R3 = result.r3;
-    R4 = result.r4;
+    R4 = (u32)(uintptr_t)result.r4;
     RETURN_TO_CALLER();
 }
 

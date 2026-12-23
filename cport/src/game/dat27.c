@@ -549,7 +549,7 @@ static RecordSetup attach_object_record(CutsceneState *object) {
 
     setup.record_offset = index * RECORD_SIZE;
     record = &overworldObjectRecordTable_80984C8[setup.record_offset];
-    object->DefaultScriptTable = (u32)(uintptr_t)record;
+    object->DefaultScriptTable = (uintptr_t)record;
 
     setup.copied_byte = record[RECORD_COPIED_BYTE];
     object->Unk_05 = setup.copied_byte;
@@ -624,15 +624,15 @@ static void place_player_at_spawn(Toolkit *toolkit) {
     state->WarpState = 0;
 
     u32 spawn_number = state->WarpIndex;
-    u32 spawn_list = state->WarpDataPtr;
-    u32 spawn = spawn_list + (spawn_number - 1) * SPAWN_ENTRY_SIZE;
+    Rec_place_player_at_spawn_spawn *spawn_list = G(Rec_place_player_at_spawn_spawn, state->WarpDataPtr);
+    Rec_place_player_at_spawn_spawn *spawn = &spawn_list[spawn_number - 1];
 
-    u32 x = LD32(spawn + SPAWN_ENTRY_X);
-    u32 y = LD32(spawn + SPAWN_ENTRY_Y);
-    u32 z = LD32(spawn + SPAWN_ENTRY_Z);
+    u32 x = spawn->unk_04;
+    u32 y = spawn->unk_08;
+    u32 z = spawn->unk_0C;
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, z);
 
-    call_SetOWPlayerFacingDirection(LD8(spawn + SPAWN_ENTRY_FACING));
+    call_SetOWPlayerFacingDirection(spawn->unk_03);
 }
 
 /* ow_setPlayerPosAndFacing(r10 = toolkit); returns with Z set */

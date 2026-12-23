@@ -54,10 +54,10 @@ Next npc_doNonCutsceneMovement_809E6DC(void) {
 Next npc_nonCutsceneMovementInit_809E704(void) {
     u32 npc = R5;
     u32 dir = LD8(npc + oOverworldNPCObject_MovementDirection);
-    u32 step = A_NPCMovementIterationDeltas + dir * 4;        /* {s16 dx, s16 dy} in pixels */
+    Rec_npc_nonCutsceneMovementInit_809E704_step *step = G(Rec_npc_nonCutsceneMovementInit_809E704_step, A_NPCMovementIterationDeltas + dir * 4);        /* {s16 dx, s16 dy} in pixels */
     u32 x = LD32(npc + oOverworldNPCObject_X), y = LD32(npc + oOverworldNPCObject_Y);
-    ST32(npc + oOverworldNPCObject_NextYBackup, x + (LDS16(step) << 16));
-    ST32(npc + oOverworldNPCObject_Unk_74, y + (LDS16(step + 2) << 16));
+    ST32(npc + oOverworldNPCObject_NextYBackup, x + (LDS16((u32)(uintptr_t)step) << 16));
+    ST32(npc + oOverworldNPCObject_Unk_74, y + (LDS16((u32)(uintptr_t)step + 2) << 16));
 
     /* frames = ceil(0x80000 / speed / 0x1000), through the BIOS divide */
     u32 speed = LD8(npc + NPC_MOVEMENT_SPEED);
@@ -67,8 +67,8 @@ Next npc_nonCutsceneMovementInit_809E704(void) {
     R0 = (R0 + 0xFFF) >> 12;
     ST16(npc + oOverworldNPCObject_Timer, R0);
 
-    u32 sub = A_NPCMovementSubiterationDeltas + dir * 2;      /* {s8 dx, s8 dy}: -1, 0 or 1 */
-    u32 dx = (LDS8(sub) * speed) << 12, dy = (LDS8(sub + 1) * speed) << 12;   /* u32: mul/lsl as the original */
+    Rec_npc_nonCutsceneMovementInit_809E704_sub *sub = G(Rec_npc_nonCutsceneMovementInit_809E704_sub, A_NPCMovementSubiterationDeltas + dir * 2);      /* {s8 dx, s8 dy}: -1, 0 or 1 */
+    u32 dx = (LDS8((u32)(uintptr_t)sub) * speed) << 12, dy = (LDS8((u32)(uintptr_t)sub + 1) * speed) << 12;   /* u32: mul/lsl as the original */
     ST32(npc + oOverworldNPCObject_DeltaX, dx);
     ST32(npc + oOverworldNPCObject_DeltaY, dy);
     ST32(npc + oOverworldNPCObject_DeltaZ, 0);
@@ -79,7 +79,7 @@ Next npc_nonCutsceneMovementInit_809E704(void) {
     ST32(npc + oOverworldNPCObject_NextY, y + dy);
     ST32(npc + oOverworldNPCObject_NextZ, z);
 
-    R0 = z; R1 = 0; R3 = 1; R4 = speed; R7 = sub;   /* as the original */
+    R0 = z; R1 = 0; R3 = 1; R4 = speed; R7 = (u32)(uintptr_t)sub;   /* as the original */
     SET_FLAGS_ADD(z, 0);
     GUEST_CALL(npc_rebuildInteractionArea_809F5B0);
     RETURN_TO_CALLER();
@@ -152,19 +152,19 @@ Next npc_nonCutsceneMovementUpdate_809E7D8(void) {
 /* Vertical move: for MovementSpeed frames, raise (MovementDistance = 0) or
  * lower Z16 by NPC_MOVE_PARAM_06 per frame; then let the script continue. */
 Next npc_doVerticalMovement_809e84e(void) {
-    u32 npc = R5;
-    u32 frames = LD8(npc + NPC_MOVEMENT_SPEED);
+    OverworldNPCObject *npc = G(OverworldNPCObject, R5);
+    u32 frames = LD8((u32)(uintptr_t)npc + NPC_MOVEMENT_SPEED);
     R0 = frames;
-    R1 = LD8(npc + NPC_MOVEMENT_DISTANCE);
-    R2 = LD8(npc + NPC_MOVE_PARAM_06);
+    R1 = LD8((u32)(uintptr_t)npc + NPC_MOVEMENT_DISTANCE);
+    R2 = LD8((u32)(uintptr_t)npc + NPC_MOVE_PARAM_06);
     if (frames == 0) {
         SET_FLAGS_NZ(0);
         GUEST_CALL(npc_enableScript0x19_809f516);
         RETURN_TO_CALLER();
     }
     R0 = frames - 1;
-    ST8(npc + NPC_MOVEMENT_SPEED, R0);
-    u32 z = LD16(npc + oOverworldNPCObject_Z16);
+    ST8((u32)(uintptr_t)npc + NPC_MOVEMENT_SPEED, R0);
+    u32 z = LD16((u32)(uintptr_t)npc + oOverworldNPCObject_Z16);
     if (R1 == 0) {
         R1 = z + R2;
         SET_FLAGS_ADD(z, R2);
@@ -172,7 +172,7 @@ Next npc_doVerticalMovement_809e84e(void) {
         R1 = z - R2;
         SET_FLAGS_CMP(z, R2);
     }
-    ST16(npc + oOverworldNPCObject_Z16, R1);
+    ST16((u32)(uintptr_t)npc + oOverworldNPCObject_Z16, R1);
     RETURN_TO_CALLER();
 }
 
@@ -181,29 +181,29 @@ Next npc_doVerticalMovement_809e84e(void) {
  * NPC_MOVE_PARAM_07 and Z16 by 1 (up if MovementDistance = 0); then let the
  * script continue. */
 Next npc_doDiagonalMovement_809E878(void) {
-    u32 npc = R5;
-    u32 frames = LD8(npc + NPC_MOVEMENT_SPEED);
+    OverworldNPCObject *npc = G(OverworldNPCObject, R5);
+    u32 frames = LD8((u32)(uintptr_t)npc + NPC_MOVEMENT_SPEED);
     if (frames == 0) {
         R0 = frames;
         SET_FLAGS_NZ(0);
         GUEST_CALL(npc_enableScript0x19_809f516);
         RETURN_TO_CALLER();
     }
-    ST8(npc + NPC_MOVEMENT_SPEED, frames - 1);
-    u32 axis = DIAGONAL_AXES + LD8(npc + NPC_MOVE_PARAM_06) * 2;
-    u32 field = LD8(axis), subtract = LD8(axis + 1), speed = LD8(npc + NPC_MOVE_PARAM_07);
-    u32 pos = LD16(npc + field);
-    ST16(npc + field, subtract ? pos - speed : pos + speed);
+    ST8((u32)(uintptr_t)npc + NPC_MOVEMENT_SPEED, frames - 1);
+    Rec_npc_doDiagonalMovement_809E878_axis *axis = G(Rec_npc_doDiagonalMovement_809E878_axis, DIAGONAL_AXES + LD8((u32)(uintptr_t)npc + NPC_MOVE_PARAM_06) * 2);
+    u32 field = LD8((u32)(uintptr_t)axis), subtract = LD8((u32)(uintptr_t)axis + 1), speed = LD8((u32)(uintptr_t)npc + NPC_MOVE_PARAM_07);
+    u32 pos = LD16((u32)(uintptr_t)npc + field);
+    ST16((u32)(uintptr_t)npc + field, subtract ? pos - speed : pos + speed);
 
-    u32 z = LD16(npc + oOverworldNPCObject_Z16);
-    if (LD8(npc + NPC_MOVEMENT_DISTANCE) == 0) {
+    u32 z = LD16((u32)(uintptr_t)npc + oOverworldNPCObject_Z16);
+    if (LD8((u32)(uintptr_t)npc + NPC_MOVEMENT_DISTANCE) == 0) {
         R1 = z + 1;
         SET_FLAGS_ADD(z, 1);
     } else {
         R1 = z - 1;
         SET_FLAGS_CMP(z, 1);
     }
-    ST16(npc + oOverworldNPCObject_Z16, R1);
+    ST16((u32)(uintptr_t)npc + oOverworldNPCObject_Z16, R1);
     R0 = speed; R2 = field;               /* as the original */
     RETURN_TO_CALLER();
 }
