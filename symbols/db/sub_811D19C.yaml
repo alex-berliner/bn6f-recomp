@@ -1,27 +1,48 @@
 name: sub_811D19C
 address: '0x0811D19C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_setState0COnTimerExpiry_811D19C. Decrements the timer at +0xC and, when it reaches
-  zero, sets the timer to 1, the byte at +9 to 0xC, and the byte at +0xA to 1.'
+status: probable
+summary: 'Proposed name: object_tickTimerThenSetState0C_811D19C. Decrements the halfword timer at r5+0xC
+  and, when it reaches 0, sets it to 1, sets the byte at r5+9 to 0xC and sets the byte at r5+0xA to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements the 16-bit timer at [r5,#0xc] and returns while it is nonzero. On expiry it sets the timer
-    to 1, the state byte to 0xC, and the animation index byte to 1.
+  detail: It decrements the 16-bit timer at [r5,#0xc] and returns while it is nonzero. On expiry it sets
+    the timer to 1, the state byte to 0xC, and the animation index byte to 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_811D124 refers to it, alongside sub_811D148 and sub_811D15C, as part of the same timed sequence on
-    the object.
+  detail: sub_811D124 refers to it, alongside sub_811D148 and sub_811D15C, as part of the same timed sequence
+    on the object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D19C|battleObject_tickTimerToNextAnimState_811D19C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh r0, [r5,#0xc]; sub r0, #1; strh; bne locret_811D1B2. mov r0, #1; strh r0, [r5,#0xc]; mov r1, #0xc;
-    strb r1, [r5,#9]; strb r0, [r5,#0xa]. The earlier mov r1, #4 is overwritten and has no effect.'
+  detail: 'ldrh r0, [r5,#0xc]; sub r0, #1; strh; bne locret_811D1B2. mov r0, #1; strh r0, [r5,#0xc]; mov
+    r1, #0xc; strb r1, [r5,#9]; strb r0, [r5,#0xa]. The earlier mov r1, #4 is overwritten and has no effect.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrh, sub #1 and strh on [r5,#0xc], then bne skips the rest while the result is not zero. On
+    expiry, strh of 1 to +0xC, strb of 0xC to +9 and strb of 1 to +0xA. The caller sub_811D124 uses the
+    byte at r5+9 to pick one of four handlers from a table.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'ldrh, sub #1, strh, then bne returns early. On zero it stores 1 to +0xC, 0xC to +9 and 1 to
+    +0xA. The earlier mov r1,#4 is overwritten and has no effect.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D19C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_811D124 dispatches on the byte at r5+9 and lists this as one of its handlers, so writing
+    0xC there moves to another state.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
-- The context does not show what reads byte +0xA = 1 in state 0xC.
+- The context does not show what the byte at +0xA controls or what state 0xC does.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +58,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts down the object timer and, when it expires,
-  sets a one-frame timer, switches to state 0xC, and sets animation index 1.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts down the object timer and, when it
+  expires, sets a one-frame timer, switches to state 0xC, and sets animation index 1.
+
+  Earlier reading by a model, judged not quite right: Decrements the timer at +0xC and, when it reaches
+  zero, sets the timer to 1, the byte at +9 to 0xC, and the byte at +0xA to 1.'

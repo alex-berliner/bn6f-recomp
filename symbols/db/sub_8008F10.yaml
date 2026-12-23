@@ -2,30 +2,38 @@ name: sub_8008F10
 address: '0x08008F10'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_wait30FramesThenSetState8_8008F10. 30-call wait: when byte [r5+3] is 0 it loads
-  halfword [r5+8] with 30 and sets [r5+3] to 4; each call decrements the timer, and once it is 0 or less writes
-  halfword 8 to [r5+2].'
+summary: 'Proposed name: battle_wait30FramesThenSetState8_8008F10. Frame countdown in the record at r5:
+  if byte +3 is 0 it sets halfword +8 to 30 and byte +3 to 4; every call then subtracts 1 from +8, and
+  at 0 or below writes halfword 8 to +2, which sets state byte +2 to 8 and clears byte +3.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry, when byte [r5+3] is zero, the function sets the halfword at [r5+8] to 0x1e and sets [r5+3]
-    to 4. Each call then decrements [r5+8], and when the result is not positive it writes 8 to the state halfword
-    at [r5+2].
+  detail: On first entry, when byte [r5+3] is zero, the function sets the halfword at [r5+8] to 0x1e and
+    sets [r5+3] to 4. Each call then decrements [r5+8], and when the result is not positive it writes
+    8 to the state halfword at [r5+2].
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_dispatchStateUpdate calls this handler through the state byte at [r5+2], so it is a timed wait
-    step in the battle state machine.
+  detail: battle_dispatchStateUpdate calls this handler through the state byte at [r5+2], so it is a timed
+    wait step in the battle state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008F10|battle_tickWaitTimerThenAdvanceState_8008F10'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5,#3]; tst; bne loc_8008F20 runs the setup only when the byte is 0: strh 0x1e to [r5,#8] and
-    strb 4 to [r5,#3]. ldrh, sub #1, strh on [r5,#8]; bgt returns early. Otherwise strh 8 to [r5,#2], which also
-    clears byte [r5+3]. The only referrer is battle_dispatchStateUpdate, which selects a handler by the state byte
-    at [r5+2].'
+  detail: 'ldrb r0, [r5,#3]; tst; bne loc_8008F20 runs the setup only when the byte is 0: strh 0x1e to
+    [r5,#8] and strb 4 to [r5,#3]. ldrh, sub #1, strh on [r5,#8]; bgt returns early. Otherwise strh 8
+    to [r5,#2], which also clears byte [r5+3]. The only referrer is battle_dispatchStateUpdate, which
+    selects a handler by the state byte at [r5+2].'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r0,[r5,#3]; tst; bne skips the setup, which stores 0x1e with strh to [r5,#8] and 4 with
+    strb to [r5,#3]. ldrh, sub #1, strh on [r5,#8]; bgt returns early, otherwise mov r0,#8 and strh r0,[r5,#2]
+    covers bytes +2 and +3. battle_dispatchStateUpdate refers to it and selects a handler by the state
+    byte at [r5+2].'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
-- The context does not show what the wait is for or what state 8 does. Counting in frames assumes one call per frame.
+- The context does not show what the 30 frame wait is for or what state 8 does.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -41,5 +49,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts a 30 frame wait timer down on each call and
-  moves the battle state to 8 when the timer runs out.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Counts a 30 frame wait timer down on each
+  call and moves the battle state to 8 when the timer runs out.
+
+  Earlier reading by a model, judged not quite right: 30-call wait: when byte [r5+3] is 0 it loads halfword
+  [r5+8] with 30 and sets [r5+3] to 4; each call decrements the timer, and once it is 0 or less writes
+  halfword 8 to [r5+2].'

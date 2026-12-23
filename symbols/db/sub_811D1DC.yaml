@@ -1,28 +1,57 @@
 name: sub_811D1DC
 address: '0x0811D1DC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_initStepTimer_811D1DC. Sets the halfword timer at +0xC from a table indexed
-  by byte +5 (5, 10, 15, 20, 25 or 10), then sets the step byte +9 to 4.'
+status: probable
+summary: 'Proposed name: object_setHalfwordCByByte5AndSetState4_811D1DC. Handler listed by objectDispatch:
+  stores 5, 10, 15, 20, 25 or 10, picked by byte r5+5 (0 to 5, not range checked), in halfword r5+0xC,
+  then sets the dispatch byte r5+9 to 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a byte at [r5,#5], scales it by 4 to index a word table at byte_811D1F4, and stores the result
-    as a halfword at [r5,#0xc]. It then writes 4 to the step byte at [r5,#9].
+  detail: It reads a byte at [r5,#5], scales it by 4 to index a word table at byte_811D1F4, and stores
+    the result as a halfword at [r5,#0xc]. It then writes 4 to the step byte at [r5,#9].
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objectDispatch tail-calls this routine from a four-entry table selected by the step byte at [r5,#9], so
-    it is one of several step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D1DC|object_loadTimerFromTableStep_811D1DC' bn6f
-    | grep -v '// symdb:'
+  detail: objectDispatch tail-calls this routine from a four-entry table selected by the step byte at
+    [r5,#9], so it is one of several step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D1DC|object_loadTimerFromTableStep_811D1DC'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1, [r5,#5]; lsl r1, #2; ldr r0, [r0,r1] reads a word from byte_811D1F4. The six words there are
-    5, 10, 15, 20, 25 and 10. strh r0, [r5,#0xc] stores the value, and mov r0, #4; strb r0, [r5,#9] sets the step.
-    objectDispatch picks among sub_811D1DC, sub_811D20C and two others by the byte at [r5,#9].'
+  detail: 'ldrb r1, [r5,#5]; lsl r1, #2; ldr r0, [r0,r1] reads a word from byte_811D1F4. The six words
+    there are 5, 10, 15, 20, 25 and 10. strh r0, [r5,#0xc] stores the value, and mov r0, #4; strb r0,
+    [r5,#9] sets the step. objectDispatch picks among sub_811D1DC, sub_811D20C and two others by the byte
+    at [r5,#9].'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r1, [r5,#5]; lsl r1, r1, #2; ldr r0, [r0,r1]; strh r0, [r5,#0xc], with byte_811D1F4 holding
+    the words 5, 10, 15, 20, 25, 10. mov r0, #4; strb r0, [r5,#9]. objectDispatch selects among sub_811D1DC
+    and three other handlers by the byte at [r5,#9].'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: ldrb from r5+5, shifted left by 2, indexes byte_811D1F4. The low halfword is stored at r5+0xC
+    and there is no bounds check.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D1DC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The table bytes decode to the words 5, 10, 15, 20, 25 and 10.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'mov r0, #4 and strb to r5+9 writes the byte that objectDispatch (probable) uses to select its
+    handler.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
-- The context does not show what byte +5 stands for.
+- The code does not show what kind of object this is, what byte +5 stands for, or whether halfword +0xC
+  is used as a timer.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +67,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Loads a wait timer from a per-variant table, then
-  moves the object to the next dispatch step.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Loads a wait timer from a per-variant table,
+  then moves the object to the next dispatch step.
+
+  Earlier reading by a model, judged not quite right: Sets the halfword timer at +0xC from a table indexed
+  by byte +5 (5, 10, 15, 20, 25 or 10), then sets the step byte +9 to 4.'

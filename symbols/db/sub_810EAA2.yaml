@@ -1,13 +1,14 @@
 name: sub_810EAA2
 address: '0x0810EAA2'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ai_sweepNoOp_810EAA2. Does nothing: saves r4-r7 and lr, then restores them and returns
-  at once.'
+status: probable
+summary: 'Proposed name: ai_sweepStateNoOp_810EAA2. Does nothing and returns at once (pushes r4-r7 and
+  lr, then pops them). ai_dispatchSweepState refers to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_810EAA2 sits at 0x0810EAA2 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
+  detail: sub_810EAA2 sits at 0x0810EAA2 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_810EAA2::?' bn6f/asm/asm32.s
@@ -20,13 +21,33 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. ai_dispatchSweepState, described as dispatching
-    through a 4-entry state jump table, refers to it.
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. ai_dispatchSweepState, described
+    as dispatching through a 4-entry state jump table, refers to it.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}. ai_dispatchSweepState refers to
+    it. That function is described as picking a state handler from a 4-entry jump table.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}, so no register or memory value
+    is changed.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EAA2' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: ai_dispatchSweepState, described as dispatching through a 4-entry handler table, refers to it.
+    This supports its use as an empty sweep state.
+  refs:
+  - cport/src/game/asm32.c
 open_questions:
-- The context does not show the jump table, so it is not shown which state index leads here.
+- The context does not show which AI state selects this entry or why that state does nothing.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -40,5 +61,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Does nothing: saves r4-r7 and lr, then restores
+  them and returns at once.'

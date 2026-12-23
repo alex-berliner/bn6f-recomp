@@ -1,17 +1,18 @@
 name: nullsub_24
 address: '0x03005D98'
 kind: function
-status: hypothesis
-summary: 'Empty routine at 0x03005D98: returns at once without reading or writing anything.'
+status: probable
+summary: 'Empty routine: a single bx lr that returns at once without reading or writing anything.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_24 sits at 0x03005D98 in bn6f/asm/asm38.s, at the start of a routine. It is a routine entry.
+  detail: nullsub_24 sits at 0x03005D98 in bn6f/asm/asm38.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm38.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_24::?' bn6f/asm/asm38.s
-  result: 'definition and lines around it: thumb_func_end sound_vcountCallback /  / thumb_local_start / nullsub_24:
-    / bx lr / .balign 4, 0x00'
+  result: 'definition and lines around it: thumb_func_end sound_vcountCallback /  / thumb_local_start
+    / nullsub_24: / bx lr / .balign 4, 0x00'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -19,14 +20,32 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The only instruction is `bx lr`. The `.word dword_2009CC0` after the return is data that this routine
-    does not load.
+  detail: The only instruction is `bx lr`. The `.word dword_2009CC0` after the return is data that this
+    routine does not load.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The only instruction is bx lr. The .word dword_2009CC0 after the alignment is not loaded by
+    any instruction of this routine.
+  refs:
+  - cport/src/game/asm38.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only instruction is bx lr, and the readable C body is empty. The .word dword_2009CC0 after
+    the alignment is never loaded by this routine.
+  refs:
+  - cport/src/game/asm38.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_24' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: No callers, referrers or callees were found, so the context shows no further role.
+  refs:
+  - cport/src/game/asm38.c
 open_questions:
-- No caller or referrer was found, so its use is not shown. The context also does not show what uses the following
-  word.
+- No caller or referrer is found, so why it exists is not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -40,5 +59,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
-  number; no meaning recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Empty routine at 0x03005D98: returns at once without
+  reading or writing anything.'

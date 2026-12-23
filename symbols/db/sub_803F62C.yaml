@@ -2,13 +2,13 @@ name: sub_803F62C
 address: '0x0803F62C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: countBytesEqualOne0DTo10_803F62C. Returns how many of the four bytes at r5+0x0D to r5+0x10
-  are equal to 1.'
+summary: 'Proposed name: countBytesEqual1At0DTo10_803F62C. Returns in r0 how many of the four bytes at
+  r5+0x0D through r5+0x10 are equal to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop walks bytes at offsets 0x0d through 0x10 relative to r5, increments a counter in r0 for each
-    byte equal to 1, and returns that counter.
+  detail: The loop walks bytes at offsets 0x0d through 0x10 relative to r5, increments a counter in r0
+    for each byte equal to 1, and returns that counter.
 - method: assembly-reading
   date: '2026-12-11'
   detail: The only callees are the loop labels loc_803F632 and loc_803F63A, so the function is a self-contained
@@ -16,19 +16,26 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_803F62C and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F62C|startScreen_countFlagBytesSet_803F62C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F62C|startScreen_countFlagBytesSet_803F62C'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 starts at 0 and r1 at 0xD. Each pass does ldrb r2, [r5,r1] and adds 1 to r0 when r2 is 1. The loop
-    repeats while r1 <= 0x10 after the increment, and r0 is the result.
+  detail: r0 starts at 0 and r1 at 0xD. Each pass does ldrb r2, [r5,r1] and adds 1 to r0 when r2 is 1.
+    The loop repeats while r1 <= 0x10 after the increment, and r0 is the result.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 starts at 0 and r1 runs from 0x0D while r1 <= 0x10. r0 is incremented when ldrb r2, [r5,r1] equals
-    1.
+  detail: r0 starts at 0 and r1 runs from 0x0D while r1 <= 0x10. r0 is incremented when ldrb r2, [r5,r1]
+    equals 1.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: r0 starts at 0 and r1 at 0xD. Each pass does ldrb r2, [r5,r1] and adds 1 to r0 when r2 is 1.
+    The loop continues while r1 <= 0x10 (ble), then pop {pc} returns with the count still in r0.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- No callers are found. The context does not show what the object or the four bytes are.
+- No callers are known, so what r5 points to, what the four bytes mean and whether the count is used are
+  not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -48,8 +55,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts how many bytes in a fixed range of an object''s
-  state block equal 1 and returns that count.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Counts how many bytes in a fixed range of
+  an object''s state block equal 1 and returns that count.
 
-  Earlier reading by a model, judged not quite right: Returns how many of the four bytes at r5+0x0D through r5+0x10
-  are equal to 1.'
+  Earlier reading by a model, judged not quite right: Returns how many of the four bytes at r5+0x0D through
+  r5+0x10 are equal to 1.
+
+  Earlier reading by a model, judged not quite right: Returns how many of the four bytes at r5+0x0D to
+  r5+0x10 are equal to 1.'

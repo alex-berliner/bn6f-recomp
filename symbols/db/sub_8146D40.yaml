@@ -1,11 +1,11 @@
 name: sub_8146D40
 address: '0x08146D40'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_setSlotRecvBuffers_8146D40. For each slot 0 to 3 whose bit is set in byte 0x02010292,
-  calls rfu_clearSlot(8, slot) and rfu_setRecvBuffer(0x20, slot, buf, size), with size the word at r0+0x14 and buf
-  0x02009480 plus slot times size rounded down to a multiple of 4; returns 1 at the first nonzero rfu_setRecvBuffer
-  result, else 0.'
+status: probable
+summary: 'Proposed name: rfu_setSlotRecvBuffers_8146D40. For each slot 0 to 3 with bit (slot+1) set in
+  byte 0x02010292, calls rfu_clearSlot(8, slot) and rfu_setRecvBuffer(0x20, slot, 0x02009480 + slot *
+  (size & ~3), size), with size the word at r0+0x14. Returns 1 on the first nonzero halfword result from
+  rfu_setRecvBuffer, else 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -13,29 +13,53 @@ evidence:
     with a 0x20 byte size and a per-slot offset into the receive area.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Returns 1 as soon as rfu_setRecvBuffer reports a zero error code for a slot, otherwise returns 0 after
-    all four slots are visited.
+  detail: Returns 1 as soon as rfu_setRecvBuffer reports a zero error code for a slot, otherwise returns
+    0 after all four slots are visited.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_803C888, which has no name yet, so the calling context gives little extra
-    detail.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146D40|rfu_armRecvBuffersAllSlots_8146D40' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller is sub_803C888, which has no name yet, so the calling context gives little
+    extra detail.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146D40|rfu_armRecvBuffersAllSlots_8146D40'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #2 then lsl r0, r4 overwrites nothing in r1: the mask is 2 shifted by the slot, and it is ANDed
-    with byte_2010290+2. A clear result skips to loc_8146D7C. After bl rfu_setRecvBuffer, lsl r0, r0, #0x10 and
-    beq loc_8146D7C continue on zero. A nonzero result falls into mov r0, #1 and exits. The callee entry says 0
-    means success, so 1 reports a failure. loc_8146D7C adds (arg+0x14 >> 2) << 2 to r6 on every pass that reaches
-    it, including skipped slots, so each slot has its own offset from unk_2009480.'
+  detail: 'mov r0, #2 then lsl r0, r4 overwrites nothing in r1: the mask is 2 shifted by the slot, and
+    it is ANDed with byte_2010290+2. A clear result skips to loc_8146D7C. After bl rfu_setRecvBuffer,
+    lsl r0, r0, #0x10 and beq loc_8146D7C continue on zero. A nonzero result falls into mov r0, #1 and
+    exits. The callee entry says 0 means success, so 1 reports a failure. loc_8146D7C adds (arg+0x14 >>
+    2) << 2 to r6 on every pass that reaches it, including skipped slots, so each slot has its own offset
+    from unk_2009480.'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'and r1,r0 with r0 = 2 shifted left by r4 is not used as is: the mask is 2 << slot, taken from byte_2010290+2.
-    After rfu_setRecvBuffer, lsl r0,#0x10 then a nonzero value goes to mov r0,#1 and returns. A zero value continues
-    the loop. loc_8146D7C adds (word at r5+0x14 >> 2 << 2) to r6 for every slot, including skipped ones.'
+  detail: 'and r1,r0 with r0 = 2 shifted left by r4 is not used as is: the mask is 2 << slot, taken from
+    byte_2010290+2. After rfu_setRecvBuffer, lsl r0,#0x10 then a nonzero value goes to mov r0,#1 and returns.
+    A zero value continues the loop. loc_8146D7C adds (word at r5+0x14 >> 2 << 2) to r6 for every slot,
+    including skipped ones.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #2; lsl r0, r4; and r1, r0 tests mask 2 << slot against byte_2010290+2. loc_8146D7C
+    adds (word at r5+0x14) rounded down to a multiple of 4 to r6 whether or not the slot was active. r3
+    gets the unrounded word. lsl r0, r0, #0x10; cmp r0, #0 returns 1 on a nonzero low halfword. The loop
+    otherwise ends with r0 = 0 after slot 3.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The loop tests byte_2010292 against 2 << slot for slots 0 to 3. Only set slots call rfu_clearSlot(8,
+    slot) and then rfu_setRecvBuffer(0x20, slot, r6, [r5+0x14]).
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8146D40' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r6 starts at unk_2009480 and grows by the size rounded down to 4 on every slot, active or not.
+    A nonzero low halfword from rfu_setRecvBuffer returns 1, and finishing the loop returns 0.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- What the bits of byte 0x02010292 stand for, given that the mask tested for slot n is 2 << n (bits 1 to 4).
+- The context does not show who sets the bits in byte 0x02010292.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,10 +79,23 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears each of the four wireless link slots and points
-  its receive buffer at the shared slot buffer, returning success if any slot accepts it.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears each of the four wireless link slots
+  and points its receive buffer at the shared slot buffer, returning success if any slot accepts it.
 
   Earlier reading by a model, judged not quite right: For each slot 0 to 3 whose bit is set in byte 0x02010292,
-  calls rfu_clearSlot(8, slot) and rfu_setRecvBuffer(0x20, slot, buf, size), where size is the word at arg+0x14
-  and buf is 0x02009480 plus slot times size rounded down to a multiple of 4; returns 1 at the first nonzero rfu_setRecvBuffer
-  result, else 0.'
+  calls rfu_clearSlot(8, slot) and rfu_setRecvBuffer(0x20, slot, buf, size), where size is the word at
+  arg+0x14 and buf is 0x02009480 plus slot times size rounded down to a multiple of 4; returns 1 at the
+  first nonzero rfu_setRecvBuffer result, else 0.
+
+  Earlier reading by a model, judged not quite right: For each slot 0 to 3 whose bit is set in byte 0x02010292,
+  calls rfu_clearSlot(8, slot) and rfu_setRecvBuffer(0x20, slot, buf, size), with size the word at r0+0x14
+  and buf 0x02009480 plus slot times size rounded down to a multiple of 4; returns 1 at the first nonzero
+  rfu_setRecvBuffer result, else 0.'

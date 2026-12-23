@@ -1,28 +1,49 @@
 name: sub_802DD70
 address: '0x0802DD70'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_lookupU16TableBy7_802DD70. Returns the 16-bit entry at row r0, column r1 of the
-  fixed table byte_802DD88, which has 7 entries per row.'
+status: probable
+summary: 'Proposed name: battle_getU16FromTable802DD88_802DD70. Returns in r0 the unsigned 16-bit value
+  at row r0, column r1 of the ROM table byte_802DD88 (byte offset r0*14 + r1*2, 7 entries per row). r4
+  is preserved.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is battle_initNaviFromStats, which initializes a navi battle actor from its selected
-    NaviStats entry. That fits a stat table lookup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD70|battle_lookupNaviStatValue_802DD70' bn6f
-    | grep -v '// symdb:'
+  detail: The only listed caller is battle_initNaviFromStats, which initializes a navi battle actor from
+    its selected NaviStats entry. That fits a stat table lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD70|battle_lookupNaviStatValue_802DD70'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function multiplies r0 by 14 and adds 2 times r1, then reads a halfword from byte_802DD88. The table
-    holds values such as 0x3E7 and 0x64 to 0x1C2, which look like per-navi stat values.
+  detail: The function multiplies r0 by 14 and adds 2 times r1, then reads a halfword from byte_802DD88.
+    The table holds values such as 0x3E7 and 0x64 to 0x1C2, which look like per-navi stat values.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The offset is r0*0xE plus r1*2, followed by `ldrh r0, [r1,r4]` with r1 = byte_802DD88. The table holds
-    13 rows of 7 halfwords plus one zero halfword. The first row is all 999 and the other rows range from 100 to
-    450. The only listed caller is battle_initNaviFromStats.
+  detail: The offset is r0*0xE plus r1*2, followed by `ldrh r0, [r1,r4]` with r1 = byte_802DD88. The table
+    holds 13 rows of 7 halfwords plus one zero halfword. The first row is all 999 and the other rows range
+    from 100 to 450. The only listed caller is battle_initNaviFromStats.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: mov r4,#0xe; mul r4,r0; add r0,r1,r1; add r4,r4,r0; ldrh r0,[byte_802DD88,r4]. The only listed
+    caller is battle_initNaviFromStats.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code computes 14*r0 + 2*r1 and does ldrh from byte_802DD88 at that offset. r4 is pushed
+    and popped.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802DD70' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: battle_initNaviFromStats calls it. The context does not show what the rows, columns or values
+    stand for.
+  refs:
+  - cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What the row and column indices select and what the values are used for are not shown.
+- The context does not show what the rows, columns or values stand for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +59,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit value from a fixed table using a
-  navi index and a stat index.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a 16-bit value from a fixed table
+  using a navi index and a stat index.
+
+  Earlier reading by a model, judged not quite right: Returns the 16-bit entry at row r0, column r1 of
+  the fixed table byte_802DD88, which has 7 entries per row.'

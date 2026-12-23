@@ -2,29 +2,37 @@ name: t3_0x7e_80D5028
 address: '0x080D5028'
 kind: function
 status: hypothesis
-summary: 'Main routine of type 3 battle object 0x7E: calls its CurState handler (blind effect setup, update or generic
-  destroy), then always calls handleRenderBlindForSpecificObjectsMaybe_80169BE and object_updateSpritePaused.'
+summary: 'Main routine of type 3 object 0x7E: calls the CurState handler (battleObject_setupBlindEffectObject_80D5050,
+  sub_80D50C6 or object_genericDestroy), then always calls handleRenderBlindForSpecificObjectsMaybe_80169BE
+  and object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on CurState through a three-entry table, then always calls the blind render helper
-    and object_updateSpritePaused after the state handler returns.
+  detail: The routine dispatches on CurState through a three-entry table, then always calls the blind
+    render helper and object_updateSpritePaused after the state handler returns.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused and time-stop
-    immune, and the third state calls object_genericDestroy, so this object appears to keep animating while its
-    logic is frozen.
+  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused
+    and time-stop immune, and the third state calls object_genericDestroy, so this object appears to keep
+    animating while its logic is frozen.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x7e_80D5028' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'CurState indexes off_80D5044: battleObject_setupBlindEffectObject_80D5050, sub_80D50C6, object_genericDestroy.
-    After bx r1, bl handleRenderBlindForSpecificObjectsMaybe_80169BE and bl object_updateSpritePaused run with no
-    test or branch before them.'
+    After bx r1, bl handleRenderBlindForSpecificObjectsMaybe_80169BE and bl object_updateSpritePaused
+    run with no test or branch before them.'
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrb r0, [r5,#CurState]; ldr r1, [r1,r0]; bx r1 calls through off_80D5044, whose three entries
+    are the setup routine, sub_80D50C6 and object_genericDestroy. The two bl instructions after the handler
+    returns have no condition, so they also run after the destroy handler.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
-- handleRenderBlindForSpecificObjectsMaybe_80169BE has no description, so what it draws is not shown.
+- The context does not describe what handleRenderBlindForSpecificObjectsMaybe_80169BE does.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -40,5 +48,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle object that
-  also draws its blind effect and updates its sprite while logic is paused.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle
+  object that also draws its blind effect and updates its sprite while logic is paused.
+
+  Earlier reading by a model, judged not quite right: Main routine of type 3 battle object 0x7E: calls
+  its CurState handler (blind effect setup, update or generic destroy), then always calls handleRenderBlindForSpecificObjectsMaybe_80169BE
+  and object_updateSpritePaused.'

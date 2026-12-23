@@ -2,8 +2,8 @@ name: sub_814EABC
 address: '0x0814EABC'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_setSmshValue16With100_814EABC. Cuts r1 to 16 bits and passes it with r0 to battle_smashFx_SetParams_814E87C,
-  which, if r0''s object holds the ''Smsh'' type word, stores the value in two fields and 0x100 in a third.'
+summary: 'Proposed name: battle_smashFx_setParamsU16_814EABC. Cuts r1 to its low 16 bits and calls battle_smashFx_SetParams_814E87C
+  with r0 unchanged and that value.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,19 +11,25 @@ evidence:
     and returns. It does nothing else, so it is a thin wrapper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only callee is battle_smashFx_SetParams_814E87C, described as a guarded setter for a Smsh-type object
-    that writes a 16-bit value into two fields. The wrapper matches that 16-bit parameter.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EABC|battle_smashFx_setParams16_814EABC' bn6f
-    | grep -v '// symdb:'
+  detail: Its only callee is battle_smashFx_SetParams_814E87C, described as a guarded setter for a Smsh-type
+    object that writes a 16-bit value into two fields. The wrapper matches that 16-bit parameter.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EABC|battle_smashFx_setParams16_814EABC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'lsl r1, #0x10 then lsr r1, #0x10 zero-extends r1 to 16 bits. r0 is not changed before bl battle_smashFx_SetParams_814E87C.
-    The callee''s known meaning is a guarded setter on a ''Smsh'' object. That word, 0x68736D53, also guards sub_814FA14,
-    which sound_800065A queues in a sound request.'
+    The callee''s known meaning is a guarded setter on a ''Smsh'' object. That word, 0x68736D53, also
+    guards sub_814FA14, which sound_800065A queues in a sound request.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'lsl r1, r1, #0x10 then lsr r1, r1, #0x10 zero-extends the low halfword, and r0 is not touched
+    before bl battle_smashFx_SetParams_814E87C. The callee is described as a guarded setter: for an object
+    whose type word is Smsh, it writes the 16-bit value into two fields and 0x100 into a third.'
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- No callers are found. The context does not show what the two fields and 0x100 control. The callee's battle_smashFx
-  name may be a misreading of the 'Smsh' word, which matches the ID word of the GBA m4a sound library.
+- No callers or referrers were found, so it is not shown what r0 and r1 hold in use.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +45,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Passes a 16-bit value to the smash effect parameter
-  setter.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Passes a 16-bit value to the smash effect
+  parameter setter.
+
+  Earlier reading by a model, judged not quite right: Cuts r1 to 16 bits and passes it with r0 to battle_smashFx_SetParams_814E87C,
+  which, if r0''s object holds the ''Smsh'' type word, stores the value in two fields and 0x100 in a third.'

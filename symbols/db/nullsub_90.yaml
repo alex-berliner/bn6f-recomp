@@ -1,18 +1,19 @@
 name: nullsub_90
 address: '0x0807EE90'
 kind: function
-status: hypothesis
-summary: Empty routine that only returns (mov pc, lr). The Graveyard Immortal Area per-map hook refers to it.
+status: probable
+summary: Empty routine that only returns. It is one of the three empty per-map handlers that GraveyardImmortalArea_UnkFunction_807ee68
+  chooses from by map number through off_807EE80.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_90 sits at 0x0807EE90 in bn6f/maps/GraveyardImmortalArea/loader.s, at the start of a routine.
-    It is a routine entry.
+  detail: nullsub_90 sits at 0x0807EE90 in bn6f/maps/GraveyardImmortalArea/loader.s, at the start of a
+    routine. It is a routine entry.
   refs:
   - bn6f/maps/GraveyardImmortalArea/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_90::?' bn6f/maps/GraveyardImmortalArea/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_89 /  / thumb_local_start / nullsub_90: / mov
-    pc, lr / thumb_func_end nullsub_90'
+  result: 'definition and lines around it: thumb_func_end nullsub_89 /  / thumb_local_start / nullsub_90:
+    / mov pc, lr / thumb_func_end nullsub_90'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from GraveyardImmortalArea_UnkFunction_807ee68.
@@ -21,13 +22,32 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: The assembly body is the single instruction mov pc, lr, with no reads, writes or calls. GraveyardImmortalArea_UnkFunction_807ee68
-    is listed as referring to it. That hook's description says it picks a routine by map number from a three-entry
-    table of empty stubs.
+    is listed as referring to it. That hook's description says it picks a routine by map number from a
+    three-entry table of empty stubs.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The whole body is mov pc, lr. The referrer GraveyardImmortalArea_UnkFunction_807ee68 picks nullsub_88,
+    nullsub_89 or nullsub_90 from off_807EE80 by the current map number and calls it.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The whole body is mov pc, lr, so it has no effect.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_90' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/GraveyardImmortalArea/loader.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The referrer's entry (status probable) lists nullsub_90 among the three handlers in off_807EE80
+    that it selects by map number.
+  refs:
+  - cport/src/game/loader.c
 open_questions:
-- Which map number in the table selects this stub is not shown.
+- The context does not show which map number selects this entry.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -41,5 +61,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
-  number; no meaning recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Empty routine that only returns (mov pc, lr). The
+  Graveyard Immortal Area per-map hook refers to it.'

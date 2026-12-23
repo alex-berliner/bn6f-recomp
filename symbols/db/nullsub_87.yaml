@@ -1,19 +1,19 @@
 name: nullsub_87
 address: '0x0807CFFA'
 kind: function
-status: hypothesis
-summary: Empty routine that returns at once through lr and changes nothing; the Undernet per-map handler dispatcher
-  at 0x0807CFCC refers to it.
+status: probable
+summary: Empty routine that returns to its caller through lr and changes no memory. Undernet_UnkFunction_807cfcc,
+  a per-map handler dispatcher, refers to it.
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_87 sits at 0x0807CFFA in bn6f/maps/Undernet/loader.s, at the start of a routine. It is a branch
-    or entry label of that routine.
+  detail: nullsub_87 sits at 0x0807CFFA in bn6f/maps/Undernet/loader.s, at the start of a routine. It
+    is a branch or entry label of that routine.
   refs:
   - bn6f/maps/Undernet/loader.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_87::?' bn6f/maps/Undernet/loader.s
-  result: 'definition and lines around it: thumb_func_end nullsub_86 /  / thumb_local_start / nullsub_87: / mov
-    pc, lr / thumb_func_end nullsub_87'
+  result: 'definition and lines around it: thumb_func_end nullsub_86 /  / thumb_local_start / nullsub_87:
+    / mov pc, lr / thumb_func_end nullsub_87'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from Undernet_UnkFunction_807cfcc.
@@ -21,13 +21,32 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `mov pc, lr`. The only listed referrer is Undernet_UnkFunction_807cfcc, described as
-    calling a handler from a four-entry table by the current map number.
+  detail: The whole body is `mov pc, lr`. The only listed referrer is Undernet_UnkFunction_807cfcc, described
+    as calling a handler from a four-entry table by the current map number.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The whole body is mov pc, lr. The only listed referrer is Undernet_UnkFunction_807cfcc, which
+    calls a per-map handler chosen from a four entry table.
+  refs:
+  - cport/src/game/loader.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The whole body is `mov pc, lr`, and the C body is empty.
+  refs:
+  - cport/src/game/loader.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_87' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/maps/Undernet/loader.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Undernet_UnkFunction_807cfcc is listed as referring to it. Its entry says it picks a handler
+    from a four entry table by map number.
+  refs:
+  - cport/src/game/loader.c
 open_questions:
-- The context does not show which map numbers select this routine.
+- The context does not show what work, if any, this slot was meant to do.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -41,5 +60,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
-  number; no meaning recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Empty routine that returns at once through lr and
+  changes nothing; the Undernet per-map handler dispatcher at 0x0807CFCC refers to it.'

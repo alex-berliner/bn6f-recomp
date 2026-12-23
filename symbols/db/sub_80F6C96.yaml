@@ -1,54 +1,91 @@
 name: sub_80F6C96
 address: '0x080F6C96'
 kind: function
-status: hypothesis
-summary: 'Proposed name: aiAttack_slideAcrossFieldPhase_80F6C96. AI attack phase that slides the object in X toward
-  column 7 or 0 (by alliance, speed by AI tier) with animation 0xF, updating its collision panels and possibly spawning
-  a type 4 object with sound 0x146 on crossing a panel centre; when the step timer runs out it deactivates, counts
-  a pass and sets the next phase to 4, or on the 5th pass to 0x10 after calling battle_spawnBlockerIfPanelAheadSolid,
-  which also happens early if the new position fails the panel check.'
+status: probable
+summary: 'Proposed name: aiAttack_slideXPhase_80F6C96. AI attack phase that slides the object in X toward
+  column 7 (alliance 0) or 0 (alliance 1) at a tier-based speed, updates collision panels and may spawn
+  a type 4 object with sound 0x146 on reaching or crossing a panel centre; when the step timer runs out
+  it counts a pass and sets phase 4, or phase 0x10 on the 5th pass, and it also sets 0x10 if the panel
+  check under the object fails.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller aiAttack_dispatchPhaseHandler_80F6BEA dispatches to phase handlers by the current hit element,
-    and this function is one of them.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6C96|aiAttack_slideAcrossPanelSteps_80F6C96' bn6f
-    | grep -v '// symdb:'
+  detail: The caller aiAttack_dispatchPhaseHandler_80F6BEA dispatches to phase handlers by the current
+    hit element, and this function is one of them.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6C96|aiAttack_slideAcrossPanelSteps_80F6C96'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry it sets the X velocity with battle_calcPanelSlideStep, using a table indexed by alliance
-    and difficulty tier, so the object moves toward a target panel column.
+  detail: On first entry it sets the X velocity with battle_calcPanelSlideStep, using a table indexed
+    by alliance and difficulty tier, so the object moves toward a target panel column.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Each frame it adds the X velocity to the X position, uses sub_80F716E to test the panel, and when the
-    target column is reached it calls object_setCounterTime and sub_80E7BD8. It then decrements the step timer and
-    increments SubStepIndex, looping while the index is below 5.
+  detail: Each frame it adds the X velocity to the X position, uses sub_80F716E to test the panel, and
+    when the target column is reached it calls object_setCounterTime and sub_80E7BD8. It then decrements
+    the step timer and increments SubStepIndex, looping while the index is below 5.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When the AttackElement byte is 0 it is set to 4, CurAnim = 0xF, and battle_calcPanelSlideStep gets a column
-    from dword_80F6D90[alliance] and a speed from byte_80F6D7C[tier]. The results go to XVelocity and StepTimer.
-    XVelocity is added to X. If the current panel centre differs from the old X, lies between old and new X, and
-    sub_80F71E0 returns nonzero, it calls object_setCounterTime(0xC), PlaySoundEffect(0x146) and sub_80E7BD8 with
-    r4 = 0xB0100. object_clearCollisionRegion runs if the collision flags match the alliance mask. object_setPanelsFromCoordinates
-    and object_updateCollisionPanels always run on this path, and object_setCollisionRegion(1) runs if PanelX changed.
-    When StepTimer goes negative, SubStepIndex is incremented. Below 5 the HitElement halfword is set to 4. Otherwise,
-    or when sub_80F716E returns 0, the blocker call runs and it is set to 0x10.
+  detail: When the AttackElement byte is 0 it is set to 4, CurAnim = 0xF, and battle_calcPanelSlideStep
+    gets a column from dword_80F6D90[alliance] and a speed from byte_80F6D7C[tier]. The results go to
+    XVelocity and StepTimer. XVelocity is added to X. If the current panel centre differs from the old
+    X, lies between old and new X, and sub_80F71E0 returns nonzero, it calls object_setCounterTime(0xC),
+    PlaySoundEffect(0x146) and sub_80E7BD8 with r4 = 0xB0100. object_clearCollisionRegion runs if the
+    collision flags match the alliance mask. object_setPanelsFromCoordinates and object_updateCollisionPanels
+    always run on this path, and object_setCollisionRegion(1) runs if PanelX changed. When StepTimer goes
+    negative, SubStepIndex is incremented. Below 5 the HitElement halfword is set to 4. Otherwise, or
+    when sub_80F716E returns 0, the blocker call runs and it is set to 0x10.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: On first entry it sets AttackElement to 4 and CurAnim to 0xF, takes the column from dword_80F6D90 (7 or
-    0 by alliance) and the speed from byte_80F6D7C by AiDifficultyTier, then calls battle_calcPanelSlideStep. Each
-    call adds XVelocity to X. If sub_80F716E returns 0 it branches to loc_80F6D6C, which calls battle_spawnBlockerIfPanelAheadSolid
-    and stores 0x10 in HitElement. If the panel centre X lies between the old and new X and sub_80F71E0 returns
-    nonzero, it sets counter time 0xC, plays sound 0x146 and calls sub_80E7BD8. When StepTimer goes below 0 it calls
-    battle_deactivateObject, changes object flags and increments SubStepIndex. Below 5 it stores 4 in HitElement,
-    otherwise it falls to loc_80F6D6C.
+  detail: On first entry it sets AttackElement to 4 and CurAnim to 0xF, takes the column from dword_80F6D90
+    (7 or 0 by alliance) and the speed from byte_80F6D7C by AiDifficultyTier, then calls battle_calcPanelSlideStep.
+    Each call adds XVelocity to X. If sub_80F716E returns 0 it branches to loc_80F6D6C, which calls battle_spawnBlockerIfPanelAheadSolid
+    and stores 0x10 in HitElement. If the panel centre X lies between the old and new X and sub_80F71E0
+    returns nonzero, it sets counter time 0xC, plays sound 0x146 and calls sub_80E7BD8. When StepTimer
+    goes below 0 it calls battle_deactivateObject, changes object flags and increments SubStepIndex. Below
+    5 it stores 4 in HitElement, otherwise it falls to loc_80F6D6C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: When the AttackElement byte is 0 it writes 4 there, sets CurAnim to 0xF, and calls battle_calcPanelSlideStep
+    with column dword_80F6D90[alliance] (7 or 0) and speed byte_80F6D7C[tier] (0x30000 to 0x48000). The
+    results go to XVelocity and StepTimer. It adds XVelocity to X. If sub_80F716E returns 0 it branches
+    to loc_80F6D6C, which calls battle_spawnBlockerIfPanelAheadSolid and stores 0x10 in the HitElement
+    halfword. If the old X differs from the panel centre, the centre lies between old and new X, and sub_80F71E0
+    returns nonzero, it calls object_setCounterTime(0xC), PlaySoundEffect(0x146) and sub_80E7BD8 with
+    r4 = 0xB0100. It clears the collision region if collision flags match the alliance mask, then sets
+    panels from coordinates and updates collision panels. It calls object_setCollisionRegion(1) if PanelX
+    changed. When StepTimer goes below 0 it calls battle_deactivateObject, changes objec
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: On first entry it sets animation 0xF, reads target column 7 or 0 by alliance and a speed of
+    0x30000 to 0x48000 by AI tier, then stores the velocity and step timer from battle_calcPanelSlideStep.
+    Each frame it adds XVelocity to X.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6C96' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: When the panel centre lies between the old and new X (old X not on it) and sub_80F71E0 returns
+    nonzero, it sets counter time 0xC, plays sound 0x146 and calls sub_80E7BD8. It then updates the collision
+    panels and the collision region.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: When the timer goes below 0 it deactivates the object, changes its flags and increments SubStepIndex,
+    then writes 4 below 5 passes. On the 5th pass, or when sub_80F716E returns 0, it calls battle_spawnBlockerIfPanelAheadSolid
+    and writes 0x10.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what phase 4 does, what sub_80F71E0 selects, or which attack this is.
+- Which attack or enemy uses this phase is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -68,13 +105,27 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Slides an AI attack object across the battle panels
-  one step at a time, checks each new position for a valid panel and a hit, updates its collision panels, and after
-  several steps either repeats or spawns a blocker and moves on.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Slides an AI attack object across the battle
+  panels one step at a time, checks each new position for a valid panel and a hit, updates its collision
+  panels, and after several steps either repeats or spawns a blocker and moves on.
 
-  Earlier reading by a model, judged not quite right: Per-frame attack phase that slides the object in X: on entry
-  it sets animation 0xF and a velocity and timer toward column 7 or 0 (by alliance, speed by AI tier), then each
-  frame moves, updates its collision panels, may spawn a type 4 object with sound 0x146 on crossing a panel centre,
-  and when the timer goes below 0 deactivates the object and sets the phase to 4 (first 4 times) or, on the 5th,
-  calls battle_spawnBlockerIfPanelAheadSolid and sets phase 0x10, which also happens at once if sub_80F716E returns
-  0.'
+  Earlier reading by a model, judged not quite right: Per-frame attack phase that slides the object in
+  X: on entry it sets animation 0xF and a velocity and timer toward column 7 or 0 (by alliance, speed
+  by AI tier), then each frame moves, updates its collision panels, may spawn a type 4 object with sound
+  0x146 on crossing a panel centre, and when the timer goes below 0 deactivates the object and sets the
+  phase to 4 (first 4 times) or, on the 5th, calls battle_spawnBlockerIfPanelAheadSolid and sets phase
+  0x10, which also happens at once if sub_80F716E returns 0.
+
+  Earlier reading by a model, judged not quite right: AI attack phase that slides the object in X toward
+  column 7 or 0 (by alliance, speed by AI tier) with animation 0xF, updating its collision panels and
+  possibly spawning a type 4 object with sound 0x146 on crossing a panel centre; when the step timer runs
+  out it deactivates, counts a pass and sets the next phase to 4, or on the 5th pass to 0x10 after calling
+  battle_spawnBlockerIfPanelAheadSolid, which also happens early if the new position fails the panel check.'

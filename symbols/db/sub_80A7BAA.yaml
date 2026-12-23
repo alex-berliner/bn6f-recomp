@@ -1,18 +1,19 @@
 name: sub_80A7BAA
 address: '0x080A7BAA'
 kind: function
-status: hypothesis
-summary: 'Proposed name: setBitsInR6Byte1_80A7BAA. ORs the bits in r0 into the byte at r6+1 and returns, leaving
-  the new value in r1.'
+status: probable
+summary: 'Proposed name: setBitsInByteAtR6Plus1_80A7BAA. ORs the bits in r0 into the byte at r6+1, stores
+  it back, and returns with the new value in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80A7BAA sits at 0x080A7BAA in bn6f/asm/asm29.s, at the start of a routine. It is a routine entry.
+  detail: sub_80A7BAA sits at 0x080A7BAA in bn6f/asm/asm29.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm29.s
   reproduce: grep -n -B3 -A6 -E '^sub_80A7BAA::?' bn6f/asm/asm29.s
-  result: 'definition and lines around it: thumb_func_end addToByteAtR6_80A7BA2 /  / thumb_local_start / sub_80A7BAA:
-    / ldrb r1, [r6,#1] / orr r1, r0'
+  result: 'definition and lines around it: thumb_func_end addToByteAtR6_80A7BA2 /  / thumb_local_start
+    / sub_80A7BAA: / ldrb r1, [r6,#1] / orr r1, r0'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -21,11 +22,30 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r1, [r6,#1]; orr r1, r0; strb r1, [r6,#1]; mov pc, lr.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrb r1, [r6,#1]; orr r1, r0; strb r1, [r6,#1]; mov pc, lr.
+  refs:
+  - cport/src/game/asm29.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly is ldrb r1,[r6,#1], orr r1,r0, strb r1,[r6,#1], then mov pc,lr. This is a read,
+    OR and write of that one byte, with the result left in r1.
+  refs:
+  - cport/src/game/asm29.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A7BAA' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The C does the same store but does not write the new value to R1. No callers were found, so
+    the context does not show whether r1 is used.
+  refs:
+  - cport/src/game/asm29.c
 open_questions:
-- No caller was found, so what r6 points to and what the bits mean is not shown.
+- No callers are found, so what r6 points to and what the bits mean are not shown.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -39,5 +59,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: ORs the bits in r0 into the byte at r6+1 and returns,
+  leaving the new value in r1.'

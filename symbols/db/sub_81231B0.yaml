@@ -2,19 +2,19 @@ name: sub_81231B0
 address: '0x081231B0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addToHalfword4OfWord200DCF0_81231B0. Adds r0 to the halfword at word_200DCF0+4 and stores
-  the low 16 bits of the sum back there.'
+summary: 'Proposed name: addToHalfword4OfWord200DCF0_81231B0. Adds r0 to the halfword at word_200DCF0+4,
+  stores the low 16 bits of the sum back there, and leaves the full sum in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the address of word_200DCF0, reads the halfword at offset 4, adds r0, and stores it back. It is
-    a plain add-to-field helper with no branching.
+  detail: Loads the address of word_200DCF0, reads the halfword at offset 4, adds r0, and stores it back.
+    It is a plain add-to-field helper with no branching.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8121198 refers to this function along with two sibling helpers that touch offsets 6 and 0xA of the
-    same block, so they likely form one group of accumulators.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231B0|battle_addToRecordField4_81231B0' bn6f |
-    grep -v '// symdb:'
+  detail: sub_8121198 refers to this function along with two sibling helpers that touch offsets 6 and
+    0xA of the same block, so they likely form one group of accumulators.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231B0|battle_addToRecordField4_81231B0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -22,9 +22,15 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#4]; add r1, r1, r0; strh r1, [r2,#4]; then return.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r2, =word_200DCF0; ldrh r1, [r2,#4]; add r1, r1, r0; strh r1, [r2,#4]. It returns with mov
+    pc, lr, with r1 still holding the sum and r2 the address of word_200DCF0.
+  refs:
+  - cport/src/game/asm33.c
 open_questions:
-- The context does not show what the halfword at +4 holds. The only listed referrer, battle_getCurNaviStatDelta_8121198,
-  is marked as referring to it, and no call is shown.
+- The context does not show what the halfword counts. The one listed referrer only refers to this function,
+  and no call to it is shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -44,8 +50,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Adds the value in r0 to the 16-bit field at offset
-  4 of a shared battle data block.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Adds the value in r0 to the 16-bit field
+  at offset 4 of a shared battle data block.
 
-  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+4 and stores the
-  low 16 bits of the sum back.'
+  Earlier reading by a model, judged not quite right: Adds r0 to the 16-bit value at word_200DCF0+4 and
+  stores the low 16 bits of the sum back.
+
+  Earlier reading by a model, judged not quite right: Adds r0 to the halfword at word_200DCF0+4 and stores
+  the low 16 bits of the sum back there.'

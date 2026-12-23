@@ -1,13 +1,14 @@
 name: sub_809E520
 address: '0x0809E520'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_getAdjustedCurPETNavi_809E520. Returns the game state''s CurPETNavi byte, unchanged
-  if it is 6 or less, and minus 5 if it is greater than 6.'
+status: probable
+summary: 'Proposed name: ow_getCurPETNaviMinus5IfAbove6_809E520. Returns the game state''s CurPETNavi
+  byte unchanged if it is 6 or less, and that byte minus 5 if it is greater than 6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_809E520 sits at 0x0809E520 in bn6f/asm/ow_player.s, at the start of a routine. It is a routine entry.
+  detail: sub_809E520 sits at 0x0809E520 in bn6f/asm/ow_player.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/ow_player.s
   reproduce: grep -n -B3 -A6 -E '^sub_809E520::?' bn6f/asm/ow_player.s
@@ -20,14 +21,35 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 is loaded from the toolkit''s GameStatePtr, then ldrb r0 from oGameState_CurPETNavi. cmp r0, #6 with
-    ble skips the sub r0, #5. The function then returns through pop {pc}.'
+  detail: 'r0 is loaded from the toolkit''s GameStatePtr, then ldrb r0 from oGameState_CurPETNavi. cmp
+    r0, #6 with ble skips the sub r0, #5. The function then returns through pop {pc}.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r0 is loaded from the toolkit''s GameStatePtr, then ldrb reads oGameState_CurPETNavi. cmp r0,
+    #6 with ble skips the sub r0, #5, so only values of 7 or more are reduced. The routine writes no memory
+    and calls nothing.'
+  refs:
+  - cport/src/game/ow_player.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The assembly loads the GameStatePtr from the toolkit in r10, reads the CurPETNavi byte, and
+    does ''cmp r0, #6; ble'' around ''sub r0, #5''. The readable C does the same.'
+  refs:
+  - cport/src/game/ow_player.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809E520' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: No callers or referrers were found, so the context does not show what the adjusted value is
+    used for. The table after the return is data and not part of this logic.
+  refs:
+  - cport/src/game/ow_player.c
 open_questions:
-- The context does not show why values above 6 are shifted down by 5, or how the result is used. No callers were
+- Why values above 6 are shifted down by 5 and what the result is used for. No callers or referrers were
   found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -41,5 +63,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Returns the game state''s CurPETNavi byte, unchanged
+  if it is 6 or less, and minus 5 if it is greater than 6.'

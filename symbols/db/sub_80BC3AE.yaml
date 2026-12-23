@@ -1,28 +1,47 @@
 name: sub_80BC3AE
 address: '0x080BC3AE'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battleObject_setWord8To8IfNonNull_80BC3AE. If r0 is not zero, writes the word 8 at r0+8;
-  otherwise does nothing.'
+status: probable
+summary: 'Proposed name: object_setWord08To8IfNonNull_80BC3AE. If the pointer in r0 is not zero, writes
+  the word 8 at r0+8 (byte +8 becomes 8, bytes +9 to +0xB become 0). If r0 is zero, writes nothing.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_810AA90 is described as clearing the linked extra object when an attack ends in phase 0
-    with a flag set. This function is the null-guarded clear step that fits that description.
+  detail: The caller sub_810AA90 is described as clearing the linked extra object when an attack ends
+    in phase 0 with a flag set. This function is the null-guarded clear step that fits that description.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC3AE|battleObject_clearLinkedExtraState_80BC3AE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function tests the pointer in r0 and returns if it is null. Otherwise it stores 8 into the word at
-    offset +8 of that object, which is a plain state reset.
+  detail: The function tests the pointer in r0 and returns if it is null. Otherwise it stores 8 into the
+    word at offset +8 of that object, which is a plain state reset.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: tst r0,r0 and beq skip the store when r0 is zero. mov r1,#8 then str r1,[r0,#8]. The caller ai_attackEndReleaseLinkedObject_810AA90
-    is described as using it on a linked extra object.
+  detail: tst r0,r0 and beq skip the store when r0 is zero. mov r1,#8 then str r1,[r0,#8]. The caller
+    ai_attackEndReleaseLinkedObject_810AA90 is described as using it on a linked extra object.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'tst r0, r0 and beq skip to the return. Otherwise mov r1, #8 and str r1, [r0,#8] store a full
+    word. The caller sub_810AA90 is described as using it on the object in ExtraVars+4, if there is one.'
+  refs:
+  - cport/src/game/asm31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The assembly does tst r0, r0 and branches to the return when zero. Otherwise it does mov r1,
+    #8 and str r1, [r0,#8], with no other writes.'
+  refs:
+  - cport/src/game/asm31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC3AE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The caller sub_810AA90 is described as writing 8 at +8 of the object in ExtraVars+4 if there
+    is one, which matches this helper.
+  refs:
+  - cport/src/game/asm31.c
 open_questions:
-- The assembly gives only raw numbers. It does not itself show that offset 8 is the object's state word or that
-  8 is the destroy state.
+- The context does not show what the value 8 at +8 makes the object do.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +57,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears the linked extra object''s state by writing
-  8 to its state field, doing nothing if no linked object is set.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears the linked extra object''s state
+  by writing 8 to its state field, doing nothing if no linked object is set.
+
+  Earlier reading by a model, judged not quite right: If r0 is not zero, writes the word 8 at r0+8; otherwise
+  does nothing.'

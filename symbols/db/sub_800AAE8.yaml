@@ -1,9 +1,9 @@
 name: sub_800AAE8
 address: '0x0800AAE8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_setPendingBattleEndActionTo1_800AAE8. Writes halfword 1 to PendingBattleEndAction
-  in the battle state (reached through r10), leaving 1 in r0.'
+status: probable
+summary: 'Proposed name: battle_setPendingBattleEndAction1_800AAE8. Writes 1 to PendingBattleEndAction
+  in the current battle state, reached through the toolkit in r10, and leaves 1 in r0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,8 +11,8 @@ evidence:
     field. It does nothing else and has no callees.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_throwObjectAway calls it while removing an object from the fight. The link to battle ending is
-    not explained by that caller, so the purpose is only partly supported.
+  detail: battle_throwObjectAway calls it while removing an object from the fight. The link to battle
+    ending is not explained by that caller, so the purpose is only partly supported.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAE8|battle_setPendingBattleEndAction_800AAE8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s'
@@ -20,8 +20,27 @@ evidence:
   date: '2026-12-22'
   detail: 'mov r1, r10; ldr r1, [r1,#oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1,#oBattleState_PendingBattleEndAction].
     battle_throwObjectAway is the one listed caller.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldr r1, [r10, #oToolkit_BattleStatePtr]; mov r0, #1; strh r0, [r1, #oBattleState_PendingBattleEndAction];
+    mov pc, lr. The only listed caller is battle_throwObjectAway.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly loads BattleStatePtr from r10, sets r0 to 1 and stores it as a halfword at PendingBattleEndAction,
+    then returns.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800AAE8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: battle_throwObjectAway calls it. The context does not show what later reads the value.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
-- The context does not show what value 1 selects or when the pending action is read.
+- The context does not show what reads PendingBattleEndAction or what the value 1 selects.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +56,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets the pending battle end action flag to 1 in the
-  battle state so the battle ends on the next check.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets the pending battle end action flag
+  to 1 in the battle state so the battle ends on the next check.
+
+  Earlier reading by a model, judged not quite right: Writes halfword 1 to PendingBattleEndAction in the
+  battle state (reached through r10), leaving 1 in r0.'

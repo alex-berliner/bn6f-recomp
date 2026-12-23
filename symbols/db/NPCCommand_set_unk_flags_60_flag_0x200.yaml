@@ -2,28 +2,34 @@ name: NPCCommand_set_unk_flags_60_flag_0x200
 address: '0x0809F2FC'
 kind: function
 status: hypothesis
-summary: 'NPC script command: clears bit 0x200 (despite ''set'' in the label) in the NPC''s UnkFlags_60 word and
-  advances the script pointer by 1.'
+summary: NPC script command that clears (not sets, despite the label) bit 0x200 of UnkFlags_60 on the
+  overworld NPC object in r5, then advances the script pointer in r6 by 1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads UnkFlags_60, clears bit 0x200 with bic, stores the result back, and adds 1 to the script
-    pointer r6. It takes no arguments.
+  detail: The routine loads UnkFlags_60, clears bit 0x200 with bic, stores the result back, and adds 1
+    to the script pointer r6. It takes no arguments.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c runs the secondary script of an NPC object, and this command is one
-    of the script commands it can dispatch.
+  detail: npc_decrementSecondaryTimer_809ec1c runs the secondary script of an NPC object, and this command
+    is one of the script commands it can dispatch.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_unk_flags_60_flag_0x200' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_set_unk_flags_60_flag_0x200' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r0, #0x20 and lsl r0, r0, #4 build 0x200. bic r1, r0 clears that bit in the word at UnkFlags_60,
     which is then stored back. add r6, #1 moves past the command byte. There are no argument reads.'
+  refs:
+  - cport/src/game/npc.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r0 is built as 0x200 with mov and lsl #4, then bic r1, r0 is applied to the word at oOverworldNPCObject_UnkFlags_60
+    and stored back. add r6, #1 moves the script pointer by one byte before returning.'
   refs:
   - cport/src/game/npc.c
 readable_c: cport/src/game/npc.c
@@ -44,5 +50,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: NPC script command that clears flag 0x200 in the overworld
-  NPC''s UnkFlags_60 field, then moves the script pointer past the one-byte command.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: NPC script command that clears flag 0x200
+  in the overworld NPC''s UnkFlags_60 field, then moves the script pointer past the one-byte command.
+
+  Earlier reading by a model, judged not quite right: NPC script command: clears bit 0x200 (despite ''set''
+  in the label) in the NPC''s UnkFlags_60 word and advances the script pointer by 1.'

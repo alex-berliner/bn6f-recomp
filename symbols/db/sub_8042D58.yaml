@@ -1,18 +1,19 @@
 name: sub_8042D58
 address: '0x08042D58'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_clearByteAt4CByIndex_8042D58. Writes 0 to the byte at r5 + 0x4C + n, where n is
-  the byte at r4+2, then advances r4 by 3 and returns 1.'
+status: probable
+summary: 'Proposed name: chatbox_clearByteAt4CByIndex_8042D58. Writes 0 to the byte at r5 + 0x4C + n,
+  where n is the byte at r4+2, then advances r4 by 3 and returns 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8042D58 sits at 0x08042D58 in bn6f/asm/chatbox.s, at the start of a routine. It is a routine entry.
+  detail: sub_8042D58 sits at 0x08042D58 in bn6f/asm/chatbox.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/chatbox.s
   reproduce: grep -n -B3 -A6 -E '^sub_8042D58::?' bn6f/asm/chatbox.s
-  result: 'definition and lines around it: thumb_func_end chatbox_FE_numberinput /  / thumb_local_start / sub_8042D58:
-    / ldrb r0, [r4,#2] / add r0, #0x4c'
+  result: 'definition and lines around it: thumb_func_end chatbox_FE_numberinput /  / thumb_local_start
+    / sub_8042D58: / ldrb r0, [r4,#2] / add r0, #0x4c'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -20,13 +21,34 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r4,#2]; add r0, #0x4c; strb r1, [r5,r0] with r1 = 0. add r4, #3; mov r0, #1; mov pc, lr.'
+  detail: 'ldrb r0, [r4,#2]; add r0, #0x4c; strb r1, [r5,r0] with r1 = 0. add r4, #3; mov r0, #1; mov
+    pc, lr.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrb r0,[r4,#2]; add r0,#0x4c; strb of 0 to [r5,r0]; add r4,#3; mov r0,#1. The routine is in
+    asm/chatbox.s.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The assembly loads byte[r4+2], adds 0x4C, stores 0 at r5 plus that offset, then does add r4,
+    #3 and mov r0, #1.'
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8042D58' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: No callers or callees are known, so the purpose of the cleared byte is not shown. The C comment
+    calling it a flag byte is not proven.
+  refs:
+  - cport/src/game/chatbox.c
 open_questions:
-- No caller is shown. It is not shown what the bytes from r5+0x4C hold. r5 is presumably the chatbox struct, based
-  on the neighbouring chatbox code, but this function does not show it.
+- No caller is shown. The context does not show what the byte array at r5+0x4C holds, or whether r4 is
+  a script pointer.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -40,5 +62,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Writes 0 to the byte at r5 + 0x4C + n, where n is
+  the byte at r4+2, then advances r4 by 3 and returns 1.'

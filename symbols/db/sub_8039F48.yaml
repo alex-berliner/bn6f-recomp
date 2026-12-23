@@ -1,27 +1,49 @@
 name: sub_8039F48
 address: '0x08039F48'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_bumpCounterAndCall8039578With55_8039F48. Calls sub_803C3B6 with 0, which adds 1
-  to one capped 16-bit counter and 0 to its paired counter, then calls loc_8039578 with 0x55.'
+status: probable
+summary: 'Proposed name: battle_incCounterAndCall8039578With55_8039F48. Calls sub_803C3B6 with 0 (adds
+  1 to the capped halfword at 0x2006774 and 0 to the one at 0x2006776), then calls loc_8039578 with 0x55.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8039ECC dispatches to this handler through the state-byte jump table, the same as its sibling sub_8039F38.
+  detail: sub_8039ECC dispatches to this handler through the state-byte jump table, the same as its sibling
+    sub_8039F38.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F48|battleObject_runStateEvent55WithCounter_8039F48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is identical to sub_8039F38 except for the constant 0x55 passed to loc_8039578, and it also calls
-    sub_803C3B6 with 0 first.
+  detail: The body is identical to sub_8039F38 except for the constant 0x55 passed to loc_8039578, and
+    it also calls sub_803C3B6 with 0 first.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0; bl sub_803C3B6` comes first. The callee adds one to one counter and the given amount to
-    a second, capping both at 999. `mov r0, #0x55; bl loc_8039578` follows, then the function returns. sub_8039ECC
-    refers to it.'
+  detail: '`mov r0, #0; bl sub_803C3B6` comes first. The callee adds one to one counter and the given
+    amount to a second, capping both at 999. `mov r0, #0x55; bl loc_8039578` follows, then the function
+    returns. sub_8039ECC refers to it.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #0; bl sub_803C3B6; mov r0, #0x55; bl loc_8039578, with nothing else between the push
+    and pop. The entry for sub_803C3B6 says it adds 1 to 0x2006774 and r0 to 0x2006776, limiting each
+    to 999. sub_8039ECC refers to this function and calls handlers from a jump table indexed by byte [r5+0x14].'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly calls sub_803C3B6 with r0 = 0, then loc_8039578 with r0 = 0x55. The readable C
+    does the same two calls in the same order.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F48' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly preserves r4 to r7 with push and pop, but the readable C for this function shows
+    no save or restore of them. This does not change the meaning, but the C is worth a check.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- What loc_8039578 does with 0x55, and what the two counters count, is not shown.
+- The context does not show what loc_8039578 does with 0x55 or what the two counters count.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +59,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs state event 0x55 for a battle object after bumping
-  the paired capped counters.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs state event 0x55 for a battle object
+  after bumping the paired capped counters.
+
+  Earlier reading by a model, judged not quite right: Calls sub_803C3B6 with 0, which adds 1 to one capped
+  16-bit counter and 0 to its paired counter, then calls loc_8039578 with 0x55.'

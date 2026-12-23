@@ -1,28 +1,56 @@
 name: object_dead_getPanelsTypeCount
 address: '0x0800CE04'
 kind: function
-status: hypothesis
-summary: Loops over columns 1 to 6 and rows 1 to 3 and returns the number of panels whose data byte +2 equals r0.
-  No caller or referrer was found.
+status: probable
+summary: Counts the panels at columns 1 to 6 and rows 1 to 3 whose panel data byte +2 (the type, going
+  by the name) equals r0, and returns the count in r0.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function walks the same 6 by 3 grid through object_getPanelDataOffset. For each cell it compares byte
-    offset 2 with the argument in r4 and increments a counter on a match. It returns the counter in r0.
+  detail: The function walks the same 6 by 3 grid through object_getPanelDataOffset. For each cell it
+    compares byte offset 2 with the argument in r4 and increments a counter on a match. It returns the
+    counter in r0.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers are listed. The 'dead' prefix suggests the function is not used by the shipped
-    code, so no caller shows the intended use.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeCount' bn6f | grep -v '// symdb:'
+  detail: No callers or referrers are listed. The 'dead' prefix suggests the function is not used by the
+    shipped code, so no caller shows the intended use.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeCount' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r4 holds the argument. After object_getPanelDataOffset(r6, r7), ldrb r1,[r0,#2] is compared with r4 and
-    r5 goes up on a match. r6 runs from 1 to 6 and r7 from 1 to 3. r5 is returned in r0. The existing name marks
-    it dead, and no callers or referrers are listed.
+  detail: r4 holds the argument. After object_getPanelDataOffset(r6, r7), ldrb r1,[r0,#2] is compared
+    with r4 and r5 goes up on a match. r6 runs from 1 to 6 and r7 from 1 to 3. r5 is returned in r0. The
+    existing name marks it dead, and no callers or referrers are listed.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r6 runs from 1 to 6 inside r7 from 1 to 3. Each pass calls object_getPanelDataOffset with r0
+    = r6 and r1 = r7. ldrb r1, [r0,#2]; cmp r1, r4; add r5, #1 on a match. It ends with mov r0, r5, so
+    the count is returned, although the C comment says there are no outputs.'
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r6 runs from 1 to 6 inside r7 from 1 to 3. Each pair goes to object_getPanelDataOffset, and
+    r5 is incremented when byte +2 equals r4, the incoming r0.
+  refs:
+  - cport/src/game/object.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_dead_getPanelsTypeCount' bn6f | grep
+    -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/object.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly ends with mov r0, r5, so the count is returned. The readable C discards it and
+    says there are no outputs, which does not match the assembly here.
+  refs:
+  - cport/src/game/object.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: No caller or referrer was found, which agrees with the dead tag in the name.
+  refs:
+  - cport/src/game/object.c
 open_questions:
-- The code here does not show what byte +2 of the panel data holds. Reading it as panel type rests on the existing
-  name.
+- No caller or referrer was found. The assembly returns the count, but the C rewrite discards it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,5 +66,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts the panels on the 6 by 3 panel grid whose type
-  byte (offset 2) equals the argument.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Counts the panels on the 6 by 3 panel grid
+  whose type byte (offset 2) equals the argument.
+
+  Earlier reading by a model, judged not quite right: Loops over columns 1 to 6 and rows 1 to 3 and returns
+  the number of panels whose data byte +2 equals r0. No caller or referrer was found.'

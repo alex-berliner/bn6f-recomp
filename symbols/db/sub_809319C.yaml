@@ -2,18 +2,19 @@ name: sub_809319C
 address: '0x0809319C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: groundmanMinigame_startMotionToPlayerCell_809319C. GroundMan minigame step: once the countdown
-  expires, sets up a 0x40-step motion between the grid cell in the word at [r7] and the player''s current grid cell,
-  restarts the countdown at 0x10 and sets state [r5] to 0x30; always returns 1.'
+summary: 'GroundMan minigame step: ticks the countdown, and when it expires sets up 0x40-step motion between
+  the player''s grid cell and the cell packed in the word at [r7], sets the countdown to 0x10 and writes
+  0x30 to the byte at [r5]. Returns 1 on both paths.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_809319C sits at 0x0809319C in bn6f/data/dat26.s, at the start of a routine. It is a routine entry.
+  detail: sub_809319C sits at 0x0809319C in bn6f/data/dat26.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat26.s
   reproduce: grep -n -B3 -A6 -E '^sub_809319C::?' bn6f/data/dat26.s
-  result: 'definition and lines around it: thumb_func_end sub_809316C /  / thumb_local_start / sub_809319C:: / push
-    {r4-r7,lr} / bl e_countdownExpired'
+  result: 'definition and lines around it: thumb_func_end sub_809316C /  / thumb_local_start / sub_809319C::
+    / push {r4-r7,lr} / bl e_countdownExpired'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_8092E90, loc_80931C6.
@@ -21,34 +22,44 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat26.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: beq after e_countdownExpired skips straight to loc_80931C6, which returns 1. Converts [r7] and the player
-    grid index to map coordinates, passes them to sub_809323A with r4=0x40, calls sub_80931FA(0x10) and stores 0x30
-    to [r5].
+  detail: beq after e_countdownExpired skips straight to loc_80931C6, which returns 1. Converts [r7] and
+    the player grid index to map coordinates, passes them to sub_809323A with r4=0x40, calls sub_80931FA(0x10)
+    and stores 0x30 to [r5].
 - method: assembly-reading
   date: '2026-12-22'
   detail: bl e_countdownExpired then beq loc_80931C6 skips the work while it returns 0. ConvertGroundmanMinigameGridCoordsToMapCoords
-    runs on [r7] (popped into r2,r3) and on the player's grid index (left in r0,r1), then sub_809323A is called
-    with r4 = 0x40. sub_80931FA(0x10) stores the countdown at r5+0x18, strb 0x30 goes to [r5], and loc_80931C6 returns
-    1.
+    runs on [r7] (popped into r2,r3) and on the player's grid index (left in r0,r1), then sub_809323A
+    is called with r4 = 0x40. sub_80931FA(0x10) stores the countdown at r5+0x18, strb 0x30 goes to [r5],
+    and loc_80931C6 returns 1.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The function returns early unless e_countdownExpired reports the timer has expired. It then converts the
-    grid word at [r7] and the player's cell to map coordinates, passes both to sub_809323A with r4 = 0x40, and calls
-    sub_80931FA with 0x10.
+  detail: The function returns early unless e_countdownExpired reports the timer has expired. It then
+    converts the grid word at [r7] and the player's cell to map coordinates, passes both to sub_809323A
+    with r4 = 0x40, and calls sub_80931FA with 0x10.
   refs:
   - cport/src/game/dat26.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callees agree on the purpose. sub_809323A computes a linear velocity over a step count, sub_80931FA
-    stores the frame countdown, and the grid helpers map cells to coordinates. Together they describe a timed move
-    toward the player's cell.
+  detail: The callees agree on the purpose. sub_809323A computes a linear velocity over a step count,
+    sub_80931FA stores the frame countdown, and the grid helpers map cells to coordinates. Together they
+    describe a timed move toward the player's cell.
   refs:
   - cport/src/game/dat26.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809319C|groundmanMinigame_startMotionToPlayerCell_809319C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: bl e_countdownExpired; beq loc_80931C6 skips everything else. That callee decrements the halfword
+    at r5+0x18 and reports when it underflows. [r7] is converted to map coordinates and popped into r2,r3.
+    The player's grid index is converted into r0,r1. Then r4=0x40 and sub_809323A is called. mov r0,#0x10;
+    bl sub_80931FA stores the countdown. mov r0,#0x30; strb r0,[r5]. loc_80931C6 does mov r0,#1 before
+    returning.
+  refs:
+  - cport/src/game/dat26.c
 open_questions:
-- The context does not show what object the motion moves.
+- Which of the two points is the start and which is the target is not shown here. The meaning of the value
+  0x30 at [r5] is also not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -72,6 +83,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 2dc0e7d0
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step that waits for the countdown,
-  then sets up a 0x40-step motion between the player''s grid cell and the grid position in the word at r7, calls
-  sub_80931FA with 0x10 and sets state 0x30; always returns 1.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: GroundMan minigame step that waits for the
+  countdown, then sets up a 0x40-step motion between the player''s grid cell and the grid position in
+  the word at r7, calls sub_80931FA with 0x10 and sets state 0x30; always returns 1.
+
+  Earlier reading by a model, judged not quite right: GroundMan minigame step: once the countdown expires,
+  sets up a 0x40-step motion between the grid cell in the word at [r7] and the player''s current grid
+  cell, restarts the countdown at 0x10 and sets state [r5] to 0x30; always returns 1.'

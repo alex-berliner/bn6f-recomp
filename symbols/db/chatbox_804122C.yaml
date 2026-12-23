@@ -1,31 +1,50 @@
 name: chatbox_804122C
 address: '0x0804122C'
 kind: function
-status: hypothesis
-summary: Calls reqBBS_addBBSMessage_813e5dc with the incoming argument registers unchanged, then adds 4 to r4 and
-  returns.
+status: probable
+summary: Calls reqBBS_addBBSMessage_813e5dc with the incoming argument registers unchanged, then adds
+  4 to r4 and returns.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves lr, calls reqBBS_addBBSMessage_813e5dc, adds 4 to r4, and returns. It does nothing
-    else, so it is a thin adapter.
+  detail: The function saves lr, calls reqBBS_addBBSMessage_813e5dc, adds 4 to r4, and returns. It does
+    nothing else, so it is a thin adapter.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee is described as recording a BBS message into the boards message table. The wrapper passes control
-    straight to it, so this function posts a BBS message.
+  detail: The callee is described as recording a BBS message into the boards message table. The wrapper
+    passes control straight to it, so this function posts a BBS message.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804122C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Advancing r4 by 4 after the call looks like skipping a fixed-size script operand, which suggests this
-    is a text or event script command. This is inferred from the pattern, not shown directly.
+  detail: Advancing r4 by 4 after the call looks like skipping a fixed-size script operand, which suggests
+    this is a text or event script command. This is inferred from the pattern, not shown directly.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl reqBBS_addBBSMessage_813e5dc comes right after push {lr}, with no register set up before it. add r4,#4
-    follows the call, then pop {pc}. The callee is known to record a BBS message by setting flags and appending
-    its number to the board's message table.
+  detail: bl reqBBS_addBBSMessage_813e5dc comes right after push {lr}, with no register set up before
+    it. add r4,#4 follows the call, then pop {pc}. The callee is known to record a BBS message by setting
+    flags and appending its number to the board's message table.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'The body is bl reqBBS_addBBSMessage_813e5dc followed by add r4, #4 and pop {pc}.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The assembly does bl reqBBS_addBBSMessage_813e5dc with no register setup before it, then add
+    r4, #4 and returns.'
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804122C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The confirmed callee records a BBS message. Description only refers to this routine, so the
+    context does not show what r4 points to.
+  refs:
+  - cport/src/game/chatbox.c
 open_questions:
-- What r4 points to and which registers carry the message arguments are not shown.
+- The context does not show what r4 points to or what the arguments passed through to the callee hold.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -41,5 +60,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Small script-side wrapper that records a BBS bulletin-board
-  message and then moves the script pointer forward by 4 bytes.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Small script-side wrapper that records a
+  BBS bulletin-board message and then moves the script pointer forward by 4 bytes.
+
+  Earlier reading by a model, judged not quite right: Calls reqBBS_addBBSMessage_813e5dc with the incoming
+  argument registers unchanged, then adds 4 to r4 and returns.'

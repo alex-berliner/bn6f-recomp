@@ -1,18 +1,19 @@
 name: sub_8002E2A
 address: '0x08002E2A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sprite_getEntryByte15Bits2To3_8002E2A. Returns bits 2-3 of the byte at r5+0x15+(byte[r5+2]
-  & 0xF0), shifted down to a value from 0 to 3, without writing memory.'
+status: probable
+summary: 'Proposed name: sprite_getByte15Bits2To3_8002E2A. Returns in r0, as 0 to 3, bits 2 to 3 of the
+  byte at r5 + (byte[r5+2] & 0xF0) + 0x15, without writing memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8002E2A sits at 0x08002E2A in bn6f/asm/sprite.s, at the start of a routine. It is a routine entry.
+  detail: sub_8002E2A sits at 0x08002E2A in bn6f/asm/sprite.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/sprite.s
   reproduce: grep -n -B3 -A6 -E '^sub_8002E2A::?' bn6f/asm/sprite.s
-  result: 'definition and lines around it: thumb_func_end sprite_setPriority_8002E14 /  / thumb_local_start / sub_8002E2A:
-    / ldrb r3, [r5,#2] / lsr r3, r3, #4'
+  result: 'definition and lines around it: thumb_func_end sprite_setPriority_8002E14 /  / thumb_local_start
+    / sub_8002E2A: / ldrb r3, [r5,#2] / lsr r3, r3, #4'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 1 reference lines name it, from .
@@ -22,11 +23,30 @@ evidence:
   date: '2026-12-22'
   detail: 'ldrb r3,[r5,#2], then lsr #4, lsl #4 and add r3,r3,r5 give r5 + (byte[r5+2] & 0xF0). ldrb r0,[r3,#0x15],
     and r0,r1 with r1=0xc, then lsr r0,r0,#2 extract bits 2-3.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r3,[r5,#2], then lsr #4, lsl #4 and add r5 give the block address. ldrb r0,[r3,#0x15],
+    and with 0xC, lsr #2, then return. There are no store instructions.'
+  refs:
+  - cport/src/game/sprite.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code loads the byte at offset 0x15 of the selected block, ANDs it with 0xC and shifts right
+    by 2. There is no store.
+  refs:
+  - cport/src/game/sprite.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002E2A' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/sprite.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: No callers or callees are listed, so what the field means is not shown.
+  refs:
+  - cport/src/game/sprite.c
 open_questions:
-- The context shows no callers. It does not show what the 2-bit value at +0x15 means.
+- What the 2-bit field means is not shown. No callers were found.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -40,5 +60,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Returns bits 2-3 of the byte at r5+0x15+(byte[r5+2]
+  & 0xF0), shifted down to a value from 0 to 3, without writing memory.'

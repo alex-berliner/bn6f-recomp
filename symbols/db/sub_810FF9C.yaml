@@ -1,35 +1,59 @@
 name: sub_810FF9C
 address: '0x0810FF9C'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_pickRandomPanelForClosestEnemy_810FF9C. Searches for r5''s closest enemy and returns
-  0 if none; otherwise calls the random panel picker with r5 set to that enemy, r4 = 0x2C, r6 = r5''s own alliance,
-  its own panel X/Y in r0/r1, and r2/r3 from an alliance-dependent lookup on byte_81100A0.'
+status: probable
+summary: 'Proposed name: battle_pickRandomPanelForClosestEnemy_810FF9C. Finds the closest enemy of battle
+  object r5 and returns 0 if there is none. Otherwise returns a random panel pick from an offset list,
+  with r0/r1 = r5''s panel, r2/r3 from byte_81100A0 by r5''s alliance, r4 = 0x2C, r6 = r5''s alliance
+  and r5 = the enemy.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It finds the closest enemy and returns early if none is found. Otherwise it fetches an alliance-dependent
-    panel parameter entry and calls battle_pickRandomPanelFromOffsetListByIndex, which returns a random matching
-    panel.
+    panel parameter entry and calls battle_pickRandomPanelFromOffsetListByIndex, which returns a random
+    matching panel.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_planPanelMove calls it as one of its three movement or validity checks that may yield new panel
-    coordinates, so it chooses a panel destination.
+  detail: object_planPanelMove calls it as one of its three movement or validity checks that may yield
+    new panel coordinates, so it chooses a panel destination.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF9C|aiAttack_pickRandomPanelAroundEnemy_810FF9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Alliance eor 1 goes in r0 to battleObject_findClosestEnemyBattleObject_80103F8. tst r0,r0; beq returns
-    with r0 = 0. The enemy result is pushed and later popped into r5. r0/r1 are loaded from PanelX/PanelY, r3 =
-    byte_81100A0 goes to GetAllianceDependentPanelParamArgs, then r4 = 0x2C and r6 = Alliance (read before r5 is
-    replaced). battle_pickRandomPanelFromOffsetListByIndex is the last call, so its result is returned. pop {r4-r7,pc}
-    restores r4-r7.
+  detail: Alliance eor 1 goes in r0 to battleObject_findClosestEnemyBattleObject_80103F8. tst r0,r0; beq
+    returns with r0 = 0. The enemy result is pushed and later popped into r5. r0/r1 are loaded from PanelX/PanelY,
+    r3 = byte_81100A0 goes to GetAllianceDependentPanelParamArgs, then r4 = 0x2C and r6 = Alliance (read
+    before r5 is replaced). battle_pickRandomPanelFromOffsetListByIndex is the last call, so its result
+    is returned. pop {r4-r7,pc} restores r4-r7.
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r0 = Alliance eor 1 is passed to battleObject_findClosestEnemyBattleObject_80103F8, and tst
+    r0, r0 / beq returns with r0 = 0. On the found path the enemy is pushed, PanelX and PanelY are loaded,
+    and GetAllianceDependentPanelParamArgs is called with r3 = byte_81100A0. mov r4, #0x2c; ldrb r6, Alliance;
+    pop {r5} puts the enemy in r5 before bl battle_pickRandomPanelFromOffsetListByIndex, whose r0 is left
+    as the result.'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r0 is set to Alliance eor 1 before the enemy search, and a zero result branches straight to
+    the pop with r0 = 0.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF9C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The found enemy is pushed and popped into r5 just before the pick. r0/r1, r4 = 0x2C and r6 are
+    loaded as the meaning says, and r4-r7 are restored on return.
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- The context does not show what list 0x2C or the byte_81100A0 entries select, or how the caller uses the picked
-  panel.
+- The context does not show which panels list 0x2C and the byte_81100A0 parameters allow, or what the
+  caller uses the panel for beyond planning a panel move.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -45,5 +69,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
 details: 'Earlier reading by a model, judged not quite right: Finds the closest enemy, looks up an alliance-dependent
-  panel offset list, and returns a random panel from that list as the attack destination.'
+  panel offset list, and returns a random panel from that list as the attack destination.
+
+  Earlier reading by a model, judged not quite right: Searches for r5''s closest enemy and returns 0 if
+  none; otherwise calls the random panel picker with r5 set to that enemy, r4 = 0x2C, r6 = r5''s own alliance,
+  its own panel X/Y in r0/r1, and r2/r3 from an alliance-dependent lookup on byte_81100A0.'

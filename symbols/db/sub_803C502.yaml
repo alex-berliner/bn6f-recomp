@@ -1,27 +1,57 @@
 name: sub_803C502
 address: '0x0803C502'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_testStatusMask8_803C502. Sets r5 to eS200A290 and calls rfu_testStatusFlags with mask
-  8 (bit 3), leaving the test result in the Z flag.'
+status: probable
+summary: 'Proposed name: rfu_testStatusFlagMask8_803C502. Calls rfu_testStatusFlags with mask 8 (bit 3)
+  and r5 set to eS200A290, then restores r4 to r7 and returns with the test result still in the Z flag.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the eS200A290 base into r5, sets r0 to 8, and calls rfu_testStatusFlags. It then returns,
-    so the result is the flag test for mask 8.
+  detail: The function loads the eS200A290 base into r5, sets r0 to 8, and calls rfu_testStatusFlags.
+    It then returns, so the result is the flag test for mask 8.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee rfu_testStatusFlags tests a caller-supplied bitmask against the global status flags word, which
-    matches a fixed-bit query wrapper. No caller is listed, so the game meaning of bit 8 is unknown.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C502|rfu_isStatusFlag8Set_803C502' bn6f | grep
-    -v '// symdb:'
+  detail: The callee rfu_testStatusFlags tests a caller-supplied bitmask against the global status flags
+    word, which matches a fixed-bit query wrapper. No caller is listed, so the game meaning of bit 8 is
+    unknown.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C502|rfu_isStatusFlag8Set_803C502' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r5, =eS200A290; mov r0, #8; bl rfu_testStatusFlags. The mask value 8 is bit 3. pop {r4-r7,pc} restores
-    r4 to r7, including r5, and does not change the flags set by the callee, which returns its result in Z.'
+  detail: 'ldr r5, =eS200A290; mov r0, #8; bl rfu_testStatusFlags. The mask value 8 is bit 3. pop {r4-r7,pc}
+    restores r4 to r7, including r5, and does not change the flags set by the callee, which returns its
+    result in Z.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #8 followed by bl rfu_testStatusFlags. ldr r5 loads eS200A290 before the call, and
+    pop {r4-r7,pc} restores r5 without changing the flags. The callee''s known meaning is that it tests
+    the mask against a global status flags word and returns the result in Z.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly sets r5 = eS200A290 and r0 = 8, calls rfu_testStatusFlags, then does pop {r4-r7,pc},
+    which does not change the flags.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C502' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: rfu_testStatusFlags (probable) tests the given mask against a global status word and returns
+    the result in the Z flag.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The C comment says bit 8, but it means the value 8, which is bit 3. The C wrapper drops the
+    test result, so the Z flag return is seen in the assembly only.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- No callers were found, and the meaning of mask 8 is not shown.
+- No caller was found, so use of the Z flag is not shown. The context does not show what bit 3 stands
+  for or whether the callee reads r5.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +67,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Checks whether a fixed RFU status flag (bit 8) is
-  set and returns the result.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Checks whether a fixed RFU status flag (bit
+  8) is set and returns the result.
+
+  Earlier reading by a model, judged not quite right: Sets r5 to eS200A290 and calls rfu_testStatusFlags
+  with mask 8 (bit 3), leaving the test result in the Z flag.'

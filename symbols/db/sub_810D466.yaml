@@ -1,18 +1,19 @@
 name: sub_810D466
 address: '0x0810D466'
 kind: function
-status: hypothesis
-summary: 'Proposed name: battle_aiCountdownThenExitAttack_810D466. Subtracts 1 from the AI attack StepTimer and,
-  when it reaches 0, calls object_exitAttackState to end the attack.'
+status: probable
+summary: 'Proposed name: battle_tickStepTimerAndExitAttack_810D466. Subtracts 1 from StepTimer in the
+  r7 AI attack vars and calls object_exitAttackState when the result is zero.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D466 sits at 0x0810D466 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D466 sits at 0x0810D466 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D466::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810D44E /  / thumb_local_start / sub_810D466:: / push
-    {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
+  result: 'definition and lines around it: thumb_func_end sub_810D44E /  / thumb_local_start / sub_810D466::
+    / push {lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810D26C, locret_810D474.
@@ -22,8 +23,27 @@ evidence:
   date: '2026-12-22'
   detail: '`ldrh`, `sub r0, #1`, `strh` on oAIAttackVars_StepTimer. `bne locret_810D474` skips `bl object_exitAttackState`
     while the result is not 0. It is referred to by the data block off_810D26C.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrh, sub #1 and strh on [r7,#oAIAttackVars_StepTimer]. bne skips bl object_exitAttackState
+    while the result is not zero.'
+  refs:
+  - cport/src/game/dat31.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'ldrh, sub #1 and strh update the halfword. bne uses the flags from the sub, so object_exitAttackState
+    is called only when the result is zero.'
+  refs:
+  - cport/src/game/dat31.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D466' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The callee is probable and is described as ending the object's current AI attack.
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
-- The context does not show which attack uses this step or where the timer is set.
+- The context does not show which attack uses this step.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -39,3 +59,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Subtracts 1 from the AI attack StepTimer
+  and, when it reaches 0, calls object_exitAttackState to end the attack.'

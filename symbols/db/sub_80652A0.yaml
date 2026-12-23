@@ -1,27 +1,49 @@
 name: sub_80652A0
 address: '0x080652A0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: cutscene_setWords74And78AndClearByte19_80652A0. Sets the cutscene state word at +0x74 to
-  0x40000 and the word at +0x78 to 0x8000, then calls sub_809F904, which clears byte +0x19 of the object in r5.'
+status: probable
+summary: 'Proposed name: cutscene_setWords74And78AndClearObjByte19_80652A0. Writes 0x40000 to the word
+  at +0x74 and 0x8000 to the word at +0x78 of the struct at the toolkit''s CutsceneStatePtr, then calls
+  sub_809F904, which clears byte +0x19 of the r5 object and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the cutscene state pointer from oToolkit_CutsceneStatePtr, stores 0x40000 at state offset 0x74 and
-    0x8000 at offset 0x78, then calls sub_809F904, which clears a byte at object offset 0x19.
+  detail: Loads the cutscene state pointer from oToolkit_CutsceneStatePtr, stores 0x40000 at state offset
+    0x74 and 0x8000 at offset 0x78, then calls sub_809F904, which clears a byte at object offset 0x19.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_80652A0 and its callers and callees in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652A0|ow_cutsceneSetStepParams_80652A0' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652A0|ow_cutsceneSetStepParams_80652A0'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 4 lsl 16 = 0x40000 is stored at [r7,#0x74], and 1 lsl 15
-    = 0x8000 is stored at [r7,#0x78]. bl sub_809F904 follows, and its known meaning is that it clears the byte at
-    +0x19 of the object in r5.
+  detail: r7 is loaded from oToolkit_CutsceneStatePtr. 4 lsl 16 = 0x40000 is stored at [r7,#0x74], and
+    1 lsl 15 = 0x8000 is stored at [r7,#0x78]. bl sub_809F904 follows, and its known meaning is that it
+    clears the byte at +0x19 of the object in r5.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: r7 is loaded from the toolkit's CutsceneStatePtr. 4 << 16 is stored at [r7,#0x74] and 1 << 15
+    at [r7,#0x78]. bl sub_809F904 follows with r5 unchanged. That callee clears byte +0x19 of the object
+    in r5 and returns 0.
+  refs:
+  - cport/src/game/data.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly stores 4 shifted left by 16 (0x40000) at +0x74 and 1 shifted left by 15 (0x8000)
+    at +0x78, then calls sub_809F904. The C does the same.
+  refs:
+  - cport/src/game/data.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80652A0' bn6f | grep -v '// symdb:'
+  result: '5 lines in 1 files: bn6f/maps/ExpoSite/data.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_809F904 is described as clearing byte +0x19 of the r5 object and returning 0. No callers
+    were found, so the context does not show when this setup is used.
+  refs:
+  - cport/src/game/data.c
 open_questions:
-- No callers or referrers were found, and the code does not show what the two words are used for.
+- What the words at +0x74 and +0x78 control is not shown. No callers were found.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +59,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets two cutscene state step values to fixed constants
-  and clears the NPC byte at offset 0x19.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets two cutscene state step values to fixed
+  constants and clears the NPC byte at offset 0x19.
+
+  Earlier reading by a model, judged not quite right: Sets the cutscene state word at +0x74 to 0x40000
+  and the word at +0x78 to 0x8000, then calls sub_809F904, which clears byte +0x19 of the object in r5.'

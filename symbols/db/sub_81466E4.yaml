@@ -1,27 +1,50 @@
 name: sub_81466E4
 address: '0x081466E4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_getEntryPtr2009750_81466E4. Returns the address of an 8-byte entry in the table at unk_2009750:
-  the base plus 8 times the low byte of r0. It reads and writes no memory in the table.'
+status: probable
+summary: 'Proposed name: ow_getEntryPtr2009750_81466E4. Returns unk_2009750 + 8 * (r0 & 0xFF), the address
+  of an 8-byte entry picked by the low byte of r0. The address is also left in r1, and no entry data is
+  accessed.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Takes the low byte of r0, shifts it to a byte index times 8 (lsl 24 then lsr 21), adds it to the base
-    address unk_2009750 and returns the result. This is a plain slot address calculation with no memory access.
+  detail: Takes the low byte of r0, shifts it to a byte index times 8 (lsl 24 then lsr 21), adds it to
+    the base address unk_2009750 and returns the result. This is a plain slot address calculation with
+    no memory access.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller, ow_syncJackInPairTableFromOverworld, rewrites the jack-in paired table slot by slot,
-    which matches a helper that returns the address of a slot in that table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466E4|ow_getJackInPairSlotPointer_81466E4' bn6f
-    | grep -v '// symdb:'
+  detail: Its only caller, ow_syncJackInPairTableFromOverworld, rewrites the jack-in paired table slot
+    by slot, which matches a helper that returns the address of a slot in that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466E4|ow_getJackInPairSlotPointer_81466E4'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: lsl r0,#0x18 then lsr r0,#0x15 gives (r0 & 0xFF) * 8. add r1,r0,unk_2009750, then mov r0,r1 returns the
-    pointer. The only listed caller is ow_syncJackInPairTableFromOverworld.
+  detail: lsl r0,#0x18 then lsr r0,#0x15 gives (r0 & 0xFF) * 8. add r1,r0,unk_2009750, then mov r0,r1
+    returns the pointer. The only listed caller is ow_syncJackInPairTableFromOverworld.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'lsl r0, r0, #0x18 then lsr r0, r0, #0x15 gives the low byte of r0 times 8. ldr r1, =unk_2009750;
+    add r1, r0, r1; mov r0, r1 forms the address and returns it. The only load is the literal pool word.
+    The one listed caller is ow_syncJackInPairTableFromOverworld.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'lsl #0x18 then lsr #0x15 gives the low byte times 8. This is added to unk_2009750 and moved
+    to r0, with no load or store to the table.'
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81466E4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The caller ow_syncJackInPairTableFromOverworld rewrites jack-in pair table slots, which is consistent
+    with a slot address getter.
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- The entry layout and entry count are not shown. The jack-in link comes only from the caller's description.
+- The function itself does not show what the entries hold or how many there are.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +60,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Returns a pointer to one jack-in pair table slot,
-  found by scaling the slot index by 8 from the table base at unk_2009750.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns a pointer to one jack-in pair table
+  slot, found by scaling the slot index by 8 from the table base at unk_2009750.
+
+  Earlier reading by a model, judged not quite right: Returns the address of an 8-byte entry in the table
+  at unk_2009750: the base plus 8 times the low byte of r0. It reads and writes no memory in the table.'

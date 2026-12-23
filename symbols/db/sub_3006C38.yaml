@@ -2,16 +2,18 @@ name: sub_3006C38
 address: '0x03006C38'
 kind: function
 status: hypothesis
-summary: 'Proposed name: addOne_3006C38. Returns r0 + 1. It reads and writes no memory and calls nothing.'
+summary: 'Proposed name: math_addOne_3006C38. Returns r0 + 1, without reading or writing memory or calling
+  anything.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_3006C38 sits at 0x03006C38 in bn6f/asm/asm38.s, at the start of a routine. It is a routine entry.
+  detail: sub_3006C38 sits at 0x03006C38 in bn6f/asm/asm38.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm38.s
   reproduce: grep -n -B3 -A6 -E '^sub_3006C38::?' bn6f/asm/asm38.s
-  result: 'definition and lines around it: thumb_func_end chatbox_addOffsetToRow /  / thumb_func_start sub_3006C38
-    / sub_3006C38: / add r0, #1 / mov pc, lr'
+  result: 'definition and lines around it: thumb_func_end chatbox_addOffsetToRow /  / thumb_func_start
+    sub_3006C38 / sub_3006C38: / add r0, #1 / mov pc, lr'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 3 reference lines name it, from sprite_queueTileGrid, sprite_shellSortRecordsByField_3006A5E.
@@ -23,11 +25,18 @@ evidence:
     only refer to it. The context shows no direct call.'
   refs:
   - cport/src/game/asm38.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'The body is `add r0, #1` then `mov pc, lr`. The C version, increment_value, returns value +
+    1.'
+  refs:
+  - cport/src/game/asm38.c
 open_questions:
-- The context does not show how the referring routines use it or what the value in r0 stands for.
+- sprite_queueTileGrid and sprite_shellSortRecordsByField_3006A5E refer to it, but the context does not
+  show how they use the reference.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -41,5 +50,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Returns r0 + 1. It reads and writes no memory and
+  calls nothing.'

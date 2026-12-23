@@ -1,18 +1,19 @@
 name: sub_8086DE8
 address: '0x08086DE8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: setRandomByte2fTo31_8086DE8. Picks a random number from 0 to 2, adds 0x2F, stores the result
-  (0x2F to 0x31) in the byte at r5+4 of the caller''s struct, and returns 0.'
+status: probable
+summary: 'Proposed name: setRandomByte04From2fTo31_8086DE8. Gets a random number from 0 to 2, adds 0x2F,
+  stores the result (0x2F to 0x31) in the byte at r5+4, and returns 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8086DE8 sits at 0x08086DE8 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
+  detail: sub_8086DE8 sits at 0x08086DE8 in bn6f/data/dat21.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8086DE8::?' bn6f/data/dat21.s
-  result: 'definition and lines around it: thumb_func_end sub_8086DBC /  / thumb_local_start / sub_8086DE8: / push
-    {r5, lr} / mov r0, #3'
+  result: 'definition and lines around it: thumb_func_end sub_8086DBC /  / thumb_local_start / sub_8086DE8:
+    / push {r5, lr} / mov r0, #3'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from .
@@ -20,10 +21,30 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #3; bl reqBBS_81409D0, which returns a random number in 0..n-1. add r0, #0x2f; strb r0, [r5,
-    #4]; mov r0, #0. r5 is not set inside the routine.'
+  detail: 'mov r0, #3; bl reqBBS_81409D0, which returns a random number in 0..n-1. add r0, #0x2f; strb
+    r0, [r5, #4]; mov r0, #0. r5 is not set inside the routine.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #3; bl reqBBS_81409D0, which returns a random number in 0..n-1 for n in r0. add r0,
+    #0x2f; strb r0, [r5, #4]; mov r0, #0. r5 is saved and restored by push and pop.'
+  refs:
+  - cport/src/game/dat21.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly calls reqBBS_81409D0 with 3, adds 0x2F, stores the byte at [r5+4], and sets r0
+    to 0.
+  refs:
+  - cport/src/game/dat21.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8086DE8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The confirmed callee returns a random number in 0..n-1. The readable C comment calling this
+    a BBS state request is misleading.
+  refs:
+  - cport/src/game/dat21.c
 open_questions:
-- No callers were found. The context does not show what struct r5 points to or what the values 0x2F to 0x31 select.
+- No callers are known, so what r5 points to and what the values 0x2F to 0x31 select are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -39,3 +60,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Picks a random number from 0 to 2, adds
+  0x2F, stores the result (0x2F to 0x31) in the byte at r5+4 of the caller''s struct, and returns 0.'

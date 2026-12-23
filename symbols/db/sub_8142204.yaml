@@ -2,14 +2,15 @@ name: sub_8142204
 address: '0x08142204'
 kind: function
 status: hypothesis
-summary: 'Proposed name: scenarioEffect_appendByteTableValue_8142204. Appends entry r0 of the byte table {0, 10,
-  20, 30} as a word to the list at +0x2C of eScenarioEffectState2000780, at the index held in +0x28, and increments
-  that count.'
+summary: 'Proposed name: scenarioEffect_appendByteTableValue_8142204. Takes byte r0 of the table {0, 10,
+  20, 30}, stores it as a word at +0x2C + count*4 of eScenarioEffectState2000780, and increments the count
+  at +0x28.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a count at offset 0x28, increments it, and stores the table entry for the index in r0 into the
-    list at offset 0x2c plus count times four. The table holds the bytes 0x00, 0x0A, 0x14 and 0x1E.
+  detail: It reads a count at offset 0x28, increments it, and stores the table entry for the index in
+    r0 into the list at offset 0x2c plus count times four. The table holds the bytes 0x00, 0x0A, 0x14
+    and 0x1E.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80A7F78, which is unnamed, so the list's purpose is not confirmed.
@@ -18,16 +19,25 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r1,[r5,#0x28]; add r2,r1,#1; str r2,[r5,#0x28] reads the old count and writes it back plus one. ldrb
-    r0,[r2,r0] reads dword_8142220 (0x1E140A00, bytes 00 0A 14 1E). str r0,[r5,r1] with r1 = count*4 + 0x2C stores
-    it.
+  detail: ldr r1,[r5,#0x28]; add r2,r1,#1; str r2,[r5,#0x28] reads the old count and writes it back plus
+    one. ldrb r0,[r2,r0] reads dword_8142220 (0x1E140A00, bytes 00 0A 14 1E). str r0,[r5,r1] with r1 =
+    count*4 + 0x2C stores it.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It loads the old count from [r5,#0x28], stores count+1 back, and forms the offset count*4+0x2c. ldrb r0,[dword_8142220,r0]
-    reads from the word 0x1E140A00, which is the bytes 0, 10, 20, 30. str r0,[r5,r1] stores it. Neither r0 nor the
-    count is bounds checked. battleObject_beastSpBeginTargetAnim_80A7F78 calls it.
+  detail: It loads the old count from [r5,#0x28], stores count+1 back, and forms the offset count*4+0x2c.
+    ldrb r0,[dword_8142220,r0] reads from the word 0x1E140A00, which is the bytes 0, 10, 20, 30. str r0,[r5,r1]
+    stores it. Neither r0 nor the count is bounds checked. battleObject_beastSpBeginTargetAnim_80A7F78
+    calls it.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r1, [r5,#0x28], then str r1+1 back to +0x28. The old count is shifted left by 2 and 0x2C
+    is added to form the store offset. ldrb r0, [r2,r0] reads from dword_8142220 = 0x1E140A00, which is
+    bytes 0, 10, 20, 30. str r0, [r5,r1] stores it. There is no bounds check on r0 or on the count. battleObject_beastSpBeginTargetAnim_80A7F78
+    calls this routine.
+  refs:
+  - cport/src/game/asm37_1.c
 open_questions:
-- The context does not show what the values 0, 10, 20 and 30 mean or what reads the list.
+- The context does not show what the stored values are used for or what reads the list.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -47,9 +57,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Appends a value taken from a small byte table to a
-  counted list in the scenario effect state
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Appends a value taken from a small byte
+  table to a counted list in the scenario effect state
 
-  Earlier reading by a model, judged not quite right: Takes the byte at index r0 of the table {0, 10, 20, 30} and
-  stores it as a word at +0x2C + count*4 of eScenarioEffectState2000780, where count is the old word at +0x28, which
-  it increments.'
+  Earlier reading by a model, judged not quite right: Takes the byte at index r0 of the table {0, 10,
+  20, 30} and stores it as a word at +0x2C + count*4 of eScenarioEffectState2000780, where count is the
+  old word at +0x28, which it increments.
+
+  Earlier reading by a model, judged not quite right: Appends entry r0 of the byte table {0, 10, 20, 30}
+  as a word to the list at +0x2C of eScenarioEffectState2000780, at the index held in +0x28, and increments
+  that count.'

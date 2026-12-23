@@ -1,28 +1,50 @@
 name: sub_80494D6
 address: '0x080494D6'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_callSub81291D8_80494D6. Calls sub_81291D8 and returns, doing nothing else itself; it
-  is referred to by the scene state dispatcher sub_8049080.'
+status: probable
+summary: 'Proposed name: sub_80494D6_callSub81291D8_80494D6. Wrapper that saves r4-r7, calls sub_81291D8,
+  restores them and returns, doing no other work itself.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_8049080 is the link-battle scene state dispatcher, and this function is one of its state
-    handlers. Its only callee, sub_81291D8, is described as the tutorial chip-selection check run each tick.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494D6|rfu_runTutorialChipCheckStep_80494D6' bn6f
-    | grep -v '// symdb:'
+  detail: The caller sub_8049080 is the link-battle scene state dispatcher, and this function is one of
+    its state handlers. Its only callee, sub_81291D8, is described as the tutorial chip-selection check
+    run each tick.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494D6|rfu_runTutorialChipCheckStep_80494D6'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body is a bare push, call to sub_81291D8, and pop. It does nothing except forward the call, so it
-    is a thin wrapper.
+  detail: The body is a bare push, call to sub_81291D8, and pop. It does nothing except forward the call,
+    so it is a thin wrapper.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The body is push {r4-r7,lr}, bl sub_81291D8, pop {r4-r7,pc}. sub_8049080 refers to it and is described
-    as running a handler selected by the state byte at offset 1.
+  detail: The body is push {r4-r7,lr}, bl sub_81291D8, pop {r4-r7,pc}. sub_8049080 refers to it and is
+    described as running a handler selected by the state byte at offset 1.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The body is only push {r4-r7,lr}, bl sub_81291D8, pop {r4-r7,pc}. The readable C passes the
+    registers straight to sub_81291D8 and leaves its results in place. sub_8049080 is listed as referring
+    to it.
+  refs:
+  - cport/src/game/asm03_2.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly is only push {r4-r7,lr}, bl sub_81291D8, pop {r4-r7,pc}. The C forwards to sub_81291D8
+    and returns.
+  refs:
+  - cport/src/game/asm03_2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80494D6' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_8049080 refers to it and is described as a table dispatcher. What sub_81291D8 does is still
+    a hypothesis and is not needed for this meaning.
+  refs:
+  - cport/src/game/asm03_2.c
 open_questions:
-- What sub_81291D8 does in this link scene. Its current entry calls it a tutorial chip-selection check, which this
-  function's code does not show.
+- The context does not show what sub_81291D8 does beyond a proposed tutorial chip-selection reading, or
+  which state in sub_8049080 selects this function.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +60,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs one tick of the tutorial chip-selection check
-  by forwarding to the tutorial check routine.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one tick of the tutorial chip-selection
+  check by forwarding to the tutorial check routine.
+
+  Earlier reading by a model, judged not quite right: Calls sub_81291D8 and returns, doing nothing else
+  itself; it is referred to by the scene state dispatcher sub_8049080.'

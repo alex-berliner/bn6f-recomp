@@ -2,20 +2,22 @@ name: sub_810CB78
 address: '0x0810CB78'
 kind: function
 status: hypothesis
-summary: 'Proposed name: aiAttack_moveToTargetPanel_810CB78. AI attack handler that moves the object to a target
-  panel: at StepTimer 3 asks the callback in ScratchVar for a panel, reserves it and spawns effect 0x15 there if
-  it differs from the current one; when the timer counts down to 0, spawns effect 0x14 at the old position and removes
-  a panel reservation (both only if the panel differs), sets PanelX/Y to the target, updates coordinates and collision,
-  and writes 0x18 to the halfword at oAIAttackVars_HitElement.'
+summary: 'Proposed name: aiAttack_moveToTargetPanel_810CB78. AI attack step that moves the object to a
+  target panel: at StepTimer 3 it calls the function in ScratchVar, stores and reserves any panel it returns
+  (nonzero r0), and spawns effect 0x15 at the target panel if it differs from the current one. It decrements
+  StepTimer each call; at 0 it spawns effect 0x14 at the old position and removes the old panel''s reservation
+  (both only if the panels differ), moves the object to the target, updates its coordinates and collision
+  panels, and stores 0x18 in the HitElement halfword.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810CB78 sits at 0x0810CB78 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810CB78 sits at 0x0810CB78 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810CB78::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810CB2A /  / thumb_local_start / sub_810CB78:: / push
-    {r4,lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
+  result: 'definition and lines around it: thumb_func_end sub_810CB2A /  / thumb_local_start / sub_810CB78::
+    / push {r4,lr} / ldrh r0, [r7,#oAIAttackVars_StepTimer]'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C9CC, locret_810CC08.
@@ -23,29 +25,38 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 17984; null deterministic): return:0: oam@17989
-    x115, palette@18029 x75, vram_bg@17989 x101, vram_obj@17989 x101, display_io@17986 x756, sound_io@17986 x126,
-    screen@70 x58; return:1: oam@17989 x115, palette@18029 x75, vram_bg@17989 x101, vram_obj@17989 x101, display_io@17986
-    x756, sound_io@17986 x126, screen@70 x58; skip: oam@17989 x115, palette@18029 x75, vram_bg@17989 x101, vram_obj@17989
-    x101, display_io@17985 x828, sound_io@17985 x138, screen@70 x58. Screenshots: Baseline shows the Air Shot effect
-    on the virus; patched variants change the effect and the virus position. Verdict hypothesis: The summary records
-    no meaning (''code label, no meaning recorded yet''), so the visible change has nothing to confirm or contradict.'
+  detail: 'interventions on story6 (first executed at game frame 17984; null deterministic): return:0:
+    oam@17989 x115, palette@18029 x75, vram_bg@17989 x101, vram_obj@17989 x101, display_io@17986 x756,
+    sound_io@17986 x126, screen@70 x58; return:1: oam@17989 x115, palette@18029 x75, vram_bg@17989 x101,
+    vram_obj@17989 x101, display_io@17986 x756, sound_io@17986 x126, screen@70 x58; skip: oam@17989 x115,
+    palette@18029 x75, vram_bg@17989 x101, vram_obj@17989 x101, display_io@17985 x828, sound_io@17985
+    x138, screen@70 x58. Screenshots: Baseline shows the Air Shot effect on the virus; patched variants
+    change the effect and the virus position. Verdict hypothesis: The summary records no meaning (''code
+    label, no meaning recorded yet''), so the visible change has nothing to confirm or contradict.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_810CB78 --intervention skip --route story6 --frames 120
-  result: 'skip: oam@17989 x115, palette@18029 x75, vram_bg@17989 x101, vram_obj@17989 x101, display_io@17985 x828,
-    sound_io@17985 x138, screen@70 x58'
+  result: 'skip: oam@17989 x115, palette@18029 x75, vram_bg@17989 x101, vram_obj@17989 x101, display_io@17985
+    x828, sound_io@17985 x138, screen@70 x58'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When StepTimer == 3, it calls the pointer in ScratchVar with r0 = TargetObjectPtr. A nonzero r0 is stored
-    with r1 as TargetPanelX/Y and object_reservePanel is called. If the target differs from PanelX/Y, object_getCoordinatesForPanels
-    feeds spawn_t1_0x0_EffectObject with r4 = 0x15 and r3 = 0x100000. After the decrement reaches 0, a differing
-    panel spawns effect 0x14 from the words at r5+0x34 (third one plus 0x100000) and calls object_removePanelReserve.
-    Then PanelX/Y are written, object_setCoordinatesFromPanels and object_updateCollisionPanels run, and 0x18 is
-    stored.
+  detail: When StepTimer == 3, it calls the pointer in ScratchVar with r0 = TargetObjectPtr. A nonzero
+    r0 is stored with r1 as TargetPanelX/Y and object_reservePanel is called. If the target differs from
+    PanelX/Y, object_getCoordinatesForPanels feeds spawn_t1_0x0_EffectObject with r4 = 0x15 and r3 = 0x100000.
+    After the decrement reaches 0, a differing panel spawns effect 0x14 from the words at r5+0x34 (third
+    one plus 0x100000) and calls object_removePanelReserve. Then PanelX/Y are written, object_setCoordinatesFromPanels
+    and object_updateCollisionPanels run, and 0x18 is stored.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: cmp StepTimer,#3, then bx ScratchVar with r0=TargetObjectPtr. A nonzero r0 stores TargetPanelX/Y
+    and calls object_reservePanel. spawn_t1_0x0_EffectObject gets r4=0x15 with the target panel coordinates,
+    and later r4=0x14 with the words at r5+0x34 and 0x100000 added to the third one. At loc_810CBE0 r0
+    and r1 hold the current PanelX/Y when object_removePanelReserve is called. Then the target is written
+    to PanelX/Y and 0x18 is stored at oAIAttackVars_HitElement.
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
-- Which function ScratchVar holds, how effects 0x14 and 0x15 look, and which panel's reservation object_removePanelReserve
-  clears are not shown.
+- What effects 0x14 and 0x15 look like and what the 0x18 stored in HitElement is used for are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -62,3 +73,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: AI attack handler that moves the object
+  to a target panel: at StepTimer 3 asks the callback in ScratchVar for a panel, reserves it and spawns
+  effect 0x15 there if it differs from the current one; when the timer counts down to 0, spawns effect
+  0x14 at the old position and removes a panel reservation (both only if the panel differs), sets PanelX/Y
+  to the target, updates coordinates and collision, and writes 0x18 to the halfword at oAIAttackVars_HitElement.'

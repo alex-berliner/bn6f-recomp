@@ -1,17 +1,19 @@
 name: sub_811D120
 address: '0x0811D120'
 kind: function
-status: hypothesis
-summary: 'Proposed name: object_emptyStateHandler_811D120. Does nothing: it pushes lr and returns at once.'
+status: probable
+summary: 'Proposed name: object_emptyHandler_811D120. Empty handler: pushes lr and pops it into pc, so
+  it returns at once without reading or writing game data or calling anything.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_811D120 sits at 0x0811D120 in bn6f/asm/asm32.s, at the start of a routine. It is a routine entry.
+  detail: sub_811D120 sits at 0x0811D120 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm32.s
   reproduce: grep -n -B3 -A6 -E '^sub_811D120::?' bn6f/asm/asm32.s
-  result: 'definition and lines around it: thumb_func_end sub_811D0EC /  / thumb_local_start / sub_811D120: / push
-    {lr} / pop {pc}'
+  result: 'definition and lines around it: thumb_func_end sub_811D0EC /  / thumb_local_start / sub_811D120:
+    / push {lr} / pop {pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from sub_811D0AC.
@@ -19,13 +21,32 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is push {lr}; pop {pc}. It is referred to by sub_811D0AC, which calls handlers from a table
-    indexed by the state byte at r5+9.
+  detail: The whole body is push {lr}; pop {pc}. It is referred to by sub_811D0AC, which calls handlers
+    from a table indexed by the state byte at r5+9.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The whole body is push {lr} then pop {pc}. Its one listed referrer, sub_811D0AC, is described
+    as picking a handler from a three-entry table by the byte at r5+9.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly is only push {lr} and pop {pc}. The C body is an empty return stub.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D120' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_811D0AC is listed as referring to it and dispatches through a handler table, which fits
+    the handler role.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
 open_questions:
-- Which state value selects it is not shown in this context.
+- The context does not show why this table slot does nothing.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -39,5 +60,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Does nothing: it pushes lr and returns at once.'

@@ -2,32 +2,42 @@ name: snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52
 address: '0x08114F52'
 kind: function
 status: hypothesis
-summary: Returns r0 divided by (r1 / 4) using signed BIOS division, and returns 3 instead when that quotient is
-  exactly 4.
+summary: Returns r0 divided by (r1 / 4), both as signed BIOS divisions, except that a quotient of exactly
+  4 is returned as 3. This gives which quarter (0 to 3) of r1 the value r0 is in when r0 is from 0 to
+  r1 and r1 is a multiple of 4.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code runs a BIOS divide on R1 by 4, keeps the quotient in R1, then runs a second divide of the saved
-    R0 by that quotient. The quotient of that is returned in R0, and a result of 4 is changed to 3.
+  detail: The code runs a BIOS divide on R1 by 4, keeps the quotient in R1, then runs a second divide
+    of the saved R0 by that quotient. The quotient of that is returned in R0, and a result of 4 is changed
+    to 3.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_attack0xc_8114E44 passes a counter and a target count, then adds 1 to the result for the animation
-    index. The result therefore works as a frame index in the range 1 to 4.
+  detail: snakearmAI_attack0xc_8114E44 passes a counter and a target count, then adds 1 to the result
+    for the animation index. The result therefore works as a frame index in the range 1 to 4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52'
     bn6f | grep -v '// symdb:'
   result: '8 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Five callers use it, including battle_spinJumpUpdate and several snakearm action and attack routines.
-    They all look like they map elapsed time to animation frames within a fixed number of steps.
+  detail: Five callers use it, including battle_spinJumpUpdate and several snakearm action and attack
+    routines. They all look like they map elapsed time to animation frames within a fixed number of steps.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The first svc 6 computes r1/4. The result goes to r1, the original r0 is popped back, and the second
-    svc 6 divides it. cmp r0, #4 with bne skips the mov r0, #3, so only an exact 4 is changed. Callers include snake
-    arm routines and battle_spinJumpUpdate.'
+  detail: 'The first svc 6 computes r1/4. The result goes to r1, the original r0 is popped back, and the
+    second svc 6 divides it. cmp r0, #4 with bne skips the mov r0, #3, so only an exact 4 is changed.
+    Callers include snake arm routines and battle_spinJumpUpdate.'
   refs:
   - cport/src/game/asm32.c
-open_questions: []
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'r1 is moved to r0 and divided by 4 with svc 6, and that quotient becomes the divisor for the
+    saved r0 in a second svc 6. cmp r0, #4; bne; mov r0, #3 changes only the value 4. Callers include
+    snakearm swing and attack steps and battle_spinJumpUpdate, so it is not used by snakearm code alone.'
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- The context does not show what the callers pass as r0 and r1 or what they use the result for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -43,5 +53,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Maps a progress value to a small animation step from
-  1 to 4 by dividing the first value by a quarter of the second, and turns a result of 4 into 3.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Maps a progress value to a small animation
+  step from 1 to 4 by dividing the first value by a quarter of the second, and turns a result of 4 into
+  3.
+
+  Earlier reading by a model, judged not quite right: Returns r0 divided by (r1 / 4) using signed BIOS
+  division, and returns 3 instead when that quotient is exactly 4.'

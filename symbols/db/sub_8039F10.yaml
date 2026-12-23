@@ -1,14 +1,14 @@
 name: sub_8039F10
 address: '0x08039F10'
 kind: function
-status: hypothesis
-summary: Calls sub_803C3B6 with 1 (adds one to a capped counter and 1 to a second one), then calls loc_8039578 with
-  0x50 plus the byte at r5+0x15.
+status: probable
+summary: 'Proposed name: counter_addOneThenCall8039578_8039F10. Calls sub_803C3B6 with 1, which adds 1
+  to two counters capped at 999, then calls loc_8039578 with 0x50 plus the byte at r5+0x15.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_803C3B6 with r0 = 1 and then calls loc_8039578 with r0 = 0x50 plus the byte at
-    r5+0x15.
+  detail: The function calls sub_803C3B6 with r0 = 1 and then calls loc_8039578 with r0 = 0x50 plus the
+    byte at r5+0x15.
 - method: caller-analysis
   date: '2026-12-11'
   detail: It is one of the state entries in the jump table of sub_8039ECC, so it runs as a per-state action.
@@ -17,11 +17,38 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #1; bl sub_803C3B6. That callee is described as adding one to one 16-bit counter and the given
-    amount to a second, both capped at 999. mov r0, #0x50; ldrb r1, [r5,#0x15]; add r0, r0, r1; bl loc_8039578.'
+  detail: 'mov r0, #1; bl sub_803C3B6. That callee is described as adding one to one 16-bit counter and
+    the given amount to a second, both capped at 999. mov r0, #0x50; ldrb r1, [r5,#0x15]; add r0, r0,
+    r1; bl loc_8039578.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: '`mov r0, #1` then `bl sub_803C3B6`, which is described as adding 1 to the halfword at 0x2006774
+    and r0 to the halfword at 0x2006776, each limited to 999. `mov r0, #0x50`, `ldrb r1, [r5,#0x15]`,
+    `add r0, r0, r1`, `bl loc_8039578`.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly sets r0=1 and calls sub_803C3B6, then adds 0x50 to the byte at [r5+0x15] and calls
+    loc_8039578 with the sum.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8039F10' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_803C3B6 (status hypothesis) adds 1 to the halfword at 0x2006774 and r0 to the one at 0x2006776,
+    capping both at 999. With r0=1, both rise by 1.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: What loc_8039578 does with the value is not established by this context.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show what the two counters count, what loc_8039578 does with its argument, or what the byte
-  at r5+0x15 means.
+- The context does not show what the two counters track, what the byte at r5+0x15 means, or what loc_8039578
+  does with the value 0x50 plus that byte.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +64,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets a flag to 1, then requests an action from the
-  main-loop handler using a base code of 0x50 plus a per-object byte.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets a flag to 1, then requests an action
+  from the main-loop handler using a base code of 0x50 plus a per-object byte.
+
+  Earlier reading by a model, judged not quite right: Calls sub_803C3B6 with 1 (adds one to a capped counter
+  and 1 to a second one), then calls loc_8039578 with 0x50 plus the byte at r5+0x15.'

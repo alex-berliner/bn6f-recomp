@@ -1,22 +1,26 @@
 name: sub_80342E4
 address: '0x080342E4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: jackIn_setR5ByteTo8_80342E4. Stores the byte 8 at the address in r5 and returns with r0
-  = 8.'
+status: probable
+summary: 'Proposed name: jackIn_setR5ByteTo8_80342E4. Stores the byte 8 at the address in r5 and leaves
+  r0 = 8. The jack-in cutscene step dispatcher refers to it.'
 interface: battle_SetEntityByteTo8(u8* field /* r5 */) -> u8 /* r0 = 8, NZ flags from 8 (N=0, Z=0) */
-details: 'Trivial three-instruction thunk: pushes lr, stores the immediate 8 as a byte to [r5], pops pc. Because
-  of the tail-trampoline calling style, it also leaves r0 = 8 and the NZ flags set from that value. r5 is used as
-  a pointer and is not modified; callers pass some structure pointer (per the contract, r5 and lr in; nz and r0
-  out). Storing a small constant into a struct field with no other context strongly suggests initializing or advancing
-  a battle entity''s state byte (e.g. an obj/state/counter field in a battle work struct), but nothing in the function
-  itself reveals which struct or field. No flags are read, no other registers touched.
+details: 'Trivial three-instruction thunk: pushes lr, stores the immediate 8 as a byte to [r5], pops pc.
+  Because of the tail-trampoline calling style, it also leaves r0 = 8 and the NZ flags set from that value.
+  r5 is used as a pointer and is not modified; callers pass some structure pointer (per the contract,
+  r5 and lr in; nz and r0 out). Storing a small constant into a struct field with no other context strongly
+  suggests initializing or advancing a battle entity''s state byte (e.g. an obj/state/counter field in
+  a battle work struct), but nothing in the function itself reveals which struct or field. No flags are
+  read, no other registers touched.
 
-  Earlier reading by a model, judged not quite right: Writes the constant 8 to a single byte at the address in r5,
-  almost certainly setting a battle object''s state/counter/kind field to 8.
+  Earlier reading by a model, judged not quite right: Writes the constant 8 to a single byte at the address
+  in r5, almost certainly setting a battle object''s state/counter/kind field to 8.
 
-  Earlier reading by a model, judged not quite right: Stores 8 in the byte at r5 and returns with r0 = 8. It is
-  one of the handlers referred to by the jack-in cutscene step dispatcher.'
+  Earlier reading by a model, judged not quite right: Stores 8 in the byte at r5 and returns with r0 =
+  8. It is one of the handlers referred to by the jack-in cutscene step dispatcher.
+
+  Earlier reading by a model, judged not quite right: Stores the byte 8 at the address in r5 and returns
+  with r0 = 8.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -24,16 +28,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
-    10 more bn6f files)' --file leaves_farm_1.c sub_80342E4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
+    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_80342E4
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80342E4
 
     ./wf verify --function sub_80342E4 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 173 out of
-    domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    173 out of domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,30 +58,49 @@ evidence:
   reproduce: grep -l '^080342e4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function is a three-instruction thunk: it loads the immediate 8 into r0, stores it as a byte to [r5],
-    and returns. It has no other effect, so its purpose is only the state write itself.'
+  detail: 'The function is a three-instruction thunk: it loads the immediate 8 into r0, stores it as a
+    byte to [r5], and returns. It has no other effect, so its purpose is only the state write itself.'
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is ho_jackIn_80341B6, a jack-in step dispatcher that works on a step byte. That
-    suggests the byte written is a step or state field, but the caller does not confirm the exact meaning of the
-    value 8.
+  detail: The only listed caller is ho_jackIn_80341B6, a jack-in step dispatcher that works on a step
+    byte. That suggests the byte written is a step or state field, but the caller does not confirm the
+    exact meaning of the value 8.
   refs:
   - cport/src/game/asm03_1_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4|battle_setObjectStateByteTo8_80342E4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4|battle_setObjectStateByteTo8_80342E4'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #8 then strb r0, [r5], followed by pop {pc}. The only referrer is ho_jackIn_80341B6, described
-    as the jack-in cutscene step dispatcher.'
+  detail: 'mov r0, #8 then strb r0, [r5], followed by pop {pc}. The only referrer is ho_jackIn_80341B6,
+    described as the jack-in cutscene step dispatcher.'
   refs:
   - cport/src/game/asm03_1_0.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #8; strb r0, [r5]; pop {pc}. The only listed referrer is the jack-in cutscene step dispatcher
-    ho_jackIn_80341B6.'
+  detail: 'mov r0, #8; strb r0, [r5]; pop {pc}. The only listed referrer is the jack-in cutscene step
+    dispatcher ho_jackIn_80341B6.'
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #8 then strb r0, [r5] writes one byte, followed by pop {pc}. ho_jackIn_80341B6 refers
+    to this function. The readable C types the target byte as the JumpOffset00 field of S20364C0.'
+  refs:
+  - cport/src/game/asm03_1_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'The body is only mov r0, #8 and strb r0, [r5] between push {lr} and pop {pc}.'
+  refs:
+  - cport/src/game/asm03_1_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80342E4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: ho_jackIn_80341B6 refers to it as part of its step dispatch. The context does not show what
+    the byte at r5 is.
   refs:
   - cport/src/game/asm03_1_0.c
 changes:
@@ -90,8 +113,8 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm03_1_0.c by tools/layout.py (the
+    regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -110,13 +133,21 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - maps
 - menus2
 - story2
 open_questions:
-- The context does not show what r5 points to or what the value 8 selects.
+- The context does not show which step or action the value 8 selects.
 sources:
 - tools/wf run convert-20261008-220911
 signature:
@@ -135,8 +166,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 2 calls, ram byte_2011A40'
   - 'model minimax/MiniMax-M3: Only r5 is read/written by the body.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e2568d73bd8f674a

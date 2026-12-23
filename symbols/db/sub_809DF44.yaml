@@ -1,13 +1,15 @@
 name: sub_809DF44
 address: '0x0809DF44'
 kind: function
-status: hypothesis
-summary: 'Proposed name: ow_player_getScaledPair_809DF44. Reads the word pair at off_809DF9C + r0*8, multiplies
-  each word by r1, and returns the two products in r0 and r1.'
+status: probable
+summary: 'Proposed name: ow_player_getScaledWordPair_809DF44. Reads the two words at 0x0809DF9C + r0*8,
+  multiplies each by r1, and returns the low 32 bits of the products in r0 and r1. The 64 bytes before
+  that base hold eight 16.16 unit vectors at 45 degree steps (indices -8 to -1).'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_809DF44 sits at 0x0809DF44 in bn6f/asm/ow_player.s, at the start of a routine. It is a routine entry.
+  detail: sub_809DF44 sits at 0x0809DF44 in bn6f/asm/ow_player.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/ow_player.s
   reproduce: grep -n -B3 -A6 -E '^sub_809DF44::?' bn6f/asm/ow_player.s
@@ -20,16 +22,43 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/ow_player.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'lsl r0, r0, #3 and add r7, r7, r0 index 8-byte entries. ldr [r7] and ldr [r7,#4] are each followed by
-    mul with r1, then moved to r0 and r1. The base comes from the literal off_809DF9C, whose stored word is off_809DF9C
-    itself. The 64 bytes just before that word decode as eight (x, y) 16.16 unit vectors, such as (0x10000, 0) and
-    (0xB504, 0xB504). The base as disassembled does not point at them.'
+  detail: 'lsl r0, r0, #3 and add r7, r7, r0 index 8-byte entries. ldr [r7] and ldr [r7,#4] are each followed
+    by mul with r1, then moved to r0 and r1. The base comes from the literal off_809DF9C, whose stored
+    word is off_809DF9C itself. The 64 bytes just before that word decode as eight (x, y) 16.16 unit vectors,
+    such as (0x10000, 0) and (0xB504, 0xB504). The base as disassembled does not point at them.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldr r7, off_809DF9C loads the value off_809DF9C; lsl r0, r0, #3; add r7, r7, r0; then ldr [r7]
+    and ldr [r7,#4] are each multiplied by r1 and moved to r0 and r1. The code is 24 bytes and the .byte
+    block is 64 bytes, so the block ends at 0x0809DF9C. It decodes to pairs of 0, +/-0x10000 and +/-0xB504.'
+  refs:
+  - cport/src/game/ow_player.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r7 is loaded with 0x0809DF9C, r0 is shifted left by 3 and added, and the words at offsets 0
+    and 4 are each multiplied by r1 and moved to r0 and r1.
+  refs:
+  - cport/src/game/ow_player.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809DF44' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/ow_player.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The 64 bytes before off_809DF9C decode to pairs of 0, 0x10000, 0xB504 and their negatives, covering
+    eight directions. Index 0 would read the self-pointer word itself.
+  refs:
+  - cport/src/game/ow_player.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: No callers are shown, so the index range actually passed in is not confirmed.
+  refs:
+  - cport/src/game/ow_player.c
 open_questions:
-- No caller is known. It is not shown whether the base was meant to be the eight-vector table before the literal.
-  As written, index 0 reads from the literal word itself.
+- No caller is shown, so the range of r0 and the use of the result are unknown. The base points just past
+  the vector table, so index 0 would read the pointer word itself. It is not shown whether callers pass
+  negative indices.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -43,5 +72,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Reads the word pair at off_809DF9C + r0*8, multiplies
+  each word by r1, and returns the two products in r0 and r1.'

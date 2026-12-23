@@ -1,36 +1,64 @@
 name: sub_803C1BC
 address: '0x0803C1BC'
 kind: function
-status: hypothesis
-summary: 'Proposed name: text_charCodesToTableIndices_803C1BC. Zeroes 16 bytes at r0, then for up to r2 halfwords
-  at r1 (at least one) writes one byte each: the index of the matching halfword in the 8-byte-stride table at eCharCodeBuffer+2,
-  or 0x20 if the source low byte is 0 or no match comes before an entry starting 0xE6; stops early at a source low
-  byte of 0xE5 or 0xE6.'
+status: probable
+summary: 'Proposed name: text_charCodesToTableIndices_803C1BC. Zeroes 16 bytes at r0, then turns up to
+  r2 halfwords at r1 (at least one) into one byte each: the index of the match in the 8-byte-stride table
+  at eCharCodeBuffer+2. It writes 0x20 if the source low byte is 0 or no match comes before a table entry
+  starting with 0xE6, and stops early at a source low byte of 0xE5 or 0xE6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function zeroes four words at r0, then loops over r2 input entries read from r1. For each entry it
-    scans eCharCodeBuffer (stride 8, halfword codes) for a match and stores the matching slot index minus 1 as a
-    byte at r0.
+  detail: The function zeroes four words at r0, then loops over r2 input entries read from r1. For each
+    entry it scans eCharCodeBuffer (stride 8, halfword codes) for a match and stores the matching slot
+    index minus 1 as a byte at r0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Codes 0xE5, 0xE6 and 0x00 act as terminators or fallbacks. The fallback value 0x21 shifted by 3 gives
-    a default index, which suggests a character-entry or name-input keyboard table.
+  detail: Codes 0xE5, 0xE6 and 0x00 act as terminators or fallbacks. The fallback value 0x21 shifted by
+    3 gives a default index, which suggests a character-entry or name-input keyboard table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its two callers sub_803C1A8 and sub_8049DA0 are unnamed, so the purpose is inferred only from the table
-    lookup and the byte output.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1BC|textEntry_encodeCharCodes_803C1BC' bn6f |
-    grep -v '// symdb:'
+  detail: Its two callers sub_803C1A8 and sub_8049DA0 are unnamed, so the purpose is inferred only from
+    the table lookup and the byte output.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1BC|textEntry_encodeCharCodes_803C1BC'
+    bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Four str of 0 at r0+0 to r0+0xc. r7 = eCharCodeBuffer+2. ldrb [r1] is compared with 0xe6 and 0xe5, which
-    exit, and with 0, which goes to loc_803C1EE. The search compares ldrh [r7,r4] with ldrh [r1], stepping r4 by
-    8. lsr #3 then sub #1 gives the entry index, or 0x20 from 0x108. Then strb to r0, r0 += 1, r1 += 2, r2 -= 1,
-    bgt.'
+  detail: 'Four str of 0 at r0+0 to r0+0xc. r7 = eCharCodeBuffer+2. ldrb [r1] is compared with 0xe6 and
+    0xe5, which exit, and with 0, which goes to loc_803C1EE. The search compares ldrh [r7,r4] with ldrh
+    [r1], stepping r4 by 8. lsr #3 then sub #1 gives the entry index, or 0x20 from 0x108. Then strb to
+    r0, r0 += 1, r1 += 2, r2 -= 1, bgt.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: Four str instructions clear r0+0 to r0+0xC before the loop. ldrb r3,[r1] exits on 0xE6 or 0xE5
+    and branches to the 0x20 result on 0. Otherwise ldrh r3,[r1] is compared with the halfword of each
+    table entry, stepping by 8. strb r4,[r0] writes the index. r0 advances by 1, r1 by 2, and sub r2,#1
+    with bgt repeats the loop.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Four str instructions clear r0 to r0+0xF. r7 is eCharCodeBuffer+2, and the inner loop steps
+    r4 by 8, comparing halfwords until a match or an entry byte of 0xE6.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C1BC' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The path for a zero byte or no match sets r4 to 0x108, so the shift and subtract give 0x20.
+    A match gives its entry index, and sub r2 with bgt runs the body at least once.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Both callers use it to turn halfword code lists into table index bytes.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show what the table at eCharCodeBuffer holds or what the output indices are used for.
+- The context does not show what the table entries hold beyond the leading halfword, or what the index
+  bytes are used for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -46,6 +74,19 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears a four-word result block, then converts a run
-  of text character codes into per-character index bytes by searching the eCharCodeBuffer table, stopping at the
-  terminator codes.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Clears a four-word result block, then converts
+  a run of text character codes into per-character index bytes by searching the eCharCodeBuffer table,
+  stopping at the terminator codes.
+
+  Earlier reading by a model, judged not quite right: Zeroes 16 bytes at r0, then for up to r2 halfwords
+  at r1 (at least one) writes one byte each: the index of the matching halfword in the 8-byte-stride table
+  at eCharCodeBuffer+2, or 0x20 if the source low byte is 0 or no match comes before an entry starting
+  0xE6; stops early at a source low byte of 0xE5 or 0xE6.'

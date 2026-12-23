@@ -1,20 +1,20 @@
 name: sub_812F190
 address: '0x0812F190'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_exchangeValueAndResolve_812F190. Link step: stores sub_813040C''s result at r5+0x2A
-  and sends it with r5+0x26; once both 0x10-byte received entries match the link state, e_compareLinkStates picks
-  a path: a wait timer (script 0x40 and new r5 states unless r0 is then 2), or, if the chosen entry''s +0xA is not
-  0xDC, r5+2=8 and a screen fade.'
+status: probable
+summary: 'Proposed name: link_exchangeAndCompareStates_812F190. Link step: stores sub_813040C''s result
+  at r5+0x2A, sends it with r5+0x26 unless status bit 0x10 is set, and once two received entries match
+  the link state, compares them and may set new r5 states, run text script 0x40 or start a screen fade.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812F190 sits at 0x0812F190 in bn6f/data/dat35.s, at the start of a routine. It is a routine entry.
+  detail: sub_812F190 sits at 0x0812F190 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat35.s
   reproduce: grep -n -B3 -A6 -E '^sub_812F190::?' bn6f/data/dat35.s
-  result: 'definition and lines around it: thumb_func_end sub_812F0F8 /  / thumb_local_start / sub_812F190:: / push
-    {r4-r7,lr} / mov r0, #0xc'
+  result: 'definition and lines around it: thumb_func_end sub_812F0F8 /  / thumb_local_start / sub_812F190::
+    / push {r4-r7,lr} / mov r0, #0xc'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812F0C0, dword_812F2A8.
@@ -22,24 +22,58 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat35.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Sets r5+0x10 to 0xC and stores the sub_813040C result at r5+0x2a. If link handler bit 0x10 is clear, writes
-    r5+0x26 to entry+8 and r5+0x2a to entry+0xA. loc_812F1E2 checks both entries against linkState+0x1c and +0xA.
-    Either entry with +0xA above 0x8003 branches to loc_812F284. Otherwise it calls e_compareLinkStates. A compare
-    result of 2 or less calls link_resetOrStartWaitTimer_8130864, writes 4 to r5+0x49 and r5+0x10. If r0 is then
-    not 2, it runs script 0x40, sets r5+0x10 to 3 (4 if r5+0x26 is 8) and sets r5+0x26 to 0x10. A result of 0xFF
-    goes to loc_812F284. Other results pick the second entry if sub_803DD60 is nonzero. If its +0xA is not 0xDC,
-    it sets r5+2=8, r5+3=0, r5+0x26 and entry+8 to 2, and calls SetScreenFade(0xC, 0x10).
+  detail: Sets r5+0x10 to 0xC and stores the sub_813040C result at r5+0x2a. If link handler bit 0x10 is
+    clear, writes r5+0x26 to entry+8 and r5+0x2a to entry+0xA. loc_812F1E2 checks both entries against
+    linkState+0x1c and +0xA. Either entry with +0xA above 0x8003 branches to loc_812F284. Otherwise it
+    calls e_compareLinkStates. A compare result of 2 or less calls link_resetOrStartWaitTimer_8130864,
+    writes 4 to r5+0x49 and r5+0x10. If r0 is then not 2, it runs script 0x40, sets r5+0x10 to 3 (4 if
+    r5+0x26 is 8) and sets r5+0x26 to 0x10. A result of 0xFF goes to loc_812F284. Other results pick the
+    second entry if sub_803DD60 is nonzero. If its +0xA is not 0xDC, it sets r5+2=8, r5+3=0, r5+0x26 and
+    entry+8 to 2, and calls SetScreenFade(0xC, 0x10).
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r5+0x10 = 0xC, then strh of sub_813040C's result to r5+0x2A. r5+0x26 and r5+0x2A are written to +8 and
-    +0xA of the camera_copyLinkStateToEnd result when bit 0x10 of the link_dispatchModeHandler_803EAE4 result is
-    clear. The loop at loc_812F1E2 checks word +4 against link state +0x1C and halfword +2 against link state +0xA
-    for two entries. Entries with +0xA above 0x8003 branch to loc_812F284. A compare result of 2 or less calls link_resetOrStartWaitTimer_8130864.
-    Above 2 and not 0xFF, sub_803DD60 selects the entry, and +0xA not 0xDC leads to r5+2=8, r5+3=0, r5+0x26=2 and
-    SetScreenFade(0xC, 0x10).
+  detail: r5+0x10 = 0xC, then strh of sub_813040C's result to r5+0x2A. r5+0x26 and r5+0x2A are written
+    to +8 and +0xA of the camera_copyLinkStateToEnd result when bit 0x10 of the link_dispatchModeHandler_803EAE4
+    result is clear. The loop at loc_812F1E2 checks word +4 against link state +0x1C and halfword +2 against
+    link state +0xA for two entries. Entries with +0xA above 0x8003 branch to loc_812F284. A compare result
+    of 2 or less calls link_resetOrStartWaitTimer_8130864. Above 2 and not 0xFF, sub_803DD60 selects the
+    entry, and +0xA not 0xDC leads to r5+2=8, r5+3=0, r5+0x26=2 and SetScreenFade(0xC, 0x10).
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: '`strb #0xc,[r5,#0x10]`, then `bl sub_813040C` and `strh r0,[r5,#0x2a]`. Status 4 or 1 from
+    link_dispatchModeHandler_803EAE4 branches away, and bit 8 also skips the rest. With bit 0x10 clear,
+    r5+0x26 and r5+0x2A are written to +8 and +0xA of the struct returned by camera_copyLinkStateToEnd.
+    The loop at loc_812F1E2 requires both entries to have +4 equal to link state +0x1C and +2 equal to
+    link state +0xA. If e_compareLinkStates returns 2 or less, link_resetOrStartWaitTimer_8130864 is called,
+    and unless r0 is then 2, script 0x40 runs, r5+0x10 becomes 3 or 4 and r5+0x26 becomes 0x10. On the
+    other path (not 0xFF), if the chosen entry''s +0xA is not 0xDC, r5+2 is set to 8, r5+3 to 0, the value
+    2 is sent and SetScreenFade(0xC, 0x10) is called.'
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The sub_813040C result is stored at r5+0x2A. When bit 0x10 is clear, r5+0x26 and r5+0x2A are
+    written to +8 and +0xA of the block from camera_copyLinkStateToEnd.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F190' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: When bit 8 is clear, two entries are matched on +4 and +2. If neither +0xA value exceeds 0x8003,
+    e_compareLinkStates picks the path.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: A compare result up to 2 starts the wait timer, sets r5+0x10 and may run script 0x40. A larger
+    result other than 0xFF can set r5+2 to 8 and start a screen fade. The tail of the routine is cut from
+    the context.
+  refs:
+  - cport/src/game/dat35.c
 open_questions:
-- The paths at loc_812F27E, loc_812F284 and loc_812F290 are cut off. What the exchanged value and 0xDC stand for
-  is not shown.
+- The assembly is cut off, so the targets loc_812F27E, loc_812F284, loc_812F28E and loc_812F290 are not
+  shown. The meaning of the exchanged values is not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -59,7 +93,20 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Link-wait step: stores the flagged folder cursor index
-  in r5+0x2a, sends it with r5+0x26 in the link entry, and once both received entries match the link state, compares
-  them and either starts a wait timer (with script 0x40 unless r0 is 2) or, if the chosen entry''s +0xA is not 0xDC,
-  sets r5+2 to 8 and starts a screen fade.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Link-wait step: stores the flagged folder
+  cursor index in r5+0x2a, sends it with r5+0x26 in the link entry, and once both received entries match
+  the link state, compares them and either starts a wait timer (with script 0x40 unless r0 is 2) or, if
+  the chosen entry''s +0xA is not 0xDC, sets r5+2 to 8 and starts a screen fade.
+
+  Earlier reading by a model, judged not quite right: Link step: stores sub_813040C''s result at r5+0x2A
+  and sends it with r5+0x26; once both 0x10-byte received entries match the link state, e_compareLinkStates
+  picks a path: a wait timer (script 0x40 and new r5 states unless r0 is then 2), or, if the chosen entry''s
+  +0xA is not 0xDC, r5+2=8 and a screen fade.'

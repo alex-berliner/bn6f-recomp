@@ -1,28 +1,49 @@
 name: sub_814FDE4
 address: '0x0814FDE4'
 kind: function
-status: hypothesis
-summary: 'Proposed name: sound_trackCmdReadByteTo2c_814FDE4. Music track command handler: copies one byte from the
-  script pointer at r1+0x40 to the byte at r1+0x2C, and advances the pointer by 1.'
+status: probable
+summary: 'Proposed name: sound_trackCmdReadByteTo2C_814FDE4. Music track command handler: copies one byte
+  from the script pointer (r1+0x40) to r1+0x2C, and advances the pointer by 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'Identical in structure to the 0x24 reader: loads the script pointer from [r1,#0x40], stores one byte
-    at r1+0x2c, then increments and saves the pointer.'
+  detail: 'Identical in structure to the 0x24 reader: loads the script pointer from [r1,#0x40], stores
+    one byte at r1+0x2c, then increments and saves the pointer.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Referenced from mplayCommandHandlerTable_81C06C0, the music track command jump table, alongside the other
-    operand readers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FDE4|mplay_trackReadByteArgument2c_814FDE4' bn6f
-    | grep -v '// symdb:'
+  detail: Referenced from mplayCommandHandlerTable_81C06C0, the music track command jump table, alongside
+    the other operand readers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FDE4|mplay_trackReadByteArgument2c_814FDE4'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, [r1,#0x40] and ldrb r2, [r0] read the byte. strb r2 stores it at r1+0x2C. The pointer at r1+0x40
-    is reloaded, incremented by 1 and stored back. mplayCommandHandlerTable_81C06C0, a table of track command handlers,
-    refers to this function.
+  detail: ldr r0, [r1,#0x40] and ldrb r2, [r0] read the byte. strb r2 stores it at r1+0x2C. The pointer
+    at r1+0x40 is reloaded, incremented by 1 and stored back. mplayCommandHandlerTable_81C06C0, a table
+    of track command handlers, refers to this function.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r0, [r1,#0x40]; ldrb r2, [r0]; strb r2 to r1+0x2C; then the word at r1+0x40 is reloaded,
+    incremented by 1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, a jump table
+    of music player track command handlers.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: ldrb r2 from [r1+0x40] is stored with strb at r1+0x2C. The pointer is then incremented by 1
+    and stored back, which leaves the new pointer in r0 and the byte in r2.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FDE4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Its only referrer is the music player command handler table (status probable).
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- The context does not show what the byte at +0x2C is used for.
+- The context does not name the field at +0x2C or show the command number. In the standard m4a track layout
+  +0x2C is the tone attack byte, but nothing here confirms that.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +59,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Reads one byte from the track script into the track''s
-  0x2c field and advances the script pointer by 1.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Reads one byte from the track script into
+  the track''s 0x2c field and advances the script pointer by 1.
+
+  Earlier reading by a model, judged not quite right: Music track command handler: copies one byte from
+  the script pointer at r1+0x40 to the byte at r1+0x2C, and advances the pointer by 1.'

@@ -2,33 +2,40 @@ name: sub_804C328
 address: '0x0804C328'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sub_804C328_clearRenderBit800SetByte8_804C328. Clears bit 0x800 of the first halfword of
-  RenderInfo, writes 0x1F0B to the halfword at RenderInfo+0xA, and stores 8 in the first byte of the Unk2009740
-  struct.'
+summary: 'Proposed name: sub_804C328_clearRenderBit800SetByte8_804C328. Clears bit 0x800 of the first
+  halfword of the render info struct, writes 0x1F0B to its halfword at +0xA, and stores byte 8 at the
+  toolkit''s Unk2009740 pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function clears bit 0x800 in the RenderInfo flags word. That is the same bit that drawFullscreenBackgroundTiles
-    sets, so this undoes fullscreen background mode. It then writes 0x1F0B to RenderInfo+0xA and stores 8 into the
-    Unk2009740 state byte.
+    sets, so this undoes fullscreen background mode. It then writes 0x1F0B to RenderInfo+0xA and stores
+    8 into the Unk2009740 state byte.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_808C378, a Cybercrow cutscene helper that runs a timed sequence. That fits
-    a cutscene step that resets the screen state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C328|cutscene_clearFullscreenBgFlag_804C328' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller is sub_808C378, a Cybercrow cutscene helper that runs a timed sequence.
+    That fits a cutscene step that resets the screen state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804C328|cutscene_clearFullscreenBgFlag_804C328'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm24.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrh r0,[r1]; bic r0,r2 with r2 = 0x800; strh r0,[r1], where r1 is the RenderInfo pointer. strh of 0x1F0B
-    to [r1,#0xa], then strb of 8 to the Unk2009740 pointer, then a branch to a return. The only listed referrer
-    is cutscene_runCrowPeckEffectFrame_808C378.
+  detail: ldrh r0,[r1]; bic r0,r2 with r2 = 0x800; strh r0,[r1], where r1 is the RenderInfo pointer. strh
+    of 0x1F0B to [r1,#0xa], then strb of 8 to the Unk2009740 pointer, then a branch to a return. The only
+    listed referrer is cutscene_runCrowPeckEffectFrame_808C378.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrh r0,[r1]; bic r0,r2 with r2=0x800; strh r0,[r1], where r1 is oToolkit_RenderInfoPtr. strh of 0x1F0B
-    to [r1,#0xa], then strb of 8 to the address in oToolkit_Unk2009740_Ptr, then a branch to locret_804C3C2.
+  detail: ldrh r0,[r1]; bic r0,r2 with r2=0x800; strh r0,[r1], where r1 is oToolkit_RenderInfoPtr. strh
+    of 0x1F0B to [r1,#0xa], then strb of 8 to the address in oToolkit_Unk2009740_Ptr, then a branch to
+    locret_804C3C2.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrh r0,[r1], bic r0,r2 with r2 = 0x800, strh r0,[r1], where r1 is the toolkit RenderInfoPtr.
+    strh of 0x1F0B to [r1,#0xa]. mov r0,#8 and strb r0,[r4], where r4 is loaded from oToolkit_Unk2009740_Ptr.
+  refs:
+  - cport/src/game/asm03_2.c
 open_questions:
-- The context does not show what the two RenderInfo fields control or what value 8 selects.
+- The context does not show what bit 0x800, the value 0x1F0B or the byte value 8 control.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -48,8 +55,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit in the render
-  info, sets the text window render value, and sets the cutscene state byte to 8.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Clears the fullscreen background bit in
+  the render info, sets the text window render value, and sets the cutscene state byte to 8.
 
-  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the first halfword of RenderInfo, writes
-  0x1F0B to RenderInfo+0xA, and sets the first byte at the toolkit''s Unk2009740 pointer to 8.'
+  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the first halfword of RenderInfo,
+  writes 0x1F0B to RenderInfo+0xA, and sets the first byte at the toolkit''s Unk2009740 pointer to 8.
+
+  Earlier reading by a model, judged not quite right: Clears bit 0x800 of the first halfword of RenderInfo,
+  writes 0x1F0B to the halfword at RenderInfo+0xA, and stores 8 in the first byte of the Unk2009740 struct.'

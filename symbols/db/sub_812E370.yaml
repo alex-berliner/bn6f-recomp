@@ -1,20 +1,21 @@
 name: sub_812E370
 address: '0x0812E370'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_handleByte3State4_812E370. Offset 4 handler: sets r5+0x10 to 0x13 and checks the link
-  result and two 0x10-byte records; if both +0xa are 0xFEDB and e_compareLinkStates returns 4, sets r5+2=0x18, r5+0x14=0,
-  r5+0x28=0x3C; else, on 0xFEDC in the selected record and passing the fade check, sets r5+2=4, r5+0x14=0, r5+0x26=0,
-  r5+0x2A=0xFEDC and copies the last two to the link state entry.'
+status: probable
+summary: 'Proposed name: link_checkTwoRecordsAndSetState_812E370. Link wait step: sets r5+0x10 to 0x13,
+  polls the link handler and checks two 0x10-byte records against the link state; sets r5+2=0x18 with
+  r5+0x28=0x3C when both +0xA are 0xFEDB and e_compareLinkStates returns 4, or r5+2=4 when not both are
+  0xFEDB, the selected record has 0xFEDC and the fade check passes.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E370 sits at 0x0812E370 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
+  detail: sub_812E370 sits at 0x0812E370 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E370::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E280 /  / thumb_local_start / sub_812E370:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812E280 /  / thumb_local_start / sub_812E370::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812E278, locret_812E43C.
@@ -23,11 +24,42 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'The entry checks match sub_812E280: results 4 and 1, bits 0x10 and 8, then the two record comparisons
-    against link state +0x1c and +0xa. After the 0xFEDC and IsScreenFadeActive tests it stores 4 at r5+2 and 0 at
-    r5+0x14, calls camera_copyLinkStateToEnd, and writes 0 to r5+0x26 and +8, and 0xFEDC to r5+0x2A and +0xa. loc_812E41E
-    stores 0x18 at r5+2, 0 at r5+0x14 and 0x3C at r5+0x28 when e_compareLinkStates returns 4.'
+    against link state +0x1c and +0xa. After the 0xFEDC and IsScreenFadeActive tests it stores 4 at r5+2
+    and 0 at r5+0x14, calls camera_copyLinkStateToEnd, and writes 0 to r5+0x26 and +8, and 0xFEDC to r5+0x2A
+    and +0xa. loc_812E41E stores 0x18 at r5+2, 0 at r5+0x14 and 0x3C at r5+0x28 when e_compareLinkStates
+    returns 4.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: link_dispatchModeHandler_803EAE4 result 4 calls sub_812ED58 and returns, and result 1 returns.
+    If bit 0x10 is clear, r5+0x26 and r5+0x2A are copied to +8 and +0xA of the camera_copyLinkStateToEnd
+    result. Bit 8 set then returns. sub_81323B0 returning 0xFFFFFFFF exits. Both records must match the
+    link state word +0x1C at record +4 and halfword +0xA at record +2. The 0x18 path also sets r5+0x14
+    to 0 and r5+0x28 to 0x3C. The other path takes the second record if sub_803DD60 is nonzero and needs
+    IsScreenFadeActive to return with Z clear. It sets r5+0x14 and r5+0x26 to 0 and r5+0x2A to 0xFEDC,
+    and writes the last two to the camera_copyLinkStateToEnd result at +8 and +0xA.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The 0x18 path also clears r5+0x14 and stores 0x3C at r5+0x28.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E370' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The state 4 path clears r5+0x14 and r5+0x26, stores 0xFEDC at r5+0x2A, and writes the last two
+    values into the link state entry.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Result 4 calls sub_812ED58 and result 1 returns. A clear bit 0x10 copies r5+0x26 and r5+0x2A
+    to the link entry, and a set bit 8 returns before the record checks.
+  refs:
+  - cport/src/game/dat34.c
 open_questions:
-- The meaning of the markers 0xFEDB and 0xFEDC and of the r5+2 values 4 and 0x18 is not shown.
+- The meanings of 0xFEDB, 0xFEDC, the r5 fields and the two records are not shown.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -43,3 +75,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Offset 4 handler: sets r5+0x10 to 0x13 and
+  checks the link result and two 0x10-byte records; if both +0xa are 0xFEDB and e_compareLinkStates returns
+  4, sets r5+2=0x18, r5+0x14=0, r5+0x28=0x3C; else, on 0xFEDC in the selected record and passing the fade
+  check, sets r5+2=4, r5+0x14=0, r5+0x26=0, r5+0x2A=0xFEDC and copies the last two to the link state entry.'

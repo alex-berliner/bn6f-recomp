@@ -1,35 +1,60 @@
 name: BGScrollCB_BG1AccelToVeryFastDownScroll
 address: '0x08001A7C'
 kind: function
-status: hypothesis
-summary: If bit 0x10 of the battle state Unk_5c value is set, subtracts 0x400 from scroll Counter0 (floor -0x40000),
-  then subtracts Counter0>>16 (signed) from RenderInfo BGScrollY; otherwise does nothing.
+status: probable
+summary: If bit 0x10 of the battle state Unk_5c value is set, lowers scroll Counter0 by 0x400 (16.16,
+  signed, floor -0x40000), stores it, and subtracts Counter0>>16 from RenderInfo BGScrollY, so BGScrollY
+  rises faster over time; otherwise does nothing.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls battle_getStateUnk5c_800139A and returns early unless bit 0x10 of the result is set. When the
-    bit is set, it subtracts 0x400 (in 16.16 fixed point) from the shared counter in eBGScrollCBCounters each call,
-    clamping at -0x40000, which is a step of -4 pixels.
+  detail: It calls battle_getStateUnk5c_800139A and returns early unless bit 0x10 of the result is set.
+    When the bit is set, it subtracts 0x400 (in 16.16 fixed point) from the shared counter in eBGScrollCBCounters
+    each call, clamping at -0x40000, which is a step of -4 pixels.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The per-frame step is shifted down to a whole pixel count and subtracted from the BG1 scroll Y field of
-    the render info structure. The growing step matches an accelerating scroll that tops out at a very fast speed,
-    which fits the name.
+  detail: The per-frame step is shifted down to a whole pixel count and subtracted from the BG1 scroll
+    Y field of the render info structure. The growing step matches an accelerating scroll that tops out
+    at a very fast speed, which fits the name.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or referrers are listed, so the game context that triggers this scroll and the meaning of battle
-    state bit 0x10 are not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1AccelToVeryFastDownScroll' bn6f | grep
-    -v '// symdb:'
+  detail: No callers or referrers are listed, so the game context that triggers this scroll and the meaning
+    of battle state bit 0x10 are not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1AccelToVeryFastDownScroll' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'battle_getStateUnk5c_800139A result is tested with tst r0, #0x10, and beq goes straight to the return.
-    sub r2, #0x400; the signed bge clamp is against -0x40000; the result is stored to Counter0. asr r2, #16, then
-    BGScrollY = BGScrollY - r2. A negative counter therefore raises BGScrollY, by at most 4 per call.'
+  detail: 'battle_getStateUnk5c_800139A result is tested with tst r0, #0x10, and beq goes straight to
+    the return. sub r2, #0x400; the signed bge clamp is against -0x40000; the result is stored to Counter0.
+    asr r2, #16, then BGScrollY = BGScrollY - r2. A negative counter therefore raises BGScrollY, by at
+    most 4 per call.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'tst r0, #0x10 after bl battle_getStateUnk5c_800139A, and beq skips to the return. Counter0
+    has 1<<10 subtracted, is clamped with bge to -(4<<16), and is stored back. asr r2, #0x10 then sub
+    from oRenderInfo_BGScrollY with ldrh and strh. Since the step is negative, the value of BGScrollY
+    rises.'
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code tests the getter result with 0x10 and returns early if the bit is clear. Otherwise
+    it subtracts 1<<10 from Counter0 and clamps with a signed bge at -(4<<16).
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'BGScrollCB_BG1AccelToVeryFastDownScroll' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The stored value is shifted with asr 16 and subtracted from BGScrollY as a halfword. The value
+    is negative when Counter0 starts at zero or below, so BGScrollY increases.
+  refs:
+  - cport/src/game/asm00_0.c
 open_questions:
-- The context does not show which BG layer BGScrollY drives, what bit 0x10 stands for, Counter0's starting value,
-  or who installs this callback.
+- The meaning of bit 0x10 in Unk_5c is not shown. The BG1 layer and the screen direction come from the
+  label; the code only writes the field named BGScrollY.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -45,6 +70,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: While a certain battle state bit is set, speeds up
-  the BG1 vertical scroll each frame until it reaches a fixed maximum step, then applies that step to the BG1 scroll
-  Y value.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: While a certain battle state bit is set,
+  speeds up the BG1 vertical scroll each frame until it reaches a fixed maximum step, then applies that
+  step to the BG1 scroll Y value.
+
+  Earlier reading by a model, judged not quite right: If bit 0x10 of the battle state Unk_5c value is
+  set, subtracts 0x400 from scroll Counter0 (floor -0x40000), then subtracts Counter0>>16 (signed) from
+  RenderInfo BGScrollY; otherwise does nothing.'

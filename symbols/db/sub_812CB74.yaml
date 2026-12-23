@@ -1,19 +1,22 @@
 name: sub_812CB74
 address: '0x0812CB74'
 kind: function
-status: hypothesis
-summary: 'Proposed name: link_updateState13CheckRecords_812CB74. Sets r5+0x10 to 0x13 and branches on link_dispatchModeHandler_803EAE4
-  (4 calls t4_transitionToTextState1C, 1 returns, other bits gate copying r5+0x26/+0x2A out and checking two 0x10-byte
-  link records), and can then set r5+2 to 4 or 0x18 based on the records'' +0xA values 0xFEDC or 0xFEDB.'
+status: probable
+summary: 'Proposed name: link_updateState13CheckRecords_812CB74. Sets r5+0x10 to 0x13 and polls the link
+  mode handler (4 goes to text state 0x1C, 1 returns). Otherwise, if bit 0x10 is clear it copies r5+0x26
+  and +0x2A out to the link block. If bit 8 is clear it checks two 0x10-byte records and can set r5+2
+  to 0x18 (both +0xA are 0xFEDB and the compare returns 4) or to 4 (the selected record''s +0xA is 0xFEDC
+  and a screen fade test passes).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CB74 sits at 0x0812CB74 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
+  detail: sub_812CB74 sits at 0x0812CB74 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CB74::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CA84 /  / thumb_local_start / sub_812CB74:: / push
-    {r4-r7,lr} / mov r0, #0x13'
+  result: 'definition and lines around it: thumb_func_end sub_812CA84 /  / thumb_local_start / sub_812CB74::
+    / push {r4-r7,lr} / mov r0, #0x13'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812CA7C, locret_812CC40.
@@ -21,15 +24,48 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The result 4 goes to t4_transitionToTextState1C and 1 returns. If bit 0x10 is clear, r5+0x26 and r5+0x2A
-    are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. Bit 8 set returns early. The pointer
-    from sub_81323B0 must not be -1. For two 0x10-byte records, word +4 must equal eLinkState+0x1C and halfword
-    +2 must equal eLinkState+0xA. If both records have 0xFEDB at +0xA and e_compareLinkStates returns 4, it sets
-    r5+2=0x18, r5+0x14=0 and r5+0x28=0x3C. Otherwise it takes the second record if sub_803DD60 is nonzero. If that
-    record has 0xFEDC and the IsScreenFadeActive flag test passes, it sets r5+2=4, clears r5+0x14 and r5+0x26, and
-    writes 0xFEDC to r5+0x2A, also copying both values out.
+  detail: The result 4 goes to t4_transitionToTextState1C and 1 returns. If bit 0x10 is clear, r5+0x26
+    and r5+0x2A are stored at +8 and +0xA of the pointer from camera_copyLinkStateToEnd. Bit 8 set returns
+    early. The pointer from sub_81323B0 must not be -1. For two 0x10-byte records, word +4 must equal
+    eLinkState+0x1C and halfword +2 must equal eLinkState+0xA. If both records have 0xFEDB at +0xA and
+    e_compareLinkStates returns 4, it sets r5+2=0x18, r5+0x14=0 and r5+0x28=0x3C. Otherwise it takes the
+    second record if sub_803DD60 is nonzero. If that record has 0xFEDC and the IsScreenFadeActive flag
+    test passes, it sets r5+2=4, clears r5+0x14 and r5+0x26, and writes 0xFEDC to r5+0x2A, also copying
+    both values out.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: cmp r0,#4 and cmp r0,#1 take the early paths. tst with 0x10 gates the copy at loc_812CB90, and
+    tst with 8 returns before the record checks. The record pointer comes from sub_81323B0 and 0xFFFFFFFF
+    exits. The loop requires each record's +4 word and +2 halfword to equal the values at +0x1C and +0xA
+    of the link_getELinkStateAddress_803E8F8 result. The 0x18 path also clears r5+0x14 and writes 0x3C
+    to r5+0x28. It is taken only when both +0xA halfwords are 0xFEDB. Otherwise sub_803DD60 returning
+    nonzero selects the second record. The 4 path clears r5+0x14 and r5+0x26, sets r5+0x2A to 0xFEDC,
+    and writes the same two values to +8 and +0xA of the camera_copyLinkStateToEnd pointer.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly stores 0x13 at r5+0x10, then branches on results 4 and 1 and on bits 0x10 and 8
+    of the result. The bit 0x10 clear path writes r5+0x26 and +0x2A to +8 and +0xA of the block from camera_copyLinkStateToEnd.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CB74' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: A two-pass loop compares fields of each record with the link state. The later paths store 0x18
+    or 4 to r5+2 under the 0xFEDB and 0xFEDC tests.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The readable C only wraps a helper whose body is not shown, so the check rests on the assembly.
+    The existing summary is cut off in the context.
+  refs:
+  - cport/src/game/dat33.c
 open_questions:
-- What the values 0xFEDB and 0xFEDC and the states 4 and 0x18 stand for is not shown.
+- The context does not show what the values 0xFEDB and 0xFEDC mean, or what the dispatcher result bits
+  0x10 and 8 stand for.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -45,3 +81,15 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Sets r5+0x10 to 0x13 and branches on link_dispatchModeHandler_803EAE4
+  (4 calls t4_transitionToTextState1C, 1 returns, other bits gate copying r5+0x26/+0x2A out and checking
+  two 0x10-byte link records), and can then set r5+2 to 4 or 0x18 based on the records'' +0xA values 0xFEDC
+  or 0xFEDB.'

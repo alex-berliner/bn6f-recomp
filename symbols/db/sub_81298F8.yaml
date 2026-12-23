@@ -1,11 +1,12 @@
 name: sub_81298F8
 address: '0x081298F8'
 kind: function
-status: hypothesis
-summary: 'Calls battleObject_advanceChipAnimFrames_812B318 with r0=3 and, only if it returns r0=0, sets these bytes
-  of the struct at r5: +0x1D=3, +2=4, +3=0x10, +0x12=0 and +0x13=0.'
-interface: void sub_81298F8(uint32_t r5 /*battle object ptr*/, uint32_t lr); clobbers r0-r3, lr, flags (nz,c,v);
-  preserves r4,r5,r6,r7
+status: probable
+summary: 'Proposed name: battle_setStateBytesIf812B318Zero_81298F8. Calls battleObject_advanceChipAnimFrames_812B318
+  with r0 = 3 and, if it returns 0, sets bytes at r5 +0x1D = 3, +2 = 4, +3 = 0x10, +0x12 = 0 and +0x13
+  = 0.'
+interface: void sub_81298F8(uint32_t r5 /*battle object ptr*/, uint32_t lr); clobbers r0-r3, lr, flags
+  (nz,c,v); preserves r4,r5,r6,r7
 details: 'Calls sub_812B318(r0=3) as a gate; if it returns non-zero the object (r5) is left untouched.
 
   On success, writes the object''s animation/visual state slots: byte 0x1D = 3 (sub-state),
@@ -17,10 +18,15 @@ details: 'Calls sub_812B318(r0=3) as a gate; if it returns non-zero the object (
   are consistent with initializing a battle entity into an attack-ready frame.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
+  tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Attempts to put a battle object into its attack/selected pose,
-  guarded by sub_812B318.'
+  Earlier reading by a model, judged not quite right: Attempts to put a battle object into its attack/selected
+  pose, guarded by sub_812B318.
+
+  Earlier reading by a model, judged not quite right: Calls battleObject_advanceChipAnimFrames_812B318
+  with r0=3 and, only if it returns r0=0, sets these bytes of the struct at r5: +0x1D=3, +2=4, +3=0x10,
+  +0x12=0 and +0x13=0.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -28,16 +34,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
-    sub_81298F8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
+    inbox_farm_old_5.c sub_81298F8
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81298F8
 
     ./wf verify --function sub_81298F8 --snapshots build-snapshots'
-  result: 'captured calls: 35 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 288 out
-    of domain (verify run convert-20261011-053938-verify-3)'
+  result: 'captured calls: 35 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    288 out of domain (verify run convert-20261011-053938-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,15 +64,15 @@ evidence:
   reproduce: grep -l '^081298f8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls battleObject_advanceChipAnimFrames_812B318 with a frame count of 3. If the result is
-    non-zero it returns without changes. Otherwise it writes fixed values to the object's state bytes at offsets
-    0x1D, 0x02, 0x03, 0x12 and 0x13.
+  detail: The function calls battleObject_advanceChipAnimFrames_812B318 with a frame count of 3. If the
+    result is non-zero it returns without changes. Otherwise it writes fixed values to the object's state
+    bytes at offsets 0x1D, 0x02, 0x03, 0x12 and 0x13.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8129A20 is a thin tail-call wrapper that forwards straight to this function, and sub_81297DC is a
-    state dispatcher. The function is therefore reached from the battle state machine as a step handler.
+  detail: sub_8129A20 is a thin tail-call wrapper that forwards straight to this function, and sub_81297DC
+    is a state dispatcher. The function is therefore reached from the battle state machine as a step handler.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81298F8|battleObject_resetPoseAfterChipAnim_81298F8'
@@ -74,24 +80,52 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9737; null deterministic): return:0: oam@9739 x118,
-    vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200, screen@12 x59; return:1: oam@9739
-    x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200, screen@12 x59; skip:
-    oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x708, sound_io@9738 x176, screen@12 x59.
-    Screenshots: The NetBattle menu list slides differently in the patched runs (list entries shifted, red cursor
-    bar on the Batt entries at frame 12; Compare and NetBattle submenus swapped at frames 22 and 42); no battle
-    object pose is visible. Verdict hypothesis: The visible change is menu list animation and navigation, which
-    does not relate to putting a battle object into its attack pose.'
+  detail: 'interventions on menus3 (first executed at game frame 9737; null deterministic): return:0:
+    oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200, screen@12
+    x59; return:1: oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738
+    x200, screen@12 x59; skip: oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x708,
+    sound_io@9738 x176, screen@12 x59. Screenshots: The NetBattle menu list slides differently in the
+    patched runs (list entries shifted, red cursor bar on the Batt entries at frame 12; Compare and NetBattle
+    submenus swapped at frames 22 and 42); no battle object pose is visible. Verdict hypothesis: The visible
+    change is menu list animation and navigation, which does not relate to putting a battle object into
+    its attack pose.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_81298F8 --intervention return:0 --route menus3 --frames 120
-  result: 'return:0: oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738 x200,
-    screen@12 x59'
+  result: 'return:0: oam@9739 x118, vram_bg@9746 x111, vram_obj@9746 x111, display_io@9738 x852, sound_io@9738
+    x200, screen@12 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: mov r0,#3; bl battleObject_advanceChipAnimFrames_812B318; tst r0,r0; bne locret_8129916 skips all the
-    stores when r0 is nonzero. strb writes 3 to [r5,#0x1d], 4 to [r5,#2], 0x10 to [r5,#3], and 0 to [r5,#0x12] and
-    [r5,#0x13].
+  detail: mov r0,#3; bl battleObject_advanceChipAnimFrames_812B318; tst r0,r0; bne locret_8129916 skips
+    all the stores when r0 is nonzero. strb writes 3 to [r5,#0x1d], 4 to [r5,#2], 0x10 to [r5,#3], and
+    0 to [r5,#0x12] and [r5,#0x13].
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: After the call, tst r0, r0 and bne skip all five strb writes when r0 is not zero. The writes
+    are strb to [r5,#0x1d], [r5,#2], [r5,#3], [r5,#0x12] and [r5,#0x13]. It is referred to by battleState_dispatchPhaseHandler_81297DC,
+    which picks a handler by the byte at r5+3, and it is called by sub_8129A20.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly passes r0 = 3 to the callee, tests r0 and branches past all the stores when it
+    is non-zero. The five byte stores match the offsets and values given.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81298F8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The dispatcher refers to this function and reads the state byte at r5+3, so the write of 0x10
+    there likely selects a later phase. sub_8129A20 only calls this function.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code does not show that r0 = 3 means 3 frames or that the bytes are animation or pose fields.
+    The comments in the readable C and the older details claim more than is shown.
   refs:
   - cport/src/game/asm33_81263D0.c
 changes:
@@ -119,12 +153,19 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
-- The context does not show what the r0 argument and return value of the callee mean, or what the written bytes
-  stand for.
+- The context does not show what the argument 3 or the written values mean.
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
@@ -144,8 +185,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 35 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5c9e3c118f7aea58

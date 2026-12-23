@@ -1,29 +1,50 @@
 name: sub_80086F8
 address: '0x080086F8'
 kind: function
-status: hypothesis
-summary: 'Proposed name: e_wait30CallsThenSetState8_80086F8. Waits 30 calls using the struct at r5: when byte +3
-  is 0 it sets halfword +8 to 30 and byte +3 to 4, then counts +8 down on each call (the first included) and, once
-  it is 0 or less, writes halfword 8 at +2 (byte +2 = 8, byte +3 = 0).'
+status: probable
+summary: 'Proposed name: e_count30CallsThenWrite8At2_80086F8. If byte r5+3 is 0, sets halfword r5+8 to
+  30 and byte r5+3 to 4. Each call subtracts 1 from r5+8, and when the result is 0 or less (the 30th call
+  of a fresh count) writes halfword 8 at r5+2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller e_dispatchUpdateByState selects this handler from the entity state byte, so it is one of the
-    per-state update handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80086F8|e_delayCountdownTickAdvance_80086F8' bn6f
-    | grep -v '// symdb:'
+  detail: The caller e_dispatchUpdateByState selects this handler from the entity state byte, so it is
+    one of the per-state update handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80086F8|e_delayCountdownTickAdvance_80086F8'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads 0x1E into the timer at [r5+8] on first entry, decrements it every frame, and when the result
-    is not positive it writes 8 to the state halfword at [r5+2].
+  detail: The code loads 0x1E into the timer at [r5+8] on first entry, decrements it every frame, and
+    when the result is not positive it writes 8 to the state halfword at [r5+2].
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r0,[r5,#3]; tst; bne` skips the setup when byte +3 is nonzero. The setup does `mov r0,#0x1e; strh
-    r0,[r5,#8]` and `mov r0,#4; strb r0,[r5,#3]`. `sub r0,#1; strh r0,[r5,#8]; bgt` returns while the count is above
-    0. Otherwise `mov r0,#8; strh r0,[r5,#2]` writes both byte +2 and byte +3.'
+  detail: '`ldrb r0,[r5,#3]; tst; bne` skips the setup when byte +3 is nonzero. The setup does `mov r0,#0x1e;
+    strh r0,[r5,#8]` and `mov r0,#4; strb r0,[r5,#3]`. `sub r0,#1; strh r0,[r5,#8]; bgt` returns while
+    the count is above 0. Otherwise `mov r0,#8; strh r0,[r5,#2]` writes both byte +2 and byte +3.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r0,[r5,#3]; tst; bne skips the setup. Otherwise strh 0x1e at [r5,#8] and strb 4 at [r5,#3].
+    At loc_8008708: ldrh [r5,#8], sub #1, strh. bgt returns early; otherwise strh 8 at [r5,#2], which
+    covers bytes +2 and +3. e_dispatchUpdateByState refers to this function.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'ldrb [r5,#3] guards the setup of 30 at +8 and 4 at +3. Then ldrh, sub #1, strh and bgt run
+    on every call, the first included.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80086F8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: When bgt is not taken, strh writes 8 at +2, which makes byte +2 equal 8 and byte +3 equal 0.
+    The caller e_dispatchUpdateByState (probable) refers to it as a handler.
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
-- The code does not show what the struct at r5 is, what state 8 does, or what the wait is for.
+- What bytes +2 and +3 stand for, and what the 30-call wait is for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +60,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame delay: on first entry it loads a 30-frame
-  countdown, then decrements it each frame and moves the entity to state 8 when it runs out.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Per-frame delay: on first entry it loads
+  a 30-frame countdown, then decrements it each frame and moves the entity to state 8 when it runs out.
+
+  Earlier reading by a model, judged not quite right: Waits 30 calls using the struct at r5: when byte
+  +3 is 0 it sets halfword +8 to 30 and byte +3 to 4, then counts +8 down on each call (the first included)
+  and, once it is 0 or less, writes halfword 8 at +2 (byte +2 = 8, byte +3 = 0).'

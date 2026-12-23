@@ -1,29 +1,57 @@
 name: sub_8127760
 address: '0x08127760'
 kind: function
-status: hypothesis
-summary: 'Proposed name: chatbox_storePairedValueByCode_8127760. Searches 8 four-byte entries at unk_2024394 for
-  a halfword key equal to r0, and stores that entry''s second halfword at r5 + 0x50 + (r0 - 0x40) * 2. If no key
-  matches, it stores the first entry''s second halfword.'
+status: probable
+summary: 'Proposed name: chatbox_storeTableValueForKey_8127760. Searches 8 four-byte entries at unk_2024394
+  for a first halfword equal to r0 and stores that entry''s second halfword (entry 0''s if none matches)
+  at r5 + 0x50 + (r0 - 0x40) * 2.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is chatbox_printPendingChars_8127718, which prints pending text characters into
-    the textbox tile area, so this routine works on character data during that printing.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127760|chatbox_cacheCharTileMapping_8127760' bn6f
-    | grep -v '// symdb:'
+  detail: Its only listed caller is chatbox_printPendingChars_8127718, which prints pending text characters
+    into the textbox tile area, so this routine works on character data during that printing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127760|chatbox_cacheCharTileMapping_8127760'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It scans unk_2024394 in 4-byte steps for the value in r0, reads the halfword that follows the match, and
-    stores it at r5 + ((r0 - 0x40) * 2 + 0x50), which suggests a character-to-tile or width mapping cache.
+  detail: It scans unk_2024394 in 4-byte steps for the value in r0, reads the halfword that follows the
+    match, and stores it at r5 + ((r0 - 0x40) * 2 + 0x50), which suggests a character-to-tile or width
+    mapping cache.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The loop compares ldrh [unk_2024394 + r3] with r0, steps r3 by 4 while r3 < 0x20, and sets r3 to 0 when
-    it falls through. At loc_8127772 it loads the halfword at offset r3 + 2 and does strh to r5 + (r0 - 0x40) *
-    2 + 0x50. The only listed caller is chatbox_printPendingChars_8127718.
+  detail: The loop compares ldrh [unk_2024394 + r3] with r0, steps r3 by 4 while r3 < 0x20, and sets r3
+    to 0 when it falls through. At loc_8127772 it loads the halfword at offset r3 + 2 and does strh to
+    r5 + (r0 - 0x40) * 2 + 0x50. The only listed caller is chatbox_printPendingChars_8127718.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The loop does ldrh r2,[r1,r3] and cmp r2,r0, stepping r3 by 4 while below 0x20. On no match
+    it sets r3 to 0. add r3,#2 and ldrh load the second halfword. Then r3 = (r0 - 0x40) * 2 + 0x50 and
+    strh r2,[r5,r3]. The only listed caller is chatbox_printPendingChars_8127718.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The loop steps r3 by 4 while it is below 0x20 and compares the halfword at unk_2024394 + r3
+    with r0. On no match it resets r3 to 0.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127760' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: It loads the halfword at entry + 2 and stores it with strh at r5 + (r0 - 0x40) * 2 + 0x50.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The confirmed caller is the chatbox pending character printer. The code alone does not show
+    what the keys and values stand for.
+  refs:
+  - cport/src/game/asm33_81263D0.c
 open_questions:
-- The code does not show what the key in r0 and the paired value stand for, or what object r5 points to.
+- The context does not show what the keys (r0) or the table values mean, what object r5 points to, or
+  who fills unk_2024394.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +67,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Looks up a character code in a small pair table and
-  stores the paired value into a per-slot array in the caller''s object.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Looks up a character code in a small pair
+  table and stores the paired value into a per-slot array in the caller''s object.
+
+  Earlier reading by a model, judged not quite right: Searches 8 four-byte entries at unk_2024394 for
+  a halfword key equal to r0, and stores that entry''s second halfword at r5 + 0x50 + (r0 - 0x40) * 2.
+  If no key matches, it stores the first entry''s second halfword.'

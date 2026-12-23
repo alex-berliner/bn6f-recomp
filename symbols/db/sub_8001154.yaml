@@ -2,17 +2,18 @@ name: sub_8001154
 address: '0x08001154'
 kind: function
 status: hypothesis
-summary: 'Proposed name: nullsub_8001154. Empty function: it pushes r4-r7 and lr, pops them straight back and returns,
-  without reading or writing anything else.'
+summary: 'Proposed name: nullsub_8001154. Empty function: pushes r4-r7 and lr, pops them straight back
+  and returns without doing anything else.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_8001154 sits at 0x08001154 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine entry.
+  detail: sub_8001154 sits at 0x08001154 in bn6f/asm/asm00_0.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_8001154::?' bn6f/asm/asm00_0.s
-  result: 'definition and lines around it: thumb_func_end sub_800110A /  / thumb_func_start sub_8001154 / sub_8001154:
-    / push {r4-r7,lr} / pop {r4-r7,pc}'
+  result: 'definition and lines around it: thumb_func_end sub_800110A /  / thumb_func_start sub_8001154
+    / sub_8001154: / push {r4-r7,lr} / pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 2 reference lines name it, from chatbox_8043A5C.
@@ -21,11 +22,16 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: The whole body is `push {r4-r7,lr}` followed by `pop {r4-r7,pc}`.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The whole body is push {r4-r7,lr} followed by pop {r4-r7,pc}.
+  refs:
+  - cport/src/game/asm00_0.c
 open_questions:
-- The context does not show why chatbox_8043A5C refers to it, or whether it was meant to do more.
+- chatbox_8043A5C refers to it, but the context does not show why an empty routine is there.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -39,5 +45,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
-  recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Empty function: it pushes r4-r7 and lr, pops them
+  straight back and returns, without reading or writing anything else.'

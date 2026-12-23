@@ -2,18 +2,19 @@ name: sub_81231F0
 address: '0x081231F0'
 kind: function
 status: hypothesis
-summary: 'Proposed name: setWord200DCF0Halfword10_81231F0. Stores the halfword 1 at word_200DCF0 + 0x10, then returns.'
+summary: 'Proposed name: setHalfword10Of200DCF0_81231F0. Writes the halfword 1 to word_200DCF0 + 0x10,
+  leaving r1 = 1 and r2 = the address of word_200DCF0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It has no other
-    effects.
+  detail: It loads the address of word_200DCF0, stores 1 as a halfword at offset 0x10, and returns. It
+    has no other effects.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value at offset
-    0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0' bn6f |
-    grep -v '// symdb:'
+  detail: battle_getCurNaviStatDelta_8121198 is the only referrer. Its note says it reads a toolkit value
+    at offset 0x30, which suggests word_200DCF0 is the same battle stat block, though that link is inferred.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81231F0|battle_setNaviStatFlag10_81231F0'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
@@ -21,9 +22,14 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x10]; mov pc, lr.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldr r2, =word_200DCF0; mov r1, #1; strh r1, [r2,#0x10]; mov pc, lr.'
+  refs:
+  - cport/src/game/asm33.c
 open_questions:
-- The context does not show what the halfword at +0x10 is for or who reads it. battle_getCurNaviStatDelta_8121198
-  is listed as referring to this function, but how it uses it is not shown.
+- The context does not show what the halfword at word_200DCF0 + 0x10 means or who reads it. The only listed
+  referrer is battle_getCurNaviStatDelta_8121198, and how it uses this function is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -43,7 +49,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the battle
-  stat block to 1.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Sets a halfword flag at offset 0x10 of the
+  battle stat block to 1.
 
-  Earlier reading by a model, judged not quite right: Writes 1 to the halfword at word_200DCF0+0x10.'
+  Earlier reading by a model, judged not quite right: Writes 1 to the halfword at word_200DCF0+0x10.
+
+  Earlier reading by a model, judged not quite right: Stores the halfword 1 at word_200DCF0 + 0x10, then
+  returns.'

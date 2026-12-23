@@ -2,12 +2,13 @@ name: sub_810D118
 address: '0x0810D118'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battleObject_resetEntityTimerThenDispatch_810D118. If CurPhase is 0 and the object''s ExtraVars
-  word is nonzero, calls entity_resetTimerAndCounter_80E5410 with that word in r0; always then calls battle_objectUpdateDispatchPhase_80165C2.'
+summary: If the battle object in r5 has CurPhase 0 and a nonzero ExtraVars word, calls entity_resetTimerAndCounter_80E5410
+  with that word in r0; in all cases it then calls battle_objectUpdateDispatchPhase_80165C2.
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810D118 sits at 0x0810D118 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
+  detail: sub_810D118 sits at 0x0810D118 in bn6f/data/dat31.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810D118::?' bn6f/data/dat31.s
@@ -20,31 +21,40 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb CurPhase with bne to loc_810D12A, then ldr ExtraVars with beq to loc_810D12A, guard the call to entity_resetTimerAndCounter_80E5410.
-    loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2 and returns. The routine is referred to by battleObjectStateHandlerTable_810D0F4.
+  detail: ldrb CurPhase with bne to loc_810D12A, then ldr ExtraVars with beq to loc_810D12A, guard the
+    call to entity_resetTimerAndCounter_80E5410. loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2
+    and returns. The routine is referred to by battleObjectStateHandlerTable_810D0F4.
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb CurPhase with bne, then ldr r0, [r5,#oBattleObject_ExtraVars] with beq, both skip to loc_810D12A.
-    r0 still holds the ExtraVars word at bl entity_resetTimerAndCounter_80E5410. That callee is described as setting
-    +8 to 8 and clearing +0x60 of an entity struct. loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2 on
-    every path.
+    r0 still holds the ExtraVars word at bl entity_resetTimerAndCounter_80E5410. That callee is described
+    as setting +8 to 8 and clearing +0x60 of an entity struct. loc_810D12A calls battle_objectUpdateDispatchPhase_80165C2
+    on every path.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If CurPhase is 0 and the ExtraVars word is nonzero, it calls entity_resetTimerAndCounter_80E5410 with
-    that word in r0. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
+  detail: If CurPhase is 0 and the ExtraVars word is nonzero, it calls entity_resetTimerAndCounter_80E5410
+    with that word in r0. It then always branches to battle_objectUpdateDispatchPhase_80165C2.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It is one entry of battleObjectStateHandlerTable_810D0F4, a table of battle object state handlers, and
-    it has the same shape as the neighbouring phase dispatch handlers.
+  detail: It is one entry of battleObjectStateHandlerTable_810D0F4, a table of battle object state handlers,
+    and it has the same shape as the neighbouring phase dispatch handlers.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D118|battleObject_resetEntityTimerThenDispatch_810D118'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb of [r5, CurPhase] with cmp #0 and bne, then ldr of [r5, ExtraVars] with cmp #0 and beq,
+    guard the bl to entity_resetTimerAndCounter_80E5410. Both branches land on loc_810D12A, which does
+    bl battle_objectUpdateDispatchPhase_80165C2. battleObjectStateHandlerTable_810D0F4 refers to this
+    function.'
+  refs:
+  - cport/src/game/dat31.c
 open_questions:
-- What object the ExtraVars word points to is not shown.
+- The context does not show which object type uses this handler or what the ExtraVars word holds.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -64,5 +74,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: State handler for the object in r5: if CurPhase is
-  0 and the ExtraVars word is nonzero, calls entity_resetTimerAndCounter_80E5410; in all cases then calls battle_objectUpdateDispatchPhase_80165C2.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: State handler for the object in r5: if CurPhase
+  is 0 and the ExtraVars word is nonzero, calls entity_resetTimerAndCounter_80E5410; in all cases then
+  calls battle_objectUpdateDispatchPhase_80165C2.
+
+  Earlier reading by a model, judged not quite right: If CurPhase is 0 and the object''s ExtraVars word
+  is nonzero, calls entity_resetTimerAndCounter_80E5410 with that word in r0; always then calls battle_objectUpdateDispatchPhase_80165C2.'

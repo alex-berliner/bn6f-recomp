@@ -2,20 +2,21 @@ name: sub_814FA88
 address: '0x0814FA88'
 kind: function
 status: hypothesis
-summary: 'Proposed name: sound_setTrackByte15ByMask_814FA88. If the word at r0+0x34 is 0x68736D53, goes through
-  the 0x50-byte entries at *(r0+0x2C), counted by byte r0+8, and for each one picked by the 16-bit mask in r1 whose
-  first byte has bit 0x80 set, stores the low byte of r2 at +0x15 and ORs 3 into the first byte.'
+summary: 'Proposed name: sound_setTrackByte15ByMask_814FA88. If the word at r0+0x34 is 0x68736D53, then
+  for each 0x50-byte track (count at r0+8, array at *(r0+0x2C)) picked by the 16-bit mask in r1 and with
+  flag bit 0x80 set, stores the low byte of r2 at track+0x15 and ORs 3 into the flag byte at +0. The word
+  at +0x34 is one higher while the loop runs, then restored.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It first checks a sentinel word at offset 0x34 of the object and, if it matches 0x68736D53, takes a lock
-    by incrementing it. It then loops over the entries at offset 0x2c, with the count at offset 8 and a stride of
-    0x50. For each bit set in the mask in r1, it tests bit 0x80 of the entry header, and if that bit is set it writes
-    r2 to entry+0x15 and ORs the header with 3.
+  detail: It first checks a sentinel word at offset 0x34 of the object and, if it matches 0x68736D53,
+    takes a lock by incrementing it. It then loops over the entries at offset 0x2c, with the count at
+    offset 8 and a stride of 0x50. For each bit set in the mask in r1, it tests bit 0x80 of the entry
+    header, and if that bit is set it writes r2 to entry+0x15 and ORs the header with 3.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The sibling function sub_814FB88 uses the same lock, entry layout and active-bit test, but writes to entry+0x19
-    and calls setEntryStateFromFlag, so these two form a pair of voice-parameter setters.
+  detail: The sibling function sub_814FB88 uses the same lock, entry layout and active-bit test, but writes
+    to entry+0x19 and calls setEntryStateFromFlag, so these two form a pair of voice-parameter setters.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_814FA88 and its callers and callees in bn6f.
@@ -24,18 +25,29 @@ evidence:
   result: '2 lines in 1 files: bn6f/asm/libs.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r3,[r4,#0x34]; cmp r3,0x68736D53; bne` guards the body. The word is incremented before the loop
-    and set back to 0x68736D53 after it. r1 is cut to 16 bits and tested with a bit r5 that shifts left each step.
-    The loop runs over the count at [r4+8], from [r4+0x2C], in 0x50 steps. When both the mask bit and flags bit
-    0x80 are set: `strb r6,[r1,#0x15]`, then the flags are ORed with 3 and written back to [r1].'
+  detail: '`ldr r3,[r4,#0x34]; cmp r3,0x68736D53; bne` guards the body. The word is incremented before
+    the loop and set back to 0x68736D53 after it. r1 is cut to 16 bits and tested with a bit r5 that shifts
+    left each step. The loop runs over the count at [r4+8], from [r4+0x2C], in 0x50 steps. When both the
+    mask bit and flags bit 0x80 are set: `strb r6,[r1,#0x15]`, then the flags are ORed with 3 and written
+    back to [r1].'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The word at +0x34 is compared with 0x68736D53, incremented by 1 for the loop and then restored to 0x68736D53.
-    In the loop, r7 AND r5 tests the mask bit, r8=0x80 tests the first byte, strb r6,[r1,#0x15] stores the value
-    and r12=3 is ORed into the flags. r1 advances by 0x50 and r5 shifts left by 1.
+  detail: The word at +0x34 is compared with 0x68736D53, incremented by 1 for the loop and then restored
+    to 0x68736D53. In the loop, r7 AND r5 tests the mask bit, r8=0x80 tests the first byte, strb r6,[r1,#0x15]
+    stores the value and r12=3 is ORed into the flags. r1 advances by 0x50 and r5 shifts left by 1.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'cmp of [r4,#0x34] with 0x68736D53 guards the body. add r0,r3,#1 is stored there before the
+    loop, and 0x68736D53 is written back at loc_814FADC. r5 starts at 1 and shifts left each entry, and
+    is ANDed with the mask in r7. The entry is updated only if its first byte has bit 0x80 set: strb r6,[r1,#0x15],
+    then the flags are ORed with 3. r2 is loaded from byte r4+8 and counts down while above 0. r1 is loaded
+    from r4+0x2C and advances by 0x50.'
+  refs:
+  - cport/src/game/libs.c
 open_questions:
-- No callers are found. The magic word and offsets resemble the GBA m4a sound library, where this would be the track
-  panpot control (panX at +0x15), but the context does not name it.
+- The context does not show what byte +0x15 or flag bits 0x03 mean. The layout and ID word look like the
+  MP2K (m4a) sound library, where this would be the track panpot control, but that comes from outside
+  this context.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -55,9 +67,18 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: For each voice selected by a bitmask that is currently
-  active, stores a byte value into that voice''s parameter field and sets its state bits.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: For each voice selected by a bitmask that
+  is currently active, stores a byte value into that voice''s parameter field and sets its state bits.
 
-  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53, then for each 0x50-byte
-  track (count at +8, array at +0x2C) picked by the 16-bit mask in r1 and with flag bit 0x80 set, stores the low
-  byte of r2 at track+0x15 and ORs 3 into the flags at +0x00.'
+  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53, then for each
+  0x50-byte track (count at +8, array at +0x2C) picked by the 16-bit mask in r1 and with flag bit 0x80
+  set, stores the low byte of r2 at track+0x15 and ORs 3 into the flags at +0x00.
+
+  Earlier reading by a model, judged not quite right: If the word at r0+0x34 is 0x68736D53, goes through
+  the 0x50-byte entries at *(r0+0x2C), counted by byte r0+8, and for each one picked by the 16-bit mask
+  in r1 whose first byte has bit 0x80 set, stores the low byte of r2 at +0x15 and ORs 3 into the first
+  byte.'

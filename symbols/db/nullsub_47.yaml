@@ -1,18 +1,19 @@
 name: nullsub_47
 address: '0x080142AE'
 kind: function
-status: hypothesis
-summary: 'Empty routine: it returns at once through lr and reads, writes and calls nothing. battle_beginTurnForSide
+status: probable
+summary: 'Empty routine: returns at once through lr and reads, writes and calls nothing. battle_beginTurnForSide
   refers to it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_47 sits at 0x080142AE in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine entry.
+  detail: nullsub_47 sits at 0x080142AE in bn6f/asm/asm00_2.s, at the start of a routine. It is a routine
+    entry.
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_47::?' bn6f/asm/asm00_2.s
-  result: 'definition and lines around it: thumb_func_end sub_80142A4 /  / thumb_local_start / nullsub_47: / mov
-    pc, lr / thumb_func_end nullsub_47'
+  result: 'definition and lines around it: thumb_func_end sub_80142A4 /  / thumb_local_start / nullsub_47:
+    / mov pc, lr / thumb_func_end nullsub_47'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 12 reference lines name it, from battle_beginTurnForSide.
@@ -20,13 +21,32 @@ evidence:
   result: '13 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The whole body is `mov pc, lr`. The only listed referrer is battle_beginTurnForSide, and there are no
-    callees.
+  detail: The whole body is `mov pc, lr`. The only listed referrer is battle_beginTurnForSide, and there
+    are no callees.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The only instruction is mov pc, lr. Its one listed referrer is battle_beginTurnForSide.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly is the single instruction mov pc, lr, and the C body is empty before returning
+    to the caller.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_47' bn6f | grep -v '// symdb:'
+  result: '13 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The context lists battle_beginTurnForSide as its only referrer. It shows a reference, not how
+    the routine is used there.
+  refs:
+  - cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- The context does not show how battle_beginTurnForSide uses the reference, or why the routine is empty.
+- The context does not show what the reference from battle_beginTurnForSide is meant to do.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
-  only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -40,5 +60,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly names by
-  number; no meaning recorded yet.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: An empty routine (nullsub) the disassembly
+  names by number; no meaning recorded yet.
+
+  Earlier reading by a model, judged not quite right: Empty routine: it returns at once through lr and
+  reads, writes and calls nothing. battle_beginTurnForSide refers to it.'

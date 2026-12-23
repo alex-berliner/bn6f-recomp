@@ -1,48 +1,80 @@
 name: sub_81036F0
 address: '0x081036F0'
 kind: function
-status: hypothesis
-summary: 'AI attack step: if the record pointed to through ScratchVar is null or its byte +0xB is 1, sets step 0x18,
-  and if that byte is 0 does nothing; otherwise sets object flag 0x1000, stores the sub_8103B20 result pair in SubStepIndex
-  and AttackStepIndex, calls sub_80E56D0 (type 4 object 0x43 spawner) with the attacker''s panel and the record
-  word +0x50, passes its result to battle_queueEffectRequest for the attacker''s alliance, and sets step 0x1C.'
+status: probable
+summary: 'Proposed name: aiAttack_stepSpawnType4Object0x43_81036F0. AI attack step: with no record at
+  *ScratchVar or record byte +0xB equal to 1, sets step 0x18; with byte 0, does nothing; otherwise sets
+  object flag 0x1000, stores the sub_8103B20 pair in SubStepIndex and AttackStepIndex, calls the sub_80E56D0
+  spawner (type 4 object 0x43) at the object''s panel, queues an effect request with its result for the
+  object''s alliance, and sets step 0x1C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function sets flag bit 0x1000 with object_setFlag1, stores sub-step and attack-step bytes into the
-    AI attack variables, then calls battle_queueEffectRequest with the object's alliance. Its final write sets HitElement
-    to 0x1c, which looks like a completion state.
+  detail: The function sets flag bit 0x1000 with object_setFlag1, stores sub-step and attack-step bytes
+    into the AI attack variables, then calls battle_queueEffectRequest with the object's alliance. Its
+    final write sets HitElement to 0x1c, which looks like a completion state.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the scratch pointer is null or its byte at offset 0xb is 0 or 1, the code instead sets HitElement to
-    0x18, so it behaves as a state transition rather than a plain effect call.
+  detail: If the scratch pointer is null or its byte at offset 0xb is 0 or 1, the code instead sets HitElement
+    to 0x18, so it behaves as a state transition rather than a plain effect call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_810359E, which also drives the sibling step sub_8103754. Together they look
-    like an ordered attack state machine.
+  detail: Its only listed caller is sub_810359E, which also drives the sibling step sub_8103754. Together
+    they look like an ordered attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81036F0|aiAttack_queueEffectRequestStep_81036F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is loaded through ScratchVar. A null value or byte +0xB equal to 1 stores 0x18 to HitElement, and byte
-    0 branches straight to the return. object_setFlag1 gets 0x1000. sub_8103B20 gets record word +0x50, and its
-    r0 and r1 go to SubStepIndex and AttackStepIndex and are packed into r4. sub_80E56D0 gets the object's PanelX
-    and PanelY, InitFlag, record word +0x50, Damage and 0x181. battle_queueEffectRequest then gets r0 = Alliance,
-    r1 = 1, r2 = that result, and 0x1C is stored to HitElement.
+  detail: r0 is loaded through ScratchVar. A null value or byte +0xB equal to 1 stores 0x18 to HitElement,
+    and byte 0 branches straight to the return. object_setFlag1 gets 0x1000. sub_8103B20 gets record word
+    +0x50, and its r0 and r1 go to SubStepIndex and AttackStepIndex and are packed into r4. sub_80E56D0
+    gets the object's PanelX and PanelY, InitFlag, record word +0x50, Damage and 0x181. battle_queueEffectRequest
+    then gets r0 = Alliance, r1 = 1, r2 = that result, and 0x1C is stored to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Null record or byte +0xB equal to 1 branches to strh 0x18 at HitElement; byte equal to 0 goes straight
-    to the return. object_setFlag1(0x1000); sub_8103B20 takes record word +0x50 and its r0 and r1 are stored with
-    strb and also packed into r4. sub_80E56D0 gets r0,r1 = object PanelX,PanelY, r2 = InitFlag, r3 = record +0x50,
-    r4 = the packed pair, r6 = Damage, r7 = 0x181. Its r0 becomes r2 of battle_queueEffectRequest with r1 = 1 and
-    r0 = Alliance, then strh 0x1C.
+  detail: Null record or byte +0xB equal to 1 branches to strh 0x18 at HitElement; byte equal to 0 goes
+    straight to the return. object_setFlag1(0x1000); sub_8103B20 takes record word +0x50 and its r0 and
+    r1 are stored with strb and also packed into r4. sub_80E56D0 gets r0,r1 = object PanelX,PanelY, r2
+    = InitFlag, r3 = record +0x50, r4 = the packed pair, r6 = Damage, r7 = 0x181. Its r0 becomes r2 of
+    battle_queueEffectRequest with r1 = 1 and r0 = Alliance, then strh 0x1C.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'tst r0, r0 and ldrb r1, [r0,#0xb] with cmp r1, #1 select among storing 0x18 to HitElement,
+    returning at once, and the main path. object_setFlag1 gets 1 << 12. After sub_8103B20, r0 is stored
+    to SubStepIndex and r1 to AttackStepIndex. sub_80E56D0 gets PanelX, PanelY, the InitFlag byte, record
+    word +0x50, the packed sub_8103B20 pair in r4, Damage in r6 and 0x181 in r7. Its r0 goes in r2 to
+    battle_queueEffectRequest with r0 = Alliance and r1 = 1. The caller sub_810359E uses the byte at HitElement
+    as an offset into its handler table, so the values 0x18 and 0x1C stored there are step numbers.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly branches on a null record and on byte +0xB being 0, 1 or another value. It writes
+    0x18 to HitElement on the null and 1 paths.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81036F0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The main path calls object_setFlag1 with 0x1000 and passes record word +0x50 to sub_8103B20.
+    It stores r0 and r1, and passes them packed in r4 to sub_80E56D0 with r3 set to the same word.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The sub_80E56D0 result goes to r2 of battle_queueEffectRequest with r1 = 1 and r0 = Alliance,
+    then HitElement is set to 0x1C. sub_810359E uses that byte as the step offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The context does not show what the record is or what steps 0x18 and 0x1C do.
+- What the record and its byte +0xB stand for, and what object 0x43 and the queued request do in game
+  terms.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -62,11 +94,25 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Runs one attack step that sets a battle object flag,
-  picks sub-step and attack-step values, and queues an effect request for the attacker''s alliance, then moves the
-  hit element to the next state.
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Runs one attack step that sets a battle
+  object flag, picks sub-step and attack-step values, and queues an effect request for the attacker''s
+  alliance, then moves the hit element to the next state.
 
-  Earlier reading by a model, judged not quite right: AI attack step: if the scratch record is null or its byte
-  +0xB is 1, goes to step 0x18, and if that byte is 0 it waits; otherwise sets object flag 0x1000, stores the sub_8103B20
-  result pair, calls sub_80E56D0 (type 4 object 0x43 spawner), queues an effect request for the object''s alliance
-  with its result, and goes to step 0x1C.'
+  Earlier reading by a model, judged not quite right: AI attack step: if the scratch record is null or
+  its byte +0xB is 1, goes to step 0x18, and if that byte is 0 it waits; otherwise sets object flag 0x1000,
+  stores the sub_8103B20 result pair, calls sub_80E56D0 (type 4 object 0x43 spawner), queues an effect
+  request for the object''s alliance with its result, and goes to step 0x1C.
+
+  Earlier reading by a model, judged not quite right: AI attack step: if the record pointed to through
+  ScratchVar is null or its byte +0xB is 1, sets step 0x18, and if that byte is 0 does nothing; otherwise
+  sets object flag 0x1000, stores the sub_8103B20 result pair in SubStepIndex and AttackStepIndex, calls
+  sub_80E56D0 (type 4 object 0x43 spawner) with the attacker''s panel and the record word +0x50, passes
+  its result to battle_queueEffectRequest for the attacker''s alliance, and sets step 0x1C.'

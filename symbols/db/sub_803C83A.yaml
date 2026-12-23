@@ -1,27 +1,48 @@
 name: sub_803C83A
 address: '0x0803C83A'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_linkHandlerReturnOne_803C83A. Returns r0 = 1 and r1 = 0 and does nothing else; dispatch_803C620
-  refers to it as a handler.'
+status: probable
+summary: 'Proposed name: rfu_linkHandlerReturnOne_803C83A. Link state handler that returns r0 = 1 and
+  r1 = 0 and does nothing else.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: dispatch_803C620 is the wireless link state dispatcher. It picks a handler by the link step index and
-    returns that handler's result, so this function is one of the selectable step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C83A|wireless_linkStepStubReturnOne_803C83A' bn6f
-    | grep -v '// symdb:'
+  detail: dispatch_803C620 is the wireless link state dispatcher. It picks a handler by the link step
+    index and returns that handler's result, so this function is one of the selectable step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C83A|wireless_linkStepStubReturnOne_803C83A'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The body only sets r0 to 1 and r1 to 0 and returns. It does no work, so it acts as a stub that gives a
-    fixed answer.
+  detail: The body only sets r0 to 1 and r1 to 0 and returns. It does no work, so it acts as a stub that
+    gives a fixed answer.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The body is only push {lr}; mov r0, #1; mov r1, #0; pop {pc}. It reads and writes no memory and calls
-    nothing. The only listed referrer is dispatch_803C620, which calls handlers picked by the link step index.'
+  detail: 'The body is only push {lr}; mov r0, #1; mov r1, #0; pop {pc}. It reads and writes no memory
+    and calls nothing. The only listed referrer is dispatch_803C620, which calls handlers picked by the
+    link step index.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'The whole body is `mov r0, #1`, `mov r1, #0`, then return. It has no memory access and no calls.
+    dispatch_803C620 refers to it, and that dispatcher calls a handler picked by the link step index.'
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly only moves 1 into r0 and 0 into r1 between push and pop. It reads and writes no
+    memory.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C83A' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: dispatch_803C620 refers to it, and that dispatcher calls handlers picked by the link step index.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show which step index selects it or how the caller reads the values 1 and 0.
+- The context does not show which link step index selects it, or what the results 1 and 0 mean to the
+  caller.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -37,5 +58,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Empty link step handler that reports one result with
-  the flag clear, used as a no-op entry in the wireless step dispatch.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Empty link step handler that reports one
+  result with the flag clear, used as a no-op entry in the wireless step dispatch.
+
+  Earlier reading by a model, judged not quite right: Returns r0 = 1 and r1 = 0 and does nothing else;
+  dispatch_803C620 refers to it as a handler.'

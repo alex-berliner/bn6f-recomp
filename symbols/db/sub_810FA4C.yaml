@@ -2,29 +2,37 @@ name: sub_810FA4C
 address: '0x0810FA4C'
 kind: function
 status: hypothesis
-summary: 'Proposed name: math_getFifthIndex_810FA4C. Returns r0 divided by (r1 / 5) using signed BIOS division,
-  turning a result of exactly 5 into 4, which gives which fifth of r1 the value r0 falls in.'
+summary: 'Proposed name: math_getFifthOfRange_810FA4C. Returns value r0 divided (signed BIOS division)
+  by a fifth of r1, that is r0 / (r1 / 5), and turns a quotient of exactly 5 into 4.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It runs two SWI 6 calls, which on GBA is the integer divide routine. It divides the second argument by
-    5, then divides the first argument by that quotient, and clamps a result of 5 down to 4.
+  detail: It runs two SWI 6 calls, which on GBA is the integer divide routine. It divides the second argument
+    by 5, then divides the first argument by that quotient, and clamps a result of 5 down to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810F7EC passes its step counter and its total into it, then multiplies the result by a table value
-    and adds a second table lookup to set CurAnim. This suggests a phase or frame index.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FA4C|aiSwoop_getProgressPhase_810FA4C' bn6f |
-    grep -v '// symdb:'
+  detail: sub_810F7EC passes its step counter and its total into it, then multiplies the result by a table
+    value and adds a second table lookup to set CurAnim. This suggests a phase or frame index.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FA4C|aiSwoop_getProgressPhase_810FA4C'
+    bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The first svc 6 divides the incoming r1 by 5. The second divides the saved r0 by that quotient. cmp r0,
-    #5 and mov r0, #4 change only an exact 5. No other result is clamped. It is called by sub_80DE594 and aiSwoop_stepTickAndReversePath_810F7EC.'
+  detail: 'The first svc 6 divides the incoming r1 by 5. The second divides the saved r0 by that quotient.
+    cmp r0, #5 and mov r0, #4 change only an exact 5. No other result is clamped. It is called by sub_80DE594
+    and aiSwoop_stepTickAndReversePath_810F7EC.'
+  refs:
+  - cport/src/game/asm32.c
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, r1; mov r1, #5; svc 6 computes r1 / 5. That quotient becomes the divisor for the saved
+    r0 in a second svc 6. cmp r0, #5; bne; mov r0, #4 changes only a result of exactly 5. Other results
+    are returned unchanged.'
   refs:
   - cport/src/game/asm32.c
 open_questions:
-- The code does not guard against r1 below 5, which makes the step size 0 for non-negative r1. It does not show
-  whether callers can pass such values.
+- The code does not limit r0 to 0..r1, and it does not guard against r1 below 5, which makes the second
+  divisor zero.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -40,5 +48,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Maps a swoop step count against a total into a small
-  phase index from 0 to 4, used to pick animation or offset values.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Maps a swoop step count against a total
+  into a small phase index from 0 to 4, used to pick animation or offset values.
+
+  Earlier reading by a model, judged not quite right: Returns r0 divided by (r1 / 5) using signed BIOS
+  division, turning a result of exactly 5 into 4, which gives which fifth of r1 the value r0 falls in.'

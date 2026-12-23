@@ -2,28 +2,36 @@ name: sub_8008894
 address: '0x08008894'
 kind: function
 status: hypothesis
-summary: 'Proposed name: battle_wait30CallsThenSetState8_8008894. Step handler that waits 30 calls: when byte r5+3
-  is 0 it sets halfword r5+8 to 30 and byte r5+3 to 4, then counts r5+8 down on each call (the first included) and,
-  once it is 0 or less, writes halfword 8 at r5+2 (byte +2 = 8, byte +3 = 0).'
+summary: 'Proposed name: battle_introWait30CallsThenSetStep8_8008894. Step handler that waits 30 calls:
+  if byte r5+3 is 0, sets halfword r5+8 to 30 and byte r5+3 to 4. Each call, the first included, subtracts
+  1 from r5+8, and when the result is 0 or less writes halfword 8 at r5+2 (byte +2 = 8, byte +3 = 0).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_introStepDispatch runs this as one step of the intro and end state machine, so the function belongs
-    to that sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008894|battle_introStepWaitAndAdvance_8008894' bn6f
-    | grep -v '// symdb:'
+  detail: battle_introStepDispatch runs this as one step of the intro and end state machine, so the function
+    belongs to that sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008894|battle_introStepWaitAndAdvance_8008894'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it loads a timer of 0x1e into [r5+8] and sets a sub-state of 4 in [r5+3]. Each call decrements
-    the timer, and when it goes to zero or below it writes 8 to the state field [r5+2].
+  detail: On first entry it loads a timer of 0x1e into [r5+8] and sets a sub-state of 4 in [r5+3]. Each
+    call decrements the timer, and when it goes to zero or below it writes 8 to the state field [r5+2].
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0,#0x1e; strh r0,[r5,#8]; mov r0,#4; strb r0,[r5,#3]` runs only when byte +3 is 0. `sub r0,#1;
-    strh r0,[r5,#8]; bgt` leads to `mov r0,#8; strh r0,[r5,#2]` only when the count is no longer above 0. The only
-    listed referrer is battle_introStepDispatch, which selects handlers from a step table.'
+  detail: '`mov r0,#0x1e; strh r0,[r5,#8]; mov r0,#4; strb r0,[r5,#3]` runs only when byte +3 is 0. `sub
+    r0,#1; strh r0,[r5,#8]; bgt` leads to `mov r0,#8; strh r0,[r5,#2]` only when the count is no longer
+    above 0. The only listed referrer is battle_introStepDispatch, which selects handlers from a step
+    table.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb r0,[r5,#3]; tst; bne skips the setup that stores 0x1e at [r5,#8] and 4 at [r5,#3]. ldrh,
+    sub #1, strh on [r5,#8]; bgt returns, otherwise strh of 8 to [r5,#2]. battle_introStepDispatch refers
+    to it as a handler in its step table.'
+  refs:
+  - cport/src/game/asm00_1_800801C.c
 open_questions:
-- The code does not show what the wait is for or what state 8 does.
+- The context does not show what the 30-call wait is for or what value 8 at r5+2 leads to.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -39,5 +47,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Counts down a fixed 30-frame wait during the battle
-  intro or end sequence, then moves the sequence to its next state.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+details: 'Earlier reading by a model, judged not quite right: Counts down a fixed 30-frame wait during
+  the battle intro or end sequence, then moves the sequence to its next state.
+
+  Earlier reading by a model, judged not quite right: Step handler that waits 30 calls: when byte r5+3
+  is 0 it sets halfword r5+8 to 30 and byte r5+3 to 4, then counts r5+8 down on each call (the first included)
+  and, once it is 0 or less, writes halfword 8 at r5+2 (byte +2 = 8, byte +3 = 0).'

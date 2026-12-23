@@ -1,24 +1,48 @@
 name: unused_8000BEC
 address: '0x08000BEC'
 kind: function
-status: hypothesis
-summary: Returns the halfword read from the vertical scanline counter (LY) plus the word at dword_2009CC0.
+status: probable
+summary: Returns in r0 the halfword read from the LCD vertical counter (VCOUNT) plus the word at 0x02009CC0,
+  writing no memory. No caller or reference was found.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads a halfword from VerticalCounter_LY_, which is the scanline register, and a word from dword_2009CC0.
-    It adds them and returns the sum in r0. Nothing else is done, so it is a small read-and-add helper.
+  detail: It loads a halfword from VerticalCounter_LY_, which is the scanline register, and a word from
+    dword_2009CC0. It adds them and returns the sum in r0. Nothing else is done, so it is a small read-and-add
+    helper.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: No callers or callees are listed, so the purpose of the added value cannot be checked against other code.
+  detail: No callers or callees are listed, so the purpose of the added value cannot be checked against
+    other code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000BEC' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrh r0, [r0]` reads VerticalCounter_LY_, `ldr r1, [r1]` reads dword_2009CC0, and `add r0, r0, r1` forms
-    the return value.'
+  detail: '`ldrh r0, [r0]` reads VerticalCounter_LY_, `ldr r1, [r1]` reads dword_2009CC0, and `add r0,
+    r0, r1` forms the return value.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrh from VerticalCounter_LY_, ldr from dword_2009CC0, then add r0, r0, r1 and mov pc, lr. The
+    callers and referrers list is empty.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly does ldrh from VerticalCounter_LY_, ldr from dword_2009CC0, adds them into r0 and
+    returns. It has no store and clobbers only r0, r1 and flags.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unused_8000BEC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The readable C computes the sum but discards it with a (void) cast and never sets R0, so the
+    r0 result rests on the assembly. The C name 'counter' for the RAM word is not shown by anything in
+    the context.
+  refs:
+  - cport/src/game/asm00_0.c
 open_questions:
-- No callers are found, and the context does not show what dword_2009CC0 holds.
+- The context does not show what the word at 0x02009CC0 holds or what the sum was for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,5 +58,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Returns the current display scanline plus a stored
-  value from RAM.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns the current display scanline plus
+  a stored value from RAM.
+
+  Earlier reading by a model, judged not quite right: Returns the halfword read from the vertical scanline
+  counter (LY) plus the word at dword_2009CC0.'

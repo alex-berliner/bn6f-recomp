@@ -1,10 +1,10 @@
 name: sub_8001ED0
 address: '0x08001ED0'
 kind: function
-status: hypothesis
-summary: 'Proposed name: gfx_rotateTile4bpp180_8001ED0. Writes the 32-byte block at r4 to r5 with the 8 words in
-  reverse order and the 8 nibbles of each word reversed, which for a 4bpp 8x8 tile is a flip both left to right
-  and top to bottom (180 degree turn).'
+status: probable
+summary: 'Proposed name: gfx_rotateTile4bpp180_8001ED0. Copies a 32-byte block from r4 to r5 with the
+  8 words in reverse order and the 8 nibbles of each word reversed. For a 4bpp 8x8 tile this is a 180
+  degree rotation.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,19 +12,47 @@ evidence:
     which reverses the eight 4-bit pixels of each row.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: gfx_renderAnimTileSheet_8001C94 decodes u16 tile descriptors into a scratch buffer and queues a copy,
-    which fits a per-tile flip applied while decoding.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001ED0|gfx_mirror4bppTileRowsHoriz_8001ED0' bn6f
-    | grep -v '// symdb:'
+  detail: gfx_renderAnimTileSheet_8001C94 decodes u16 tile descriptors into a scratch buffer and queues
+    a copy, which fits a per-tile flip applied while decoding.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001ED0|gfx_mirror4bppTileRowsHoriz_8001ED0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Each word has the bytes in each halfword swapped with mask 0xFF00FF00, is rotated by 16, then has the
-    nibbles in each byte swapped with mask 0xF0F0F0F0. Together this reverses all 8 nibbles. The word from [r4]
-    is stored at [r5,#0x1c], [r4,#4] at [r5,#0x18], and so on down to [r4,#0x1c] at [r5], so the row order is reversed
-    too. r8 and r9 are overwritten with the two masks and are not restored inside this function.
-open_questions:
-- The assembly does not show who sets r4 and r5. The only listed referrer is gfx_renderAnimTileSheet_8001C94.
+  detail: Each word has the bytes in each halfword swapped with mask 0xFF00FF00, is rotated by 16, then
+    has the nibbles in each byte swapped with mask 0xF0F0F0F0. Together this reverses all 8 nibbles. The
+    word from [r4] is stored at [r5,#0x1c], [r4,#4] at [r5,#0x18], and so on down to [r4,#0x1c] at [r5],
+    so the row order is reversed too. r8 and r9 are overwritten with the two masks and are not restored
+    inside this function.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'The word at [r4] is stored to [r5,#0x1c], [r4,#4] to [r5,#0x18], and so on until [r4,#0x1c]
+    goes to [r5]. Each word has its bytes swapped with the 0xFF00FF00 mask and ror #16, then the two nibbles
+    of each byte swapped with the 0xF0F0F0F0 mask. The one referrer is gfx_renderAnimTileSheet_8001C94,
+    which decodes tile descriptors into a scratch buffer.'
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The word loaded from r4 offset 0 is stored at r5 offset 0x1c, and so on down to offset 0x1c
+    going to offset 0. This reverses the row order.
+  refs:
+  - cport/src/game/asm00_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001ED0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm00_0.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Each word has its bytes swapped with the 0xFF00FF00 mask and ror 16, then its nibbles swapped
+    with the 0xF0F0F0F0 mask. This reverses all 8 pixels of a 4bpp row.
+  refs:
+  - cport/src/game/asm00_0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer renders animated tile sheets by decoding descriptors into a scratch buffer,
+    which is consistent with a tile transform.
+  refs:
+  - cport/src/game/asm00_0.c
+open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -40,5 +68,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Mirrors eight 4bpp tile rows left to right by reversing
-  the nibble order of each word'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Mirrors eight 4bpp tile rows left to right
+  by reversing the nibble order of each word
+
+  Earlier reading by a model, judged not quite right: Writes the 32-byte block at r4 to r5 with the 8
+  words in reverse order and the 8 nibbles of each word reversed, which for a 4bpp 8x8 tile is a flip
+  both left to right and top to bottom (180 degree turn).'

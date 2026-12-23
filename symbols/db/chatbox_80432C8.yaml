@@ -1,34 +1,63 @@
 name: chatbox_80432C8
 address: '0x080432C8'
 kind: function
-status: hypothesis
-summary: 'Script step that adds a digit entry: sets byte r5+0x4c+id (id = script byte 2) to 1 if script byte 1 is
-  4, else 0, appends {id, tile buffer offset, word +0x7C} to the 12-byte list at +0x154, bumps the count at +0x1CC,
-  advances r4 by 3 and returns 1.'
+status: probable
+summary: With id = script byte r4+2, sets byte r5+0x4C+id to 1 if script byte r4+1 is 4 (else 0), appends
+  a 12-byte record (byte id, TileBufferOffset at +4, Unk_7C at +8) to the list at r5+0x154, increments
+  the count at r5+0x1CC, advances r4 by 3 and returns 1.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FE_numberinput calls this routine as one of its operations, and this routine is the same kind
-    of step as the other two number-input routines.
+  detail: chatbox_FE_numberinput calls this routine as one of its operations, and this routine is the
+    same kind of step as the other two number-input routines.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80432C8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets a flag at offset 0x4C plus the byte in r4+2, to 1 when r4+1 is 2 or 4 and 0 otherwise. It then
-    increments a counter at 0x1CC and writes a 12-byte record at 0x154 plus counter times 12, containing the byte
-    from r4+2, the tile buffer offset, and Unk_7C.
+  detail: It sets a flag at offset 0x4C plus the byte in r4+2, to 1 when r4+1 is 2 or 4 and 0 otherwise.
+    It then increments a counter at 0x1CC and writes a 12-byte record at 0x154 plus counter times 12,
+    containing the byte from r4+2, the tile buffer offset, and Unk_7C.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It advances r4 by 3 and returns 1, which matches a script opcode handler that reads a few bytes from the
-    script stream.
+  detail: It advances r4 by 3 and returns 1, which matches a script opcode handler that reads a few bytes
+    from the script stream.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 = [r4,#2] + 0x4c. r1 is 0 when [r4,#1] is 2, 1 when it is 4 and 0 otherwise, then strb r1, [r5,r0].
-    The word at r5+0x1CC is the list index and is incremented. The entry at 0x154 + 12*index gets the byte [r4,#2]
-    at +0, TileBufferOffset at +4 and Unk_7C at +8. It ends with add r4, #3 and mov r0, #1. chatbox_804330C later
-    cycles the bytes at +0x4c+position from 0 to 9 and reads them through this list.'
+  detail: 'r0 = [r4,#2] + 0x4c. r1 is 0 when [r4,#1] is 2, 1 when it is 4 and 0 otherwise, then strb r1,
+    [r5,r0]. The word at r5+0x1CC is the list index and is incremented. The entry at 0x154 + 12*index
+    gets the byte [r4,#2] at +0, TileBufferOffset at +4 and Unk_7C at +8. It ends with add r4, #3 and
+    mov r0, #1. chatbox_804330C later cycles the bytes at +0x4c+position from 0 to 9 and reads them through
+    this list.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: r1 is 0 when byte r4+1 is 2, 1 when it is 4, and 0 otherwise. strb r1,[r5,r0] with r0 = byte
+    r4+2 + 0x4C. The record offset is count*0xC + 0x154. It stores id, then oChatbox_TileBufferOffset
+    at +4 and oChatbox_Unk_7C at +8, and writes count+1 to r5+0x1CC. add r4,#3; mov r0,#1. chatbox_FE_numberinput
+    refers to this function.
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly stores 1 only when byte r4+1 equals 4. Values 2 and all others store 0 at r5+0x4C
+    plus byte r4+2.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80432C8' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'It computes count*0xC+0x154, increments the count at 0x1CC, writes the three fields, then does
+    add r4, #3 and mov r0, #1.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: chatbox_FE_numberinput refers to it. The body alone does not show what the records are used
+    for.
+  refs:
+  - cport/src/game/chatbox.c
 open_questions:
-- The meaning of the word at +0x7C is not shown.
+- The context does not show what the records or the flags at +0x4C are used for.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -44,5 +73,17 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Handles one script command in the number entry flow.
-  It stores a 12-byte entry in a list, sets a per-line flag, and consumes 3 bytes of the script.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Handles one script command in the number
+  entry flow. It stores a 12-byte entry in a list, sets a per-line flag, and consumes 3 bytes of the script.
+
+  Earlier reading by a model, judged not quite right: Script step that adds a digit entry: sets byte r5+0x4c+id
+  (id = script byte 2) to 1 if script byte 1 is 4, else 0, appends {id, tile buffer offset, word +0x7C}
+  to the 12-byte list at +0x154, bumps the count at +0x1CC, advances r4 by 3 and returns 1.'

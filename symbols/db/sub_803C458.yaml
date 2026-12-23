@@ -1,28 +1,55 @@
 name: sub_803C458
 address: '0x0803C458'
 kind: function
-status: hypothesis
-summary: 'Proposed name: rfu_getByteTables_803C458. Returns two ROM table addresses: r0 = byte_803C46C (eight bytes
-  of 5, then four zeros) and r1 = byte_803C47C (eleven bytes of 5, then five zeros).'
+status: probable
+summary: 'Proposed name: rfu_getByteTables_803C458. Returns two constant ROM table addresses: r0 = byte_803C46C
+  (eight bytes of 5, then four zeros) and r1 = byte_803C47C (eleven bytes of 5, then five zeros).'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads two table addresses into r0 and r1 and returns. The data holds two byte tables filled
-    with 0x5 values followed by 0x0 values, and the pool refers to two RAM buffers at 0x200A3C0 and 0x200A3E0.
+  detail: The function loads two table addresses into r0 and r1 and returns. The data holds two byte tables
+    filled with 0x5 values followed by 0x0 values, and the pool refers to two RAM buffers at 0x200A3C0
+    and 0x200A3E0.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_803A1D8 draws one connected-player row with fixed x positions and then clears that row, which fits
-    a helper that supplies the buffers and layout data for that row.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C458|rfu_getRowBufferPointers_803C458' bn6f |
-    grep -v '// symdb:'
+  detail: sub_803A1D8 draws one connected-player row with fixed x positions and then clears that row,
+    which fits a helper that supplies the buffers and layout data for that row.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C458|rfu_getRowBufferPointers_803C458'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, off_803C468 loads the address byte_803C46C, and ldr r1, off_803C478 loads byte_803C47C. mov pc,
-    lr then returns, with no memory writes or calls. The .byte lines give the table contents. The only listed caller
-    is rfu_drawConnectedPlayerRow_803A1D8, which is the reason for the rfu prefix.
+  detail: ldr r0, off_803C468 loads the address byte_803C46C, and ldr r1, off_803C478 loads byte_803C47C.
+    mov pc, lr then returns, with no memory writes or calls. The .byte lines give the table contents.
+    The only listed caller is rfu_drawConnectedPlayerRow_803A1D8, which is the reason for the rfu prefix.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The body is only `ldr r0, =byte_803C46C`, `ldr r1, =byte_803C47C` and `mov pc, lr`. The .byte
+    lists after each literal give 8 x 0x05 plus 4 x 0x00, and 11 x 0x05 plus 5 x 0x00. The one listed
+    caller is rfu_drawConnectedPlayerRow_803A1D8, which gives the rfu prefix.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly only loads r0 and r1 from literal pool words for byte_803C46C and byte_803C47C,
+    then returns with mov pc, lr.
+  refs:
+  - cport/src/game/asm03_1_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C458' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The listed bytes are 8 fives and 4 zeros, then 11 fives and 5 zeros, as the meaning says.
+  refs:
+  - cport/src/game/asm03_1_1.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only listed caller is rfu_drawConnectedPlayerRow_803A1D8 (probable), which supports the
+    rfu prefix. The context does not show what the table values mean.
+  refs:
+  - cport/src/game/asm03_1_1.c
 open_questions:
-- The context does not show what the caller does with the two tables or what the value 5 stands for.
+- The context does not show what the caller uses the table bytes for.
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -38,5 +65,16 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Returns the addresses of two per-row buffers and their
-  byte layout tables used when drawing wireless player rows.'
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+details: 'Earlier reading by a model, judged not quite right: Returns the addresses of two per-row buffers
+  and their byte layout tables used when drawing wireless player rows.
+
+  Earlier reading by a model, judged not quite right: Returns two ROM table addresses: r0 = byte_803C46C
+  (eight bytes of 5, then four zeros) and r1 = byte_803C47C (eleven bytes of 5, then five zeros).'
