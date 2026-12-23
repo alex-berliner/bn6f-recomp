@@ -353,7 +353,11 @@ def guest_state(name: str) -> list[str]:
     still the register convention), and any R10 at all (adapter or wrapper: r10 is pinned to A_eToolkit, so
     nothing passes it). Empty when the part talks to guest state only through its adapter's argument and
     result registers."""
-    text = part_text(name)
+    return guest_state_of(part_text(name))
+
+
+def guest_state_of(text: str) -> list[str]:
+    """guest_state() of a part's code TEXT (comments and strings blanked): also a candidate that is not in the tree."""
     out = []
     regs = [m[1] for m in WRAPPER.finditer(text) if GUEST_STATE.search(m[2])]
     if regs:

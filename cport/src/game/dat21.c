@@ -78,53 +78,46 @@ Next chatbox_pollButtonsRunObjectScript_8081898(void) {
 }
 
 /* ── cutscene_storeTableEntry0Ptr_80818C8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8;
-/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
-static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8 call_getIndexed20ByteTableEntry_80355DE_sub_80818C8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
-    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_80818C8){ R0, R1, R2 };
+Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
+
+/* Fetch entry 0 of the 20-byte table and keep a pointer to it as the
+ * cutscene's default script table. Returns the table lookup's details. */
+static Indexed20ByteEntry store_table_entry0(CutsceneState *cutscene) {
+    Indexed20ByteEntry entry = get_indexed_20_byte_entry(0);
+    cutscene->DefaultScriptTable = entry.entry_address;
+    return entry;
 }
 
-/* Fetch entry 0 of the 20-byte table and store the returned pointer in
- * field 0x34 of the object in r5. Returns 0; the original ends with
- * `mov r0, #0`, and that value sets the N/Z flags. */
-static u32 store_table_entry0(CutsceneState *object) {
-    u32 entry = call_getIndexed20ByteTableEntry_80355DE_sub_80818C8(0).r0;
-    object->DefaultScriptTable = entry;
-    return 0;
-}
-
-/* cutscene_storeTableEntry0Ptr_80818C8(r5 = object) -> nz from 0; r1/r2 are left by the callee */
+/* cutscene_storeTableEntry0Ptr_80818C8(r5 = cutscene state) -> nz from 0; r1/r2 = table lookup's base and offset */
 Next cutscene_storeTableEntry0Ptr_80818C8(void) {
-    u32 status = store_table_entry0(G(CutsceneState, R5));
-    SET_FLAGS_NZ(status);
+    Indexed20ByteEntry entry = store_table_entry0(G(CutsceneState, R5));
+    R1 = entry.table_base;
+    R2 = entry.byte_offset;
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── cutscene_storeTableEntry2Ptr_80822B8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8;
-/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
-static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8 call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
-    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_80822B8){ R0, R1, R2 };
+Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
+
+enum {
+    DEFAULT_SCRIPT_TABLE_ENTRY = 2 /* entry of the 20-byte table used as the default script table */
+};
+
+/* Look up the cutscene's default script table and keep its address in the cutscene state.
+ * The whole lookup result is returned, as callers also use the table base and byte offset. */
+static Indexed20ByteEntry load_default_script_table(CutsceneState *cutscene) {
+    Indexed20ByteEntry entry = get_indexed_20_byte_entry(DEFAULT_SCRIPT_TABLE_ENTRY);
+
+    cutscene->DefaultScriptTable = entry.entry_address;
+    return entry;
 }
 
-/* Offset in the r5 work struct that receives the table entry's first value. */
-#define WORK_TABLE_VALUE_OFFSET 0x34
-
-/* Look up entry 2 of the 20-byte table and keep its first word in the work struct.
- * The entry's other two values stay in r1 and r2 for the caller. */
-static void load_table_entry_2(CutsceneState *work) {
-    work->DefaultScriptTable = call_getIndexed20ByteTableEntry_80355DE_sub_80822B8(2).r0;
-}
-
-/* cutscene_storeTableEntry2Ptr_80822B8(r5 = work struct) -> r1, r2 from the table lookup; Z set */
+/* cutscene_storeTableEntry2Ptr_80822B8(r5 = cutscene state) -> r1, r2 from the table lookup; Z set */
 Next cutscene_storeTableEntry2Ptr_80822B8(void) {
-    load_table_entry_2(G(CutsceneState, R5));
+    Indexed20ByteEntry entry = load_default_script_table(G(CutsceneState, R5));
+    R1 = entry.table_base;
+    R2 = entry.byte_offset;
     SET_FLAGS_NZ(0); /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
 }
@@ -185,27 +178,27 @@ Next cutscene_saveRealWorldPosFixed_80824C8(void) {
 }
 
 /* ── cutsceneObject_setTableEntry3_8082D38 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38;
-/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
-static inline call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38 call_getIndexed20ByteTableEntry_80355DE_sub_8082D38(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
-    return (call_getIndexed20ByteTableEntry_80355DE_result_sub_8082D38){ R0, R1, R2 };
-}
+Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 enum { TABLE_ENTRY_INDEX = 3 };
 
-/* Point the object's +0x34 field at entry 3 of the 20-byte table.
- * Always returns 0, which callers see as the Z flag set. */
-static u32 set_object_table_entry_3(CutsceneState *object) {
-    object->DefaultScriptTable = call_getIndexed20ByteTableEntry_80355DE_sub_8082D38(TABLE_ENTRY_INDEX).r0;
-    return 0;
+typedef struct { u32 status; u32 table_base; u32 byte_offset; } SetTableEntryResult;
+
+/* Point the object's default script table at entry 3 of the 20-byte table.
+ * The status is always 0, which callers see as the Z flag set; the table base and
+ * byte offset of the lookup are passed on as well. */
+static SetTableEntryResult set_object_table_entry_3(CutsceneState *object) {
+    Indexed20ByteEntry entry = get_indexed_20_byte_entry(TABLE_ENTRY_INDEX);
+    object->DefaultScriptTable = entry.entry_address;
+    return (SetTableEntryResult){ 0, entry.table_base, entry.byte_offset };
 }
 
 /* cutsceneObject_setTableEntry3_8082D38(r5 = object) -> Z set; r1, r2 as left by the table lookup */
 Next cutsceneObject_setTableEntry3_8082D38(void) {
-    R0 = set_object_table_entry_3(G(CutsceneState, R5));
+    SetTableEntryResult result = set_object_table_entry_3(G(CutsceneState, R5));
+    R0 = result.status;
+    R1 = result.table_base;
+    R2 = result.byte_offset;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -984,7 +977,7 @@ static inline call_run_eStruct200a6a0_Callback_8002484_result_sub_8083F80 call_r
  * known struct type, so it is viewed as a byte array.
  * `callbackArg` is only passed through to the callback; the callback leaves it
  * untouched, so it is returned unchanged for the caller to keep. */
-static u32 update_chatbox_runner(s32 counter, u8 *state, u32 callbackArg) {
+u32 update_chatbox_runner(s32 counter, u8 *state, u32 callbackArg) {
     u32 step = state[1];
 
     if (step == 0) {
@@ -1183,7 +1176,7 @@ enum {
 
 /* Run one frame of the object's countdown: set it up if idle, tick it, and
  * mark it finished once enough countdowns have elapsed. */
-static void update_countdown(u32 obj) {
+void update_countdown(u32 obj) {
     s32 phase = LD8(obj + OBJ_PHASE);
 
     if (phase == 0) {
@@ -1427,41 +1420,51 @@ Next ow_spawnFiveMapObjectSet_80841F0(void) {
 }
 
 /* ── ow_placeObjectNextToPlayer_8084214 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_ReadOWPlayerObjectCoords_result;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2 };
-}
+OWPlayerCoords read_ow_player_coords(void);
 
 #define OW_PLACE_OFFSET 0xC80000u   /* 0xC8 units in 16.16 fixed point */
 
-/* Position the overworld object at r5 one step (0xC8 units) from the player,
- * on the side given by its direction byte:
- * 0 = -X, 1 = -Y, 2 = +X, anything else = +Y.
- * Stores the result in the object's X (+0x18) and Y (+0x1C).
- * Returns the offset, which the original leaves in r3. */
-u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object) {
-    call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
-    u32 x = player.r0;
-    u32 y = player.r1;
+/* Side of the player on which the object is placed; any other value means +Y. */
+enum {
+    PLACE_SIDE_NEG_X = 0,
+    PLACE_SIDE_NEG_Y = 1,
+    PLACE_SIDE_POS_X = 2
+};
+
+typedef struct {
+    u32 offset;    /* distance from the player that was applied */
+    u32 player_z;  /* the player's Z position, as read */
+} OWPlacement;
+
+/* Position an overworld object one step (0xC8 units) from the player, on the
+ * side given by its direction byte, and store the result in its X and Y. */
+static OWPlacement place_beside_player(Rec_place_object_next_to_player_object *object) {
+    OWPlayerCoords player = read_ow_player_coords();
+    u32 x = player.x;
+    u32 y = player.y;
 
     switch (object->unk_05) {
-    case 0:  x -= OW_PLACE_OFFSET; break;
-    case 1:  y -= OW_PLACE_OFFSET; break;
-    case 2:  x += OW_PLACE_OFFSET; break;
-    default: y += OW_PLACE_OFFSET; break;
+    case PLACE_SIDE_NEG_X: x -= OW_PLACE_OFFSET; break;
+    case PLACE_SIDE_NEG_Y: y -= OW_PLACE_OFFSET; break;
+    case PLACE_SIDE_POS_X: x += OW_PLACE_OFFSET; break;
+    default:               y += OW_PLACE_OFFSET; break;
     }
 
     object->unk_18 = x;
     object->unk_1C = y;
-    return OW_PLACE_OFFSET;
+    return (OWPlacement){ OW_PLACE_OFFSET, player.z };
 }
 
-/* ow_placeObjectNextToPlayer_8084214(r5 = object, r10 = toolkit) -> r3; r2 left by ReadOWPlayerObjectCoords */
+/* Place the object beside the player and return the offset that was applied. */
+u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object) {
+    return place_beside_player(object).offset;
+}
+
+/* ow_placeObjectNextToPlayer_8084214(r5 = object) -> r2 = player Z, r3 = offset */
 Next ow_placeObjectNextToPlayer_8084214(void) {
-    R3 = place_object_next_to_player(G(Rec_place_object_next_to_player_object, R5));
+    OWPlacement placement = place_beside_player(G(Rec_place_object_next_to_player_object, R5));
+    R2 = placement.player_z;
+    R3 = placement.offset;
     RETURN_TO_CALLER();
 }
 
@@ -1626,31 +1629,26 @@ Next uses_svc_8084308(void) {
 }
 
 /* ── initBattleFieldTable ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result;
-/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
-static inline call_getIndexed20ByteTableEntry_80355DE_result call_getIndexed20ByteTableEntry_80355DE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
-    return (call_getIndexed20ByteTableEntry_80355DE_result){ R0, R1, R2 };
-}
+Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 enum {
-    BATTLE_FIELD_TABLE_INDEX = 9,       /* entry of the 20-byte table used for the field */
-    BATTLE_FIELD_TABLE_OFFSET = 0x34    /* where the owner keeps that entry's first word */
+    BATTLE_FIELD_TABLE_INDEX = 9        /* entry of the 20-byte table used for the field */
 };
 
-/* Look up the battle field's table entry and store its first word in the
- * work area at `work`. */
-static void init_battle_field_table(Rec_init_battle_field_table_work *work) {
-    u32 table = call_getIndexed20ByteTableEntry_80355DE(BATTLE_FIELD_TABLE_INDEX).r0;
+/* Look up the battle field's table entry and store its address as the
+ * cutscene state's default script table. Returns the lookup's result. */
+static Indexed20ByteEntry init_battle_field_table(CutsceneState *cutscene) {
+    Indexed20ByteEntry entry = get_indexed_20_byte_entry(BATTLE_FIELD_TABLE_INDEX);
 
-    work->unk_34 = table;
+    cutscene->DefaultScriptTable = entry.entry_address;
+    return entry;
 }
 
-/* initBattleFieldTable(r5 = work area) -> r1, r2 as left by the table lookup; Z set */
+/* initBattleFieldTable(r5 = cutscene state) -> r1, r2 as left by the table lookup; Z set */
 Next initBattleFieldTable(void) {
-    init_battle_field_table(G(Rec_init_battle_field_table_work, R5));
+    Indexed20ByteEntry entry = init_battle_field_table(G(CutsceneState, R5));
+    R1 = entry.table_base;
+    R2 = entry.byte_offset;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -1764,36 +1762,34 @@ Next sub_8086854(void) {
 }
 
 /* ── dead_8086B7C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r7; } call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result;
-/* register form: generated wrapper: owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188 has no typed C interface yet */
-static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188);
-    return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result){ R3, R7 };
-}
+void move_overworld_player(u32 new_x, u32 new_y, u32 new_z);
 
-#define PLAYER_WARP_INDEX_OFFSET 0xC   /* byte in unk_2011A90 selecting the position */
-#define PLAYER_WARP_ENTRY_SIZE   8     /* table entry: s16 x, y, z, plus 2 unused bytes */
+/* The part of the warp target that is still visible to the caller afterwards. */
+typedef struct {
+    u32 y;
+    u32 z;
+} WarpTarget;
 
 /* Move the overworld player to the position picked by the index stored in unk_2011A90.
  * Table coordinates are whole units; they are shifted up into 16.16 fixed point. */
-static void warp_player_to_indexed_position(void) {
+static WarpTarget warp_player_to_indexed_position(void) {
     u32 index = unk_2011A90.unk_0C;
     const Rec_byte_8086BA0 *entry = &byte_8086BA0[index];
 
-    u32 x = (u32)entry->unk_00 << 16;
-    u32 y = (u32)entry->unk_02 << 16;
-    u32 z = (u32)entry->unk_04 << 16;
+    u32 x = entry->unk_00 << 16;
+    u32 y = entry->unk_02 << 16;
+    u32 z = entry->unk_04 << 16;
 
-    call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, z);
+    move_overworld_player(x, y, z);
+    return (WarpTarget){ y, z };
 }
 
-/* dead_8086B7C(r10 = toolkit) -> r1, r2 = y, z as passed on; r3, r7 left by the callee */
+/* dead_8086B7C(r10 = toolkit) -> r1, r2 = y, z as passed on; r3 = the overworld player state block */
 Next dead_8086B7C(void) {
-    warp_player_to_indexed_position();
+    WarpTarget target = warp_player_to_indexed_position();
+    R1 = target.y;
+    R2 = target.z;
+    R3 = A_eStruct200ace0;
     SET_FLAGS_NZ(0);   /* the original ends with `mov r0, #0` */
     RETURN_TO_CALLER();
 }
@@ -1916,25 +1912,21 @@ Next dead_8086C18(void) {
 }
 
 /* ── battleEffect_clearBbsRequestFlag_8086CE4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4;
-/* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
-static inline call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4 call_reqBBS_clearFlag_8140A0C_sub_8086CE4(void) {
-    GUEST_CALL(reqBBS_clearFlag_8140A0C);
-    return (call_reqBBS_clearFlag_8140A0C_result_sub_8086CE4){ R1, R3, R4, R5 };
-}
+BbsClearResult bbs_clear_request_flag(Toolkit *toolkit);
 
-/* Clear the BBS request flag, then report 0 (the original's "mov r0, #0",
- * which also sets the N/Z flags callers branch on). The callee's r1/r3/r4/r5
- * results are left in place by the wrapper call. */
-static u32 clear_bbs_request_flag(void) {
-    call_reqBBS_clearFlag_8140A0C_sub_8086CE4();
+/* Clear the BBS request flag and report 0. What the BBS routine leaves behind
+ * is handed back through `cleared` for the caller of this effect. */
+static u32 clear_bbs_request_flag(BbsClearResult *cleared) {
+    *cleared = bbs_clear_request_flag(&eToolkit);
     return 0;
 }
 
-/* battleEffect_clearBbsRequestFlag_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0; r1/r3/r4/r5 from callee */
+/* battleEffect_clearBbsRequestFlag_8086CE4(r10 = toolkit) -> r0 = 0, flags from r0; r1/r3 from callee */
 Next battleEffect_clearBbsRequestFlag_8086CE4(void) {
-    R0 = clear_bbs_request_flag();
+    BbsClearResult cleared;
+    R0 = clear_bbs_request_flag(&cleared);
+    R1 = cleared.r1;
+    R3 = cleared.r3;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2442,7 +2434,7 @@ static inline void call_SpawnOverworldMapObject_sub_8086ED8(u32 arg0, u32 arg1, 
  * The spawner also returns the new object's slot in the register that holds
  * the caller's value, so the caller's value is passed in and returned here
  * for the adapter to write back. */
-static u32 spawn_map_object_type6(u32 object_id, u32 caller_value) {
+u32 spawn_map_object_type6(u32 object_id, u32 caller_value) {
     call_SpawnOverworldMapObject_sub_8086ED8(BATTLE_SPAWN_MAP_OBJECT_TYPE, 0, 0, 0, object_id);
     return caller_value;
 }
@@ -2469,7 +2461,7 @@ static inline call_SpawnOverworldMapObject_result_sub_8086EEC call_SpawnOverworl
 
 /* Spawn the set of overworld map objects of type 7, each told its index (in r4).
  * There are three of them, or four when byte 5 of the game state is 2. */
-static void spawn_indexed_map_objects(void) {
+void spawn_indexed_map_objects(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     s32 count = 3;
     if (game_state->MapNumber == 2)   /* presumably the map number */

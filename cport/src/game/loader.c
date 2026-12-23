@@ -1337,30 +1337,30 @@ Next RobotControlComp_LoadBGAnim(void) {
 }
 
 /* ── RobotControlComp_UnkFunction_806651c ── */
-/* Per-map handler table used by the robot control computer (one entry per map number). */
-#define ROBOT_CONTROL_MAP_HANDLERS A_off_8066534
+void do_nothing_nullsub_29(void);
+void loader_null_callback(void);
 
-/* register form: indirect call through a jump-table entry; the table has no struct, so the
- * handler address is read here. The original enters the handler with r5 = game state,
- * r6 = table offset, r7 = handler address, and pops r4-r7 afterwards. */
-static void call_map_handler_RobotControlComp_UnkFunction_806651c(u32 gameState, u32 tableOffset) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    u32 handler = LD32(ROBOT_CONTROL_MAP_HANDLERS + tableOffset);
-    R5 = gameState;
-    R6 = tableOffset;
-    R7 = handler;
-    GUEST_CALL_ADDR(handler);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-}
+/* Byte offsets into the robot control computer's per-map handler table. */
+enum {
+    MAP_HANDLER_EMPTY = 0,
+    MAP_HANDLER_NULL_CALLBACK = 4
+};
 
-/* Run the robot-control handler for the current map (all known entries are nullsubs). */
+/* Run the robot-control handler for the current map (both entries are empty routines). */
 static void robot_control_run_map_handler(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 tableOffset = gameState->MapNumber << 2;
-    call_map_handler_RobotControlComp_UnkFunction_806651c((uintptr_t)gameState, tableOffset);
+
+    switch (tableOffset) {
+    case MAP_HANDLER_EMPTY:
+        do_nothing_nullsub_29();
+        break;
+    case MAP_HANDLER_NULL_CALLBACK:
+        loader_null_callback();
+        break;
+    default: /* past the end of the table: out of domain */
+        break;
+    }
 }
 
 /* RobotControlComp_UnkFunction_806651c() */
@@ -1371,18 +1371,18 @@ Next RobotControlComp_UnkFunction_806651c(void) {
 
 /* ── nullsub_29 ── */
 /* Empty subroutine: the original does nothing but return to its caller. */
-static void do_nothing(void) {
+void do_nothing_nullsub_29(void) {
 }
 
 /* nullsub_29() */
 Next nullsub_29(void) {
-    do_nothing();
+    do_nothing_nullsub_29();
     RETURN_TO_CALLER();
 }
 
 /* ── nullsub_30 ── */
 /* nullsub_30: an empty callback in the loader. It does nothing and returns at once. */
-static void loader_null_callback(void) {
+void loader_null_callback(void) {
 }
 
 /* nullsub_30() -> (nothing) */
@@ -3041,7 +3041,7 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C4F8 call_SetEventFla
 /* Load the GFX animation script at off_806C1C4 and set event flag 0x16F1,
  * unless the caller passes (SKIP_LOAD_MODE, SKIP_LOAD_STEP), in which case nothing happens.
  * The values the callees leave behind are not used here; the wrappers keep them as the original does. */
-static void load_anim_and_set_flag_16F1(u32 mode, u32 step) {
+void load_anim_and_set_flag_16F1(u32 mode, u32 step) {
     if (mode == SKIP_LOAD_MODE && step == SKIP_LOAD_STEP)
         return;
 
@@ -3074,7 +3074,7 @@ static inline call_SetEventFlagFromImmediate_result_sub_806C514 call_SetEventFla
 }
 
 /* If either value is non-zero, swap the event flags: clear EVENT_8E and set EVENT_8F. */
-static void update_event_flags_8e_8f_sub_806C514(u32 first, u32 second) {
+void update_event_flags_8e_8f_sub_806C514(u32 first, u32 second) {
     if (first == 0 && second == 0)
         return;
 
@@ -3516,7 +3516,7 @@ Next Comps1_UnkFunction_806dc0c(void) {
 
 /* ── nullsub_70 ── */
 /* Empty stub: does nothing. */
-static void do_nothing_nullsub_70(void) {
+void do_nothing_nullsub_70(void) {
 }
 
 /* nullsub_70() */
@@ -3553,7 +3553,7 @@ enum {
 };
 
 /* Advance story progress from event 0x8E to 0x8F unless the mode pair prevents it. */
-static void update_events_8e_8f(u32 mode, u32 sub_mode) {
+void update_events_8e_8f(u32 mode, u32 sub_mode) {
     if (mode == STORY_PROGRESS_SKIP_MODE && sub_mode == STORY_PROGRESS_SKIP_SUBMODE)
         return;
 
@@ -3590,7 +3590,7 @@ enum {
 };
 
 /* Preserve the story flags for the exempt kind and parameter pair. */
-static void update_event_flags_8e_8f_sub_806DC98(u32 kind, u32 param) {
+void update_event_flags_8e_8f_sub_806DC98(u32 kind, u32 param) {
     if (kind == COMPS1_PRESERVE_STORY_FLAGS_KIND &&
         param == COMPS1_PRESERVE_STORY_FLAGS_PARAM)
         return;
@@ -3630,7 +3630,7 @@ enum {
 
 /* Advance the story from EVENT_8E to EVENT_8F unless the arguments
  * match the exception that leaves both flags unchanged. */
-static void switch_event_8e_to_8f(u32 first, u32 second) {
+void switch_event_8e_to_8f(u32 first, u32 second) {
     if (first == SKIP_FLAG_SWITCH_FIRST_ARG &&
         second == SKIP_FLAG_SWITCH_SECOND_ARG)
         return;
@@ -3938,7 +3938,7 @@ Next Comps2_UnkFunction_806ff08(void) {
 
 /* ── nullsub_27 ── */
 /* An empty routine in the original game: does nothing. */
-static void do_nothing_nullsub_27(void) {
+void do_nothing_nullsub_27(void) {
 }
 
 /* nullsub_27() */
@@ -3972,7 +3972,7 @@ enum {
 };
 
 /* Advance story progress except on the map that preserves the current flags. */
-static void swap_story_flags(u32 area, u32 sub_area) {
+void swap_story_flags(u32 area, u32 sub_area) {
     if (area == STORY_FLAG_SWAP_EXCLUDED_AREA &&
         sub_area == STORY_FLAG_SWAP_EXCLUDED_SUB_AREA)
         return;
@@ -4014,7 +4014,7 @@ enum {
  * Skipped in the keep-flags (mode, submode) when a real-world Z position is saved.
  * Returns the game state address when skipped, otherwise the value left over
  * by the flag-setting routine. */
-static u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode) {
+u32 update_event_flags_8e_8f_sub_806FF94(u32 mode, u32 submode) {
     if (mode == KEEP_FLAGS_MODE && submode == KEEP_FLAGS_SUBMODE) {
         GameState *state = eToolkit.GameStatePtr;
 
@@ -4057,7 +4057,7 @@ enum {
 };
 
 /* Leave both story flags unchanged on the excluded map. */
-static void swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber) {
+void swap_event_8e_for_8f(u32 mapGroup, u32 mapNumber) {
     if (mapGroup == STORY_FLAG_SWAP_EXCLUDED_MAP_GROUP &&
         mapNumber == STORY_FLAG_SWAP_EXCLUDED_MAP_NUMBER)
         return;
@@ -4324,29 +4324,46 @@ Next CentralArea_LoadBGAnim(void) {
 }
 
 /* ── CentralArea_UnkFunction_8071cc4 ── */
-/* Call a per-map routine through its code address (the original's `mov lr, pc; bx r7`). */
-static void run_map_routine(u32 routine) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(routine);
+void nullsub_71_body(void);
+void do_nothing_nullsub_72(void);
+void nullsub_73_body(void);
+
+/* Map numbers that have an entry in the Central Area hook table. */
+enum {
+    CENTRAL_AREA_MAP_1 = 0,
+    CENTRAL_AREA_MAP_2 = 1,
+    CENTRAL_AREA_MAP_3 = 2
+};
+
+/* Run the Central Area hook for the current map, chosen by map number.
+ * All three hooks are empty routines in this version. */
+static void run_central_area_map_hook(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
+
+    switch (game_state->MapNumber) {
+    case CENTRAL_AREA_MAP_1:
+        nullsub_71_body();
+        break;
+    case CENTRAL_AREA_MAP_2:
+        do_nothing_nullsub_72();
+        break;
+    case CENTRAL_AREA_MAP_3:
+        nullsub_73_body();
+        break;
+    default:
+        break; /* past the end of the hook table: not a valid map here */
+    }
 }
 
-/* Run the Central Area hook for the current map, chosen by map number from a
- * three-entry table. All three entries are empty routines in this version. */
-static void run_central_area_map_hook(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
-    u32 map_number = game_state->MapNumber;
-
-    run_map_routine(off_8071CDC[map_number]);
-}
-
-/* CentralArea_UnkFunction_8071cc4(r10 = toolkit) */
+/* CentralArea_UnkFunction_8071cc4() */
 Next CentralArea_UnkFunction_8071cc4(void) {
-    run_central_area_map_hook(G(Toolkit, R10));
+    run_central_area_map_hook();
     RETURN_TO_CALLER();
 }
 
 /* ── nullsub_71 ── */
 /* nullsub_71: an empty handler that does nothing and returns. */
-static void nullsub_71_body(void) {
+void nullsub_71_body(void) {
 }
 
 /* nullsub_71() -> nothing */
@@ -4357,7 +4374,7 @@ Next nullsub_71(void) {
 
 /* ── nullsub_72 ── */
 /* Intentionally does nothing: an empty stub left in the original game. */
-static void do_nothing_nullsub_72(void) {
+void do_nothing_nullsub_72(void) {
 }
 
 /* nullsub_72() */
@@ -4368,7 +4385,7 @@ Next nullsub_72(void) {
 
 /* ── nullsub_73 ── */
 /* Empty stub: the original returns immediately without reading or writing anything. */
-static void nullsub_73_body(void) {
+void nullsub_73_body(void) {
 }
 
 /* nullsub_73() -> nothing */
@@ -4614,30 +4631,44 @@ Next SeasideArea_LoadBGAnim(void) {
 }
 
 /* ── SeasideArea_UnkFunction_80755c4 ── */
-/* Call one entry of the Seaside Area per-map handler table through its code address.
- * register form: the target comes from a jump table, so no generated wrapper covers it. */
-static void call_seaside_map_handler(u32 handler_address) {
-    GUEST_CALL_ADDR(handler_address);
-}
+void nullsub_74_noop(void);
+void do_nothing_75(void);
+void do_nothing_nullsub_76(void);
+
+/* Map numbers within Seaside Area, one per handler. */
+enum {
+    SEASIDE_AREA_1,
+    SEASIDE_AREA_2,
+    SEASIDE_AREA_3
+};
 
 /* Run the Seaside Area handler for the current map number.
- * All three handlers (nullsub_74..76) do nothing; outputs are left by the callee. */
-static void run_seaside_map_handler(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
-    u32 map_number = game_state->MapNumber;
-    u32 handler = off_80755DC[map_number];
-    call_seaside_map_handler(handler);
+ * All three handlers do nothing. */
+static void run_seaside_map_handler(void) {
+    switch (eToolkit.GameStatePtr->MapNumber) {
+    case SEASIDE_AREA_1:
+        nullsub_74_noop();
+        break;
+    case SEASIDE_AREA_2:
+        do_nothing_75();
+        break;
+    case SEASIDE_AREA_3:
+        do_nothing_nullsub_76();
+        break;
+    default:
+        break; /* past the end of the handler table: out of domain */
+    }
 }
 
-/* SeasideArea_UnkFunction_80755c4(r10 = toolkit) */
+/* SeasideArea_UnkFunction_80755c4() */
 Next SeasideArea_UnkFunction_80755c4(void) {
-    run_seaside_map_handler(G(Toolkit, R10));
+    run_seaside_map_handler();
     RETURN_TO_CALLER();
 }
 
 /* ── nullsub_74 ── */
 /* Empty stub: does nothing in game terms. */
-static void nullsub_74_noop(void) {
+void nullsub_74_noop(void) {
 }
 
 /* nullsub_74() -> nothing */
@@ -4648,7 +4679,7 @@ Next nullsub_74(void) {
 
 /* ── nullsub_75 ── */
 /* Empty hook: the game calls this where it has nothing to do, and it returns at once. */
-static void do_nothing_75(void) {
+void do_nothing_75(void) {
 }
 
 /* nullsub_75() */
@@ -4659,7 +4690,7 @@ Next nullsub_75(void) {
 
 /* ── nullsub_76 ── */
 /* Empty stub: the game calls it, but it has no effect. */
-static void do_nothing_nullsub_76(void) {
+void do_nothing_nullsub_76(void) {
 }
 
 /* nullsub_76() */
@@ -5209,36 +5240,36 @@ Next Underground_LoadBGAnim(void) {
 }
 
 /* ── Underground_UnkFunction_8079468 ── */
-/* Call the handler for a map from the per-map handler table, through its code address
- * (Thumb bit included). */
-static void call_underground_map_handler(u32 map_number) { /* register form: reads a code address from a ROM table and calls through it */
-    u32 handler = LD32(A_off_8079480 + map_number * sizeof(u32));
-    GUEST_CALL_ADDR(handler);
-}
+void do_nothing_79(void);
+void do_nothing_nullsub_80(void);
 
 /* Run the Underground handler for the current map.
- * Both table entries are currently empty stubs. */
+ * Both handlers are currently empty stubs. */
 static void run_underground_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
-    u32 map_number = game_state->MapNumber;
 
-    call_underground_map_handler(map_number);
+    switch (game_state->MapNumber) {
+    case 0:
+        do_nothing_79();
+        break;
+    case 1:
+        do_nothing_nullsub_80();
+        break;
+    default:
+        /* out of domain: the handler table has only two entries */
+        break;
+    }
 }
 
-/* Underground_UnkFunction_8079468(); the saved registers are preserved across the handler. */
+/* Underground_UnkFunction_8079468() */
 Next Underground_UnkFunction_8079468(void) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     run_underground_map_handler();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── nullsub_79 ── */
 /* Empty stub: does nothing in the game. */
-static void do_nothing_79(void) {
+void do_nothing_79(void) {
 }
 
 /* nullsub_79() */
@@ -5249,7 +5280,7 @@ Next nullsub_79(void) {
 
 /* ── nullsub_80 ── */
 /* Empty stub: does nothing. */
-static void do_nothing_nullsub_80(void) {
+void do_nothing_nullsub_80(void) {
 }
 
 /* nullsub_80() */
@@ -6179,30 +6210,34 @@ Next GraveyardImmortalArea_LoadBGAnim(void) {
 }
 
 /* ── GraveyardImmortalArea_UnkFunction_807ee68 ── */
-/* Call a map's handler through its code address.
- * register form: the original pushes r4-r7 and pops them after this indirect call,
- * so they are saved and restored around it. */
-static void call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(u32 handler) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
+void do_nothing_nullsub_88(void);
+void do_nothing_89(void);
+void nullsub_90_body(void);
 
-    GUEST_CALL_ADDR(handler);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
+/* The maps of the Graveyard / Immortal Area group, by map number. */
+enum {
+    AREA_MAP_FIRST,
+    AREA_MAP_SECOND,
+    AREA_MAP_THIRD
+};
 
 /* Run the per-map handler for the current map of the Graveyard / Immortal Area group.
- * The table is indexed by map number; all three of its entries are empty stubs. */
+ * All three handlers are empty stubs. */
 static void run_graveyard_immortal_area_map_handler(void) {
-    u32 map_number = eToolkit.GameStatePtr->MapNumber;
-
-    call_map_handler_GraveyardImmortalArea_UnkFunction_807ee68(
-        ((u32 *)A_off_807EE80)[map_number]);
+    switch (eToolkit.GameStatePtr->MapNumber) {
+    case AREA_MAP_FIRST:
+        do_nothing_nullsub_88();
+        break;
+    case AREA_MAP_SECOND:
+        do_nothing_89();
+        break;
+    case AREA_MAP_THIRD:
+        nullsub_90_body();
+        break;
+    default:
+        /* the handler table has only three entries: out of domain */
+        break;
+    }
 }
 
 /* GraveyardImmortalArea_UnkFunction_807ee68() */
@@ -6214,7 +6249,7 @@ Next GraveyardImmortalArea_UnkFunction_807ee68(void) {
 /* ── nullsub_88 ── */
 /* nullsub_88 (0807EE8C): an empty stub. Callers use it as a no-op hook,
  * so it does nothing and returns straight to the caller. */
-static void do_nothing_nullsub_88(void) {
+void do_nothing_nullsub_88(void) {
 }
 
 /* nullsub_88(lr = return address): no inputs or outputs, returns to LR. */
@@ -6225,7 +6260,7 @@ Next nullsub_88(void) {
 
 /* ── nullsub_89 ── */
 /* Empty stub in the original game: does nothing. */
-static void do_nothing_89(void) {
+void do_nothing_89(void) {
 }
 
 /* nullsub_89() */
@@ -6236,7 +6271,7 @@ Next nullsub_89(void) {
 
 /* ── nullsub_90 ── */
 /* nullsub_90 (0807EE90): empty stub. It does nothing and returns to its caller. */
-static void nullsub_90_body(void) {
+void nullsub_90_body(void) {
     /* No work: the original is just `mov pc, lr`. */
 }
 

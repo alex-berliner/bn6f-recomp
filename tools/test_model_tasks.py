@@ -1,0 +1,89 @@
+"""tools/model_tasks.py: the refusals it adds to the idiomatic check, and the texts it compares."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import model_tasks as mt  # noqa: E402
+
+OLD = """static u32 read_it(u32 address) {
+    return LD32(address);
+}
+
+Next f(void) {
+    R0 = read_it(R5);
+    RETURN_TO_CALLER();
+}
+"""
+
+
+def part(body: str, head: str = "") -> str:
+    return head + f"static u32 read_it(u32 address) {{\n{body}\n}}\n\nNext f(void) {{\n    R0 = read_it(R5);\n    RETURN_TO_CALLER();\n}}\n"
+
+
+def test_number_to_pointer_is_refused():
+    assert mt.tricks(part("    u32 *p = (u32 *)address;\n    return *p;"), OLD)
+    assert mt.tricks(part("    return *(u32 *)(uintptr_t)address;"), OLD)
+
+
+def test_void_local_and_macro_are_refused():
+    assert mt.tricks(part("    void *p = eToolkit.CutsceneStatePtr;\n    return 0;"), OLD)
+    assert mt.tricks(part("    return READ(address);", "#define READ(a) LD32(a)\n"), OLD)
+
+
+def test_comment_about_the_test_is_refused():
+    assert mt.tricks(part("    return 0;", "/* one random-input trial fails here */\n"), OLD)
+
+
+def test_plain_struct_code_passes():
+    code = "typedef struct { u8 pad_00[4]; u32 Count; } Work;\n\nstatic u32 read_it(Work *work) {\n    return work->Count;\n}\n\n" \
+           "Next f(void) {\n    R0 = read_it(G(Work, R5));\n    RETURN_TO_CALLER();\n}\n"
+    assert mt.tricks(code, OLD) == []
+
+
+def test_local_layouts():
+    code = "typedef struct {\n    u8 pad_00[4];\n    u16 Count;\n    u8 *Next;\n} Work;\n\nNext f(void) {\n    run(G(Work, R5));\n}\n"
+    assert mt.local_layouts(code, OLD)["Work"] == {"Count": (4, 2), "Next": (8, 4)}
+
+
+def test_digest_ignores_static_and_spaces():
+    assert mt.digest("static u32 f(u32 a) {\n  return a;\n}") == mt.digest("u32 f(u32 a) { return a; }")
+    assert mt.digest("u32 f(u32 a) { return a; }") != mt.digest("u32 f(u32 a) { return a + 1; }")
+
+
+def test_a_bios_call_may_not_be_written_out() -> None:
+    old = "static u32 divide(u32 a, u32 b) { R0 = a; R1 = b; swi_call(6); return R0; }\n"
+    assert any("BIOS" in x for x in mt.tricks("static u32 divide(u32 a, u32 b) { return a / b; }\n", old))
+    assert not any("BIOS" in x for x in mt.tricks(old, old))
+
+
+def test_the_caller_waits_when_another_result_changes_the_signature() -> None:
+    callee = "void step(BattleObject *object) {\n    object->Timer = 0;\n}\n"
+    caller = "void step(u32 object);\n\nstatic void run(u32 object) {\n    step(object);\n}\n"
+    assert list(mt.clashes({"a": callee, "b": caller}, {})) == ["b"]
+    assert not mt.clashes({"a": callee, "b": caller.replace("step(u32 object);", "step(BattleObject *object);")}, {})
+    assert list(mt.clashes({"a": "static " + callee, "b": caller}, {})) == ["a"]
+    assert list(mt.clashes({"a": callee.replace("step", "tick"), "b": caller}, {"a": callee})) == ["a"]
+
+
+def test_a_union_may_not_rename_a_result() -> None:
+    proto = "StepResult step(u32 x);\n"
+    view = "typedef union {\n    StepResult raw;\n    struct {\n        u32 value;\n    } named;\n} StepView;\n"
+    layout = "typedef union {\n    u16 packed;\n    struct {\n        u8 id;\n        u8 amount;\n    };\n} Entry;\n"
+    assert any("only renames" in x for x in mt.tricks(proto + view, proto))
+    assert not any("only renames" in x for x in mt.tricks(proto + layout, proto))
+
+
+def test_a_violation_that_head_has_is_not_new() -> None:
+    both = {"violations": [{"function": "drawBox", "reg": "r4"}, {"function": "spawn", "reg": "r5"}], "stale": []}
+    assert mt.new_violations(both, [("drawBox", "r4")]) == [{"function": "spawn", "reg": "r5"}]
+    assert not mt.new_violations(both, [("drawBox", "r4"), ("spawn", "r5")])
+
+
+def test_a_copied_rom_table_needs_a_bounded_index() -> None:
+    table = "static const u8 delay_by_tier[] = { 60, 50, 40, 30 };\n"
+    passed_on = table + "u32 delay(u32 object) {\n    return read_ai_tier_byte(delay_by_tier, object);\n}\n"
+    assert any("copy of a ROM table" in x for x in mt.tricks(passed_on, ""))
+    assert any("copy of a ROM table" in x for x in mt.tricks(table + "u32 delay(u32 tier) {\n    return delay_by_tier[tier];\n}\n", ""))
+    assert not mt.loose_tables(table + "u32 delay(u32 tier) {\n    return delay_by_tier[tier & 3];\n}\n")
+    assert not mt.loose_tables(table + "u32 sum(void) {\n    u32 all = 0;\n    for (u32 i = 0; i < TIERS; i++)\n        all += delay_by_tier[i];\n    return all;\n}\n")
+    assert not any("copy of a ROM table" in x for x in mt.tricks(passed_on, passed_on))

@@ -13,13 +13,8 @@
  * the object address plus the offset in the header's TypeAndSpriteOffset byte. */
 #define SPRITE_MOSAIC_BIT 0x10
 
-typedef struct {
-    u32 mosaic_bit;         /* always the mosaic bit value */
-    u32 flags;              /* sprite flags after the mosaic bit is cleared */
-    u32 sprite_address;     /* address of the sprite sub-object */
-} ClearMosaicResult;
 
-static ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address) {
+ClearMosaicResult clear_sprite_mosaic(ObjectHeader *header, u32 object_address) {
     ClearMosaicResult result;
     u32 sprite_address = object_address + object_sprite_offset(header);
     ObjectSprite *sprite = object_sprite(header);
@@ -44,10 +39,6 @@ Next sprite_clearMosaic(void) {
 
 /* ── obj_getSpriteFlag10AndRenderInfoHigh_8002F3E ── */
 /* Results of obj_getSpriteFlag10AndRenderInfoHigh_8002F3E. */
-typedef struct {
-    u32 mosaic_high;    /* high byte of the render info's mosaic size */
-    u32 sprite_flag10;  /* sprite flag 0x10 of the object's sprite (0 or 0x10) */
-} SpriteFlagMosaic;
 
 /* Bit 0x10 of the sprite's SpriteFlags byte. */
 enum { SPRITE_FLAG10_MASK = 0x10 };
@@ -55,7 +46,7 @@ enum { SPRITE_FLAG10_MASK = 0x10 };
 /* Finds the sprite that belongs to this object (its sprite offset is stored
  * in the high nibble of the header byte), reads its flag 0x10, and returns
  * the high byte of the toolkit's render info mosaic size. */
-static SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object) {
+SpriteFlagMosaic read_sprite_flag10_and_mosaic_high(ObjectHeader *object) {
     SpriteFlagMosaic result;
 
     /* The sprite block is found through the header's sprite offset. */
@@ -225,41 +216,57 @@ Next sprite_getUnk0x2c(void) {
 }
 
 /* ── sub_8002FBE ── */
-/* Sets one bit in the 32-bit word at +0x2C of a sub-object. The sub-object is at
- * obj + (obj[+2] & 0xF0). Bit `shift` counts from the top: shift 0 sets bit 31,
- * shift 31 sets bit 0, and shifts of 32 or more leave the word unchanged. */
-static void set_bit_in_sub_object(Rec_set_bit_in_sub_object_obj *obj, u32 shift) {
-    Rec_set_bit_in_sub_object_sub *sub = G(Rec_set_bit_in_sub_object_sub, (u32)(uintptr_t)obj + (obj->unk_02 & 0xF0));
+/* The object's sprite block starts at the offset given by the high nibble of
+ * its SpriteOffset byte. */
+#define SPRITE_BLOCK_OFFSET_MASK 0xF0
+#define WORD_TOP_BIT 0x80000000u
+#define WORD_BITS 32
+
+/* Sets one bit in the 32-bit word at +0x2C of the object's sprite block.
+ * Bit `shift` counts from the top: shift 0 sets bit 31, shift 31 sets bit 0,
+ * and shifts of 32 or more leave the word unchanged. Only the low byte of
+ * `shift` is used. */
+static void set_bit_in_sub_object(ObjectHeader *obj, u32 shift) {
+    Rec_set_bit_in_sub_object_sub *sprite =
+        (Rec_set_bit_in_sub_object_sub *)((u8 *)obj + (obj->SpriteOffset & SPRITE_BLOCK_OFFSET_MASK));
     u32 shift_amount = shift & 0xFF;
-    u32 bit = (shift_amount >= 32) ? 0 : (0x80000000u >> shift_amount);
-    sub->unk_2C = sub->unk_2C | bit;
+    u32 bit = (shift_amount >= WORD_BITS) ? 0 : (WORD_TOP_BIT >> shift_amount);
+    sprite->unk_2C |= bit;
 }
 
 /* sub_8002FBE(r0 = bit index, r5 = object) */
 Next sub_8002FBE(void) {
-    set_bit_in_sub_object(G(Rec_set_bit_in_sub_object_obj, R5), R0);
+    set_bit_in_sub_object(G(ObjectHeader, R5), R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8002FD4 ── */
-/* Clear one bit in the sub-block of the object at obj. The sub-block offset is
- * the high nibble of byte 2 (in units of 16 bytes), and the bit is selected by
- * the low byte of bit_index as a 32-bit mask counted from the top (0x80000000 >> n).
- * A shift of 32 or more gives an empty mask, matching the ARM register LSR. */
-static void clear_sub_block_flag(Rec_clear_sub_block_flag_obj *obj, u32 bit_index) {
-    Rec_clear_sub_block_flag_sub_block *sub_block = G(Rec_clear_sub_block_flag_sub_block, (u32)(uintptr_t)obj + (obj->unk_02 & 0xF0));
-    u32 shift = bit_index & 0xFF;
+/* SPRITE_OFFSET_MASK_sub_8002FD4: the high nibble of the object's SpriteOffset byte is the
+ * byte offset from the object to its sprite block.
+ * SPRITE_FLAG_COUNT: number of bits in the sprite block's flag word.
+ * FIRST_SPRITE_FLAG: flag number 0 is the top bit of that word. */
+#define SPRITE_OFFSET_MASK_sub_8002FD4 0xF0
+#define SPRITE_FLAG_COUNT 32
+#define FIRST_SPRITE_FLAG 0x80000000u
+
+/* Clear one flag in the sprite block of the object. The flag is selected by the
+ * low byte of flag_index, counted from the top of the word. An index of 32 or
+ * more gives an empty mask, so the word is written back unchanged. */
+static void clear_sub_block_flag(ObjectHeader *obj, u32 flag_index) {
+    Rec_clear_sub_block_flag_sub_block *sprite =
+        (Rec_clear_sub_block_flag_sub_block *)((u8 *)obj + (obj->SpriteOffset & SPRITE_OFFSET_MASK_sub_8002FD4));
+    u32 shift = flag_index & 0xFF;
     u32 mask = 0;
 
-    if (shift < 32)
-        mask = 0x80000000u >> shift;
+    if (shift < SPRITE_FLAG_COUNT)
+        mask = FIRST_SPRITE_FLAG >> shift;
 
-    sub_block->unk_2C = sub_block->unk_2C & ~mask;
+    sprite->unk_2C &= ~mask;
 }
 
 /* sub_8002FD4(r0 = bit index, r5 = object) -> no results */
 Next sub_8002FD4(void) {
-    clear_sub_block_flag(G(Rec_clear_sub_block_flag_obj, R5), R0);
+    clear_sub_block_flag(G(ObjectHeader, R5), R0);
     RETURN_TO_CALLER();
 }
 
@@ -269,7 +276,7 @@ Next sub_8002FD4(void) {
 #define SPRITE_OFFSET_MASK_object_writeSubstructField30_8002FEC 0xF0
 
 /* Set the SpriteFlags4Ptr field of the object's sprite data. */
-static void object_write_substruct_field30(u32 sprite_flags4, ObjectHeader *object) {
+void object_write_substruct_field30(u32 sprite_flags4, ObjectHeader *object) {
     u32 sprite_offset = object->SpriteOffset & SPRITE_OFFSET_MASK_object_writeSubstructField30_8002FEC;
     ObjectSprite *sprite = (ObjectSprite *)((u8 *)object + sprite_offset);
     sprite->SpriteFlags4Ptr = sprite_flags4;
@@ -283,58 +290,60 @@ Next object_writeSubstructField30_8002FEC(void) {
 }
 
 /* ── sub_8002FF8 ── */
-/* Clears a 32-bit field at +0x34 of a sprite record. The record's
- * sub-slot is selected by the high nibble of the byte at +2, which is
- * masked down to a 16-byte-aligned offset from the record base. */
-static void clear_sprite_subslot_field(Rec_clear_sprite_subslot_field_record *record) {
-    u8 slot_nibble = record->unk_02;
-    Rec_clear_sprite_subslot_field_subslot *subslot = G(Rec_clear_sprite_subslot_field_subslot, (u32)(uintptr_t)record + (slot_nibble & 0xF0));
-    subslot->unk_34 = 0;
+enum {
+    SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8 = 0xF0, /* high nibble of SpriteOffset: byte offset of the sprite block in the object */
+};
+
+/* Clears the 32-bit word at +0x34 of an object's sprite block. The block
+ * starts at the 16-byte-aligned offset from the object base that is given
+ * by the high nibble of the header's SpriteOffset byte. */
+static void clear_sprite_subslot_field(ObjectHeader *object) {
+    Rec_clear_sprite_subslot_field_subslot *sprite_block =
+        (Rec_clear_sprite_subslot_field_subslot *)((u8 *)object + (object->SpriteOffset & SPRITE_BLOCK_OFFSET_MASK_sub_8002FF8));
+    sprite_block->unk_34 = 0;
 }
 
-/* sub_8002FF8(r5 = record) -> nothing; clears the field, leaves r5 unchanged */
+/* sub_8002FF8(r5 = object) -> nothing; clears the sprite block word, leaves r5 unchanged */
 Next sub_8002FF8(void) {
-    clear_sprite_subslot_field(G(Rec_clear_sprite_subslot_field_record, R5));
+    clear_sprite_subslot_field(G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_setField0x3Bit5 ── */
-/* sprite_setField0x3Bit5 (08003006): set bit 5 (0x20) of SpriteFlags2 on the
- * sprite that belongs to this object. The sprite sits at the object's base address
- * rounded down to a 16-byte boundary, using the high nibble of TypeAndSpriteOffset. */
-typedef struct {
-    u32 flags;
-    u32 mask;    /* r1: the bit mask used (0x20) */
-    ObjectSprite *sprite;  /* r3: address of the sprite structure */
-} SpriteFlagsResult_sprite_setField0x3Bit5;
+/* sprite_setField0x3Bit5 (08003006): set bit 5 of SpriteFlags2 on the
+ * sprite block that belongs to this object. */
 
-static SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(Rec_set_sprite_flags2_bit5_object *object) {
+#define SPRITE_FLAGS2_BIT5 (1 << 5)
+
+SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(ObjectHeader *object) {
     SpriteFlagsResult_sprite_setField0x3Bit5 result;
-    u32 spriteOffset = object->TypeAndSpriteOffset & 0xF0;
 
-    result.sprite = G(ObjectSprite, (u32)(uintptr_t)object + spriteOffset);
-    result.mask = 0x20;
+    result.sprite = object_sprite(object);
+    result.mask = SPRITE_FLAGS2_BIT5;
     result.flags = result.sprite->SpriteFlags2 | result.mask;
     result.sprite->SpriteFlags2 = result.flags;
     return result;
 }
 
 Next sprite_setField0x3Bit5(void) {
-    SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(G(Rec_set_sprite_flags2_bit5_object, R5));
+    SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(G(ObjectHeader, R5));
     R1 = result.mask;
     R3 = (u32)(uintptr_t)result.sprite;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8003018 ── */
-/* Clears bit 0x20 of the flags byte (+3) in the 16-byte sub-record of the
- * object at `object`. The sub-record is selected by the high nibble of
- * byte +2 of the object, scaled by 16. */
+enum {
+    SPRITE_FLAG_CLEARED_HERE = 0x20 /* bit of the sprite's flags byte that this function turns off */
+};
+
+/* Clears one bit of the flags byte (+3) in the object's sprite. The object is
+ * viewed as an array of 16-byte records; the high nibble of its byte +2 is the
+ * index of the record that holds the sprite. */
 static void clear_subrecord_flag_20(Rec_clear_subrecord_flag_20_object *object) {
-    u32 slot = object->unk_02 >> 4;
-    Rec_clear_subrecord_flag_20_object *subrecord = object + slot;
-    u32 flags = subrecord->unk_03;
-    subrecord->unk_03 = flags & ~0x20;
+    u32 sprite_slot = object->unk_02 >> 4;
+
+    object[sprite_slot].unk_03 &= ~SPRITE_FLAG_CLEARED_HERE;
 }
 
 /* sub_8003018(r5 = object) -> no results */
@@ -344,29 +353,26 @@ Next sub_8003018(void) {
 }
 
 /* ── sub_800302A ── */
-/* Sprite block of an object: the header's high nibble of the type/sprite byte
- * gives its offset from the object base, in 16-byte steps. */
-static ObjectSprite *object_sprite_block(Rec_object_sprite_block_object *object) {
-    u32 type_and_sprite = object->TypeAndSpriteOffset;
-    return G(ObjectSprite, (u32)(uintptr_t)object + (type_and_sprite & 0xF0));
-}
+enum {
+    CUR_FRAME_FIELD_SHIFT = 2,
+    CUR_FRAME_FIELD_MASK = 0x0C,          /* bits 2-3 of CurFrame's low byte */
+    SPRITE_FLAGS2_FRAME_FIELD_SET = 0x40  /* set whenever that field is written */
+};
 
-/* Sets the 2-bit field (bits 2-3) of CurFrame from the low bits of field,
- * then sets bit 6 of SpriteFlags2. Only the low byte of each result is stored. */
-static void set_object_sprite_state(u32 field, Rec_object_sprite_block_object *object) {
-    ObjectSprite *sprite = object_sprite_block(object);
+/* Sets the 2-bit field (bits 2-3) of the object's sprite CurFrame from the low
+ * bits of field, then flags this in SpriteFlags2. Only CurFrame's low byte is
+ * read and written. */
+static void set_object_sprite_state(u32 field, ObjectHeader *object) {
+    ObjectSprite *sprite = object_sprite(object);
+    u8 *cur_frame_low = (u8 *)&sprite->CurFrame;
 
-    u32 cur_frame = LD8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame);
-    cur_frame = (cur_frame & ~0xCu) | (field << 2);
-    ST8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame);
-
-    u32 flags2 = sprite->SpriteFlags2;
-    sprite->SpriteFlags2 = flags2 | 0x40;
+    *cur_frame_low = (*cur_frame_low & ~CUR_FRAME_FIELD_MASK) | (field << CUR_FRAME_FIELD_SHIFT);
+    sprite->SpriteFlags2 |= SPRITE_FLAGS2_FRAME_FIELD_SET;
 }
 
 /* sub_800302A(r0 = field, r5 = object) -> nothing (r0-r3 clobbered) */
 Next sub_800302A(void) {
-    set_object_sprite_state(R0, G(Rec_object_sprite_block_object, R5));
+    set_object_sprite_state(R0, G(ObjectHeader, R5));
     RETURN_TO_CALLER();
 }
 
@@ -501,20 +507,20 @@ Next sprite_setCoordinates(void) {
 
 /* ── sprite_addCoordinates ── */
 /* sprite_addCoordinates: 0800308A-080030A8 THUMB, bn6f sprite.s:1860 */
-#define SPRITE_BLOCK_SELECT_OFS 2    /* byte whose high nibble picks the sprite block */
-#define SPRITE_X_OFS            0xC  /* signed 16-bit X position */
-#define SPRITE_Y_OFS            0xE  /* signed 16-bit Y position */
 
 /* Adds (dx, dy) to the X/Y position of the sprite block that obj selects.
- * The block is found by taking the high nibble of the byte at obj+2 and
- * adding it (as a multiple of 16) to obj. Returns the new X position. */
+ * The high nibble of the object's sprite offset byte picks one of the
+ * 16-byte blocks counted from the start of the object.
+ * Returns the new X position. */
 u32 sprite_add_coordinates(u32 dx, u32 dy, BattleObject *obj) {
-    Rec_sprite_add_coordinates_block *block = G(Rec_sprite_add_coordinates_block, (u32)(uintptr_t)obj + (obj->SpriteOffset & 0xF0));
+    Rec_sprite_add_coordinates_block *blocks = (Rec_sprite_add_coordinates_block *)obj;
+    Rec_sprite_add_coordinates_block *block = &blocks[obj->SpriteOffset >> 4];
 
-    u32 new_x = dx + (u32)(s16)block->unk_0C;
+    /* positions are signed 16-bit */
+    u32 new_x = dx + (s16)block->unk_0C;
     block->unk_0C = new_x;
 
-    u32 new_y = dy + (u32)(s16)block->unk_0E;
+    u32 new_y = dy + (s16)block->unk_0E;
     block->unk_0E = new_y;
 
     return new_x;
@@ -528,17 +534,17 @@ Next sprite_addCoordinates(void) {
 
 /* ── sprite_getCoordinates ── */
 /* sprite_getCoordinates: returns the sprite's X/Y (signed 16-bit) and the
- * base pointer it read them from. The base is the sprite struct address with
- * the low nibble of the byte at +2 cleared (r3 = r5 + (byte & 0xF0)). */
+ * position block it read them from. The blocks are counted from the start of
+ * the sprite struct; the high nibble of its SpriteOffset byte selects one. */
 
 SpriteCoords sprite_get_coordinates(BattleObject *sprite) {
-    SpriteCoords c;
-    u32 flags_byte = sprite->SpriteOffset;
+    SpriteCoords coords;
+    Rec_SpriteCoords_base *blocks = (Rec_SpriteCoords_base *)sprite;
 
-    c.base = G(Rec_SpriteCoords_base, (u32)(uintptr_t)sprite + (flags_byte & 0xF0));  /* lsr #4 / lsl #4 clears the low nibble */
-    c.x = c.base->unk_0C;         /* signed halfword at +0xC */
-    c.y = c.base->unk_0E;         /* signed halfword at +0xE */
-    return c;
+    coords.base = &blocks[sprite->SpriteOffset >> 4];
+    coords.x = coords.base->unk_0C;
+    coords.y = coords.base->unk_0E;
+    return coords;
 }
 
 /* sprite_getCoordinates(r5 = sprite) -> r0 = X, r1 = Y, r3 = base */
@@ -554,11 +560,10 @@ Next sprite_getCoordinates(void) {
 /* Shadow offset entry is a 5-byte record: flag byte + signed X/Y at +1, +2.
  * A flag of 0xFF terminates the list. */
 
-struct ShadowOffset { s32 x; s32 y; };
 
 /* Walk the per-frame shadow offset table for the given sprite object
  * and return the (X,Y) shadow at target_frame, or (0,0) at the sentinel. */
-static struct ShadowOffset get_shadow_offset(ObjectHeader *sprite_object, u32 target_frame) {
+struct ShadowOffset get_shadow_offset(ObjectHeader *sprite_object, u32 target_frame) {
     ObjectSprite *sprite_data = object_sprite(sprite_object);
 
     /* Index into the animation-resource table by current anim frame. */

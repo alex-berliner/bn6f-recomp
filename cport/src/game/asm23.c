@@ -323,14 +323,11 @@ static inline call_PlaySoundEffect_result_submenu_loadSelectedEntryGfx call_Play
 /* submenu_loadSelectedEntryGfx: 08089244-08089280 THUMB, bn6f asm23.s:571 */
 
 /* Registers the function leaves behind after its last call. */
-typedef struct {
-    u32 r1, r2, r3, r10;
-} SelectedEntryGfxRegs;
 
 /* Copy the 0x20-word graphics block for the selected menu entry into the
  * decompression work buffer, decompress the menu graphics, then play the
  * menu cursor-move sound. */
-static SelectedEntryGfxRegs load_selected_entry_gfx(u32 entryIndex) {
+SelectedEntryGfxRegs load_selected_entry_gfx(u32 entryIndex) {
     u32 srcBlock = (entryIndex << 5) + A_byte_87DE44C;
 
     call_CopyWords_submenu_loadSelectedEntryGfx(srcBlock, A_gfxDecompressWorkBuffer, 0x20);
@@ -373,10 +370,6 @@ static inline call_scriptListRun_8001158_result call_scriptListRun_8001158(u32 r
 
 /* Operands for a CMP a, b that leave the given carry and overflow flags.
  * Only C and V are reproduced here; N and Z are outside the contract. */
-typedef struct {
-    u32 a;
-    u32 b;
-} CmpOperands_sprite_runFrameAlternatingLists;
 
 static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overflow(bool carry, bool overflow) {
     CmpOperands_sprite_runFrameAlternatingLists ops;
@@ -398,7 +391,7 @@ static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overfl
 
 /* Pick the frame's sprite list (first list if the frame index is below 8),
  * run it, then run the fixed trailing list. Returns the flags of the last run. */
-static CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
+CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
     u16 *frame_ptr = G(u16, eToolkit.CurFramePtr);
     u32 frame_index = *frame_ptr & 0x1F;
 
@@ -701,18 +694,27 @@ Next sub_80896B0(void) {
 }
 
 /* ── sub_80896C4 ── */
-/* sub_80896C4(r5 = object) -> r0 = 1, with N/Z set from that 1.
- * If the byte at object+0x13 is zero, the object's state byte (+0) is set to 0xC. */
-static u32 update_state_if_idle(Rec_update_state_if_idle_object *object) {
-    if (object->unk_13 == 0) {
-        object->unk_00 = 0xC;
+/* The first byte of the cutscene state (padding in CutsceneState); layout as this function uses it. */
+typedef struct {
+    u8 State;
+} CutsceneStateHead;
+
+enum {
+    CUTSCENE_STATE_CAMERA_SCRIPT_DONE = 0xC /* state entered once no camera script is active */
+};
+
+/* Cutscene state handler: once the camera script is no longer active, move the cutscene to its
+ * next state. Always returns 1. */
+static u32 update_state_if_idle(CutsceneState *cutscene) {
+    if (cutscene->CutsceneCameraScriptActive == 0) {
+        ((CutsceneStateHead *)cutscene)->State = CUTSCENE_STATE_CAMERA_SCRIPT_DONE;
     }
     return 1;
 }
 
-/* sub_80896C4: r5 = object; returns r0 = 1 and sets N/Z from it (MOV r0, #1). */
+/* sub_80896C4: r5 = cutscene state; returns r0 = 1 and sets N/Z from it (MOV r0, #1). */
 Next sub_80896C4(void) {
-    R0 = update_state_if_idle(G(Rec_update_state_if_idle_object, R5));
+    R0 = update_state_if_idle(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2569,36 +2571,47 @@ Next sub_8089B94(void) {
 }
 
 /* ── battle_waitChipLockoutEnd ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_battle_waitChipLockoutEnd;
-/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
-static inline call_battle_tickChipLockout_8089CB4_result_battle_waitChipLockoutEnd call_battle_tickChipLockout_8089CB4_battle_waitChipLockoutEnd(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_tickChipLockout_8089CB4);
-    return (call_battle_tickChipLockout_8089CB4_result_battle_waitChipLockoutEnd){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+u32 tick_chip_lockout(CutsceneState *obj);
 void run_ai_chat_script(CutsceneState *ai, u32 script_index);
-/* generated wrapper: ai_runChatScript calls its typed function run_ai_chat_script directly (C values, no guest registers) */
-static inline void call_ai_runChatScript_battle_waitChipLockoutEnd(u32 script_index, CutsceneState *ai) {
-    run_ai_chat_script(ai, script_index);
-}
 
-/* battle_waitChipLockoutEnd: once the chip lockout has finished ticking, run chat script 0xD
- * and set the lockout byte at lockoutByteAddr to 0x80. Always returns 1 (the original sets r0 = 1). */
-static u32 wait_chip_lockout_end(CutsceneState *lockoutByteAddr) {
-    /* The tick call sets Z while the lockout is still running. */
-    if (!call_battle_tickChipLockout_8089CB4_battle_waitChipLockoutEnd((u32)(uintptr_t)lockoutByteAddr).z) {
-        call_ai_runChatScript_battle_waitChipLockoutEnd(0xD, lockoutByteAddr);
-        ST8((u32)(uintptr_t)lockoutByteAddr, 0x80);
+enum {
+    CHIP_LOCKOUT_END_CHAT_SCRIPT = 0xD, /* AI chat script run when the lockout ends */
+    CHIP_LOCKOUT_DONE = 0x80            /* lockout byte value once the script is queued */
+};
+
+/* layout as this function uses it: the first byte of the block, in a gap of CutsceneState */
+typedef struct { u8 lockoutState; } ChipLockoutRecord;
+
+typedef struct {
+    u32 value;
+    bool carry;
+    bool overflow;
+} WaitChipLockoutResult;
+
+/* battle_waitChipLockoutEnd: once the chip lockout has finished ticking, run the lockout-end chat script
+ * and mark the lockout byte as done. The value is always 1; carry and overflow are those of comparing
+ * zero with the tick result. */
+static WaitChipLockoutResult wait_chip_lockout_end(CutsceneState *ai) {
+    u32 expired = tick_chip_lockout(ai);
+    if (expired != 0) {
+        run_ai_chat_script(ai, CHIP_LOCKOUT_END_CHAT_SCRIPT);
+        ((ChipLockoutRecord *)ai)->lockoutState = CHIP_LOCKOUT_DONE;
     }
-    return 1;
+
+    WaitChipLockoutResult result;
+    result.value = 1;
+    result.carry = expired == 0;
+    result.overflow = ((expired & (0 - expired)) >> 31) != 0;
+    return result;
 }
 
 /* battle_waitChipLockoutEnd: r5 = lockout byte address -> r0 = 1 */
 Next battle_waitChipLockoutEnd(void) {
-    R0 = wait_chip_lockout_end(G(CutsceneState, R5));
-    SET_FLAGS_NZ(R0);
+    WaitChipLockoutResult result = wait_chip_lockout_end(G(CutsceneState, R5));
+    R0 = result.value;
+    SET_FLAGS_NZ(result.value);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -2651,36 +2664,40 @@ Next ai_event745OnceInit(void) {
 }
 
 /* ── battle_aiChipLockoutWait ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result;
-/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
-static inline call_battle_tickChipLockout_8089CB4_result call_battle_tickChipLockout_8089CB4_battle_aiChipLockoutWait(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_tickChipLockout_8089CB4);
-    return (call_battle_tickChipLockout_8089CB4_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The byte at the start of the AI's data, which the header leaves as padding;
+ * layout as this function uses it. */
+typedef struct { u8 State; } ChipLockoutAiData;
 
+enum {
+    CHIP_LOCKOUT_CHAT_SCRIPT = 0xE,        /* script shown while the lockout is running */
+    AI_STATE_LOCKOUT_SCRIPT_SHOWN = 0x88,
+};
+
+typedef struct {
+    u32 value;          /* always 1 */
+    u32 lockout_tick;   /* what the lockout tick returned; the adapter derives C and V from it */
+} ChipLockoutWaitResult;
+
+u32 tick_chip_lockout(CutsceneState *obj);
 void run_ai_chat_script(CutsceneState *ai, u32 script_index);
-/* generated wrapper: ai_runChatScript calls its typed function run_ai_chat_script directly (C values, no guest registers) */
-static inline void call_ai_runChatScript_battle_aiChipLockoutWait(u32 script_index, CutsceneState *ai) {
-    run_ai_chat_script(ai, script_index);
-}
 
 /* Ticks the AI's chip-lockout timer. While the lockout is still running, it
- * shows the chat script with code 0x0E and marks the state byte at r5 as 0x88.
- * Always returns 1. Flags are left as the last callee set them, with N/Z from the result. */
-static u32 ai_chip_lockout_wait(CutsceneState *state_ptr) {
-    call_battle_tickChipLockout_8089CB4_result tick = call_battle_tickChipLockout_8089CB4_battle_aiChipLockoutWait((u32)(uintptr_t)state_ptr);
-    if (!tick.z) {
-        call_ai_runChatScript_battle_aiChipLockoutWait(0xE, state_ptr);
-        ST8((u32)(uintptr_t)state_ptr, 0x88);
+ * shows the lockout chat script and marks the AI's state byte.
+ * Always returns 1. */
+static ChipLockoutWaitResult ai_chip_lockout_wait(CutsceneState *ai) {
+    u32 lockout_tick = tick_chip_lockout(ai);
+    if (lockout_tick != 0) {
+        run_ai_chat_script(ai, CHIP_LOCKOUT_CHAT_SCRIPT);
+        ((ChipLockoutAiData *)ai)->State = AI_STATE_LOCKOUT_SCRIPT_SHOWN;
     }
-    return 1;
+    return (ChipLockoutWaitResult){ 1, lockout_tick };
 }
 
 /* battle_aiChipLockoutWait(r5 = state ptr) -> r0 = 1 */
 Next battle_aiChipLockoutWait(void) {
-    R0 = ai_chip_lockout_wait(G(CutsceneState, R5));
+    ChipLockoutWaitResult result = ai_chip_lockout_wait(G(CutsceneState, R5));
+    R0 = result.value;
+    SET_FLAGS_CMP(0, result.lockout_tick);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2700,15 +2717,30 @@ static inline void call_ai_setAIDataUnk18_8089CB0_ai_setupStateTimer1C(u32 value
     set_ai_data_unk18(aiData, (u16)value);
 }
 
-/* ai_setupStateTimer1C (0x08089BFA): if chatbox_mask_eFlags(0x80) is clear, set the
- * AI state byte at +8 to 0, call ai_setAIDataUnk18(0x1E), and set the state byte to
- * 0x1C. Always returns 1. */
+/* layout as this function uses it: the state bytes lie in gaps of CutsceneState */
+typedef struct {
+    u8 State;
+    u8 pad_01[7];
+    u8 unk_08;
+} AiStateRecord;
+
+enum {
+    SETUP_BLOCKING_EVENT_FLAG = 0x80, /* bit of eFlags2009F38 that holds off the setup */
+    STATE_TIMER_FRAMES = 30,
+    STATE_TIMER_WAIT = 0x1C           /* AI state entered once the timer is started */
+};
+
+/* ai_setupStateTimer1C (0x08089BFA): unless the blocking event flag is set, clear the
+ * byte at unk_08, start the AIData timer and enter the timer state. Always returns 1. */
 static u32 setup_state_timer_1c(CutsceneState *ai_state) {
-    if (!call_chatbox_mask_eFlags2009F38_ai_setupStateTimer1C(0x80))
+    AiStateRecord *record;
+
+    if (!call_chatbox_mask_eFlags2009F38_ai_setupStateTimer1C(SETUP_BLOCKING_EVENT_FLAG))
         return 1;
-    ST8((u32)(uintptr_t)ai_state + 8, 0);
-    call_ai_setAIDataUnk18_8089CB0_ai_setupStateTimer1C(0x1E, ai_state);
-    ST8((u32)(uintptr_t)ai_state, 0x1C);
+    record = (AiStateRecord *)ai_state;
+    record->unk_08 = 0;
+    call_ai_setAIDataUnk18_8089CB0_ai_setupStateTimer1C(STATE_TIMER_FRAMES, ai_state);
+    record->State = STATE_TIMER_WAIT;
     return 1;
 }
 
@@ -2988,7 +3020,7 @@ static inline call_SetCutsceneCameraScript_result_cutscene_startCameraScript cal
  * from the scenario effect call. Returns the matrix value that call
  * leaves behind, which the caller expects as a result.
  */
-static u32 start_camera_script_returning_matrix_value(void) {
+u32 start_camera_script_returning_matrix_value(void) {
     call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA_result init =
         call_battleObject_scenarioEffectInitPlayerOffsetMatrix_81429CA();
     CutsceneState *cutscene = init.cutscene;
@@ -3054,44 +3086,19 @@ Next camera_startCutsceneScript(void) {
 }
 
 /* ── ow_allocateThreeMapObjects_8089CF8 ── */
-typedef struct {
-    u32 allocArg1, allocArg2, allocArg3;
-    u32 slot;
-    u32 objectHandle;
-} call_map_allocObject_8004822_result;
-
-/* register form: generated wrapper: map_allocObject_8004822 has no typed C interface yet */
-static inline call_map_allocObject_8004822_result call_map_allocObject_8004822(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(map_allocObject_8004822);
-    return (call_map_allocObject_8004822_result){ R1, R2, R3, R4, R5 };
-}
+u32 alloc_overworld_map_object(u32 object_index, u32 pos_x, u32 pos_y, u32 pos_z, u32 param);
 
 enum {
     OVERWORLD_MAP_OBJECT_TYPE = 0x12,
     MAP_OBJECT_COUNT = 3
 };
 
-/* Store the three object handles in consecutive slots, including failed allocations. */
-static void alloc_three_objects(u32 *handles, u32 allocArg1, u32 allocArg2, u32 allocArg3) {
-    u32 slot = 0;
-
-    do {
-        call_map_allocObject_8004822_result allocation =
-            call_map_allocObject_8004822(OVERWORLD_MAP_OBJECT_TYPE,
-                                         allocArg1, allocArg2, allocArg3, slot);
-        *handles++ = allocation.objectHandle;
-
-        /* Carry the allocator's returned arguments into the next allocation. */
-        allocArg1 = allocation.allocArg1;
-        allocArg2 = allocation.allocArg2;
-        allocArg3 = allocation.allocArg3;
-        slot = allocation.slot + 1;
-    } while ((s32)slot < MAP_OBJECT_COUNT);
+/* Allocate three overworld map objects at the same position, passing each its number (0 to 2).
+ * Their handles go in consecutive slots, including 0 for a failed allocation. */
+void alloc_three_objects(u32 *handles, u32 pos_x, u32 pos_y, u32 pos_z) {
+    for (s32 slot = 0; slot < MAP_OBJECT_COUNT; slot++) {
+        handles[slot] = alloc_overworld_map_object(OVERWORLD_MAP_OBJECT_TYPE, pos_x, pos_y, pos_z, slot);
+    }
 }
 
 Next ow_allocateThreeMapObjects_8089CF8(void) {
@@ -3117,7 +3124,7 @@ enum { MAP_OBJECT_TRIO_SLOTS = 3 };
 /* Frees each overworld map object listed in a three-slot array of object pointers; empty slots are skipped.
  * caller_object: the caller's current object, handed back unchanged.
  * objects: the caller-provided array of map object addresses. */
-static u32 free_map_object_trio(u32 caller_object, const u32 *objects) {
+u32 free_map_object_trio(u32 caller_object, const u32 *objects) {
     for (u32 slot = 0; slot < MAP_OBJECT_TRIO_SLOTS; slot++) {
         u32 object = objects[slot];
         if (object != 0)
@@ -3175,12 +3182,8 @@ enum {
     FOLLOWUP_ENTRY_SLOT = 3,
 };
 
-typedef struct {
-    u32 slot_result;
-    u32 clear_result;
-} BeastQueueResult;
 
-static BeastQueueResult init_beast_sp_ai_chip_queues(void) {
+BeastQueueResult init_beast_sp_ai_chip_queues(void) {
     BeastQueueResult result;
 
     call_battleObject_initAIChipQueueSlot_80468C6_battle_initBeastSpAIChipQueues(BEAST_SP_ENTRY_SLOT, 1, 0);
@@ -3225,12 +3228,11 @@ CutsceneState *clear_entry_and_make_unscalable(u32 index, CutsceneState *kept_va
 /* Battle actor slot whose AI chip queue is initialized here. */
 enum { BATTLE_ACTOR_SLOT_AI_QUEUE = 3 };
 
-typedef struct { u32 queue_result; u32 kept_value; } init_ai_chip_queue_slot3_result;
 
 /* Clear the entry flag for slot 0, then initialize the AI chip queue slot for battle
  * actor slot 3 with list arguments (0, 0). The kept value is handed back unchanged so
  * the caller's value is restored on return. */
-static init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_value) {
+init_ai_chip_queue_slot3_result init_ai_chip_queue_slot3(CutsceneState *kept_value) {
     init_ai_chip_queue_slot3_result result;
     clear_entry_and_make_unscalable(0, kept_value);
     call_battleObject_initAIChipQueueSlot_80468C6_result queue_init =

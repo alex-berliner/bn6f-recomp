@@ -183,7 +183,7 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * object: the overworld object (r5).
  * target: the struct holding the reference coordinates (r7, x at +0xC, y at +0x10).
  * Returns 1. */
-static u32 start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target) {
+u32 start_bbs_encounter(Rec_start_bbs_encounter_object *object, OverworldMapObject *target) {
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
     u32 dx = player.r0 - (u32)(u32)target->X;
     u32 dy = player.r1 - (u32)(u32)target->Y;
@@ -241,7 +241,7 @@ static inline call_sub_8089F70_result call_sub_8089F70(u32 r5, u32 r7) {
 /* Run one step of the sequence: call cutscene_spinPlayerAroundCenterStep_8089F70, count the step, and once its
  * result reaches the value from the shifted enemy table, move the state on to 2.
  * Returns the new step count. */
-static u32 step_until_enemy_table_value(void) {
+u32 step_until_enemy_table_value(void) {
     /* The table lookup also hands back the r5/r7 context that cutscene_spinPlayerAroundCenterStep_8089F70 works on. */
     call_battle_getShiftedEnemyTableByte_81420B0_result lookup =
         call_battle_getShiftedEnemyTableByte_81420B0();
@@ -282,7 +282,7 @@ static inline call_ow_setWarpTrigger_result call_ow_setWarpTrigger(u32 r0, u32 r
 /* Register the warp trigger described by this overworld script/object entry.
  * The entry holds the trigger's parameters at +0x0C, +0x10 and +0x14, and a
  * fourth parameter at +0x04. Always returns 0. */
-static u32 set_warp_trigger_from_entry(OverworldMapObject *entry) {
+u32 set_warp_trigger_from_entry(OverworldMapObject *entry) {
     u32 param0 = entry->X;
     u32 param1 = entry->Y;
     u32 param2 = entry->Z;
@@ -344,7 +344,7 @@ static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirec
 /* One frame of the overworld player spiralling around a center point while rising:
  * place the player on the circle, advance the angle and turn them to match.
  * Returns the player's new Z coordinate. */
-static u32 spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center) {
+u32 spin_player_around_center(Rec_spin_player_around_center_spin *spin, OverworldMapObject *center) {
     u32 z = call_ReadOWPlayerObjectCoords_sub_8089F70().r2;
 
     u32 angle = spin->unk_01;
@@ -471,7 +471,7 @@ static inline call_PlaySoundEffect_result_sub_808A054 call_PlaySoundEffect_sub_8
 #define AIM_SOUND_EFFECT 0x19C
 
 /* Aim the cutscene object at the overworld player. */
-static u32 aim_at_ow_player(u8 *initialized, u8 *heading, u16 *scaledDistance,
+u32 aim_at_ow_player(u8 *initialized, u8 *heading, u16 *scaledDistance,
                             const u32 *originX, const u32 *originY) {
     call_ReadOWPlayerObjectCoords_result_sub_808A054 player =
         call_ReadOWPlayerObjectCoords_sub_808A054();
@@ -510,15 +510,11 @@ static inline call_sub_808A0BE_result call_sub_808A0BE(u32 r5, u32 r7) {
 }
 
 /* Result of one update step: r0 is always 1, r1 is the decremented timer value. */
-typedef struct {
-    u32 status;
-    u32 timer_minus_one;
-} update_result;
 
 /* Run the step routine, count down the halfword timer at +0x18 (stopping at 0),
  * and once the step result reaches the target at [r7+0x14] with the timer
  * expired, switch the object's state byte to 2. Always reports 1. */
-static update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *object, OverworldMapObject *params) {
+update_result update_countdown_state(Rec_orbit_player_around_anchor_orbitObj *object, OverworldMapObject *params) {
     update_result result;
     u32 target = params->Z;
     u32 step_value = call_sub_808A0BE((u32)(uintptr_t)object, (uintptr_t)params).r0;
@@ -578,7 +574,7 @@ static inline call_SetOWPlayerFacingDirection_result_sub_808A0A6 call_SetOWPlaye
 /* Put the overworld player back to normal: restore the sprite after Beast Out,
  * reset the associated state, and turn the player to the saved facing direction.
  * Always returns 0. */
-static u32 restore_overworld_player(void) {
+u32 restore_overworld_player(void) {
     call_ow_restorePlayerSpriteAfterBeastOut();
 
     /* the reset leaves r7 pointing at the record that holds the facing direction */
@@ -631,7 +627,7 @@ static inline call_SetOWPlayerFacingDirection_result_sub_808A0BE call_SetOWPlaye
  * the anchor struct), sink the player by 0x8000 when above the anchor height,
  * and turn the player to face along the orbit.
  * Returns the player's new Z coordinate. */
-static u32 orbit_player_around_anchor(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
+u32 orbit_player_around_anchor(Rec_orbit_player_around_anchor_orbitObj *orbitObj, OverworldMapObject *anchor) {
     u32 playerZ = call_ReadOWPlayerObjectCoords_sub_808A0BE().r2;
 
     /* Step the orbit angle backwards by 4 each frame */
@@ -784,31 +780,32 @@ Next sub_808A19C(void) {
 }
 
 /* ── cutscene_storeTableEntryInObject_808B9A0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2; } call_getIndexed20ByteTableEntry_80355DE_result;
-/* register form: generated wrapper: getIndexed20ByteTableEntry_80355DE has no typed C interface yet */
-static inline call_getIndexed20ByteTableEntry_80355DE_result call_getIndexed20ByteTableEntry_80355DE(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(getIndexed20ByteTableEntry_80355DE);
-    return (call_getIndexed20ByteTableEntry_80355DE_result){ R0, R1, R2 };
-}
+Indexed20ByteEntry get_indexed_20_byte_entry(u32 index);
 
 /* Index of the 20-byte table entry this routine selects. */
 #define SELECTED_ENTRY_INDEX 0xD
-/* Field of the r5 object that holds the selected entry. */
-#define OBJECT_ENTRY_FIELD 0x34
 
-/* Look up the table entry and remember it in the object.
- * Always returns 0, which callers test through the flags. */
-static u32 select_table_entry(CutsceneState *object) {
-    u32 entry = call_getIndexed20ByteTableEntry_80355DE(SELECTED_ENTRY_INDEX).r0;
-    object->DefaultScriptTable = entry;
-    return 0;
+typedef struct {
+    u32 status;
+    u32 table_base;
+    u32 byte_offset;
+} SelectTableEntryResult;
+
+/* Look up the table entry and remember it as the cutscene's default script table.
+ * The status is always 0, which callers test through the flags; the lookup's
+ * table base and byte offset are passed on to them as well. */
+static SelectTableEntryResult select_table_entry(CutsceneState *cutscene) {
+    Indexed20ByteEntry entry = get_indexed_20_byte_entry(SELECTED_ENTRY_INDEX);
+    cutscene->DefaultScriptTable = entry.entry_address;
+    return (SelectTableEntryResult){ 0, entry.table_base, entry.byte_offset };
 }
 
-/* cutscene_storeTableEntryInObject_808B9A0(r5 = object) -> flags of 0; r1, r2 are left as the lookup set them */
+/* cutscene_storeTableEntryInObject_808B9A0(r5 = cutscene state) -> flags of 0; r1, r2 are left as the lookup set them */
 Next cutscene_storeTableEntryInObject_808B9A0(void) {
-    u32 result = select_table_entry(G(CutsceneState, R5));
-    SET_FLAGS_NZ(result);
+    SelectTableEntryResult result = select_table_entry(G(CutsceneState, R5));
+    R0 = result.status;
+    R1 = result.table_base;
+    R2 = result.byte_offset;
+    SET_FLAGS_NZ(result.status);
     RETURN_TO_CALLER();
 }

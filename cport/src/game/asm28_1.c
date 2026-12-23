@@ -21,7 +21,7 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
 
 /* Clear the work buffer that the toolkit points to at Unk2004348_Ptr.
  * The callee preserves the saved registers, so nothing needs to be returned. */
-static void clear_unk2004348_buffer(void) {
+void clear_unk2004348_buffer(void) {
     u32 buffer = eToolkit.Unk2004348_Ptr;
     call_ZeroFillByEightWords(buffer, UNK2004348_FILL_ARG);
 }
@@ -326,7 +326,7 @@ static inline void call_clearMysteryDataEventFlags_809FB04(Rec_RealWorldMysteryD
 
 /* mysteryData_InitMapGroupTables_809FAF4: clears the event flags of both
  * mystery-data map-group tables (Internet, then Real World). */
-static void init_mystery_map_group_tables(void) {
+void init_mystery_map_group_tables(void) {
     call_clearMysteryDataEventFlags_809FB04(G(Rec_RealWorldMysteryDataMapGroupEntries, A_InternetMysteryDataMapGroupEntries));
     call_clearMysteryDataEventFlags_809FB04((Rec_RealWorldMysteryDataMapGroupEntries *)RealWorldMysteryDataMapGroupEntries);
 }
@@ -365,74 +365,57 @@ static inline void call_clear_event_flag_sub_809FB04(u16 eventFlag) {
     story_flag_clear(eventFlag);
 }
 
-/* Walk the mystery-data map and clear the event flag on every non-GREEN entry.
- * Pointer layout (per the disassembly):
- *   group -> struct MysteryDataMapGroupEntry { u32 MapGroup; u32 MapNumberPtr; }
- *          -> null-terminated array (MapGroup == 1 ends walk; MapGroup == 0 skips group)
- *   group.MapNumberPtr -> u32* -> null-terminated array of MysteryDataEntry*
- *   MysteryDataEntry { u8 Kind; u8 pad; u16 EventFlag; u32 PlacementsPtr; u32 ContentsPtr; }
- * r5/r6/r7 are taken in and returned unchanged so the in-out registers the contract lists
- * mirror what the original leaves behind on the pop. */
-static void clear_mystery_data_event_flags(u32 group, u32 *r5Out, u32 *r6Out, u32 *r7Out) {
-    for (;;) {
-        u32 mapGroup = LD32(group + oMysteryDataMapGroupEntry_MapGroup);
-        if (mapGroup == 1) {
-            /* mysteryDataEntriesDone: pop leaves whatever R0/R5/R6/R7 hold here. */
+enum {
+    MAP_GROUP_LIST_END = 1,     /* ends the list of map groups */
+    MAP_GROUP_EMPTY = 0,        /* map group with nothing to walk */
+    MYSTERY_DATA_LIST_END = 0   /* Kind that ends one map's mystery data */
+};
+
+/* One mystery data on a map; layout as this function uses it. */
+typedef struct {
+    u8 Kind;
+    u8 pad_01[1];
+    u16 EventFlag;
+    u32 Placements;
+    u32 Contents;
+} MysteryDataFlagEntry;
+
+/* One map group; MapNumberEntries is a null-terminated array with one entry list per map.
+ * Layout as this function uses it. */
+typedef struct {
+    u32 MapGroup;
+    MysteryDataFlagEntry **MapNumberEntries;
+} MysteryDataFlagGroup;
+
+/* Walk every map's mystery data and clear the event flag of each one that is not GREEN. */
+static void clear_mystery_data_event_flags(const MysteryDataFlagGroup *group) {
+    for (;; group++) {
+        u32 mapGroup = group->MapGroup;
+        if (mapGroup == MAP_GROUP_LIST_END)
             return;
-        }
-        if (mapGroup == 0) {
-            /* doneCurrentMapGroupEntry from the very first MapGroup check. */
-            group += oMysteryDataMapGroupEntry_Size;
+        if (mapGroup == MAP_GROUP_EMPTY)
             continue;
-        }
 
-        /* Valid group: walk its null-terminated array of MysteryDataEntry pointers. */
-        u32 slotPtr = LD32(group + oMysteryDataMapGroupEntry_MapNumberPtr);
-        for (;;) {
-            u32 entry = LD32(slotPtr);
-            if (entry == 0) {
-                /* doneCurrentMapGroupEntry from the slot check: advance group and try the next. */
-                group += oMysteryDataMapGroupEntry_Size;
-                break;
-            }
-
-            /* Walk the per-map-number entries until Kind == 0. */
-            for (;;) {
-                u32 kind = LD8(entry);
-                if (kind == 0) break;                      /* doneCurrentMapNumberEntry */
-                if (kind == GREEN_MYSTERY_DATA) {
-                    entry += oMysteryDataEntry_Size;
-                    continue;                              /* skipGMD */
-                }
-
-                u32 placements = LD32(entry + oMysteryDataEntry_PlacementsPtr);
-                u32 contents   = LD32(entry + oMysteryDataEntry_ContentsPtr);
-                u16 eventFlag  = LD16(entry + oMysteryDataEntry_EventFlag);
+        MysteryDataFlagEntry **mapSlot = group->MapNumberEntries;
+        MysteryDataFlagEntry *entry;
+        for (; (entry = *mapSlot) != NULL; mapSlot++) {
+            u32 kind;
+            for (; (kind = entry->Kind) != MYSTERY_DATA_LIST_END; entry++) {
+                if (kind == GREEN_MYSTERY_DATA)
+                    continue;
 
                 u32 kindResult, placementResult;
-                call_sub_809FB4C(kind, placements, contents, eventFlag,
+                call_sub_809FB4C(kind, entry->Placements, entry->Contents, entry->EventFlag,
                                  &kindResult, &placementResult);
-                call_sub_809FACE_sub_809FB04(eventFlag, kindResult, placementResult);
-                call_clear_event_flag_sub_809FB04(eventFlag);
-
-                entry += oMysteryDataEntry_Size;
+                call_sub_809FACE_sub_809FB04(entry->EventFlag, kindResult, placementResult);
+                call_clear_event_flag_sub_809FB04(entry->EventFlag);
             }
-
-            slotPtr += 4;
-            /* Mirror the original: after incrementing the slot pointer we re-enter the
-             * group loop, which re-reads LD32(r6); a 0 there falls into doneCurrentMapGroupEntry. */
-            continue;
         }
     }
 }
 
 Next clearMysteryDataEventFlags_809FB04(void) {
-    Rec_RealWorldMysteryDataMapGroupEntries *group = G(Rec_RealWorldMysteryDataMapGroupEntries, R4);
-    u32 r5 = R5, r6 = R6, r7 = R7;
-    clear_mystery_data_event_flags((u32)(uintptr_t)group, &r5, &r6, &r7);
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    clear_mystery_data_event_flags(G(MysteryDataFlagGroup, R4));
     RETURN_TO_CALLER();
 }
 
@@ -556,17 +539,12 @@ static inline u32 call_sub_809FE36(u32 count, u32 id) {
 
 /* Result of registering an NPC visit: r0 from the visit handler, plus the
  * entry's second byte and the resolved data pointer left in r1/r2. */
-typedef struct {
-    u32 result;     /* r0 */
-    u32 entryByte1; /* r1 */
-    u32 dataPtr;    /* r2 */
-} NpcVisitResult;
 
 #define MYSTERY_ENTRY_SIZE   0xC
 
 /* Look up the mystery data entry for npcId on the current map and, if there
  * is one, hand it to the visit registration routine. */
-static NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
+NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
     NpcVisitResult res;
     GameState *gameState = toolkit->GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
@@ -630,7 +608,6 @@ Next mysteryData_registerNpcVisit(void) {
  *   clobbers (unused by callers): nz
  *   preserved: r4 r5 r6 r7 r12 */
 
-typedef struct { u32 r0, r1, r2, r3, cmp_val; } MysteryDataResult;
 typedef struct { u32 out_index; Rec_extract_gold_output_entry_addr *out_base; } GoldEntryPair;
 
 /* register form: calls GetCurPETNavi outside this file, which has no typed C interface yet */
@@ -682,8 +659,8 @@ static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, Rec_extr
 
 /* Extract the four output fields from a resolved 8-byte gold-data entry.
  * cmp_val reproduces the SUBS (r2, #1) that sets c,v before return. */
-static MysteryDataResult extract_gold_output(Rec_extract_gold_output_entry_addr *entry_addr, u32 mystery_type) {
-    MysteryDataResult res;
+static MysteryDataResult_mysteryData_lookupForNavi_809FC96 extract_gold_output(Rec_extract_gold_output_entry_addr *entry_addr, u32 mystery_type) {
+    MysteryDataResult_mysteryData_lookupForNavi_809FC96 res;
     res.r0 = entry_addr->unk_04;
     res.r1 = entry_addr->unk_03;
     u32 gold_type = entry_addr->unk_00;
@@ -714,7 +691,7 @@ static Rec_extract_gold_output_entry_addr *scan_gold_cyclic(Rec_extract_gold_out
 /* Look up mystery-data output for the given Navi ID.
  * toolkit_ptr is the caller's r10 (game toolkit struct).
  * Returns four 0xFF values with C=1 if the ID is absent. */
-static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) {
+MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id, Toolkit *toolkit_ptr) {
     /* Check whether the current PET Navi has stat byte 0x33 == 1 ("special"). */
     u32 pet_id = call_get_cur_pet_navi();
     u32 special = (call_get_navi_stats_byte(pet_id, 0x33) == 1) ? 1 : 0;
@@ -746,7 +723,7 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) 
 
     if (LD8(entry_addr) == 0) {
         /* Not found: return 0xFF sentinel (C=1, V=0 from CMP 0,0). */
-        MysteryDataResult res = { 0xFF, 0xFF, 0xFF, 0xFF, 1 };
+        MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = { 0xFF, 0xFF, 0xFF, 0xFF, 1 };
         return res;
     }
 
@@ -775,7 +752,7 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) 
 
 /* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
 Next mysteryData_lookupForNavi_809FC96(void) {
-    MysteryDataResult res = lookup_mystery_data(R0, G(Toolkit, R10));
+    MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(R0, G(Toolkit, R10));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -1000,34 +977,45 @@ Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
 }
 
 /* ── sub_809FE5E ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4; } call_chatbox_setTextParams_8045EFC_result;
-/* register form: generated wrapper: chatbox_setTextParams_8045EFC has no typed C interface yet */
-static inline call_chatbox_setTextParams_8045EFC_result call_chatbox_setTextParams_8045EFC(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(chatbox_setTextParams_8045EFC);
-    return (call_chatbox_setTextParams_8045EFC_result){ R4 };
-}
+void chatbox_set_text_params(u32 text_param1, u32 text_param2, u32 param_c, u32 text_param4);
 
-/* Set up the chatbox text parameters from two bytes of byte_2000210:
- * +4 is a two-digit BCD number (passed on as its binary value), +5 is passed through as is.
+/* layout as this function uses it */
+typedef struct {
+    u8 pad_00[4];
+    u8 NumberBcd;   /* two-digit BCD number */
+    u8 TextParam2;  /* passed to the chatbox as is */
+} ChatboxBcdParamRecord;
+
+enum {
+    BCD_DIGIT_BASE = 16,
+    DECIMAL_BASE = 10
+};
+
+/* the text parameters handed to the chatbox besides the number */
+typedef struct {
+    u32 text_param2;
+    u32 param_c;
+    u32 text_param4;
+} ChatboxExtraParams;
+
+/* Set up the chatbox text parameters from the record: the BCD number is passed on as
+ * its binary value, the second byte is passed through as is.
  * The original splits the digits with the BIOS Div call; plain C division gives the same result. */
-static void set_chatbox_params_from_bcd(void) {
-    u32 bcd = LD8(A_byte_2000210 + 4);
-    u32 number = (bcd / 0x10) * 10 + (bcd % 0x10);
-    u32 param = LD8(A_byte_2000210 + 5);
+static ChatboxExtraParams set_chatbox_params_from_bcd(const ChatboxBcdParamRecord *record) {
+    u32 bcd = record->NumberBcd;
+    u32 number = (bcd / BCD_DIGIT_BASE) * DECIMAL_BASE + (bcd % BCD_DIGIT_BASE);
+    ChatboxExtraParams params = { record->TextParam2, 0, 0 };
 
-    call_chatbox_setTextParams_8045EFC(number, param, 0, 0);
+    chatbox_set_text_params(number, params.text_param2, params.param_c, params.text_param4);
+    return params;
 }
 
 /* sub_809FE5E(): no register arguments */
 Next sub_809FE5E(void) {
-    /* Flags on reaching the chatbox call: Z set, N/C/V clear (the digit sum cannot
-     * carry or overflow). The callee's effect on them is what the caller sees. */
-    set_chatbox_params_from_bcd();
+    ChatboxExtraParams params = set_chatbox_params_from_bcd(G(ChatboxBcdParamRecord, A_byte_2000210));
+    R1 = params.text_param2;
+    R2 = params.param_c;
+    R3 = params.text_param4;
     RETURN_TO_CALLER();
 }
 

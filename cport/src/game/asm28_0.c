@@ -409,29 +409,33 @@ Next ow_cutsceneLoadEntry(void) {
 }
 
 /* ── camera_setUnk0314 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314 call_camera_writeUnk03_14_80301b2_camera_setUnk0314(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314){ R2 };
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+
+typedef struct {
+    u32 status;
+    u32 positionSrcPtr;
+    Camera *camera;
+} CameraSetUnk0314Result;
+
+/* camera_setUnk0314: sets the camera's shake effect index to 1 and makes the
+ * overworld player's position the camera's source. Always returns status 0. */
+static CameraSetUnk0314Result camera_set_unk0314(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
+    OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
+    CameraSetUnk0314Result result;
+    result.positionSrcPtr = (uintptr_t)&player->X;
+    result.camera = set_camera_shake_and_source(1, result.positionSrcPtr);
+    result.status = 0;
+    return result;
 }
 
-/* camera_setUnk0314: passes 1 and the address of the camera state block's
- * +0x1C field to camera_writeUnk03_14_80301b2. The state block is reached
- * through the toolkit's pointer at +0x3C and then the pointer at +0x18. */
-static u32 camera_set_unk0314(void) {
-    GameState *owner = eToolkit.GameStatePtr;
-    OWPlayerObject *state = owner->OverworldPlayerObjectPtr;
-    call_camera_writeUnk03_14_80301b2_camera_setUnk0314(1, (u32)(uintptr_t)state + 0x1C);
-    return 0;
-}
-
-/* camera_setUnk0314(void) -> r0 = 0; the original's final MOV sets N = 0, Z = 1 */
+/* camera_setUnk0314(void) -> r0 = 0, r1 = position source, r2 = camera;
+ * the original's final MOV sets N = 0, Z = 1 */
 Next camera_setUnk0314(void) {
-    R0 = camera_set_unk0314();
+    CameraSetUnk0314Result result = camera_set_unk0314();
+    R0 = result.status;
+    R1 = result.positionSrcPtr;
+    R2 = (u32)result.camera;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -645,29 +649,35 @@ Next ow_applySpawnEntry(void) {
 }
 
 /* ── camera_followOverworldPlayer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2; } call_camera_writeUnk03_14_80301b2_result;
-/* register form: generated wrapper: camera_writeUnk03_14_80301b2 has no typed C interface yet */
-static inline call_camera_writeUnk03_14_80301b2_result call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_writeUnk03_14_80301b2);
-    return (call_camera_writeUnk03_14_80301b2_result){ R2 };
+typedef struct Camera Camera_followOverworldPlayerUnused;
+
+Camera *set_camera_shake_and_source(u8 shakeEffectIndex, u32 positionSrcPtr);
+
+enum {
+    FOLLOW_PLAYER_SHAKE_EFFECT = 1
+};
+
+typedef struct {
+    u32 positionSrc;
+    Camera *camera;
+} FollowOverworldPlayerResult;
+
+/* Make the camera follow the overworld player: the player's position becomes the camera's source. */
+static FollowOverworldPlayerResult followOverworldPlayerCamera(void) {
+    OWPlayerObject *playerObj = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
+    FollowOverworldPlayerResult result;
+
+    result.positionSrc = (uintptr_t)&playerObj->X;
+    result.camera = set_camera_shake_and_source(FOLLOW_PLAYER_SHAKE_EFFECT, result.positionSrc);
+    return result;
 }
 
-/* Follow the overworld player for the camera: passes the player object's
- * field at +0x1C to the camera-write helper alongside mode 1.
- * r10 (toolkit pointer) is read as an argument; the callee sets r2. */
-static void followOverworldPlayerCamera(Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
-    OWPlayerObject *playerObj = gameState->OverworldPlayerObjectPtr;
-    call_camera_writeUnk03_14_80301b2_camera_followOverworldPlayer(1, (uintptr_t)playerObj + 0x1C);
-}
-
-/* camera_followOverworldPlayer(r10 = toolkit) -> r0=0, nz, r2 from callee */
+/* camera_followOverworldPlayer() -> r0 = 0, nz, r1 = position source, r2 = camera */
 Next camera_followOverworldPlayer(void) {
-    followOverworldPlayerCamera(G(Toolkit, R10));
+    FollowOverworldPlayerResult result = followOverworldPlayerCamera();
     R0 = 0;
+    R1 = result.positionSrc;
+    R2 = (uintptr_t)result.camera;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1542,17 +1552,11 @@ static void play_pet_effect_and_reload_gfx(u32 effect_id) {
 
 /* Result of the table lookup at sub_809A284. Every register the code after the
  * label leaves behind is carried here so the adapter can write it. */
-typedef struct {
-    u32 value;      /* r1: table value on a match, otherwise the key itself */
-    u32 entry;      /* r2: address of the matching entry, or one past the table */
-    u32 offset;     /* r4: byte offset of the matching entry, or 0x30 */
-    u32 game_state; /* r3: the toolkit's game-state pointer (unchanged) */
-} PetEffectLookup;
 
 /* sub_809A284 (entered mid-function): read the game-state key (bytes 4 and 5 of the
  * game state, high byte first) and scan the 6-entry table at byte_809A2AC
  * (8 bytes per entry: a u32 key, then a u8 value). */
-static PetEffectLookup lookup_pet_effect_value(void) {
+PetEffectLookup lookup_pet_effect_value(void) {
     PetEffectLookup result = {0};
     GameState *game_state = eToolkit.GameStatePtr;
     u32 key = (game_state->MapGroup << 8) | game_state->MapNumber;
@@ -1599,41 +1603,31 @@ Next sub_809A284(void) {
 }
 
 /* ── screen_loadInitGraphics_809A2DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A2DC;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_sub_809A2DC call_decompAndCopyData_sub_809A2DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_sub_809A2DC){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 /* Load this screen's graphics from its init-refs list: 0x20 bytes into the
  * work-RAM buffer at unk_3001B20 and 0x220 bytes into VRAM at 0x600D000. */
-static void load_init_graphics(void) {
-    call_decompAndCopyData_sub_809A2DC(A_byte_809A2EC);
+CopyListResult load_init_graphics(void) {
+    /* The list is not empty, so its entries replace both starting values. */
+    return process_copy_list(A_byte_809A2EC, 0, 0);
 }
 
-/* screen_loadInitGraphics_809A2DC() -> r1, r2, r3 as left by decompAndCopyData; r5 unchanged */
+/* screen_loadInitGraphics_809A2DC() -> r1, r2, r3 as left by the copy list; r5 unchanged */
 Next screen_loadInitGraphics_809A2DC(void) {
-    load_init_graphics();
+    CopyListResult result = load_init_graphics();
+    R1 = result.r1;
+    R3 = result.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── loadTwoCompressedAssets ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result_loadTwoCompressedAssets;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_loadTwoCompressedAssets call_decompAndCopyData_loadTwoCompressedAssets(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_loadTwoCompressedAssets){ R2, R3, R4, R5, R6, R7 };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 /* Decompress the two compressed assets listed in initRefs_809A318
  * (comp_86C7980 and comp_86C73D8) and copy each to its destination. */
 void load_two_compressed_assets(void) {
-    call_decompAndCopyData_loadTwoCompressedAssets(A_initRefs_809A318);
+    /* The other two arguments are only carried values, replaced by the list's entries. */
+    process_copy_list(A_initRefs_809A318, 0, 0);
 }
 
 /* loadTwoCompressedAssets() */
@@ -1643,26 +1637,23 @@ Next loadTwoCompressedAssets(void) {
 }
 
 /* ── sub_809A334 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result_sub_809A334;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result_sub_809A334 call_decompAndCopyData_sub_809A334(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result_sub_809A334){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 /* Load the bug-fragment trader's graphics. The init table at initRefs_809A344
  * holds two {source, destination, size} records, NULL-terminated, which
- * decompAndCopyData processes. */
-static void load_bug_frag_trader_graphics(void) {
-    call_decompAndCopyData_sub_809A334(A_initRefs_809A344);
+ * process_copy_list works through. The two scratch values are the ones the
+ * copy loop takes in and hands back. */
+CopyListResult load_bug_frag_trader_graphics(u32 first_scratch, u32 second_scratch) {
+    return process_copy_list(A_initRefs_809A344, first_scratch, second_scratch);
 }
 
-/* sub_809A334(): no arguments. The callee's r1-r3 and flags are left as the
- * wrapper's call leaves them, and RETURN_TO_CALLER restores the caller's lr. */
+/* sub_809A334(): no arguments. The copy loop's leftover values and the C and V
+ * flags of its last addition are handed on to the caller. */
 Next sub_809A334(void) {
-    load_bug_frag_trader_graphics();
+    CopyListResult result = load_bug_frag_trader_graphics(R1, R3);
+    R1 = result.r1;
+    R3 = result.r3;
+    SET_FLAGS_ADD(result.flag_lhs, result.flag_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -3006,19 +2997,23 @@ Next chatbox_setVar4CFromTable(void) {
 }
 
 /* ── get_bugfragTraderCost ── */
-/* r5 field holding the index of the bugfrag being traded. */
-#define OBJ_BUGFRAG_INDEX_OFFSET 0x88
+/* The trader menu's working memory, layout as this function uses it: the word
+ * lies in a padding gap of CutsceneState and holds the selected trade option. */
+typedef struct {
+    u8 pad_00[0x88];
+    u32 BugfragIndex;
+} BugfragTraderRecord;
 
-/* Trader cost for the bugfrag at index `index`: one byte from the table
- * at A_dword_809A890 (bytes 0x0A, 0x14, 0x1E, 0x32). */
-static u32 bugfrag_trader_cost(Rec_bugfrag_trader_cost_object *object) {
-    u32 index = object->unk_88;
-    return dword_809A890[index];
+/* Bug Frag cost of the selected trade option: one byte per option from the
+ * table at A_dword_809A890 (10, 20, 30 or 50 frags). */
+u32 bugfrag_trader_cost(CutsceneState *state) {
+    BugfragTraderRecord *trader = (BugfragTraderRecord *)state;
+    return dword_809A890[trader->BugfragIndex];
 }
 
-/* get_bugfragTraderCost(r5 = object) -> r0 */
+/* get_bugfragTraderCost(r5 = cutscene state) -> r0 */
 Next get_bugfragTraderCost(void) {
-    R0 = bugfrag_trader_cost(G(Rec_bugfrag_trader_cost_object, R5));
+    R0 = bugfrag_trader_cost(G(CutsceneState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5231,17 +5226,12 @@ Next cutscene_stepMoveByPhaseTable_809B974(void) {
 /* ── cutscene_addPhaseTableStepToXY_809B9EC ── */
 /* Result of one phase-table step: the updated X and Y positions, the scaled
  * Y delta left in r2, and the object pointer, which is unchanged. */
-typedef struct {
-    u32 x;   /* r1: new X position, stored at obj+0 */
-    u32 dy;  /* r2: scaled Y delta (the original leaves it in r2) */
-    u32 y;   /* r3: new Y position, stored at obj+4 */
-} StepResult;
 
 /* Advance an object's X/Y position by one step of a phase table.
  * table:      base of the phase table (r3 on entry)
  * step_index: index into the table, scaled by 2 (r4 on entry)
  * obj:        object whose phase index is at +0xC and whose X/Y are at +0/+4 */
-static StepResult add_phase_table_step(u32 table, u32 step_index, Rec_add_phase_table_step_obj *obj) {
+StepResult_cutscene_addPhaseTableStepToXY_809B9EC add_phase_table_step(u32 table, u32 step_index, Rec_add_phase_table_step_obj *obj) {
     /* Each phase is 8 bytes; each step is a pair of signed bytes (dx, dy). */
     u32 phase_offset = obj->unk_0C << 3;
     Rec_add_phase_table_step_entry *entry = G(Rec_add_phase_table_step_entry, table + phase_offset + (step_index << 1));
@@ -5256,12 +5246,12 @@ static StepResult add_phase_table_step(u32 table, u32 step_index, Rec_add_phase_
     u32 y = obj->unk_04 + dy;
     obj->unk_04 = y;
 
-    StepResult result = {x, dy, y};
+    StepResult_cutscene_addPhaseTableStepToXY_809B9EC result = {x, dy, y};
     return result;
 }
 
 Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
-    StepResult step = add_phase_table_step(R3, R4, G(Rec_add_phase_table_step_obj, R6));
+    StepResult_cutscene_addPhaseTableStepToXY_809B9EC step = add_phase_table_step(R3, R4, G(Rec_add_phase_table_step_obj, R6));
     R1 = step.x;
     R2 = step.dy;
     R3 = step.y;
@@ -5269,27 +5259,32 @@ Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
 }
 
 /* ── battle_loadBeastSpDmg_809BA14 ── */
-/* Beast special damage values kept in the cutscene state block at +0x70. */
-#define BEAST_SP_DMG_BLOCK_OFFSET   0x70
-#define BEAST_SP_DMG_COUNT_MAX      0x10
+/* Beast special damage values kept in the cutscene state block. */
+enum {
+    BEAST_SP_DMG_COUNT_MAX = 0x10
+};
 
 typedef struct {
-    u32 values[4];   /* words at +0x00, +0x04, +0x08, +0x0C */
-    u32 count;       /* word at +0x14, capped at 16 (signed compare) */
+    u32 value_00;
+    u32 value_04;
+    u32 value_08;
+    u32 value_0C;
+    u32 count;       /* capped at 16 (signed compare) */
 } BeastSpDmg;
 
 /* Read the beast special damage parameters from the cutscene state.
  * The count is capped at 16; values compared as signed, so negative
  * counts pass through unchanged. */
-static BeastSpDmg load_beast_sp_dmg(Toolkit *toolkit) {
-    CutsceneState *cutscene_state = toolkit->CutsceneStatePtr;
-    Rec_load_beast_sp_dmg_block *block = G(Rec_load_beast_sp_dmg_block, (uintptr_t)cutscene_state + BEAST_SP_DMG_BLOCK_OFFSET);
+static BeastSpDmg load_beast_sp_dmg(void) {
+    /* the block starts right where the overworld map object pointer list ends */
+    Rec_load_beast_sp_dmg_block *block =
+        (Rec_load_beast_sp_dmg_block *)(&eToolkit.CutsceneStatePtr->owMapObjectPtrs_44 + 1);
     BeastSpDmg result;
 
-    result.values[0] = block->unk_00;
-    result.values[1] = block->unk_04;
-    result.values[2] = block->unk_08;
-    result.values[3] = block->unk_0C;
+    result.value_00 = block->unk_00;
+    result.value_04 = block->unk_04;
+    result.value_08 = block->unk_08;
+    result.value_0C = block->unk_0C;
 
     s32 count = block->unk_14;
     if (count > BEAST_SP_DMG_COUNT_MAX)
@@ -5298,14 +5293,14 @@ static BeastSpDmg load_beast_sp_dmg(Toolkit *toolkit) {
     return result;
 }
 
-/* battle_loadBeastSpDmg_809BA14(r10 = toolkit) -> r0..r3 = values, r4 = capped count
+/* battle_loadBeastSpDmg_809BA14() -> r0..r3 = values, r4 = capped count
  * (r5/r6 are saved and restored by the original, so they stay unchanged) */
 Next battle_loadBeastSpDmg_809BA14(void) {
-    BeastSpDmg dmg = load_beast_sp_dmg(G(Toolkit, R10));
-    R0 = dmg.values[0];
-    R1 = dmg.values[1];
-    R2 = dmg.values[2];
-    R3 = dmg.values[3];
+    BeastSpDmg dmg = load_beast_sp_dmg();
+    R0 = dmg.value_00;
+    R1 = dmg.value_04;
+    R2 = dmg.value_08;
+    R3 = dmg.value_0C;
     R4 = dmg.count;
     RETURN_TO_CALLER();
 }
@@ -5962,42 +5957,38 @@ Next owPlayer_setFixedAnimationFromLookup(void) {
 /* ── loadWorkByteFromStepTable_809C830 ── */
 /* loadWorkByteFromStepTable_809C830 -- copy one lookup byte into the work object.
  *
- * The state block pointed to by [r5+0x70] holds two selector bytes:
- *   byte 0xC picks one of the four words in the table at off_809C850,
- *   byte 0xD indexes into the word that was picked.
- * The byte read that way is stored at [r5+5].
- *
- * Register contract: r5 in (work object); r1 left holding the byte index,
- * r2 the selected table word and r3 the state pointer for the caller;
- * r4-r7 restored; flags end as "mov r0,#0" leaves them (Z set, N clear);
- * r0 scratch.
+ * The work object points to a state block that holds two selector bytes:
+ * the first picks one of the four words of the step table, the second picks a
+ * byte within that word. The byte is stored in the work object. The byte index,
+ * the picked word and the state block are also handed back to the caller.
  */
-struct Sub809C830Result {
-    u32 r1;   /* byte index into the table word */
-    u32 r2;   /* selected table word */
-    u32 r3;   /* state pointer loaded from [r5+0x70] */
+struct WorkByteLookup {
+    u32 byte_index;                          /* which byte of the table word */
+    u8 *table_word;                          /* the picked step table word */
+    Rec_lookup_work_byte_state *state;       /* the selector state block */
 };
 
-static struct Sub809C830Result lookup_work_byte(Rec_lookup_work_byte_obj *obj) {
-    struct Sub809C830Result out;
+static struct WorkByteLookup lookup_work_byte(CutsceneState *work) {
+    struct WorkByteLookup out;
 
-    Rec_lookup_work_byte_state *state = obj->unk_70;
+    /* the state block pointer lies in a part of CutsceneState the header leaves unnamed */
+    Rec_lookup_work_byte_state *state = *(Rec_lookup_work_byte_state **)work->pad_70;
     u8 *table_word = off_809C850[state->unk_0C];
-    u32 index = state->unk_0D;
+    u32 byte_index = state->unk_0D;
 
-    obj->unk_05 = table_word[index];
+    work->Unk_05 = table_word[byte_index];
 
-    out.r1 = index;
-    out.r2 = (u32)(uintptr_t)table_word;
-    out.r3 = (u32)(uintptr_t)state;
+    out.byte_index = byte_index;
+    out.table_word = table_word;
+    out.state = state;
     return out;
 }
 
 Next loadWorkByteFromStepTable_809C830(void) {
-    struct Sub809C830Result out = lookup_work_byte(G(Rec_lookup_work_byte_obj, R5));
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
+    struct WorkByteLookup out = lookup_work_byte(G(CutsceneState, R5));
+    R1 = out.byte_index;
+    R2 = (u32)(uintptr_t)out.table_word;
+    R3 = (u32)(uintptr_t)out.state;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -6031,18 +6022,12 @@ static inline call_ow_getPlayerPosition_result call_ow_getPlayerPosition(void) {
 /* Result of the cutscene direction offset: r1/r2/r3 carry the adjusted
  * tile coordinates (each sum shifted back into the high half, as the
  * original does), r5 passes through untouched. */
-typedef struct {
-    u32 x;    /* r1 */
-    u32 y;    /* r2 */
-    u32 z;    /* r3 */
-    OverworldMapObject *actor; /* r5, unchanged */
-} CutsceneDirOffsetResult;
 
 /* Read the player's position, add the per-direction offset selected by
  * the cutscene state's facing byte, and hand the result back in tile
  * coordinates. The actor byte at +4 selects one of the 8-byte offset
  * slots inside the chosen direction's table row. */
-static CutsceneDirOffsetResult cutscene_dir_offset(OverworldMapObject *actor) {
+CutsceneDirOffsetResult cutscene_dir_offset(OverworldMapObject *actor) {
     CutsceneDirOffsetResult res;
 
     call_ow_getPlayerPosition_result pos = call_ow_getPlayerPosition();
@@ -6084,15 +6069,16 @@ static inline void call_ClearEventFlag_sub_809C940(u32 flag) {
     story_flag_clear(flag);
 }
 
-/* Clear every event flag in the cutscene state's entry flag bitfield.
- * Takes and returns r5, which the original preserves; r10 is read by
- * ClearEventFlag and stays as on entry. */
-static OverworldMapObject *clear_cutscene_entry_flags(OverworldMapObject *r5) {
-    Rec_clear_cutscene_entry_flags_cutsceneState *cutsceneState = G(Rec_clear_cutscene_entry_flags_cutsceneState, LD32(A_eCutsceneState + 0x70));
-    u32 entryFlagBitfield = cutsceneState->unk_14;
+/* Clear the event flag given by the entry flag word of the record that the
+ * cutscene state points to. The caller's map object is handed back unchanged. */
+OverworldMapObject *clear_cutscene_entry_flags(OverworldMapObject *mapObject) {
+    /* the record pointer sits just past the map object pointers, in a gap of CutsceneState */
+    Rec_clear_cutscene_entry_flags_cutsceneState *entryRecord =
+        *(Rec_clear_cutscene_entry_flags_cutsceneState **)eCutsceneState.pad_70;
 
-    call_ClearEventFlag_sub_809C940((u16)entryFlagBitfield);
-    return r5;
+    /* the whole word is the flag argument (entry flag bitfield) */
+    call_ClearEventFlag_sub_809C940(entryRecord->unk_14);
+    return mapObject;
 }
 
 Next cutscene_clearEntryEventFlags_809C940(void) {
@@ -6355,15 +6341,11 @@ static inline bool call_TestEventFlag_sub_809CA40(u32 flag) {
 
 /* Result of the map-entry check. `stride` is r2 as the original leaves it:
  * the entry stride (0x18) on paths that reach the lookup, otherwise the entry value. */
-typedef struct {
-    u32 found;
-    u32 stride;
-} MapEntryCheck;
 
 /* Checks whether the event flag of the current map's table entry is set.
  * Valid indices are 0x30..0x33. Returns 1 if the flag is set, else 0.
  * `stride_in` is r2 on entry and is returned unchanged on the early-out paths. */
-static MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in) {
+MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in) {
     MapEntryCheck result = { 0, stride_in };
 
     /* Only indices 0x30..0x33 (signed compare) have an entry. */
@@ -6405,17 +6387,13 @@ Next sub_809CA40(void) {
 }
 
 /* ── ow_lookupScenarioTileData_809CA84 ── */
-struct TileLookupResult {
-    u32 value;   /* r0: byte from tile data + 1, or 0 if no tile data */
-    u32 stride;  /* r2: 0x18 if tile data found, else unchanged */
-};
 
 /* Look up a byte in the current map's tile data table at the player's
  * position index (offset 0x83 of the overworld player object).
  * Returns 0 when the tile has no entry; otherwise the byte at offset 0xD
  * in the tile record for the player's slot, plus 1.
  * The caller also uses r2 as the record stride (0x18) when a hit occurs. */
-static struct TileLookupResult tile_lookup(Toolkit *toolkit, u32 prev_stride) {
+struct TileLookupResult tile_lookup(Toolkit *toolkit, u32 prev_stride) {
     struct TileLookupResult res;
     res.value  = 0;
     res.stride = prev_stride;
@@ -6874,27 +6852,28 @@ Next pet_confirmNaviSelect(void) {
 }
 
 /* ── chatbox_runGlobalScript21 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_chatbox_runGlobalScript21;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_chatbox_runGlobalScript21 call_chatbox_runScript_chatbox_runGlobalScript21(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_chatbox_runGlobalScript21){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+
+enum {
+    GLOBAL_SCRIPT_INDEX = 0x21  /* entry of the global text-script archive that this function runs */
+};
 
 /* Run the global text script 0x21 from the global text-script archive.
- * The original always returns 0 in r0. */
-static u32 chatbox_run_global_script_21(void) {
-    call_chatbox_runScript_chatbox_runGlobalScript21(A_eTextScript2033404, 0x21);
+ * Always returns 0. */
+static u32 chatbox_run_global_script_21(u16 *archive) {
+    chatbox_runScript_impl(&eToolkit, archive, GLOBAL_SCRIPT_INDEX);
     return 0;
 }
 
 /* chatbox_runGlobalScript21: 0809CD34-0809CD44 THUMB
  * inputs: r10 lr; outputs: nz c v r0 r1 r2 r3 r4 r5 r6 r7 lr; preserved: r4 r5 r6 r7 */
 Next chatbox_runGlobalScript21(void) {
-    R0 = chatbox_run_global_script_21();
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = chatbox_run_global_script_21(G(u16, A_eTextScript2033404));
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7093,26 +7072,26 @@ Next sub_809CD60(void) {
 }
 
 /* ── sub_809CDC4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result_sub_809CDC4;
-/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
-static inline call_chatbox_runScript_result_sub_809CDC4 call_chatbox_runScript_sub_809CDC4(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(chatbox_runScript);
-    return (call_chatbox_runScript_result_sub_809CDC4){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
 
-/* Runs chatbox text script 0x1F from the text archive at A_eTextScript2033404.
- * Returns 0: the original always sets r0 to 0 after the call. */
-static u32 run_chatbox_script_1f(void) {
-    call_chatbox_runScript_sub_809CDC4(A_eTextScript2033404, 0x1F);
+enum {
+    AREA_TEXT_SCRIPT = 0x1F /* script of the archive that this function runs */
+};
+
+/* Runs one chatbox text script from the given archive. Always returns 0. */
+static u32 run_chatbox_script_1f(u16 *archive) {
+    chatbox_runScript_impl(&eToolkit, archive, AREA_TEXT_SCRIPT);
     return 0;
 }
 
 /* sub_809CDC4(void) -> r0 = 0 */
 Next sub_809CDC4(void) {
-    R0 = run_chatbox_script_1f();
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    R0 = run_chatbox_script_1f(G(u16, A_eTextScript2033404));
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -7286,7 +7265,7 @@ static inline call_link_getSlotState_803F740_result call_link_getSlotState_803F7
 #define CAMERA_RECORD_SLOT_STATE 0x74u
 #define PARTNER_CAMERA_SLOT      4u
 
-static u32 check_link_partner_camera(u32 camera, u32 r8, u32 r9, u32 r11, u32 r12) {
+u32 check_link_partner_camera(u32 camera, u32 r8, u32 r9, u32 r11, u32 r12) {
     /* The callee's r5 is not used here: the original stores through r5 as
      * last set by link_getSlotState (slot.r5 below). */
     call_battle_getLinkStateCode_803F560_result link =
@@ -7347,7 +7326,7 @@ static const u32 navi_stat_ids[] = {
 /* Read each stat of the currently selected PET NAVI (the NAVI id is the byte
  * at +7 of the NAVI struct that the toolkit points to at +0x40), then write
  * those values into the first NAVI slot. */
-static void copy_navi_stats_to_first_navi(void) {
+void copy_navi_stats_to_first_navi(void) {
     u32 source_navi = eToolkit.S2001c04_Ptr->CurPETNaviId;
     u32 saved[NAVI_STAT_MAX];
     u32 i;
@@ -7391,7 +7370,7 @@ static inline call_StartCutscene_result_tryStartBbsGuiCutscene_809CF2C call_Star
     return (call_StartCutscene_result_tryStartBbsGuiCutscene_809CF2C){ R1, R2, R3 };
 }
 
-static void try_start_bbs_gui_cutscene(void) {
+void try_start_bbs_gui_cutscene(void) {
     if (call_check_playerCanAdvanceForward_8034C36_tryStartBbsGuiCutscene_809CF2C())
         return;
 

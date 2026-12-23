@@ -42,7 +42,7 @@ static inline void call_gfxTransfer_8033978(void) {
  * current PET navi's max HP. Both paths end with the GFX transfer.
  * The block is always addressed through A_eS2011E30, not through any
  * register returned by a callee. */
-static void refresh_status_block(void) {
+void refresh_status_block(void) {
     call_ZeroFillByWord_triggerSomeUpdateForInternetOrRealWorld_8033948(A_eS2011E30, sizeof(eS2011E30));
 
     GameState *game_state = eToolkit.GameStatePtr;
@@ -387,7 +387,7 @@ Next dispatch_80339CC(void) {
 /* callback_noop_8033A7C: 08033A7C-08033A80 THUMB, bn6f asm03_1_0.s:364
  * Empty callback. The original pushes LR and pops it straight back into PC,
  * so it does nothing except return to the caller. SP and memory are unchanged. */
-static void callback_noop(void) {
+void callback_noop(void) {
 }
 
 /* inputs: lr; outputs: none */
@@ -405,7 +405,7 @@ void queue_navi_gfx(u32 base_offset);
 /* Set up the battle-start overlay: queue its OAM frame (frame index 0),
  * draw the overlay (index 0), then transfer its graphics (index 0).
  * None of the calls changes the state pointer, so it is returned unchanged. */
-static u32 init_battle_start_overlay(Rec_apply_offset_and_tick_state_ptr *state_ptr) {
+u32 init_battle_start_overlay(Rec_apply_offset_and_tick_state_ptr *state_ptr) {
     apply_offset_and_tick(0, state_ptr);
     draw_battle_start_overlay(0);
     queue_navi_gfx(0);
@@ -448,7 +448,7 @@ static inline void call_gfxTransfer_8033DA0_onUpdateInRealWorld_8033A96(u32 base
  * draw the battle-start overlay, queue the Navi icon OAM entry, then run the
  * graphics transfer. Each call uses argument 0 except the sprite queue, which
  * takes the battle object. */
-static void update_real_world_battle_object(Rec_apply_offset_and_tick_state_ptr *battle_object) {
+void update_real_world_battle_object(Rec_apply_offset_and_tick_state_ptr *battle_object) {
     call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(0, battle_object);
     call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorld_8033A96(0);
     call_battleObject_queueRealWorldNaviIconOAM_8033BE8_onUpdateInRealWorld_8033A96();
@@ -492,7 +492,7 @@ static inline call_updateChipSlotGfx_8033C68_result call_updateChipSlotGfx_8033C
  * graphics. The animation state returned by each callee feeds the next call.
  * Returns the animation state handed to the chip slot update, which the entry
  * leaves in the animation state register. */
-static u32 run_start_anim_frame(u32 anim_state) {
+u32 run_start_anim_frame(u32 anim_state) {
     u32 state = anim_state;
 
     /* Queue sprite frame 0 for the start animation. */
@@ -550,7 +550,7 @@ static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result call_ba
 /* battle_resetState: queue the battle-start sprite, draw the battle-start
  * overlay, refresh the chip slot graphics and queue the Navi icon.
  * Returns the battle work-area pointer as the Navi icon call leaves it. */
-static u32 battle_resetState(u32 work_ptr) {
+u32 battle_resetState(u32 work_ptr) {
     /* Queue sprite frame 0. Its result carries the work-area pointer. */
     work_ptr = call_sprite_queueOamByFrameIndex_8033B80(0, work_ptr).state_ptr;
 
@@ -597,7 +597,7 @@ static inline void call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattl
 /* Step the battle-start overlay once: queue its sprite entry, draw the overlay,
  * then advance the intro animation. Each call returns the r5 it leaves behind,
  * and the next call uses that value. */
-static void step_battle_start_overlay(u32 overlay_state) {
+void step_battle_start_overlay(u32 overlay_state) {
     u32 state = call_sprite_queueOamByFrameIndex_8033B80_battle_stepBattleStartOverlay(1, overlay_state).r5;
     state = call_battle_drawBattleStartOverlay_8033F80_battle_stepBattleStartOverlay(0).r5;
     call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(state);
@@ -644,7 +644,7 @@ static inline void call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_qu
  * overlay (mode 0), the intro overlay frame, and the real-world Navi icon.
  * r5 is threaded through each call the way the original passes it along.
  * The final call leaves the result registers and flags for the caller. */
-static void queue_battle_intro_oam(u32 r5) {
+void queue_battle_intro_oam(u32 r5) {
     r5 = call_sprite_queueOamByFrameIndex_8033B80_battle_queueBattleIntroOam(1, r5).r5;
     r5 = call_battle_drawBattleStartOverlay_8033F80_battle_queueBattleIntroOam(0).r5;
     call_battle_animateIntroOverlayFrame_8033CF0(r5);
@@ -660,7 +660,7 @@ Next battle_queueBattleIntroOam(void) {
 /* ── noop_8033B08 ── */
 /* Do nothing: this is an empty stub called for its side-effect-free placeholder role. */
 
-static void noop_8033B08_typed(void) {
+void noop_8033B08_typed(void) {
     /* The original simply pushes lr and returns immediately. */
 }
 
@@ -695,7 +695,7 @@ static inline call_RenderMapName_8033EE8_result_ow_drawInternetHud call_RenderMa
 /* Draws the internet-mode HUD: HP digits for the object in r5, the battle-start
  * overlay (flag 1), then the map name. Each draw call leaves its own results in
  * the guest registers, and the original does not use them, so nothing is returned. */
-static void draw_internet_hud(S2011E30 *self) {
+void draw_internet_hud(S2011E30 *self) {
     call_internet_drawHpDigits_8033E0C_ow_drawInternetHud(self);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(1);
     call_RenderMapName_8033EE8_ow_drawInternetHud();
@@ -732,7 +732,7 @@ static inline call_RenderMapName_8033EE8_result_onUpdateInInternet_8033B1E call_
 
 /* Draw the Internet HP digits, draw the battle-start overlay with flag 1,
  * then render the map name. Matches the original's three calls in order. */
-static void update_in_internet(S2011E30 *self) {
+void update_in_internet(S2011E30 *self) {
     call_internet_drawHpDigits_8033E0C_onUpdateInInternet_8033B1E(self);
     call_battle_drawBattleStartOverlay_8033F80_onUpdateInInternet_8033B1E(1);
     call_RenderMapName_8033EE8_onUpdateInInternet_8033B1E();
@@ -780,7 +780,7 @@ static inline call_RenderMapName_8033EE8_result_internet_updateOverworldHud call
 
 /* Refresh the overworld HUD: HP digits, battle-start overlay, alert sound timer, map name.
  * `hud` is the HUD state pointer the original passes in r5 (S2011E30). */
-static void update_overworld_hud(S2011E30 *hud) {
+void update_overworld_hud(S2011E30 *hud) {
     call_internet_drawHpDigits_8033E0C_internet_updateOverworldHud(hud);
 
     /* Overlay mode 1 reports its result registers (r2, r5) to the alert timer. */
@@ -832,7 +832,7 @@ static inline call_RenderMapName_8033EE8_result call_RenderMapName_8033EE8(void)
 
 /* Redraw the overworld UI: HP digits, battle-start overlay, alert sound timer,
  * then the map name. The map name's outputs are what the caller sees. */
-static void redraw_overworld_ui(S2011E30 *self_state) {
+void redraw_overworld_ui(S2011E30 *self_state) {
     /* HP digits read the caller's UI state. */
     call_internet_drawHpDigits_8033E0C(self_state);
 
@@ -878,7 +878,7 @@ static inline call_RenderMapName_8033EE8_result_ow_drawHudOverlays call_RenderMa
  * object in r5, the battle-start overlay (argument 1), then the map name.
  * Each step is a call into the game's own draw routines, which leave their
  * results in the registers the caller expects. */
-static void draw_hud_overlays(S2011E30 *hudObject) {
+void draw_hud_overlays(S2011E30 *hudObject) {
     call_internet_drawHpDigits_8033E0C_ow_drawHudOverlays(hudObject);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(1);
     call_RenderMapName_8033EE8_ow_drawHudOverlays();
@@ -915,7 +915,7 @@ static inline call_RenderMapName_8033EE8_result_ow_drawOverworldHud call_RenderM
 
 /* Draw the overworld HUD: the HP digits, then the battle-start overlay (mode 1), then the map name.
  * hud is the pointer the original keeps in r5 (the S2011E30 state) and passes to the HP digit drawer. */
-static void draw_overworld_hud(S2011E30 *hud) {
+void draw_overworld_hud(S2011E30 *hud) {
     call_internet_drawHpDigits_8033E0C_ow_drawOverworldHud(hud);
     call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(1);
     call_RenderMapName_8033EE8_ow_drawOverworldHud();
@@ -1075,7 +1075,7 @@ static inline void call_PlaySoundEffect_updateChipSlotGfx_8033C68(u32 sound_id, 
 
 /* Chip slot animation step. obj+6 is the animation frame (0..0x11, wrapping to 0).
  * obj+7 is a countdown; when it runs out, the slot plays its sound and resets to 0x60. */
-static void update_chip_slot_gfx(Rec_update_chip_slot_gfx_obj *obj) {
+void update_chip_slot_gfx(Rec_update_chip_slot_gfx_obj *obj) {
     u32 frame = obj->unk_06;
     u32 src = off_8033D2C[frame];
     call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(src, 0x6017400, 0x100);
@@ -1164,42 +1164,30 @@ Next battle_animateIntroOverlayFrame_8033CF0(void) {
 }
 
 /* ── internet_tickAlertSoundTimer ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4, r5, r6, r7, r10; } call_PlaySoundEffect_result;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result){ R2, R4, R5, R6, R7, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Alert sound countdown. The byte at +7 counts down once per tick. When it
- * reaches 1 or below, play the alert sound and reload the counter with 0x60. */
-#define ALERT_SOUND_ID      0x9A
-#define ALERT_SOUND_RELOAD  0x60
-#define OFS_TIMER           7
+/* Alert sound countdown in the Internet-overworld UI state. The counter goes down
+ * once per tick. When it would reach zero, play the alert sound and reload it. */
+enum {
+    ALERT_SOUND_ID = 0x9A,
+    ALERT_SOUND_RELOAD_TICKS = 0x60
+};
 
+/* The sound parameter and the UI state are handed back to the caller unchanged. */
+TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 sound_param, S2011E30 *ui_state) {
+    u32 ticks_left = ui_state->EffectPending;
 
-/* Returns the r2 and r5 values to leave behind. */
-TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5) {
-    u32 timer = r5->EffectPending;
-    TimerTickResult_internet_tickAlertSoundTimer out = { r2, r5 };
-
-    if (timer > 1) {
-        r5->EffectPending = timer - 1;
-        return out;
+    if (ticks_left > 1) {
+        ui_state->EffectPending = ticks_left - 1;
+    } else {
+        play_sound_effect(ALERT_SOUND_ID, sound_param);
+        ui_state->EffectPending = ALERT_SOUND_RELOAD_TICKS;
     }
 
-    /* The sound call clobbers r2 and r5, so the reload uses the returned r5. */
-    call_PlaySoundEffect_result snd = call_PlaySoundEffect(ALERT_SOUND_ID, r2);
-    out.r2 = snd.r2;
-    out.r5 = G(S2011E30, snd.r5);
-    out.r5->EffectPending = ALERT_SOUND_RELOAD;
-    return out;
+    return (TimerTickResult_internet_tickAlertSoundTimer){ sound_param, ui_state };
 }
 
-/* internet_tickAlertSoundTimer(r2, r5) -> r2 r5 (r4 r6 r7 r10 come from the sound call) */
+/* internet_tickAlertSoundTimer(r2, r5) -> r2 r5 */
 Next internet_tickAlertSoundTimer(void) {
     TimerTickResult_internet_tickAlertSoundTimer t = tick_alert_sound_timer(R2, G(S2011E30, R5));
     R2 = t.r2;
@@ -1337,11 +1325,8 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigit
 #define DIGIT_TILE_BASE      0xC792u
 #define HP_LABEL_TILE        0xC790u
 
-typedef struct {
-    u32 r5, r6, r7, r8;
-} hp_draw_regs;
 
-static hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
+hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
     hp_draw_regs out;
     S2011E30 *obj = entryObj;
     u32 easeDir = HP_DIR_STEADY;
@@ -1490,7 +1475,7 @@ enum {
 };
 
 /* Show the current map's name, right-aligned near the bottom of the screen. */
-static void render_map_name(void) {
+void render_map_name(void) {
     /* EVENT_1731 (Z clear when set) shows the name even during a cutscene script */
     if (call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31).z
             && (s32)call_IsCutsceneScriptNonNull() > 1)
@@ -1583,46 +1568,45 @@ Next battle_drawBattleStartOverlay_8033F80(void) {
 }
 
 /* ── doPETEffect_8033fc0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 ret_status, ret_voice, ret_track, ret_param, ret_mix, ret_aux, ret_toolkit; bool z, n, c, v; } call_PlaySoundEffect_result_doPETEffect_8033fc0;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_doPETEffect_8033fc0 call_PlaySoundEffect_doPETEffect_8033fc0(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_doPETEffect_8033fc0){ R1, R2, R3, R4, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* doPETEffect_8033fc0: 08033FC0-08033FDC THUMB, bn6f asm03_1_0.s:1080 */
+
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 #define SOUND_PET_EFFECT 0x9B
 /* effect index whose request also plays SOUND_PET_EFFECT */
 #define PET_EFFECT_PLAY_SOUND 3
 
+/* carry and overflow conditions that callers of the PET effect request see */
+typedef struct { bool carry; bool overflow; } PetEffectFlags;
+
 /* Records the requested PET effect and clears the pending flag. For the effect that plays a sound,
- * also plays SOUND_PET_EFFECT. */
-static void do_pet_effect(u32 effect_index, u32 sound_arg) {
+ * also plays SOUND_PET_EFFECT. The returned conditions come from the sound request if it was made,
+ * else from comparing the effect index with PET_EFFECT_PLAY_SOUND. */
+PetEffectFlags do_pet_effect(u32 effect_index, u32 sound_arg) {
     eS2011E30.EffectPending = 0;
     eS2011E30.Idx_04 = effect_index;
 
-    if (effect_index != PET_EFFECT_PLAY_SOUND)
-        return;
+    PetEffectFlags result;
+    if (effect_index != PET_EFFECT_PLAY_SOUND) {
+        u32 difference = effect_index - PET_EFFECT_PLAY_SOUND;
+        result.carry = effect_index >= PET_EFFECT_PLAY_SOUND;
+        result.overflow = (((effect_index ^ PET_EFFECT_PLAY_SOUND) & (effect_index ^ difference)) >> 31) != 0;
+        return result;
+    }
 
-    /* The sound call's results and flags are not needed here. */
-    call_PlaySoundEffect_doPETEffect_8033fc0(SOUND_PET_EFFECT, sound_arg);
+    SoundQueueFlags sound = play_sound_effect(SOUND_PET_EFFECT, sound_arg);
+    u32 sum = sound.lhs + sound.rhs;
+    result.carry = sum < sound.lhs;
+    result.overflow = ((~(sound.lhs ^ sound.rhs) & (sound.lhs ^ sum)) >> 31) != 0;
+    return result;
 }
 
-/* doPETEffect_8033fc0(effect index, sound argument) -> result */
+/* doPETEffect_8033fc0(effect index, sound argument) -> carry, overflow */
 Next doPETEffect_8033fc0(void) {
-    u32 effect_index = R0;
-
-    /* Flags from the compare with the sound effect index apply when the sound is not played.
-     * The sound call overwrites them otherwise. */
-    SET_FLAGS_CMP(effect_index, PET_EFFECT_PLAY_SOUND);
-    /* Result register is cleared on the no-call path. The sound call overwrites it otherwise. */
+    PetEffectFlags flags = do_pet_effect(R0, R2);
     R1 = 0;
-
-    do_pet_effect(effect_index, R2);
+    cpu.c = flags.carry;
+    cpu.v = flags.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -1931,7 +1915,7 @@ static inline void call_ZeroFillByWord_clearWorkBuffer_2011A40_80341AA(u32 dest,
 /* Clear the 12-byte work buffer at byte_2011A40 by zero-filling it word by word. */
 #define WORK_BUFFER_BYTES 0xC
 
-static void clear_work_buffer_clearWorkBuffer_2011A40_80341AA(void) {
+void clear_work_buffer_clearWorkBuffer_2011A40_80341AA(void) {
     call_ZeroFillByWord_clearWorkBuffer_2011A40_80341AA(A_byte_2011A40, WORK_BUFFER_BYTES);
 }
 
@@ -2085,26 +2069,7 @@ static inline void call_renderInfo_80017A0(void) {
     clear_render_mosaic_size(&eToolkit);
 }
 
-typedef struct {
-    u32 musicResult;
-    u32 musicArgument;
-    u32 musicScratch;
-    u32 savedContext;
-    u32 sceneState;
-    u32 savedData;
-    u32 savedWork;
-    u32 toolkit;
-    bool carry;
-    bool overflow;
-} call_PlayMusic_result;
-
-/* register form: generated wrapper: PlayMusic has no typed C interface yet */
-static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlayMusic);
-    return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 
 enum {
     TRANSMISSION_SCENE_ACTIVE = 4,
@@ -2112,7 +2077,7 @@ enum {
 };
 
 /* Activate the transmission screen and start its background music. */
-static void begin_transmission_scene(u32 music_argument, u8 *scene_state) {
+void begin_transmission_scene(u32 music_argument, u8 *scene_state) {
     *scene_state = TRANSMISSION_SCENE_ACTIVE;
 
     /* Configure the display and reset the render counters. */
@@ -2120,7 +2085,8 @@ static void begin_transmission_scene(u32 music_argument, u8 *scene_state) {
     call_renderInfo_8001788();
     call_renderInfo_80017A0();
 
-    call_PlayMusic(SONG_TRANSMISSION, music_argument);
+    /* The music result is not used here, so the other passthrough values are irrelevant. */
+    play_music_PlayMusic(SONG_TRANSMISSION, music_argument, 0, music_argument, 0);
 }
 
 Next transmission_BeginTransmissionScene_80341F8(void) {
@@ -2214,7 +2180,7 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
  * the map fade parameter, then run the warp-entry, pet-navi and music setup.
  * r4, r6: pass-through values from the caller.
  * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
-static void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
+void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
     /* Select the enter-map state in the main jump table. */
     u8 *main_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
     *main_index_ptr = MAIN_JUMPTABLE_INDEX_ENTER_MAP;
@@ -2412,7 +2378,7 @@ Next ow_worldMapTick(void) {
 enum { JACK_IN_STEP_PHASE_4 = 4 };
 
 /* Moves the jack-in sequence on by setting its step phase byte. */
-static void set_jack_in_step_phase(u8 *step_phase) {
+void set_jack_in_step_phase(u8 *step_phase) {
     *step_phase = JACK_IN_STEP_PHASE_4;
 }
 
@@ -2425,13 +2391,13 @@ Next sub_80342DC(void) {
 /* ── sub_80342E4 ── */
 /* Store 8 into the byte at addr. Called with the target address in r5.
  * The original also clobbers r0 and the flags; callers do not use them. */
-static void store_byte_eight(S20364C0 *addr) {
+void store_byte_eight_sub_80342E4(S20364C0 *addr) {
     addr->JumpOffset00 = 8;
 }
 
 /* sub_80342E4(r5 = byte address) -> nothing (clobbers r0 and flags) */
 Next sub_80342E4(void) {
-    store_byte_eight(G(S20364C0, R5));
+    store_byte_eight_sub_80342E4(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2479,11 +2445,8 @@ static inline call_endOfSection_NaviSetup_80340F6_result call_endOfSection_NaviS
  * enter-map fade parameters, then triggers the warp and runs the section
  * setup for Navi. */
 
-typedef struct {
-    u32 r8, r9, r10, r11, r12;
-} MapEnterRegs;
 
-static MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
+MapEnterRegs beginEnterMapOnWarpStep4(Toolkit *toolkit, u32 r4, u32 r6) {
     /* Advance the main jumptable to step 4 */
     u8 *jumptableIndexPtr = G(u8, toolkit->MainJumptableIndexPtr);
     *jumptableIndexPtr = 4;
@@ -3180,15 +3143,13 @@ Next playerAdvanceForwardCheck_8034C6E(void) {
 }
 
 /* ── IsNotSlipRunningAndNotInCutscene ── */
-#define EVENT_IN_SLIPRUN_STATE 0x17
+enum {
+    /* the slip-run state event flag, as the two bytes the flag test takes */
+    EVENT_IN_SLIPRUN_STATE_HIGH = 0x17,
+    EVENT_IN_SLIPRUN_STATE_LOW = 0x3D
+};
 
-/* register form: calls TestEventFlagFromImmediate outside this file, which has no typed C interface yet */
-static bool sliprun_flag_set(void) {
-    R0 = EVENT_IN_SLIPRUN_STATE;
-    R1 = 61;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return !ZERO_FLAG();  /* Z clear → flag is set */
-}
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
 
 u32 cutscene_script_position(void);
 /* generated wrapper: IsCutsceneScriptNonNull calls its typed function cutscene_script_position directly (C values, no guest registers) */
@@ -3197,18 +3158,36 @@ static inline bool call_cutscene_script_non_null(void) {
     return !(result == 0);
 }
 
-/* Returns true unless the slip-run state flag is active or a cutscene is running. */
-bool is_not_slip_running_and_not_in_cutscene(void) {
-    if (sliprun_flag_set())
-        return false;
+typedef struct {
+    bool allowed;       /* neither slip-running nor in a cutscene */
+    u32 sliprun_mask;   /* bit of the slip-run flag in its flag byte */
+} SlipRunCutsceneCheck;
+
+/* Allowed unless the slip-run state flag is active or a cutscene is running. */
+static SlipRunCutsceneCheck check_slip_run_and_cutscene(void) {
+    EventFlagByte sliprun = story_flag_test_from_immediate(EVENT_IN_SLIPRUN_STATE_HIGH,
+                                                           EVENT_IN_SLIPRUN_STATE_LOW);
+    SlipRunCutsceneCheck check = { false, sliprun.mask };
+
+    if (sliprun.value & sliprun.mask)
+        return check;
     if (call_cutscene_script_non_null())
-        return false;
-    return true;
+        return check;
+
+    check.allowed = true;
+    return check;
 }
 
-/* IsNotSlipRunningAndNotInCutscene() -> r0 (TRUE=1/FALSE=0), nz */
+/* Returns true unless the slip-run state flag is active or a cutscene is running. */
+bool is_not_slip_running_and_not_in_cutscene(void) {
+    return check_slip_run_and_cutscene().allowed;
+}
+
+/* IsNotSlipRunningAndNotInCutscene() -> r0 (TRUE=1/FALSE=0), r1 (slip-run flag mask), nz */
 Next IsNotSlipRunningAndNotInCutscene(void) {
-    R0 = is_not_slip_running_and_not_in_cutscene();
+    SlipRunCutsceneCheck check = check_slip_run_and_cutscene();
+    R0 = check.allowed;
+    R1 = check.sliprun_mask;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3764,7 +3743,7 @@ static inline void call_start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
 /* Door-entrance cutscene trigger: when the player's overworld position sits on a door,
  * if the per-door event flag is set and the door's slot is enabled, start the entrance
  * cutscene script for that door (slot id 1..15). */
-static void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
+void maybe_start_entrance_cutscene(Toolkit *toolkit_r10, u32 saved_r2) {
     (void)saved_r2;               /* caller-preserved; original never wrote r2 here */
 
     if (call_cutscene_script_non_null_sub_8034F68())
@@ -3984,7 +3963,7 @@ static inline void call_StartCutscene_tryStartNotificationCutscene_8035054(u32 s
 
 /* Start the notification cutscene if the player is free to move, the map has changed
  * since the last check, and the notification event flag is set. */
-static void try_start_notification_cutscene(void) {
+void try_start_notification_cutscene(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
     if (call_IsNotSlipRunningAndNotInCutscene_tryStartNotificationCutscene_8035054().z)
         return;
@@ -4037,7 +4016,7 @@ static inline void call_StartCutscene_cutscene_TryStartNotification_8035084(u32 
 
 /* cutscene_TryStartNotification_8035084: if the field is free and a notification is pending, start its
  * cutscene. The result left behind by the StartCutscene call is not written here. */
-static void try_start_notification(void) {
+void try_start_notification(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
     if (!call_is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084())
         return;
@@ -4305,28 +4284,23 @@ Next LoadBGAnimForMapGroup(void) {
 }
 
 /* ── npc_freeAllObjectsIfDifferentMap_80351b4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 spawn_out0, spawn_out1, spawn_out2, spawn_out3, spawn_out8, spawn_out9, spawn_out10, spawn_out11, spawn_out12; bool z, n, c, v; } call_npc_freeAllObjectsThenSpawnObjectsFromList_result;
-/* register form: generated wrapper: npc_freeAllObjectsThenSpawnObjectsFromList has no typed C interface yet */
-static inline call_npc_freeAllObjectsThenSpawnObjectsFromList_result call_npc_freeAllObjectsThenSpawnObjectsFromList(u32 r0, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(npc_freeAllObjectsThenSpawnObjectsFromList);
-    return (call_npc_freeAllObjectsThenSpawnObjectsFromList_result){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+NpcListResult load_npc_list(const u32 *list, u32 entry_script, u32 free_context_a, u32 free_context_b, u32 free_context_c);
+
+/* Free every overworld NPC object and make the given list the active one. The caller passes
+ * a list holding only the terminator, so no NPC is spawned. The script and the three context
+ * values are passed through to the loader unchanged. */
+NpcListResult reset_npc_objects_from_list(const u32 *empty_list, u32 entry_script, u32 free_context_a,
+                                          u32 free_context_b, u32 free_context_c) {
+    return load_npc_list(empty_list, entry_script, free_context_a, free_context_b, free_context_c);
 }
 
-/* Free every NPC object, then spawn the objects described by the list at dword_80351C4.
- * The three extra arguments are passed through to the callee unchanged. */
-static void reset_npc_objects_from_list(u32 spawn_extra0, u32 spawn_extra1, u32 spawn_extra2) {
-    call_npc_freeAllObjectsThenSpawnObjectsFromList(A_dword_80351C4, spawn_extra0, spawn_extra1, spawn_extra2);
-}
-
-/* npc_freeAllObjectsIfDifferentMap_80351b4: no outputs of its own. The callee's
- * registers and flags are already left in place by the wrapper call. */
+/* npc_freeAllObjectsIfDifferentMap_80351b4: the list is the single 0xFF word at dword_80351C4. */
 Next npc_freeAllObjectsIfDifferentMap_80351b4(void) {
-    reset_npc_objects_from_list(R5, R6, R7);
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
+    NpcListResult result = reset_npc_objects_from_list(G(u32, A_dword_80351C4), R2, R5, R6, R7);
+    R1 = result.index;
+    R2 = result.script;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6;
     RETURN_TO_CALLER();
 }
 
@@ -4347,7 +4321,7 @@ static inline void call_set_event_flag_enableGhostNavi_80351C8(u16 flag) {
 /* Enable ghost navi events: for each (condition, target) pair in the table,
  * if the condition event flag is already set, set the target event flag.
  * Table is terminated by a 0x0000 condition entry. */
-static void enable_ghost_navi(void) {
+void enable_ghost_navi(void) {
     const Rec_word_80351EC *table = word_80351EC;
     u16 condition;
 
@@ -4365,35 +4339,47 @@ Next enableGhostNavi_80351C8(void) {
 }
 
 /* ── handleDriveOutEvents_803522E ── */
-/* register form: calls SetEventFlag outside this file, which has no typed C interface yet */
-static void set_event_flag_sub_803522E(u32 flag) {
-    R0 = flag;
-    GUEST_CALL(SetEventFlag);
+EventFlagByte story_flag_set(u32 flag);
+
+enum {
+    DRIVE_OUT_TABLE_END = 0xFF,   /* trigger that ends the drive-out event table */
+};
+
+typedef struct {
+    u16 end_trigger;    /* the trigger that ended the scan */
+    u32 flag_address;   /* address of the last flag byte set, else as passed in */
+} DriveOutScan;
+
+/* Scan the drive-out event table of {trigger, flag} pairs and set the story
+ * flag of every entry whose trigger matches `event`. */
+static DriveOutScan scan_drive_out_events(u32 event, u32 flag_address) {
+    const Rec_word_8035250 *entry = word_8035250;
+    DriveOutScan scan;
+    u16 trigger;
+
+    for (;;) {
+        trigger = entry->unk_00;
+        if (trigger == DRIVE_OUT_TABLE_END)
+            break;
+        if (event == trigger)
+            flag_address = story_flag_set(entry->unk_02).address;
+        entry++;
+    }
+
+    scan.end_trigger = trigger;
+    scan.flag_address = flag_address;
+    return scan;
 }
 
-/* Scan the drive-out event table in guest RAM and set the flag whose trigger
- * matches `event`. The table at A_word_8035250 is a flat array of {trigger,
- * flag} u16 pairs, terminated by a 0xFFFF trigger entry.
- * Returns the final r1 value left in the guest register: the 0xFFFF sentinel
- * that was loaded on the iteration which took the branch to return. */
 u16 handle_drive_out_events(u32 event) {
-    const Rec_word_8035250 *p = word_8035250;
-    u16 r1;
-    for (;;) {
-        r1 = p->unk_00;
-        if (r1 == 0xFF) break;
-        if (event == r1) {
-            set_event_flag_sub_803522E(p->unk_02);
-        }
-        p += 1;
-    }
-    return r1;
+    return scan_drive_out_events(event, 0).end_trigger;
 }
 
 Next handleDriveOutEvents_803522E(void) {
-    u16 r1 = handle_drive_out_events(R0);
-    R1 = r1;
-    SET_FLAGS_CMP(r1, 0xFF);
+    DriveOutScan scan = scan_drive_out_events(R0, R3);
+    R1 = scan.end_trigger;
+    R3 = scan.flag_address;
+    SET_FLAGS_CMP(scan.end_trigger, DRIVE_OUT_TABLE_END);
     RETURN_TO_CALLER();
 }
 
@@ -4513,7 +4499,7 @@ Next ghostNaviCheck_8035274(void) {
 /* Copy the 25-entry default game-progress table into gameProgressBuffer,
  * then reset the current game's progress byte to 0.
  * The table is read at 2-byte stride: only the first byte of each pair is used. */
-static void init_game_progress_buffer(Toolkit *toolkit) {
+void init_game_progress_buffer(Toolkit *toolkit) {
     const Rec_byte_8037694 *src = byte_8037694;
     u8 *dst = gameProgressBuffer_20010f0;
 
@@ -4641,7 +4627,7 @@ static inline call_LoadGFXAnims_result_ow_loadEventGfxAnims call_LoadGFXAnims_ow
 
 /* Shared tail, also the entry at loc_80353EA: load the event GFX animation table.
  * The original leaves r0 = 0 on this path. */
-static u32 load_event_gfx_anims(void) {
+u32 load_event_gfx_anims(void) {
     call_LoadGFXAnims_ow_loadEventGfxAnims(A_off_80353FC);
     return 0;
 }
@@ -4811,7 +4797,7 @@ static void set_derived_story_flag(u32 sourceFlag, u32 derivedFlag) {
 }
 
 /* Rebuild the derived story flags, then clear the refresh trigger. */
-static void synchronize_story_flags(void) {
+void synchronize_story_flags(void) {
     call_clearSetFlags_80355a8();
 
     set_derived_story_flag(EVENT_67B, EVENT_682);
@@ -4880,14 +4866,9 @@ enum {
 
 /* Result of the 20-byte table lookup: the entry address (r0), the table base (r1),
  * and the byte offset of the entry (r2). */
-typedef struct {
-    u32 entry_address;
-    u32 table_base;
-    u32 byte_offset;
-} Indexed20ByteEntry;
 
 /* Returns the address of entry `index` in the 20-byte-per-entry table at overworldObjectRecordTable_80984C8. */
-static Indexed20ByteEntry get_indexed_20_byte_entry(u32 index) {
+Indexed20ByteEntry get_indexed_20_byte_entry(u32 index) {
     Indexed20ByteEntry result;
     result.table_base = A_overworldObjectRecordTable_80984C8;
     result.byte_offset = index * OVERWORLD_OBJECT_RECORD_SIZE;
@@ -4905,98 +4886,80 @@ Next getIndexed20ByteTableEntry_80355DE(void) {
 }
 
 /* ── navi_updateRealWorldMapFlag_80355EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 set_navi_stats_byte(u32 flag, u32 field, u8 value);
-/* generated wrapper: SetNaviStatsByte calls its typed function set_navi_stats_byte directly (C values, no guest registers) */
-static inline void call_SetNaviStatsByte(u32 flag, u32 field, u32 value) {
-    set_navi_stats_byte(flag, field, (u8)value);
-}
 
-/* Update the "real-world map" flag (byte 0x22) in Navi 0's stats.
- * Walks a packed u16 table of special map IDs terminated by 0xFFFF.
- * If the current map ID is found in the table, the flag is set to 1;
- * otherwise it is cleared to 0. */
-static void update_navi_stats_real_world(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
-    u8 map_group_byte = game_state->MapGroup;
+enum {
+    NAVI_STATS_REAL_WORLD_MAP_FLAG = 0x22, /* NaviStats byte set on special real-world maps */
+    SPECIAL_MAP_LIST_END_LOW_BYTE = 0xFF   /* low byte of the 0xFFFF entry that ends the list */
+};
+
+/* Update the "real-world map" flag in Navi 0's stats.
+ * The flag is set to 1 if the real-world map ID is in the table of special
+ * map IDs (ended by 0xFFFF), and cleared to 0 otherwise. */
+static void update_navi_stats_real_world(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    u8 map_group = game_state->MapGroup;
     u32 map_id = game_state->MapId;
 
-    /* High-byte of MapGroup >= 0x80 means we are in a real-world map;
-     * use the saved real-world map ID instead of the live halfword. */
-    if (map_group_byte >= MAP_GROUP_REAL_WORLD_START)
+    /* From this map group on, use the saved real-world map ID instead of the current one. */
+    if (map_group >= MAP_GROUP_REAL_WORLD_START)
         map_id = game_state->SavedRealWorldMapId;
 
-    /* Scan the u16 table (entry size 2 bytes, sentinel 0xFFFF). */
-    const Rec_word_803562C *entry = word_803562C;
-    for (;;) {
-        u8 low_byte = entry->unk_00_u8;
-        if (low_byte == 0xFF) {
-            /* Sentinel reached – no match found. */
-            call_SetNaviStatsByte(0, 0x22, 0);
+    for (const Rec_word_803562C *entry = word_803562C;
+         entry->unk_00_u8 != SPECIAL_MAP_LIST_END_LOW_BYTE;
+         entry++) {
+        if (entry->unk_00 == map_id) {
+            set_navi_stats_byte(0, NAVI_STATS_REAL_WORLD_MAP_FLAG, 1);
             return;
         }
-        u32 table_value = entry->unk_00;
-        if (table_value == map_id) {
-            /* Map ID present in table – set the real-world flag. */
-            call_SetNaviStatsByte(0, 0x22, 1);
-            return;
-        }
-        entry += 1;
     }
+
+    /* End of the list reached without a match. */
+    set_navi_stats_byte(0, NAVI_STATS_REAL_WORLD_MAP_FLAG, 0);
 }
 
 /* navi_updateRealWorldMapFlag_80355EC(r10 = toolkit ptr) -> preserved r4-r7; clobbers r0-r3, lr, flags */
 Next navi_updateRealWorldMapFlag_80355EC(void) {
-    update_navi_stats_real_world(G(Toolkit, R10));
+    update_navi_stats_real_world();
     RETURN_TO_CALLER();
 }
 
 /* ── object_loadGfxAnimsIfEventFlagSet_8035640 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlag_result;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
+EventFlagByte story_flag_test(u32 flag);
 u32 load_gfx_anim_list(u32 *gfxAnimList);
-/* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims(u32 *gfxAnimList) {
-    load_gfx_anim_list(gfxAnimList);
-}
 
-/* Table at byte_8035670: 4-byte entries of { u16 key, u16 event flag },
- * terminated by a zero key. Find the entry whose key matches the u16 at
- * offset 4 of the object's info block (object + 0x3C). If that entry's
- * event flag is set, load the GFX anims from off_8035688.
- * *comparedMapId gets the u16 last compared against a key (the original
- * leaves it in r1); it is not written if the table is empty. */
-static void load_gfx_anims_for_object(Toolkit *object, u32 *comparedMapId) {
-    GameState *info = object->GameStatePtr;
+/* Table at byte_8035670: 4-byte entries of { u16 map id, u16 event flag },
+ * terminated by a zero map id. Find the entry for the current map. If that
+ * entry's event flag is set, load the GFX anims from off_8035688.
+ * *lastMapIdOrMask gets the map id last compared against an entry, then the
+ * flag's bit mask if a flag was tested. *flagByteAddress gets the address of
+ * the tested flag's byte. Neither is written if the table is empty. */
+static void load_gfx_anims_for_map(u32 *lastMapIdOrMask, u32 *flagByteAddress) {
+    GameState *state = eToolkit.GameStatePtr;
     const Rec_byte_8035670 *entry = byte_8035670;
     u16 key = entry->unk_00;
 
     while (key != 0) {
-        *comparedMapId = info->MapId;
-        if (key == info->MapId)
+        *lastMapIdOrMask = state->MapId;
+        if (key == *lastMapIdOrMask)
             break;
-        entry += 1;
+        entry++;
         key = entry->unk_00;
     }
     if (key == 0)
         return;
 
-    /* TestEventFlag: Z clear when the flag is set */
-    if (!call_TestEventFlag(entry->unk_02).z)
-        call_LoadGFXAnims(off_8035688);
+    EventFlagByte flag = story_flag_test(entry->unk_02);
+    *lastMapIdOrMask = flag.mask;
+    *flagByteAddress = flag.address;
+
+    if ((flag.value & flag.mask) != 0)
+        load_gfx_anim_list(off_8035688);
 }
 
-/* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> r1 = last map id compared;
- * callees' results are left in registers by their wrappers */
+/* object_loadGfxAnimsIfEventFlagSet_8035640() -> r1, r3 = what the map search and flag test leave */
 Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
-    load_gfx_anims_for_object(G(Toolkit, R10), &R1);
+    load_gfx_anims_for_map(&R1, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -5037,7 +5000,7 @@ static bool layer_region_contains(u32 object, u32 region) {
 /* Find the layer effect for an overworld object: the first region of the current
  * map that contains it supplies the value. If none does, fall back to the
  * normal layer priority check. */
-static u32 apply_layer_effect_to_ow_object(u32 object) {
+u32 apply_layer_effect_to_ow_object(u32 object) {
     u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
     u32 mapId = LD16(gameState + oGameState_MapId);
 
@@ -5070,7 +5033,7 @@ static inline void call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(u32 dest,
 enum { WORK_BUFFER_BYTES_clearWorkBuffer_2000DC0_80356EC = 0x100 };
 
 /* Zero-fill the 256-byte work buffer at dword_2000DC0 (256 bytes = 0x100). */
-static void clear_work_buffer(void) {
+void clear_work_buffer(void) {
     call_ZeroFillByWord_clearWorkBuffer_2000DC0_80356EC(A_dword_2000DC0, WORK_BUFFER_BYTES_clearWorkBuffer_2000DC0_80356EC);
 }
 
@@ -5091,7 +5054,7 @@ Next clearWorkBuffer_2000DC0_80356EC(void) {
 /* Store a request in the first free slot of the queue at dword_2000DC0.
  * Returns 0 if a slot was taken. Otherwise returns the head word of the last
  * slot checked, which is nonzero because the whole queue is full. */
-static u32 enqueue_request(u32 payload, u32 head_word) {
+u32 enqueue_request(u32 payload, u32 head_word) {
     Rec_dword_2000DC0 *slot = dword_2000DC0;
     u32 last_head_word = 0;
 
@@ -5118,25 +5081,37 @@ Next req_enqueue(void) {
 }
 
 /* ── clearActiveEntryById ── */
-/* Clear the active-table entry whose id byte (offset 6) matches entry_id.
- * Each entry is 8 bytes: a 32-bit word at +0 (zero when unused), a 32-bit
- * word at +4, and the id byte at +6. Only the first match is cleared. */
+/* Layout of an active-table entry as this function uses it (8 bytes). The id
+ * byte lies inside the second word, which is cleared as a whole. */
+typedef struct {
+    u32 InUse;              /* zero when the entry is free */
+    union {
+        u32 unk_04;
+        struct {
+            u8 pad_04[2];
+            u8 Id;
+        };
+    };
+} ActiveEntry;
+
 #define ACTIVE_ENTRY_COUNT 0x20
-#define ACTIVE_ENTRY_SIZE  8
 
+/* Clear the active-table entry whose id byte matches entry_id.
+ * Only the first matching entry in use is cleared. */
 static void clear_active_entry_by_id(u32 entry_id) {
-    u32 entry = A_dword_2000DC0;
+    ActiveEntry *entries = (ActiveEntry *)dword_2000DC0;
 
-    for (u32 i = 0; i < ACTIVE_ENTRY_COUNT; i++, entry += ACTIVE_ENTRY_SIZE) {
-        bool in_use = LD32(entry) != 0;
+    for (u32 i = 0; i < ACTIVE_ENTRY_COUNT; i++) {
+        ActiveEntry *entry = &entries[i];
+        bool in_use = entry->InUse != 0;
         if (!in_use)
             continue;
-        if (LD8(entry + 6) != entry_id)
+        if (entry->Id != entry_id)
             continue;
 
         /* Free the entry and stop: only one entry is cleared. */
-        ST32(entry + 4, 0);
-        ST32(entry, 0);
+        entry->unk_04 = 0;
+        entry->InUse = 0;
         return;
     }
 }

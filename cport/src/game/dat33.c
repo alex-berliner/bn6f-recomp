@@ -2135,30 +2135,60 @@ Next sub_812C884(void) {
 }
 
 /* ── sub_812CA68 ── */
-/* register form: The indirect handler receives its address and table offset
- * in registers and may modify the dispatcher's saved registers. */
-static void call_state_handler_sub_812CA68(u32 handler, u32 offset) {
-    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+typedef struct { u32 value, field, expected, matchMask; u32 compareLeft, compareRight; u32 flagValue; } SubMenuHandlerResult;
 
-    R0 = handler;
-    R1 = offset;
-    GUEST_CALL_ADDR(handler);
+ChipPackLinkResult update_chip_pack_link(u32 dispatchArg, u32 context, SubMenu *screen, u32 linkArg, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
+LinkUpdateResult_sub_812CB74 update_link_exchange_sub_812CB74(u32 modeArg, u32 context, SubMenu *state, u32 linkArg, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
 
-    R4 = saved4;
-    R5 = saved5;
-    R6 = saved6;
-    R7 = saved7;
-}
+/* Byte offsets into the handler table. */
+enum {
+    STATE_CHIP_PACK_LINK = 0,
+    STATE_LINK_EXCHANGE = 4
+};
 
-static void dispatch_object_state(Rec_dispatch_object_state_object_5 *object) {
-    /* The state byte is already a byte offset into the handler table. */
-    u32 offset = object->unk_03;
-    u32 handler = off_812CA7C[offset / sizeof(*off_812CA7C)];
-    call_state_handler_sub_812CA68(handler, offset);
+/* Run the link handler for the submenu's current state. */
+static SubMenuHandlerResult dispatch_object_state(u32 dispatchArg, u32 context, SubMenu *screen, u32 linkArg,
+                                                  u32 arg8, u32 arg9, u32 arg11, u32 arg12) {
+    SubMenuHandlerResult result = {0};
+
+    switch (screen->JumpOffset03) {
+    case STATE_CHIP_PACK_LINK: {
+        ChipPackLinkResult link = update_chip_pack_link(dispatchArg, context, screen, linkArg,
+                                                        arg8, arg9, arg11, arg12);
+        result.value = link.value;
+        result.field = link.field;
+        result.expected = link.expected;
+        result.matchMask = link.matchMask;
+        result.compareLeft = link.compareLeft;
+        result.compareRight = link.compareRight;
+        result.flagValue = link.flagValue;
+        break;
+    }
+    case STATE_LINK_EXCHANGE: {
+        LinkUpdateResult_sub_812CB74 exchange = update_link_exchange_sub_812CB74(dispatchArg, context, screen, linkArg,
+                                                                                 arg8, arg9, arg11, arg12);
+        result.value = exchange.value;
+        result.field = exchange.actual;
+        result.expected = exchange.expected;
+        result.matchMask = exchange.progress;
+        result.compareLeft = exchange.compareLeft;
+        result.compareRight = exchange.compareRight;
+        result.flagValue = exchange.flagValue;
+        break;
+    }
+    default:
+        break; /* past the handler table: out of domain */
+    }
+    return result;
 }
 
 Next sub_812CA68(void) {
-    dispatch_object_state(G(Rec_dispatch_object_state_object_5, R5));
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    SubMenuHandlerResult result = dispatch_object_state(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
+    R0 = result.value, R1 = result.field, R2 = result.expected, R3 = result.matchMask;
+    R4 = saved4, R5 = saved5, R6 = saved6, R7 = saved7;
+    SET_FLAGS_CMP(result.compareLeft, result.compareRight);
+    SET_FLAGS_NZ(result.flagValue);
     RETURN_TO_CALLER();
 }
 
@@ -2300,11 +2330,6 @@ enum {
     LINK_CHIP_PACK_ID = 0xFEDC
 };
 
-typedef struct {
-    u32 value, field, expected, matchMask;
-    u32 compareLeft, compareRight;
-    u32 flagValue;
-} ChipPackLinkResult;
 
 static ChipPackLinkResult link_comparison_result(u32 value, u32 field,
                                                   u32 expected, u32 matchMask,
@@ -2329,7 +2354,7 @@ static ChipPackLinkResult link_call_result(u32 value, u32 field, u32 expected,
 }
 
 /* Synchronize the chip pack screen with both players' link records. */
-static ChipPackLinkResult update_chip_pack_link(u32 dispatchArg, u32 context,
+ChipPackLinkResult update_chip_pack_link(u32 dispatchArg, u32 context,
                                                 SubMenu *screen, u32 linkArg,
                                                 u32 arg8, u32 arg9,
                                                 u32 arg11, u32 arg12) {
@@ -2544,39 +2569,30 @@ enum {
     LINK_NO_RECORDS = 0xFFFFFFFFu
 };
 
-typedef struct {
-    u32 value;
-    u32 actual;
-    u32 expected;
-    u32 progress;
-    u32 compareLeft;
-    u32 compareRight;
-    u32 flagValue;
-} LinkUpdateResult;
 
 /* Return the field comparison that stopped the link update. */
-static LinkUpdateResult link_update_comparison(u32 value, u32 actual,
+static LinkUpdateResult_sub_812CB74 link_update_comparison(u32 value, u32 actual,
                                                u32 expected, u32 progress) {
-    return (LinkUpdateResult){
+    return (LinkUpdateResult_sub_812CB74){
         value, actual, expected, progress,
         actual, expected, actual - expected
     };
 }
 
 /* A move or test replaces N/Z while retaining the preceding carry and overflow. */
-static LinkUpdateResult link_update_flags(u32 value, u32 actual, u32 expected,
+static LinkUpdateResult_sub_812CB74 link_update_flags(u32 value, u32 actual, u32 expected,
                                          u32 progress, u32 flagValue,
                                          bool carry, bool overflow) {
     u32 left = carry ? 0x80000000u : 0;
     u32 right = overflow ? (carry ? 1u : 0x80000000u)
                          : (carry ? 0u : 1u);
 
-    return (LinkUpdateResult){
+    return (LinkUpdateResult_sub_812CB74){
         value, actual, expected, progress, left, right, flagValue
     };
 }
 
-static LinkUpdateResult update_link_exchange_sub_812CB74(u32 modeArg, u32 context, SubMenu *state,
+LinkUpdateResult_sub_812CB74 update_link_exchange_sub_812CB74(u32 modeArg, u32 context, SubMenu *state,
                                              u32 linkArg, u32 arg8, u32 arg9,
                                              u32 arg11, u32 arg12) {
     state->TextParam = 0x13;
@@ -2594,7 +2610,7 @@ static LinkUpdateResult update_link_exchange_sub_812CB74(u32 modeArg, u32 contex
     }
 
     if (mode.r0 == 1)
-        return (LinkUpdateResult){
+        return (LinkUpdateResult_sub_812CB74){
             mode.r0, mode.r1, mode.r2, mode.r3, 1, 1, 0
         };
 
@@ -2623,7 +2639,7 @@ static LinkUpdateResult update_link_exchange_sub_812CB74(u32 modeArg, u32 contex
     u32 records = received.r0;
 
     if (records == LINK_NO_RECORDS)
-        return (LinkUpdateResult){
+        return (LinkUpdateResult_sub_812CB74){
             records, LINK_NO_RECORDS, received.r2, received.r3,
             records, LINK_NO_RECORDS, 0
         };
@@ -2652,7 +2668,7 @@ static LinkUpdateResult update_link_exchange_sub_812CB74(u32 modeArg, u32 contex
             call_e_compareLinkStates_sub_812CB74(records);
 
         if (comparison.r0 != 4)
-            return (LinkUpdateResult){
+            return (LinkUpdateResult_sub_812CB74){
                 comparison.r0, comparison.r1, LINK_READY, comparison.r3,
                 comparison.r0, 4, comparison.r0 - 4
             };
@@ -2661,7 +2677,7 @@ static LinkUpdateResult update_link_exchange_sub_812CB74(u32 modeArg, u32 contex
         state->JumpOffset02 = 0x18;
         state->PetSlot = 0;
         state->PieceXOrCount = 60;
-        return (LinkUpdateResult){
+        return (LinkUpdateResult_sub_812CB74){
             60, comparison.r1, LINK_READY, comparison.r3, 4, 4, 60
         };
     }
@@ -2695,7 +2711,7 @@ static LinkUpdateResult update_link_exchange_sub_812CB74(u32 modeArg, u32 contex
 
 Next sub_812CB74(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    LinkUpdateResult result =
+    LinkUpdateResult_sub_812CB74 result =
         update_link_exchange_sub_812CB74(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.value, R1 = result.actual;
     R2 = result.expected, R3 = result.progress;
@@ -4720,7 +4736,7 @@ static inline call_SetScreenFade_result_sub_812D298 call_SetScreenFade_sub_812D2
  * is returned so the adapter can restore it on exit. */
 #define BATTLE_RENDER_INFO_INIT 0x1F40
 
-static u32 init_battle_screen(u32 r8, u32 entry_r7) {
+u32 init_battle_screen(u32 r8, u32 entry_r7) {
     u32 buffer = call_submenu_getWork();
 
     call_zeroFillVRAM();

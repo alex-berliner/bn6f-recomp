@@ -4447,7 +4447,7 @@ static inline call_SetScreenFade_result_sub_812E9AC call_SetScreenFade_sub_812E9
 /* Set up the submenu screen: wipe graphics, configure the display and windows,
  * reset the submenu state, build and draw the menu, then start the fade.
  * r8-r12 are left as submenu_renderSelectedWindow leaves them. */
-static void init_submenu_screen(void) {
+void init_submenu_screen(void) {
     u32 state = call_submenu_getStatePtr();
 
     /* clear graphics, palettes, effect records and the chatbox */

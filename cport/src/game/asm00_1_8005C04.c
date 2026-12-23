@@ -59,14 +59,8 @@ static inline void call_clear_event_flag(u32 flag) {
  * "last map group", r3 = destination Z chosen in .gotWarpInfo.
  * target_map_id is returned so the adapter can reproduce the C flag that
  * lsr r7, r6, #8 leaves behind. */
-typedef struct {
-    u32 target_map_id;
-    u32 old_map_group;
-    u32 old_last_map_group;
-    u32 player_z;
-} EnterMapOnWarpResult;
 
-static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
+EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
     EnterMapOnWarpResult result;
 
     GameState *game_state = toolkit->GameStatePtr;
@@ -268,7 +262,7 @@ enum {
  * into the game state, starts a screen fade, then sets the subsystem index so
  * the overworld scene step runs.
  * Returns the value the screen fade call leaves in its second result slot. */
-static u32 launch_req_bbs(u32 initArg) {
+u32 launch_req_bbs(u32 initArg) {
     call_reqBBS_init_s_2005780(initArg);
 
     GameState *state = eToolkit.GameStatePtr;
@@ -387,7 +381,7 @@ enum {
 /* Open the chip trader if the player has at least `requiredChips` chips to offer.
  * libraryArgA..C are passed through to the chip library count.
  * Returns CHIP_TRADER_LAUNCHED, or CHIP_TRADER_TOO_FEW_CHIPS if nothing was started. */
-static u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 libraryArgC) {
+u32 launch_chip_trader(u32 requiredChips, u32 libraryArgA, u32 libraryArgB, u32 libraryArgC) {
     /* The chip count is split into three parts; their sum is the chips the player owns. */
     call_sub_8120A38_result count = call_sub_8120A38(requiredChips, libraryArgA, libraryArgB, libraryArgC);
     s32 availableChips = count.LibraryChipsA + count.LibraryChipsB + count.LibraryChipsC;
@@ -498,7 +492,7 @@ static inline void call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNe
  * zero the game state's Ptr_20 slot, free the object types 0x25, then run the
  * graphics, effect, and toolkit setup steps in their original order. The last
  * step reloads the Navi stat boosts from the registers the earlier calls left. */
-static void reset_all_state_for_new_scene(void) {
+void reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->Ptr_20 = 0;
 
@@ -520,7 +514,7 @@ static void reset_all_state_for_new_scene(void) {
 
 /* scene_resetAllStateForNewScene_8005D88(): takes no arguments and returns nothing. */
 Next scene_resetAllStateForNewScene_8005D88(void) {
-    reset_all_state_for_new_scene();
+    reset_all_state_for_new_scene_scene_resetAllStateForNewScene_8005D88();
     RETURN_TO_CALLER();
 }
 
@@ -769,7 +763,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_init_resetGameState ca
  * effects and work areas, then reapply the current navi's stat boosts.
  * The pass-through values are only handed on to the object-freeing routine.
  * Returns the auxiliary value the stat-boost reload leaves behind. */
-static u32 reset_game_state(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c) {
+u32 reset_game_state_init_resetGameState(u32 pass_through_a, u32 pass_through_b, u32 pass_through_c) {
     GameState *gameState = eToolkit.GameStatePtr;
     gameState->Ptr_20 = 0;
 
@@ -793,7 +787,7 @@ static u32 reset_game_state(u32 pass_through_a, u32 pass_through_b, u32 pass_thr
 
 Next init_resetGameState(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    u32 auxValue = reset_game_state(savedR4, savedR6, savedR7);
+    u32 auxValue = reset_game_state_init_resetGameState(savedR4, savedR6, savedR7);
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -986,11 +980,8 @@ static inline call_SetScreenFade_result_startMapTransition call_SetScreenFade_st
  * and switch the game state to the pet scene. Returns the registers
  * SetScreenFade left behind (r2, r3), and the caller's r5, which the original
  * restores from the stack. */
-typedef struct {
-    u32 r2, r3, r5;
-} MapTransitionRegs;
 
-static MapTransitionRegs begin_map_transition(u32 callerR5) {
+MapTransitionRegs begin_map_transition(u32 callerR5) {
     GameState *gameState = eToolkit.GameStatePtr;
 
     /* Remember the map we are leaving. */
@@ -1047,7 +1038,7 @@ enum {
 /* subsystem_launchMail (0x08005EC0): copies the overworld player's position and
  * facing into the game state, requests the mail subsystem, and starts a fade.
  * The redraw request is passed through to the PET menu preparation. */
-static void launch_mail(u32 redraw_request) {
+void launch_mail(u32 redraw_request) {
     GameState *game_state;
     OWPlayerObject *player;
 
@@ -1102,12 +1093,7 @@ static inline void call_warp_ArmPendingTransition_8005EEC(u32 warp_data_ptr, u32
     arm_pending_transition(warp_data_ptr, map_index, transition_type);
 }
 
-typedef struct { u32 countdown_value; } call_timer_tickCountdownTable_8035738_result;
-/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
-static inline call_timer_tickCountdownTable_8035738_result call_timer_tickCountdownTable_8035738(void) {
-    GUEST_CALL(timer_tickCountdownTable_8035738);
-    return (call_timer_tickCountdownTable_8035738_result){ R3 };
-}
+TickResult tick_countdown_table(void);
 
 enum {
     SUBSYSTEM_INDEX_WARP = 0x10
@@ -1116,58 +1102,41 @@ enum {
 /* warp_setSubsystemIndexTo0x10AndOthers_8005f00
  * Arms the pending warp transition, switches the game state to the warp subsystem,
  * then ticks the countdown table.
- * Returns the map index the arming call leaves behind (it is passed through unchanged). */
-static u32 arm_pending_warp_and_enter_warp_subsystem(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+ * Returns the value the countdown tick leaves behind. */
+u32 arm_pending_warp_and_enter_warp_subsystem(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
     call_warp_ArmPendingTransition_8005EEC(warp_data_ptr, map_index, transition_type);
     eToolkit.GameStatePtr->SubsystemIndex = SUBSYSTEM_INDEX_WARP;
-    call_timer_tickCountdownTable_8035738();
-    return map_index;
+    TickResult tick = tick_countdown_table();
+    return tick.value;
 }
 
-/* warp_setSubsystemIndexTo0x10AndOthers_8005f00: r0 r1 r2 -> r1 (r3 from callee) */
+/* warp_setSubsystemIndexTo0x10AndOthers_8005f00: r0 r1 r2 -> r3 */
 Next warp_setSubsystemIndexTo0x10AndOthers_8005f00(void) {
-    R1 = arm_pending_warp_and_enter_warp_subsystem(R0, R1, R2);
+    R3 = arm_pending_warp_and_enter_warp_subsystem(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
 /* ── warp_setSubsystemIndexTo0x14AndOthers_8005f14 ── */
-/* Subsystem index the main loop switches to for the warp (summary: subsystem 0x14). */
+/* Subsystem index the main loop switches to for the warp. */
 enum { SUBSYSTEM_INDEX_WARP_warp_setSubsystemIndexTo0x14AndOthers_8005f14 = 0x14 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void arm_pending_transition(u32 warp_data_ptr, u32 map_index, u32 transition_type);
-/* generated wrapper: warp_ArmPendingTransition_8005EEC calls its typed function arm_pending_transition directly (C values, no guest registers) */
-static inline u32 call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
+TickResult tick_countdown_table(void);
+
+/* Arm the pending warp transition, switch the game to the warp subsystem and tick
+ * the countdown table. Returns the value the countdown tick produces. */
+u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
     arm_pending_transition(warp_data_ptr, map_index, transition_type);
-    return map_index;
-}
-
-typedef struct { u32 tick_result; } call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
-/* register form: generated wrapper: timer_tickCountdownTable_8035738 has no typed C interface yet */
-static inline call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14 call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
-    GUEST_CALL(timer_tickCountdownTable_8035738);
-    return (call_timer_tickCountdownTable_8035738_result_warp_setSubsystemIndexTo0x14AndOthers_8005f14){ R3 };
-}
-
-/* Arm the pending warp transition, then set the game's subsystem index to the warp
- * subsystem and tick the countdown table. Returns the map index the arm call left
- * behind (the original leaves r1 as the callee sets it). */
-static u32 arm_warp_and_set_subsystem_0x14(u32 warp_data_ptr, u32 map_index, u32 transition_type) {
-    u32 armed =
-        call_warp_ArmPendingTransition_8005EEC_warp_setSubsystemIndexTo0x14AndOthers_8005f14(warp_data_ptr, map_index, transition_type);
 
     /* Read the game state after arming, as the original does. */
     eToolkit.GameStatePtr->SubsystemIndex = SUBSYSTEM_INDEX_WARP_warp_setSubsystemIndexTo0x14AndOthers_8005f14;
 
-    /* The tick's r3 result stays in r3 for the caller, so it is not returned here. */
-    call_timer_tickCountdownTable_8035738_warp_setSubsystemIndexTo0x14AndOthers_8005f14();
-
-    return armed;
+    return tick_countdown_table().value;
 }
 
-/* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 -> r1 r3 */
+/* warp_setSubsystemIndexTo0x14AndOthers_8005f14: r0 r1 r2 -> r3 */
 Next warp_setSubsystemIndexTo0x14AndOthers_8005f14(void) {
-    R1 = arm_warp_and_set_subsystem_0x14(R0, R1, R2);
+    R3 = arm_warp_and_set_subsystem_0x14(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -1191,13 +1160,8 @@ Next warp_LoadCurrentAndReadUnk10_8005F28(void) {
  * warpData:      pointer to the warp data table
  * warpIndex:     current warp index minus 1 (wraps like the 32-bit subtract)
  * transitionType: map group transition type, zero-extended */
-typedef struct {
-    u32 warpData;
-    u32 warpIndex;
-    u32 transitionType;
-} WarpEntry;
 
-static WarpEntry get_current_warp_entry(void) {
+WarpEntry get_current_warp_entry(void) {
     WarpEntry entry;
     Warp2011bb0 *warpState = eToolkit.Warp2011bb0_Ptr;
 
@@ -1420,15 +1384,6 @@ static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade c
     return (call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade){ R5 };
 }
 
-typedef struct {
-    u32 r0;
-    u32 r1;          /* the timer as stored (0xFF becomes 0x100) */
-    u32 r2;          /* address of the fade parameters, if a fade was started */
-    u32 r3;          /* offset of the fade slot */
-    u32 r5;
-    u32 cmpLhs;      /* operands giving the flags the original leaves behind */
-    u32 cmpRhs;
-} ScreenFadeResult;
 
 /* Start screen fade `fadeIndex` in the fade slot at `slotOffset` within eScreenFade.
  * Fade index 0xFF means "no fade" and changes nothing. A timer of 0xFF is stored as 0x100.
@@ -1566,7 +1521,7 @@ static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
 
 /* Stops the screen fade at the given offset, then clears the 0x20-byte fade block
  * at eScreenFade + offset. Shared by sub_80062D6 and loc_80062DA. */
-static void clear_screen_fade_block(u32 offset) {
+void clear_screen_fade_block(u32 offset) {
     u32 block = A_eScreenFade + offset;
     call_screenFade_StopAndFreePalettes_8006330(offset);
     call_ZeroFillByWord(block, SCREEN_FADE_BLOCK_BYTES);
@@ -1645,10 +1600,6 @@ Next IsScreenFadeActive(void) {
 
 /* ── isScreenFadeActive_80062FC ── */
 /* Result of checking one screen fade slot: its ActiveFlag byte, and the slot offset that was used. */
-typedef struct {
-    u32 active_flag;
-    u32 fade_offset;
-} ScreenFadeCheck;
 
 /* Reads the ActiveFlag byte of the screen fade at fade_offset from eScreenFade.
  * The caller compares the result with 1 to test whether the fade is active. */
@@ -1660,7 +1611,7 @@ static ScreenFadeCheck check_screen_fade_active(u32 fade_offset) {
 }
 
 /* Entry from isScreenFadeActive_80062FC: checks the default screen fade slot. */
-static ScreenFadeCheck check_default_screen_fade_active(void) {
+ScreenFadeCheck check_default_screen_fade_active(void) {
     return check_screen_fade_active(oScreenFade_Size);
 }
 
@@ -1751,12 +1702,8 @@ static inline u32 call_Terminate_ePalette20097a0_Transform(u32 slotIndex) {
  * Terminates the two palette slots (+0x12, +0x13) that belong to one screen fade.
  * The fade block's byte at +0xC selects the palette base. */
 
-typedef struct {
-    u32 r2;   /* r2 left by the second Terminate call */
-    u32 r5;   /* the caller's r5, which the original restores from the stack */
-} FadePaletteStopResult;
 
-static FadePaletteStopResult stop_and_free_fade_palettes(u32 fadeIndex, u32 savedR5) {
+FadePaletteStopResult stop_and_free_fade_palettes(u32 fadeIndex, u32 savedR5) {
     FadePaletteStopResult result;
     u32 fadeBlock = (u32)(uintptr_t)call_screenFade_InitFadeBlock_800634C(fadeIndex).r5;
 
@@ -1782,19 +1729,21 @@ Next screenFade_StopAndFreePalettes_8006330(void) {
 }
 
 /* ── screenFade_InitFadeBlock_800634C ── */
-/* screenFade_InitFadeBlock_800634C: clears the fade block at eScreenFade + fadeOffset.
- * Sets the fade level from fadeOffset >> 4 at +0xC, and zeroes +0, +2, +3 and +0xD.
- * r5 is restored by the original's pop, so it is returned as passed in. */
-static ScreenFade *init_screen_fade_block(u32 fadeOffset, ScreenFade *r5Entry) {
-    Rec_init_screen_fade_block_block *block = G(Rec_init_screen_fade_block_block, A_eScreenFade + fadeOffset);
+/* screenFade_InitFadeBlock_800634C: resets one fade block, found at a byte offset into eScreenFade.
+ * The block offset >> 4 is stored as the fade's step count; the other fields written are cleared.
+ * callerFade is handed back unchanged. */
+ScreenFade *init_screen_fade_block(u32 fadeOffset, ScreenFade *callerFade) {
+    ScreenFade *fade = (ScreenFade *)((u8 *)&eScreenFade + fadeOffset);
+    /* layout of the bytes that ScreenFade leaves as padding */
+    Rec_init_screen_fade_block_block *block = (Rec_init_screen_fade_block_block *)fade;
 
-    block->unk_0C = fadeOffset >> 4;  /* fade level from the block offset */
-    block->unk_03 = 0;
+    block->unk_0C = fadeOffset >> 4;  /* step count from the block offset */
+    fade->ActiveFlag = 0;
     block->unk_00 = 0;
     block->unk_02 = 0;
     block->unk_0D = 0;
 
-    return r5Entry;
+    return callerFade;
 }
 
 /* screenFade_InitFadeBlock_800634C(r0 = fade block offset) -> r5 (unchanged) */
@@ -2076,7 +2025,7 @@ static inline call_screenFade_stepGrayTwoSlots_800647C_result call_screenFade_st
  * gray two-slot fade. Otherwise pack the index into a palette-slot bit mask
  * (index/16 at bit 0, bit 5 and bit 10) and load those palettes.
  * The final call of either path leaves its results in the guest registers. */
-static void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr) {
+void screenFade_startOrLoadPalettes(u32 paletteIndex, ScreenFade *fadeAddr) {
     if ((s32)paletteIndex < 0x10) {
         call_screenFade_InitFadeBlock_800634C_screenFade_startOrLoadPalettes_8006444((u32)(uintptr_t)fadeAddr - A_eScreenFade);
         u32 fadeR5 = call_SetScreenFade_screenFade_startOrLoadPalettes_8006444(0x64, 0xFF).r5;
@@ -2129,7 +2078,7 @@ enum {
 /* Advance the fade by one step (stopping at its limit), then pass the matching
  * gray color to palette_fillSoftwareSlot_8002378 for the two slots at FADE_SLOT + 0x12 and + 0x13.
  * Returns saved_r4 unchanged, since the calls overwrite r4 and the original restores it. */
-static u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
+u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
     u32 level = fade->unk_06 + (u32)fade->unk_04;
     u32 limit = fade->unk_0A;
 
@@ -2336,7 +2285,7 @@ static inline void call_Terminate_ePalette20097a0_Transform_effectTransformTeard
 }
 
 /* Stop both palette transforms and clear the effect's render settings. */
-static u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect) {
+u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect) {
     const u32 transform_mask = 0x40;
 
     call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x14);
@@ -2909,7 +2858,7 @@ Next ow_computeCircleWindowSpan_8006B3A(void) {
  * window edge forms a diagonal: each step the left/right bounds both drop by one pixel.
  * `size` is the table size in bytes and `edge` the left bound of the last entry.
  * Returns the final (negative) byte offset, from which the exit flags follow. */
-static s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
+s32 build_diagonal_edge_table(u32 *table, u32 size, u32 edge) {
     u32 bounds = (edge << 8) | (edge + 1) | EDGE_VERTICAL_BOUNDS;  /* left << 8 | right */
     u32 offset = size - sizeof(u32);  /* in bytes; the sign ends the loop */
 
@@ -2952,7 +2901,7 @@ static void copy_words_SetPrimaryToolkitPointers(u32 src, u32 dest, u32 size) {
  * the stack into r0 and returns through it, so r0 ends up holding this
  * function's own return address.  r1/r2 and the nz/c flags are simply left as
  * CopyWords left them. */
-static u32 set_primary_toolkit_pointers(u32 saved_return_address) {
+u32 set_primary_toolkit_pointers(u32 saved_return_address) {
     copy_words_SetPrimaryToolkitPointers(A_ToolkitPointers, A_eToolkit, TOOLKIT_POINTERS_SIZE_SetPrimaryToolkitPointers);
     return saved_return_address;
 }
@@ -3186,7 +3135,7 @@ static u32 make_encryption_key(u32 xor_const) {
  *     keyed random data mirrored into toolkit buffers
  *   - derive Zenny and BugFrag obfuscation keys, then run their inits
  *   - run the mod-cards anti-cheat initialization */
-static void encryption_init_all(Toolkit *toolkit) {
+void encryption_init_all(Toolkit *toolkit) {
     Rec_eUnusedExtraToolkitPtrsOffset *ptrs_addr = &eUnusedExtraToolkitPtrsOffset;
 
     /* Clear the extra-block pointer table and seed the RNG slot. */
@@ -3234,7 +3183,7 @@ Next encryption_initAll_8006d00(void) {
  * so the adapter leaves them alone. */
 
 /* Follows the toolkit's game state pointer and reads its anti-tamper flags. */
-static u32 read_anti_tamper_flags(void) {
+u32 read_anti_tamper_flags(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     return game_state->AntiTamperFlags;
 }
@@ -3327,7 +3276,7 @@ Next rollRngSeedIntoExtraToolkitPtrs_8006e26(void) {
 /* ── encryption_copyByteXor6fToToolkitBuffer_8006e3c ── */
 /* Copy one byte of the table at byte_20004E0 into the toolkit buffer at offset
  * `index`, XORed with 0x6F. The toolkit is always A_eToolkit. */
-static void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
+void copy_byte_xor6f_to_toolkit_buffer(u32 index) {
     u8 *toolkit_buffer = G(u8, eToolkit.Unk2004a8c_Ptr);
     u8 table_byte = byte_20004E0[index];
     ST8((u32)(uintptr_t)toolkit_buffer + index, table_byte ^ 0x6F);
@@ -3348,7 +3297,7 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
  * Mismatch: 1 is returned, and the flags are those of a MOVS of 1
  * (N clear, Z clear), which overwrites the compare flags. */
 
-static u32 navicust_check_byte(u32 index) {
+u32 navicust_check_byte(u32 index) {
     u32 check;
     u32 navicust_byte = byte_20004E0[index] ^ 0x6F;
     u8 *toolkit_table = G(u8, eToolkit.Unk2004a8c_Ptr);
@@ -3506,6 +3455,11 @@ Next pack_hasChipOfCode_8006EA4(void) {
 }
 
 /* ── validateChipCode_8006EE8 ── */
+enum {
+    CHIP_CODE_NONE = 0xFF, /* empty code marker, accepted for any chip that passes the pack test */
+    CHIP_CODE_COUNT_validateChipCode_8006EE8 = 4    /* code bytes at the start of a chip data record */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PackByteCheck check_pack_byte(u32 index);
 /* generated wrapper: encryption_testPack_8006e84 calls its typed function check_pack_byte directly (C values, no guest registers) */
@@ -3521,20 +3475,20 @@ static inline u8 *call_getChip8021DA8_validateChipCode_8006EE8(u32 which_chip) {
 }
 
 /* Returns 1 if the chip at this index can't use this code, 0 if it can.
- * The code is accepted when the chip passes the pack test and the code is
- * not 0xFF and not one of the chip's four code bytes. */
+ * The chip must pass the pack test; the code is then accepted when it is
+ * the empty code marker or one of the chip's code bytes. */
 static u32 validate_chip_code(u32 chipIndex, u32 code) {
     /* Pack test failed: nothing to check against. */
     if (!call_encryption_testPack_8006e84_validateChipCode_8006EE8(chipIndex))
         return 1;
 
-    /* 0xFF is the empty slot marker and is always valid. */
-    if (code == 0xFF)
+    /* The empty code marker is always valid. */
+    if (code == CHIP_CODE_NONE)
         return 0;
 
-    /* A code matching any of the chip's four code bytes is valid. */
+    /* A code matching any of the chip's code bytes is valid. */
     u8 *chipData = call_getChip8021DA8_validateChipCode_8006EE8(chipIndex);
-    for (u32 offset = 0; offset < 4; offset++) {
+    for (u32 offset = 0; offset < CHIP_CODE_COUNT_validateChipCode_8006EE8; offset++) {
         if (chipData[offset] == code)
             return 0;
     }
@@ -5721,7 +5675,7 @@ static inline call_battle_addObjectToAllianceEntryList_80077D2_result call_battl
  * counterDisabled is nonzero for the alternate entry's spawns: it is stored in the
  * AI data and object, and such enemies are not added to the alliance entry list.
  * Returns the new object; on failure, whatever the failing step leaves in r0. */
-static u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
+u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 alliance,
                               u32 bubbleSource, u32 counterDisabled) {
     /* (version, actor type, AI index) for this enemy */
     Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *actorInfo = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
@@ -5820,26 +5774,36 @@ Next loc_80076A8(void) {
 }
 
 /* ── modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778 ── */
+enum {
+    ALLIANCE_COUNT = 2,
+    ACTOR_SLOTS_PER_ALLIANCE = 4,
+    ALIVE_COUNTS_OFFSET = 4
+};
+
+/* The alive-actor counts and slot lists within the battle state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[ALIVE_COUNTS_OFFSET];
+    u8 AliveActorCount[ALLIANCE_COUNT];
+    u8 pad_06[oBattleState_AliveBattleActors - ALIVE_COUNTS_OFFSET - ALLIANCE_COUNT];
+    BattleObject *AliveBattleActors[ALLIANCE_COUNT][ACTOR_SLOTS_PER_ALLIANCE];
+} BattleStateActorLists;
+
 /* Register an alive actor in the first free AliveBattleActors slot of its alliance.
  * Returns 1 if the actor was registered, 0 if all four slots are taken.
  * On success, the alliance's counter is incremented unless the AI disables it. */
-static u32 register_alive_actor(BattleObject *actor) {
+u32 register_alive_actor(BattleObject *actor) {
     u32 alliance = actor->Alliance;
-    BattleState *battle_state = eToolkit.BattleStatePtr;
-    u32 slot = (uintptr_t)battle_state + alliance * 0x10 + oBattleState_AliveBattleActors;
+    BattleStateActorLists *lists = (BattleStateActorLists *)eToolkit.BattleStatePtr;
 
-    for (u32 i = 0; i < 4; i++, slot += 4) {
-        if (LD32(slot) != 0)
+    for (u32 i = 0; i < ACTOR_SLOTS_PER_ALLIANCE; i++) {
+        if (lists->AliveBattleActors[alliance][i] != NULL)
             continue;
 
-        ST32(slot, (u32)(uintptr_t)actor);
+        lists->AliveBattleActors[alliance][i] = actor;
 
         AIData *ai_data = actor->AIDataPtr;
-        if (ai_data->DisableCounterDecrement != 1) {
-            /* alliance's alive-actor count byte, offset 4 from the alliance's slots */
-            u8 *counter = G(u8, (uintptr_t)battle_state + alliance + 4);
-            *counter = (u32)*counter + 1;
-        }
+        if (ai_data->DisableCounterDecrement != 1)
+            lists->AliveActorCount[alliance]++;
         return 1;
     }
     return 0;
@@ -5885,24 +5849,30 @@ Next RemoveGivenAliveBattleActorFromList(void) {
 }
 
 /* ── battle_addObjectToAllianceEntryList_80077D2 ── */
+/* Layout of the battle state as this function uses it: the per-alliance lists of
+ * combatant name IDs, a region the header struct does not name. */
+enum { ENTRIES_PER_ALLIANCE = 4 };
+
+typedef struct {
+    u8 pad_00[0x4C];
+    u16 NameIDs[][ENTRIES_PER_ALLIANCE];
+} AllianceEntryLists;
+
 /* battle_addObjectToAllianceEntryList_80077D2: appends a battle object's name ID to the
  * alliance entry list of the battle state. Increments the per-alliance count byte, then
- * stores the name ID at the next 16-bit slot. Returns the battle state pointer.
- * The original restores the saved registers from the stack, so none are written back. */
-static u32 add_alliance_entry(BattleObject *obj) {
+ * stores the name ID at the next 16-bit slot. Returns the battle state pointer. */
+u32 add_alliance_entry(BattleObject *obj) {
     u32 name_id = obj->NameID;
-    u32 alliance_flip = obj->AllianceAndDirectionFlip;
+    u32 alliance = obj->AllianceAndDirectionFlip;
     BattleState *battle_state = eToolkit.BattleStatePtr;
 
     /* Per-alliance entry count byte; bump it and keep the old value as the slot index. */
-    u8 *count_addr = G(u8, (uintptr_t)battle_state + oBattleState_AllianceEntryCount + alliance_flip);
-    u32 slot = *count_addr;
-    *count_addr = slot + 1;
+    u8 *entry_counts = &battle_state->AllianceEntryCount;
+    u32 slot = entry_counts[alliance];
+    entry_counts[alliance] = slot + 1;
 
-    /* Entry table: 8 bytes per alliance, starting at offset 0x4C, 2 bytes per slot.
-     * 0x4C is the offset of the entry table in the battle state; no named field has it. */
-    u16 *entry_addr = G(u16, (uintptr_t)battle_state + ((alliance_flip << 3) + 0x4C) + slot * 2);
-    *entry_addr = name_id;
+    AllianceEntryLists *lists = (AllianceEntryLists *)battle_state;
+    lists->NameIDs[alliance][slot] = name_id;
 
     return (uintptr_t)battle_state;
 }
@@ -6318,26 +6288,22 @@ Next battle_dispatchPhase_8007978(void) {
 }
 
 /* ── battle_cueThenSetState4_800799C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 battleState, extra6, extra7; } call_sub_801FE24_result;
-/* register form: generated wrapper: battle_startOrRestartEffectsOverlay_801FE24 has no typed C interface yet */
-static inline call_sub_801FE24_result call_sub_801FE24(void) {
-    GUEST_CALL(battle_startOrRestartEffectsOverlay_801FE24);
-    return (call_sub_801FE24_result){ R5, R6, R7 };
-}
+SessionState start_link_session(u32 camera_state, u32 buffer_a, u32 buffer_b);
 
 /* Phase 4 of the battle state: end-phase-with-effect. */
 enum { STATE_PHASE_END_WITH_EFFECT = 4 };
 
-/* Set the battle state's phase to end-phase-with-effect. */
-static void cue_then_set_state4(BattleState *state) {
+/* Start or restart the battle-effects overlay, then set the battle state's phase to
+ * end-phase-with-effect. */
+static void cue_then_set_state4(BattleState *state, u32 battle_state_address,
+                                u32 buffer_a, u32 buffer_b) {
+    start_link_session(battle_state_address, buffer_a, buffer_b);
     state->StatePhase = STATE_PHASE_END_WITH_EFFECT;
 }
 
 /* 0800799C: push {lr}; bl battle_startOrRestartEffectsOverlay_801FE24; mov r0,#4; strb r0,[r5,#StatePhase]; pop {pc} */
 Next battle_cueThenSetState4_800799C(void) {
-    call_sub_801FE24_result cued = call_sub_801FE24();
-    cue_then_set_state4(G(BattleState, cued.battleState));
+    cue_then_set_state4(G(BattleState, R5), R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -8027,7 +7993,7 @@ static u32 comm_error_script_index(u32 effects, u32 petNavi) {
     return pet;
 }
 
-static void show_comm_error(u32 battleState) {
+void show_comm_error(u32 battleState) {
     call_PauseBattle_battle_showCommError();
     call_link_resetHardwareAndClearLinkBuffers_81440D8_battle_showCommError();
     call_battle_clearSubstateFlag_801FE64_battle_showCommError();
@@ -8075,14 +8041,10 @@ static inline call_SetScreenFade_result_sub_8007F14 call_SetScreenFade_sub_8007F
 
 /* Result of sub_8007F14: the registers it leaves behind, and the value whose
  * sign and zero-ness set the N and Z flags the caller sees. */
-typedef struct {
-    u32 r0, r1, r2, r3, r5;
-    u32 nzValue;
-} FadeCheckResult;
 
 /* If the chatbox mask flag is set, do nothing and pass the chatbox results through.
  * Otherwise start a screen fade (12, 16) and mark the battle state as index 8. */
-static FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, BattleState *r5) {
+FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, BattleState *r5) {
     FadeCheckResult res;
     call_chatbox_mask_eFlags2009F38_result_sub_8007F14 mask = call_chatbox_mask_eFlags2009F38(0x80);
 
@@ -8146,7 +8108,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState ca
 
 /* battle_initNextState: once the screen fade has finished, run the battle transition. Tears down the
  * stage objects, then moves the battle state machine on to its next state and resets the state phase. */
-static void battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
+void battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
     u32 fadeActive = call_IsScreenFadeActive();
 
     if (fadeActive != 0)
@@ -8330,7 +8292,7 @@ static inline u32 call_IsScreenFadeActive_battle_pauseAndFadeOut(void) {
 
 /* Pause the battle and start the screen fade-out the first time through. Each later call waits for the
  * fade to finish, then moves the battle to its next phase. */
-static void pause_and_fade_out(BattleState *battle_state) {
+void pause_and_fade_out(BattleState *battle_state) {
     u32 r5 = (u32)(uintptr_t)battle_state;
 
     if (G(BattleState, r5)->SubPhaseInitFlag == 0) {
@@ -8363,17 +8325,23 @@ static inline u32 call_test0x200bc50_0x5_813D60C(void) {
     return read_eS200BC50_flag_byte().value;
 }
 
-static void battle_request_state_transition(Rec_battle_request_state_transition_battleState *battleState) {
+enum {
+    REQUESTED_BATTLE_STATE = 8,        /* main dispatcher index of the state being switched to */
+    REQUESTED_BATTLE_STATE_TICK = 4    /* state tick handler index to start that state with */
+};
+
+/* Switch the battle engine to the requested state, unless the eS200BC50 flag byte is set. */
+static void battle_request_state_transition(BattleState *battleState) {
     u32 gateResult = call_test0x200bc50_0x5_813D60C();
     if (gateResult != 0)
         return;
 
-    battleState->Index_00 = 8;       /* main dispatcher: state handler */
-    battleState->Index_01 = 4;       /* state tick handler */
+    battleState->Index_00 = REQUESTED_BATTLE_STATE;       /* main dispatcher: state handler */
+    battleState->Index_01 = REQUESTED_BATTLE_STATE_TICK;  /* state tick handler */
     battleState->StatePhaseAndInitFlag = 0;
 }
 
 Next battle_requestStateTransition(void) {
-    battle_request_state_transition(G(Rec_battle_request_state_transition_battleState, R5));
+    battle_request_state_transition(G(BattleState, R5));
     RETURN_TO_CALLER();
 }

@@ -172,33 +172,36 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_tel
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
+enum {
+    FIXED_SPOT_ENTRY = 3 /* table entry always used by the overworld map group */
+};
+
 /* ow_teleportPlayerToMapEntrySpot: picks the map-entry spot for the current map group
- * from a 16-byte-per-entry table (x, y, facing, animation as halfwords) and places the
- * overworld player there. Map group 0x85 always uses entry 3; other groups read their
- * entry index from GameState+5. */
+ * from a table (x, y, facing, animation) and places the overworld player there.
+ * The overworld map group always uses a fixed entry; other groups use the map number
+ * as the entry index. */
 static void teleport_player_to_map_entry_spot(void) {
     GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 entryIndex;
 
-    if (mapGroup == 0x85)
-        entryIndex = 3;
+    if (mapGroup == MAP_GROUP_OVERWORLD)
+        entryIndex = FIXED_SPOT_ENTRY;
     else
         entryIndex = gameState->MapNumber;
 
-    /* Each table entry is 16 bytes: +0 x, +2 y, +4 facing, +6 animation (halfwords). */
-    Rec_byte_808C684 *entry = G(Rec_byte_808C684, A_byte_808C684 + (entryIndex << 4));
+    const Rec_byte_808C684 *entry = &byte_808C684[entryIndex];
 
     /* x and y are stored in the upper halfword of the 32-bit coordinates. */
-    u32 x = (u32)entry->unk_00 << 16;
-    u32 y = (u32)entry->unk_02 << 16;
+    u32 x = entry->unk_00 << 16;
+    u32 y = entry->unk_02 << 16;
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(x, y, 0);
 
     call_SetOWPlayerFacingDirection(entry->unk_04);
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_teleportPlayerToMapEntrySpot(entry->unk_06);
 }
 
-/* ow_teleportPlayerToMapEntrySpot: no outputs; the original's final r0 = 0 is not a result. */
+/* ow_teleportPlayerToMapEntrySpot: no outputs. */
 Next ow_teleportPlayerToMapEntrySpot(void) {
     teleport_player_to_map_entry_spot();
     RETURN_TO_CALLER();
@@ -896,7 +899,7 @@ static inline call_SpawnOverworldMapObject_result_sub_808CBA0 call_SpawnOverworl
  *   - otherwise: 7 objects
  * Each one is spawned as SpawnOverworldMapObject(0x10, 0, 0, 0, index) for
  * index = 0 .. count-1. */
-static void spawn_overworld_map_objects(void) {
+void spawn_overworld_map_objects(void) {
     GameState *gameState = eToolkit.GameStatePtr;
 
     u32 count;
@@ -977,7 +980,7 @@ enum {
  * the game state mode, and play the departure sound unless the current map
  * group is the excluded one. Always returns 0. *last_r1 receives the value the
  * original leaves in r1: the map group, or the sound argument if it played. */
-static u32 leave_area_event(u32 spawn_param, u32 *last_r1) {
+u32 leave_area_event(u32 spawn_param, u32 *last_r1) {
     call_SpawnOverworldMapObject_result spawn =
         call_SpawnOverworldMapObject(DEPARTURE_MAP_OBJECT_ID, 0, 0, 0, spawn_param);
 
@@ -1037,12 +1040,8 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
 /* Check the player actor's story state: if it is in state 2 and story flag EVENT_9D8
  * is not yet set, set the flag and report that we just did.
  * r4/r5/r6 are only carried through unchanged (the original pops them back). */
-typedef struct {
-    u32 r4, r5, r6;   /* passed through untouched */
-    bool flag_set;    /* true only on the turn where we set EVENT_9D8 */
-} story_flag_check;
 
-static story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6)
+story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6)
 {
     story_flag_check res = { r4, (uintptr_t)r5, r6, false };
 
@@ -1110,16 +1109,12 @@ static inline call_battle_checkLockedEventTable_808CDC4_result call_battle_check
     return (call_battle_checkLockedEventTable_808CDC4_result){ R1, R2, R3, R4, R6, R8, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct {
-    u32 init_ptr;   /* chosen battle state init table */
-    u32 ai_mode;    /* extra value passed back in r1 */
-} BattleStateInitPick;
 
 /* Choose the battle state init table for the current story progress.
  * Checks, in order: event flag 0x9D4, player actor story flag, chatbox cursor
  * text flag (also fetches the AI mode of the map group), then the locked
  * event table (returns its r1 as the mode). If none apply, returns 0, 0. */
-static BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5) {
+BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5) {
     BattleStateInitPick pick;
     pick.init_ptr = 0;
     pick.ai_mode = 0;
@@ -1312,7 +1307,7 @@ static inline u32 call_reqBBS_81409E4(void) {
  * r2/r5/r9/r10/r11/r12 on exit are whatever reqBBS_81409E4 left behind; the
  * generated wrapper already leaves them in place, so nothing here touches them.
  */
-static u32 poll_touch_trigger(void) {
+u32 poll_touch_trigger(void) {
     Rec_poll_touch_trigger_workBase *workBase = G(Rec_poll_touch_trigger_workBase, dword_808CA44);   /* pointer to the work area (0x2000B40) */
     u32 triggerId = call_reqBBS_81409E4();
 
@@ -1386,9 +1381,8 @@ static inline void call_SetEventFlagFromImmediate_pet_randomEncounterRewardStep_
  * return its post-call value.
  */
 
-typedef struct { u32 r2, r5; Toolkit *r10; } RewardStepResult;
 
-static RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, Toolkit *r10)
+RewardStepResult pet_randomEncounterRewardStep_body(u32 r2, u32 r5, Toolkit *r10)
 {
     RewardStepResult out = { r2, r5, r10 };
 
@@ -1458,16 +1452,11 @@ static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 flag, u
  *   [6..7] padding
  * An entry "locks" when its gate flag is set AND one flag in the range is set. */
 
-struct CheckLockedEventsResult {
-    u32 index;  /* r1: ai_mode * 3 + matching entry index (0 when nothing matched) */
-    u32 r3;     /* r3 exactly as the last TestEventFlag/TestEventFlagRange left it */
-    u32 found;  /* 1 when a locked event matched, else 0 - drives the N/Z flags */
-};
 
 /* Scan the locked-event table for the current AI map group.
  * Returns whether an entry locked and which one; r3 tracking matters because
  * callers can see the register the last flag-test call left behind. */
-static struct CheckLockedEventsResult check_locked_event_table(void) {
+struct CheckLockedEventsResult check_locked_event_table(void) {
     struct CheckLockedEventsResult out;
     u32 ai_mode = call_ai_getAIModeForMapGroup_808D084();
     u32 table = off_808CEBC[ai_mode];
@@ -1552,7 +1541,7 @@ static inline void call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(u32 
  * for the AI mode matching the current map group.
  * Modes 0-2 have 3 entries; modes >= 3 have 4 entries.
  * Returns 3, the r2 loop-end constant the original leaves behind. */
-static u32 clear_beast_sp_event_flags(void) {
+u32 clear_beast_sp_event_flags(void) {
     u32 mode = call_ai_getAIModeForMapGroup_808D084_init_clearBeastSpEventFlagTable();
 
     /* ldr r4, off_808CEB8 (= A_off_808CEBC); ldr r4, [r4, r0] */
@@ -1821,12 +1810,8 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 
 #define SOUND_JACKIN_REJECT  0x11B
 
-typedef struct {
-    u32 result;   /* r0 */
-    u32 r2;       /* r2 as the original leaves it */
-} JackInCheck;
 
-static JackInCheck attempt_jack_in_check(void) {
+JackInCheck attempt_jack_in_check(void) {
     BattleObject *state = G(BattleObject, dword_808CA44);
     JackInCheck out;
     out.result = 0;
@@ -1906,17 +1891,12 @@ enum {
     PANEL_INDEX_X_STRIDE = 0x100   /* flat lookup index: X in the high byte, Y in the low byte */
 };
 
-typedef struct {
-    u32 panelX;
-    u32 panelY;
-    u32 panelIndex;
-} PanelOffsetResult;
 
 /* Compute an object's panel position from its 16.16 fixed-point coordinates.
  * The map group's offset pair is added to the integer part of each coordinate,
  * the sum is scaled down to panel units and centered. The panel X and Y are
  * stored into the object, and the flat panel lookup index is returned too. */
-static PanelOffsetResult battleObject_computePanelOffsetFromCoords_impl(
+PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 battleObject_computePanelOffsetFromCoords_impl(
     u32 coordX, u32 coordY, BattleObject *obj)
 {
     call_ai_getAIModeForChipForMapGroup_808D060_result offset =
@@ -1932,7 +1912,7 @@ static PanelOffsetResult battleObject_computePanelOffsetFromCoords_impl(
     obj->CurState = panelX;
     obj->CurAction = panelY;
 
-    PanelOffsetResult result;
+    PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 result;
     result.panelX = panelX;
     result.panelY = panelY;
     result.panelIndex = panelX * PANEL_INDEX_X_STRIDE + panelY;
@@ -1946,7 +1926,7 @@ static PanelOffsetResult battleObject_computePanelOffsetFromCoords_impl(
  *   (nz/c/v are clobbered, callers do not read them) */
 Next battleObject_computePanelOffsetFromCoords_808D034(void) {
     u32 preservedR4 = R4;
-    PanelOffsetResult result =
+    PanelOffsetResult_battleObject_computePanelOffsetFromCoords_808D034 result =
         battleObject_computePanelOffsetFromCoords_impl(R0, R1, G(BattleObject, R5));
     R0 = result.panelX;
     R1 = result.panelY;
@@ -1963,17 +1943,11 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_getAIModeForChipForMap
     return get_ai_mode_for_map_group();
 }
 
-/* AI mode table: for each map-group AI mode, a pair of signed chip-selection
- * parameters (offset 0 and offset 1 into byte_808D07C). */
-#define AI_MODE_TABLE A_byte_808D07C
-
-
 /* Fetch the chip-selection parameter pair for the current map group's AI mode.
- * ai_getAIModeForMapGroup_808D084 returns the mode index (r10 -> r0); each
- * table entry is two signed bytes, loaded with sign extension. */
+ * The AI mode indexes a table of signed byte pairs, both sign-extended. */
 AIModeChipPair ai_getAIModeChipPair(void) {
     u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_getAIModeForChipForMapGroup_808D060();
-    Rec_byte_808D07C *entry = G(Rec_byte_808D07C, AI_MODE_TABLE + mode * 2);
+    const Rec_byte_808D07C *entry = &byte_808D07C + mode;
 
     AIModeChipPair pair;
     pair.mode_a = entry->unk_00;
@@ -2016,53 +1990,58 @@ static inline u32 call_ai_getAIModeForMapGroup_808D084_ai_isPosInModeArea(void) 
     return get_ai_mode_for_map_group();
 }
 
-typedef struct {
-    u32 result;   /* 1 if the position is inside the area, else 0 */
-    u32 r2;       /* index + 1 when the original computes it, else the value passed in */
-} PosInModeAreaResult;
 
-#define AI_MODE_AREA_TABLE   byte_808D0FC
+enum {
+    AI_MODE_L_SHAPED = 1, /* X range plus a fallback area to its left */
+    AI_MODE_VERTICAL = 3  /* range is on the Y coordinate */
+};
+
 #define AI_MODE_EXTRA_OFFSET (A_byte_808D104 - A_byte_808D0FC)
 
+typedef struct {
+    u32 inside;      /* 1 when the position is in the area, else 0 */
+    u32 table_index; /* index of the upper bound once it was read, else the value passed in */
+} ModeAreaCheck;
+
 /* Check whether a map position lies inside the area for the current AI mode.
- * The table holds a (min, max) byte pair per mode. Mode 3 tests the Y coordinate (y)
- * against its pair; every other mode tests the X coordinate (x).
- * Mode 1 also accepts positions left of its X range when they meet an extra
+ * The table holds a (min, max) byte pair per mode. The vertical mode tests the Y coordinate
+ * against its pair; every other mode tests the X coordinate.
+ * The L-shaped mode also accepts positions left of its X range when they meet an extra
  * minimum X / minimum Y pair. */
-static PosInModeAreaResult is_pos_in_mode_area(s32 x, s32 y, u32 r2) {
-    PosInModeAreaResult out;
+ModeAreaCheck is_pos_in_mode_area(s32 x, s32 y, u32 table_index) {
+    ModeAreaCheck out;
     u32 mode = call_ai_getAIModeForMapGroup_808D084_ai_isPosInModeArea();
-    u32 index = mode << 1;
-    s32 lo = AI_MODE_AREA_TABLE[index];
+    u32 pair_index = mode << 1;
+    s32 lo = byte_808D0FC[pair_index];
     s32 hi;
 
-    out.result = 0;
-    out.r2 = r2;
+    out.inside = 0;
+    out.table_index = table_index;
 
-    if (mode == 3) {
+    if (mode == AI_MODE_VERTICAL) {
         if (y > lo)
             return out;
-        out.r2 = index + 1;
-        hi = AI_MODE_AREA_TABLE[out.r2];
+        out.table_index = pair_index + 1;
+        hi = byte_808D0FC[out.table_index];
         if (y < hi)
             return out;
-        out.result = 1;
+        out.inside = 1;
         return out;
     }
 
     if (x >= lo) {
-        out.r2 = index + 1;
-        hi = AI_MODE_AREA_TABLE[out.r2];
+        out.table_index = pair_index + 1;
+        hi = byte_808D0FC[out.table_index];
         if (x <= hi)
-            out.result = 1;
+            out.inside = 1;
         return out;
     }
 
-    if (index == 2) {
-        s32 extra_min_x = AI_MODE_AREA_TABLE[AI_MODE_EXTRA_OFFSET];
-        s32 extra_min_y = AI_MODE_AREA_TABLE[AI_MODE_EXTRA_OFFSET + 1];
+    if (pair_index == (AI_MODE_L_SHAPED << 1)) {
+        s32 extra_min_x = byte_808D0FC[AI_MODE_EXTRA_OFFSET];
+        s32 extra_min_y = byte_808D0FC[AI_MODE_EXTRA_OFFSET + 1];
         if (x >= extra_min_x && y >= extra_min_y)
-            out.result = 1;
+            out.inside = 1;
     }
     return out;
 }
@@ -2071,9 +2050,9 @@ static PosInModeAreaResult is_pos_in_mode_area(s32 x, s32 y, u32 r2) {
  * r1, r4..r7 are restored by the original, so they are left alone. */
 Next ai_isPosInModeArea(void) {
     u32 saved_r1 = R1;
-    PosInModeAreaResult res = is_pos_in_mode_area((s32)R0, (s32)saved_r1, R2);
-    R2 = res.r2;
-    R0 = res.result;
+    ModeAreaCheck res = is_pos_in_mode_area((s32)R0, (s32)saved_r1, R2);
+    R2 = res.table_index;
+    R0 = res.inside;
     R1 = saved_r1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2162,7 +2141,7 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
  * there and redraw the map tilemaps; then clear EVENT_9D6.
  * Returns r2 as the original leaves it: the redraw's r2 if the last cell
  * was flagged, else the row offset (row * 4) of the last row checked. */
-static u32 clear_flagged_map_tiles(void) {
+u32 clear_flagged_map_tiles(void) {
     u32 state = dword_808CA44;
     u32 last_r2 = 0;
 

@@ -22,8 +22,12 @@ static inline void call_e_setFieldC(u32 enable) {
     set_struct2001010_enable(enable);
 }
 
-#define STEP_PHASE_OFFSET 0xA   /* object byte: phase of this step */
-#define STEP_COUNT_OFFSET 0xB   /* object byte: number of passes done */
+/* Bytes of the cutscene state used by this step, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xA];
+    u8 Phase;       /* phase of this step */
+    u8 PassCount;   /* number of passes done */
+} CutsceneDrainState;
 
 enum {
     PHASE_DRAINING = 0x80,
@@ -36,29 +40,27 @@ enum {
  * threshold to e_setFieldC, for up to three passes. If nothing is above the
  * threshold, pass 0 and finish at once.
  * Returns 0 on the call that finishes the phase, otherwise 1. */
-static u32 update_drain_phase(Rec_update_drain_phase_object *object) {
-    if (object->unk_0A != PHASE_DRAINING)
+static u32 update_drain_phase(CutsceneDrainState *step) {
+    if (step->Phase != PHASE_DRAINING)
         return 1;
 
     s32 value = call_sub_8143F72();
     if (value > DRAIN_THRESHOLD) {
         call_e_setFieldC(value - DRAIN_THRESHOLD);
 
-        u32 passes = object->unk_0B + 1;
-        object->unk_0B = passes;
-        if (passes != DRAIN_PASSES)
+        if (++step->PassCount != DRAIN_PASSES)
             return 1;
     } else {
         call_e_setFieldC(0);
     }
 
-    object->unk_0A = PHASE_DRAIN_DONE;
+    step->Phase = PHASE_DRAIN_DONE;
     return 0;
 }
 
-/* sub_8092E44(r5 = object) -> r0, flags */
+/* sub_8092E44(r5 = cutscene state) -> r0, flags */
 Next sub_8092E44(void) {
-    R0 = update_drain_phase(G(Rec_update_drain_phase_object, R5));
+    R0 = update_drain_phase(G(CutsceneDrainState, R5));
     SET_FLAGS_ADD(R0, 0);   /* mov r0, r4 clears C and V */
     SET_FLAGS_NZ(R0);       /* tst r0, r0 */
     RETURN_TO_CALLER();
@@ -831,7 +833,7 @@ static inline call_sub_809323A_result_sub_8093074 call_sub_809323A_sub_8093074(u
 enum { GROUNDMAN_STEP_DURATION_FRAMES = 10 };
 
 /* Record the tile ahead and start moving toward its center. */
-static void groundman_start_motion_to_tile_ahead(u32 *destinationTile) {
+void groundman_start_motion_to_tile_ahead(u32 *destinationTile) {
     u32 currentTile = call_groundmanMinigameGetPlayerGridIndex_sub_8093074().packedTile;
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_8093074 playerPos =
         call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_8093074(currentTile);
@@ -1358,7 +1360,7 @@ u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value
 }
 
 /* Read the halfword countdown value from the minigame state. */
-static u32 getMinigameCountdown(Rec_getMinigameCountdown_state *state) {
+u32 getMinigameCountdown(Rec_getMinigameCountdown_state *state) {
     return state->unk_18;
 }
 
@@ -1406,42 +1408,42 @@ Next e_countdownExpired(void) {
 }
 
 /* ── battle_initAIChipQueueSlots_8093212 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Fields: the callee's first result and the four values it leaves in the upper registers. */
-typedef struct { u32 value, aux1, aux2, aux3, aux4; bool c, v; } call_battleObject_initAIChipQueueSlot_80468C6_result;
-/* register form: generated wrapper: battleObject_initAIChipQueueSlot_80468C6 has no typed C interface yet */
-static inline call_battleObject_initAIChipQueueSlot_80468C6_result call_battleObject_initAIChipQueueSlot_80468C6(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(battleObject_initAIChipQueueSlot_80468C6);
-    return (call_battleObject_initAIChipQueueSlot_80468C6_result){ R1, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+AiChipQueueSlot init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(u32 owner, u32 index, u32 data);
 
-/* Arguments for the two AI chip queue slots. The first argument is the actor slot index
- * the slot belongs to; the second is a setting whose meaning is not recorded yet. */
+/* The actor slot that owns each of the two AI chip queue slots, and the index of each queue slot. */
 enum {
     AI_CHIP_QUEUE_ACTOR_SLOT_FIRST  = 0xA,
     AI_CHIP_QUEUE_ACTOR_SLOT_SECOND = 0xB,
-    AI_CHIP_QUEUE_SETTING_FIRST     = 3,
-    AI_CHIP_QUEUE_SETTING_SECOND    = 4,
+    AI_CHIP_QUEUE_INDEX_FIRST       = 3,
+    AI_CHIP_QUEUE_INDEX_SECOND      = 4,
 };
 
-/* Set up the two AI chip queue slots: first for the first actor slot, then for the second. */
-static void init_ai_chip_queue_slots(void) {
-    call_battleObject_initAIChipQueueSlot_80468C6(AI_CHIP_QUEUE_ACTOR_SLOT_FIRST, AI_CHIP_QUEUE_SETTING_FIRST, 0);
-    call_battleObject_initAIChipQueueSlot_80468C6(AI_CHIP_QUEUE_ACTOR_SLOT_SECOND, AI_CHIP_QUEUE_SETTING_SECOND, 0);
+/* What is known after setting up the queue slots: the second slot's offset and initial data. */
+typedef struct {
+    u32 last_offset;
+    u32 last_data;
+} AiChipQueueSlotsSetup;
+
+/* Set up the two AI chip queue slots, with no data: first for the first actor slot, then for the second. */
+static AiChipQueueSlotsSetup init_ai_chip_queue_slots(void) {
+    const u32 initial_data = 0;
+
+    init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(
+        AI_CHIP_QUEUE_ACTOR_SLOT_FIRST, AI_CHIP_QUEUE_INDEX_FIRST, initial_data);
+    AiChipQueueSlot second = init_ai_chip_queue_slot_battleObject_initAIChipQueueSlot_80468C6(
+        AI_CHIP_QUEUE_ACTOR_SLOT_SECOND, AI_CHIP_QUEUE_INDEX_SECOND, initial_data);
+
+    return (AiChipQueueSlotsSetup){ second.offset, initial_data };
 }
 
-/* battle_initAIChipQueueSlots_8093212() -> r1, r2 as the last callee leaves them; r4-r7 kept */
+/* battle_initAIChipQueueSlots_8093212() -> r1, r2; r4-r7 kept */
 Next battle_initAIChipQueueSlots_8093212(void) {
-    /* the callee changes the upper registers, which this function hands back as it received them */
+    /* this function hands the upper registers back as it received them */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    init_ai_chip_queue_slots();
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
+    AiChipQueueSlotsSetup setup = init_ai_chip_queue_slots();
+    R1 = setup.last_offset;
+    R2 = setup.last_data;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1533,7 +1535,7 @@ static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result call_o
 
 /* Shift the overworld player's position by an (x, y) offset; z is unchanged.
  * `params` holds the x offset at +4 and the y offset at +8. */
-static void offset_ow_player_coords(Rec_offset_ow_player_coords_params *params) {
+void offset_ow_player_coords(Rec_offset_ow_player_coords_params *params) {
     call_ReadOWPlayerObjectCoords_result_sub_8093258 pos = call_ReadOWPlayerObjectCoords_sub_8093258();
     u32 x = pos.r0 + params->unk_04;
     u32 y = pos.r1 + params->unk_08;

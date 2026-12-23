@@ -18,14 +18,9 @@ static inline Rec_resolve_enemy_ai_record_info *call_GetVerActorTyAndAIIdx_80182
     return result;
 }
 
-typedef struct {
-    u32 record;
-    u32 aiOffset;
-    u32 versionOffset;
-} EnemyAiRecordResult;
 
 /* Look up the enemy's chip record by actor type, AI index, and version. */
-static EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
+EnemyAiRecordResult resolve_enemy_ai_record(u32 enemyIndex) {
     Rec_resolve_enemy_ai_record_info *info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex);
     u8 actorType = info->unk_01;
     u8 aiIndex = info->unk_02;

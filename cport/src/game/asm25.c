@@ -1217,12 +1217,8 @@ static inline call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer call_
  * Returns the r4 and r6 values left by SpawnOverworldMapObject. */
 #define OW_SPAWN_OBJECT_ID 0x1B
 
-typedef struct {
-    u32 r4;
-    u32 r6;
-} spawn_at_player_result;
 
-static spawn_at_player_result spawn_object_1B_at_player(void) {
+spawn_at_player_result spawn_object_1B_at_player(void) {
     call_ReadOWPlayerObjectCoords_result_ow_spawnObject1BAtPlayer pos = call_ReadOWPlayerObjectCoords_ow_spawnObject1BAtPlayer();
     u32 facing = call_GetOWPlayerFacingDirection_ow_spawnObject1BAtPlayer();
     call_SpawnOverworldMapObject_result_ow_spawnObject1BAtPlayer spawn =
@@ -1254,50 +1250,49 @@ static inline void call_camera_writeUnk03_14_80301b2(u32 shakeEffectIndex, u32 p
     set_camera_shake_and_source((u8)shakeEffectIndex, positionSrcPtr);
 }
 
-typedef struct { u32 r3; } call_SetCameraXYZ_result;
-/* register form: generated wrapper: SetCameraXYZ has no typed C interface yet */
-static inline call_SetCameraXYZ_result call_SetCameraXYZ(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(SetCameraXYZ);
-    return (call_SetCameraXYZ_result){ R3 };
-}
+u32 set_camera_xyz(u32 camera_x, u32 camera_y, u32 camera_z);
 
-/* Player-state fields: a table of stored camera targets, picked by an index byte.
- * Each coordinate list holds one s16 per target. */
-#define PLAYER_STATE_TARGET_INDEX 0x0C
-#define PLAYER_STATE_TARGET_X     0x40
-#define PLAYER_STATE_TARGET_Y     0x46
+enum {
+    CAMERA_TARGET_COUNT = 3,
+    CAMERA_SNAP_Z = 0x40 << 16  /* fixed camera height, 16.16 */
+};
 
-#define CAMERA_SNAP_Z (0x40 << 16)  /* fixed camera height, 16.16 */
+/* Overworld player state, layout as this function uses it: a table of stored camera targets,
+ * picked by an index byte. Each coordinate list holds one s16 per target. */
+typedef struct {
+    u8 pad_00[0x0C];
+    u8 TargetIndex;
+    u8 pad_0D[0x33];
+    s16 TargetX[CAMERA_TARGET_COUNT];
+    s16 TargetY[CAMERA_TARGET_COUNT];
+} CameraSnapState;
 
 typedef struct {
-    u32 y;  /* 16.16 */
-    u32 z;  /* 16.16 */
+    u32 y;              /* 16.16 */
+    u32 z;              /* 16.16 */
+    u32 set_xyz_result; /* what set_camera_xyz returned */
 } CameraSnapPos;
 
 /* Move the camera straight to the stored target selected in the overworld player state.
- * unk is passed through unchanged to camera_writeUnk03_14_80301b2 as its second argument. */
-static CameraSnapPos snap_camera_to_indexed_target(u32 unk) {
-    u32 state = owPlayerStatePtr_808F5D4;
+ * position_src is passed through unchanged to camera_writeUnk03_14_80301b2 as its second argument. */
+static CameraSnapPos snap_camera_to_indexed_target(const CameraSnapState *state, u32 position_src) {
+    call_camera_writeUnk03_14_80301b2(0, position_src);
 
-    call_camera_writeUnk03_14_80301b2(0, unk);
-
-    u32 entry = LD8(state + PLAYER_STATE_TARGET_INDEX) * 2;
-    u32 x = LDS16(state + PLAYER_STATE_TARGET_X + entry) << 16;
-    u32 y = LDS16(state + PLAYER_STATE_TARGET_Y + entry) << 16;
+    u8 target = state->TargetIndex;
+    u32 x = state->TargetX[target] << 16;
+    u32 y = state->TargetY[target] << 16;
     CameraSnapPos pos = { y, CAMERA_SNAP_Z };
 
-    call_SetCameraXYZ(x, pos.y, pos.z);
+    pos.set_xyz_result = set_camera_xyz(x, pos.y, pos.z);
     return pos;
 }
 
 /* camera_snapToIndexedTarget(r1) -> r1 = camera Y, r2 = camera Z, r3 from SetCameraXYZ; Z set */
 Next camera_snapToIndexedTarget(void) {
-    CameraSnapPos pos = snap_camera_to_indexed_target(R1);
+    CameraSnapPos pos = snap_camera_to_indexed_target(G(CameraSnapState, owPlayerStatePtr_808F5D4), R1);
     R1 = pos.y;
     R2 = pos.z;
+    R3 = pos.set_xyz_result;
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1422,14 +1417,7 @@ Next clearActiveEventFlag(void) {
 }
 
 /* ── clearScenarioEventFlag ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_word, flag_mask; bool carry, overflow; } call_ClearEventFlag_result_clearScenarioEventFlag;
-/* register form: generated wrapper: ClearEventFlag has no typed C interface yet */
-static inline call_ClearEventFlag_result_clearScenarioEventFlag call_ClearEventFlag_clearScenarioEventFlag(u32 flag_id) {
-    R0 = flag_id;
-    GUEST_CALL(ClearEventFlag);
-    return (call_ClearEventFlag_result_clearScenarioEventFlag){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_clear(u32 flag);
 
 enum {
     SPECIAL_MAP_GROUP_clearScenarioEventFlag = 0x85,  /* this group ignores the map number */
@@ -1438,9 +1426,8 @@ enum {
 
 /* Clear the scenario event flag belonging to the current map.
  * The flag id comes from a halfword table, normally indexed by map number.
- * Field names (Toolkit.GameStatePtr, GameState.MapGroup, GameState.MapNumber)
- * are assumed from bn6f_structs.h; check them against the header. */
-static void clear_scenario_event_flag(void) {
+ * Returns where the cleared flag lives. */
+static EventFlagByte clear_scenario_event_flag(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 slot;
 
@@ -1449,25 +1436,20 @@ static void clear_scenario_event_flag(void) {
     else
         slot = state->MapNumber;
 
-    call_ClearEventFlag_clearScenarioEventFlag(byte_808FCA8[slot]);
+    return story_flag_clear(byte_808FCA8[slot]);
 }
 
-/* clearScenarioEventFlag(r10 = toolkit) -> Z set; r1/r3 are left by ClearEventFlag */
+/* clearScenarioEventFlag(r10 = toolkit) -> Z set; r1 = flag bit mask, r3 = flag byte address */
 Next clearScenarioEventFlag(void) {
-    clear_scenario_event_flag();
+    EventFlagByte cleared = clear_scenario_event_flag();
+    R1 = cleared.mask;
+    R3 = cleared.address;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── ow_setEventFlagForCurrentChapter ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result_first, result_second; bool carry, overflow; } call_SetEventFlag_result;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result call_SetEventFlag_ow_setEventFlagForCurrentChapter(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_set(u32 flag);
 
 /* Table index used for the overworld map group */
 enum {
@@ -1476,7 +1458,7 @@ enum {
 
 /* Set the event flag that the table assigns to the current map.
  * The table is indexed by map number, except in the overworld map group, which always uses entry 3. */
-static void set_event_flag_for_current_chapter(void) {
+static EventFlagByte set_event_flag_for_current_chapter(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 index;
 
@@ -1486,12 +1468,14 @@ static void set_event_flag_for_current_chapter(void) {
         index = state->MapNumber;
 
     /* byte_808FCD8 holds one 16-bit event flag number per entry */
-    call_SetEventFlag_ow_setEventFlagForCurrentChapter(byte_808FCD8[index]);
+    return story_flag_set(byte_808FCD8[index]);
 }
 
-/* ow_setEventFlagForCurrentChapter(); the result registers are left as SetEventFlag leaves them */
+/* ow_setEventFlagForCurrentChapter(); also leaves the flag's bit mask and the address of its byte */
 Next ow_setEventFlagForCurrentChapter(void) {
-    set_event_flag_for_current_chapter();
+    EventFlagByte flag_byte = set_event_flag_for_current_chapter();
+    R1 = flag_byte.mask;
+    R3 = flag_byte.address;
     SET_FLAGS_NZ(0); /* the original sets its return value to 0 */
     RETURN_TO_CALLER();
 }
@@ -2163,7 +2147,7 @@ static inline call_SpawnOverworldMapObject_result_spawnOverworldMapObjects1aLoop
 }
 
 /* Spawn at least one type 0x1A object, even if the encounter count is zero. */
-static void spawn_overworld_map_objects_1a(u32 encounter, u32 context) {
+void spawn_overworld_map_objects_1a(u32 encounter, u32 context) {
     u32 count = call_spawn_getEncounterTableByte(encounter, context).r0;
     u32 index = 0;
 
@@ -2199,7 +2183,7 @@ static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte
  * Map group 0x85 always uses row 3; other maps use their map number as the row.
  * The byte is stored at spawn+0xA. If the EVENT_BFB flag is not set, it is also
  * stored at spawn+0xB. Returns the byte. */
-static u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr) {
+u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 row;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
@@ -2412,14 +2396,8 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
  * at r5, then writes the entry's fourth byte (r3) into the new object's +5 field.
  * The original restores r4, r5 and r6 from the stack and sets r0 = 0; the spawn
  * call's C and V flags are left as they are. */
-typedef struct {
-    u32 r0;
-    u32 r4;
-    u32 r5;
-    u32 r6;
-} SpawnMapObject1bResult;
 
-static SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6) {
+SpawnMapObject1bResult spawn_map_object_1b(u32 entry, u32 savedR4, u32 savedR6) {
     call_getAreaTableEntry_808FFC0_result area = call_getAreaTableEntry_808FFC0(entry);
 
     /* Spawn object 0x1B at the entry's position; r3 = 0x40 << 16 as in the original. */
@@ -2458,14 +2436,8 @@ Next ow_spawnMapObject1b(void) {
  * Outputs: r0 = entry+0 (halfword<<16), r1 = entry+2 (halfword<<16),
  *          r2 = entry+4 (byte), r3 = entry+6 (byte) */
 
-typedef struct {
-    u32 half0;   /* entry+0, halfword shifted left 16 */
-    u32 half1;   /* entry+2, halfword shifted left 16 */
-    u32 byte0;   /* entry+4 */
-    u32 byte1;   /* entry+6 */
-} MapEntryValues;
 
-static MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr, Toolkit *toolkit)
+MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr, Toolkit *toolkit)
 {
     GameState *gameState = toolkit->GameStatePtr;
     u32 index;
@@ -2514,7 +2486,7 @@ static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
  * pick weather 0..9, which is written to the object at [r5+0xE]; anything else
  * selects nothing.
  * Returns whether a weather was selected (the caller tests the Z flag). */
-static bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj)
+bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj)
 {
     s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004();
 
@@ -2553,7 +2525,7 @@ enum {
  * TRIGGER_CODE_FIRST..TRIGGER_CODE_LAST range, it is a trigger hit: store
  * code - TRIGGER_CODE_FIRST as the component's new state byte and report a hit.
  * Otherwise the incoming flag is returned unchanged ("not triggered"). */
-static u32 weatherComp_checkTrigger60_impl(u32 flag, Rec_weatherComp_checkTrigger60_impl_state_obj *state_obj) {
+u32 weatherComp_checkTrigger60_impl(u32 flag, Rec_weatherComp_checkTrigger60_impl_state_obj *state_obj) {
     u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020();
 
     if (code >= TRIGGER_CODE_FIRST && code <= TRIGGER_CODE_LAST) {
@@ -2684,7 +2656,7 @@ static inline bool call_sub_8090308(void) {
  *   1  = trail fully completed (all decrements used up)
  *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
  */
-static u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
+u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
     /* Must have the BE4 "trail ready" event flag set */
     if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF))
         return 0;
@@ -2868,7 +2840,7 @@ static inline call_weatherComp_findRingCapture_80901EC_result call_weatherComp_f
  * Returns the script address in r0. Each callee's returned r4/r5 is carried forward,
  * as the original does through those registers. */
 
-static u32 pick_script(u32 obj) {
+u32 pick_script(u32 obj) {
     /* Gate 1: trigger 70. Z set means "go on to trigger 60". */
     call_weatherComp_checkTrigger70_8090004_result t70 = call_weatherComp_checkTrigger70_8090004(obj);
     u32 r4 = t70.r4;
@@ -3041,16 +3013,10 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 flag) {
  * The original leaves the mask and address values from its last TestEventFlag
  * call behind, so the last call's values are returned for the adapter to restore.
  */
-typedef struct {
-    u32 found;            /* 1 if a ring-capture flag was set (drives the N/Z output) */
-    u32 last_mask;        /* mask and address as the last TestEventFlag call left them */
-    u32 last_address;
-    u32 unchanged_input;  /* the input value the original saves and restores with push/pop */
-} find_ring_capture_result;
 
 #define RING_CAPTURE_FLAG_COUNT 3
 
-static find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 unchanged_input) {
+find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 unchanged_input) {
     find_ring_capture_result res;
 
     state->unk_0C = 0;
@@ -3142,83 +3108,71 @@ Next weatherComp_isTornadoInRing_809022C(void) {
 }
 
 /* ── checkCurrentMapEventFlag_80902DC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_sub_80902DC;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_80902DC call_TestEventFlag_sub_80902DC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_80902DC){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
 
-/* Flag-ID lookup table for the current map: one u16 flag id per map number,
- * indexed after doubling (each entry is a halfword). */
+/* Flag-ID lookup table for the current map: one u16 flag id per entry,
+ * normally indexed by map number. */
 #define MAP_FLAG_TABLE byte_8090300
-/* Map group 0x85 ignores the map number and always uses table entry 3. */
+/* The MAP_GROUP_OVERWORLD group ignores the map number and always uses this table entry. */
 #define SPECIAL_MAP_ENTRY 3
 
-typedef struct {
-    u32 r4;        /* passthrough: the original pops r4-r7 untouched */
-    u32 r5;
-    bool flag_set; /* TestEventFlag result: Z clear when the flag is set */
-} MapFlagResult;
 
 /* Test the event flag selected for the map the player is currently on.
- * Returns the r4/r5 the original leaves unchanged plus the flag test result. */
-static MapFlagResult check_current_map_event_flag(Toolkit *toolkit, u32 r4, u32 r5) {
-    MapFlagResult out;
-    out.r4 = r4;
-    out.r5 = r5;
-
-    GameState *game_state = toolkit->GameStatePtr;
+ * Returns the flag's byte, bit mask and location; the flag is set when
+ * the byte has the mask's bit. */
+EventFlagByte check_current_map_event_flag(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 group = game_state->MapGroup;
     u32 entry = (group == MAP_GROUP_OVERWORLD)
         ? SPECIAL_MAP_ENTRY
         : game_state->MapNumber;
 
     u16 flag_id = MAP_FLAG_TABLE[entry];
-    out.flag_set = !call_TestEventFlag_sub_80902DC(flag_id).z; /* Z clear when the flag is set */
-    return out;
+    return story_flag_test(flag_id);
 }
 
-/* checkCurrentMapEventFlag_80902DC() -> nz r1 r3 (from TestEventFlag), r4/r5 pass through unchanged */
+/* checkCurrentMapEventFlag_80902DC() -> nz (Z clear when the flag is set), r1 = flag bit mask,
+ * r3 = flag byte address */
 Next checkCurrentMapEventFlag_80902DC(void) {
-    MapFlagResult res = check_current_map_event_flag(G(Toolkit, R10), R4, R5);
-    R4 = res.r4;
-    R5 = res.r5;
-    /* TestEventFlag tested a single low bit of the flag byte, so its N flag is
-     * clear and Z reflects the bit; expressing the result as 0/1 reproduces both. */
-    SET_FLAGS_NZ(res.flag_set);
+    EventFlagByte flag = check_current_map_event_flag();
+    R1 = flag.mask;
+    R3 = flag.address;
+    SET_FLAGS_NZ(flag.value & flag.mask);
     RETURN_TO_CALLER();
 }
 
 /* ── ow_checkPlayerPosChanged_8090308 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 currentX, currentY; } call_ReadOWPlayerObjectCoords_result_sub_8090308;
-/* register form: generated wrapper: ReadOWPlayerObjectCoords has no typed C interface yet */
-static inline call_ReadOWPlayerObjectCoords_result_sub_8090308 call_ReadOWPlayerObjectCoords_sub_8090308(void) {
-    GUEST_CALL(ReadOWPlayerObjectCoords);
-    return (call_ReadOWPlayerObjectCoords_result_sub_8090308){ R0, R1 };
-}
+OWPlayerCoords read_ow_player_coords(void);
 
-
-/* Compare the overworld player's coordinates with the pair stored in the player object. */
-PlayerCoordsCheck check_player_coords_differ(void) {
-    call_ReadOWPlayerObjectCoords_result_sub_8090308 coords = call_ReadOWPlayerObjectCoords_sub_8090308();
+/* Compare the overworld player's current X and Y with the pair stored in the player object.
+ * Also hands back the current Y. */
+static PlayerCoordsCheck compare_player_coords(u32 *currentY) {
+    OWPlayerCoords coords = read_ow_player_coords();
     GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     PlayerCoordsCheck check;
 
     check.storedX = player->NextX;
     check.storedY = player->NextY;
-    check.differs = coords.currentX != check.storedX || coords.currentY != check.storedY;
+    check.differs = coords.x != check.storedX || coords.y != check.storedY;
+    *currentY = coords.y;
     return check;
 }
 
-/* ow_checkPlayerPosChanged_8090308(r10 = toolkit) -> r0 = differs (also in NZ; C and V clear), r2/r3 = stored coords */
+/* Compare the overworld player's coordinates with the pair stored in the player object. */
+PlayerCoordsCheck check_player_coords_differ(void) {
+    u32 currentY;
+
+    return compare_player_coords(&currentY);
+}
+
+/* ow_checkPlayerPosChanged_8090308(r10 = toolkit) -> r0 = differs (also in NZ; C and V clear), r1 = current Y,
+ * r2/r3 = stored coords */
 Next ow_checkPlayerPosChanged_8090308(void) {
-    PlayerCoordsCheck check = check_player_coords_differ();
+    u32 currentY;
+    PlayerCoordsCheck check = compare_player_coords(&currentY);
     R0 = check.differs;
+    R1 = currentY;
     R2 = check.storedX;
     R3 = check.storedY;
     SET_FLAGS_ADD(R0, 0);
@@ -3252,7 +3206,7 @@ static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endSce
 
 /* If scenario effect state 1 is the current one, end it. The r* parameters are register values that
  * the end routine takes over from the caller; its r4 and r6 are whatever the state check left in them. */
-static void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_e_scenarioEffectStateIdIs_result state = call_e_scenarioEffectStateIdIs(1);
 
     if (!state.z)

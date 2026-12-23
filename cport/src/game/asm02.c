@@ -350,7 +350,7 @@ static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQu
 }
 
 /* Apply pack encryption for nonzero quantities, then update the chip code's count. */
-static u32 set_chip_quantity(u32 chipIndex, u32 chipCode, u32 quantity) {
+u32 set_chip_quantity(u32 chipIndex, u32 chipCode, u32 quantity) {
     if (quantity != 0)
         call_encryption_applyPack_8006e70_pack_setChipQuantity(chipIndex);
 
@@ -454,7 +454,7 @@ static u8 *chip_code_quantity_addr(u32 chip_idx, u32 search_item, u32 off) {
 }
 
 /* Return the number of copies owned with this chip code. */
-static u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset) {
+u8 get_chip_count_of_code(u32 chip_id, u32 code, u32 quantity_offset) {
     if (!chip_code_is_valid(chip_id, code))
         return 0;
 
@@ -511,10 +511,6 @@ static inline call_pack_hasChipOfCode_8006EA4_result call_pack_hasChipOfCode_800
     return (call_pack_hasChipOfCode_8006EA4_result){ R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct {
-    u32 count;      /* r0: number of matching chips */
-    u32 folderBase; /* r3: base of the last folder scanned */
-} ChipCountResult;
 
 #define FOLDER_SLOT_BYTES 0x3C
 #define CHIP_ID_MASK 0x1FF
@@ -522,7 +518,7 @@ typedef struct {
 /* Count the chips with the given ID and code across the folders, counting a slot
  * only when pack_hasChipOfCode reports Z set. Also returns the base address of the
  * last folder scanned, which the original leaves in r3. */
-static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, Toolkit *toolkit) {
+ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId, u32 chipCode, Toolkit *toolkit) {
     u32 folderCount = LD8((uintptr_t)toolkit->S2001c04_Ptr + 5);
     u32 folderIdx = 0;
     u32 count = 0;
@@ -547,7 +543,7 @@ static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, Toolkit 
         folderCount--;
     } while (folderCount != 0);
 
-    ChipCountResult result;
+    ChipCountResult_chatbox_countChipAcrossFolders result;
     result.count = count;
     result.folderBase = folderBase;
     return result;
@@ -556,7 +552,7 @@ static ChipCountResult countChipAcrossFolders(u32 chipId, u32 chipCode, Toolkit 
 /* chatbox_countChipAcrossFolders(r0 = chip ID, r1 = chip code, r10 = toolkit) -> r0 count, r3 */
 Next chatbox_countChipAcrossFolders(void) {
     u32 savedR1 = R1;
-    ChipCountResult res = countChipAcrossFolders(R0, R1, G(Toolkit, R10));
+    ChipCountResult_chatbox_countChipAcrossFolders res = countChipAcrossFolders(R0, R1, G(Toolkit, R10));
     R0 = res.count;
     R3 = res.folderBase;
     R1 = savedR1;
@@ -574,7 +570,7 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 #define ZERO_FILL_BYTES 0xF00u
 
 /* Zero the toolkit's Unk2002230 buffer (ZERO_FILL_BYTES bytes). */
-static void zero_toolkit_buffer(void) {
+void zero_toolkit_buffer(void) {
     u32 buffer = eToolkit.Unk2002230_Ptr;
     call_ZeroFillByWord(buffer, ZERO_FILL_BYTES);
 }
@@ -655,7 +651,7 @@ static inline bool call_chip_pack_eligible(s32 chip_index) {
 /* Iterate all 320 chips; for each eligible one, sum the per-slot entry from the
  * toolkit chip-count table (stride 12). Also accumulate a type-2 subtotal,
  * but the original discards that (it lands in clobbered r1). Returns the grand total. */
-static s32 count_valid_chip_slots(Toolkit *toolkit) {
+s32 count_valid_chip_slots(Toolkit *toolkit) {
     u32 chip_table_base = toolkit->Unk2002230_Ptr;
     s32 total = 0;
     s32 type2_total = 0;
@@ -689,28 +685,21 @@ Next battle_countValidChipSlots_8021CA8(void) {
 }
 
 /* ── battle_ClearWorkBuffer_8021D08 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 fill_result; } call_ZeroFillByHalfword_result;
-/* register form: generated wrapper: ZeroFillByHalfword has no typed C interface yet */
-static inline call_ZeroFillByHalfword_result call_ZeroFillByHalfword(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByHalfword);
-    return (call_ZeroFillByHalfword_result){ R2 };
-}
+void zero_fill_halfwords(u32 dest, u32 size);
 
 /* Clears the battle work buffer at unk_203A0A0 (0x2E0 bytes) by zero-filling it
- * halfword by halfword. Returns the value the fill routine leaves behind. */
-#define BATTLE_WORK_BUFFER_ADDR  A_unk_203A0A0
-#define BATTLE_WORK_BUFFER_SIZE  0x2E0
+ * halfword by halfword. */
+enum {
+    BATTLE_WORK_BUFFER_SIZE = 0x2E0
+};
 
-static u32 clear_battle_work_buffer(void) {
-    return call_ZeroFillByHalfword(BATTLE_WORK_BUFFER_ADDR, BATTLE_WORK_BUFFER_SIZE).fill_result;
+static void clear_battle_work_buffer(void) {
+    zero_fill_halfwords(A_unk_203A0A0, BATTLE_WORK_BUFFER_SIZE);
 }
 
-/* battle_ClearWorkBuffer_8021D08(lr = return address) -> r2 */
+/* battle_ClearWorkBuffer_8021D08(lr = return address) -> r2 (left as at entry) */
 Next battle_ClearWorkBuffer_8021D08(void) {
-    R2 = clear_battle_work_buffer();
+    clear_battle_work_buffer();
     RETURN_TO_CALLER();
 }
 
@@ -723,16 +712,15 @@ Next battle_ClearWorkBuffer_8021D08(void) {
 #define RECORD_COUNTER_MAX  0xFF
 
 typedef struct {
-    u32 new_count;  /* counter value after the call (r2) */
+    u32 new_count;  /* counter value after the call */
     u32 flag_lhs;   /* counter value before the call */
     u32 flag_rhs;   /* second ADDS operand for the N/Z/C/V flags */
 } CounterBumpResult;
 
-/* Increment the byte counter at table + record_index * 0x170 + counter_offset,
- * unless it is already saturated at 0xFF. */
+/* Increment one byte counter of a record, unless it is already saturated at 0xFF. */
 static CounterBumpResult bump_record_counter(u32 record_index, u32 counter_offset) {
-    u8 *counter_addr = G(u8, A_unk_203A0A0 + record_index * RECORD_TABLE_STRIDE + counter_offset);
-    u32 count = *counter_addr;
+    u8 *counter = &unk_203A0A0[record_index * RECORD_TABLE_STRIDE + counter_offset];
+    u32 count = *counter;
     CounterBumpResult res;
 
     res.flag_lhs = count;
@@ -743,7 +731,7 @@ static CounterBumpResult bump_record_counter(u32 record_index, u32 counter_offse
     } else {
         /* Bump: the original's ADDS count, #1 */
         res.new_count = count + 1;
-        *counter_addr = res.new_count;
+        *counter = res.new_count;
         res.flag_rhs = 1;
     }
     return res;
@@ -789,7 +777,7 @@ static inline call_CopyWords_result_sub_8021D36 call_CopyWords_sub_8021D36(u32 r
 }
 
 /* Clear the work buffer and initialize both pairs of text buffers. */
-static void reset_text_buffers(void) {
+void reset_text_buffers(void) {
     call_ZeroFillByHalfword_sub_8021D36(A_unk_2000AF0, 0x40);
 
     call_CopyWords_sub_8021D36(A_TextScriptJap8021D88, A_unk_2001184, 8);

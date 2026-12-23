@@ -1087,6 +1087,37 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   Refused: a callee that reads a register around its typed function (`reads_around`), and a register or flag that
   reaches a caller who reads it. After a landing rebuild the host difftest (`make -C cport/host BUILD=../build-wf-host`):
   farm.py's candidates link against the exported functions.
+- **Model tasks** (2026-12-23; `tools/model_tasks.py`): idiomatic rewrites the scheduler never offers. Its candidates must be executed
+  by a route and have no blocker "a model cannot clear"; most typed parts fail one of the two. Two tasks, both with Sonnet 5.6
+  and one repair round, tested by `claude_convert.check()` plus stricter refusals (`tricks()`, `overlays()`):
+  - `own`: every call is direct already, only the part's own code fails. Parts with synthetic calls only are in it.
+    Memory without a header struct gets a struct in the part, laid out as the code uses it; a member the header struct
+    already has is refused.
+  - `call`: the part still calls typed functions through guest registers. The prompt gives each callee's prototype, adapter,
+    result type and changed registers, and the entries of a ROM jump table (which becomes a `switch`).
+  Order: `exports` (the callees' functions become callable from every file), `run TASK --stop N` (reads the meter before every 40
+  parts; the file `build-claude-convert/_blockers/stop` changes N while it runs, `--wait` waits for the next window), `coverage`, `install`, `settle`.
+  - `coverage`: a result waits while no call takes some branch of it, unless the compiled code is the same as before the
+    rewrite. More calls are searched first. Reading it against the assembly does not free it.
+  - `install` refuses a result whose part, contract, called prototypes, exports or callee types changed since. `recheck`
+    tests such results on the tree as it is and keeps those that pass.
+  - `settle` compiles the tree, runs `preserves.py` and `tools/retest.py`, takes out what breaks, then runs the cast pass. Parts pass
+    alone and still clash: a typed function whose adapter restores r5 no longer does so for its direct callers.
+  - `install` also holds back the caller when another result changes a function's signature; after the install, `recheck` gives
+    the caller the new prototype and tests it, and a second `install` takes it. `retest` tests failed attempts again without a
+    model, after a repair of the test program.
+  - Refused though the test passes: a BIOS call replaced by its routine written out in C (the port calls the real BIOS), and a
+    union over a callee's result that only renames its register members. Parts that call the BIOS are not offered.
+  - Refused too: a copy of a ROM table in a const array of the part, unless its index is bounded there. `read_ai_tier_byte` reads past
+    its table when the AI version is above the last tier. Such tables are `const u8 NAME[]` in `bn6f_structs.h` (`ROM_BYTE_TABLES` in
+    `tools/abi/gen_structs.py`), at the game's address.
+  - `settle` skips a register violation that HEAD has too, and takes out only the result that causes a new one. `verify` must
+    pass for every installed result. When a route of the suite fails, `take-out NAME --why REASON` puts the part before the rewrite back.
+  - An address that exists only as a number in a header field (`ExtraWord60`) cannot be typed by a rewrite of the part: such
+    parts are not offered. `addresses` lists the sources, most parts first: the next work for the headers.
+- **Toolkit pass** (2026-12-23; `tools/toolkit_pass.py stats|apply|test`, no model): takes the `Toolkit *` parameter out of a typed
+  function and all its callers at once; the body reads `eToolkit`. A rewrite of one part cannot do it. After `apply` build the
+  host difftest again before `test`: candidates link against the changed signatures. Parts that write R10 stay as they are.
 - **Batch** (2026-12-08; `tools/claude_batch.py`, called as `python3 tools/claude_convert.py batch`): one batch end
   to end, so a batch is one command and not a set of scratch scripts. Steps: wait while `tools/claude_usage.sh` shows the
   5-hour or weekly meter at 80% or more (the weekly one ends the run); pick and convert; install by name (retype

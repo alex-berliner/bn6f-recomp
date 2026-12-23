@@ -36,19 +36,14 @@ static inline call_object_checkEnemyOrAllyPanel_800E680_result call_object_check
 
 /* keep_rN == 0xFFFFFFFF: rN still holds what the last call left in it;
  * keep_rN == 0: use rN. The adapter selects between the two without branching. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 keep_r1;
-} FindPanelResult;
 
 /* Scans the (dx, dy) offset table for a panel that passes the enemy/ally check.
  * Offsets are mirrored by the unit's facing; x must stay in 0..GRID_X_MAX,
  * y in 0..GRID_Y_MAX, and column * facing must not exceed range * facing.
  * Returns the first matching column and row, or column 0 if none matches. */
-static FindPanelResult find_targetable_panel(u32 x_offset, u32 y_offset, u32 table,
+FindPanelResult_battle_findTargetablePanelInOffsets_8026450 find_targetable_panel(u32 x_offset, u32 y_offset, u32 table,
                                              u32 unit, u32 range) {
-    FindPanelResult res;
+    FindPanelResult_battle_findTargetablePanelInOffsets_8026450 res;
     u32 facing = call_object_getFrontDirection(unit).r0;
 
     u32 scratch_r1 = 0, scratch_r2 = 0;
@@ -97,7 +92,7 @@ static FindPanelResult find_targetable_panel(u32 x_offset, u32 y_offset, u32 tab
 }
 
 Next battle_findTargetablePanelInOffsets_8026450(void) {
-    FindPanelResult res = find_targetable_panel(R0, R1, R2, R5, R6);
+    FindPanelResult_battle_findTargetablePanelInOffsets_8026450 res = find_targetable_panel(R0, R1, R2, R5, R6);
     R0 = res.r0;
     R1 = (R1 & res.keep_r1) | (res.r1 & ~res.keep_r1);
     RETURN_TO_CALLER();
@@ -213,7 +208,7 @@ static inline u32 call_object_checkPanelParameters(u32 object, u32 aux, u32 want
  * including end_x, testing each panel against the object's alliance-dependent
  * panel parameters (byte_8026544).
  * Returns false at the first panel that fails, true if every panel passes. */
-static bool all_panels_ahead_pass(u32 x, u32 y, u32 end_x, BattleObject *object) {
+bool all_panels_ahead_pass(u32 x, u32 y, u32 end_x, BattleObject *object) {
     u32 step = call_object_getFrontDirection_sub_8026510(object);
 
     do {
@@ -325,11 +320,8 @@ static inline u32 call_object_getFrontDirection_battle_checkFacingOffsets(Battle
  * front_direction × offset + base and test it against the target position via
  * battle_findTargetablePanelInOffsets_8026450. Returns the first non-zero hit, or 0 when the table is
  * exhausted. */
-typedef struct {
-    u32 r0, r1;
-} facing_offsets_result;
 
-static facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir) {
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir) {
     facing_offsets_result out;
     u32 candidate = base;
     const s8 *table = byte_8026735;
@@ -400,15 +392,11 @@ typedef struct {
     u32 b;
 } FlagOperands;
 
-typedef struct {
-    u32 facing_panel;
-    u32 second_value;
-} PanelCheckResult;
 
-static PanelCheckResult check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, u32 battle_object) {
+PanelCheckResult_battle_validateFacingPanelAlliance_80265FE check_enemy_or_ally_panel(u32 facing_panel, u32 second_value, u32 battle_object) {
     call_object_checkEnemyOrAllyPanel_800E680_result_sub_80265FE check =
         call_object_checkEnemyOrAllyPanel_800E680_sub_80265FE(facing_panel, PANEL_CHECK_MODE, battle_object);
-    PanelCheckResult out;
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE out;
 
     out.facing_panel = facing_panel;
     if (check.check_result != 0) {
@@ -421,7 +409,7 @@ static PanelCheckResult check_enemy_or_ally_panel(u32 facing_panel, u32 second_v
 
 /* battle_validateFacingPanelAlliance_80265FE: thin adapter; the typed function does the work. */
 Next battle_validateFacingPanelAlliance_80265FE(void) {
-    PanelCheckResult res = check_enemy_or_ally_panel(R0, R1, R5);
+    PanelCheckResult_battle_validateFacingPanelAlliance_80265FE res = check_enemy_or_ally_panel(R0, R1, R5);
     R0 = res.facing_panel;
     R1 = res.second_value;
     RETURN_TO_CALLER();
@@ -510,32 +498,19 @@ Next battle_probePanelChainRows_8026622(void) {
 }
 
 /* ── battle_beastJumpCheckFacingTableA_8026650 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* hit_result: value returned by the facing scan; candidate_pos: position it last tested;
- * scratch_a/scratch_b: scratch values left behind; ctx_a..ctx_d: caller context passed through */
-typedef struct { u32 hit_result, candidate_pos, scratch_a, scratch_b, ctx_a, ctx_b, ctx_c, ctx_d; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026650;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_8026650 call_battle_checkFacingOffsets_sub_8026650(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_8026650){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+/* Run the facing-relative panel check for a Beast Out jump lock-on using the
+ * offset table at byte_8026753, and pass the scan's results back to the caller. */
+static facing_offsets_result check_facing_offsets_8026753(BattleObject *object, u32 base, u32 dir) {
+    return scan_facing_offsets(A_byte_8026753, object, base, dir);
 }
 
-/* Run the facing-relative offset check using the offset table at byte_8026753.
- * The caller's context is handed straight to the check, and its results
- * (hit result, candidate position, object) are left in place for our caller. */
-static void check_facing_offsets_8026753(u32 ctx_a, u32 object, u32 ctx_c, u32 ctx_d) {
-    call_battle_checkFacingOffsets_sub_8026650(A_byte_8026753, ctx_a, object, ctx_c, ctx_d);
-}
-
-/* battle_beastJumpCheckFacingTableA_8026650(ctx_a, object, ctx_c, ctx_d) -> hit result, candidate position, object
- * (as left by battle_checkFacingOffsets) */
+/* battle_beastJumpCheckFacingTableA_8026650(object, base, dir) -> the two results of the facing scan */
 Next battle_beastJumpCheckFacingTableA_8026650(void) {
-    check_facing_offsets_8026753(R4, R5, R6, R7);
+    facing_offsets_result r = check_facing_offsets_8026753(G(BattleObject, R5), R6, R7);
+    R0 = r.r0;
+    R1 = r.r1;
     RETURN_TO_CALLER();
 }
 
@@ -619,62 +594,36 @@ Next battle_runFacingOffsetCheck_802665A(void) {
 }
 
 /* ── battle_runFacingOffsetCheck_8026668 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_8026668;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_8026668 call_battle_checkFacingOffsets_sub_8026668(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_8026668){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+/* Run the facing-direction offset check for the battle object, using this routine's
+ * own offset list (byte_8026761). */
+static facing_offsets_result check_facing_offsets_8026761(BattleObject *obj, u32 base, u32 dir) {
+    return scan_facing_offsets(A_byte_8026761, obj, base, dir);
 }
 
-/* Run the facing-direction offset check using this routine's offset list (byte_8026761).
- * r4-r7 are handed straight through to the check; its results stay in the registers
- * it leaves them in. */
-static void check_facing_offsets_8026761(u32 arg_r4, u32 arg_r5, u32 arg_r6, u32 arg_r7) {
-    call_battle_checkFacingOffsets_sub_8026668(A_byte_8026761, arg_r4, arg_r5, arg_r6, arg_r7);
-}
-
-/* battle_runFacingOffsetCheck_8026668(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
+/* battle_runFacingOffsetCheck_8026668(r5 = battle object, r6 = base, r7 = direction) -> r0, r1; r5 unchanged */
 Next battle_runFacingOffsetCheck_8026668(void) {
-    check_facing_offsets_8026761(R4, R5, R6, R7);
+    facing_offsets_result r = check_facing_offsets_8026761(G(BattleObject, R5), R6, R7);
+    R0 = r.r0;
+    R1 = r.r1;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_checkFacingOffsets_table_8026672 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 result, result_b, aux_a, aux_b;
-    u32 front_direction, base_position, target_position, target_extra;
-    bool z, n, c, v;
-} call_battle_checkFacingOffsets_result_sub_8026672;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_8026672 call_battle_checkFacingOffsets_sub_8026672(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_8026672){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
 
-/* battle_checkFacingOffsets_table_8026672: run battle_checkFacingOffsets against the facing-offset table
- * baked into the code at byte_802676E. The four context values are
- * passed straight through unchanged; the callee's first two results come back
- * as this function's result, and the callee's fifth-to-eighth values are whatever it left behind. */
-static call_battle_checkFacingOffsets_result_sub_8026672 check_facing_offsets_table(u32 front_direction, u32 base_position, u32 target_position, u32 target_extra) {
-    return call_battle_checkFacingOffsets_sub_8026672(A_byte_802676E, front_direction, base_position, target_position, target_extra);
+/* battle_checkFacingOffsets_table_8026672: run battle_checkFacingOffsets for the battle object
+ * against the facing-offset table baked into the code at byte_802676E, passing the base and
+ * direction straight through. The scan's two results are this function's results. */
+static facing_offsets_result check_facing_offsets_table(BattleObject *obj, u32 base, u32 direction) {
+    return scan_facing_offsets(A_byte_802676E, obj, base, direction);
 }
 
 Next battle_checkFacingOffsets_table_8026672(void) {
-    call_battle_checkFacingOffsets_result_sub_8026672 res = check_facing_offsets_table(R4, R5, R6, R7);
-    R0 = res.result;
-    R1 = res.result_b;
+    facing_offsets_result res = check_facing_offsets_table(G(BattleObject, R5), R6, R7);
+    R0 = res.r0;
+    R1 = res.r1;
     RETURN_TO_CALLER();
 }
 
@@ -721,65 +670,37 @@ Next battle_checkFacingPanelAlliance_802667C(void) {
 }
 
 /* ── battle_beastJumpCheckFacingTableB_802668A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_802668A;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_802668A call_battle_checkFacingOffsets_sub_802668A(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_802668A){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+/* Run the facing-relative panel check for a Beast Out jump lock-on, using the
+ * offset table at byte_802678E (table B), and pass back the scan's results. */
+static facing_offsets_result check_facing_offsets_table_b(BattleObject *obj, u32 base, u32 direction) {
+    return scan_facing_offsets(A_byte_802678E, obj, base, direction);
 }
 
-/* Run the facing-offset check using the offset table at byte_802678E.
- * The other arguments are handed straight through to battle_checkFacingOffsets,
- * and its results (r0, r1, r5) are left in place for the caller. */
-static void check_facing_offsets_802678E(u32 arg4, u32 arg5, u32 arg6, u32 arg7) {
-    call_battle_checkFacingOffsets_sub_802668A(A_byte_802678E, arg4, arg5, arg6, arg7);
-}
-
-/* battle_beastJumpCheckFacingTableB_802668A(r4, r5, r6, r7) -> r0, r1, r5 (as left by battle_checkFacingOffsets) */
+/* battle_beastJumpCheckFacingTableB_802668A(r5 = object, r6 = base, r7 = direction) -> r0, r1 (r5 unchanged) */
 Next battle_beastJumpCheckFacingTableB_802668A(void) {
-    check_facing_offsets_802678E(R4, R5, R6, R7);
+    facing_offsets_result result = check_facing_offsets_table_b(G(BattleObject, R5), R6, R7);
+    R0 = result.r0;
+    R1 = result.r1;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_runFixedFacingOffsetCheck_8026694 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 hit_result, hit_position, candidate_position, table_entry;
-    u32 base_position, scan_cursor, facing_offset, target_position;
-    bool z, n, c, v;
-} call_battle_checkFacingOffsets_result_sub_8026694;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_8026694 call_battle_checkFacingOffsets_sub_8026694(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_8026694){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
 
-/* battle_runFixedFacingOffsetCheck_8026694: run battle_checkFacingOffsets on a fixed parameter block.
- *
- * The only work here is passing the address of the fixed table byte_8026791 as the
- * first argument and forwarding the four incoming parameters unchanged to
- * battle_checkFacingOffsets. That callee produces this function's results and
- * leaves the pass-through parameters as it received them, so its results are the
- * final answer: nothing needs to be copied through the typed function or the adapter.
+/* battle_runFixedFacingOffsetCheck_8026694: scan the fixed facing-offset table
+ * byte_8026791 for the given battle object, returning the scan's result.
  */
-static void sub_8026694_body(u32 base_position, u32 scan_cursor, u32 facing_offset, u32 target_position)
+static facing_offsets_result run_fixed_facing_offset_check(BattleObject *obj, u32 base, u32 dir)
 {
-    call_battle_checkFacingOffsets_sub_8026694(A_byte_8026791, base_position, scan_cursor, facing_offset, target_position);
+    return scan_facing_offsets(A_byte_8026791, obj, base, dir);
 }
 
 Next battle_runFixedFacingOffsetCheck_8026694(void) {
-    sub_8026694_body(R4, R5, R6, R7);
+    facing_offsets_result r = run_fixed_facing_offset_check(G(BattleObject, R5), R6, R7);
+    R0 = r.r0;
+    R1 = r.r1;
     RETURN_TO_CALLER();
 }
 
@@ -861,114 +782,67 @@ Next battle_scanObjectPanelPattern(void) {
 }
 
 /* ── battle_checkFacingTileMatch ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_battle_checkFacingTileMatch;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_battle_checkFacingTileMatch call_battle_checkFacingOffsets_battle_checkFacingTileMatch(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_battle_checkFacingTileMatch){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+enum {
+    FIRST_PANEL_COLUMN = 1,      /* leftmost column of the battlefield */
+    PANEL_COLUMN_SPAN = 5,       /* distance from the leftmost to the rightmost column */
+    EDGE_COLUMN_TABLE_OFFSET = 2 /* start of the offset list used on the far edge column */
+};
 
 /* battle_checkFacingTileMatch: 080266BA-080266DE THUMB, bn6f asm03_0.s:412.
- * Computes a facing index from the object's alliance and direction flip:
- *   facing_index = ((alliance ^ direction_flip) ^ 1) * 5 + 1
- * If it matches expected_index, the second tile-offset entry (+2) is used.
- * Then battle_checkFacingOffsets is called with the selected table pointer. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} FacingTileResult;
-
-static FacingTileResult checkFacingTileMatch(u32 r4_arg, BattleObject *object, u32 expected_index, u32 r7_arg) {
-    u32 alliance = object->Alliance;
-    u32 direction_flip = object->DirectionFlip;
-    u32 facing_index = ((alliance ^ direction_flip) ^ 1u) * 5u + 1u;
+ * Finds the edge column the object faces (from its alliance and direction flip).
+ * If panel_x is that column, the offset table is scanned from its second entry
+ * point, else from its start. */
+static facing_offsets_result checkFacingTileMatch(BattleObject *object, u32 panel_x, u32 panel_y) {
+    u32 far_column = (object->Alliance ^ object->DirectionFlip ^ 1) * PANEL_COLUMN_SPAN + FIRST_PANEL_COLUMN;
 
     u32 table_offset = 0;
-    if (facing_index == expected_index)
-        table_offset = 2;
+    if (far_column == panel_x)
+        table_offset = EDGE_COLUMN_TABLE_OFFSET;
 
-    call_battle_checkFacingOffsets_result_battle_checkFacingTileMatch res =
-        call_battle_checkFacingOffsets_battle_checkFacingTileMatch(A_byte_80267A6 + table_offset, r4_arg, (u32)(uintptr_t)object, expected_index, r7_arg);
-    return (FacingTileResult){res.r0, res.r1};
+    return scan_facing_offsets(A_byte_80267A6 + table_offset, object, panel_x, panel_y);
 }
 
-/* battle_checkFacingTileMatch(r4, r5 = object, r6 = expected index, r7) -> r0, r1 */
+/* battle_checkFacingTileMatch(r5 = object, r6 = panel x, r7 = panel y) -> r0, r1 */
 Next battle_checkFacingTileMatch(void) {
-    FacingTileResult res = checkFacingTileMatch(R4, G(BattleObject, R5), R6, R7);
+    facing_offsets_result res = checkFacingTileMatch(G(BattleObject, R5), R6, R7);
     R0 = res.r0;
     R1 = res.r1;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_checkFacingOffsetsDefaultTable_80266DE ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* Field names are inferred from battle_checkFacingOffsets' summary (frontDirection, offset, base, target).
- * The argument-to-meaning mapping of r4-r7 is a best guess and should be checked against the callee. */
-typedef struct {
-    u32 hit_x, hit_y, scan_tmp_a, scan_tmp_b,
-        front_direction, hit_index, base_pos, scan_mode;
-    bool z, n, c, v;
-} call_battle_checkFacingOffsets_result_sub_80266DE;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_80266DE call_battle_checkFacingOffsets_sub_80266DE(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_80266DE){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+/* Run the facing-offset scan for the object against the fixed default offset table
+ * (byte_80267AB), passing the base position and front direction straight through. */
+static facing_offsets_result check_facing_default_table(BattleObject *obj, u32 base, u32 dir) {
+    return scan_facing_offsets(A_byte_80267AB, obj, base, dir);
 }
 
-/* Scan the fixed default facing-offset table at byte_80267AB with battle_checkFacingOffsets.
- * The caller's front direction, target position and base position are passed straight through,
- * with the scan mode as the fourth argument. The hit position (hit_x, hit_y) and hit_index
- * are what the scan leaves behind; flags are not part of this function's contract. */
-static call_battle_checkFacingOffsets_result_sub_80266DE check_facing_default_table(u32 front_direction, u32 target_pos, u32 base_pos, u32 scan_mode) {
-    return call_battle_checkFacingOffsets_sub_80266DE(A_byte_80267AB, front_direction, target_pos, base_pos, scan_mode);
-}
-
-/* battle_checkFacingOffsetsDefaultTable_80266DE() -> hit position and hit index
- * (the preserved values and the clobbered flags/scratch registers are handled by the adapter's contract) */
+/* battle_checkFacingOffsetsDefaultTable_80266DE(r5 = object, r6 = base, r7 = direction) -> r0, r1 */
 Next battle_checkFacingOffsetsDefaultTable_80266DE(void) {
-    call_battle_checkFacingOffsets_result_sub_80266DE res = check_facing_default_table(R4, R5, R6, R7);
-    R0 = res.hit_x;
-    R1 = res.hit_y;
-    R5 = res.hit_index;
+    facing_offsets_result r = check_facing_default_table(G(BattleObject, R5), R6, R7);
+    R0 = r.r0;
+    R1 = r.r1;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_beastJumpCheckFacingOffsets_80266E8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_sub_80266E8;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_sub_80266E8 call_battle_checkFacingOffsets_sub_80266E8(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_sub_80266E8){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
+
+/* Run the facing-offset check for the Beast Out jump: scan the fixed offset
+ * table at byte_80267AE from the given base, mirrored by the facing direction. */
+static facing_offsets_result check_beast_jump_facing_offsets(BattleObject *obj, u32 base, u32 direction) {
+    return scan_facing_offsets(A_byte_80267AE, obj, base, direction);
 }
 
-/* Run the facing-offset check using the offset table at byte_80267AE.
- * r4-r7 are the caller's context, handed straight to the check (r5 is
- * conventionally the current battle object). All results and flags are
- * those left by battle_checkFacingOffsets. */
-static void check_facing_offsets_80267AE(u32 r4_value, u32 object, u32 r6_value, u32 r7_value) {
-    call_battle_checkFacingOffsets_sub_80266E8(A_byte_80267AE, r4_value, object, r6_value, r7_value);
-}
-
-/* battle_beastJumpCheckFacingOffsets_80266E8(r4, r5, r6, r7) -> r0-r7 and nz/c/v as left by the callee */
+/* battle_beastJumpCheckFacingOffsets_80266E8(r5 = battle object, r6 = base, r7 = direction) -> r0, r1 */
 Next battle_beastJumpCheckFacingOffsets_80266E8(void) {
-    check_facing_offsets_80267AE(R4, R5, R6, R7);
+    facing_offsets_result r = check_beast_jump_facing_offsets(G(BattleObject, R5), R6, R7);
+    R0 = r.r0;
+    R1 = r.r1;
     RETURN_TO_CALLER();
 }
 
@@ -1028,36 +902,18 @@ Next battle_findJumpLockOnTarget_80266F2(void) {
 }
 
 /* ── battle_beastJumpLockOnFacingCheck_8026704 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_battle_beastJumpLockOnFacingCheck_8026704;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_battle_beastJumpLockOnFacingCheck_8026704 call_battle_checkFacingOffsets_battle_beastJumpLockOnFacingCheck_8026704(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_battle_beastJumpLockOnFacingCheck_8026704){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
 
-/* battle_beastJumpLockOnFacingCheck_8026704: tail-calls the facing check with the
- * beast jump lock-on offset table (byte_80267B9). Passes the result registers
- * straight through. */
-static call_battle_checkFacingOffsets_result_battle_beastJumpLockOnFacingCheck_8026704 beast_jump_lockon_facing_check(
-        u32 r4, u32 r5, u32 r6, u32 r7) {
-    return call_battle_checkFacingOffsets_battle_beastJumpLockOnFacingCheck_8026704(A_byte_80267B9, r4, r5, r6, r7);
+/* Runs the facing-offset target check for a Beast Out jump lock-on, using the
+ * lock-on offset table, and hands back the scan's result. */
+static facing_offsets_result beast_jump_lockon_facing_check(BattleObject *obj, u32 base, u32 front_direction) {
+    return scan_facing_offsets(A_byte_80267B9, obj, base, front_direction);
 }
 
 Next battle_beastJumpLockOnFacingCheck_8026704(void) {
-    call_battle_checkFacingOffsets_result_battle_beastJumpLockOnFacingCheck_8026704 res =
-        beast_jump_lockon_facing_check(R4, R5, R6, R7);
+    facing_offsets_result res = beast_jump_lockon_facing_check(G(BattleObject, R5), R6, R7);
     R0 = res.r0;
     R1 = res.r1;
-    R4 = res.r4;
-    R5 = res.r5;
-    R6 = res.r6;
-    R7 = res.r7;
     RETURN_TO_CALLER();
 }
 
@@ -1101,64 +957,40 @@ Next battle_beastJumpCheckFacingAndValidate_802670E(void) {
 }
 
 /* ── battle_runFacingTileCheck ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_checkFacingOffsets_result_battle_runFacingTileCheck;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result_battle_runFacingTileCheck call_battle_checkFacingOffsets_battle_runFacingTileCheck(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result_battle_runFacingTileCheck){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* battle_runFacingTileCheck: 0802671C-08026726 THUMB, bn6f asm03_0.s:494.
- * Runs the facing-offset check with the tile table at byte_80267CC.
- * The original tail-calls battle_checkFacingOffsets: it saves lr, loads the
- * table address into r0, calls, and pops lr back into pc. The callee's r1-r7
- * and flags are left in place by the wrapper call. */
-static u32 run_facing_tile_check(u32 r4, u32 r5, u32 r6, u32 r7) {
-    return call_battle_checkFacingOffsets_battle_runFacingTileCheck(A_byte_80267CC, r4, r5, r6, r7).r0;
+ * Runs the facing-offset scan for the battle object with the hardcoded offset
+ * table at byte_80267CC, from the given base position and facing direction. */
+static facing_offsets_result run_facing_tile_check(BattleObject *obj, u32 base, u32 dir) {
+    return scan_facing_offsets(A_byte_80267CC, obj, base, dir);
 }
 
-/* battle_runFacingTileCheck(r4..r7) -> r0 */
+/* battle_runFacingTileCheck(r5 = object, r6 = base, r7 = direction) -> r0, r1 */
 Next battle_runFacingTileCheck(void) {
-    R0 = run_facing_tile_check(R4, R5, R6, R7);
+    facing_offsets_result r = run_facing_tile_check(G(BattleObject, R5), R6, R7);
+    R0 = r.r0;
+    R1 = r.r1;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_checkAnyAdjacentTile ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 hit_result, candidate_x, candidate_y, table_index,
-        check_param1, check_param2, check_param3, check_param4;
-    bool z, n, c, v;
-} call_battle_checkFacingOffsets_result;
-/* register form: generated wrapper: battle_checkFacingOffsets has no typed C interface yet */
-static inline call_battle_checkFacingOffsets_result call_battle_checkFacingOffsets(u32 r0, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(battle_checkFacingOffsets);
-    return (call_battle_checkFacingOffsets_result){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+facing_offsets_result scan_facing_offsets(u32 target, BattleObject *objPtr, u32 base, u32 dir);
 
 /* Run the facing-relative offset check over the eight tiles that surround the
  * origin tile. byte_80267D5 is a 0x7F-terminated list of signed offset pairs:
  * every neighbour, including the diagonals.
- * The four check parameters are handed through unchanged. The
- * result values and flags are the ones the check leaves behind. */
-static void check_any_adjacent_tile(u32 check_param1, u32 check_param2, u32 check_param3, u32 check_param4) {
-    call_battle_checkFacingOffsets(A_byte_80267D5, check_param1, check_param2, check_param3, check_param4);
+ * The object, origin and direction are handed through unchanged, and the
+ * result is the one the scan gives back. */
+static facing_offsets_result check_any_adjacent_tile(BattleObject *obj, u32 origin, u32 direction) {
+    return scan_facing_offsets(A_byte_80267D5, obj, origin, direction);
 }
 
-/* Adapter: passes the four check parameters through and returns the check's results and flags. */
+/* Adapter: passes the check parameters through and returns the scan's results. */
 Next battle_checkAnyAdjacentTile(void) {
-    check_any_adjacent_tile(R4, R5, R6, R7);
+    facing_offsets_result result = check_any_adjacent_tile(G(BattleObject, R5), R6, R7);
+    R0 = result.r0;
+    R1 = result.r1;
     RETURN_TO_CALLER();
 }
 
@@ -1358,7 +1190,7 @@ static inline call_battle_ClearPendingEventFlag_802A0EC_result call_battle_Clear
     return (call_battle_ClearPendingEventFlag_802A0EC_result){ R2 };
 }
 
-static void init_custom_screen(BattleState *actor) {
+void init_custom_screen(BattleState *actor) {
     const u32 screen = A_eS20364C0;
     BattleState *battle = eToolkit.BattleStatePtr;
 
@@ -2185,15 +2017,12 @@ static inline call_battle_endingBgUpdate_8029D34_result_custMenuUpdateWaitSelect
 
 /* Mirrors the registers that custMenuUpdateWaitSelectionState_8026CCC returns.
  * r10 is never changed on any path, so it is not returned. */
-typedef struct {
-    u32 r2, r3, r4, r5, r6, r8, r9, r11, r12;
-} CustMenuWaitRegs;
 
 /* Wait-for-selection step of the custom menu. Once the puppeteer switch element
  * is known, it is latched and the menu moves on. Until then, each menu sub-system
  * is ticked in order, and the wait counter at +0x40 is advanced.
  * r8, r9, r11 and r12 are passed through unchanged on the latch path. */
-static CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
+CustMenuWaitRegs custMenuUpdateWaitSelection(u32 r2, u32 r5, u32 r6,
                                                     u32 r8, u32 r9, Toolkit *r10,
                                                     u32 r11, u32 r12) {
     call_battleObject_computePuppeteerSwitchElement_802A220_result_custMenuUpdateWaitSelectionState_8026CCC sw =
@@ -2492,7 +2321,7 @@ enum {
 /* Run the check in stateMachine_updateAndDispatch_802B734; if it succeeds, switch the object to state 0x14
  * and restart that state from the beginning. The object pointer used is the one
  * stateMachine_updateAndDispatch_802B734 leaves in r5. */
-static void enter_state_14_if_ready(u32 r2, u32 r4, u32 r6, u32 r7) {
+void enter_state_14_if_ready(u32 r2, u32 r4, u32 r6, u32 r7) {
     call_sub_802B734_result check = call_sub_802B734(r2, r4, r6, r7);
 
     if (check.r0 != 0) {
@@ -2599,7 +2428,7 @@ static inline call_eStruct2035280_SetRequestBits_801BECC_result call_eStruct2035
 /* battle_endChipSelectionBeginTurn_8026DC4 (0x08026DC4): end chip selection and begin the turn.
  * state = the battle state struct, passed in r5. Results are written through the
  * wrapper calls and the struct, so the adapter needs no outputs of its own. */
-static void battle_endChipSelectionBeginTurn(S20364C0 *state) {
+void battle_endChipSelectionBeginTurn(S20364C0 *state) {
     /* First pass this turn: end the custom gauge, tally chips, back up state. */
     if (state->StateHandled == 0) {
         call_battle_customGauge_EndTurn_8027D78();
@@ -2691,7 +2520,7 @@ static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_stateMay
 #define CHATBOX_STATE_DONE    4
 #define PUPPETEER_NO_SWITCH   0xFF
 
-static void chatbox_finishText(u32 textArg, GFXAnimState *anim, u32 object) {
+void chatbox_finishText(u32 textArg, GFXAnimState *anim, u32 object) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_stateMaybeFinishText_8026E4C(CHATBOX_FINISH_FLAG) != 0) {
         call_battleObject_computePuppeteerSwitchElement_802A220_result puppet =
             call_battleObject_computePuppeteerSwitchElement_802A220(textArg, object);
@@ -2751,7 +2580,7 @@ enum {
 /* Per-frame chip select update: while the chatbox flag is clear, play a sound
  * and move to the next state. The animation is ticked either way.
  * sound_r2 is the caller's r2, which PlaySoundEffect also takes. */
-static void chip_select_tick(S20364C0 *self, u32 sound_r2) {
+void chip_select_tick(S20364C0 *self, u32 sound_r2) {
     if (call_chatbox_mask_eFlags2009F38_battleObject_chipSelectTick(CHIP_SELECT_CHATBOX_FLAG) == 0) {
         call_PlaySoundEffect_battleObject_chipSelectTick(CHIP_SELECT_SOUND, sound_r2);
         self->JumpOffset01 = CHIP_SELECT_NEXT_STATE;
@@ -2999,33 +2828,23 @@ Next battle_custMenuTickPlayerChipCursor_8026F1A(void) {
 }
 
 /* ── chip_advanceStateIfChatFlagClear ── */
-typedef struct {
-    u32 masked_flags;
-    u32 chatbox_flags;
-} call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear;
+u32 chatbox_mask_eFlags(u32 flag_mask);
 
-/* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
-static inline call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(chatbox_mask_eFlags2009F38);
-    return (call_chatbox_mask_eFlags2009F38_result_chip_advanceStateIfChatFlagClear){ R0, R1 };
-}
-
-#define CHATBOX_FLAG_WAIT 0x80
-#define CHIP_STEP_NEXT    4
+enum {
+    CHATBOX_FLAG_WAIT = 0x80, /* chatbox/cutscene flag that holds the chip back */
+    CHIP_STEP_NEXT = 4        /* step the chip moves to once released */
+};
 
 /* Advance the chip and reset its counter when the chatbox releases it. */
-static void advance_chip_state_if_chat_flag_clear(u8 *state_bytes, u16 *state_halfwords) {
-    u32 chat_flag = call_chatbox_mask_eFlags2009F38_chip_advanceStateIfChatFlagClear(CHATBOX_FLAG_WAIT).masked_flags;
-
-    if (chat_flag == 0) {
-        state_bytes[1] = CHIP_STEP_NEXT;
-        state_halfwords[1] = 0;
+static void advance_chip_state_if_chat_flag_clear(S20364C0 *chip) {
+    if (chatbox_mask_eFlags(CHATBOX_FLAG_WAIT) == 0) {
+        chip->JumpOffset01 = CHIP_STEP_NEXT;
+        chip->StateHandledAndCustMenuStep = 0;
     }
 }
 
 Next chip_advanceStateIfChatFlagClear(void) {
-    advance_chip_state_if_chat_flag_clear(G(u8, R5), G(u16, R5));
+    advance_chip_state_if_chat_flag_clear(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3066,7 +2885,7 @@ static void call_chatbox_runScript(u32 archive, u32 script_idx) {
  *    comes from GetBattleEffects() & 0x200000.
  *  - On subsequent entries, while chatbox flag 0x80 is busy, do nothing.
  *    Once it clears, set timer = 0x14 and zero the 16-bit state field. */
-static u32 run_battle_run_tutorial(S20364C0 *self) {
+u32 run_battle_run_tutorial(S20364C0 *self) {
     u32 page_offset = (call_GetBattleEffects() & 0x200000u) ? 4u : 0u;
 
     u8 state = self->StateHandled;
@@ -3165,7 +2984,7 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueActiveChi
 
 /* battle_queueActiveChipGfx: queue the chip-icon tiles and the shared UI palette for the
  * active chip, and record the icon's tile offset in the chip state. */
-static void queue_active_chip_gfx(Rec_queue_active_chip_gfx_chip_state *chip_state) {
+void queue_active_chip_gfx(Rec_queue_active_chip_gfx_chip_state *chip_state) {
     /* Clear the counter at +0x40 before queueing. */
     chip_state->unk_40 = 0;
 
@@ -3213,7 +3032,7 @@ static inline void call_sub_80298D8_sub_80270D0(S20364C0 *object) {
 #define CYCLE_LENGTH      0x10
 #define CYCLE_STATE_VALUE 8
 
-static void advance_cycle_timer(S20364C0 *object) {
+void advance_cycle_timer(S20364C0 *object) {
     call_sub_80298D8_sub_80270D0(object);
 
     s32 timer = object->StepTimer + 1;
@@ -3270,7 +3089,7 @@ static inline void call_sub_80298D8_object_timerFadeStateTick(S20364C0 *object) 
 /* Advance the fade step and frame counter. When the frame counter reaches the
  * limit, restart it, start the screen fade and sound cue, and move the object
  * to its fade-done state. The sprite-state update always runs afterwards. */
-static void tick_fade_state(S20364C0 *object) {
+void tick_fade_state(S20364C0 *object) {
     u32 frame;
 
     object->StepTimer2 = object->StepTimer2 - 2;
@@ -3326,7 +3145,7 @@ static inline void call_sub_80298D8(S20364C0 *object) {
  * set the battle object's state field (+2) to 0x10 and start the fade with parameters
  * 0x30/0x20. Then run the common update. Returns the battle object pointer (r5), which
  * SetScreenFade may change. */
-static u32 chipSelectWaitFadeThenAdvance(u32 battleObject) {
+u32 chipSelectWaitFadeThenAdvance(u32 battleObject) {
     if (call_IsScreenFadeActive_battleObject_chipSelectWaitFadeThenAdvance_8027118().r0 == 0) {
         ST16(battleObject + 2, 0x10);
         battleObject = (u32)(uintptr_t)call_SetScreenFade_battleObject_chipSelectWaitFadeThenAdvance_8027118(0x30, 0x20).r5;
@@ -3375,7 +3194,7 @@ static inline void call_sub_80298D8_triggerScreenFadeOut(S20364C0 *object) {
  * on the object. SetScreenFade returns the object pointer in r5, and the original
  * writes the fade state through that returned value, so use it.
  * Returns the object pointer (r5) as it stands after the call. */
-static u32 trigger_screen_fade_out(u32 object) {
+u32 trigger_screen_fade_out(u32 object) {
     if (call_IsScreenFadeActive_triggerScreenFadeOut().r0 == 0) {
         object = (u32)(uintptr_t)call_SetScreenFade_triggerScreenFadeOut(FADE_OUT_MODE, FADE_OUT_PARAM).r5;
         ST16(object + OBJ_FADE_STATE_OFFSET, FADE_STATE_FADING_OUT);
@@ -3455,7 +3274,7 @@ static inline void call_sub_80298D8_submenu_shiftChipSelectUp(S20364C0 *object) 
 
 /* Slides the chip-select list up one slot and starts the fade-out, unless a fade is already running.
  * Input: r5 = chip-select menu object. */
-static void shift_chip_select_up(S20364C0 *menu) {
+void shift_chip_select_up(S20364C0 *menu) {
     if (call_IsScreenFadeActive_submenu_shiftChipSelectUp().r0 == 0) {
         /* Move each listed chip one slot up, starting from the end of the list,
          * and upload its sprite tiles into the matching VRAM slot. */
@@ -3536,7 +3355,7 @@ static inline call_chatbox_runScript_result_sub_80271C2 call_chatbox_runScript_s
  * this battle object's tutorial index is 3. Returns the r2 value the original
  * leaves: r2_in when the fade is still running, the tutorial index when the
  * index does not match, and the value the chatbox call leaves in r2 otherwise. */
-static u32 start_first_battle_tutorial(Rec_start_first_battle_tutorial_battle_obj *battle_obj, u32 r2_in) {
+u32 start_first_battle_tutorial(Rec_start_first_battle_tutorial_battle_obj *battle_obj, u32 r2_in) {
     if (call_IsScreenFadeActive_sub_80271C2().r0 != 0)
         return r2_in;
 
@@ -3594,7 +3413,7 @@ enum {
 /* Per-frame custom screen update: run the current state's handler
  * (initial shuffle or the shuffle animation), then tick the chip select animation
  * and stream its graphics. */
-static void custom_screen_tick(S20364C0 *screen, u32 screen_addr, u32 arg2) {
+void custom_screen_tick(S20364C0 *screen, u32 screen_addr, u32 arg2) {
     u32 state = screen->StateHandled;  /* byte offset into the handler table */
 
     /* State handler jump table in ROM */
@@ -3913,7 +3732,7 @@ enum {
 };
 
 /* Load the table entry for the current tutorial step and advance the state. */
-static void battle_loadObjTableEntryAndSetState4(S20364C0 *obj) {
+void battle_loadObjTableEntryAndSetState4(S20364C0 *obj) {
     u8 table_index = obj->FirstBattleTutorialStep;
 
     obj->StepTimer = off_8027BEC[table_index];
@@ -3961,7 +3780,7 @@ enum {
 /* One step of the tutorial script. The script pointer and state object are
  * taken as parameters. After a callee runs, the original code continues from
  * the callee's returned r4 and r5, so those are used here too. */
-static void tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *scriptPtr, u32 tutorial, Toolkit *toolkit) {
+void tutorial_runScriptStep(Rec_tutorial_runScriptStep_scriptPtr *scriptPtr, u32 tutorial, Toolkit *toolkit) {
     u8 opcode = scriptPtr->unk_00;
 
     switch (opcode) {
@@ -4030,7 +3849,7 @@ enum {
 };
 
 /* Move the chatbox on to its next state unless the hold flag is still set. */
-static void chatbox_set_state4_if_flag80_clear(Chatbox *chatbox) {
+void chatbox_set_state4_if_flag80_clear(Chatbox *chatbox) {
     u32 holdFlag = call_chatbox_mask_eFlags2009F38_chatbox_setState4IfFlag80Clear_8027320(CHATBOX_EVENT_FLAG_HOLD_STATE);
 
     if (holdFlag == 0) {
@@ -4081,7 +3900,7 @@ static u32 spawn_batch_entry(u8 a, u8 b, u32 arg2) {
  * 0x44 frames remain, or on the B button at any point in that window.
  * Returns the value to leave in r3: the joypad pointer when it was read, otherwise
  * the last spawn call's leftover r3. */
-static u32 run_batch_and_wait(u32 script_pos, S20364C0 *owner, Toolkit *toolkit) {
+u32 run_batch_and_wait(u32 script_pos, S20364C0 *owner, Toolkit *toolkit) {
     u32 pos = script_pos + 1;  /* skip the byte in front of the first entry */
     u32 leftover_r3;
 
@@ -4129,14 +3948,14 @@ enum {
 
 /* Puts the battle state into its reset state index and clears its phase/init-flag halfword.
  * Called by sub_8027394 with the state pointer. */
-static void reset_object_state(BattleState *state) {
+void reset_object_state_sub_8027394(BattleState *state) {
     state->Index_01 = BATTLE_STATE_INDEX_RESET;
     state->StatePhaseAndInitFlag = 0;
 }
 
 /* sub_8027394(r5 = battle state) */
 Next sub_8027394(void) {
-    reset_object_state(G(BattleState, R5));
+    reset_object_state_sub_8027394(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4186,7 +4005,7 @@ enum {
 };
 
 /* Select the next routine for the object's mode and advance its state. */
-static void battle_object_select_handler_by_mode(S20364C0 *object) {
+void battle_object_select_handler_by_mode(S20364C0 *object) {
     u8 mode = object->FirstBattleTutorialStep;
 
     object->StepTimer = off_8027C84[mode];
@@ -4233,7 +4052,7 @@ static inline void call_battleObject_chipSelectAnimTick_8029C08_chatbox_resetTex
 /* Resets the chatbox text state unless the chatbox is hidden, then ticks its
  * chip-select animation. The hidden check uses the mask-flag result, and the
  * animation tick runs on every path. */
-static void reset_text_state_if_hidden(S20364C0 *chatbox) {
+void reset_text_state_if_hidden(S20364C0 *chatbox) {
     if (call_chatbox_mask_eFlags2009F38_chatbox_resetTextStateIfHidden_80273EC(CHATBOX_HIDDEN_FLAG) == 0) {
         /* Copy the stored text-state byte into the active slot, then clear the counter. */
         chatbox->JumpOffset01 = chatbox->Unk_0d;
@@ -4575,9 +4394,14 @@ Next customScreen_confirmChipSelection(void) {
 }
 
 /* ── sub_802753E ── */
-/* Writes 4 to the byte at object+1 and 0 to the halfword at object+2. */
-static void reset_object_display_fields(S20364C0 *object) {
-    object->JumpOffset01 = 4;
+enum {
+    CUST_MENU_NEXT_STATE = 4  /* custom menu state this function switches to */
+};
+
+/* Moves the custom menu to its next state (byte at +1) and restarts that
+ * state's step counter (halfword at +2). */
+void reset_object_display_fields(S20364C0 *object) {
+    object->JumpOffset01 = CUST_MENU_NEXT_STATE;
     object->StateHandledAndCustMenuStep = 0;
 }
 
@@ -4638,16 +4462,21 @@ Next battleObject_chipSelectUpdate(void) {
 }
 
 /* ── sub_8027574 ── */
-/* Clears the 32-bit word at obj+0x40 and writes 4 to the halfword at obj+2.
- * Leaves no return value or flags. */
-static void clear_obj_word_and_set_halfword(Rec_clear_obj_word_and_set_halfword_obj *obj) {
-    obj->unk_40 = 0;
-    obj->unk_02 = 4;
+enum {
+    /* Stored as a halfword: the handled state in the low byte, menu step 0 in the high byte. */
+    CHIP_SELECT_NEXT_STATE_sub_8027574 = 4
+};
+
+/* Restarts the step timer and moves the chip select screen on to its next state,
+ * starting at that state's first menu step. */
+void clear_obj_word_and_set_halfword(S20364C0 *obj) {
+    obj->StepTimer = 0;
+    obj->StateHandledAndCustMenuStep = CHIP_SELECT_NEXT_STATE_sub_8027574;
 }
 
 /* sub_8027574(r5 = object pointer) */
 Next sub_8027574(void) {
-    clear_obj_word_and_set_halfword(G(Rec_clear_obj_word_and_set_halfword_obj, R5));
+    clear_obj_word_and_set_halfword(G(S20364C0, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4673,7 +4502,7 @@ static inline call_SetScreenFade_result_startFadeStep call_SetScreenFade_startFa
 
 /* Count one frame of a screen fade. When a step's frames have elapsed, restart
  * the counter, start the screen fade, and move the fade object to its done state. */
-static void advance_fade_step(Rec_advance_fade_step_fade_obj *fade_obj) {
+void advance_fade_step(Rec_advance_fade_step_fade_obj *fade_obj) {
     u32 counter = fade_obj->unk_40 + 1;
     fade_obj->unk_40 = counter;
 
@@ -4733,7 +4562,7 @@ static inline call_PlaySoundEffect_result_sub_802759E call_PlaySoundEffect_sub_8
 
 /* Start a screen fade for the object in r5, unless a fade is already running.
  * Sets the object's bit in the flag halfword at word_20349AE, then plays sound 0x92. */
-static void start_fade_for_object(u32 obj) {
+void start_fade_for_object(u32 obj) {
     if (call_IsScreenFadeActive_sub_802759E().r0 != 0)
         return;
 
@@ -4763,26 +4592,25 @@ Next sub_802759E(void) {
 }
 
 /* ── state_waitFadeEndThenAdvance ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_state_waitFadeEndThenAdvance;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_state_waitFadeEndThenAdvance call_IsScreenFadeActive_state_waitFadeEndThenAdvance(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_state_waitFadeEndThenAdvance){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
+
+enum {
+    STATE_AFTER_FADE_state_waitFadeEndThenAdvance = 4  /* state the object moves to once the screen fade has ended */
+};
 
 /* Wait while the screen fade is running. Once it has ended, move the
- * state object to the next state (4) and reset its sub-step counter. */
-static void wait_fade_then_advance(Rec_wait_fade_then_advance_stateObj *stateObj) {
-    if (call_IsScreenFadeActive_state_waitFadeEndThenAdvance().r0 != 0)
+ * state object to the next state and reset its sub-step counter. */
+void wait_fade_then_advance(S20364C0 *stateObj) {
+    if (screen_fade_active_flag() != 0)
         return;
-    stateObj->unk_01 = 4;   /* next state */
-    stateObj->unk_02 = 0;  /* sub-step counter */
+    stateObj->JumpOffset01 = STATE_AFTER_FADE_state_waitFadeEndThenAdvance;
+    stateObj->StateHandledAndCustMenuStep = 0;  /* sub-step counter */
 }
 
 /* state_waitFadeEndThenAdvance(r5 = state object) */
 Next state_waitFadeEndThenAdvance(void) {
-    wait_fade_then_advance(G(Rec_wait_fade_then_advance_stateObj, R5));
+    wait_fade_then_advance(G(S20364C0, R5));
+    R3 = 0;  /* left by the screen fade check */
     RETURN_TO_CALLER();
 }
 
@@ -4826,7 +4654,7 @@ Next battleObjectStep(void) {
 
 /* ── battleObject_enterState4_8027618 ── */
 /* Put the battle state into phase 4 and clear the chip use frame counter. */
-static void enter_state_4(BattleState *state) {
+void enter_state_4(BattleState *state) {
     const u16 new_phase = 4; /* state ID: no existing name */
 
     state->ChipUseFrameCounter = 0;
@@ -4881,9 +4709,6 @@ enum {
     OFS_WAIT_TIMER     = 0x40
 };
 
-typedef struct {
-    u32 cmp_a, cmp_b;
-} WaitFadeResult;
 
 /* Operands of a compare (a - b) that produces the given carry and overflow. */
 static void compare_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
@@ -4898,7 +4723,7 @@ static void compare_operands_for_cv(bool carry, bool overflow, u32 *a, u32 *b) {
 
 /* Wait 16 frames, then start the screen fade with a camera shake and two
  * sound effects, and move the object on to its next state. */
-static WaitFadeResult wait_then_fade_screen(Rec_wait_then_fade_screen_obj *obj) {
+WaitFadeResult wait_then_fade_screen(Rec_wait_then_fade_screen_obj *obj) {
     WaitFadeResult result;
     u32 timer = obj->unk_40 + 1;
 
@@ -4929,40 +4754,34 @@ Next t4_waitThenFadeScreen(void) {
 }
 
 /* ── objectWaitFramesThenSetStateC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC call_IsScreenFadeActive_objectWaitFramesThenSetStateC(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_objectWaitFramesThenSetStateC){ R0, R1, R3 };
-}
-
-#define WAIT_TIMER_OFFSET   0x40    /* u32 frame counter in the object */
-#define OBJECT_STATE_OFFSET 0x2     /* halfword written when the wait is over */
+u32 screen_fade_active_flag(void);
 
 enum {
-    WAIT_FRAMES     = 0x32,
+    WAIT_FRAMES      = 0x32,
     STATE_AFTER_WAIT = 0xC
 };
 
 /* Count one frame on the object. Once at least WAIT_FRAMES have passed and no
- * screen fade is running, move the object to state 0xC. */
-static void wait_frames_then_set_state_c(S20364C0 *object) {
-    u32 frames = object->StepTimer + 1;
-    object->StepTimer = frames;
+ * screen fade is running, move the object to STATE_AFTER_WAIT.
+ * fade_slot is passed through unchanged until the wait is over; checking the
+ * fade leaves it at 0, the first screen fade slot. */
+static u32 wait_frames_then_set_state_c(S20364C0 *object, u32 fade_slot) {
+    u32 frames = ++object->StepTimer;
 
     if ((s32)frames < WAIT_FRAMES)
-        return;
+        return fade_slot;
 
-    u32 fading = call_IsScreenFadeActive_objectWaitFramesThenSetStateC().r0;
-    if (fading != 0)
-        return;
+    bool fading = screen_fade_active_flag() != 0;
+    fade_slot = 0;
+    if (fading)
+        return fade_slot;
 
     object->StateHandledAndCustMenuStep = STATE_AFTER_WAIT;
+    return fade_slot;
 }
 
 Next objectWaitFramesThenSetStateC(void) {
-    wait_frames_then_set_state_c(G(S20364C0, R5));
+    R3 = wait_frames_then_set_state_c(G(S20364C0, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -5023,7 +4842,7 @@ static void load_selected_chip_icon(u32 selection, u32 slot) {
 
 /* Move the last selected chip to the front of the selection list (the others shift back by one),
  * redraw their icons, then leave the custom screen with a screen fade. */
-static void rotate_selected_chips_and_exit(S20364C0 *customScreen) {
+void rotate_selected_chips_and_exit(S20364C0 *customScreen) {
     call_e_loadHudBattleFormByte_sub_8027672(0);
 
     u8 *list = &customScreen->Unk_48;
@@ -5079,10 +4898,6 @@ static inline call_chatbox_runScript_result_battle_runFirstTutorialChatboxStep c
 #define TUTORIAL_ID_WITH_CHAT   3
 #define TUTORIAL_SCRIPT_INDEX   0xA
 
-typedef struct {
-    u32 r2;
-    u32 cmpLhs, cmpRhs;
-} TutorialStepResult;
 
 static void operands_for_carry_overflow(bool carry, bool overflow, u32 *lhs, u32 *rhs) {
     if (overflow) {
@@ -5096,7 +4911,7 @@ static void operands_for_carry_overflow(bool carry, bool overflow, u32 *lhs, u32
 
 /* Once the screen fade is over, move on to the next phase. For the tutorial that
  * has a chat, also start its text script and go to the chatbox phase instead. */
-static TutorialStepResult run_first_tutorial_chatbox_step(S20364C0 *state, u32 entryR2) {
+TutorialStepResult run_first_tutorial_chatbox_step(S20364C0 *state, u32 entryR2) {
     TutorialStepResult result;
 
     u32 fadeActive = call_IsScreenFadeActive_battle_runFirstTutorialChatboxStep().r0;
@@ -5218,7 +5033,7 @@ Next battleObject_chipSelectAnimTick_802770C(void) {
 /* ── object_setStatePhase4_8027738 ── */
 enum { OBJECT_STATE_PHASE_4 = 4 };
 
-static void init_object_state(BattleObject *object) {
+void init_object_state(BattleObject *object) {
     const u16 phase = OBJECT_STATE_PHASE_4;
 
     object->XVelocity = 0;
@@ -5272,7 +5087,7 @@ enum {
 /* Open a scripted transition: clear the frame counter, set up a screen fade,
  * start a camera shake, play three sound effects, then advance the object to
  * state 8. Returns the value the last sound call leaves for the caller. */
-static u32 start_screen_fade_transition(BattleState *state) {
+u32 start_screen_fade_transition(BattleState *state) {
     state->ChipUseFrameCounter = 0;
 
     call_SetScreenFade_sub_802774C(TRANSITION_FADE_ID, FADE_SPEED);
@@ -5294,33 +5109,34 @@ Next startFadeShakeTransition_802774C(void) {
 }
 
 /* ── object_tickFadeHoldThenSetState12_802777C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
 
-/* Advance the fade-hold counter stored at [obj+0x40].  Once it has counted up
- * to 50 and no screen fade is currently running, write 0xC into the halfword
- * state field at [obj+2].  While the counter is still below 50, or while a
- * fade is active, nothing else happens this tick.
+enum {
+    FADE_HOLD_FRAMES = 50,
+    STATE_AFTER_FADE_HOLD = 0xC
+};
+
+/* Count up the object's hold timer. Once it has reached FADE_HOLD_FRAMES and no
+ * screen fade is running, move the object on to STATE_AFTER_FADE_HOLD.
  *
- * r3 is untouched by this code itself; on the path that calls
- * IsScreenFadeActive it is simply whatever that callee leaves behind, so the
- * wrapper call takes care of it and nothing is passed through here. */
-static void tick_fade_hold_counter(S20364C0 *obj) {
+ * `leftover` is an output the original only changes through the screen fade
+ * check: it is returned unchanged while the timer is still short, and as 0
+ * once the check has been made. */
+static u32 tick_fade_hold_counter(S20364C0 *obj, u32 leftover) {
     u32 count = obj->StepTimer + 1;
     obj->StepTimer = count;
 
-    if ((s32)count >= 0x32 && call_IsScreenFadeActive().r0 == 0)
-        obj->StateHandledAndCustMenuStep = 0xC;
+    if ((s32)count < FADE_HOLD_FRAMES)
+        return leftover;
+
+    if (screen_fade_active_flag() == 0)
+        obj->StateHandledAndCustMenuStep = STATE_AFTER_FADE_HOLD;
+    return 0;
 }
 
 /* object_tickFadeHoldThenSetState12_802777C(r5 = object work area) */
 Next object_tickFadeHoldThenSetState12_802777C(void) {
-    tick_fade_hold_counter(G(S20364C0, R5));
+    R3 = tick_fade_hold_counter(G(S20364C0, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -5390,9 +5206,8 @@ static inline call_SetScreenFade_result_sub_8027796 call_SetScreenFade_sub_80277
  * must be handed back unchanged; the adapter therefore passes them through.
  * Every other output register (r2, r3, r5, r8-r12) is left behind by the
  * callees themselves, so nothing needs to be computed for them here. */
-struct ExitRegs { u32 r4; u32 r6; };
 
-static struct ExitRegs custom_screen_exit(S20364C0 *battleObj, u32 r4in, u32 r6in) {
+struct ExitRegs_battle_customScreenExitRotateChips_8027796 custom_screen_exit(S20364C0 *battleObj, u32 r4in, u32 r6in) {
     /* Pick the HUD form byte: 0xC when the actor's emotion is 1, else 0. */
     u32 form = 0;
     if (call_battle_getActorEmotion_802A564_sub_8027796(battleObj).r0 == 1)
@@ -5436,68 +5251,59 @@ static struct ExitRegs custom_screen_exit(S20364C0 *battleObj, u32 r4in, u32 r6i
     /* HUD state 0x10 = currently leaving the custom screen. */
     battleObj->StateHandledAndCustMenuStep = 0x10;
 
-    struct ExitRegs kept = { r4in, r6in };
+    struct ExitRegs_battle_customScreenExitRotateChips_8027796 kept = { r4in, r6in };
     return kept;
 }
 
 /* battle_customScreenExitRotateChips_8027796(r5 = battle object, r10 = ...) -> r2 r3 r4 r5 r6 r8 r9 r10 r11 r12 */
 Next battle_customScreenExitRotateChips_8027796(void) {
-    struct ExitRegs kept = custom_screen_exit(G(S20364C0, R5), R4, R6);
+    struct ExitRegs_battle_customScreenExitRotateChips_8027796 kept = custom_screen_exit(G(S20364C0, R5), R4, R6);
     R4 = kept.r4;
     R6 = kept.r6;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_advanceScriptStateOnFadeDone ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_IsScreenFadeActive_result_battle_advanceScriptStateOnFadeDone;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_advanceScriptStateOnFadeDone call_IsScreenFadeActive_battle_advanceScriptStateOnFadeDone(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_advanceScriptStateOnFadeDone){ R0, R1, R3 };
-}
+u32 screen_fade_active_flag(void);
 
 /* battle_advanceScriptStateOnFadeDone: 08027806-08027834 THUMB, bn6f asm03_0.s:2935
- *   inputs:  r5 (battle object), r2 (passed in; left unchanged while the screen is still fading)
- *   outputs: r2 (the object's phase byte, as loaded)
- *   clobbers: nz c v r0 r1 lr
- *   preserved: -
  *
- * Waits for the screen fade to finish, then advances the object's script state.
- * If the object was in phase 3 (waiting for the fade), it moves on to the next phase.
+ * Waits for the screen fade to finish, then advances the battle script state.
+ * If the first battle tutorial was at the step waiting for the fade, it moves on
+ * to the next step and switches to the tutorial text state.
  */
 
-/* Byte/halfword offsets inside the battle object */
-#define OBJ_STATE      0x01   /* u8:  script state */
-#define OBJ_TIMER      0x02   /* u16: script timer */
-#define OBJ_PHASE      0x0C   /* u8:  phase; 3 = waiting for the fade to finish */
-#define OBJ_SUBPHASE   0x0D   /* u8:  sub-phase set when the phase advances */
+enum {
+    STATE_AFTER_FADE = 0x04,
+    STATE_TUTORIAL_TEXT = 0x2C,
+    TUTORIAL_STEP_WAITING_FOR_FADE = 3,
+    TUTORIAL_STEP_FADE_DONE = 4,
+    TUTORIAL_SUBSTEP_FADE_DONE = 4
+};
 
-#define STATE_AFTER_FADE    0x04
-#define STATE_TUTORIAL_TEXT 0x2C
+/* Returns the tutorial step as loaded, before any change.
+ * While the fade is still running, returns unchanged_step. */
+u32 advance_script_state_on_fade_done(S20364C0 *script, u32 unchanged_step) {
+    if (screen_fade_active_flag() != 0)
+        return unchanged_step;                     /* still fading: nothing changes */
 
-/* Returns the phase byte as loaded (the original keeps it in r2 even after changing it).
- * While the fade is still running, returns r2_in unchanged. */
-static u32 advance_script_state_on_fade_done(S20364C0 *obj, u32 r2_in) {
-    if (call_IsScreenFadeActive_battle_advanceScriptStateOnFadeDone().r0 != 0)
-        return r2_in;                              /* still fading: nothing changes */
+    script->JumpOffset01 = STATE_AFTER_FADE;
+    script->StateHandledAndCustMenuStep = 0;
 
-    obj->JumpOffset01 = STATE_AFTER_FADE;
-    obj->StateHandledAndCustMenuStep = 0;
-
-    u8 phase = obj->FirstBattleTutorialStep;
-    if (phase == 3) {
-        obj->FirstBattleTutorialStep = 4;
-        obj->Unk_0d = 4;
-        obj->JumpOffset01 = STATE_TUTORIAL_TEXT;
-        obj->StateHandledAndCustMenuStep = 0;
+    u8 step = script->FirstBattleTutorialStep;
+    if (step == TUTORIAL_STEP_WAITING_FOR_FADE) {
+        script->FirstBattleTutorialStep = TUTORIAL_STEP_FADE_DONE;
+        script->Unk_0d = TUTORIAL_SUBSTEP_FADE_DONE;
+        script->JumpOffset01 = STATE_TUTORIAL_TEXT;
+        script->StateHandledAndCustMenuStep = 0;
     }
-    return phase;
+    return step;
 }
 
-/* battle_advanceScriptStateOnFadeDone(r5 = battle object, r2 = phase) -> r2 */
+/* battle_advanceScriptStateOnFadeDone(r5 = script state struct, r2 = step) -> r2, r3 */
 Next battle_advanceScriptStateOnFadeDone(void) {
     R2 = advance_script_state_on_fade_done(G(S20364C0, R5), R2);
+    R3 = 0;    /* as the screen fade check leaves it */
     RETURN_TO_CALLER();
 }
 
@@ -5722,7 +5528,7 @@ static inline call_sub_802899C_result_battle_customScreenChipUseAnimStep call_su
  * frame counter (+0x40, +0x44) and plays the sound. Once the counter passes 5, the
  * screen moves on to the chip picker and sets the phase to 4, then 0. The entry r2
  * is only read by the sound call. */
-static void chip_use_anim_step(u32 entry_r2, S20364C0 *obj) {
+void chip_use_anim_step(u32 entry_r2, S20364C0 *obj) {
     if (obj->StateHandled == 0) {
         obj->StepTimer2 = 0;
         obj->StepTimer = 0;
@@ -5928,7 +5734,7 @@ static inline S20364C0 *call_customScreen_ExitSequence_8028E32_battle_customScre
 /* One frame of clearing the custom screen's chip selection: run the screen's
  * animations, redraw all five selection slots, then run the exit sequence.
  * Returns the value the exit sequence leaves behind. */
-static S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen) {
+S20364C0 *clear_chip_selection(S20364C0 *screen_addr, S20364C0 *screen) {
     call_battleObject_chipSelectAnimTick_8029C08_battle_customScreen_clearSelection_80279C8(screen_addr);
     call_sub_802899C_battle_customScreen_clearSelection_80279C8(screen_addr);
     call_battle_endingBgUpdate_8029D34(screen_addr);
@@ -5989,9 +5795,8 @@ static inline call_CopyBackgroundTiles_result_initBackgroundTilemap call_CopyBac
  * the next iteration — this is the critical data-flow the previous attempt missed.
  */
 
-struct InitBgTilemapResult { u32 r4, r5, r6; };
 
-static struct InitBgTilemapResult init_bg_tilemap(u32 r4, u32 r5, u32 r6) {
+struct InitBgTilemapResult init_bg_tilemap(u32 r4, u32 r5, u32 r6) {
     /* Copy 0x258 bytes of tile data into the working buffer at unk_2035000 */
     call_CopyByEightWords_initBackgroundTilemap(A_battleCustomScreenTilemap_86E64B4, A_unk_2035000, 0x258);
 
@@ -6135,7 +5940,7 @@ enum { RESET_TIMER_PHASE_MARKER = 4 };
 
 /* Restart the battle object's work counter (kept in the XVelocity field) and set its
  * phase marker. */
-static void reset_actor_fields(BattleObject *actor) {
+void reset_actor_fields(BattleObject *actor) {
     actor->XVelocity = 0;
     /* the marker is a halfword: it covers the Type byte and the byte after it */
     *(u16 *)&actor->Type = RESET_TIMER_PHASE_MARKER;
@@ -6168,7 +5973,7 @@ enum {
 /* Advances the frame counter by one each call. Once it reaches 16 frames, resets
  * the counter, starts a screen fade and moves the state phase on.
  * The state pointer is untouched; the fade routine leaves it in place. */
-static void screen_fade_wait_step(BattleState *state) {
+void screen_fade_wait_step(BattleState *state) {
     state->ChipUseFrameCounter++;
     if ((s32)state->ChipUseFrameCounter < FADE_WAIT_FRAMES_screenFadeWaitStep)
         return;
@@ -6252,7 +6057,7 @@ static inline call_PlaySoundEffect_result_battle_customScreenConfirmSelectedChip
 /* Confirm the chip selection on the custom screen.
  * customScreen is the custom-screen state struct (r5 on entry).
  * Each callee takes the r2..r6 left by the previous one, as in the original. */
-static void confirm_selected_chip(S20364C0 *customScreen) {
+void confirm_selected_chip(S20364C0 *customScreen) {
     /* Do nothing while a screen fade is still running. */
     if (call_IsScreenFadeActive_battle_customScreenConfirmSelectedChip().r0 != 0)
         return;
@@ -6338,7 +6143,7 @@ static inline call_chatbox_runScript_result_battle_tickTutorialCustomScreen call
  * the state that waits for it.
  * Returns the final r2: unchanged while fading, else the mode, or what the script start
  * leaves there. The other output registers are left by the callees. */
-static u32 tick_tutorial_custom_screen(u32 r2) {
+u32 tick_tutorial_custom_screen(u32 r2) {
     if (call_IsScreenFadeActive_battle_tickTutorialCustomScreen().r0 != 0)
         return r2;
 
@@ -6374,40 +6179,41 @@ Next battle_tickTutorialCustomScreen(void) {
 }
 
 /* ── tilemap_stampTileIndexRect_8027CCC ── */
-/* unk_2035000 is a grid of u16 entries (tile indices); one row of the grid
- * is 30 bytes, i.e. 15 entries. */
-#define UNK_2035000_ROW_BYTES 0x1E
+/* unk_2035000 is a grid of u16 tile indices, read and written row by row. */
+enum {
+    GRID_ROW_ENTRIES = 15 /* entries in one grid row */
+};
 
 /* Stamp a width x height rectangle of running tile indices into the grid at
- * 0x02035000, starting with firstTile at (column, row).
+ * unk_2035000, starting with firstTile at (column, row).
  *
- * columnWise (r5 == 1): consecutive indices run down a column; stepping one
+ * columnWise == 1: consecutive indices run down a column; stepping one
  *   column right advances by the rectangle's height, and the next row of the
  *   rectangle starts one index after the row above.
  * otherwise: consecutive indices run across a row, and each row continues
  *   where the row above ended.
  *
  * Returns the index that follows the filled rectangle (firstTile plus the
- * number of cells written), which the original leaves in r2. */
+ * number of cells written). */
 u32 fill_grid_rect(u32 column, u32 row, u32 firstTile, u32 width, u32 height, u32 columnWise) {
     u32 step = (columnWise == 1) ? height : 1; /* index change per column */
 
-    u32 rowAddr = A_unk_2035000 + row * UNK_2035000_ROW_BYTES + column * 2;
-    u32 rowStartTile = firstTile; /* first index written on the current row */
-    u32 tile = firstTile;         /* running index (original r2) */
+    u32 rowStart = row * GRID_ROW_ENTRIES + column; /* grid entry that begins the current row */
+    u32 rowStartTile = firstTile;                   /* first index written on the current row */
+    u32 tile = firstTile;                           /* running index */
 
     do {
-        u32 addr = rowAddr;
+        u32 cell = rowStart;
         u32 remaining = width;
 
         tile = rowStartTile;
         do {
-            ST16(addr, tile);
-            addr += 2;
+            unk_2035000[cell] = tile;
+            cell++;
             tile += step;
         } while (--remaining != 0);
 
-        rowAddr += UNK_2035000_ROW_BYTES; /* one grid row down */
+        rowStart += GRID_ROW_ENTRIES; /* one grid row down */
 
         if (step == 1) {
             rowStartTile = tile; /* next row simply carries on from here */
@@ -6503,13 +6309,8 @@ Next chip_getScript_8027D34(void) {
 #define FOLDER_CHIP_SLOTS 30
 #define FOLDER_END_MARKER 0xFFFF
 
-typedef struct {
-    u32 count;      /* chips found before the end marker */
-    u32 entryAddr;  /* address of the slot where the scan stopped */
-    u32 slotsLeft;  /* unscanned slots remaining (0 if none found) */
-} FolderScan;
 
-static FolderScan scan_folder_chips(void) {
+FolderScan scan_folder_chips(void) {
     /* The scan can reach slots 28 and 29, past the 28-entry table, as the original does. */
     u32 slot = 0;
     u32 slotsLeft = FOLDER_CHIP_SLOTS;
@@ -7062,7 +6863,7 @@ static inline call_getLocOfActiveChips_8027E1C_result_battle_clearActiveChipIfMe
 #define ACTIVE_CHIP_KIND_GIGA     0x0B
 
 /* If the active chip in this object's slot is a Mega or Giga chip, clear the slot. */
-static void clear_active_chip_if_mega_giga(u32 object) {
+void clear_active_chip_if_mega_giga(u32 object) {
     u8 *slot_addr = G(u8, object + OFFSET_ACTIVE_CHIP_SLOT);
     u8 *chip_info = call_getLocOfActiveChips_8027E1C_battle_clearActiveChipIfMegaGiga_8027F6A(*slot_addr).r0;
     u8 chip_kind = *chip_info;
@@ -7101,7 +6902,7 @@ static inline u32 call_battle_findFirstRegularChipSlot(u32 slot_addr) {
 /* Recomputes the active chip slot for the chip at chip_ptr (its slot id at +2).
  * slot is the current lookup index; it may be decremented before the search.
  * If the search finds the same slot again, the id is cleared to CHIP_SLOT_NONE. */
-static void update_active_chip_slot(u32 slot, Rec_update_active_chip_slot_chip_ptr *chip_ptr) {
+void update_active_chip_slot(u32 slot, Rec_update_active_chip_slot_chip_ptr *chip_ptr) {
     u8 *loc = call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotId_8027F84(chip_ptr->unk_02).r0;
     u32 state = *loc;
     if (state != CHIP_STATE_ACTIVE_A && state != CHIP_STATE_ACTIVE_B)
@@ -7146,7 +6947,7 @@ static inline u32 call_battle_findFirstRegularChipSlot_sub_8027FDC(u32 slot_addr
 }
 
 /* Replace a special chip slot with the first eligible regular chip slot. */
-static void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *selection) {
+void update_regular_chip_slot(u32 slot, Rec_update_regular_chip_slot_selection *selection) {
     u8 *activeChips = call_getLocOfActiveChips_8027E1C_sub_8027FDC(selection->unk_03).r0;
     u8 activeSlot = *activeChips;
     if (activeSlot != 10 && activeSlot != 11)
@@ -7327,7 +7128,7 @@ static inline call_getLocOfActiveChips_8027E1C_result_selectChipTableEntryIntoAc
 /* If the object's chip ID is 1..11 and that chip is not already in use,
  * copy its table value into the object and set up the active-chip slot
  * (slot 9) to point at that value. Otherwise do nothing. */
-static void select_chip_table_entry(S20364C0 *obj) {
+void select_chip_table_entry(S20364C0 *obj) {
     u32 chip_id = obj->ScrollPending;
     if (chip_id == 0 || chip_id > 11)
         return;
@@ -7417,11 +7218,8 @@ static inline call_gfx_queueIndexedRecordTiles_802812C_result call_gfx_queueInde
  * Queues the GFX data list, then queues the indexed tiles for the record
  * whose pointer is left in r5 by the first call (byte at offset 0x10).
  * Returns the registers left by the second queue call. */
-typedef struct {
-    u32 r4, r5, r6;
-} gfx_flush_outputs;
 
-static gfx_flush_outputs gfx_flushDataListAndContinue(void) {
+gfx_flush_outputs gfx_flushDataListAndContinue(void) {
     /* QueueGFXTransfersInList also leaves the record pointer in r5. */
     call_QueueGFXTransfersInList_result first =
         call_QueueGFXTransfersInList(A_off_802A744);
@@ -7476,7 +7274,7 @@ static inline u32 call_getPermutedRecord32_8028172(u32 index) {
 
 /* Queue the indexed record's two tile halves, then the permuted record's
  * 32 bytes into the IWRAM transfer buffer, for VRAM transfer. */
-static void queue_indexed_record_tiles(u32 record_index) {
+void queue_indexed_record_tiles(u32 record_index) {
     u32 indexed_record = call_getIndexed80hRecordPtr_8028164(record_index);
     call_QueueEightWordAlignedGFXTransfer_gfx_queueIndexedRecordTiles_802812C(indexed_record, VRAM_INDEXED_TILES_LO, INDEXED_TILE_HALF_SIZE);
     call_QueueEightWordAlignedGFXTransfer_gfx_queueIndexedRecordTiles_802812C(indexed_record + INDEXED_TILE_HALF_SIZE,
@@ -7547,7 +7345,7 @@ static inline Rec_get_chip_element_data_chip_data *call_getChip8021DA8_battle_ge
 
 /* Returns the element data for a chip id. The sentinel id maps to the static
  * default entry; any other id is looked up and its element field is read. */
-static u32 get_chip_element_data(u32 chip_id) {
+u32 get_chip_element_data(u32 chip_id) {
     u32 index = chip_id & CHIP_ID_MASK;
     if (index == CHIP_ID_MASK)
         return A_battleNoChipElementData_86E601C;
@@ -7592,16 +7390,11 @@ enum { GFX_CHUNK_BYTES = 0x80 };
 
 /* Result of queue_next_chunked_gfx_transfer: the advanced destination, plus the
  * two caller words the original restores from its stack before returning. */
-typedef struct {
-    u32 dest;
-    u32 caller_word_a;
-    u32 caller_word_b;
-} chunked_gfx_result;
 
 /* Queue the next chunk of a chip element's graphics. The chunk source and
  * destination come from battle_getChipElementData; the destination advances
  * by one chunk. The caller's two words are passed in and returned unchanged. */
-static chunked_gfx_result queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 caller_word_a, u32 caller_word_b) {
+chunked_gfx_result queue_next_chunked_gfx_transfer(u32 chip_element_id, u32 caller_word_a, u32 caller_word_b) {
     call_battle_getChipElementData_80281A8_result chip = call_battle_getChipElementData_80281A8(chip_element_id);
     call_QueueEightWordAlignedGFXTransfer_gfx_QueueNextChunkedGfxTransfer_80281C4(chip.source, chip.dest, GFX_CHUNK_BYTES);
 
@@ -7716,7 +7509,7 @@ static inline void call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChun
 enum { GFX_CHUNK_BYTES_gfx_QueueNext64ByteChunk_8028204 = 0x40 };
 
 /* Queue one 64-byte chunk of a record's graphics data. */
-static void queue_next_64_byte_chunk(u32 record_id, u32 dest) {
+void queue_next_64_byte_chunk(u32 record_id, u32 dest) {
     u32 record = call_data_getRecordPtrById_8028214(record_id);
     call_QueueEightWordAlignedGFXTransfer_gfx_QueueNext64ByteChunk_8028204(record, dest, GFX_CHUNK_BYTES_gfx_QueueNext64ByteChunk_8028204);
 }
@@ -7896,12 +7689,6 @@ static inline call_gfx_QueueNext64ByteChunk_8028204_result_chipSelect_QueueEntry
 
 #define CHIP_ICON_FIXED_INDEX 0x1FF   /* icon index used for entries of type 2 */
 
-typedef struct {
-    u32 r1;
-    u32 r3;
-    u32 r4;
-    u32 r7;
-} ChipIconQueueRegs;
 
 /* The entry holds a pointer at offset 8, and that pointer refers to a halfword chip ID. */
 static u32 entry_chip_id(Rec_entry_chip_id_entry *entry) {
@@ -7910,7 +7697,7 @@ static u32 entry_chip_id(Rec_entry_chip_id_entry *entry) {
 
 /* Queue the chunked graphics for one chip-select entry's icon.
  * r1 is passed through unless the chip lookup replaces it; the entry (r4) is preserved. */
-static ChipIconQueueRegs queue_entry_icon_gfx(u32 r1, Rec_entry_chip_id_entry *entry) {
+ChipIconQueueRegs queue_entry_icon_gfx(u32 r1, Rec_entry_chip_id_entry *entry) {
     u32 icon_index;
     u32 chunk_r1 = r1;
     ChipIconQueueRegs out;
@@ -7950,7 +7737,7 @@ Next chipSelect_QueueEntryIconGfx_8028284(void) {
 
 /* ── nullsub_14 ── */
 /* nullsub_14 (080282AC): does nothing. Callers use it as an empty hook. */
-static void null_hook(void) {
+void null_hook(void) {
 }
 
 /* nullsub_14(lr) -> (none). Returns straight to the caller. */
@@ -7960,112 +7747,75 @@ Next nullsub_14(void) {
 }
 
 /* ── battle_queueGfxVariant ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+
 #define GFX_VARIANT_BYTES 0x100   /* one graphics variant: 0x100 bytes of tiles */
-
-typedef struct {
-    u32 queue_entry_ptr;   /* was r3: transfer queue entry the copy was placed in */
-    u32 queue_next;        /* was r4: queue position after the copy was added */
-    u32 queue_flags;       /* was r5 */
-    u32 queue_index;       /* was r6 */
-    u32 queue_state;       /* was r7 */
-    bool z, n, c, v;
-} call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant;
-
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant call_QueueEightWordAlignedGFXTransfer_battle_queueGfxVariant(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
 
 /* battle_queueGfxVariant (0x080282AE)
  * Queues a 0x100-byte graphics transfer for a battle object. The source is
  * byte_86E79CC, or byte_86E79CC plus one variant when the object's Param4
  * field is nonzero (the object uses the second variant of the graphics).
- * Everything except the source selection is delegated to
- * QueueEightWordAlignedGFXTransfer, whose queue results and flags are the
- * outputs of this function as well. */
-static call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant queue_battle_gfx(u32 dest, BattleObject *object) {
+ * The queueing itself is done by queue_eight_word_transfer, whose result is
+ * passed on to the caller. */
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_battle_gfx(u32 dest, BattleObject *object) {
     u32 src = A_byte_86E79CC;
 
     if (object->Param4 != 0)
         src += GFX_VARIANT_BYTES;
 
-    return call_QueueEightWordAlignedGFXTransfer_battle_queueGfxVariant(src, dest, GFX_VARIANT_BYTES);
+    return queue_eight_word_transfer(src, dest, GFX_VARIANT_BYTES);
 }
 
-/* battle_queueGfxVariant(dest, battle object, lr) -> queue results (+ nz c v) */
+/* battle_queueGfxVariant(dest, battle object, lr) -> queue result */
 Next battle_queueGfxVariant(void) {
-    call_QueueEightWordAlignedGFXTransfer_result_battle_queueGfxVariant queued = queue_battle_gfx(R1, G(BattleObject, R4));
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer queued = queue_battle_gfx(R1, G(BattleObject, R4));
 
-    R3 = queued.queue_entry_ptr;
-    R4 = queued.queue_next;
-    R7 = queued.queue_state;
-    /* nz/c/v are whatever QueueEightWordAlignedGFXTransfer left behind; the
-     * wrapper call above already produced them, so nothing to set here. */
+    R3 = queued.r3;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80282C2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result_sub_80282C2;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_sub_80282C2 call_QueueEightWordAlignedGFXTransfer_sub_80282C2(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_sub_80282C2){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-/* Queue a 0x100-byte GFX transfer from byte_86E79CC + 0x200 into dest.
- * The original's r0 and r2 are scratch; the callee's r3-r7 and flags are left as the callee set them. */
+/* Queue a 0x100-byte GFX transfer from byte_86E79CC + 0x200 into dest,
+ * and hand back what the queueing call reports. */
 #define GFX_TRANSFER_SRC  (A_byte_86E79CC + 0x200u)
 #define GFX_TRANSFER_SIZE 0x100u
 
-static void queue_gfx_transfer(u32 dest) {
-    call_QueueEightWordAlignedGFXTransfer_sub_80282C2(GFX_TRANSFER_SRC, dest, GFX_TRANSFER_SIZE);
+static GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_gfx_transfer_sub_80282C2(u32 dest) {
+    return queue_eight_word_transfer(GFX_TRANSFER_SRC, dest, GFX_TRANSFER_SIZE);
 }
 
-/* sub_80282C2(r1 = dest) -> (tail-returns to lr) */
+/* sub_80282C2(r1 = dest) -> r3 as the queueing call leaves it */
 Next sub_80282C2(void) {
-    queue_gfx_transfer(R1);
+    R3 = queue_gfx_transfer_sub_80282C2(R1).r3;
     RETURN_TO_CALLER();
 }
 
 /* ── queueIndexedGfxChunk ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_queueIndexedGfxChunk;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_queueIndexedGfxChunk call_QueueEightWordAlignedGFXTransfer_queueIndexedGfxChunk(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_queueIndexedGfxChunk){ R3, R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
-#define GFX_CHUNK_SIZE     0x180
-#define HALF_CHUNK_SIZE    0xC0
-#define OWNER_GFX_CHUNK_ID 7    /* byte in the caller's struct selecting the chunk */
+enum {
+    GFX_CHUNK_SIZE = 0x180  /* bytes of one battle graphics chunk */
+};
 
 /* Queue the owner's battle graphics chunk for transfer to dest.
- * Returns the destination just past the chunk, ready for the next one. */
-static u32 queue_indexed_gfx_chunk_queueIndexedGfxChunk(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner *owner, u32 dest) {
-    u32 chunk_id = owner->unk_07;
+ * Returns the destination just past the chunk, ready for the next one.
+ * The result of queuing the transfer is stored in *transfer. */
+u32 queue_indexed_gfx_chunk_queueIndexedGfxChunk(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner *owner, u32 dest,
+                                                 GfxQueueResult_QueueEightWordAlignedGFXTransfer *transfer) {
+    u32 chunk_id = owner->unk_07;  /* selects the owner's chunk in the table */
     u32 src = A_IndexedBattleGfxChunks + chunk_id * GFX_CHUNK_SIZE;
 
-    call_QueueEightWordAlignedGFXTransfer_queueIndexedGfxChunk(src, dest, GFX_CHUNK_SIZE);
+    *transfer = queue_eight_word_transfer(src, dest, GFX_CHUNK_SIZE);
     return dest + GFX_CHUNK_SIZE;
 }
 
-/* queueIndexedGfxChunk(r4 = owner struct, r1 = destination) -> r1 = next destination */
+/* queueIndexedGfxChunk(r4 = owner struct, r1 = destination) -> r1 = next destination, r3 as the transfer queue leaves it */
 Next queueIndexedGfxChunk(void) {
-    R1 = queue_indexed_gfx_chunk_queueIndexedGfxChunk(G(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner, R4), R1);
-    /* the original advances r1 in two 0xC0 steps; flags come from the second */
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer;
+    R1 = queue_indexed_gfx_chunk_queueIndexedGfxChunk(G(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner, R4), R1, &transfer);
+    R3 = transfer.r3;
     RETURN_TO_CALLER();
 }
 
@@ -8102,7 +7852,7 @@ static inline call_gfx_QueueNext64ByteChunk_8028204_result_battle_queueChipIconG
  * through the pointer at +8. State 2 means no chip, so the first transfer uses
  * the fixed index 0x1FF instead of a chip-derived one.
  * transfer_param: passed through the transfer calls (the original's r1). */
-static void queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 transfer_param) {
+void queue_chip_icon_gfx(Rec_queue_chip_icon_gfx_chip_slot *chip_slot, u32 transfer_param) {
     u32 first_index;
 
     if (chip_slot->unk_07 == 2) {
@@ -8156,7 +7906,7 @@ static inline call_gfx_QueueNext64ByteChunk_8028204_result call_gfx_QueueNext64B
 
 /* Queue the 0x1FF chunked transfer, then the 64-byte chunk that fires the end-of-action script.
  * The second transfer takes the destination pointer the first one left behind. */
-static void battle_end_action_setup(u32 dest_ptr) {
+void battle_end_action_setup(u32 dest_ptr) {
     call_gfx_QueueNextChunkedGfxTransfer_80281C4_result first =
         call_gfx_QueueNextChunkedGfxTransfer_80281C4(BATTLE_COUNTER_RESET_VALUE, dest_ptr);
     call_gfx_QueueNext64ByteChunk_8028204(END_OF_ACTION_SCRIPT_ACTION, first.next_dest);
@@ -8204,7 +7954,7 @@ enum {
 };
 
 /* Queue the fixed graphics chunk or load three rows from the graphics table. */
-static u32 load_gfx_chunk_by_selector(u32 destination, u32 selector) {
+u32 load_gfx_chunk_by_selector(u32 destination, u32 selector) {
     if (selector == 1) {
         call_QueueEightWordAlignedGFXTransfer_battle_loadGfxChunkBySelector_8028320(
             A_byte_86E79CC + BATTLE_GFX_FIXED_CHUNK_OFFSET,
@@ -8227,36 +7977,34 @@ Next battle_loadGfxChunkBySelector_8028320(void) {
 }
 
 /* ── battle_queueIndexedGfxChunk ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGfxChunk;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGfxChunk call_QueueEightWordAlignedGFXTransfer_battle_queueIndexedGfxChunk(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_queueIndexedGfxChunk){ R3, R4, R5, R6, R7 };
-}
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
 
 /* Each indexed battle graphics chunk is 0x180 bytes of tile data. */
 #define INDEXED_GFX_CHUNK_SIZE 0x180
-/* Offset of the chunk index byte in the record passed in r4. */
-#define GFX_RECORD_CHUNK_INDEX 7
+
+typedef struct {
+    u32 next_dest;                                            /* destination just past the chunk */
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer transfer; /* what the transfer queueing left behind */
+} IndexedGfxChunkResult;
 
 /* Queue the record's graphics chunk for transfer to `dest`.
  * Returns the destination just past the chunk, ready for the next one. */
-static u32 queue_indexed_gfx_chunk(Rec_queue_indexed_gfx_chunk_record *record, u32 dest) {
-    u32 chunkIndex = record->unk_07;
-    u32 src = A_battleIndexedGfxChunks_86E4D9C + chunkIndex * INDEXED_GFX_CHUNK_SIZE;
+static IndexedGfxChunkResult queue_indexed_gfx_chunk(Rec_queue_indexed_gfx_chunk_record *record, u32 dest) {
+    u32 chunk_index = record->unk_07;
+    u32 src = A_battleIndexedGfxChunks_86E4D9C + chunk_index * INDEXED_GFX_CHUNK_SIZE;
+    IndexedGfxChunkResult result;
 
-    call_QueueEightWordAlignedGFXTransfer_battle_queueIndexedGfxChunk(src, dest, INDEXED_GFX_CHUNK_SIZE);
-    return dest + INDEXED_GFX_CHUNK_SIZE;
+    result.transfer = queue_eight_word_transfer(src, dest, INDEXED_GFX_CHUNK_SIZE);
+    result.next_dest = dest + INDEXED_GFX_CHUNK_SIZE;
+    return result;
 }
 
 /* battle_queueIndexedGfxChunk(r1 = dest, r4 = record) -> r1 = next dest
- * (r3, r4 and r7 are left as the transfer-queueing call leaves them) */
+ * (r3 is what the transfer queueing returns) */
 Next battle_queueIndexedGfxChunk(void) {
-    R1 = queue_indexed_gfx_chunk(G(Rec_queue_indexed_gfx_chunk_record, R4), R1);
+    IndexedGfxChunkResult result = queue_indexed_gfx_chunk(G(Rec_queue_indexed_gfx_chunk_record, R4), R1);
+    R1 = result.next_dest;
+    R3 = result.transfer.r3;
     RETURN_TO_CALLER();
 }
 
@@ -8284,7 +8032,7 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
  * pass (recolorActiveChipIcons_80283C8), then copy a 15x6 block of tile ids starting at
  * tile block 3 into the background layer at (0, 13). The callee leaves r1-r3
  * and the C/V flags in place, so nothing is written back here. */
-static void reload_tile_block3_screen(void) {
+void reload_tile_block3_screen(void) {
     enum {
         TILE_BLOCK_ROW = 0,
         TILE_BLOCK_COL = 0xD,
@@ -8340,12 +8088,8 @@ static inline u32 call_active_chip_slots(u32 *leftoverR1) {
 }
 
 /* Register values recolorActiveChipIcons_80283C8 leaves behind for its caller. */
-typedef struct {
-    u32 lastAttrStored;
-    u32 lastPalette;    /* r2: palette applied to the last slot, 0 if skipped */
-} ChipIconPaletteResults;
 
-static ChipIconPaletteResults recolor_active_chip_icons(void) {
+ChipIconPaletteResults recolor_active_chip_icons(void) {
     u32 leftoverR1;
     u32 chip = call_active_chip_slots(&leftoverR1);
 
@@ -8624,9 +8368,6 @@ static inline void call_battle_loadGfxChunkBySelectorWithRows_802868C(u32 src, u
 #define CHIP_PANEL_OFF_GFX_MAIN     0x24       /* pointer: main graphics (0 = none) */
 #define CHIP_PANEL_OFF_GFX_EXTRA    0x28       /* pointer: secondary graphics */
 
-typedef struct {
-    u32 r3, r4, r5, r6, r7;
-} chip_panel_regs;
 
 /* Panel frame row: 0 for kinds above 2, 3 when flag 0x20 is set, else the kind. */
 static u32 chip_panel_row(Rec_chip_panel_row_chip *chip) {
@@ -8638,7 +8379,7 @@ static u32 chip_panel_row(Rec_chip_panel_row_chip *chip) {
     return kind;
 }
 
-static chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5,
+chip_panel_regs load_chip_panel_gfx(u32 chipArg, u32 entryR4, u32 entryR5,
                                            u32 entryR6, u32 entryR7) {
     chip_panel_regs out;
 
@@ -8932,7 +8673,7 @@ static inline void call_load_selection_screen_sprite_sheets(void) {
 
 /* Queue two DMA tile transfers (map + tileset) selected by a palette index in the
  * battle state's alliance field, then load the selection-screen sprite sheets. */
-static void do_palette_gfx_and_sheets(S20364C0 *state) {
+void do_palette_gfx_and_sheets(S20364C0 *state) {
     call_sub_80287D2();
     u32 idx = (state->NumChipsSelected != 0) ? 4 : 0;
     u32 gfx_src = off_8028708[idx / sizeof(*off_8028708)];
@@ -8995,7 +8736,7 @@ static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E(void) {
  * flow through the guest registers the wrappers preserve, so the typed
  * function itself returns nothing.
  */
-static void beastout_loadSelectionScreenChipUseGfx_typed(void) {
+void beastout_loadSelectionScreenChipUseGfx_typed(void) {
     /* Stage the chip-use tile row that gets transferred below. */
     call_loadOneSpriteTileRow_80287D2();
 
@@ -9049,7 +8790,7 @@ static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastou
  * Queues the custom screen's tile graphics and sprite buffer for transfer, then
  * loads the selection screen sprite sheets. Returns nothing: the outputs r2-r7
  * are left by the final callee, as in the original. */
-static void load_custom_screen_gfx(void) {
+void load_custom_screen_gfx(void) {
     call_loadOneSpriteTileRow_80287D2_beastout_loadCustomScreenGfx();
 
     /* Tile graphics to sprite VRAM at 0x06009560, 0x540 bytes. */
@@ -9099,7 +8840,7 @@ static inline void call_beastout_LoadSelectionScreenSpriteSheets_802869E_beastou
 /* Load the graphics used while the Beast Out chip selection is in use:
  * a sprite tile row, the chip preview tiles and palette, and the
  * selection screen sprite sheets. */
-static void load_chip_use_gfx(void) {
+void load_chip_use_gfx(void) {
     call_loadOneSpriteTileRow_80287D2_beastout_loadChipUseGfx();
     call_QueueEightWordAlignedGFXTransfer_beastout_loadChipUseGfx(A_chipPreviewTilesBase_8733E74,
                                           CHIP_PREVIEW_VRAM,
@@ -9150,7 +8891,7 @@ static inline call_beastout_LoadSelectionScreenSpriteSheets_802869E_result_beast
  * buffer), then the sprite sheets.
  * The original also fetches a byte from the caller's struct, but only parks it
  * on the stack and discards it, so nothing here depends on it. */
-static void load_beastout_selection_screen_gfx(void) {
+void load_beastout_selection_screen_gfx(void) {
     call_loadOneSpriteTileRow_80287D2_beastout_loadSelectionScreenGfx();
     call_QueueEightWordAlignedGFXTransfer_beastout_loadSelectionScreenGfx(A_beastoutSelectionScreenTileGfxA,
                                           BEASTOUT_TILES_VRAM,
@@ -9282,13 +9023,8 @@ enum {
     BBUTTON_VERTICAL_BASE = 8,
 };
 
-typedef struct {
-    u32 verticalOffset;    /* (slot << 4) + BBUTTON_VERTICAL_BASE */
-    u32 horizontalOffset;  /* column base + BBUTTON_HORIZONTAL_BASE */
-    u32 offsetTableAddr;   /* address of the B-button offset table */
-} BButtonOffsets;
 
-static BButtonOffsets compute_bbutton_offsets(BattleObject *obj) {
+BButtonOffsets compute_bbutton_offsets(BattleObject *obj) {
     BButtonOffsets result;
     u32 columnBase = 0;
     u32 slot = obj->Param4;  /* B-button chip slot */
@@ -9321,15 +9057,10 @@ enum {
     PAIR_TABLE_ARG_SECOND = (0x70 - 2), /* 0x6E */
 };
 
-typedef struct {
-    u32 first_arg;
-    u32 second_arg;
-    u32 pair_table;
-} PairTableArgs;
 
 /* Returns the two constant arguments and the pair table address.
  * The original's flag results are clobbered by callers, so none are reported. */
-static PairTableArgs load_const_args_and_pair_table(void) {
+PairTableArgs load_const_args_and_pair_table(void) {
     PairTableArgs args;
     args.first_arg = PAIR_TABLE_ARG_FIRST;
     args.second_arg = PAIR_TABLE_ARG_SECOND;
@@ -9358,13 +9089,8 @@ enum {
     TEXTBOX_Y = 0x87,   /* message window y: 0x88 - 1 in the original */
 };
 
-typedef struct {
-    u32 box_x;
-    u32 box_y;
-    u32 entry_table;
-} TextBoxSetup;
 
-static TextBoxSetup get_textbox_setup(void) {
+TextBoxSetup get_textbox_setup(void) {
     TextBoxSetup setup;
     setup.box_x = TEXTBOX_X;
     setup.box_y = TEXTBOX_Y;
@@ -9390,15 +9116,10 @@ enum {
 };
 
 /* The fixed parameter set this routine hands to its caller. */
-typedef struct {
-    u32 value0;   /* returned in r0 */
-    u32 value1;   /* returned in r1 */
-    u32 data;     /* returned in r6: address of the byte table */
-} Params8028938;
 
 /* Return the two constants and the address of the byte table that follows
  * the function in ROM. */
-static Params8028938 get_params_8028938(void) {
+Params8028938 get_params_8028938(void) {
     Params8028938 params;
 
     params.value0 = CUSTOM_MENU_CONST0;
@@ -9417,20 +9138,21 @@ Next customMenu_getPairCoordParams_8028938(void) {
 }
 
 /* ── sub_8028968 ── */
-/* Loads two constants and the address of the byte table byte_802897C into
- * r0, r1 and r6; the original then returns straight to its caller. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r6;
-} Sub8028968Result;
+/* Parameters handed out for the battle custom menu, together with the byte
+ * table that goes with them. Nothing is read or written. */
 
-static Sub8028968Result sub_8028968_values(void) {
-    Sub8028968Result result;
-    result.r0 = 0x58 + 3;                 /* 0x5B */
-    result.r1 = 0x88 - 2;                 /* 0x86 */
-    result.r6 = A_byte_802897C;           /* pointer to the table below */
-    return result;
+enum {
+    CUST_MENU_FIRST_PARAM = 0x58 + 3,
+    CUST_MENU_SECOND_PARAM = 0x88 - 2
+};
+
+Sub8028968Result sub_8028968_values(void) {
+    Sub8028968Result params = {
+        CUST_MENU_FIRST_PARAM,
+        CUST_MENU_SECOND_PARAM,
+        A_byte_802897C                    /* address of the byte table */
+    };
+    return params;
 }
 
 /* sub_8028968(lr = return address) -> r0, r1, r6 */
@@ -10470,7 +10192,7 @@ static inline call_chipIDIs13f_8029FF4_result call_chipIDIs13f_8029FF4(u32 r0) {
 #define CHIP_ID_NONE            0xFFFFFFFFu  /* no chip ID collected yet */
 #define CHIP_ID_MIXED           0xFFFFFFFEu  /* chips with different IDs were seen */
 
-static void classify_active_chip_elements(S20364C0 *base) {
+void classify_active_chip_elements(S20364C0 *base) {
     u32 chipId = CHIP_ID_NONE;
     u32 element = ELEMENT_NONE;
     u32 slot = ACTIVE_CHIP_FIRST_SLOT;
@@ -10683,7 +10405,7 @@ static inline call_battle_checkEmotionAllowsAction_802A57E_result call_battle_ch
 
 /* Chip slot B: when its chip is in state 2 (and not already marked 2), clear
  * the slot's flag to 0 if the battle object allows the action, else set it to 1. */
-static void update_chip_slot_b_state(S20364C0 *battle) {
+void update_chip_slot_b_state(S20364C0 *battle) {
     Rec_update_chip_slot_b_state_slot *slot = call_getLocOfActiveChips_8027E1C_battle_updateActiveChipSlotB_state_8028F48(0xB).r0;
     u8 allowed = 0;
     call_battle_checkEmotionAllowsAction_802A57E_result emotion;
@@ -11430,20 +11152,25 @@ Next custMenu_formProgramAdvance_80292CC(void) {
 /* ── custMenu_countUsedChipQueueEntries_8029328 ── */
 /* Bits of a list entry that make it count (bit 0 and the high byte are ignored). */
 #define LIST_ENTRY_MASK 0xFE
-/* Offset of the halfword list within a record. */
-#define LIST_OFFSET_sub_8029328 0x3C
+
+/* A record in dword_2033000, layout as this function uses it: its halfword list. */
+typedef struct {
+    u8 pad_00[0x3C];
+    u16 Entries[];
+} UsedChipQueueRecord;
 
 /* Count the entries with any of bits 1-7 set, among the first `length` halfwords
- * of the list in the record at `record_offset` into dword_2033000.
+ * of the list in the record at byte offset `record_offset` into dword_2033000.
  * `length` must be nonzero: it is only tested after each entry. */
 u32 count_used_list_entries(u32 record_offset, u32 length) {
-    u32 entry_addr = A_dword_2033000 + record_offset + LIST_OFFSET_sub_8029328;
+    UsedChipQueueRecord *record = (UsedChipQueueRecord *)((u8 *)dword_2033000 + record_offset);
+    u16 *entry = record->Entries;
     u32 used = 0;
 
     do {
-        if (LD16(entry_addr) & LIST_ENTRY_MASK)
+        if (*entry & LIST_ENTRY_MASK)
             used++;
-        entry_addr += 2;
+        entry++;
     } while (--length != 0);
 
     return used;
@@ -11489,16 +11216,13 @@ enum {
 /* Entry and exit register values for battle_queueEmotionRequestSetPending_8029344. The original's pop restores
  * the registers it saves to their entry values, and the actor keeps the value the
  * emotion lookup leaves in it. */
-typedef struct {
-    u32 saved_a, saved_b, saved_c, saved_d, saved_e, actor, saved_g;
-} Sub8029344Regs;
 
 /* Look up the navi stat and the actor's emotion, pick a request code from the
  * emotion (REQUEST_CODE_EMOTION_ONE for emotion id 1, REQUEST_CODE_NO_PARAM when
  * the emotion parameter is 0, otherwise the base plus (parameter - offset)),
  * store the request with the navi stat, and set the request-pending byte.
  * The saved values are passed in and returned unchanged. */
-static Sub8029344Regs request_emotion_store(u32 saved_a, u32 saved_b, u32 saved_c,
+Sub8029344Regs request_emotion_store(u32 saved_a, u32 saved_b, u32 saved_c,
                                             u32 saved_d, u32 saved_e, S20364C0 *actor,
                                             u32 saved_g) {
     u32 navi_stat = call_battle_getNaviStatWithBonusSaturated(0);
@@ -11623,13 +11347,23 @@ static inline void call_storeRequestBytes_8015952_sub_80293B0(u32 value0, u32 va
     store_request_bytes(value0, value1, value2);
 }
 
-/* Cursor-animation request: queue a storeRequestBytes for the cursor frame
- * (animation phase - 1 + 0xD, with arguments 0 and 3), then bump the
- * counter byte at offset 5 of the state object. */
-static void advance_cursor_anim(Rec_advance_cursor_anim_anim *anim, Rec_advance_cursor_anim_state *state) {
+/* layout as this function uses it: only the request counter is known */
+typedef struct {
+    u8 pad_00[5];
+    u8 RequestCount;
+} CursorRequestRecord;
+
+enum {
+    TRANSFORM_CROSS_BEAST_BASE = 0xD, /* transformation id base: cross beasts from a cross */
+    TRANSFORM_REQUEST_KIND = 3        /* last argument of this transformation request */
+};
+
+/* Custom menu: request the transformation picked by the cursor phase
+ * (base id + phase - 1), then count the request in the state object. */
+void advance_cursor_anim(S20364C0 *anim, CursorRequestRecord *state) {
     u32 phase = anim->CursorAnimPhase;
-    call_storeRequestBytes_8015952_sub_80293B0((u32)(phase - 1 + 0xD), 0, 3);
-    state->unk_05 = (u32)state->unk_05 + 1;
+    call_storeRequestBytes_8015952_sub_80293B0(phase - 1 + TRANSFORM_CROSS_BEAST_BASE, 0, TRANSFORM_REQUEST_KIND);
+    state->RequestCount++;
 }
 
 /* sub_80293B0(r3 = state object, r5 = animation object). The original's
@@ -11637,7 +11371,7 @@ static void advance_cursor_anim(Rec_advance_cursor_anim_anim *anim, Rec_advance_
  * registers r0-r2 are saved here and written back before returning. */
 Next sub_80293B0(void) {
     u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2;
-    advance_cursor_anim(G(Rec_advance_cursor_anim_anim, R5), G(Rec_advance_cursor_anim_state, R3));
+    advance_cursor_anim(G(S20364C0, R5), G(CursorRequestRecord, R3));
     R0 = saved_r0;
     R1 = saved_r1;
     R2 = saved_r2;
@@ -11664,11 +11398,8 @@ static inline u32 call_GetBattleMode_sub_80293F8(void) {
  * chip is ID 2 (linked) and battle mode is active, follow the link to the underlying record. When the
  * final chip record has kind 0 (an active chip): clear its in-flight firing flag (if set), write -1 to
  * its hit counter, and decrement the battle-state active-chip count. */
-typedef struct {
-    u32 r2, r3;
-} ChipWalkResult;
 
-static ChipWalkResult walk_selected_chips(S20364C0 *chips_base, Toolkit *toolkit,
+ChipWalkResult walk_selected_chips(S20364C0 *chips_base, Toolkit *toolkit,
                                            u32 in_r1, u32 in_r2, u32 in_r3) {
     u32 r1 = in_r1; BattleState *r2 = G(BattleState, in_r2); u32 r3 = in_r3;
     u32 count = chips_base->NumChipsSelected;
@@ -11908,7 +11639,7 @@ Next sub_8029488(void) {
  * newest discard first. The pile and its count are left as they are.
  * The first pass runs even when the count is 0 (it then reads the halfword just
  * before the pile), as in the original. */
-static void refill_folder_from_discard_pile(S20364C0 *owner) {
+void refill_folder_from_discard_pile(S20364C0 *owner) {
     s32 remaining = owner->DiscardCount;
 
     do {
@@ -12416,7 +12147,7 @@ static u32 copy_remaining_slots(u32 *folder, u32 list, s32 remaining, u32 tag_sl
 /* Shuffle the battle folder, using the secondary RNG.
  * `hand` holds the folder size (+5) and the number of active chips (+6).
  * `count` is only used as the starting list length when there are no active chips. */
-static void shuffle_battle_folder(u32 count, S20364C0 *hand, Toolkit *toolkit) {
+void shuffle_battle_folder(u32 count, S20364C0 *hand, Toolkit *toolkit) {
     BattleState *battle_state = toolkit->BattleStatePtr;
     u32 tag_slot = 0;
     if (battle_state->Unk_44 != 0)
@@ -12578,7 +12309,7 @@ enum {
 
 /* Returns the count of places left over: 0, or negative if there were more active chips
  * than places. */
-static s32 refill_battle_folder(Toolkit *toolkit, Rec_refill_battle_folder_hand *hand) {
+s32 refill_battle_folder(Toolkit *toolkit, Rec_refill_battle_folder_hand *hand) {
     BattleState *battle_state = toolkit->BattleStatePtr;
     u32 reserved_index = 0;                 /* 0 means nothing is reserved */
     if (battle_state->Unk_44 != 0)
@@ -12753,10 +12484,6 @@ Next custMenu_80298F4(void) {
 
 /* ── battleTutorialCheckCustomScreen ── */
 /* Result of the tutorial custom-screen check: r0 = screen code, r2 = r2 as the original leaves it. */
-typedef struct {
-    u32 r0;
-    u32 r2;
-} TutorialScreenResult;
 
 static TutorialScreenResult screen_result(u32 r0, u32 r2) {
     TutorialScreenResult res = { r0, r2 };
@@ -12769,7 +12496,7 @@ static TutorialScreenResult tutorial_screen_none(u32 r2) {
 }
 
 /* Picks the tutorial screen code from the battle object's tutorial bytes. */
-static TutorialScreenResult tutorial_check_custom_screen(Rec_tutorial_check_custom_screen_battle_obj *battle_obj, u32 r2) {
+TutorialScreenResult tutorial_check_custom_screen(Rec_tutorial_check_custom_screen_battle_obj *battle_obj, u32 r2) {
     u32 state, flag8, first, second, low, high, r2_out;
 
     /* Only applies when the tutorial state byte is 0x0A. */

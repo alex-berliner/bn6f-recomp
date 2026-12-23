@@ -9,24 +9,27 @@
 #include "runtime.h"
 
 /* ── sub_80922D4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
-/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
-static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
-    GUEST_CALL(GetCurPETNavi);
-    return (call_GetCurPETNavi_result){ R0, R3 };
+CurPETNaviInfo read_cur_pet_navi(void);
+
+typedef struct {
+    u32 status;
+    u32 game_state;
+} RecordPetNaviResult;
+
+/* Record which navi is currently in the PET in the cutscene state's parameter byte.
+ * The status is always 0 (callers branch on the resulting Z flag); the game state
+ * pointer from the navi lookup is passed on. */
+static RecordPetNaviResult record_cur_pet_navi(CutsceneState *cutscene) {
+    CurPETNaviInfo info = read_cur_pet_navi();
+    cutscene->CutsceneParam32 = info.navi;
+    return (RecordPetNaviResult){ 0, info.game_state };
 }
 
-/* Record which navi is currently in the PET in byte 4 of the caller's work area.
- * Always returns 0 (callers branch on the resulting Z flag). */
-static u32 record_cur_pet_navi(CutsceneState *work) {
-    work->CutsceneParam32 = call_GetCurPETNavi().r0;
-    return 0;
-}
-
-/* sub_80922D4(r5 = work area) -> r0 = 0, Z set; r3 is left as GetCurPETNavi leaves it */
+/* sub_80922D4(r5 = cutscene state) -> r0 = 0, Z set; r3 = game state pointer */
 Next sub_80922D4(void) {
-    R0 = record_cur_pet_navi(G(CutsceneState, R5));
+    RecordPetNaviResult result = record_cur_pet_navi(G(CutsceneState, R5));
+    R0 = result.status;
+    R3 = result.game_state;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

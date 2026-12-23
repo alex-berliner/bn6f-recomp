@@ -144,7 +144,7 @@ static void copy_tilemap_row(u32 window_x, u32 window_row, u32 layer,
  * shows when its origin is camera tile (window_x, window_y). On-map rows
  * go to bg_writeTileIdRow_80018E0 as a tilemap row pointer, off-map rows are filled with
  * tile 0 through call_sub_3005EBA. */
-static void copy_layer_rows(u32 layer_data, u32 layer, u32 map_width, u32 map_height,
+void copy_layer_rows(u32 layer_data, u32 layer, u32 map_width, u32 map_height,
                             u32 window_x, u32 window_y) {
     u32 half_width = map_width >> 1, half_height = map_height >> 1;
 

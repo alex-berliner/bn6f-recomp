@@ -5969,6 +5969,51 @@ extern Struct203F7D8 eStruct203F7D8;   /* 0x0203F7D8 */
 #define eStruct203F7D8 (*G(Struct203F7D8, 0x0203F7D8u))
 #endif
 
+/* ROM tables of bytes, read where the game has them (a callee may read past a table's end). */
+#ifdef TARGET_GBA
+extern const u8 dword_80F2CE0[];   /* 0x080F2CE0 */
+extern const u8 dword_80F2D28[];   /* 0x080F2D28 */
+extern const u8 dword_80F4A50[];   /* 0x080F4A50 */
+extern const u8 dword_80F5A9C[];   /* 0x080F5A9C */
+extern const u8 dword_80F77D0[];   /* 0x080F77D0 */
+extern const u8 dword_80F77E4[];   /* 0x080F77E4 */
+extern const u8 dword_80F85E4[];   /* 0x080F85E4 */
+extern const u8 dword_80F85F8[];   /* 0x080F85F8 */
+extern const u8 dword_80F9E68[];   /* 0x080F9E68 */
+extern const u8 dword_80FAF9C[];   /* 0x080FAF9C */
+extern const u8 dword_80FBD14[];   /* 0x080FBD14 */
+extern const u8 dword_80FD318[];   /* 0x080FD318 */
+extern const u8 dword_80FDF5C[];   /* 0x080FDF5C */
+extern const u8 byte_80FFA9C[];   /* 0x080FFA9C */
+extern const u8 dword_80FFAC0[];   /* 0x080FFAC0 */
+extern const u8 dword_80FFAE8[];   /* 0x080FFAE8 */
+extern const u8 dword_810041C[];   /* 0x0810041C */
+extern const u8 byte_8100464[];   /* 0x08100464 */
+extern const u8 dword_81004A0[];   /* 0x081004A0 */
+extern const u8 dword_81014A8[];   /* 0x081014A8 */
+#else
+#define dword_80F2CE0 G(const u8, 0x080F2CE0u)
+#define dword_80F2D28 G(const u8, 0x080F2D28u)
+#define dword_80F4A50 G(const u8, 0x080F4A50u)
+#define dword_80F5A9C G(const u8, 0x080F5A9Cu)
+#define dword_80F77D0 G(const u8, 0x080F77D0u)
+#define dword_80F77E4 G(const u8, 0x080F77E4u)
+#define dword_80F85E4 G(const u8, 0x080F85E4u)
+#define dword_80F85F8 G(const u8, 0x080F85F8u)
+#define dword_80F9E68 G(const u8, 0x080F9E68u)
+#define dword_80FAF9C G(const u8, 0x080FAF9Cu)
+#define dword_80FBD14 G(const u8, 0x080FBD14u)
+#define dword_80FD318 G(const u8, 0x080FD318u)
+#define dword_80FDF5C G(const u8, 0x080FDF5Cu)
+#define byte_80FFA9C G(const u8, 0x080FFA9Cu)
+#define dword_80FFAC0 G(const u8, 0x080FFAC0u)
+#define dword_80FFAE8 G(const u8, 0x080FFAE8u)
+#define dword_810041C G(const u8, 0x0810041Cu)
+#define byte_8100464 G(const u8, 0x08100464u)
+#define dword_81004A0 G(const u8, 0x081004A0u)
+#define dword_81014A8 G(const u8, 0x081014A8u)
+#endif
+
 /* I/O registers (GBATEK names). Each is the memory-mapped register itself: `REG_DISPCNT = x`.
  * Host test builds map the I/O page like guest RAM (host/memmap.c), so the same cast works there. */
 #ifndef REG_DISPCNT

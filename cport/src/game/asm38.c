@@ -301,36 +301,33 @@ static inline void call_sub_3005E18(void) {
 
 /* Interrupt setup: clears IME, copies the 14 interrupt callback pointers into the
  * RAM callback table, programs IE to 0x2005, and re-enables IME.
- * Returns the loop's end pointers and last copied word, which the caller's registers keep. */
+ * Returns the end of the filled table and the last copied callback, which the caller keeps. */
 #define INTERRUPT_CALLBACK_COUNT 14
 #define INTERRUPT_ENABLE_MASK    0x2005
 
 typedef struct {
-    u32 dst_end;     /* r2: destination pointer after the copy loop */
-    u32 last_word;   /* r3: last value loaded by the copy loop */
+    u32 table_end;       /* address just past the last callback table entry written */
+    u32 last_callback;   /* last callback pointer copied */
 } InterruptSetupResult;
 
-static InterruptSetupResult setup_interrupt_callbacks(void) {
+static InterruptSetupResult setup_interrupt_callbacks(const u32 *default_callbacks) {
     call_sub_3005E18();
 
     /* Disable interrupts while the callback table is rewritten. */
     REG_IME = 0;
 
-    u32 src = IWRAM_ROM(A_off_3005CA0);
     u32 *dst = iInterruptCallbackTable;
     u32 last = 0;
     for (u32 i = 0; i < INTERRUPT_CALLBACK_COUNT; i++) {
-        last = LD32(src);
-        *dst = last;
-        src += 4;
-        dst += 1;
+        last = *default_callbacks++;
+        *dst++ = last;
     }
 
     /* Enable the interrupt sources, then turn interrupts back on. */
     REG_IE = INTERRUPT_ENABLE_MASK;
     REG_IME = 1;
 
-    InterruptSetupResult result = { (u32)(uintptr_t)dst, last };
+    InterruptSetupResult result = { (uintptr_t)dst, last };
     return result;
 }
 
@@ -340,11 +337,11 @@ static InterruptSetupResult setup_interrupt_callbacks(void) {
  * Flags: the original's last flag-setting op is MOVS r0,#1 (N=0, Z=0), and the
  * loop's exit CMP r0,#14 left C=1, V=0. CMP 2,1 gives exactly N=0 Z=0 C=1 V=0. */
 Next sub_3005DA0(void) {
-    InterruptSetupResult r = setup_interrupt_callbacks();
+    InterruptSetupResult r = setup_interrupt_callbacks(G(u32, IWRAM_ROM(A_off_3005CA0)));
     R0 = 1;
     R1 = INTERRUPT_ENABLE_MASK;
-    R2 = r.dst_end;
-    R3 = r.last_word;
+    R2 = r.table_end;
+    R3 = r.last_callback;
     SET_FLAGS_CMP(2, 1);
     RETURN_TO_CALLER();
 }
@@ -352,7 +349,7 @@ Next sub_3005DA0(void) {
 /* ── _SetInterruptCallback ── */
 /* _SetInterruptCallback: 03005DD4-03005DEC. Stores a callback in the interrupt
  * callback table with the master interrupt enable temporarily turned off. */
-static void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
+void set_interrupt_callback__SetInterruptCallback(u32 interrupt_idx, u32 callback) {
     u16 saved_ime = REG_IME;
 
     /* Disable interrupts while the table entry is written. */
@@ -366,7 +363,7 @@ static void set_interrupt_callback(u32 interrupt_idx, u32 callback) {
 /* _SetInterruptCallback(r0 = interrupt_idx, r1 = callback) -> r2 = table base,
  * r3 = IME register address, flags from the last MOV (result 0). r4 is preserved. */
 Next _SetInterruptCallback(void) {
-    set_interrupt_callback(R0, R1);
+    set_interrupt_callback__SetInterruptCallback(R0, R1);
     R2 = A_iInterruptCallbackTable;
     R3 = A_InterruptMasterEnableRegister;
     SET_FLAGS_NZ(0);
@@ -376,39 +373,23 @@ Next _SetInterruptCallback(void) {
 /* ── irq_enableBits ── */
 /* irq_enableBits: ORs bits into the interrupt enable register (REG_IE).
  * Interrupts are masked (IME = 0) during the write and IME is then restored.
- * Returns the final register values the original leaves in r1, r2 and r3.
- * r4 is saved and restored by the original, so the adapter leaves it alone. */
-typedef struct {
-    u32 ie_addr;    /* r1: InterruptEnableRegister address */
-    u32 ie_value;   /* r2: new IE value (also sets N/Z) */
-    u32 ime_addr;   /* r3: InterruptMasterEnableRegister address */
-} IrqEnableResult;
+ * Returns the new IE value, including any bits of the argument above the register's width. */
+static u32 irq_enable_bits(u32 bits) {
+    u16 saved_ime = REG_IME;    /* remember whether interrupts were enabled */
+    REG_IME = 0;                /* mask all interrupts while changing IE */
 
-static IrqEnableResult irq_enable_bits(u32 bits) {
-    IrqEnableResult res;
-    u32 ime_addr = A_InterruptMasterEnableRegister;
-    u32 ie_addr = A_InterruptEnableRegister;
+    u32 enabled_irqs = REG_IE | bits;
+    REG_IE = enabled_irqs;
 
-    u16 saved_ime = LD16(ime_addr);     /* remember whether interrupts were enabled */
-    ST16(ime_addr, 0);                  /* mask all interrupts while changing IE */
-
-    u32 ie_value = (u32)LD16(ie_addr) | bits;
-    ST16(ie_addr, ie_value);
-
-    ST16(ime_addr, saved_ime);          /* restore the previous IME setting */
-
-    res.ie_addr = ie_addr;
-    res.ie_value = ie_value;
-    res.ime_addr = ime_addr;
-    return res;
+    REG_IME = saved_ime;        /* restore the previous IME setting */
+    return enabled_irqs;
 }
 
-/* irq_enableBits(r0 = bits) -> r1, r2, r3, N/Z */
+/* irq_enableBits(r0 = bits) -> r1 = &IE, r2 = new IE value, r3 = &IME, N/Z of r2 */
 Next irq_enableBits(void) {
-    IrqEnableResult res = irq_enable_bits(R0);
-    R1 = res.ie_addr;
-    R2 = res.ie_value;
-    R3 = res.ime_addr;
+    R2 = irq_enable_bits(R0);
+    R1 = A_InterruptEnableRegister;
+    R3 = A_InterruptMasterEnableRegister;
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
@@ -463,15 +444,13 @@ Next sub_3005E18(void) {
 }
 
 /* ── init_installCommIntrHandlers ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r4; bool z, n; } call__SetInterruptCallback_result;
-/* register form: generated wrapper: _SetInterruptCallback has no typed C interface yet */
-static inline call__SetInterruptCallback_result call__SetInterruptCallback(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(_SetInterruptCallback);
-    return (call__SetInterruptCallback_result){ R2, R4, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+void set_interrupt_callback__SetInterruptCallback(u32 interrupt_idx, u32 callback);
+
+/* Callback table positions used by the comm system, as _SetInterruptCallback takes them. */
+enum {
+    COMM_SIO_INTERRUPT = 0x18,
+    COMM_LINK_STATE_INTERRUPT = 0x1C
+};
 
 /* init_installCommIntrHandlers: 03005E2C-03005E60 THUMB, bn6f asm38.s:397
  * Saves the interrupt master enable, turns all interrupts off, sets the comm
@@ -482,18 +461,19 @@ static void install_comm_interrupt_handlers(void) {
     REG_IME = 0;
     dword_3001D60 = TRUE;
 
-    /* Interrupt 0x18: SIO handler. Interrupt 0x1C: link-state update. */
-    call__SetInterruptCallback(0x18, A_libSIO814469C + 1);
-    call__SetInterruptCallback(0x1C, A_sio_linkStateUpdate + 1);
+    set_interrupt_callback__SetInterruptCallback(COMM_SIO_INTERRUPT, A_libSIO814469C + 1);
+    set_interrupt_callback__SetInterruptCallback(COMM_LINK_STATE_INTERRUPT, A_sio_linkStateUpdate + 1);
 
     REG_IME = saved_ime;
 }
 
 Next init_installCommIntrHandlers(void) {
-    u32 entry_r4 = R4;
     install_comm_interrupt_handlers();
+    R0 = COMM_LINK_STATE_INTERRUPT;
+    R1 = A_sio_linkStateUpdate + 1;
+    R2 = A_iInterruptCallbackTable;
     R3 = A_InterruptMasterEnableRegister;
-    R4 = entry_r4;
+    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -517,17 +497,15 @@ Next start_enableInterrupts(void) {
 }
 
 /* ── disableInterrupts ── */
-/* Disable interrupts by clearing the Interrupt Master Enable register (IME = 0).
- * Returns the IME address, which the original leaves in r3. */
-static u32 disable_interrupts(void) {
-    u32 ime = A_InterruptMasterEnableRegister;
-    ST16(ime, 0);
-    return ime;
+/* Globally disable interrupts by clearing the Interrupt Master Enable register. */
+static void disable_interrupts(void) {
+    REG_IME = 0;
 }
 
 /* disableInterrupts(void) -> r2 = 0, r3 = IME address, flags from r2 (Z set, N clear) */
 Next disableInterrupts(void) {
-    R3 = disable_interrupts();
+    disable_interrupts();
+    R3 = A_InterruptMasterEnableRegister;
     R2 = 0;
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
@@ -2545,17 +2523,17 @@ typedef struct {
 } VariantPtr;
 
 /* Read the entry's variant number and step the pointer by that variant's offset. */
-static VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry) {
+static VariantPtr variant_offset_ptr(Rec_variant_offset_ptr_entry *entry, const u8 *variant_offsets) {
     VariantPtr result;
 
     result.variant = entry->unk_01;
-    result.data = (uintptr_t)entry + LD8(VARIANT_OFFSET_TABLE + result.variant);
+    result.data = (uintptr_t)entry + variant_offsets[result.variant];
     return result;
 }
 
 /* get_variantOffsetPtr(r0 = entry) -> r0 = offset pointer, r7 = variant */
 Next get_variantOffsetPtr(void) {
-    VariantPtr result = variant_offset_ptr(G(Rec_variant_offset_ptr_entry, R0));
+    VariantPtr result = variant_offset_ptr(G(Rec_variant_offset_ptr_entry, R0), G(u8, VARIANT_OFFSET_TABLE));
     R0 = result.data;
     R7 = result.variant;
     RETURN_TO_CALLER();
@@ -2595,10 +2573,13 @@ Next sprite_skipTileDescriptorByType_3006F5C(void) {
 }
 
 /* ── sprite_skipTileDescriptor3_3006F70 ── */
-/* Advance a value by three, as the tile-descriptor skip does on the way out.
- * Returns the sum; the caller's flags come from the 32-bit addition. */
-static u32 skip_three_descriptors(u32 value) {
-    return value + 3;
+enum {
+    TILE_DESCRIPTOR_BYTES_sprite_skipTileDescriptor3_3006F70 = 3 /* size of the tile descriptor being skipped */
+};
+
+/* Skip one tile descriptor: returns the descriptor position advanced past it. */
+static u32 skip_three_descriptors(u32 descriptor) {
+    return descriptor + TILE_DESCRIPTOR_BYTES_sprite_skipTileDescriptor3_3006F70;
 }
 
 Next sprite_skipTileDescriptor3_3006F70(void) {
@@ -2703,60 +2684,75 @@ Next chatbox_blitGlyph(void) {
 }
 
 /* ── chatbox_renderLineSubtitleGfx_03007038 ── */
-/* Shifts with ARM register-shift semantics: the amount is the low byte of the
- * register, and an amount of 32 or more gives 0. */
+/* Sizes of the subtitle blit. */
+enum {
+    WORD_BITS = 32,
+    BITS_PER_PIXEL_SHIFT = 2,          /* 4 bits per pixel */
+    GLYPH_ROW_BITS = 2 * WORD_BITS,    /* a source row is two words */
+    SUBTITLE_ROWS = 12,                /* rows per line */
+    SUBTITLE_SRC_ROW_WORDS = 2,        /* source words per row */
+    SUBTITLE_SRC_LINE_WORDS = SUBTITLE_ROWS * SUBTITLE_SRC_ROW_WORDS,  /* source words per line index */
+    SUBTITLE_DST_STRIDE = 0x60,        /* bytes per destination row */
+    SUBTITLE_DST_STRIDE_WORDS = SUBTITLE_DST_STRIDE / sizeof(u32)
+};
+
+/* The destination words a shifted source row covers. */
+enum {
+    DST_FIRST_WORD = 0,
+    DST_MIDDLE_WORD = 1,
+    DST_LAST_WORD = 2
+};
+
+/* Shifts where the amount is the low byte of the value given, and an amount of
+ * a whole word or more gives 0. */
 static u32 lsl_u32(u32 value, u32 amount) {
     amount &= 0xFF;
-    return amount >= 32 ? 0 : value << amount;
+    return amount >= WORD_BITS ? 0 : value << amount;
 }
 
 static u32 lsr_u32(u32 value, u32 amount) {
     amount &= 0xFF;
-    return amount >= 32 ? 0 : value >> amount;
+    return amount >= WORD_BITS ? 0 : value >> amount;
 }
-
-#define SUBTITLE_ROWS        12    /* each line is 12 rows of 3 destination words */
-#define SUBTITLE_SRC_STRIDE  0x60  /* bytes per source glyph block (per line index) */
-#define SUBTITLE_DST_STRIDE  0x60  /* bytes per destination row */
 
 /* Packs one subtitle line's glyph rows into the bitmap at pixel offset x_pixel,
  * OR-ing the first word into what is already there. */
 static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
-    u32 *dst = &unk_200BEA0[(x_pixel >> 5)];   /* word-aligned destination */
-    u32 bit_offset = x_pixel & 31;                     /* bit position inside that word */
-    u32 out_shift = 32 - bit_offset;                   /* bits carried into the next word */
-    u32 src = A_byte_86ACD60 + SUBTITLE_SRC_STRIDE * line_index;
-    u32 width_shift = 0x40 - ((u32)byte_8043CA4[line_index] << 2);
+    u32 *dst = &unk_200BEA0[x_pixel >> 5];             /* word-aligned destination */
+    u32 bit_offset = x_pixel & (WORD_BITS - 1);        /* bit position inside that word */
+    u32 out_shift = WORD_BITS - bit_offset;            /* bits carried into the next word */
+    const u32 *src = (const u32 *)byte_86ACD60 + SUBTITLE_SRC_LINE_WORDS * line_index;
+    u32 width_shift = GLYPH_ROW_BITS - (byte_8043CA4[line_index] << BITS_PER_PIXEL_SHIFT);
 
     for (u32 row = 0; row < SUBTITLE_ROWS; row++) {
-        u32 src0 = LD32(src);
-        u32 src1 = LD32(src + 4);
+        u32 src0 = src[0];
+        u32 src1 = src[1];
 
         /* Keep only the glyph's bits: shift the top off, then back. */
         u32 src1_masked = lsr_u32(lsl_u32(src1, width_shift), width_shift);
 
-        u32 new0 = lsl_u32(src0, bit_offset) | *dst;
+        u32 new0 = lsl_u32(src0, bit_offset) | dst[DST_FIRST_WORD];
         u32 new1 = lsr_u32(src0, out_shift) | lsl_u32(src1_masked, bit_offset);
         u32 new2 = lsr_u32(src1_masked, out_shift);
 
-        *dst = new0;
-        dst[1] = new1;
-        dst[2] = new2;
+        dst[DST_FIRST_WORD] = new0;
+        dst[DST_MIDDLE_WORD] = new1;
+        dst[DST_LAST_WORD] = new2;
 
-        src += 8;
-        dst += 24;
+        src += SUBTITLE_SRC_ROW_WORDS;
+        dst += SUBTITLE_DST_STRIDE_WORDS;
     }
 }
 
 /* chatbox_renderLineSubtitleGfx_03007038 (0x03007038): r1 = line index, r6 = x pixel.
- * The loop's last instruction is "mov r0, #0x60", so r0 leaves as 0x60.
- * The original restores the caller's r9 and r10 into r2 and r3 on exit, and its
+ * The loop's last instruction is "mov r0, #0x60", so r0 leaves as the destination stride.
+ * The original restores the caller's r9 and r10 (the toolkit) into r2 and r3 on exit, and its
  * final SUBS of the loop counter (0 - 1) leaves N=1, Z=0, C=0, V=0. */
 Next chatbox_renderLineSubtitleGfx_03007038(void) {
     pack_subtitle_line(R1, R6);
-    R0 = 0x60;
+    R0 = SUBTITLE_DST_STRIDE;
     R2 = R9;
-    R3 = R10;
+    R3 = A_eToolkit;
     SET_FLAGS_CMP(0, 1);
     RETURN_TO_CALLER();
 }
@@ -2945,7 +2941,7 @@ static u32 mark_hit_result(CollisionData *self, CollisionData *other, u32 other_
 
 /* Applies one collision hit from `other` to `self`.
  * Returns the value the original leaves in r3, which callers read. */
-static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
+u32 process_collision_hit_battle_processCollisionHit(CollisionData *self, CollisionData *other) {
     u32 self_flags1 = self->ObjectFlags1;
     u32 self_type = self->SelfCollisionTypeFlags;
     u32 other_3c, other_30, exit_flags, mult;
@@ -3101,7 +3097,7 @@ Next battle_processCollisionHit(void) {
     u32 entry_r4 = R4;
     u32 entry_r6 = R6;
     u32 entry_r7 = R7;
-    R3 = process_collision_hit(G(CollisionData, R0), G(CollisionData, R1));
+    R3 = process_collision_hit_battle_processCollisionHit(G(CollisionData, R0), G(CollisionData, R1));
     R4 = entry_r4;
     R6 = entry_r6;
     R7 = entry_r7;
@@ -3221,7 +3217,7 @@ static inline void call_clearHitFlags_801A29A(u32 parent) {
 /* End the hit state of collision object `obj` against `other`. If the hit state is active
  * and either the collision registered a hit or the other object is in its hit state,
  * clear the hit flags on the parent object. Returns 1 if the hit state was ended, else 0. */
-static u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *other) {
+u32 end_hit_state_and_clear_parent(CollisionData *obj, CollisionData *other) {
     if ((obj->ObjectFlags1 & COLLISION_FLAG_HIT_STATE) == 0)
         return 0;
 
@@ -3532,7 +3528,7 @@ static inline call_sub_3007692_result call_sub_3007692(u32 r0, u32 r1) {
  * process the hit and then link the two collision structs as a pair.
  * Returns the value the original leaves in r3: the other object's self-type flags
  * when they don't collide, else what the pair-linking routine leaves there. */
-static u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *otherCollision) {
+u32 check_collision_and_link_pair(CollisionData *collision, CollisionData *otherCollision) {
     u32 targetFlags = collision->TargetCollisionTypeFlags;
     u32 otherSelfFlags = otherCollision->SelfCollisionTypeFlags;
 
@@ -3550,37 +3546,39 @@ Next object_checkCollisionFlagsAndLinkPair(void) {
 }
 
 /* ── applyHeatOnGrassDamage_300766c ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { PanelData *r0; u32 r3; } call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c;
-/* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
-static inline call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c call__object_getPanelDataOffset_applyHeatOnGrassDamage_300766c(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(_object_getPanelDataOffset);
-    return (call__object_getPanelDataOffset_result_applyHeatOnGrassDamage_300766c){ G(PanelData, R0), R3 };
-}
+PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY);
+
+enum {
+    SELF_DAMAGE_PANEL_GRASS = 6, /* panel type on which a heat hit costs the attacker */
+};
+
+typedef struct {
+    u32 damage;       /* self-damage the attacker takes, 0 for none */
+    u32 checkedIndex; /* left over from the panel lookup's range check */
+} HeatOnGrassDamage;
 
 /* Heat hitting grass deals its self-damage to the attacker; any other hit deals none.
  * collision: the object's collision data (panel X/Y), attack: the attack's collision data
  * (primary element, self-damage). */
-static u32 heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack) {
+HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack) {
     u32 panel_x = collision->PanelX;
     u32 panel_y = collision->PanelY;
-    PanelData *panel_data = call__object_getPanelDataOffset_applyHeatOnGrassDamage_300766c(panel_x, panel_y).r0;
+    PanelDataLookup lookup = lookup_panel_data(panel_x, panel_y);
 
-    u32 panel_type = panel_data->Type;
+    u32 panel_type = lookup.panelData->Type;
     u32 element = attack->PrimaryElement;
 
-    /* 6 = grass panel type */
-    if (element == ELEM_HEAT && panel_type == 6)
-        return attack->SelfDamage;
-    return 0;
+    HeatOnGrassDamage result = { 0, lookup.checkedIndex };
+    if (element == ELEM_HEAT && panel_type == SELF_DAMAGE_PANEL_GRASS)
+        result.damage = attack->SelfDamage;
+    return result;
 }
 
-/* applyHeatOnGrassDamage_300766c(r0 = collision, r1 = attack) -> r0
- * r3 is left as the panel lookup call leaves it. */
+/* applyHeatOnGrassDamage_300766c(r0 = collision, r1 = attack) -> r0, r3 */
 Next applyHeatOnGrassDamage_300766c(void) {
-    R0 = heat_on_grass_self_damage(G(CollisionData, R0), G(CollisionData, R1));
+    HeatOnGrassDamage result = heat_on_grass_self_damage(G(CollisionData, R0), G(CollisionData, R1));
+    R0 = result.damage;
+    R3 = result.checkedIndex;
     RETURN_TO_CALLER();
 }
 
@@ -4036,40 +4034,28 @@ Next object_testAndClearCollisionIndexBit(void) {
 }
 
 /* ── object_updateAllPanelParameters ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call__object_updatePanelParameters_result_object_updateAllPanelParameters;
-/* register form: generated wrapper: _object_updatePanelParameters has no typed C interface yet */
-static inline call__object_updatePanelParameters_result_object_updateAllPanelParameters call__object_updatePanelParameters_object_updateAllPanelParameters(u32 r0, u32 r1, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(_object_updatePanelParameters);
-    return (call__object_updatePanelParameters_result_object_updateAllPanelParameters){ R0, R1, R2, R3, R4, R5, R6, R7 };
-}
+u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY);
 
-/* Redraw/update every panel parameter: rows 4 down to 1, columns 7 down to 1.
- * Each call gets (col, row) in r0/r1, and r4/r5 hold the same loop counters at the call.
- * The caller's r4/r5 are restored by the adapter. */
-static void update_all_panel_parameters(u32 r6, u32 r7) {
-    for (s32 row = 4; row != 0; row--) {
-        for (s32 col = 7; col != 0; col--) {
-            call__object_updatePanelParameters_object_updateAllPanelParameters(col, row, col, row, r6, r7);
+enum {
+    FIRST_PANEL_COLUMN = 1,
+    FIRST_PANEL_ROW = 1,
+    LAST_PANEL_COLUMN = 7,
+    LAST_PANEL_ROW = 4
+};
+
+/* Recompute the parameters of every battle panel, from the last row and column down to the first. */
+static void update_all_panel_parameters(void) {
+    for (u32 row = LAST_PANEL_ROW; row >= FIRST_PANEL_ROW; row--) {
+        for (u32 column = LAST_PANEL_COLUMN; column >= FIRST_PANEL_COLUMN; column--) {
+            update_panel_parameters__object_updatePanelParameters(column, row);
         }
     }
 }
 
-/* object_updateAllPanelParameters(r6, r7, r10) -> no result.
- * Flags come from the final "sub r5, #1" (row 1 - 1 = 0): Z=1, C=1, N=0, V=0.
- * r4 and r5 are pushed and popped by the original, so they are restored to their entry values. */
+/* object_updateAllPanelParameters(r10) -> no result of its own; what the last panel update leaves stays.
+ * Flags come from the final "sub r5, #1" (row 1 - 1 = 0): Z=1, C=1, N=0, V=0. */
 Next object_updateAllPanelParameters(void) {
-    u32 entry_r4 = R4;
-    u32 entry_r5 = R5;
-    update_all_panel_parameters(R6, R7);
-    R4 = entry_r4;
-    R5 = entry_r5;
+    update_all_panel_parameters();
     SET_FLAGS_CMP(1, 1);
     RETURN_TO_CALLER();
 }
@@ -4116,7 +4102,7 @@ static u32 finish_panel_flags(Rec_finish_panel_flags_panel *panel, u32 flags, u3
 
 /* Rebuild a panel's flag word from its type, alliance, reservation and occupants.
  * Returns the new flags, or 0 if there is no panel at (panelX, panelY). */
-static u32 update_panel_parameters(u32 panelX, u32 panelY) {
+u32 update_panel_parameters__object_updatePanelParameters(u32 panelX, u32 panelY) {
     u32 panel = call__object_getPanelDataOffset__object_updatePanelParameters(panelX, panelY).r0;
     if (panel == 0)
         return 0;
@@ -4135,7 +4121,7 @@ static u32 update_panel_parameters(u32 panelX, u32 panelY) {
 
 /* _object_updatePanelParameters(r0 = panel x, r1 = panel y) */
 Next _object_updatePanelParameters(void) {
-    u32 flags = update_panel_parameters(R0, R1);
+    u32 flags = update_panel_parameters__object_updatePanelParameters(R0, R1);
     SET_FLAGS_NZ(flags);
     RETURN_TO_CALLER();
 }
@@ -4171,7 +4157,7 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
 
     /* Panel x must be in [1,6]: columnIndex < PANEL_GRID_COLUMNS */
     if (columnIndex >= PANEL_GRID_COLUMNS) {
-        out.panelData = 0;
+        out.panelData = NULL;
         out.auxValue = panelY;               /* unchanged */
         out.checkedIndex = columnIndex;
         out.flagLhs = columnIndex;           /* compare against the column limit */
@@ -4181,7 +4167,7 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
 
     /* Panel y must be in [1,3]: rowIndex < PANEL_GRID_ROWS */
     if (rowIndex >= PANEL_GRID_ROWS) {
-        out.panelData = 0;
+        out.panelData = NULL;
         out.auxValue = panelY;               /* unchanged */
         out.checkedIndex = rowIndex;
         out.flagLhs = rowIndex;              /* compare against the row limit */
@@ -4189,14 +4175,14 @@ PanelDataLookup lookup_panel_data(u32 panelX, u32 panelY) {
         return out;
     }
 
-    /* (panelY * 8 + panelX) * 32, then add the ePanelData base */
-    u32 offset = ((panelY << 3) + panelX) << 5;
+    /* the panel table has 8 entries per row, including the off-grid border */
+    u32 panelIndex = (panelY << 3) + panelX;
 
-    out.panelData = G(PanelData, offset + A_ePanelData);
-    out.auxValue = A_ePanelData;             /* the base is reloaded here */
+    out.panelData = (PanelData *)ePanelData + panelIndex;
+    out.auxValue = A_ePanelData;             /* the table base */
     out.checkedIndex = rowIndex;
-    out.flagLhs = offset;                    /* the final add */
-    out.flagRhs = A_ePanelData;
+    out.flagLhs = panelIndex << 5;           /* the final add: byte offset of the entry */
+    out.flagRhs = A_ePanelData;              /* plus the table base */
     return out;
 }
 
@@ -4306,14 +4292,10 @@ static inline call__object_updatePanelParameters_result__object_setPanelType cal
 #define PANEL_TYPE_STATUS_RESET_LAST  0xC
 #define PANEL_STATUS_RESET_VALUE      0x708
 
-typedef struct {
-    u32 r3;          /* r3 as the original leaves it */
-    u32 flag_value;  /* value whose sign and zero flags match the original's */
-} SetPanelTypeResult;
 
 /* Change the type of the panel at (x, y), unless its current type is 0.
  * r7 is only handed on to the panel parameter update. */
-static SetPanelTypeResult set_panel_type(u32 x, u32 y, u32 type, u32 r7) {
+SetPanelTypeResult set_panel_type__object_setPanelType(u32 x, u32 y, u32 type, u32 r7) {
     SetPanelTypeResult result;
     PanelData *panel = call__object_getPanelDataOffset(x, y).r0;
     u32 old_type = panel->Type;
@@ -4339,7 +4321,7 @@ static SetPanelTypeResult set_panel_type(u32 x, u32 y, u32 type, u32 r7) {
  * r0, r1, r2, r7, C and V stay as the callees left them; r4-r6 are restored. */
 Next _object_setPanelType(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    SetPanelTypeResult result = set_panel_type(R0, R1, R2, R7);
+    SetPanelTypeResult result = set_panel_type__object_setPanelType(R0, R1, R2, R7);
     R3 = result.r3;
     SET_FLAGS_NZ(result.flag_value);
     R4 = saved_r4;

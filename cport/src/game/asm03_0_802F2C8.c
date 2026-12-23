@@ -21,7 +21,7 @@ enum {
 };
 
 /* Fill the palette scratch buffer with blank entries and clear dword_2001140. */
-static void reset_palette_scratch(void) {
+void reset_palette_scratch(void) {
     call_byte_fill(byte_2006530, PALETTE_SCRATCH_SIZE, PALETTE_BLANK_VALUE);
     dword_2001140.unk_00 = 0;
 }
@@ -225,7 +225,7 @@ static inline void call_SetRenderInfoLCDControl_startscreen_render_trigger_802F6
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-static void trigger_start_screen_render(u32 startScreen) {
+void trigger_start_screen_render(u32 startScreen) {
     call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(0x1741);
 
     /* Switch to the start screen state handler and reset its substate. */
@@ -528,7 +528,7 @@ static inline call_SetScreenFade_result_sub_802F81C call_SetScreenFade_sub_802F8
 }
 
 /* Confirm the selection with A or Start, or move the cursor with Up/Down. */
-static void handle_menu_selection(u32 menu, u32 soundArg) {
+void handle_menu_selection(u32 menu, u32 soundArg) {
     u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
 
     if (LD16(joypad + oJoypad_Pressed) & 0x09) {
@@ -1060,7 +1060,7 @@ static inline call_scriptListRun_8001158_result_startScreen_runTriggerHandler_80
 }
 
 /* Run the start screen's trigger script when its trigger flag is set. */
-static void run_start_screen_trigger(u32 startScreen) {
+void run_start_screen_trigger(u32 startScreen) {
     if (LD16(startScreen + 0xA) & 0x200)
         call_scriptListRun_8001158_startScreen_runTriggerHandler_802FC9C(A_byte_802FCB4);
 }
@@ -1236,13 +1236,8 @@ enum {
     ACTOR_FIRST_SLOT_BIT = 0x80000000u
 };
 
-typedef struct {
-    u32 slot;     /* claimed slot index, or ACTOR_SLOT_NONE if none was free */
-    u32 bitmap;   /* bitmap after the claim (unchanged if none was free) */
-    u32 bit;      /* bit mask of the last slot tested */
-} ActorIndexResult;
 
-static ActorIndexResult allocate_actor_index(void) {
+ActorIndexResult allocate_actor_index(void) {
     ActorIndexResult out;
     u32 bitmap = dword_2009A2C;
     u32 bit = ACTOR_FIRST_SLOT_BIT;
@@ -1319,58 +1314,60 @@ static inline u32 call_battle_aiDivMod_802FF10(u32 divisor) {
     return battle_aiDivMod_quotient(divisor);
 }
 
-/* Table entries are 12 bytes. Entry `index` gets the cos/sin values for the
- * first scale and entry `index + 16` gets the second set.
- * Byte layout: +0 pa, +2 pb, +4 pc, +6 pd (s16), +8 tag, +9 and +10 (u8).
- *
- * The sample index is tag << 1 (a byte offset into the 256-entry tables).
- * battle_aiDivMod_802FF10 leaves r2 unchanged, so the index is the same for
- * both lookups and both calls; only r3 (the stored byte) is read from it. */
+enum {
+    SECOND_MATRIX_OFFSET = 16   /* entries between the two matrices built by one call */
+};
 
-/* Table sample (signed 16-bit at table + offset), optionally negated, times scale.
- * Returns the 32-bit product exactly as MUL leaves it. */
-static u32 scaled_sample(u32 table, u32 offset, u32 scale, bool negate) {
-    s32 sample = LDS16(table + offset);
+/* Entry `index` gets the matrix rotated by `tag`, and entry
+ * `index + SECOND_MATRIX_OFFSET` gets the unrotated one (table sample 0).
+ *
+ * The same `tag` picks the sample for both scales and both divisions. */
+
+/* Signed table sample, optionally negated, times scale.
+ * Returns the low 32 bits of the product. */
+static u32 scaled_sample(s32 sample, u32 scale, bool negate) {
     if (negate)
         sample = -sample;
     return sample * scale;
 }
 
+
 AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) {
     u32 scale_x = raw_x >> 2;
     u32 scale_y = raw_y >> 2;
     u32 table_index = tag << 1;
-    S200A6F0 *entry_a = G(S200A6F0, A_word_200A6F0 + 12u * index);
-    S200A6F0 *entry_b = G(S200A6F0, A_word_200A6F0 + 12u * (index + 0x10u));
-    u32 last;
+    S200A6F0 *entries = &word_200A6F0;
+    S200A6F0 *entry_a = &entries[index];
+    S200A6F0 *entry_b = &entries[index + SECOND_MATRIX_OFFSET];
+    u32 last_product;
     AffineSetup out;
 
     entry_b->Unk_08 = 0;
     entry_a->Unk_08 = tag;
 
     /* First pair: rotation values scaled by scale_x. */
-    u32 dx = call_battle_aiDivMod_802FF10(scale_x);
-    entry_a->Unk_09 = dx;
-    entry_b->Unk_00 = scaled_sample(A_math_cosTable, 0, scale_x, false) >> 4;
-    entry_a->Unk_00 = scaled_sample(A_math_cosTable, table_index, scale_x, false) >> 4;
-    entry_b->Unk_02 = scaled_sample(A_math_sinTable, 0, scale_x, false) >> 4;
-    entry_a->Unk_02 = scaled_sample(A_math_sinTable, table_index, scale_x, false) >> 4;
+    u32 quotient_x = call_battle_aiDivMod_802FF10(scale_x);
+    entry_a->Unk_09 = quotient_x;
+    entry_b->Unk_00 = scaled_sample(math_cosTable[0], scale_x, false) >> 4;
+    entry_a->Unk_00 = scaled_sample(math_cosTable[tag], scale_x, false) >> 4;
+    entry_b->Unk_02 = scaled_sample((s16)math_sinTable[0], scale_x, false) >> 4;
+    entry_a->Unk_02 = scaled_sample((s16)math_sinTable[tag], scale_x, false) >> 4;
 
     /* Second pair: scale_y, with the negated sine. */
-    u32 dy = call_battle_aiDivMod_802FF10(scale_y);
-    entry_a->Unk_0a = dy;
-    entry_b->Unk_06 = scaled_sample(A_math_cosTable, 0, scale_y, false) >> 4;
-    entry_a->Unk_06 = scaled_sample(A_math_cosTable, table_index, scale_y, false) >> 4;
-    entry_b->Unk_04 = scaled_sample(A_math_sinTable, 0, scale_y, true) >> 4;
+    u32 quotient_y = call_battle_aiDivMod_802FF10(scale_y);
+    entry_a->Unk_0a = quotient_y;
+    entry_b->Unk_06 = scaled_sample(math_cosTable[0], scale_y, false) >> 4;
+    entry_a->Unk_06 = scaled_sample(math_cosTable[tag], scale_y, false) >> 4;
+    entry_b->Unk_04 = scaled_sample((s16)math_sinTable[0], scale_y, true) >> 4;
 
-    last = scaled_sample(A_math_sinTable, table_index, scale_y, true);
-    entry_a->Unk_04 = last >> 4;
+    last_product = scaled_sample((s16)math_sinTable[tag], scale_y, true);
+    entry_a->Unk_04 = last_product >> 4;
 
-    out.entry = (u32)(uintptr_t)entry_a;
+    out.entry = (uintptr_t)entry_a;
     out.table_index = table_index;
     out.scale_y = scale_y;
-    out.result = last >> 4;
-    out.carry = ((last >> 3) & 1) != 0;
+    out.result = last_product >> 4;
+    out.carry = ((last_product >> 3) & 1) != 0;
     return out;
 }
 
@@ -1658,19 +1655,10 @@ Next camera_dispatchUpdate_8030054(void) {
 /* ── camera_updateDerivedOffsets_803007C ── */
 /* Scroll offsets derived from the camera's pending target position, one field
  * per output register, plus the value the final NEG compares against for the flags. */
-typedef struct {
-    u32 scroll_x;      /* ScrollX, before truncation to 16 bits */
-    u32 next_z;        /* nextZ, reloaded from the camera */
-    u32 zero;          /* always 0 */
-    u32 camera_y;      /* CameraYInt, negated */
-    u32 neg_next_y;    /* nextY, negated */
-    u32 neg_next_x;    /* nextX, negated */
-    u32 y_int;         /* flags come from 0 - y_int */
-} CameraOffsets;
 
 /* Recompute the camera's scroll offsets from its next-position targets and
  * store them as 16-bit values in the camera struct. */
-static CameraOffsets camera_update_derived_offsets(Camera *camera) {
+CameraOffsets camera_update_derived_offsets(Camera *camera) {
     CameraOffsets out;
 
     /* Negate the next X and Y targets. */
@@ -1714,11 +1702,6 @@ Next camera_updateDerivedOffsets_803007C(void) {
  * final flags come from those. N and Z follow the shifted Y value. C is bit 15 of the
  * unshifted difference, and V is the signed overflow of that subtraction. */
 
-typedef struct {
-    u32 r1, r2, r4, r6;   /* results left in r1, r2, r4, r6 */
-    u32 flags_cmp_a;      /* CMP operands that set C and V as the original does */
-    u32 flags_cmp_b;
-} CameraClampResult;
 
 /* Choose CMP operands whose result sets the carry and overflow flags as requested.
  * SET_FLAGS_NZ afterwards sets N and Z without touching C or V. */
@@ -1734,7 +1717,7 @@ static void set_carry_overflow_operands(CameraClampResult *out, bool carry, bool
     }
 }
 
-static CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *camera) {
+CameraClampResult clamp_camera_to_bounds(Rec_clamp_camera_to_bounds_camera *camera) {
     CameraClampResult out;
 
     /* Horizontal: clamp nextX to [MinX16, MaxScrollX], then store the integer part. */
@@ -1813,25 +1796,31 @@ Next locret_8030102(void) {
 }
 
 /* ── camera_applyNextPosToScroll ── */
+enum {
+    SCROLL_BASE_OFFSET = 0x80,   /* added to both axes of the integer camera position */
+    SCROLL_X_ADJUST = 8,         /* further X offset (+0x88 in total) */
+    SCROLL_Y_ADJUST = 0x30       /* further Y offset (+0xB0 in total) */
+};
+
 /* Convert the camera's fixed-point next position to pixel scroll values.
- * Writes ScrollX and CameraYInt. Returns the Y base before the +0x30 offset,
+ * Writes ScrollX and CameraYInt. Returns the Y base before the final Y adjustment,
  * so the adapter can set the flags from the final add. */
-static u32 apply_next_pos_to_scroll(Rec_apply_next_pos_to_scroll_camera *camera) {
-    s32 nextX = (s32)camera->nextX_3c;
-    u32 scrollX = (u32)(nextX >> 16) + 0x80 + 8;
+static u32 apply_next_pos_to_scroll(Camera *camera) {
+    s32 nextX = camera->nextX_3c;
+    u32 scrollX = (nextX >> 16) + SCROLL_BASE_OFFSET + SCROLL_X_ADJUST;
     camera->ScrollX = scrollX;
 
-    s32 nextY = (s32)camera->nextY_40;
-    u32 scrollYBase = (u32)(nextY >> 16) + 0x80;
-    camera->CameraYInt = scrollYBase + 0x30;
+    s32 nextY = camera->nextY_40;
+    u32 scrollYBase = (nextY >> 16) + SCROLL_BASE_OFFSET;
+    camera->CameraYInt = scrollYBase + SCROLL_Y_ADJUST;
     return scrollYBase;
 }
 
-/* camera_applyNextPosToScroll: r5 = camera; returns r4 = Y scroll + 0x30, flags from that add */
+/* camera_applyNextPosToScroll: r5 = camera; returns r4 = Y scroll, flags from the final add */
 Next camera_applyNextPosToScroll(void) {
-    u32 scrollYBase = apply_next_pos_to_scroll(G(Rec_apply_next_pos_to_scroll_camera, R5));
-    R4 = scrollYBase + 0x30;
-    SET_FLAGS_ADD(scrollYBase, 0x30);
+    u32 scrollYBase = apply_next_pos_to_scroll(G(Camera, R5));
+    R4 = scrollYBase + SCROLL_Y_ADJUST;
+    SET_FLAGS_ADD(scrollYBase, SCROLL_Y_ADJUST);
     RETURN_TO_CALLER();
 }
 
@@ -1856,7 +1845,7 @@ Next camera_SavePosition_803011A(void) {
 /* ── nullsub_7 ── */
 /* nullsub_7 (0x08030124): a no-op stub. The original is just `mov pc, lr`,
  * so it does nothing and returns to its caller. */
-static void nullsub_7_body(void) {
+void nullsub_7_body(void) {
 }
 
 /* nullsub_7: no inputs, no outputs, no flags. */
@@ -1870,7 +1859,7 @@ Next nullsub_7(void) {
  * camera->PositionSrcPtr points to into the camera's own fields.
  * The source pointer is read once, before any field is written, as the
  * original does. */
-static void camera_load_position_from_source(Camera *camera) {
+void camera_load_position_from_source(Camera *camera) {
     Rec_camera_load_position_from_source_source *source = G(Rec_camera_load_position_from_source_source, camera->PositionSrcPtr);
 
     camera->X = source->unk_00;
@@ -1888,7 +1877,7 @@ Next camera_LoadPositionFromSource_8030126(void) {
 /* ── camera_applyDeltaToRenderInfoScroll_8030136 ── */
 /* Shift the BG scroll by how far the camera moved since the last frame.
  * camera: the camera struct. The render info is the one the battle toolkit points to. */
-static void camera_apply_delta_to_render_info_scroll(Camera *camera) {
+void camera_apply_delta_to_render_info_scroll(Camera *camera) {
     u32 delta_x = camera->ScrollX - camera->SavedScrollX;
     u32 delta_y = camera->CameraYInt - camera->SavedCameraYInt;
 
@@ -1925,7 +1914,7 @@ static inline u32 call_camera_shouldApplyBgScrollToBothLayerPairs_80269E2(void) 
 /* Scroll the BG layers by how far the camera moved since the last frame.
  * The BG1 pair always follows the camera. The BG2/BG3 pair follows only
  * when the camera helper says it should. */
-static void camera_applyScrollToBgLayers(Camera *camera) {
+void camera_applyScrollToBgLayers(Camera *camera) {
     u16 deltaX = camera->ScrollX - camera->SavedScrollX;
     u16 deltaY = camera->CameraYInt - camera->SavedCameraYInt;
 
@@ -1954,7 +1943,7 @@ Next camera_applyScrollToBgLayers_8030158(void) {
 
 /* Adds the camera's scroll movement since the last frame to the BG scroll registers of the render
  * info. */
-static void apply_scroll_delta_to_bg_scroll(Rec_apply_scroll_delta_to_bg_scroll_camera *camera) {
+void apply_scroll_delta_to_bg_scroll(Rec_apply_scroll_delta_to_bg_scroll_camera *camera) {
     u32 delta_x = camera->ScrollX - (u32)camera->SavedScrollX;
     u32 delta_y = camera->CameraYInt - camera->SavedCameraYInt;
 
@@ -1993,17 +1982,17 @@ Next camera_writeUnk03_14_80301b2(void) {
 
 /* ── camera_targetPlayer ── */
 /* Point the camera at the overworld player: set the camera's follow flag and
- * store the player's position block (object + 0x1C) as its target.
- * Returns the camera pointer, which the original leaves in r2. */
-static u32 camera_follow_player(void) {
+ * store the player's position block as its target.
+ * Returns the camera pointer. */
+u32 camera_follow_player(void) {
     Camera *camera = eToolkit.CameraPtr;
     camera->ShakeEffectIndex = 1;
 
     GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
-    camera->PositionSrcPtr = (u32)(uintptr_t)player + 0x1C;
+    camera->PositionSrcPtr = (uintptr_t)&player->X;
 
-    return (u32)(uintptr_t)camera;
+    return (uintptr_t)camera;
 }
 
 /* camera_targetPlayer(r10 = toolkit, lr) -> r2 = camera pointer */
@@ -2015,7 +2004,7 @@ Next camera_targetPlayer(void) {
 /* ── GetCameraXYZ ── */
 /* Read the current camera position (X/Y/Z) from the toolkit's active camera object.
  * The toolkit is the global eToolkit; its CameraPtr is the active camera. */
-static void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z) {
+void get_camera_xyz(u32 *out_x, u32 *out_y, u32 *out_z) {
     Camera *camera = eToolkit.CameraPtr;
     *out_x = camera->X;
     *out_y = camera->Y;
@@ -2118,7 +2107,7 @@ static bool use_duration_shake(void) {
 
 /* Advance the camera shake by one frame and set the next camera position.
  * Returns the value for r4: the mirror flag after a shake, or r4_entry when the shake has ended. */
-static u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, u32 r4_entry) {
+u32 camera_doShakeEffect(Rec_camera_doShakeEffect_cam *cam, u32 r4_entry) {
     if (use_duration_shake()) {
         u16 duration = cam->ShakeDuration;
         if (duration != 0) {
@@ -2189,12 +2178,8 @@ Next cameraSetShake(void) {
  * the camera's current Y limit (signed compare). Returns the camera pointer
  * and the limit value that was read, which the original leaves in r2 and r3.
  */
-typedef struct {
-    u32 cameraPtr;      /* camera struct pointer, read from the toolkit */
-    u32 previousLimitY; /* Y limit read before any update */
-} CameraRaiseResult;
 
-static CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue) {
+CameraRaiseResult camera_raiseYWithLimit_core(u32 candidateY, u32 companionValue) {
     CameraRaiseResult result;
     Camera *cameraPtr = eToolkit.CameraPtr;
     /* The summary calls the 0xE slot the camera's Y limit; the field name is the struct's name at that offset */
@@ -2221,22 +2206,62 @@ Next camera_raiseYWithLimit(void) {
 }
 
 /* ── camera_callModeHandler ── */
-/* register form: the handler expects the camera object in r5, and the call goes through a code address. */
-static void invoke_mode_handler(u32 handler, u32 camera) {
-    R5 = camera;
-    GUEST_CALL_ADDR(handler);
-}
+ScrollCopyResult copy_scroll_to_render_layers(void);
+SnapScrollResult snap_scroll_to_camera(void);
+ScrollClearResult clear_scroll_offsets(void);
+BgScrollSyncResult sync_camera_bg_scroll(void);
+void do_nothing_nullsub_60(void);
 
-/* The camera mode is a byte offset into the handler table. */
-static void camera_runModeHandler(Camera *camera, u32 camera_addr,
-                                  const u32 *mode_handlers) {
-    u8 mode = camera->Mode;
-    u32 handler = mode_handlers[mode / sizeof(*mode_handlers)];
-    invoke_mode_handler(handler, camera_addr);
+/* Camera modes are byte offsets into the game's handler table. */
+enum {
+    CAMERA_MODE_COPY_TO_LAYERS = 0x0,
+    CAMERA_MODE_SNAP_SCROLL = 0x4,
+    CAMERA_MODE_CLEAR_SCROLL = 0x8,
+    CAMERA_MODE_SYNC_BG_SCROLL = 0xC,
+    CAMERA_MODE_IDLE = 0x10
+};
+
+/* Run the per-frame update for the camera's current mode.
+ * The result has the layout of the background sync's result: render info pointer (not used by
+ * callers), then the scroll mask and camera address that the mode's handler leaves behind. */
+static BgScrollSyncResult camera_runModeHandler(const Camera *camera, u32 camera_addr,
+                                                u32 scroll_mask) {
+    BgScrollSyncResult result = { 0, scroll_mask, camera_addr };
+
+    switch (camera->Mode) {
+    case CAMERA_MODE_COPY_TO_LAYERS: {
+        ScrollCopyResult copied = copy_scroll_to_render_layers();
+        result = (BgScrollSyncResult){ 0, copied.mask, (uintptr_t)copied.camera };
+        break;
+    }
+    case CAMERA_MODE_SNAP_SCROLL: {
+        SnapScrollResult snapped = snap_scroll_to_camera();
+        result = (BgScrollSyncResult){ 0, snapped.mask, (uintptr_t)snapped.camera };
+        break;
+    }
+    case CAMERA_MODE_CLEAR_SCROLL: {
+        ScrollClearResult cleared = clear_scroll_offsets();
+        result = (BgScrollSyncResult){ 0, cleared.mask, (uintptr_t)cleared.camera };
+        break;
+    }
+    case CAMERA_MODE_SYNC_BG_SCROLL:
+        result = sync_camera_bg_scroll();
+        break;
+    case CAMERA_MODE_IDLE:
+        do_nothing_nullsub_60();
+        break;
+    default:
+        /* Past the end of the handler table: not a valid camera mode. */
+        break;
+    }
+
+    return result;
 }
 
 Next camera_callModeHandler(void) {
-    camera_runModeHandler(G(Camera, R5), R5, G(u32, A_off_80302E4));
+    BgScrollSyncResult result = camera_runModeHandler(G(Camera, R5), R5, R4);
+    R4 = result.r4;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 
@@ -2245,15 +2270,11 @@ Next camera_callModeHandler(void) {
 #define SCROLL_OFFSET_MASK 0xFF
 
 /* Result of copying scroll: the camera and the scroll mask. */
-typedef struct {
-    Camera *camera;
-    u32 mask;
-} ScrollCopyResult;
 
 /* Copy the camera's scroll position into the render info block.
  * Each scroll value is truncated to 8 bits and written to the
  * X and Y scroll registers of the background layers. */
-static ScrollCopyResult copy_scroll_to_render_layers(void) {
+ScrollCopyResult copy_scroll_to_render_layers(void) {
     ScrollCopyResult result;
     Camera *camera = eToolkit.CameraPtr;
     u16 scroll_x = camera->ScrollX & SCROLL_OFFSET_MASK;
@@ -2291,14 +2312,10 @@ Next camera_CopyScrollToRenderLayers_80302F8(void) {
 
 #define SCROLL_MASK 0xFF
 
-typedef struct {
-    u32 mask;
-    Camera *camera;
-} SnapScrollResult;
 
 /* Snap the render-info background scroll to the camera's scroll position,
  * then reset BG2 X and BG3 Y to zero. */
-static SnapScrollResult snap_scroll_to_camera(void) {
+SnapScrollResult snap_scroll_to_camera(void) {
     Camera *camera = eToolkit.CameraPtr;
     u16 scroll_x = camera->ScrollX & SCROLL_MASK;
     u16 scroll_y = camera->CameraYInt & SCROLL_MASK;
@@ -2330,15 +2347,11 @@ Next renderInfo_SnapScrollToCamera_8030316(void) {
 enum { SCROLL_LOW_BYTE_MASK = 0xFF };
 
 /* Result of clearing scroll offsets: the camera and the 8-bit scroll mask. */
-typedef struct {
-    Camera *camera;
-    u32 mask;
-} ScrollClearResult;
 
 /* Copy the low 8 bits of the camera scroll into the render info, then zero the
  * fields that the render info also keeps separately. The write order matches the
  * original, so the later zero writes win where the fields overlap. */
-static ScrollClearResult clear_scroll_offsets(void) {
+ScrollClearResult clear_scroll_offsets(void) {
     ScrollClearResult result;
     Camera *camera = eToolkit.CameraPtr;
     u16 scroll_x = camera->ScrollX & SCROLL_LOW_BYTE_MASK;
@@ -2376,16 +2389,16 @@ Next render_ClearScrollOffsets_8030336(void) {
 /* Mask for the BG scroll registers: the 9-bit scroll range of the BG layer. */
 #define BG_SCROLL_MASK 0x1FF
 
-/* Results of camera_syncBgScroll that the adapter must hand back in registers. */
-typedef struct {
-    u32 r3;       /* render info pointer */
-    u32 r4;       /* scroll mask */
-    u32 r5;       /* camera pointer */
-} BgScrollSyncResult;
+enum {
+    /* The BG layer's vertical scroll is this many pixels less than the camera's integer Y. */
+    BG_SCROLL_Y_LIFT_PIXELS = 8
+};
 
-/* Copy the camera scroll into the BG scroll registers of the render info.
+/* Results of camera_syncBgScroll that the adapter must hand back. */
+
+/* Copy the camera scroll into the BG scroll offsets of the render info.
  * X is stored masked; Y is offset up by 8 pixels, then masked. */
-static BgScrollSyncResult sync_camera_bg_scroll(void) {
+BgScrollSyncResult sync_camera_bg_scroll(void) {
     Camera *camera = eToolkit.CameraPtr;
     u32 scroll_x = camera->ScrollX;
     u32 camera_y = camera->CameraYInt;
@@ -2394,10 +2407,10 @@ static BgScrollSyncResult sync_camera_bg_scroll(void) {
 
     render_info->BGScrollXOffset = scroll_x & mask;
 
-    u32 bg_y = (camera_y - 8) & mask;
+    u32 bg_y = (camera_y - BG_SCROLL_Y_LIFT_PIXELS) & mask;
     render_info->BGScrollY = bg_y;
 
-    BgScrollSyncResult result = { (u32)(uintptr_t)render_info, mask, (u32)(uintptr_t)camera};
+    BgScrollSyncResult result = { (uintptr_t)render_info, mask, (uintptr_t)camera};
     return result;
 }
 
@@ -2412,7 +2425,7 @@ Next camera_syncBgScroll(void) {
 
 /* ── nullsub_60 ── */
 /* Empty stub: does nothing. */
-static void do_nothing_nullsub_60(void) {
+void do_nothing_nullsub_60(void) {
 }
 
 /* nullsub_60() */
@@ -2515,7 +2528,7 @@ Next t3_setMapTilesSize64(void) {
 /* ── sub_80303FC ── */
 /* Projects a 16.16 world position (x at +0, y at +4, height term at +8) to a tile
  * of the current map. Returns 0 if that tile is inside the map, 1 if it is outside. */
-static u32 position_outside_map(Rec_position_outside_map_pos *pos) {
+u32 position_outside_map(Rec_position_outside_map_pos *pos) {
     u32 x = pos->unk_00;
     u32 y = pos->unk_04;
     u32 h = pos->unk_08;
@@ -2696,11 +2709,6 @@ static inline call_CopyByEightWords_result_LoadBGAnimData call_CopyByEightWords_
 /* Final register and flag values of LoadBGAnimData.
  * C and V are given as the operands of an addition that produces them,
  * N and Z as a value that has them. */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 cv_lhs, cv_rhs;
-    u32 nz_value;
-} BGAnimLoadResult;
 
 /* Pick addition operands that leave exactly this carry and overflow. */
 static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overflow) {
@@ -2722,7 +2730,7 @@ static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overfl
 /* Load one background animation frame: queue its palette, then decompress its
  * tile graphics and tilemap and copy them into place. Both parts are optional.
  * r1, r2 and r3 are passed in because they stay unchanged if there is nothing to load. */
-static BGAnimLoadResult load_bg_anim_data(Rec_load_bg_anim_data_anim *anim, Toolkit *toolkit, u32 r1, u32 r2, u32 r3) {
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, Toolkit *toolkit, u32 r1, u32 r2, u32 r3) {
     BGAnimLoadResult result;
     bool carry = false;
     bool overflow = false;
@@ -2782,7 +2790,7 @@ static BGAnimLoadResult load_bg_anim_data(Rec_load_bg_anim_data_anim *anim, Tool
 
 /* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
 Next LoadBGAnimData(void) {
-    BGAnimLoadResult result = load_bg_anim_data(G(Rec_load_bg_anim_data_anim, R0), G(Toolkit, R10), R1, R2, R3);
+    BGAnimLoadResult result = load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, R0), G(Toolkit, R10), R1, R2, R3);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -3257,7 +3265,7 @@ static inline call_copyTilemapLayerRowsToWindow_8030892_result call_copyTilemapL
 /* Redraw the whole visible window of both map layers, starting at the window origin.
  * The row copier takes the origin in r8/r9, which are left holding it on return.
  * r0-r3 and the flags are left as the second layer's copy leaves them. */
-static void redraw_whole_window(u32 window_x, u32 window_y, u32 map_state) {
+void redraw_whole_window(u32 window_x, u32 window_y, u32 map_state) {
     u32 header = LD32(map_state + MAP_TILES_HEADER);
 
     call_copyTilemapLayerRowsToWindow_8030892(
@@ -3415,18 +3423,13 @@ static inline call_npc_spawnObjectThenSetUnk10_TempAnimScriptPtr_8030a8c_result 
 
 /* Where the list walk ended: the list cursor, the NPC index (or the current
  * list pointer if nothing was done) and the last list entry read. */
-typedef struct {
-    u32 cursor;
-    u32 index;
-    u32 script;
-} NpcListResult;
 
 /* Switch the overworld to a new NPC script list: free every NPC object, then
  * spawn one for each script in the 0xFF-terminated list. Does nothing if the
  * list is already the current one. The three free_context values are only
  * forwarded to the object freeing routine; entry_script is returned unchanged
  * when nothing is done. */
-static NpcListResult load_npc_list(const u32 *list, u32 entry_script,
+NpcListResult load_npc_list(const u32 *list, u32 entry_script,
                                    u32 free_context_a, u32 free_context_b,
                                    u32 free_context_c) {
     GameState *game_state = eToolkit.GameStatePtr;
@@ -3493,17 +3496,12 @@ static inline call_SpawnOverworldNPCObject_result call_SpawnOverworldNPCObject(u
 }
 
 /* The caller's values that are handed back unchanged after the spawn. */
-typedef struct {
-    u32 first_value;
-    u32 which_script;
-    u32 anim_script;
-} npc_spawn_caller_values;
 
 /* Spawn an overworld NPC object with index 0, then record which NPC script it
  * runs and stash the animation script pointer in its UnkFlags_60 field (temp
  * storage, overwritten later by npc_init_809E590). Nothing is written if the
  * spawn failed. */
-static npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script,
+npc_spawn_caller_values spawn_npc_with_anim_script(u32 first_value, u32 which_script, u32 anim_script,
                                                           u32 position, u32 movement) {
     npc_spawn_caller_values caller_values = { first_value, which_script, anim_script };
     call_SpawnOverworldNPCObject_result spawn =
@@ -4070,35 +4068,43 @@ Next owObject_trailAddTile_8030DA2(void) {
 /* ── battleObject_segmentHitTestOffset_8030E14 ── */
 /* battleObject_segmentHitTestOffset_8030E14 — hit-test a segment against a point table and solve the crossing.
  *
- * The segment endpoints arrive split across the argument registers:
- * (x1,y1) = (r2,r4), (x2,y2) = (r3,r5).  `matrix` (r0) points at reference
- * point 0, an (x,y) pair at +0/+4, with reference point 1 at +0xC/+0x10.
- * mode (r6) == 1 makes the test one-sided (reference point 1 is not checked).
- * A hit needs reference point 0 strictly on the negative side of the
- * segment's (extended) line and, unless mode is 1, reference point 1 not on
- * that side.  On a hit each axis of the crossing point is solved by dividing
- * the line equation at reference point 0 by the other axis's delta
- * (battleObject_collisionProjectRay_8031048) and un-biasing by reference point 0's coordinates; a miss
- * answers (0,0).  The remaining output registers carry the working values
- * the original leaves behind on each path. */
+ * The segment runs from (x1,y1) to (x2,y2).  The point table holds two
+ * reference points.  Mode 1 makes the test one-sided (reference point 1 is
+ * not checked).  A hit needs reference point 0 strictly on the negative side
+ * of the segment's (extended) line and, unless the test is one-sided,
+ * reference point 1 not on that side.  On a hit each axis of the crossing
+ * point is solved by dividing the line equation at reference point 0 by the
+ * other axis's delta (battleObject_collisionProjectRay_8031048) and
+ * un-biasing by reference point 0's coordinates; a miss answers (0,0).  The
+ * remaining results carry the working values the original leaves behind on
+ * each path. */
+
+enum {
+    HIT_TEST_ONE_SIDED = 1 /* mode: only reference point 0 is tested */
+};
+
+/* The two reference points, layout as this function uses it. */
+typedef struct {
+    u32 Ref0X;
+    u32 Ref0Y;
+    u8 pad_08[4];
+    u32 Ref1X;
+    u32 Ref1Y;
+} SegmentRefPoints;
 
 typedef struct {
-    u32 quotient;  /* battleObject_collisionProjectRay_8031048's result, left in r7 */
-    u32 remainder; /* what it leaves in r6 (becomes this function's r6 output) */
+    u32 quotient;  /* battleObject_collisionProjectRay_8031048's solved value */
+    u32 remainder; /* the other value it leaves behind */
 } DivideResult;
 
-typedef struct {
-    u32 x, y;                          /* r0/r1: crossing offset from reference point 0 */
-    u32 reg4, reg6, reg7, reg8, reg9;  /* the other listed output registers */
-} SegmentHit;
 
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
-static inline DivideResult call_axis_divide(u32 matrix, u32 cross, u32 side, u32 dividend, u32 divisor) {
+static inline DivideResult call_axis_divide(u32 dividend, u32 divisor) {
     DivideResult out;
     ProjectRayResult result = project_ray_divide((s32)dividend, (s32)divisor);
-    out.quotient = result.quotient;
-    out.remainder = result.remainder;
+    out.quotient = ((u32)result.quotient);
+    out.remainder = ((u32)result.remainder);
     return out;
 }
 
@@ -4109,9 +4115,9 @@ static s32 line_side(u32 cross, u32 dy, u32 neg_dx, u32 px, u32 py)
     return cross + px * dy + py * neg_dx;
 }
 
-/* Miss: answer (0,0); r4 keeps the last py*neg_dx product, r6/r7 the segment
- * deltas, r8 the mode stashed on entry, r9 the caller's value untouched. */
-static SegmentHit miss(u32 last_product, u32 dy, u32 neg_dx, u32 mode, u32 r9_in)
+/* Miss: answer (0,0).  The other results keep the last py*neg_dx product, the
+ * segment deltas and the mode, and the carried value passes through untouched. */
+static SegmentHit miss(u32 last_product, u32 dy, u32 neg_dx, u32 mode, u32 carried_value)
 {
     SegmentHit hit;
     hit.x = 0;
@@ -4120,68 +4126,63 @@ static SegmentHit miss(u32 last_product, u32 dy, u32 neg_dx, u32 mode, u32 r9_in
     hit.reg6 = dy;
     hit.reg7 = neg_dx;
     hit.reg8 = mode;
-    hit.reg9 = r9_in;
+    hit.reg9 = carried_value;
     return hit;
 }
 
-static SegmentHit segment_line_hit(Rec_segment_line_hit_matrix *matrix, u32 x1, u32 y1, u32 x2, u32 y2,
-                                   u32 mode, u32 r9_in)
+SegmentHit segment_line_hit(SegmentRefPoints *points, u32 x1, u32 y1, u32 x2, u32 y2,
+                            u32 mode, u32 carried_value)
 {
     u32 dy     = y2 - y1;            /* segment y delta */
     u32 neg_dx = x1 - x2;            /* negated segment x delta */
     u32 cross  = x2 * y1 - x1 * y2;  /* constant of the segment's line */
 
-    u32 ref0_x = matrix->unk_00;       /* reference point 0 */
-    u32 ref0_y = matrix->unk_04;
+    u32 ref0_x = points->Ref0X;
+    u32 ref0_y = points->Ref0Y;
 
     /* Reference point 0 must lie strictly on the negative side of the line. */
     s32 side0 = line_side(cross, dy, neg_dx, ref0_x, ref0_y);
     if (side0 >= 0)
-        return miss(ref0_y * neg_dx, dy, neg_dx, mode, r9_in);
+        return miss(ref0_y * neg_dx, dy, neg_dx, mode, carried_value);
 
-    /* Unless mode 1 makes the test one-sided, reference point 1 must not be
-     * on that side too.  The sign value sitting in r5 at the solve calls is
-     * the one from whichever test actually ran. */
-    u32 live_side = side0;
-    if (mode != 1) {
-        u32 ref1_x = matrix->unk_0C;
-        u32 ref1_y = matrix->unk_10;
+    /* Unless the test is one-sided, reference point 1 must not be on that
+     * side too. */
+    if (mode != HIT_TEST_ONE_SIDED) {
+        u32 ref1_x = points->Ref1X;
+        u32 ref1_y = points->Ref1Y;
         s32 side1 = line_side(cross, dy, neg_dx, ref1_x, ref1_y);
         if (side1 < 0)
-            return miss(ref1_y * neg_dx, dy, neg_dx, mode, r9_in);
-        live_side = side1;
+            return miss(ref1_y * neg_dx, dy, neg_dx, mode, carried_value);
     }
 
     /* Hit: solve one axis at a time, dividing out the other axis's delta.
-     * The original re-reads reference point 0 after each divide, so mirror
-     * those load points. */
-    DivideResult y_axis = call_axis_divide((u32)(uintptr_t)matrix, cross, live_side,
-                                      0u - (cross + ref0_x * dy), neg_dx);
-    ref0_y = matrix->unk_04;
-    u32 y = y_axis.quotient - ref0_y;    /* r8, returned in r1 */
+     * Reference point 0 is read again after each divide, as the original
+     * does. */
+    DivideResult y_axis = call_axis_divide(0u - (cross + ref0_x * dy), neg_dx);
+    ref0_y = points->Ref0Y;
+    u32 y = y_axis.quotient - ref0_y;
 
-    DivideResult x_axis = call_axis_divide((u32)(uintptr_t)matrix, cross, live_side,
-                                      0u - (cross + ref0_y * neg_dx), dy);
-    ref0_x = matrix->unk_00;
-    u32 x = x_axis.quotient - ref0_x;    /* r9, returned in r0 */
+    DivideResult x_axis = call_axis_divide(0u - (cross + ref0_y * neg_dx), dy);
+    ref0_x = points->Ref0X;
+    u32 x = x_axis.quotient - ref0_x;
 
     SegmentHit hit;
     hit.x = x;
     hit.y = y;
-    hit.reg4 = x;                  /* r4 mirrors the x result */
-    hit.reg6 = x_axis.remainder;   /* r6/r7 keep the last divide's leftovers */
+    hit.reg4 = x;                  /* mirrors the x result */
+    hit.reg6 = x_axis.remainder;   /* the last divide's leftovers */
     hit.reg7 = x_axis.quotient;
-    hit.reg8 = y;                  /* r8 mirrors the y result */
+    hit.reg8 = y;                  /* mirrors the y result */
     hit.reg9 = x;
     return hit;
 }
 
-/* battleObject_segmentHitTestOffset_8030E14(r0 = matrix, r2/r4 = (x1,y1), r3/r5 = (x2,y2), r6 = mode,
+/* battleObject_segmentHitTestOffset_8030E14(r0 = points, r2/r4 = (x1,y1), r3/r5 = (x2,y2), r6 = mode,
  *             r9 passed through on a miss)
  *   -> r0/r1 crossing offset from reference point 0 ((0,0) on a miss),
  *      plus the r4/r6..r9 outputs */
 Next battleObject_segmentHitTestOffset_8030E14(void) {
-    SegmentHit hit = segment_line_hit(G(Rec_segment_line_hit_matrix, R0), R2, R4, R3, R5, R6, R9);
+    SegmentHit hit = segment_line_hit(G(SegmentRefPoints, R0), R2, R4, R3, R5, R6, R9);
     R0 = hit.x, R1 = hit.y, R4 = hit.reg4;
     R6 = hit.reg6, R7 = hit.reg7, R8 = hit.reg8, R9 = hit.reg9;
     RETURN_TO_CALLER();
@@ -4190,11 +4191,11 @@ Next battleObject_segmentHitTestOffset_8030E14(void) {
 /* ── camera_computeScrollDelta_8030E8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
-typedef struct { u32 value; u32 remainder; u32 quotient; } call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C;
+typedef struct { u32 pass_through; u32 remainder; u32 quotient; } call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C;
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
 static inline call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
     ProjectRayResult result = project_ray_divide((s32)r6, (s32)r7);
-    return (call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C){ r2, result.remainder, result.quotient };
+    return (call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C){ r2, (u32)result.remainder, (u32)result.quotient };
 }
 
 /* camera_computeScrollDelta_8030E8C: 08030E8C-08030F04 THUMB, bn6f asm03_0.s:24452
@@ -4204,59 +4205,64 @@ static inline call_battleObject_collisionProjectRay_8031048_result_camera_comput
  * Outside them, returns zero deltas.
  */
 
-typedef struct {
-    u32 r0, r1, r4, r6, r7, r8, r9;
-} ScrollDelta;
+/* One boundary edge: its X and Y coefficients, layout as this function uses it */
+typedef struct { u32 xCoeff; u32 yCoeff; } CameraBoundaryEdge;
+/* The two edges that bound the camera, layout as this function uses it */
+typedef struct { CameraBoundaryEdge first; u8 pad_08[4]; CameraBoundaryEdge second; } CameraBounds;
 
-/* Out of bounds: zero deltas. r4 is the edge product the original's last multiply
- * left behind; r6, r7 and r8 keep dx, dy and the mode; r9 is unchanged. */
+enum {
+    BOUNDS_MODE_FIRST_EDGE_ONLY = 1
+};
+
+/* Out of bounds: zero deltas. The last edge product, dx, dy and the mode are
+ * passed back, and the previous X delta is kept. */
 static ScrollDelta scroll_out_of_bounds(u32 edge_product, u32 dx, u32 dy,
-                                        u32 mode, u32 r9_in) {
-    ScrollDelta d = { 0, 0, edge_product, dx, dy, mode, r9_in };
+                                        u32 mode, u32 previous_delta_x) {
+    ScrollDelta d = { 0, 0, edge_product, dx, dy, mode, previous_delta_x };
     return d;
 }
 
-static ScrollDelta camera_scroll_delta(Rec_camera_scroll_delta_bounds *bounds, u32 pos_a, u32 pos_b,
-                                       u32 ref_a, u32 ref_b, u32 mode, u32 r9_in) {
+ScrollDelta camera_scroll_delta(const CameraBounds *bounds, u32 pos_a, u32 pos_b,
+                                u32 ref_a, u32 ref_b, u32 mode, u32 previous_delta_x) {
     u32 dx = ref_b - ref_a;
     u32 dy = pos_a - pos_b;
     u32 cross = pos_b * ref_a - pos_a * ref_b;
 
     /* First boundary edge: the sum must be negative for the point to be inside */
-    u32 edge0_a = bounds->unk_00;
-    u32 edge0_b = bounds->unk_04;
-    u32 edge0_product = edge0_b * dy;
-    if ((s32)(cross + edge0_a * dx + edge0_product) >= 0)
-        return scroll_out_of_bounds(edge0_product, dx, dy, mode, r9_in);
+    u32 first_x_coeff = bounds->first.xCoeff;
+    u32 first_y_coeff = bounds->first.yCoeff;
+    u32 first_product = first_y_coeff * dy;
+    if ((s32)(cross + first_x_coeff * dx + first_product) >= 0)
+        return scroll_out_of_bounds(first_product, dx, dy, mode, previous_delta_x);
 
-    /* Second boundary edge, checked unless mode is 1 */
-    if (mode != 1) {
-        u32 edge1_a = bounds->unk_0C;
-        u32 edge1_b = bounds->unk_10;
-        u32 edge1_product = edge1_b * dy;
-        if ((s32)(cross + edge1_a * dx + edge1_product) < 0)
-            return scroll_out_of_bounds(edge1_product, dx, dy, mode, r9_in);
+    /* Second boundary edge, checked unless the mode asks for the first only */
+    if (mode != BOUNDS_MODE_FIRST_EDGE_ONLY) {
+        u32 second_x_coeff = bounds->second.xCoeff;
+        u32 second_y_coeff = bounds->second.yCoeff;
+        u32 second_product = second_y_coeff * dy;
+        if ((s32)(cross + second_x_coeff * dx + second_product) < 0)
+            return scroll_out_of_bounds(second_product, dx, dy, mode, previous_delta_x);
     }
 
     /* Project a ray along X, then along Y, and take the hit offsets */
-    u32 neg1 = 0 - (edge0_a * dx + cross);
-    call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C first =
-        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, neg1, neg1, dy);
-    u32 delta_y = first.quotient - bounds->unk_04;
+    u32 x_ray_dividend = 0 - (first_x_coeff * dx + cross);
+    call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C x_hit =
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(cross, x_ray_dividend, x_ray_dividend, dy);
+    u32 delta_y = x_hit.quotient - bounds->first.yCoeff;
 
-    u32 neg2 = 0 - (bounds->unk_04 * dy + first.value);
-    call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C second =
-        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(first.value, neg2, neg2, dx);
-    u32 delta_x = second.quotient - bounds->unk_00;
+    u32 y_ray_dividend = 0 - (bounds->first.yCoeff * dy + x_hit.pass_through);
+    call_battleObject_collisionProjectRay_8031048_result_camera_computeScrollDelta_8030E8C y_hit =
+        call_battleObject_collisionProjectRay_8031048_camera_computeScrollDelta_8030E8C(x_hit.pass_through, y_ray_dividend, y_ray_dividend, dx);
+    u32 delta_x = y_hit.quotient - bounds->first.xCoeff;
 
-    ScrollDelta d = { delta_x, delta_y, delta_x, second.remainder, second.quotient, delta_y, delta_x };
+    ScrollDelta d = { delta_x, delta_y, delta_x, y_hit.remainder, y_hit.quotient, delta_y, delta_x };
     return d;
 }
 
 /* camera_computeScrollDelta_8030E8C(r0 = bounds, r2, r3, r4, r5, r6 = mode, r9 passed through)
  *   -> r0, r1, r4, r6, r7, r8, r9 */
 Next camera_computeScrollDelta_8030E8C(void) {
-    ScrollDelta d = camera_scroll_delta(G(Rec_camera_scroll_delta_bounds, R0), R2, R3, R4, R5, R6, R9);
+    ScrollDelta d = camera_scroll_delta(G(CameraBounds, R0), R2, R3, R4, R5, R6, R9);
     R0 = d.r0, R1 = d.r1, R4 = d.r4, R6 = d.r6;
     R7 = d.r7, R8 = d.r8, R9 = d.r9;
     RETURN_TO_CALLER();
@@ -4280,15 +4286,6 @@ static inline call_battleObject_collisionProjectRay_8031048_result call_battleOb
     return (call_battleObject_collisionProjectRay_8031048_result){ R2, R6, R7 };
 }
 
-typedef struct {
-    u32 offset_x;
-    u32 offset_y;
-    u32 offset_x_or_edge_product;
-    u32 direction_x;
-    u32 direction_y;
-    u32 offset_y_or_mode;
-    u32 saved_offset_x;
-} TextboxRayResult;
 
 /* Coordinate indices in the box's array of 32-bit words. */
 enum {
@@ -4313,7 +4310,7 @@ static TextboxRayResult textbox_miss(u32 edge_product, u32 dx, u32 dy,
 }
 
 /* Test the box corners against the segment and project both offsets. */
-static TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box,
+TextboxRayResult textbox_projectRaysAcrossSegment(const volatile u32 *box,
                                                          u32 start_x, u32 start_y,
                                                          u32 end_x, u32 end_y,
                                                          u32 mode, u32 previous_offset_x) {
@@ -4377,71 +4374,89 @@ Next battle_runTextboxUpdateAndSetStateBit1_8030F04(void) {
 /* ── battle_scrollHitTestLineVsWedge_8030F7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ProjectRayResult project_ray_divide(s32 dividend, s32 divisor);
-typedef struct { u32 value; u32 remainder; u32 quotient; } call_sub_8031048_result;
+typedef struct { u32 value; u32 value2; u32 value3; } call_sub_8031048_result;
 /* generated wrapper: battleObject_collisionProjectRay_8031048 calls its typed function project_ray_divide directly (C values, no guest registers) */
 static inline call_sub_8031048_result call_sub_8031048(u32 r2, u32 unused_r3, u32 r6, u32 r7) {
     ProjectRayResult result = project_ray_divide((s32)r6, (s32)r7);
-    return (call_sub_8031048_result){ r2, result.remainder, result.quotient };
+    return (call_sub_8031048_result){ r2, (u32)result.remainder, (u32)result.quotient };
 }
 
-/* battle_scrollHitTestLineVsWedge_8030F7C: Segment-edge intersection test.
- * obj points to a structure holding two edge endpoints:
- *   edge 0 = (LD32(obj), LD32(obj+4)),  edge 1 = (LD32(obj+0xC), LD32(obj+0x10)).
- * A segment is defined by two points (xA,yA)→(xB,yB).
- * Compute signed distance from each endpoint to the separating edge via
- * battleObject_collisionProjectRay_8031048.  On failure (no edge separates) return 0 in r0/r1.
- * mode == 1 tests only edge 0; otherwise both edges must have the right sign. */
+/* The two edge points of the wedge, layout as this function uses it. */
 typedef struct {
-    u32 r0, r1, r4, r6, r7, r8, r9;
-} seg_result;
+    u32 Edge0X;
+    u32 Edge0Y;
+    u8 pad_08[4];
+    u32 Edge1X;
+    u32 Edge1Y;
+} ScrollWedge;
 
-static seg_result seg_intersect(Rec_seg_intersect_obj *obj, u32 xA, u32 yA, u32 xB, u32 yB,
-                                u32 mode, u32 r9_in)
+enum {
+    TEST_FIRST_EDGE_ONLY = 1,
+};
+
+/* Results of the hit test. Besides the two offsets, it carries the working values
+ * that the original leaves behind, which differ between a hit and a miss_battle_scrollHitTestLineVsWedge_8030F7C. */
+typedef struct {
+    u32 offsetX;                 /* 0 on a miss_battle_scrollHitTestLineVsWedge_8030F7C */
+    u32 offsetY;                 /* 0 on a miss_battle_scrollHitTestLineVsWedge_8030F7C */
+    u32 lastProductOrOffsetX;
+    u32 lineDyOrRemainder;
+    u32 lineDxOrQuotient;
+    u32 testModeOrOffsetY;
+    u32 offsetXOrPrevious;
+} LineWedgeHit;
+
+/* battle_scrollHitTestLineVsWedge_8030F7C: line-vs-wedge hit test.
+ * The line runs from (xA, yA) to (xB, yB). Each wedge edge point is checked for
+ * the side of the line it lies on. On a miss_battle_scrollHitTestLineVsWedge_8030F7C both offsets are 0.
+ * TEST_FIRST_EDGE_ONLY checks only edge 0; otherwise both edges must have the right sign.
+ * previousOffsetX is handed back unchanged on a miss_battle_scrollHitTestLineVsWedge_8030F7C. */
+static LineWedgeHit hit_test_line_vs_wedge(ScrollWedge *wedge, u32 xA, u32 yA, u32 xB, u32 yB,
+                                           u32 testMode, u32 previousOffsetX)
 {
-    /* Direction vector and 2-D cross product of the segment */
-    u32 dy    = yB - xB;                       /* sub r6, r5, r4 */
-    u32 dx    = xA - yA;                       /* sub r7, r2, r3 */
-    u32 cross = yA * xB - xA * yB;            /* mul/mul/sub r2 */
+    /* direction of the line and the 2-D cross product of its end points */
+    u32 dy    = yB - xB;
+    u32 dx    = xA - yA;
+    u32 cross = yA * xB - xA * yB;
 
-    /* Dot product of edge-0 normal with the test point (signed compare) */
-    u32 ax = obj->unk_00;
-    u32 ay = obj->unk_04;
-    s32 dot0 = cross + ax * dy + ay * dx;
+    /* side of the line that edge point 0 is on (signed compare) */
+    u32 edge0X = wedge->Edge0X;
+    u32 edge0Y = wedge->Edge0Y;
+    s32 side0 = cross + edge0X * dy + edge0Y * dx;
 
-    if (dot0 <= 0) {
-        /* First edge check fails: r4 retains ay*dx from the mul */
-        seg_result fail = {0, 0, ay * dx, dy, dx, mode, r9_in};
-        return fail;
+    if (side0 <= 0) {
+        LineWedgeHit miss_battle_scrollHitTestLineVsWedge_8030F7C = {0, 0, edge0Y * dx, dy, dx, testMode, previousOffsetX};
+        return miss_battle_scrollHitTestLineVsWedge_8030F7C;
     }
 
-    /* If mode != 1, verify edge 1 has opposite sign */
-    if (mode != 1) {
-        u32 bx = obj->unk_0C;
-        u32 by = obj->unk_10;
-        s32 dot1 = cross + bx * dy + by * dx;
-        if (dot1 > 0) {
-            /* Second edge check fails: r4 retains by*dx */
-            seg_result fail = {0, 0, by * dx, dy, dx, mode, r9_in};
-            return fail;
+    /* edge point 1 must be on the other side */
+    if (testMode != TEST_FIRST_EDGE_ONLY) {
+        u32 edge1X = wedge->Edge1X;
+        u32 edge1Y = wedge->Edge1Y;
+        s32 side1 = cross + edge1X * dy + edge1Y * dx;
+        if (side1 > 0) {
+            LineWedgeHit miss_battle_scrollHitTestLineVsWedge_8030F7C = {0, 0, edge1Y * dx, dy, dx, testMode, previousOffsetX};
+            return miss_battle_scrollHitTestLineVsWedge_8030F7C;
         }
     }
 
-    /* Success: intersect with edge 0, then edge 1, via battleObject_collisionProjectRay_8031048 */
-    u32 s1 = -(ax * dy + cross);
-    call_sub_8031048_result res1 = call_sub_8031048(cross, s1, s1, dx);
-    u32 r8 = res1.quotient - obj->unk_04;
+    /* hit: project from edge point 0, first for the Y offset, then for the X offset */
+    u32 numeratorY = -(edge0X * dy + cross);
+    call_sub_8031048_result projectionY = call_sub_8031048(cross, numeratorY, numeratorY, dx);
+    u32 offsetY = projectionY.value3 - wedge->Edge0Y;
 
-    u32 s2 = -(obj->unk_04 * dx + res1.value);
-    call_sub_8031048_result res2 = call_sub_8031048(res1.value, s2, s2, dy);
-    u32 r9 = res2.quotient - obj->unk_00;
+    u32 numeratorX = -(wedge->Edge0Y * dx + projectionY.value);
+    call_sub_8031048_result projectionX = call_sub_8031048(projectionY.value, numeratorX, numeratorX, dy);
+    u32 offsetX = projectionX.value3 - wedge->Edge0X;
 
-    seg_result succ = {r9, r8, r9, res2.remainder, res2.quotient, r8, r9};
-    return succ;
+    LineWedgeHit hit = {offsetX, offsetY, offsetX, projectionX.value2, projectionX.value3, offsetY, offsetX};
+    return hit;
 }
 
 Next battle_scrollHitTestLineVsWedge_8030F7C(void) {
-    seg_result r = seg_intersect(G(Rec_seg_intersect_obj, R0), R2, R3, R4, R5, R6, R9);
-    R0 = r.r0, R1 = r.r1, R4 = r.r4, R6 = r.r6, R7 = r.r7, R8 = r.r8, R9 = r.r9;
+    LineWedgeHit hit = hit_test_line_vs_wedge(G(ScrollWedge, R0), R2, R3, R4, R5, R6, R9);
+    R0 = hit.offsetX, R1 = hit.offsetY, R4 = hit.lastProductOrOffsetX, R6 = hit.lineDyOrRemainder,
+    R7 = hit.lineDxOrQuotient, R8 = hit.testModeOrOffsetY, R9 = hit.offsetXOrPrevious;
     RETURN_TO_CALLER();
 }
 
@@ -4611,18 +4626,11 @@ Next sub_8031078(void) {
 /* ── camera_moveByDelta_80310B0 ── */
 /* Result of camera_move_by_delta. The adapter writes r3, r4 and r6, then sets
  * C/V as ADDS(flag_a, flag_b), the last flag-setting operation on each path. */
-typedef struct {
-    u32 r3;
-    u32 r4;
-    u32 r6;
-    u32 flag_a;
-    u32 flag_b;
-} CameraDeltaResult;
 
 /* Scale the delta into camera units and add it to the camera position,
  * plus the offsets from the limits block. r4_in and r6_in are returned
  * unchanged when nothing moves. */
-static CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in) {
+CameraDeltaResult camera_move_by_delta(u32 dx_raw, u32 dy_raw, u32 r4_in, u32 r6_in) {
     CameraDeltaResult res;
     u32 dx = dx_raw << 14;
     u32 dy = dy_raw << 14;
@@ -4671,31 +4679,50 @@ Next camera_moveByDelta_80310B0(void) {
 }
 
 /* ── sprite_worldToScreenPos_80310EC ── */
+/* Screen rectangle of a sprite object, with the world-space offsets added to
+ * its top-left corner; layout as this function uses it. */
+typedef struct {
+    u32 left;            /* 0x00 */
+    u32 top;             /* 0x04 */
+    u8 pad_08[4];
+    u32 right;           /* 0x0C */
+    u32 bottom;          /* 0x10 */
+    u8 pad_14[4];
+    u32 worldOffsetX;    /* 0x18 */
+    u32 worldOffsetY;    /* 0x1C */
+} SpriteScreenBox;
+
+/* Owner of the view a sprite is drawn in; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x10];
+    Rec_sprite_worldToScreenPos_view *view;    /* 0x10 */
+} SpriteViewOwner;
+
 /* Converts a world-space position to screen space. Each world value is 18.14
- * fixed point (>> 14). The view offsets stored at view+4 and view+8 are in
- * pixels, scaled by << 2 here as in the original. Writes the four screen
- * coordinates (left, top, right, bottom) into the sprite. */
+ * fixed point (>> 14). The view offsets are in pixels, scaled by << 2 here as
+ * in the original. Writes the four screen coordinates (left, top, right,
+ * bottom) into the sprite. */
 static u32 fixed_to_pixels(u32 fixedValue) {
     return (s32)fixedValue >> 14;
 }
 
-static void sprite_worldToScreenPos(Rec_sprite_worldToScreenPos_sprite *sprite, Rec_sprite_worldToScreenPos_owner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos) {
-    Rec_sprite_worldToScreenPos_view *view = owner->unk_10;
+void sprite_worldToScreenPos(SpriteScreenBox *sprite, SpriteViewOwner *owner, Rec_scroll_accumulate_step_srcBlock *worldPos) {
+    Rec_sprite_worldToScreenPos_view *view = owner->view;
     u32 viewX = view->unk_04 << 2;
     u32 viewY = view->unk_08 << 2;
 
     /* Left edge: world X plus the sprite's X offset, minus the view X. */
-    sprite->unk_00 = fixed_to_pixels(worldPos->unk_00 + sprite->unk_18) - viewX;
+    sprite->left = fixed_to_pixels(worldPos->unk_00 + sprite->worldOffsetX) - viewX;
     /* Top edge: world Y plus the sprite's Y offset, minus the view Y. */
-    sprite->unk_04 = fixed_to_pixels(worldPos->unk_04 + sprite->unk_1C) - viewY;
+    sprite->top = fixed_to_pixels(worldPos->unk_04 + sprite->worldOffsetY) - viewY;
     /* Right edge: world X2 minus the view X. */
-    sprite->unk_0C = fixed_to_pixels(worldPos->unk_0C) - viewX;
+    sprite->right = fixed_to_pixels(worldPos->unk_0C) - viewX;
     /* Bottom edge: world Y2 minus the view Y. */
-    sprite->unk_10 = fixed_to_pixels(worldPos->unk_10) - viewY;
+    sprite->bottom = fixed_to_pixels(worldPos->unk_10) - viewY;
 }
 
 Next sprite_worldToScreenPos_80310EC(void) {
-    sprite_worldToScreenPos(G(Rec_sprite_worldToScreenPos_sprite, R0), G(Rec_sprite_worldToScreenPos_owner, R5), G(Rec_scroll_accumulate_step_srcBlock, R6));
+    sprite_worldToScreenPos(G(SpriteScreenBox, R0), G(SpriteViewOwner, R5), G(Rec_scroll_accumulate_step_srcBlock, R6));
     RETURN_TO_CALLER();
 }
 
@@ -4712,7 +4739,7 @@ static inline void call_sprite_worldToScreenPos_80310EC_sub_8031122(u32 r0, u32 
 /* sub_8031122: clear the two words at dword_200F3F8/dword_200F3FC, then
  * project the sprite with the caller's owner value. r0 and r5 pass through
  * to the callee as in the original. */
-static void reset_and_project_sprite(u32 owner, u32 aux) {
+void reset_and_project_sprite(u32 owner, u32 aux) {
     u32 *state = dword_200F3E0;
 
     state[6] = 0;   /* dword_200F3F8 = 0 */
@@ -4737,7 +4764,7 @@ static inline void call_sprite_worldToScreenPos_80310EC_battleObject_applyShakeO
     GUEST_CALL(sprite_worldToScreenPos_80310EC);
 }
 
-static void applyShakeOffsetAndProject(const u32 *coords, u32 position, u32 battleObject) {
+void applyShakeOffsetAndProject(const u32 *coords, u32 position, u32 battleObject) {
     enum {
         WORLD_X = 0,
         WORLD_Y = 1,
@@ -4781,7 +4808,7 @@ static inline void call_sprite_worldToScreenPos_80310EC_battle_scrollAccumulateS
 
 /* Scroll accumulator update, then hand the accumulator base to
  * sprite_worldToScreenPos_80310EC. The result is left in r0 by that callee. */
-static void scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 r5Value) {
+void scroll_accumulate_step(Rec_scroll_accumulate_step_srcBlock *srcBlock, u32 r5Value) {
     s32 dx, dy;
 
     /* Offset between the source block and the scroll reference, per axis. */
@@ -4825,7 +4852,7 @@ static inline void call_sprite_worldToScreenPos_80310EC(u32 r0, u32 r5, u32 r6) 
 /* Recompute the screen offsets from the object's position and origin, then
  * hand the result to sprite_worldToScreenPos. Both offsets are cleared when
  * both are nonzero; otherwise the freshly computed values are kept. */
-static void update_screen_offsets(Rec_scroll_accumulate_step_srcBlock *obj, u32 caller_r5) {
+void update_screen_offsets(Rec_scroll_accumulate_step_srcBlock *obj, u32 caller_r5) {
     u32 state = A_dword_200F3E0;
 
     u32 offset_x = obj->unk_00 - obj->unk_0C;
@@ -7065,48 +7092,36 @@ Next battle_edgeTestGetCurrentTableEntry(void) {
 }
 
 /* ── table_GetCurrentEntryColumnCount_80317FA ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 base_size;   /* header field 0: signed count at +0 */
-    u32 extra_size;  /* header field 1: byte at +1 */
-    u32 aux_a;       /* other header output, unused here */
-    u32 aux_b;       /* other header output, unused here */
-    u32 aux_c;       /* other header output, unused here */
-} call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA;
-/* register form: generated wrapper: table_GetCurrentEntryHeader_8031760 has no typed C interface yet */
-static inline call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA call_table_GetCurrentEntryHeader_8031760_table_GetCurrentEntryColumnCount_80317FA(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(table_GetCurrentEntryHeader_8031760);
-    return (call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA){ R0, R1, R2, R3, R5 };
-}
+EntryHeaderRegs get_current_entry_header(u32 selector);
 
-/* Sum of the two fields returned by table_GetCurrentEntryHeader_8031760, with the
- * operands kept so the adapter can set the C and V flags from the add. */
-typedef struct {
-    u32 sum;
-    u32 first;
-    u32 second;
-} ColumnCountSum;
+enum {
+    HEADER_SELECT_WITH_BYTE2 = 1   /* selector that also reads header byte 2 */
+};
 
-static ColumnCountSum column_count_sum(void) {
-    call_table_GetCurrentEntryHeader_8031760_result_table_GetCurrentEntryColumnCount_80317FA header =
-        call_table_GetCurrentEntryHeader_8031760_table_GetCurrentEntryColumnCount_80317FA(1);
-    ColumnCountSum result;
-    result.first = header.base_size;
-    result.second = header.extra_size;
-    result.sum = result.first + result.second;
+/* The column count together with the header it was computed from. */
+typedef struct {
+    u32 column_count;
+    EntryHeaderRegs header;
+} EntryColumnCount;
+
+/* Column count of the current table entry: header byte 0 (signed) plus header byte 2. */
+static EntryColumnCount get_current_entry_column_count(void) {
+    EntryColumnCount result;
+    result.header = get_current_entry_header(HEADER_SELECT_WITH_BYTE2);
+    result.column_count = result.header.signed_byte0 + result.header.byte2;
     return result;
 }
 
-/* table_GetCurrentEntryColumnCount_80317FA: returns the column count for the current
- * entry header (header field 0 plus field 1). The second output register is always
- * left as 0. The final flags are N/Z from that 0 (Z set, N clear); C and V are those
- * of the add. */
+/* table_GetCurrentEntryColumnCount_80317FA: returns the column count, and also leaves the
+ * header address and header byte 1 from the header read. The second output is always 0.
+ * The final flags are N/Z from that 0 (Z set, N clear); C and V are those of the add. */
 Next table_GetCurrentEntryColumnCount_80317FA(void) {
-    ColumnCountSum s = column_count_sum();
-    R0 = s.sum;
+    EntryColumnCount entry = get_current_entry_column_count();
+    R0 = entry.column_count;
     R1 = 0;
-    SET_FLAGS_ADD(s.first, s.second);
+    R2 = (u32)(uintptr_t)entry.header.header_ptr;
+    R3 = entry.header.byte1;
+    SET_FLAGS_ADD((u32)entry.header.signed_byte0, entry.header.byte2);
     SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
@@ -7435,97 +7450,87 @@ static inline call_table_GetCurrentEntryHeader_8031760_result_sub_8031874 call_t
     return (call_table_GetCurrentEntryHeader_8031760_result_sub_8031874){ (u32)result.signed_byte0, result.byte2, result.byte1 };
 }
 
-/* Arithmetic shift right by a register amount: amounts of 32 or more fill with the sign bit. */
+enum {
+    WORD_BITS = 32,          /* shift amounts from here on move every bit out */
+    SIGN_BIT = 31,           /* position of the sign bit in a word */
+    EXTENT_INSET = 8,        /* inset taken off the entry extent, before scaling */
+    SCALE_BASE = 2,          /* value shifted down to give the returned scale */
+    SCALE_CARRY_SHIFT = 2    /* the one shift amount that carries out the set bit of SCALE_BASE */
+};
+
+/* Arithmetic shift right by a variable amount: large amounts fill with the sign bit. */
 static u32 asr_by_reg_sub_8031874(u32 value, u32 amount) {
-    if (amount >= 32)
-        amount = 31;
-    return (u32)((s32)value >> amount);
+    if (amount >= WORD_BITS)
+        amount = SIGN_BIT;
+    return (s32)value >> amount;
 }
 
-/* Logical shift right by a register amount: amounts of 32 or more give zero. */
+/* Logical shift right by a variable amount: large amounts give zero. */
 static u32 lsr_by_reg_sub_8031874(u32 value, u32 amount) {
-    if (amount >= 32)
+    if (amount >= WORD_BITS)
         return 0;
     return value >> amount;
 }
 
 typedef struct {
-    u32 midpoint;      /* r0: halved (span + field) */
-    u32 scale_mask;    /* r1: 2 >> shift */
-    u32 scaled_field;  /* r2: field from the position record, shifted */
-    u32 shift_raw;     /* r3: the entry header's r3, unmasked */
-    u32 flag_add_a;    /* ADD operands that give the final C and V flags */
-    u32 flag_add_b;
+    u32 midpoint;      /* halved (extent + position field) */
+    u32 scale;         /* SCALE_BASE shifted down by the entry's shift amount */
+    u32 scaled_field;  /* field from the position record, shifted */
+    u32 shift_raw;     /* the entry header's shift byte, unmasked */
+    bool carry;        /* carry flag left for the caller */
+    bool overflow;     /* overflow flag left for the caller */
 } ScaledMidpoint;
 
 /* Midpoint of the battle-relative position and the current entry's extent,
- * scaled by the entry's shift amount. The shift is the low byte of the
- * entry header's r3, as the GBA register shift uses it. */
-static ScaledMidpoint calc_scaled_midpoint(u32 target_arg0, Rec_calc_rel_pos_to_target_target *target_arg5) {
+ * scaled by the entry's shift amount. Only the low byte of the shift
+ * amount is used. */
+static ScaledMidpoint calc_scaled_midpoint(u32 source, Rec_calc_rel_pos_to_target_target *target) {
     ScaledMidpoint out;
 
-    /* Relative position of the target; the record pointer comes back in r0. */
-    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031874(target_arg0, target_arg5);
+    /* Relative position of the target. */
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031874(source, target);
 
     /* Current entry header for index 1. */
-    call_table_GetCurrentEntryHeader_8031760_result_sub_8031874 hdr =
+    call_table_GetCurrentEntryHeader_8031760_result_sub_8031874 header =
         call_table_GetCurrentEntryHeader_8031760_sub_8031874(1);
-    u32 amount = hdr.byte1 & 0xFF;
+    u32 amount = header.byte1 & 0xFF;
 
-    /* extent = (hdr.value + hdr.byte2) - (8 >> amount), doubled */
-    u32 extent = (hdr.value + hdr.byte2) - asr_by_reg_sub_8031874(8, amount);
+    /* extent = ((value + byte2) - scaled inset), doubled */
+    u32 extent = (header.value + header.byte2) - asr_by_reg_sub_8031874(EXTENT_INSET, amount);
     extent <<= 1;
 
-    /* field at offset 4 of the position record, scaled by the same shift */
+    /* second word of the position record, scaled by the same shift */
     u32 field = asr_by_reg_sub_8031874(rel_pos[1], amount);
 
     /* midpoint = (extent + field) / 2, arithmetic */
     u32 sum = extent + field;
-    out.midpoint = (u32)((s32)sum >> 1);
-    out.scale_mask = lsr_by_reg_sub_8031874(2, amount);
+    out.midpoint = (s32)sum >> 1;
+    out.scale = lsr_by_reg_sub_8031874(SCALE_BASE, amount);
     out.scaled_field = field;
-    out.shift_raw = hdr.byte1;
+    out.shift_raw = header.byte1;
 
-    /* Final C comes from the last LSR: its carry-out is set only when the
-     * bit of 2 shifted out is 1, which is amount == 2. With amount 0 the LSR
-     * keeps the carry of the earlier ASR #1, which is bit 0 of sum. */
-    bool carry;
+    /* Carry comes from the scale shift. A shift of 0 keeps the carry of the
+     * halving before it, which is the low bit of the sum. */
     if (amount != 0)
-        carry = (amount == 2);
+        out.carry = (amount == SCALE_CARRY_SHIFT);
     else
-        carry = (sum & 1) != 0;
+        out.carry = (sum & 1) != 0;
 
-    /* Final V comes from the ADD extent + field: signed overflow. */
-    bool overflow = (((~(extent ^ field)) & (extent ^ sum)) >> 31) != 0;
-
-    /* Pick ADD operands that reproduce the carry and overflow flags. */
-    if (!carry && !overflow) {
-        out.flag_add_a = 0x00000000u;
-        out.flag_add_b = 0x00000000u;
-    } else if (carry && !overflow) {
-        out.flag_add_a = 0xFFFFFFFFu;
-        out.flag_add_b = 0x00000001u;
-    } else if (!carry && overflow) {
-        out.flag_add_a = 0x7FFFFFFFu;
-        out.flag_add_b = 0x00000001u;
-    } else {
-        out.flag_add_a = 0x80000000u;
-        out.flag_add_b = 0x80000000u;
-    }
+    /* Overflow comes from extent + field: signed overflow. */
+    out.overflow = (((~(extent ^ field)) & (extent ^ sum)) >> 31) != 0;
     return out;
 }
 
-/* sub_8031874(r0 = target arg, r5 = target arg) -> r0, r1, r2, r3 */
+/* sub_8031874(r0 = position source, r5 = target record) -> r0, r1, r2, r3, flags */
 Next sub_8031874(void) {
     ScaledMidpoint res = calc_scaled_midpoint(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     R0 = res.midpoint;
-    R1 = res.scale_mask;
     R2 = res.scaled_field;
     R3 = res.shift_raw;
-    /* Set C and V first, from an ADD with the chosen operands. */
-    SET_FLAGS_ADD(res.flag_add_a, res.flag_add_b);
-    /* Then N and Z from the final r1; this keeps C and V. */
-    SET_FLAGS_NZ(R1);
+    /* N and Z come from the scale, which also goes out in r1. */
+    SET_FLAGS_NZ(R1 = res.scale);
+    cpu.c = res.carry;
+    cpu.v = res.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -7930,16 +7935,22 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_sub_8031A16(u32 aiInde
     return actor_count_for_ai_index(aiIndex);
 }
 
-/* Find the target's position relative to the caster, test that point against the battle
- * half-plane (with the fixed 0x10 bounds), then look up the actor count for the resulting AI index.
- * Returns the actor count (r0). The condition flags are left as the final callee set them. */
-static u32 count_actors_past_halfplane(u32 position_index, Rec_calc_rel_pos_to_target_target *target_index) {
-    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A16(position_index, target_index);
-    u32 ai_index = call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(rel_pos, 0, 0x10, 0, 0x10);
+/* The region's edge runs from (0, 0) to (REGION_EDGE_END, REGION_EDGE_END). */
+enum {
+    REGION_EDGE_END = 0x10
+};
+
+/* Find the source's position relative to the target, test that point against the region edge's
+ * half-plane, then look up the actor count using the test result as the AI index.
+ * Returns the actor count. The condition flags are left as the final callee set them. */
+static u32 count_actors_past_halfplane(u32 source_position, Rec_calc_rel_pos_to_target_target *target) {
+    u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_sub_8031A16(source_position, target);
+    u32 ai_index = call_math_pointCrossHalfPlaneTest_8031594_sub_8031A16(rel_pos, 0, REGION_EDGE_END,
+                                                                        0, REGION_EDGE_END);
     return call_battle_aiIndexToActorCount_8031980_sub_8031A16(ai_index);
 }
 
-/* sub_8031A16(r0 = position index, r5 = target index) -> r0; flags from the last callee */
+/* sub_8031A16(r0 = source position, r5 = target) -> r0; flags from the last callee */
 Next sub_8031A16(void) {
     R0 = count_actors_past_halfplane(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     RETURN_TO_CALLER();
@@ -7981,6 +7992,9 @@ Next sub_8031A2E(void) {
 }
 
 /* ── battle_aiActorCountByFieldSide ── */
+/* The field's diagonal dividing line runs between this distance on one axis and on the other. */
+enum { FIELD_DIAGONAL_EXTENT = 0x10 };
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
@@ -8005,7 +8019,8 @@ static inline u32 call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByF
  * returns the actor count for that side. */
 static u32 ai_actor_count_by_field_side(u32 target, Rec_calc_rel_pos_to_target_target *actor) {
     u32 *rel_pos = call_battle_calcRelPosToTarget_803172E_battle_aiActorCountByFieldSide(target, actor);
-    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(rel_pos, 0, 0x10, 0x10, 0);
+    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiActorCountByFieldSide(
+        rel_pos, 0, FIELD_DIAGONAL_EXTENT, FIELD_DIAGONAL_EXTENT, 0);
     return call_battle_aiIndexToActorCount_8031980_battle_aiActorCountByFieldSide(side);
 }
 
@@ -8188,7 +8203,13 @@ Next checkCoordinateTrigger_8031a7a(void) {
 /* ── chatbox_getCursorBlinkState_8031B7C ── */
 /* chatbox_getCursorBlinkState_8031B7C: 08031B7C-08031B94 THUMB, bn6f asm03_0.s:26408
  * Returns the blink state byte when mode == 1, else 0.
- * r5 always holds the chatbox state base (dword_2013920) on return. */
+ * The chatbox state base (dword_2013920) is always returned alongside it. */
+
+/* Start of the chatbox state, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x14];
+    Rec_chatbox_getCursorBlinkState_blink_state_ptr *BlinkState;
+} ChatboxBlinkState;
 
 ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode) {
     ChatboxBlinkResult result;
@@ -8198,9 +8219,9 @@ ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode) {
         result.blink_state = 0;
         return result;
     }
-    /* Follow the state pointer stored at +0x14 and read the blink byte at +1. */
-    Rec_chatbox_getCursorBlinkState_blink_state_ptr *blink_state_ptr = G(Rec_chatbox_getCursorBlinkState_blink_state_ptr, dword_2013934);
-    result.blink_state = blink_state_ptr->unk_01;
+    /* Follow the state's blink record pointer and read its blink byte. */
+    const ChatboxBlinkState *chatbox = (const ChatboxBlinkState *)&dword_2013920;
+    result.blink_state = chatbox->BlinkState->unk_01;
     return result;
 }
 
@@ -8714,40 +8735,19 @@ Next battle_aiPointLeftOfLineSideTest_8031C42(void) {
 }
 
 /* ── sub_8031C5A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 blink_visible, blink_state; } call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A;
-/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
-static inline call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(u32 mode) {
-    R0 = mode;
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-    return (call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A){ R0, R5 };
+ChatboxBlinkResult chatbox_getCursorBlinkState(u32 mode);
+
+/* Ask the chatbox for the battle textbox cursor blink state.
+ * Mode 1 reads the state byte (any other mode yields 0). */
+static ChatboxBlinkResult query_cursor_blink_state(void) {
+    return chatbox_getCursorBlinkState(1);
 }
 
-/* chatbox_queryCursorBlinkVisible(): asks the chatbox for the cursor blink
- * state of cursor slot 1. The original saves and restores its return address
- * around the call, so the caller's return is left unchanged, which
- * RETURN_TO_CALLER() already does. */
-
-typedef struct {
-    u32 blink_visible;
-    u32 blink_state;
-} ChatboxBlinkResult_sub_8031C5A;
-
-/* Ask the chatbox for the cursor blink state of cursor slot 1. */
-static ChatboxBlinkResult_sub_8031C5A get_chatbox_cursor_blink_state_slot1(void) {
-    call_chatbox_getCursorBlinkState_8031B7C_result_sub_8031C5A res =
-        call_chatbox_getCursorBlinkState_8031B7C_sub_8031C5A(1);
-    ChatboxBlinkResult_sub_8031C5A out;
-    out.blink_visible = res.blink_visible;
-    out.blink_state = res.blink_state;
-    return out;
-}
-
-/* sub_8031C5A() -> blink_visible, blink_state (return address left unchanged) */
+/* sub_8031C5A() -> blink state, chatbox state base */
 Next sub_8031C5A(void) {
-    ChatboxBlinkResult_sub_8031C5A res = get_chatbox_cursor_blink_state_slot1();
-    R0 = res.blink_visible;
-    R5 = res.blink_state;
+    ChatboxBlinkResult result = query_cursor_blink_state();
+    R0 = result.blink_state;
+    R5 = result.state_base;
     RETURN_TO_CALLER();
 }
 

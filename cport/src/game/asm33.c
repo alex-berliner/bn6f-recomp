@@ -9,24 +9,27 @@
 #include "runtime.h"
 
 /* ── sub_8123198 ── */
-/* Halfword counter at word_200DCF0 (no game-side name yet). Adds delta to it, storing the low 16 bits. */
+/* Halfword counter at word_200DCF0 (no game-side name yet). Adds delta to it,
+ * storing the low 16 bits. Returns the old value and the full 32-bit sum. */
 typedef struct {
     u32 old_value;
     u32 sum;
-    u32 counter_addr;
 } CounterAdd;
 
 static CounterAdd add_to_counter_200DCF0(u32 delta) {
     CounterAdd result;
-    result.counter_addr = A_word_200DCF0;
-    result.old_value = LD16(result.counter_addr);
-    result.sum = result.old_value + delta;
-    ST16(result.counter_addr, result.sum);   /* strh keeps only the low halfword */
+    result.old_value = word_200DCF0[0];
+    result.sum = result.old_value + delta;   /* full 32-bit sum */
+    word_200DCF0[0] = result.sum;            /* only the low halfword is kept */
     return result;
 }
 
+/* sub_8123198(r0 = delta) -> r1 = sum, r2 = counter address; sets NZCV from old + delta */
 Next sub_8123198(void) {
     CounterAdd result = add_to_counter_200DCF0(R0);
+    R1 = result.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(result.old_value, R0);
     RETURN_TO_CALLER();
 }
 
@@ -52,49 +55,62 @@ Next sub_81231A4(void) {
 }
 
 /* ── sub_81231B0 ── */
-/* Adds delta to the 16-bit counter at A_word_200DCF0 + 4 (the stored value keeps only the low 16
- * bits). */
+enum {
+    COUNTER_INDEX = 2 /* halfword of word_200DCF0 that holds the counter */
+};
+
+/* Adds delta to the 16-bit counter in word_200DCF0 (the stored value keeps only the low 16 bits).
+ * Returns the full 32-bit sum and the old counter value (for the ADDS flags). */
 typedef struct {
-    u32 counter_addr;
     u32 old_value;
     u32 sum;
 } CounterAddResult;
 
 static CounterAddResult add_to_word_200DCF0_counter_sub_81231B0(u32 delta) {
     CounterAddResult result;
-    result.counter_addr = A_word_200DCF0;
-    result.old_value = LD16(result.counter_addr + 4);
+    result.old_value = word_200DCF0[COUNTER_INDEX];
     result.sum = result.old_value + delta;
-    ST16(result.counter_addr + 4, result.sum);
+    word_200DCF0[COUNTER_INDEX] = result.sum;
     return result;
 }
 
+/* sub_81231B0(r0 = delta) -> r1 = new 32-bit sum, r2 = counter table address; flags from the ADDS */
 Next sub_81231B0(void) {
     CounterAddResult result = add_to_word_200DCF0_counter_sub_81231B0(R0);
+    R1 = result.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(result.old_value, R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81231BC ── */
-/* Add a signed delta to the 16-bit value at offset 6 of the block at word_200DCF0.
- * Returns the block base, the old halfword, and the full 32-bit sum (the flags come from that sum). */
+/* Index in word_200DCF0 of the halfword that gets adjusted. */
+enum {
+    ADJUSTED_VALUE_INDEX = 3
+};
+
+/* Add a signed delta to one halfword of word_200DCF0.
+ * Returns the old halfword and the full 32-bit sum (the flags come from that sum). */
 typedef struct {
-    u32 base;
     u32 old_value;
     u32 sum;
 } CounterAdd_sub_81231BC;
 
 static CounterAdd_sub_81231BC add_to_counter_6(u32 delta) {
     CounterAdd_sub_81231BC result;
-    result.base = A_word_200DCF0;
-    result.old_value = LD16(result.base + 6);
+    result.old_value = word_200DCF0[ADJUSTED_VALUE_INDEX];
     result.sum = result.old_value + delta;
-    ST16(result.base + 6, result.sum);
+    word_200DCF0[ADJUSTED_VALUE_INDEX] = result.sum;
     return result;
 }
 
+/* sub_81231BC(r0 = delta) -> r1 = sum, r2 = array base; flags from the add */
 Next sub_81231BC(void) {
     u32 delta = R0;
     CounterAdd_sub_81231BC result = add_to_counter_6(delta);
+    R1 = result.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(result.old_value, delta);
     RETURN_TO_CALLER();
 }
 
@@ -105,102 +121,178 @@ typedef struct {
     u32 sum;
 } TimerSum;
 
-/* Add delta to the 16-bit timer counter at word_200DCF0 + 8 (stored as a halfword).
+enum {
+    /* halfword index of the accumulator in the global timer state (byte offset 8) */
+    TIMER_ACCUMULATOR_INDEX = 4
+};
+
+/* Add delta to the 16-bit accumulator in the global timer state (stored as a halfword).
  * Returns the previous value and the full 32-bit sum; the flags come from that sum. */
 static TimerSum timer_accumulate(u32 delta) {
-    u16 *timer_addr = &word_200DCF0[4];
+    u16 *accumulator = &word_200DCF0[TIMER_ACCUMULATOR_INDEX];
     TimerSum result;
 
-    result.old = *timer_addr;
+    result.old = *accumulator;
     result.sum = result.old + delta;
-    *timer_addr = result.sum;
+    *accumulator = result.sum;
     return result;
 }
 
+/* timerAccumulate: r0 = delta -> r1 = 32-bit sum, r2 = timer block address, flags from ADDS. */
 Next timerAccumulate(void) {
     TimerSum t = timer_accumulate(R0);
+    R1 = t.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(t.old, R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81231D4 ── */
-/* Counter at word_200DCF0 + 0xA. The original keeps only the low halfword when storing. */
-#define WORD_200DCF0_COUNTER_OFFSET 0xA
+/* The counter is the halfword at byte 0xA of word_200DCF0, given here as an element index.
+ * Only the low halfword of the sum is kept when storing. */
+enum { COUNTER_INDEX_sub_81231D4 = 5 };
 
 /* Result of adding a delta to the halfword counter.
  * sum: the full 32-bit sum (the stored value is its low halfword);
  * old_value: the halfword before the add. */
+typedef struct {
+    u32 sum;
+    u32 old_value;
+} CounterAddResult_sub_81231D4;
 
-/* Adds delta to the halfword counter at word_200DCF0 + 0xA and stores it back. */
-static void add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
-    u16 *counter_addr = &word_200DCF0[5];
-    u32 old_value = *counter_addr;
+/* Adds delta to the halfword counter in word_200DCF0 and stores it back. */
+static CounterAddResult_sub_81231D4 add_to_word_200DCF0_counter_sub_81231D4(u32 delta) {
+    u16 *counter = &word_200DCF0[COUNTER_INDEX_sub_81231D4];
+    u32 old_value = *counter;
     u32 sum = old_value + delta;
 
-    *counter_addr = sum;
+    *counter = sum;
+
+    CounterAddResult_sub_81231D4 result;
+    result.sum = sum;
+    result.old_value = old_value;
+    return result;
 }
 
+/* sub_81231D4(r0 = delta) -> r1 = new counter value, r2 = &word_200DCF0; flags from ADDS */
 Next sub_81231D4(void) {
-    add_to_word_200DCF0_counter_sub_81231D4(R0);
+    CounterAddResult_sub_81231D4 result = add_to_word_200DCF0_counter_sub_81231D4(R0);
+    R1 = result.sum;
+    R2 = A_word_200DCF0;
+    SET_FLAGS_ADD(result.old_value, R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81231E0 ── */
-/* Store 1 as a halfword at word_200DCF0 + 0xC (the flag is set). */
-static void set_flag_word_200DCF0(void) {
+enum {
+    FLAG_HALFWORD_INDEX = 6 /* halfword at byte offset 0xC of word_200DCF0 */
+};
+
+/* Set the flag halfword at word_200DCF0 + 0xC to 1.
+ * Returns the base address of word_200DCF0, which the original leaves behind. */
+static u32 set_flag_word_200DCF0(void) {
     u16 *base = word_200DCF0;
-    base[6] = 1;
+    base[FLAG_HALFWORD_INDEX] = 1;
+    return (uintptr_t)base;
 }
 
+/* sub_81231E0(lr) -> nz, r1 = 1, r2 = &word_200DCF0 */
 Next sub_81231E0(void) {
-    set_flag_word_200DCF0();
+    R2 = set_flag_word_200DCF0();
+    R1 = 1;
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81231E8 ── */
-/* Sets the halfword at word_200DCF0+0xE to 1 (a flag in the shared state block). */
-static void set_state_flag_e(void) {
-    word_200DCF0[7] = 1;
+enum {
+    SHARED_STATE_FLAG_INDEX = 7  /* halfword at byte offset 0xE of the shared state block */
+};
+
+/* Sets the flag halfword in the shared state block word_200DCF0.
+ * Returns the value stored. */
+static u32 set_state_flag_e(void) {
+    word_200DCF0[SHARED_STATE_FLAG_INDEX] = 1;
+    return 1;
 }
 
+/* sub_81231E8: sets the flag, then returns r1 = 1 and r2 = &word_200DCF0 with flags from r1. */
 Next sub_81231E8(void) {
-    set_state_flag_e();
+    R1 = set_state_flag_e();
+    R2 = A_word_200DCF0;
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81231F0 ── */
-/* Set the halfword at +0x10 of word_200DCF0 to 1. */
-static void set_word_200DCF0_halfword_flag(void) {
-    word_200DCF0[8] = 1;
+/* Index in word_200DCF0 of the halfword this function sets (byte offset 0x10);
+ * what the flag stands for in the game is not known from this code. */
+enum { SET_FLAG_HALFWORD_INDEX = 0x10 / sizeof(u16) };
+
+/* Set the flag halfword of word_200DCF0 to 1. The original leaves the value 1 and
+ * the address of word_200DCF0 behind, and its MOV sets N/Z from the value 1. */
+static u32 set_word_200DCF0_halfword_flag(void) {
+    word_200DCF0[SET_FLAG_HALFWORD_INDEX] = 1;
+    return 1;
 }
 
+/* sub_81231F0(lr) -> r1, r2, nz */
 Next sub_81231F0(void) {
-    set_word_200DCF0_halfword_flag();
+    R1 = set_word_200DCF0_halfword_flag();
+    R2 = A_word_200DCF0;
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_81231F8 ── */
-/* Sets the halfword at word_200DCF0 + 0x12 to 1. */
+enum {
+    /* Index of the flag halfword (byte offset 0x12) within the block at word_200DCF0. */
+    BLOCK_FLAG_INDEX = 0x12 / sizeof(u16)
+};
 
-static void set_block_flag_halfword(void) {
+/* Sets the block's flag halfword to 1.
+ * Returns the value written and the block address. */
+typedef struct {
+    u32 flagValue;
+    u32 blockAddress;
+} SetBlockFlagResult;
+
+static SetBlockFlagResult set_block_flag_halfword(void) {
     u16 *block = word_200DCF0;
-    block[9] = 1;
+    block[BLOCK_FLAG_INDEX] = 1;
+    SetBlockFlagResult result = { 1, (uintptr_t)block };
+    return result;
 }
 
+/* sub_81231F8: sets the flag halfword; also leaves the value written and the block address
+ * behind, with the flags set from the value. */
 Next sub_81231F8(void) {
-    set_block_flag_halfword();
+    SetBlockFlagResult result = set_block_flag_halfword();
+    R1 = result.flagValue;
+    R2 = result.blockAddress;
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8123200 ── */
-#define WORD_200DCF0_FLAG_OFFSET 0x14
+/* Halfword of word_200DCF0 that is raised to 1 (byte offset 0x14); layout as this function uses it. */
+enum {
+    WORD_200DCF0_FLAG_INDEX = 10
+};
 
-static void set_word_200DCF0_flag(void) {
+/* Raises the flag halfword in word_200DCF0 and returns the array's address,
+ * which the original also leaves behind for its caller. */
+static u32 set_word_200DCF0_flag(void) {
     u16 *base = word_200DCF0;
-    base[10] = 1;
+    base[WORD_200DCF0_FLAG_INDEX] = 1;
+    return (uintptr_t)base;
 }
 
+/* sub_8123200(lr) -> r1 = 1, r2 = &word_200DCF0, flags from r1 */
 Next sub_8123200(void) {
-    set_word_200DCF0_flag();
+    R2 = set_word_200DCF0_flag();
+    R1 = 1;
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -741,7 +833,7 @@ static inline call_battle_spawnEStructVariantRecords_8123D54_result call_battle_
 /* chipFolder_onEnter: run the folder setup, spawn the default record variant,
  * then set the state byte at +2 of the folder object to 0x18.
  * Returns the folder object pointer that the spawn call left in r5. */
-static u32 chip_folder_on_enter(u32 r1, u32 r4, u32 r5, u32 r6) {
+u32 chip_folder_on_enter(u32 r1, u32 r4, u32 r5, u32 r6) {
     /* The init result in r5 is overwritten by the spawn call, so it is not used. */
     call_chipFolder_init_812349C(r1, r4, r5, r6);
 
@@ -1180,10 +1272,10 @@ Next battle_handleChipUseSubmenuInput_81235A4(void) {
 /* ── chatbox_resetIfFading_8123644 ── */
 u32 screen_fade_active_flag(void);
 /* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
-static inline bool call_query_screen_fade(u32 *out_fade_flag) {
+static inline bool call_query_screen_fade(u32 *out_r0) {
     u32 result = screen_fade_active_flag();
-    *out_fade_flag = result;
-    return result == 1;
+    *out_r0 = result;
+    return ((u32)result == (u32)1);
 }
 
 u32 hide_chatbox_visible(Toolkit *toolkit);
@@ -1193,10 +1285,11 @@ static inline void call_chatbox_reset(void) {
 }
 
 enum {
-    CHATBOX_FADE_RESET_STATE = 0x20
+    SUBMENU_STATE_AFTER_FADE_RESET = 0x20  /* state the submenu is put in once a fade has reset the chatbox */
 };
 
-/* Hide the chatbox and reset the submenu state during a screen fade. */
+/* While the screen fade check does not report a match, hide the chatbox and
+ * restart the submenu's state and jump offsets. */
 static void clear_chatbox_during_fade(SubMenu *submenu) {
     u32 fade_flag;
 
@@ -1204,7 +1297,7 @@ static void clear_chatbox_during_fade(SubMenu *submenu) {
         return;
 
     call_chatbox_reset();
-    submenu->idx_00 = CHATBOX_FADE_RESET_STATE;
+    submenu->idx_00 = SUBMENU_STATE_AFTER_FADE_RESET;
     submenu->JumpOffset01 = 0;
     submenu->JumpOffset02 = 0;
 }
@@ -1506,32 +1599,39 @@ static inline call_chatbox_8040818_result_chatbox_hideWhenEventFlag8Set_812377C 
     return (call_chatbox_8040818_result_chatbox_hideWhenEventFlag8Set_812377C){ result == 0, (s32)result < 0 };
 }
 
+enum {
+    HIDE_CHATBOX_EVENT_FLAG_MASK = 8,   /* chatbox event flag that requests hiding */
+    CHATBOX_JUMP_OFFSET_HIDDEN = 4      /* chatbox state once it is being hidden */
+};
+
+#define NEGATIVE_WITNESS (1u << 31)
+
 /* Sets the N and Z flags to match a result with the given zero and negative state.
  * Returned as a value for SET_FLAGS_NZ: 0 gives Z, a value with bit 31 set gives N, anything else gives neither. */
 static u32 nz_witness(bool zero, bool negative) {
     if (negative)
-        return 0x80000000u;
+        return NEGATIVE_WITNESS;
     return zero ? 0u : 1u;
 }
 
-/* Hides the chatbox when event flag 8 is set (mask result Z set).
- * Otherwise marks the chatbox state as 4 and runs chatbox_8040818.
+/* Does nothing if the hide-chatbox event flag is clear.
+ * Otherwise moves the chatbox to its hidden state and hides it.
  * Returns a flag witness for the flags the original leaves behind:
- * the mask call's flags on the early exit, the last call's flags otherwise. */
-static u32 hide_when_event_flag8_set(Rec_hide_when_event_flag8_set_chatbox *chatbox) {
-    call_chatbox_mask_eFlags2009F38_result_chatbox_hideWhenEventFlag8Set_812377C mask = call_chatbox_mask_eFlags2009F38_chatbox_hideWhenEventFlag8Set_812377C(8);
+ * the flag test's on the early exit, the hide call's otherwise. */
+static u32 hide_when_event_flag8_set(SubMenu *chatbox) {
+    call_chatbox_mask_eFlags2009F38_result_chatbox_hideWhenEventFlag8Set_812377C mask = call_chatbox_mask_eFlags2009F38_chatbox_hideWhenEventFlag8Set_812377C(HIDE_CHATBOX_EVENT_FLAG_MASK);
 
     if (mask.z)
         return nz_witness(mask.z, mask.n);
 
-    chatbox->unk_02 = 4;
+    chatbox->JumpOffset02 = CHATBOX_JUMP_OFFSET_HIDDEN;
     call_chatbox_8040818_result_chatbox_hideWhenEventFlag8Set_812377C hidden = call_chatbox_8040818_chatbox_hideWhenEventFlag8Set_812377C();
     return nz_witness(hidden.z, hidden.n);
 }
 
 /* chatbox_hideWhenEventFlag8Set_812377C: r5 -> r0 r1 r2 r5 nz lr */
 Next chatbox_hideWhenEventFlag8Set_812377C(void) {
-    SET_FLAGS_NZ(hide_when_event_flag8_set(G(Rec_hide_when_event_flag8_set_chatbox, R5)));
+    SET_FLAGS_NZ(hide_when_event_flag8_set(G(SubMenu, R5)));
     RETURN_TO_CALLER();
 }
 
@@ -1695,7 +1795,7 @@ static inline call_SetScreenFade_result call_SetScreenFade_sub_81237E0(u32 r0, u
 /* Initialise the battle-object state at `obj`.  When `flag` is non-zero
  * (first entry into the battle), the video memory, the 0x3001960 byte
  * buffer and the navi HP snapshot are also wiped. */
-static void init_battle_object(u32 flag, u32 battle_state_ptr,
+void init_battle_object_chipFolder_initVramAndState_81237E0(u32 flag, u32 battle_state_ptr,
                                SubMenu *obj, Toolkit *toolkit) {
     bool clear_mem = flag != 0;
 
@@ -1760,7 +1860,7 @@ static void init_battle_object(u32 flag, u32 battle_state_ptr,
  * r0 = first-init flag, r1 = battle-state ptr, r5 = object, r10 = toolkit.
  * Preserves r4, r5; sets r7 = toolkit. */
 Next chipFolder_initVramAndState_81237E0(void) {
-    init_battle_object(R0, R1, G(SubMenu, R5), G(Toolkit, R10));
+    init_battle_object_chipFolder_initVramAndState_81237E0(R0, R1, G(SubMenu, R5), G(Toolkit, R10));
     R7 = R10;
     RETURN_TO_CALLER();
 }
@@ -1853,7 +1953,7 @@ static inline call_chatbox_runScript_803FD9C_result_sub_8123A40 call_chatbox_run
 
 /* Start chatbox text script scriptIdx from the main text archive (eTextScript201C220).
  * The script runner leaves its r5 result behind, and the caller reads it back. */
-static u32 start_chatbox_script(u32 scriptIdx, u32 r4, u32 r5) {
+u32 start_chatbox_script(u32 scriptIdx, u32 r4, u32 r5) {
     return call_chatbox_runScript_803FD9C_sub_8123A40(A_eTextScript201C220, scriptIdx, r4, r5).r5;
 }
 
@@ -2471,7 +2571,7 @@ static inline void call_battle_initEmotionTableEntry_8046670(u32 kind, u32 index
 #define FOLDER_ENTRY_INDEX_SHIFT 8
 
 /* Create at least one entry and mark the entry under the cursor. */
-static void init_folder_entry_list(const u8 *entry_count_ptr, const u8 *selected_entry) {
+void init_folder_entry_list(const u8 *entry_count_ptr, const u8 *selected_entry) {
     s32 entry_count = *entry_count_ptr;
     s32 index = 0;
 
@@ -3545,28 +3645,32 @@ static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(
     return runner_arg_b;
 }
 
-/* Run the subchip chatbox script for a state. Sets EVENT_1709, marks the
- * state active (+2 = 0x10), copies the state's +0x10 halfword into the
- * chatbox, then runs chatbox script 0xA. Returns the state pointer as the
- * chatbox script left it in r5. */
-static u32 run_subchip_chatbox_script(u32 state) {
-    call_SetEventFlagFromImmediate_submenu_subchip_812425C(0x17, 9);            /* EVENT_1709 */
-    ST8(state + 2, 0x10);
+enum {
+    SUBMENU_STATE_SUBCHIP_MESSAGE = 0x10, /* menu state while the sub-chip message is up */
+    SUBCHIP_MESSAGE_TEXT_SCRIPT = 0xA     /* chatbox script this menu step plays */
+};
+
+/* Run the subchip chatbox script for the menu. Sets EVENT_1709, moves the
+ * menu to its message state, copies the menu's stored text parameter into the
+ * chatbox, then runs the chatbox script. Returns the menu address as the
+ * chatbox script runner hands it back. */
+static u32 run_subchip_chatbox_script(SubMenu *menu) {
+    call_SetEventFlagFromImmediate_submenu_subchip_812425C(EVENT_1709 >> 8, EVENT_1709 & 0xFF);
+    menu->JumpOffset02 = SUBMENU_STATE_SUBCHIP_MESSAGE;
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
-    u32 value = LD16(state + 0x10);
-    chatbox->TextParam1 = value;
+    /* the text parameter is read as a halfword here */
+    chatbox->TextParam1 = *(u16 *)&menu->TextParam;
 
-    u32 result =
-        call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(0xA, (uintptr_t)chatbox, state);
-    return result;
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812425C(
+        SUBCHIP_MESSAGE_TEXT_SCRIPT, (uintptr_t)chatbox, (uintptr_t)menu);
 }
 
-/* submenu_subchip_812425C(r5 = state) -> r5
+/* submenu_subchip_812425C(r5 = submenu) -> r5
  * The original pushes and pops r4, so r4 is restored on return. */
 Next submenu_subchip_812425C(void) {
     u32 saved_r4 = R4;
-    R5 = run_subchip_chatbox_script(R5);
+    R5 = run_subchip_chatbox_script(G(SubMenu, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -3586,26 +3690,36 @@ static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(
     return runner_arg_b;
 }
 
-/* Subchip submenu setup: sets EVENT_170B, points the subchip at 0x1770,
- * marks the menu state, and runs chatbox script 0x0A with the state's 16-bit value.
- * Returns the r5 the chatbox script leaves behind. */
-static u32 submenu_subchip_setup(u32 state) {
-    call_SetEventFlagFromImmediate_submenu_subchip_812427C(0x17, 0xB);      /* movflag EVENT_170B */
+enum {
+    SUBCHIP_EVENT_HIGH = 0x17,              /* high byte of EVENT_170B */
+    SUBCHIP_EVENT_LOW = 0x0B,               /* low byte of EVENT_170B */
+    SUBCHIP_ENCOUNTER_GATE_VALUE = 0x1770,
+    SUBMENU_STATE_SUBCHIP_SCRIPT = 0x10,
+    SUBCHIP_TEXT_SCRIPT = 0x0A
+};
+
+/* Subchip submenu setup: sets EVENT_170B, writes the subchip object's gate value
+ * and battle data pointer, moves the menu to its script state and runs the subchip
+ * chatbox script with the menu's 16-bit text parameter.
+ * Returns the menu state's address. */
+static u32 submenu_subchip_setup(SubMenu *menu) {
+    call_SetEventFlagFromImmediate_submenu_subchip_812427C(SUBCHIP_EVENT_HIGH, SUBCHIP_EVENT_LOW);
 
     S2001c04 *subchip = eToolkit.S2001c04_Ptr;
-    subchip->EncounterGateFlag = 0x1770;
+    subchip->EncounterGateFlag = SUBCHIP_ENCOUNTER_GATE_VALUE;
     subchip->OptCurBattleDataPtr = subchip->Unk_1c;
-    ST8(state + 2, 0x10);
+    menu->JumpOffset02 = SUBMENU_STATE_SUBCHIP_SCRIPT;
 
     Chatbox *chatbox = eToolkit.ChatboxPtr;
-    chatbox->TextParam1 = LD16(state + 0x10);
-    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(0xA, (uintptr_t)chatbox, state);
+    chatbox->TextParam1 = *(u16 *)&menu->TextParam;     /* read as a halfword */
+    return call_chatbox_runScript201C100_812474C_submenu_subchip_812427C(SUBCHIP_TEXT_SCRIPT, (uintptr_t)chatbox,
+                                                                         (uintptr_t)menu);
 }
 
 /* submenu_subchip_812427C: r5 = state -> r5 */
 Next submenu_subchip_812427C(void) {
     u32 saved_r4 = R4;                              /* original pushes/pops r4 */
-    R5 = submenu_subchip_setup(R5);
+    R5 = submenu_subchip_setup(G(SubMenu, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -3987,7 +4101,7 @@ static inline void call_copy_background_tiles_subchip_initGfx_81243B0(u32 j, u32
     copy_background_tile_block(j, i, which_tile_block_32x32, tile_ids, j_size, i_size);
 }
 
-static void subchip_initGfx_init(void) {
+void subchip_initGfx_init(void) {
     u32 refs = A_eDecompInitRefsBuffer;   /* output table, fed to decompAndCopyData below */
     u32 template = A_off_8124450; /* 3 entries of { ptr, size, word, word } */
 
@@ -4123,7 +4237,7 @@ static inline call_sub_8124588_result call_sub_8124588(Rec_refresh_text_box_box 
  * active (+0xC != 0), it looks up a per-box value in a table indexed by +0x14, stores
  * it at +0xF, and re-renders the box's text. Either way it finishes by calling
  * submenu_subchip_drawTiles_8124588 on the box, which returns the box pointer in r5. */
-static u32 refresh_text_box(Rec_refresh_text_box_box *box) {
+u32 refresh_text_box(Rec_refresh_text_box_box *box) {
     box->unk_0E = 0;
     if (box->unk_0C != 0) {
         u32 table_index = (u32)box->unk_14 << 1;
@@ -4320,7 +4434,7 @@ static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextP
  * If the current page (+0x18) differs from the page target (+0x1A), the chatbox
  * enters the "next page" state and runs script 7; otherwise it enters the
  * "last page" state and runs script 6. */
-static void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4, Toolkit *toolkit) {
+void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4, Toolkit *toolkit) {
     chatbox->TextParam = page_mode;
 
     u16 current_page = (u16)chatbox->ScrollX;
@@ -4381,7 +4495,7 @@ void chatbox_run_text_script(u32 script_idx, u32 chatbox, u32 object);
 
 /* Starts the beast-out dialog for `obj`, storing `arg` as its dialog argument.
  * Returns the object, as the chatbox script call leaves it. */
-static u32 run_beast_out_dialog(u32 arg, SubMenu *obj) {
+u32 run_beast_out_dialog(u32 arg, SubMenu *obj) {
     S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     Chatbox *chatbox = eToolkit.ChatboxPtr;
     u32 script;
@@ -4440,7 +4554,7 @@ static inline call_chatbox_runScript201C100_812474C_result_npc_showTextByStoryFl
  * chosen by whether the story flag EVENT_1709 is set. The text index is
  * stored in the NPC object, and the chosen script is started through the
  * toolkit's chatbox. */
-static void show_npc_story_text(u8 text_index, SubMenu *npc) {
+void show_npc_story_text(u8 text_index, SubMenu *npc) {
     npc->TextParam = text_index;
 
     /* TestEventFlagFromImmediate: Z clear when the flag is set */
@@ -4506,7 +4620,7 @@ static inline call_chatbox_runScript201C100_812474C_result_t4_runConditionalChat
 
 /* Show a text id in a dialogue box, choosing the chatbox script from the
  * control block state. The box's state bytes are updated as the original does. */
-static void run_conditional_chatbox_script(u32 text_id, SubMenu *box) {
+void run_conditional_chatbox_script(u32 text_id, SubMenu *box) {
     S2001c04 *ctrl = eToolkit.S2001c04_Ptr;
     u8 stored = text_id;
     Chatbox *chatbox;
@@ -4575,7 +4689,7 @@ enum {
 };
 
 /* Save the chat value and select a script based on the current mystery data. */
-static void npc_conditional_chat(u32 value, u32 chatContext, Chatbox *task) {
+void npc_conditional_chat(u32 value, u32 chatContext, Chatbox *task) {
     task->OpenState_10 = value;
 
     if (call_getMysteryDataId() != 0) {
@@ -7165,7 +7279,7 @@ static inline call_decompAndCopyData_result call_decompAndCopyData(u32 *r0) {
 /* Each table row is a key pair resolved through getKeyedTableEntry, followed by two literal words.
  * Five rows are copied into the tilemap copy buffer, then a zero terminator is written and
  * two blocks are decompressed. Returns entry_r5 unchanged (the original pops r5 back). */
-static u32 build_background_table_and_decompress(u32 entry_r5) {
+u32 build_background_table_and_decompress(u32 entry_r5) {
     u32 table = A_off_8125310;
     u32 buffer = A_iBackgroundTilemapCopyBuffer;
     u32 tableOff = 0;   /* byte offset into the key table */
@@ -7347,7 +7461,7 @@ static inline call_CopyBackgroundTiles_result_sub_812546C call_CopyBackgroundTil
 /* Copy 2x3 blocks of 32x32 tiles for the background graphic owned by obj.
  * Rows 0-2 are unconditional; rows 3-4 depend on the alt-flag word.
  * The original reloads the tile-base pointer before every call. */
-static void redraw_object_tiles(SubMenu *obj) {
+void redraw_object_tiles(SubMenu *obj) {
     u32 base;
 
     /* Row 0 */
@@ -7389,9 +7503,8 @@ Next battle_drawBgTileRows_812546C(void) {
 
 /* ── battle_drawLabelTextStrips_81254FC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
-static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+static inline call_renderTextGfx_8045F8C_result_battle_drawLabelTextStrips_81254FC call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
@@ -7401,7 +7514,7 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
     R6 = r6;
     R7 = r7;
     GUEST_CALL(renderTextGfx_8045F8C);
-    return (call_renderTextGfx_8045F8C_result){ R2, R8, R9, R10, R11, R12 };
+    return (call_renderTextGfx_8045F8C_result_battle_drawLabelTextStrips_81254FC){ R2, R8, R9, R10, R11, R12 };
 }
 
 /* Draw the five pre-rendered text-graphic strips of the name/label box.
@@ -7411,8 +7524,8 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
  * character index, the source glyph buffer and the VRAM destination
  * change.  The original draws them in the order 0, 1, 2, 5, 3 into
  * consecutive 0x400-byte VRAM slots. */
-static call_renderTextGfx_8045F8C_result render_text_strips(void) {
-    call_renderTextGfx_8045F8C_result last;
+call_renderTextGfx_8045F8C_result_battle_drawLabelTextStrips_81254FC render_text_strips(void) {
+    call_renderTextGfx_8045F8C_result_battle_drawLabelTextStrips_81254FC last;
 
     /* strip 0 -> VRAM 0x06009000 */
     last = call_renderTextGfx_8045F8C(A_unk_201CC20, 0, A_unk_2018A00,  0x6009000, 9, 1, A_dword_86B7AE0, 0);
@@ -7438,7 +7551,7 @@ static call_renderTextGfx_8045F8C_result render_text_strips(void) {
  * entry and returned by it unchanged. */
 Next battle_drawLabelTextStrips_81254FC(void) {
     u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7;
-    call_renderTextGfx_8045F8C_result res = render_text_strips();
+    call_renderTextGfx_8045F8C_result_battle_drawLabelTextStrips_81254FC res = render_text_strips();
     R4 = r4_in, R5 = r5_in, R6 = r6_in, R7 = r7_in;
     R8 = res.r8, R9 = res.r9, R10 = res.r10, R11 = res.r11, R12 = res.r12;
     RETURN_TO_CALLER();
@@ -7473,7 +7586,7 @@ static inline call_submenu_moveListCursor_result call_submenu_moveListCursor(u32
 /* Menu input: START/B confirms exit, bit 4 of the repeat/held word plays a
  * sound and sets state 4, otherwise the D-pad moves the list cursor.
  * Returns the incoming r0 unchanged; the caller needs it in r8. */
-static u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5, Toolkit *r10) {
+u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5, Toolkit *r10) {
     Joypad *joypad = r10->JoypadPtr;
     u32 pressed = joypad->Pressed;
 
@@ -7705,7 +7818,7 @@ static SubMenu *move_list_cursor(u32 keys, u32 param, SubMenu *menu) {
 
 /* Handle one frame of joypad input for the submenu:
  * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list. */
-static void handle_submenu_input(u32 param, u32 r2, SubMenu *menu, Toolkit *toolkit) {
+void handle_submenu_input(u32 param, u32 r2, SubMenu *menu, Toolkit *toolkit) {
     Joypad *joypad = toolkit->JoypadPtr;
 
     if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
@@ -7808,7 +7921,7 @@ static SubMenu *move_cursor_and_latch(u32 key_bits, u32 entry_r0, SubMenu *menu)
 
 /* One frame of input on the entry screen. The menu pointer is the caller's r5,
  * which the original restores on exit. */
-static void handle_entry_screen_input(u32 entry_r0, u32 entry_r2, SubMenu *menu) {
+void handle_entry_screen_input(u32 entry_r0, u32 entry_r2, SubMenu *menu) {
     Joypad *joypad = eToolkit.JoypadPtr;
 
     /* START or B: leave the entry screen with the fade-out. */
@@ -8061,19 +8174,13 @@ static inline call_PlaySoundEffect_result_submenu_moveListCursor call_PlaySoundE
 #define CURSOR_KEY_DOWN   0x100
 #define CURSOR_KEY_UP     0x200
 
-typedef struct {
-    SubMenu *base;          /* menu object base (the sound call may change it) */
-    u32 cursor_sound;  /* 0xFF if the cursor sound played, else 0 */
-    u32 index;         /* selected list index */
-    u32 wrap_flag;     /* nonzero allows wrapping */
-} SubmenuCursorMove;
 
 /* Subtract step from v, stopping at zero. */
 static s32 step_back_to_zero(s32 v, s32 step) {
     return v > step ? v - step : 0;
 }
 
-static SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 wrap_on,
+SubmenuCursorMove submenu_move_list_cursor(u32 keys, u32 index_arg, u32 wrap_on,
                                                   SubMenu *base, u32 obj_off) {
     s32 index = (s32)index_arg - 1;
     s32 last_index = (s32)LD16((u32)(uintptr_t)base + SUBMENU_LIST_COUNT_OFS + obj_off) - 1;
@@ -8159,27 +8266,20 @@ Next submenu_moveListCursor(void) {
 }
 
 /* ── playSoundEffect_7A_81258E8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 engine_result, toolkit; } call_PlaySoundEffect_result_playSoundEffect_7A_81258E8;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_playSoundEffect_7A_81258E8 call_PlaySoundEffect_playSoundEffect_7A_81258E8(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_playSoundEffect_7A_81258E8){ R3, R10 };
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* Plays sound effect 0x7A. Forwards the caller's argument unchanged to PlaySoundEffect
- * and returns the toolkit that PlaySoundEffect leaves behind. */
+/* Plays sound effect 0x7A, forwarding the caller's sound parameter unchanged to the
+ * sound engine. Returns the address of the toolkit, which the call leaves in place. */
 #define SOUND_EFFECT_ID 0x7A
 
 u32 play_sound_effect_7a(u32 caller_arg) {
-    return call_PlaySoundEffect_playSoundEffect_7A_81258E8(SOUND_EFFECT_ID, caller_arg).toolkit;
+    play_sound_effect(SOUND_EFFECT_ID, caller_arg);
+    return A_eToolkit;
 }
 
-/* playSoundEffect_7A_81258E8(caller argument in R2, return address in lr) -> toolkit */
+/* playSoundEffect_7A_81258E8(caller's sound parameter) */
 Next playSoundEffect_7A_81258E8(void) {
-    R10 = play_sound_effect_7a(R2);
+    play_sound_effect_7a(R2);
     RETURN_TO_CALLER();
 }
 
@@ -8222,10 +8322,6 @@ static inline bool call_event_flag_set_from_immediate(u32 page, u32 bit) {
     return !((result.value & result.mask) == 0);
 }
 
-typedef struct {
-    s32 count;
-    u32 r2_out;   /* leftover r2 from the loop's last iteration (output register) */
-} ChipTableResult;
 
 /* Build the chip availability table in RAM.
  *
@@ -8240,7 +8336,7 @@ typedef struct {
  *
  * Returns the count written and the final value of r2 left by the loop
  * (0x40 when the last chip failed the special-bit test, 1 otherwise). */
-static ChipTableResult build_chip_availability_table(void) {
+ChipTableResult build_chip_availability_table(void) {
     zero_fill_by_word(CHIP_TABLE_ADDR, CHIP_TABLE_SIZE);
 
     s32 count = 0;
@@ -8330,7 +8426,7 @@ static inline bool call_flag_1711_set(void) {
     return !((result.value & result.mask) == 0);
 }
 
-static s32 scan_chips_into_buffer(void) {
+s32 scan_chips_into_buffer(void) {
     const u32 buf_base = A_dword_201E420;
     const u32 buf_end  = A_unk_201E998;
     const s32 MAX_CHIPS = 0x13F;
@@ -8468,7 +8564,7 @@ static inline bool call_event_flag_set_from_pair(u8 page, u8 offset) {
  * (the inner loop's last write to r2 is either a loaded zero or an explicit
  * `mov r2, #0`).
  */
-static u32 build_pack_data(void) {
+u32 build_pack_data(void) {
     zero_fill_sub_8125A6C(PACK_DATA_BASE, PACK_DATA_SIZE);
 
     u32 count = 0;
@@ -8573,10 +8669,6 @@ static inline u8 call_immediate_event_flag_set(u16 flag) {
     return !((result.value & result.mask) == 0);
 }
 
-typedef struct {
-    u32 count;        /* -> r0: number of entries collected */
-    u32 scratch_r2;   /* -> r2: value the original leaves behind in r2 */
-} ChipListResult;
 
 /* Rebuild the player's collected-chip list: clear it, then for every standard
  * chip that is owned (chip data +9 bit 0x40) and registered (+0x16 bit 1),
@@ -8586,7 +8678,7 @@ typedef struct {
  * Afterwards slide entries down so the list is left without gaps.
  * r3 is left exactly as the last event-flag probe left it: the typed code
  * never touches R3, so the GUEST_CALL leftover stands in for the original's. */
-static ChipListResult rebuild_chip_collection_list(void) {
+ChipListResult rebuild_chip_collection_list(void) {
     u32 list = CHIP_LIST;
     zero_fill_by_word_sub_8125B3C(list, CHIP_LIST_BYTES);
 
@@ -8688,18 +8780,13 @@ static inline bool call_event_flag_immediate(u32 page, u32 idx, u32 *out_r3) {
     return !((result.value & result.mask) == 0);
 }
 
-typedef struct {
-    u32 count;
-    u32 r2;
-    u32 r3;
-} FilterResult;
 
 /* Build the COM-chip availability filter.
  * Scans chips 0x140..0x15E; for each COM-type chip whose event flag is set,
  * records the chip ID and a status byte in a packed slot.  Then compacts
  * the word array by shifting non-zero entries toward the front.
  * Returns chip count (r0), final r2 (compaction scratch), final r3 (loop scratch). */
-static FilterResult build_chip_filter(void) {
+FilterResult build_chip_filter(void) {
     const u32 base = A_dword_201FC20;
     zero_fill_sub_8125C08(base, 0x578);
 
@@ -9689,7 +9776,7 @@ static inline call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlot
     return (call_bg_drawTileStripTileBlock2_8126404_result_battle_drawChipSlotStripsAltTick_8126184){ R3 };
 }
 
-static void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
+void draw_chip_slot_strips_alt_tick(SubMenu *slot) {
     u32 tick = slot->SpawnState;
     if (tick == 0)
         return;
@@ -9744,7 +9831,7 @@ static inline call_memory_bcdConvert_result call_memory_bcdConvert(u32 r0) {
  * 12 bytes apart. memory_bcdConvert returns r4 and r7 unchanged, so tile_base and
  * dest stay in locals. The original pops the caller's r7 back on return, so this
  * function hands saved_r7 back unchanged. */
-static SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7) {
+SubMenu *draw_bcd_rows(u32 start_value, u32 dest, SubMenu *saved_r7) {
     const u32 tile_base = 0xA202;
 
     call_CopyHalfwords_sub_81261FC(A_byte_8124950, dest, 0x54);
@@ -9870,7 +9957,7 @@ static void reset_submenu_on_bad_chip(Toolkit *toolkit) {
 
 /* Draw the names of a run of chips in a submenu list as 8-pixel text tiles.
  * layout: low 4 bits = leave empty entries blank, the rest = number of rows. */
-static void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
+void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
                                  u32 normal_color, u32 alt_color, u32 layout,
                                  Toolkit *toolkit) {
     s32 row_count = layout >> 4;

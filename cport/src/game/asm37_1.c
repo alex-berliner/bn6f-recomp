@@ -41,7 +41,7 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
  * Unk_10 is declared u32 but the original writes one byte there (ST8), so the
  * store goes through a u8 pointer to the member to keep the access width.
  * The guest address of the block is the member's address in the global struct. */
-static u32 reset_event_block_and_set_flag(void) {
+u32 reset_event_block_and_set_flag(void) {
     call_ZeroFillByWord_sub_814187C((uintptr_t)&eStruct2001010.Unk_08, EVENT_BLOCK_FILL_BYTES);
     *(u8 *)&eStruct2001010.Unk_10 = EVENT_BLOCK_MARKER;
     call_SetEventFlagFromImmediate(STORY_FLAG_GROUP, 0);
@@ -123,10 +123,15 @@ Next clear_eStruct2001010_flagByte0D_81418B6(void) {
 }
 
 /* ── sub_81418C2 ── */
-/* Clear the byte at eStruct2001010+0xE (dword_200101C+2) and return 0.
- * Returns 0 in r0, as the original leaves it. */
+/* eStruct2001010 as this function uses it: one byte at 0x0E, which the header struct leaves as padding. */
+typedef struct {
+    u8 pad_00[0x0E];
+    u8 unk_0E;
+} Struct2001010Byte0E_sub_81418C2;
+
+/* Clear the byte at eStruct2001010+0x0E and return 0. */
 static u32 clear_struct2001010_byte_e(void) {
-    ST8(A_eStruct2001010 + (A_dword_200101C + 2 - 0x2001010), 0);
+    ((Struct2001010Byte0E_sub_81418C2 *)&eStruct2001010)->unk_0E = 0;
     return 0;
 }
 
@@ -137,12 +142,18 @@ Next sub_81418C2(void) {
 }
 
 /* ── sub_81418CE ── */
-/* Sets the byte at eStruct2001010 + 0xE (dword_200101C + 2) to 1. */
+/* Layout as this function uses it: the byte at 0x0E of eStruct2001010, a gap in Struct2001010. */
+typedef struct {
+    u8 pad_00[0x0E];
+    u8 unk_0E;
+} Struct2001010Byte0E;
+
+/* Sets the byte at 0x0E of eStruct2001010 to 1. */
 static void set_struct_2001010_flag(void) {
-    ST8(A_eStruct2001010 + (A_dword_200101C + 2 - 0x2001010), 1);
+    ((Struct2001010Byte0E *)&eStruct2001010)->unk_0E = 1;
 }
 
-/* sub_81418CE: sets the flag byte, returns r0 = 0 */
+/* sub_81418CE: sets the flag byte and returns 0 */
 Next sub_81418CE(void) {
     set_struct_2001010_flag();
     R0 = 0;
@@ -153,7 +164,7 @@ Next sub_81418CE(void) {
 /* Store the two spawn coordinate bytes in the eStruct2001010 block
  * (offsets 0x14 and 0x15, i.e. dword_2001024 and the byte after it).
  * r5 is saved and restored by the original, so it is left unchanged. */
-static void store_spawn_coords(u8 x, u8 y) {
+void store_spawn_coords(u8 x, u8 y) {
     eStruct2001010.Unk_14 = x;
     eStruct2001010.Unk_15 = y;
 }
@@ -241,9 +252,19 @@ Next battle_sumBeastSpFlagGroups_81418F0(void) {
 /* ── ow_setWarpTrigger ── */
 /* Warp trigger table: 8 bytes per entry, two 32-bit offsets (dx, dy) added to the position. */
 
+enum {
+    /* Size of the trigger area. */
+    WARP_TRIGGER_WIDTH = 12,
+    WARP_TRIGGER_HEIGHT = 8,
+
+    /* Initial values of the last two bytes of the trigger; their meaning is unknown. */
+    WARP_TRIGGER_UNK_2A_INIT = 0xFF,
+    WARP_TRIGGER_UNK_2B_INIT = 0xFF
+};
+
 /* Sets the warp trigger from the position (x, y, z) and table entry 'index', using the
- * map group and number from the game state. Returns the adjusted y (the original's r1). */
-static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, Toolkit *toolkit) {
+ * map group and number from the game state. Returns the adjusted y. */
+u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index) {
     const Rec_byte_8141958 *entry = &byte_8141958[index];
     GameState *game_state;
 
@@ -258,31 +279,30 @@ static u32 set_warp_trigger(u32 x, u32 y, u32 z, u32 index, Toolkit *toolkit) {
     eStruct2001010.Unk_1b = index;
 
     /* Record the current map group and number, and clear the third byte. */
-    game_state = toolkit->GameStatePtr;
+    game_state = eToolkit.GameStatePtr;
     eStruct2001010.Unk_18 = game_state->MapGroup;
     eStruct2001010.Unk_19 = game_state->MapNumber;
     eStruct2001010.Unk_1a = 0;
 
-    /* Set the trigger's fixed parameters (0x0C, 0x08, 0xFF, 0xFF). */
-    eStruct2001010.Unk_28 = 0x0C;
-    eStruct2001010.Unk_29 = 0x08;
-    eStruct2001010.Unk_2a = 0xFF;
-    eStruct2001010.Unk_2b = 0xFF;
+    /* Set the trigger's fixed parameters. */
+    eStruct2001010.Unk_28 = WARP_TRIGGER_WIDTH;
+    eStruct2001010.Unk_29 = WARP_TRIGGER_HEIGHT;
+    eStruct2001010.Unk_2a = WARP_TRIGGER_UNK_2A_INIT;
+    eStruct2001010.Unk_2b = WARP_TRIGGER_UNK_2B_INIT;
 
     return y;
 }
 
-/* ow_setWarpTrigger(r0 = x, r1 = y, r2 = z, r3 = index, r10 = toolkit) -> r1 */
+/* ow_setWarpTrigger(r0 = x, r1 = y, r2 = z, r3 = index) -> r1 */
 Next ow_setWarpTrigger(void) {
-    R1 = set_warp_trigger(R0, R1, R2, R3, G(Toolkit, R10));
+    R1 = set_warp_trigger(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
 /* ── e_getField18Ptr ── */
-/* Address of field 0x18 inside the eStruct2001010 block.
- * The original's push/pop restores r4-r7, so only r0 is written. */
-static Rec_link_field18_and_set_event702_field18 *eStruct2001010_field18_address(void) {
-    return G(Rec_link_field18_and_set_event702_field18, A_eStruct2001010 + 0x18);
+/* Address of field 0x18 inside the eStruct2001010 block. */
+static u8 *eStruct2001010_field18_address(void) {
+    return &eStruct2001010.Unk_18;
 }
 
 /* e_getField18Ptr(void) -> r0 = &eStruct2001010.field18 */
@@ -559,16 +579,21 @@ Next battle_beastSpEvolveStep_8141A10(void) {
 }
 
 /* ── battleObject_tickBeastOutActionCooldown_8141A70 ── */
+enum {
+    FRAME_COUNTER_RELOAD = 0x1E, /* ticks */
+    COOLDOWN_MAX = 0x50          /* highest value the main cooldown advances to */
+};
+
 /* Beast-out action cooldown tick for one battle object. */
 void tickBeastOutActionCooldown(BattleObject *battleObject) {
     /* Nothing to do while the object's move sub-state is busy. */
     if (battleObject->MoveSubState != 0)
         return;
 
-    /* Reset the two per-action flags and reload the 30-tick frame counter. */
+    /* Reset the two per-action flags and reload the frame counter. */
     battleObject->PanelY = 0;
     battleObject->DirectionFlip = 0;
-    battleObject->DirectionAngle = 0x1E;
+    battleObject->DirectionAngle = FRAME_COUNTER_RELOAD;
 
     /* Count down the action timer. Only act once it has run out. */
     u8 actionTimer = battleObject->PhaseInitialized;
@@ -581,9 +606,9 @@ void tickBeastOutActionCooldown(BattleObject *battleObject) {
     if (secondaryCounter != 0)
         battleObject->CurAnimCopy = secondaryCounter - 1;
 
-    /* Advance the main cooldown. Past 0x50 it clears the secondary counter and waits. */
-    u32 nextCooldown = (u32)battleObject->CurAnim + 1;
-    if (nextCooldown > 0x50) {
+    /* Advance the main cooldown. Past its maximum, clear the secondary counter and wait. */
+    u32 nextCooldown = battleObject->CurAnim + 1;
+    if (nextCooldown > COOLDOWN_MAX) {
         battleObject->CurAnimCopy = 0;
         return;
     }
@@ -629,7 +654,7 @@ static u32 search_map_group_list(u32 table, u32 offset, u32 map_group) {
 
 /* Head of pet_testIsMapGroupAllowed_8141AA8: a set PET menu flag short-circuits to NOT_LISTED,
  * otherwise search the allowed-group table for the current map group. */
-static u32 check_map_group_allowed(void) {
+u32 check_map_group_allowed(void) {
     if (!call_TestPETMenuDataFlag_pet_testIsMapGroupAllowed_8141AA8(1).z)
         return map_group_result(false);
     GameState *game_state = eToolkit.GameStatePtr;
@@ -673,7 +698,7 @@ static inline bool call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(u3
 /* Returns 0 if Beast Out can be used now, 1 if it is blocked.
  * Allowed only when event flag 701 is set, byte 0x11 of the battle
  * object is zero, and the current map group is in the table above. */
-static u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit *toolkit) {
+u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit *toolkit) {
     /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
     if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1))
         return 1;
@@ -917,7 +942,7 @@ static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080(void) {
  * battle_getEnemyIndexFromMapGroup, and the per-index offset is index * 4.
  * The original keeps r4 (the index * 4 offset) live across the call, so the
  * offset is computed here and the callee's returned r4 is not used. */
-static u32 battle_ai_data_for_enemy_index(u32 enemy_index) {
+u32 battle_ai_data_for_enemy_index(u32 enemy_index) {
     u32 index_offset = enemy_index << 2;
     u32 map_group = call_battle_getEnemyIndexFromMapGroup_8142080();
 
@@ -951,26 +976,29 @@ Next battle_getAIDataPtr_8142068(void) {
 }
 
 /* ── beast_clearSpawnCoords ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: beast_setSpawnCoords has no typed C interface yet */
-static inline void call_beast_setSpawnCoords(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(beast_setSpawnCoords);
-}
+void store_spawn_coords(u8 x, u8 y);
 
 /* Spawn coordinate y used when the spread attack is reset (the default pair is (0, this)). */
 #define SPAWN_COORD_RESET_Y 0xF
 
-/* Reset the spawn coordinates to the default pair (0, SPAWN_COORD_RESET_Y) and return 0. */
-static u32 clear_spawn_coords(void) {
-    call_beast_setSpawnCoords(0, SPAWN_COORD_RESET_Y);
-    return 0;
+typedef struct {
+    u32 status;  /* always 0 */
+    u8 spawn_y;  /* the y coordinate that was stored */
+} ClearSpawnCoordsResult;
+
+/* Reset the spawn coordinates to the default pair (0, SPAWN_COORD_RESET_Y). */
+static ClearSpawnCoordsResult clear_spawn_coords(void) {
+    ClearSpawnCoordsResult result = { 0, SPAWN_COORD_RESET_Y };
+
+    store_spawn_coords(0, result.spawn_y);
+    return result;
 }
 
-/* beast_clearSpawnCoords: no arguments. Result r0 = 0, which sets Z and clears N. */
+/* beast_clearSpawnCoords: no arguments. Result r0 = 0, which sets Z and clears N; r1 = the stored y. */
 Next beast_clearSpawnCoords(void) {
-    R0 = clear_spawn_coords();
+    ClearSpawnCoordsResult result = clear_spawn_coords();
+    R0 = result.status;
+    R1 = result.spawn_y;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1024,67 +1052,61 @@ Next battle_getShiftedEnemyTableByte_81420B0(void) {
 }
 
 /* ── getSetFlagCount ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; bool z, n; } call_TestEventFlag_result_getSetFlagCount;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_getSetFlagCount call_TestEventFlag_getSetFlagCount(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_getSetFlagCount){ R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
 
-/* Count how many event flags in a table entry are set.
- * Each 4-byte entry is { u16 firstFlag; u16 flagCount }, selected by table_index.
- * Returns the number of flags that are set. */
-u32 count_set_event_flags(u32 table_index) {
-    u16 *entry = G(u16, A_byte_8142120 + (table_index << 2));
-    u32 set_count = 0;
+/* each entry of byte_8142120 is two halfwords: a first event flag and how many follow it */
+enum {
+    GROUP_FIRST_FLAG = 0,
+    GROUP_FLAG_COUNT = 1,
+    GROUP_HALFWORDS = 2
+};
 
-    for (s32 i = 0; i < (s32)entry[1]; i++) {
-        u32 flag = (u32)*entry + i;
-        /* TestEventFlag: Z clear when the flag is set */
-        if (!call_TestEventFlag_getSetFlagCount(flag).z)
-            set_count++;
+typedef struct {
+    u32 set_count;
+    u32 last_flag_address; /* byte of the last flag tested; unchanged if the group is empty */
+} FlagGroupTally;
+
+/* Count how many of a group's contiguous event flags are set. */
+static FlagGroupTally tally_flag_group(u32 table_index, u32 last_flag_address) {
+    const u16 *group = &byte_8142120[table_index * GROUP_HALFWORDS];
+    FlagGroupTally tally = { 0, last_flag_address };
+
+    for (s32 i = 0; i < group[GROUP_FLAG_COUNT]; i++) {
+        EventFlagByte flag_byte = story_flag_test(group[GROUP_FIRST_FLAG] + i);
+        if (flag_byte.value & flag_byte.mask)
+            tally.set_count++;
+        tally.last_flag_address = flag_byte.address;
     }
-    return set_count;
+    return tally;
 }
 
-/* getSetFlagCount(r0 = table index) -> r0 = number of set flags */
+/* Returns the number of set flags in the group selected by table_index. */
+u32 count_set_event_flags(u32 table_index) {
+    return tally_flag_group(table_index, 0).set_count;
+}
+
+/* getSetFlagCount(r0 = table index) -> r0 = number of set flags, r3 = left by the flag tests */
 Next getSetFlagCount(void) {
-    R0 = count_set_event_flags(R0);
+    FlagGroupTally tally = tally_flag_group(R0, R3);
+    R0 = tally.set_count;
+    R3 = tally.last_flag_address;
     RETURN_TO_CALLER();
 }
 
 /* ── beast_getMapGroupIdBase ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 enemy_index, local_index; } call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase;
-/* register form: generated wrapper: battle_getEnemyIndexFromMapGroup_8142080 has no typed C interface yet */
-static inline call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase call_battle_getEnemyIndexFromMapGroup_8142080_beast_getMapGroupIdBase(void) {
-    GUEST_CALL(battle_getEnemyIndexFromMapGroup_8142080);
-    return (call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase){ R0, R4 };
+u32 find_enemy_index_for_map_group(void);
+
+/* ID base for the current map group: the value from a small ROM table, picked by
+ * the map group's table index, plus the caller's local index. */
+static u32 map_group_id_base(u32 local_index) {
+    u32 enemy_index = find_enemy_index_for_map_group();
+    u32 group_base = byte_8142120[(enemy_index << 2) / sizeof(*byte_8142120)]; /* ROM table of ID bases, 4-byte entries */
+    return group_base + local_index;
 }
 
-/* ID base for the current map group: the value from a small table, picked by
- * the map group's table index, plus the caller's local index (as it stands
- * after the lookup). */
-static u32 map_group_id_base(void) {
-    call_battle_getEnemyIndexFromMapGroup_8142080_result_beast_getMapGroupIdBase lookup =
-        call_battle_getEnemyIndexFromMapGroup_8142080_beast_getMapGroupIdBase();
-    u32 entry_offset = lookup.enemy_index << 2;
-    u32 group_base = byte_8142120[entry_offset / sizeof(*byte_8142120)]; /* ROM table of ID bases, 4-byte entries */
-    return group_base + lookup.local_index;
-}
-
-/* beast_getMapGroupIdBase(r0 = local index, r10 = battle state) -> r0
- * The original saves r4 on the stack, sets r4 = r0 before the callee call,
- * and restores the saved r4 on return (pop). */
+/* beast_getMapGroupIdBase(r0 = local index) -> r0 */
 Next beast_getMapGroupIdBase(void) {
-    /* register form: the local index is carried through the callee in r4, and its
-     * wrapper has no parameter for r4, so it must be placed in R4 directly */
-    u32 saved_r4 = R4;
-    R4 = R0;
-    R0 = map_group_id_base();
-    R4 = saved_r4;
+    R0 = map_group_id_base(R0);
     RETURN_TO_CALLER();
 }
 
@@ -1155,11 +1177,17 @@ Next clearScenarioEffectState(void) {
 }
 
 /* ── e_disableScenarioEffect ── */
-/* Clear the scenario effect's active flag (byte at +0xD of eScenarioEffectState2000780). */
-#define SCENARIO_EFFECT_ACTIVE_OFFSET 0xD
+/* Scenario effect state at eScenarioEffectState2000780, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xD];
+    u8 Active;
+} ScenarioEffectState;
 
+/* Clear the scenario effect's active flag. */
 static void disable_scenario_effect(void) {
-    ST8(A_eScenarioEffectState2000780 + SCENARIO_EFFECT_ACTIVE_OFFSET, 0);
+    ScenarioEffectState *effect = (ScenarioEffectState *)eScenarioEffectState2000780;
+
+    effect->Active = 0;
 }
 
 /* e_disableScenarioEffect(void) -> r0 = 0 */
@@ -1190,7 +1218,7 @@ Next e_scenarioEffectEnable(void) {
  * No struct field is known at this offset, so the offset is kept as a named
  * constant. The original loads the block address and restores its registers,
  * so only the store is visible. */
-static void scenario_set_effect_state_0E(u8 value) {
+void scenario_set_effect_state_0E(u8 value) {
     const u32 effect_state_byte_offset = 0xE; /* byte 0x0E of the effect state block */
     u8 *effect_state_block = eScenarioEffectState2000780;
     effect_state_block[effect_state_byte_offset] = value;
@@ -1234,7 +1262,7 @@ Next scenarioEffectAdvanceStep_8142178(void) {
 
 /* ── e_scenarioEffectDecrementCounter ── */
 /* Count the current scenario effect's counter down by one (wraps from 0 to 0xFF). */
-static void decrement_scenario_effect_counter(void) {
+void decrement_scenario_effect_counter(void) {
     /* Counter byte at offset 0xE of the scenario effect state */
     u8 counter = byte_200078E;
     byte_200078E = counter - 1;
@@ -1268,13 +1296,9 @@ enum {
     EFFECT_COUNTER_COUNT = 4
 };
 
-typedef struct {
-    u32 sum;
-    u32 last_byte;
-} EffectCounterTotals;
 
 /* Sum all four scenario effect counters, retaining the last counter read. */
-static EffectCounterTotals sum_effect_state_counters(void) {
+EffectCounterTotals sum_effect_state_counters(void) {
     EffectCounterTotals totals = { 0, 0 };
 
     for (u32 i = FIRST_EFFECT_COUNTER;
@@ -1299,7 +1323,7 @@ Next e_scenarioEffectStateCountersAnySet(void) {
 /* Decrement the 8-bit effect counter at eScenarioEffectState2000780[slot + 0x10] if it is nonzero. */
 #define EFFECT_COUNTER_OFFSET 0x10
 
-static u32 decrement_effect_counter(u32 slot) {
+u32 decrement_effect_counter(u32 slot) {
     u8 *counter_addr = &eScenarioEffectState2000780[slot + 16];
     u32 count = *counter_addr;
     u32 step;
@@ -1331,10 +1355,18 @@ Next e_setScenarioEffectStateB(void) {
 }
 
 /* ── battle_getScenarioEffectStateField_81421D0 ── */
-/* Read the scenario-effect state byte at 0x200078B (base 0x2000780 + offset 0xB).
- * Returns it zero-extended. r4-r6 are restored by the original's pop, so they are untouched. */
+/* Scenario-effect state block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xB];
+    u8 unk_0B;
+} ScenarioEffectState_battle_getScenarioEffectStateField_81421D0;
+
+/* Read the scenario-effect state byte at offset 0xB of the scenario-effect state.
+ * Returns it zero-extended. */
 u32 read_scenario_effect_state_byte(void) {
-    return LD8(A_eScenarioEffectState2000780 + 0xB);
+    const ScenarioEffectState_battle_getScenarioEffectStateField_81421D0 *effect_state = (const ScenarioEffectState_battle_getScenarioEffectStateField_81421D0 *)eScenarioEffectState2000780;
+
+    return effect_state->unk_0B;
 }
 
 /* battle_getScenarioEffectStateField_81421D0() -> r0 */
@@ -1376,24 +1408,28 @@ Next getField0x18OfScenarioEffectState2000780_81421e0(void) {
 /* Result of scanning the scenario effect slot table for a value.
  * found: 1 if the value was in the table, else 0.
  * last:  the matching value when found, else 0 (the terminating entry). */
-typedef struct {
-    u32 found;
-    u32 last;
-} SlotSearch;
 
-/* Walk the scenario effect state table (4-byte stride, value at +0x18)
- * until a zero entry ends the list or a matching value is found. */
-static SlotSearch find_effect_slot(u32 target) {
-    u32 slot = A_eScenarioEffectState2000780;
-    u32 value = LD32(slot + 0x18);
+/* Layout of the scenario effect state as this function uses it: a zero-terminated
+ * list of registered entry values. */
+typedef struct {
+    u8 pad_00[0x18];
+    u32 RegisteredEntries[];
+} ScenarioEffectEntryList;
+
+/* Walk the scenario effect state's registered entry list until a zero entry
+ * ends it or a matching value is found. */
+SlotSearch find_effect_slot(u32 target) {
+    ScenarioEffectEntryList *list = (ScenarioEffectEntryList *)eScenarioEffectState2000780;
+    u32 slot = 0;
+    u32 value = list->RegisteredEntries[slot];
 
     while (value != 0) {
         if (value == target) {
             SlotSearch hit = { 1, value };
             return hit;
         }
-        slot += 4;
-        value = LD32(slot + 0x18);
+        slot++;
+        value = list->RegisteredEntries[slot];
     }
 
     SlotSearch miss = { 0, 0 };
@@ -1411,58 +1447,63 @@ Next scenarioEffect_isEntryRegistered_81421E8(void) {
 /* ── sub_8142204 ── */
 /* Table of 4 bytes stored little-endian at dword_8142220: 0x00, 0x0A, 0x14, 0x1E. */
 
-/* Append one entry to the scenario effect log. The log counter lives at
- * offset 0x28 of the scenario effect state; each entry is a 32-bit word at
- * 0x2C + counter * 4 and holds the table byte selected by `index`. */
+/* Scenario effect state, layout as this function uses it: the log's words
+ * follow the log counter (the global byte_20007A8). */
+typedef struct {
+    u8 pad_00[0x2C];
+    u32 Entries[];
+} ScenarioEffectLog;
+
+/* Append one entry to the scenario effect log: the table byte selected by
+ * `index`, stored as a word in the next free slot. */
 void append_scenario_effect_entry(u32 index) {
-    u32 state = A_eScenarioEffectState2000780;
-    u32 counterOffset = A_byte_20007A8 - 0x2000780;
+    ScenarioEffectLog *log = (ScenarioEffectLog *)eScenarioEffectState2000780;
 
-    u32 counter = LD32(state + counterOffset);
-    ST32(state + counterOffset, counter + 1);
+    u32 slot = byte_20007A8++;
 
-    u32 entryOffset = (counter << 2) + 0x2C;
-    u32 value = dword_8142220[index];
-    ST32(state + entryOffset, value);
+    log->Entries[slot] = dword_8142220[index];
 }
 
-/* sub_8142204(r0 = index). The original pushes and pops r5, so the caller's
- * r5 is returned unchanged; this adapter does not write R5. */
+/* sub_8142204: append the table entry chosen by the caller to the scenario
+ * effect log. */
 Next sub_8142204(void) {
     append_scenario_effect_entry(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── e_popScenarioEffectEntry ── */
-/* The scenario effect stack: a count at byte_20007A8 (+0x28) and the entries from +0x2C. */
-#define SCENARIO_EFFECT_STACK_ENTRIES (A_eScenarioEffectState2000780 + 0x2C)
+/* The scenario effect stack inside the scenario effect state, layout as this function uses it.
+ * Its count is the global byte_20007A8. */
+typedef struct {
+    u8 pad_00[0x2C];
+    u32 Entries[];
+} ScenarioEffectStack;
 
 /* Pop the newest scenario effect entry. Returns 0 if the stack is empty. */
 static u32 pop_scenario_effect_entry(void) {
-    s32 count = (s32)byte_20007A8;
+    s32 count = byte_20007A8;
     if (count <= 0)
         return 0;
 
-    u32 top = (u32)count - 1;
+    u32 top = count - 1;
     byte_20007A8 = top;
-    return LD32(SCENARIO_EFFECT_STACK_ENTRIES + top * 4);
+
+    const ScenarioEffectStack *stack = (const ScenarioEffectStack *)eScenarioEffectState2000780;
+    return stack->Entries[top];
 }
 
-/* e_popScenarioEffectEntry() -> r0 = popped entry (0 if none), c and v clear.
- * r5 is saved and restored by the original, so it is left untouched. */
+/* e_popScenarioEffectEntry() -> popped entry (0 if none), carry and overflow clear. */
 Next e_popScenarioEffectEntry(void) {
     R0 = pop_scenario_effect_entry();
-    SET_FLAGS_ADD(R0, 0); /* mov r0, r6 clears C and V; N/Z follow the entry */
+    SET_FLAGS_ADD(R0, 0); /* carry and overflow end up clear; N/Z follow the entry */
     RETURN_TO_CALLER();
 }
 
 /* ── e_clearScenarioEffectStateFlag ── */
-/* Clear the scenario-effect state flag: a zero word at offset 0x28 in the
- * scenario-effect state block. The original saves and restores r5 around
- * its use, so the caller's r5 is left unchanged. */
+/* Clear the scenario-effect state flag: zero the word at byte_20007A8 in the
+ * scenario-effect state block. */
 static void clear_scenario_effect_state_flag(void) {
-    u32 state = A_eScenarioEffectState2000780;
-    ST32(state + (A_byte_20007A8 - 0x2000780), 0);
+    byte_20007A8 = 0;
 }
 
 /* e_clearScenarioEffectStateFlag: 0814223E, inputs lr, outputs none (r5 preserved) */
@@ -1545,33 +1586,23 @@ Next battleObject_perFrameUpdate_8142248(void) {
 }
 
 /* ── soulWeapons_setStateForCurrentMap_814227A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 list_index;   /* soul-weapon list position of this map, 0xFF when not listed */
-    u32 list_entry;   /* second output of the lookup, not used here */
-} call_GetSoulWeaponsMapIndex_result;
-/* register form: generated wrapper: GetSoulWeaponsMapIndex has no typed C interface yet */
-static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
-    GUEST_CALL(GetSoulWeaponsMapIndex);
-    return (call_GetSoulWeaponsMapIndex_result){ R0, R5 };
-}
+u32 get_soul_weapons_map_index(Toolkit *toolkit);
 
 /* Look up this map's soul-weapon effect value and store it in the scenario
  * effect state. Returns 0. */
 u32 store_soul_weapon_effect(void) {
-    call_GetSoulWeaponsMapIndex_result lookup = call_GetSoulWeaponsMapIndex();
+    /* Position of the current map in the soul-weapon map list, 0xFF when not listed. */
+    u32 list_index = get_soul_weapons_map_index(&eToolkit);
 
     /* Table of u32 entries indexed by the soul-weapon list position. */
-    u32 effect_value = byte_8142294[lookup.list_index];
+    u32 effect_value = byte_8142294[list_index];
 
-    /* The store always goes to the fixed scenario state address, not to
-     * anything the lookup returned. */
     dword_2000790 = effect_value;
     return 0;
 }
 
-/* soulWeapons_setStateForCurrentMap_814227A(): no inputs beyond the call;
- * the callee-saved values are left unchanged. */
+/* soulWeapons_setStateForCurrentMap_814227A(): takes no arguments and hands
+ * no result back to its callers. */
 Next soulWeapons_setStateForCurrentMap_814227A(void) {
     store_soul_weapon_effect();
     RETURN_TO_CALLER();
@@ -2643,7 +2674,7 @@ enum {
  *
  * Returns the dy byte of the terminating record, which the original leaves
  * in the output register on exit. */
-static u32 init_player_offset_matrix(void) {
+u32 init_player_offset_matrix(void) {
     /* Destination buffer (scenario-effect state slot) */
     u32 offset_buffer = scenario_effect_state_addr();
 
@@ -2710,7 +2741,7 @@ static inline call_sub_81421E8_result call_sub_81421E8(u32 chip_id) {
 
 /* Counts overworld objects that have a panel chip at their player position
  * and pass the follow-up check on that chip. */
-static u32 count_matching_overworld_objects(void) {
+u32 count_matching_overworld_objects(void) {
     u32 object_addr = A_eOverworldMapObjects;
     u32 count = 0;
 
@@ -2807,14 +2838,8 @@ static inline call_get_isAdjacentPos_result call_get_isAdjacentPos(u32 r0, u32 r
 #define OW_ENTRY_SIZE   8
 #define OW_ENTRY_TILE   4
 
-typedef struct {
-    u32 count;   /* number of adjacent active entries */
-    u32 r1;      /* last tile id read (the original leaves r1 at that value) */
-    u32 r5;      /* unchanged from entry */
-    u32 r7;      /* unchanged from entry */
-} AdjacentScan;
 
-static AdjacentScan count_adjacent_entries(u32 r1_in, u32 r5_in, u32 r7_in) {
+AdjacentScan count_adjacent_entries(u32 r1_in, u32 r5_in, u32 r7_in) {
     AdjacentScan out;
     u32 count = 0;
     u32 last_tile = r1_in;
@@ -2859,30 +2884,26 @@ static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result ca
     return (call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result){ result.chip, result.chip == 0 };
 }
 
-#define OW_MAP_OBJECT_COUNT 0x38
-#define OW_MAP_OBJECT_SIZE  0x78
+enum {
+    OW_MAP_OBJECT_COUNT = 0x38
+};
 
 /* The match count, plus the caller's two preserved values, which come back unchanged. */
-typedef struct {
-    u32 count;
-    u32 saved_first;
-    u32 saved_second;
-} MapObjectChipCount;
 
 /* Count the overworld map objects whose panel chip equals chip. */
-static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_first, u32 saved_second) {
+MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_first, u32 saved_second) {
     MapObjectChipCount result = { 0, saved_first, saved_second };
-    u32 object = A_eOverworldMapObjects;
+    OverworldMapObject *object = (OverworldMapObject *)eOverworldMapObjects;
 
     for (s32 i = 0; i < OW_MAP_OBJECT_COUNT; i++) {
         call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result panel =
-            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(G(OverworldMapObject, object));
+            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(object);
 
         /* Z set means this object has no chip to compare */
         if (!panel.z && panel.panel_chip == chip)
             result.count++;
 
-        object += OW_MAP_OBJECT_SIZE;
+        object++;
     }
     return result;
 }
@@ -3031,7 +3052,7 @@ static bool find_effect_adjacent_to_player(u32 *dir) {
     return false;
 }
 
-static u32 soul_weapon_cursor_dir_by_effect(void) {
+u32 soul_weapon_cursor_dir_by_effect(void) {
     u32 dir;
     if (find_effect_on_scenario_tile(&dir))
         return dir;
@@ -3197,7 +3218,7 @@ static inline call_get_isAdjacentPos_result_ow_markAdjacentNavicust call_get_isA
 
 /* Mark every used Navicust slot that is adjacent to the player's tile.
  * Shared by ow_markAdjacentNavicust and loc_8142BFE; `mark` is the value written. */
-static void mark_adjacent_navicust_slots(u32 mark) {
+void mark_adjacent_navicust_slots(u32 mark) {
     for (u32 i = 0; i < NAVICUST_SLOT_COUNT; i++) {
         Rec_byte_2006670 *slot = G(Rec_byte_2006670, NAVICUST_SLOT_BASE + i * NAVICUST_SLOT_SIZE);
 
@@ -3500,23 +3521,14 @@ Next ow_stampMapTileTemplate(void) {
 }
 
 /* ── ow_redrawMapTilemapsCb ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r8, r9, r12; } call_ow_redrawTilemapAtCamera_result;
 void redraw_tilemap_at_camera_preserving(void);
-/* register form: generated wrapper: ow_redrawTilemapAtCamera runs its typed function redraw_tilemap_at_camera_preserving directly (the adapter's statements, no GUEST_CALL) */
-static inline call_ow_redrawTilemapAtCamera_result call_ow_redrawTilemapAtCamera(void) {
-    redraw_tilemap_at_camera_preserving();
-    return (call_ow_redrawTilemapAtCamera_result){ R2, R8, R9, R12 };
-}
 
-/* Redraw the overworld map tilemaps around the camera. The callee's results
- * (r2, r8, r9, r12) are left in registers by the wrapper, so nothing is returned here. */
+/* Repaint both tilemap layers of the overworld map window centered on the camera. */
 void redraw_map_tilemaps(void) {
-    call_ow_redrawTilemapAtCamera();
+    redraw_tilemap_at_camera_preserving();
 }
 
-/* ow_redrawMapTilemapsCb(r10 = unchanged, lr = return address) -> r2 r8 r9 r12 from the callee.
- * r4-r7 are preserved by the original push/pop, so they need no handling here. */
+/* Callback form of the overworld map tilemap redraw. */
 Next ow_redrawMapTilemapsCb(void) {
     redraw_map_tilemaps();
     RETURN_TO_CALLER();
@@ -3601,6 +3613,10 @@ Next map_resolveTileAddress_8142DA0(void) {
 /* Tile-offset lookup table for area maps: one halfword per map area. */
 #define AREA_MAP_TILE_OFFSETS byte_8142E0C
 
+enum {
+    SKY_AREA_TILE_OFFSET_ENTRY = 3  /* table entry the Sky Area always uses */
+};
+
 /* Return the tile offset used to draw the area map for the current map.
  * Map group 0x85 is the special Sky Area, which always uses entry 3;
  * every other group uses its own area number from the game state.
@@ -3611,7 +3627,7 @@ u32 ow_getAreaMapTilesOffset_impl(void) {
 
     u32 area_id;
     if (map_group == MAP_GROUP_OVERWORLD)
-        area_id = 3;                                       /* Sky Area */
+        area_id = SKY_AREA_TILE_OFFSET_ENTRY;
     else
         area_id = game_state->MapNumber;  /* current area number */
 
@@ -4071,7 +4087,7 @@ static inline void call_SetEventFlag(u32 flag) {
  *   word 4: value stored into that slot of the reward table
  * Every entry stores its value, then sets its slot's event flag.
  * Returns 4 if any entry was processed (the original's r2), else r2_unchanged. */
-static u32 process_completed_rewards(u32 r2_unchanged) {
+u32 process_completed_rewards(u32 r2_unchanged) {
     call_reqBBS_setFlag_e17b0f7_8140A00_reqBBS_processCompletedRewards();
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_reqBBS_processCompletedRewards();
 
@@ -4182,22 +4198,12 @@ static inline u32 call_ow_getEventFlagIds(u32 base) {
     return event_flag_ids_for_area(base).first_flag_id;
 }
 
-typedef struct { u32 result_value; u32 second_value; bool z, n; } call_TestEventFlag_result_e_countSetEventFlags;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_e_countSetEventFlags call_TestEventFlag_e_countSetEventFlags(u32 flag_id) {
-    R0 = flag_id;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_e_countSetEventFlags){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
 
 /* Count how many event flags are set, walking the flag list from the first id.
- * Returns the number of set flags and the total number of flags. */
-typedef struct {
-    u32 set_count;
-    u32 flag_total;
-} FlagCount;
-
-static FlagCount count_set_event_flags_e_countSetEventFlags(void) {
+ * Returns the number of set flags and the total number of flags.
+ * Also reports the address of the flag byte used by the last test. */
+static FlagCount count_flags_from_first_id(u32 *last_flag_address) {
     FlagCount result;
     u32 remaining = call_e_getFlagTotal();
     u32 flag_id = call_ow_getEventFlagIds(0);
@@ -4206,8 +4212,10 @@ static FlagCount count_set_event_flags_e_countSetEventFlags(void) {
 
     /* Runs at least once, then continues while the count before this pass was signed > 1. */
     do {
-        if (!call_TestEventFlag_e_countSetEventFlags(flag_id).z)    /* Z clear means the flag is set */
+        EventFlagByte flag = story_flag_test(flag_id);
+        if ((flag.value & flag.mask) != 0)
             set_count++;
+        *last_flag_address = flag.address;
         flag_id++;
         remaining_before = remaining;
         remaining--;
@@ -4218,12 +4226,19 @@ static FlagCount count_set_event_flags_e_countSetEventFlags(void) {
     return result;
 }
 
-/* e_countSetEventFlags: - -> r0 (set count), r1 (total); flags from cmp r0, r1.
+FlagCount count_set_event_flags_e_countSetEventFlags(void) {
+    u32 last_flag_address;
+    return count_flags_from_first_id(&last_flag_address);
+}
+
+/* e_countSetEventFlags: - -> r0 (set count), r1 (total), r3 (last flag byte's address); flags from cmp r0, r1.
  * r5 and r7 are restored by the original's pop, so they stay as on entry. */
 Next e_countSetEventFlags(void) {
-    FlagCount counts = count_set_event_flags_e_countSetEventFlags();
+    u32 last_flag_address;
+    FlagCount counts = count_flags_from_first_id(&last_flag_address);
     R0 = counts.set_count;
     R1 = counts.flag_total;
+    R3 = last_flag_address;
     SET_FLAGS_CMP(counts.set_count, counts.flag_total);
     RETURN_TO_CALLER();
 }
@@ -4317,21 +4332,27 @@ static inline u32 call_GetRNG(void) {
     return advance_rng_GetRNG().result;
 }
 
-/* Crow record field holding the random timer (halfword at +6). */
-#define CROW_RECORD_TIMER_OFFSET 6
+enum {
+    CROW_TIMER_MIN_FRAMES = 30,
+    CROW_TIMER_RANDOM_MASK = 0x3F,
+};
 
-/* Timer = 30 + a random 0..63. Stores it in the crow record returned by
- * ow_cybercrowGetCrowRecord(crow_id). */
+/* One Cybercrow crow record, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[6];
+    u16 Timer;          /* frame delay */
+    u8 pad_08[0xC];
+} CrowRecord;
+
+/* Set the crow's delay timer to 30 frames plus a random 0..63. */
 static void set_random_timer(u32 crow_id) {
-    u32 record = (u32)(uintptr_t)call_ow_cybercrowGetCrowRecord(crow_id);
+    CrowRecord *crow = (CrowRecord *)call_ow_cybercrowGetCrowRecord(crow_id);
     u32 rng = call_GetRNG();
-    u16 timer = 0x1E + (rng & 0x3F);
-    ST16(record + CROW_RECORD_TIMER_OFFSET, timer);
+    crow->Timer = CROW_TIMER_MIN_FRAMES + (rng & CROW_TIMER_RANDOM_MASK);
 }
 
 /* init_setRandomTimer(r0 = crow_id) -> r4 r5 r7 (restored to their entry values).
- * The callees clobber r4 and r6 through their generated wrappers, so the
- * entry values of r4-r7 are saved and written back, as the original's pop does. */
+ * The entry values of r4-r7 are saved and written back, as the original's pop does. */
 Next init_setRandomTimer(void) {
     u32 saved[4] = { R4, R5, R6, R7 };
     set_random_timer(R0);
@@ -4362,35 +4383,32 @@ static inline void call_ow_cybercrowSetCrowRecordState_sub_8143220(u32 crowId, u
     set_crow_record_state(crowId, (u8)newState);
 }
 
-/* Registers the original restores from its stack frame before returning. */
+/* One of the Cybercrow crow records, layout as this function uses it. */
 typedef struct {
-    u32 r4;
-    u32 r5;
-    u32 r7;
-} crow_saved_regs;
+    u8 pad_00[2];
+    u16 Countdown;
+    u8 pad_04[0x10];
+} CybercrowRecord;
 
-/* Give a crow record a random 30..93 value in its field at +2, then mark the record
- * state as 1. The caller's r4/r5/r7 are passed in and returned unchanged, since the
- * original restores them from the stack. */
-static crow_saved_regs reseed_crow_record(u32 crowId, u32 savedR4, u32 savedR5, u32 savedR7) {
-    u32 record = (u32)(uintptr_t)call_ow_cybercrowGetCrowRecord_sub_8143220(crowId);
+enum {
+    COUNTDOWN_MIN_FRAMES = 0x1E,
+    COUNTDOWN_RANDOM_MASK = 0x3F,
+    CROW_STATE_REARMED = 1
+};
+
+/* Give a crow record a new random countdown of 30..93 frames, then set the record's
+ * state to 1 (the state setter leaves a record locked at state 3 alone). */
+void reseed_crow_record(u32 crowId) {
+    CybercrowRecord *record = (CybercrowRecord *)call_ow_cybercrowGetCrowRecord_sub_8143220(crowId);
     u32 rng = call_GetRNG_sub_8143220();
-    u32 randomPart = rng & 0x3F;
-    u16 value = 0x1E + randomPart;
 
-    ST16(record + 2, value);
-    call_ow_cybercrowSetCrowRecordState_sub_8143220(crowId, 1);
-
-    crow_saved_regs saved = { savedR4, savedR5, savedR7 };
-    return saved;
+    record->Countdown = COUNTDOWN_MIN_FRAMES + (rng & COUNTDOWN_RANDOM_MASK);
+    call_ow_cybercrowSetCrowRecordState_sub_8143220(crowId, CROW_STATE_REARMED);
 }
 
-/* ow_cybercrowRearmRandomCountdown_8143220(r0 = crowId) -> r4 r5 r7 restored to their entry values */
+/* ow_cybercrowRearmRandomCountdown_8143220(r0 = crowId); r4, r5 and r7 keep their entry values */
 Next ow_cybercrowRearmRandomCountdown_8143220(void) {
-    crow_saved_regs saved = reseed_crow_record(R0, R4, R5, R7);
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R7 = saved.r7;
+    reseed_crow_record(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4426,7 +4444,7 @@ static inline void call_ow_cybercrowSetCrowRecordState(u32 crowId, u32 newState)
 /* For each active crow, look at the later slots. The first active crow
  * within CROW_HIT_DISTANCE sets the record state of the earlier crow, and
  * the scan then moves on to the next slot after it. */
-static void crow_lesson_check_crow_collisions(void) {
+void crow_lesson_check_crow_collisions(void) {
     u32 crow = 0;
     u32 base = A_byte_2000D20;
 
@@ -4540,6 +4558,10 @@ Next getCybercrowCrowsState3(void) {
 }
 
 /* ── ow_cybercrowSetCrowRecordState ── */
+enum {
+    CROW_RECORD_STATE_LOCKED = 3 /* a crow record in this state is never overwritten */
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 cybercrow_record_address(u32 index);
 /* generated wrapper: ow_cybercrowGetCrowRecord calls its typed function cybercrow_record_address directly (C values, no guest registers) */
@@ -4547,12 +4569,11 @@ static inline u8 *call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(
     return G(u8, cybercrow_record_address(index));
 }
 
-/* Set a crow's record state byte, except when it is already 3, which is never overwritten.
- * The original reads the record pointer from the wrapper's r0 and does not write r4-r7. */
+/* Set a crow's record state byte, unless the record is locked. */
 void set_crow_record_state(u32 crowId, u8 newState) {
-    u8 *record = call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(crowId);
-    if (*record != 3)
-        *record = newState;
+    u8 *recordState = call_ow_cybercrowGetCrowRecord_ow_cybercrowSetCrowRecordState(crowId);
+    if (*recordState != CROW_RECORD_STATE_LOCKED)
+        *recordState = newState;
 }
 
 /* ow_cybercrowSetCrowRecordState(r0 = crow id, r1 = new state) -> nothing */
@@ -5521,16 +5542,12 @@ static inline u32 call_GetGroundmanMinigameMapIndex_GetGroundmanMinigameProgGrid
 }
 
 /* Result of the lookup: r1 = text script index, r2 = prog grid coordinate. */
-typedef struct {
-    u32 text_script_index;
-    u32 grid_coord;
-} groundman_grid_lookup_result;
 
 /* Looks up the text script index and grid coordinate for a position on the
  * current Groundman minigame map. The position is the caller's r0; the
  * original keeps it in r4 across the map-index call, so the callee's r4
  * output is not used here. */
-static groundman_grid_lookup_result groundman_prog_grid_lookup(u32 position) {
+groundman_grid_lookup_result groundman_prog_grid_lookup(u32 position) {
     u32 map = call_GetGroundmanMinigameMapIndex_GetGroundmanMinigameProgGridCoordsAndTextScriptIndex();
 
     /* Each map has one 4-byte entry in the active-flags and script tables. */
@@ -5817,7 +5834,7 @@ static inline void call_SetEventFlag_saveGroundmanMinigameData(u32 flag) {
 #define GROUNDMAN_SLOT_WORD_SIZE 4
 #define GROUNDMAN_SAVE_FLAG_BASE 0x16F1
 
-static u32 save_groundman_minigame_data(u32 r2_on_entry) {
+u32 save_groundman_minigame_data(u32 r2_on_entry) {
     u32 r2 = r2_on_entry;
 
     call_reqBBS_setFlag_e17b0f7_8140A00_saveGroundmanMinigameData();
@@ -5948,15 +5965,8 @@ static inline call_TestEventFlag_result_countSetEventFlags call_TestEventFlag_co
  *   if the loop never ran (returned in R3).
  * passthrough_a / passthrough_b: returned unchanged, since the original restores them
  *   to their entry values (R5 and R7). */
-typedef struct {
-    u32 count;
-    u32 second_count;
-    u32 last_flag_value;
-    ObjectHeader *passthrough_a;
-    u32 passthrough_b;
-} CountSetEventFlagsResult;
 
-static CountSetEventFlagsResult count_set_event_flags_countSetEventFlags(u32 initial_value, ObjectHeader *passthrough_a, u32 passthrough_b) {
+CountSetEventFlagsResult count_set_event_flags_countSetEventFlags(u32 initial_value, ObjectHeader *passthrough_a, u32 passthrough_b) {
     CountSetEventFlagsResult res;
     u32 total_entries = call_get_eStruct2001010Field10();
     u32 set_count = 0;
@@ -6077,12 +6087,8 @@ static inline call_GetGroundmanMinigameGridOffsetsForMap_result_ConvertGroundman
  * The cell arrives as one word: BIOS Div by 256 gives the column (remainder)
  * and the row (quotient). Each is centred on the grid middle, scaled by 32,
  * shifted by this map's grid offset, biased, and placed in the upper halfword. */
-typedef struct {
-    u32 x;
-    u32 y;
-} MapCoords;
 
-static MapCoords convert_groundman_grid_to_map(u32 packed_cell) {
+MapCoords convert_groundman_grid_to_map(u32 packed_cell) {
     s32 cell_column = (s32)packed_cell % GROUNDMAN_CELL_STRIDE;
     s32 cell_row = (s32)packed_cell / GROUNDMAN_CELL_STRIDE;
 
@@ -6212,14 +6218,10 @@ Next ow_groundmanMinigameGetFacingGridCell_8143DEA(void) {
 
 /* Result of stepping packed coordinates. dx_scaled is the x offset that the original
  * leaves in r2 (dx * distance). */
-typedef struct {
-    u32 packed;
-    u32 dx_scaled;
-} PackedStep;
 
 /* Move packed tile coordinates by distance steps in a direction.
  * Adds the scaled offsets to the column and row without clamping, as the original does. */
-static PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance) {
+PackedStep step_packed_coords(u32 packed, u32 direction, u32 distance) {
     const Rec_byte_8143E94 *entry = &byte_8143E94[direction];
     s32 dx = entry->unk_00;
     s32 dy = entry->unk_01;
@@ -6305,7 +6307,7 @@ enum {
  * Direction index (0..7) from one groundman minigame grid cell to another.
  * Both cells are converted to map coordinates, the offset between them is
  * turned into an angle, and the angle is quantized to one of eight directions. */
-static u32 groundman_grid_dir_between(u32 from_cell, u32 to_cell) {
+u32 groundman_grid_dir_between(u32 from_cell, u32 to_cell) {
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result from =
         call_ConvertGroundmanMinigameGridCoordsToMapCoords(from_cell);
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result to =
@@ -6356,12 +6358,8 @@ static inline call_TestEventFlag_result_groundmanMinigameFindActiveEntry call_Te
 
 #define GROUNDMAN_ENTRY_LIST_END 0xFF
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-} FindActiveEntryResult;
 
-static FindActiveEntryResult find_active_entry(u32 target) {
+FindActiveEntryResult find_active_entry(u32 target) {
     /* The map index selects a pointer in the table at A_off_8143804. */
     u32 map_index = call_GetGroundmanMinigameMapIndex_groundmanMinigameFindActiveEntry();
     u32 entry = off_8143804[map_index];

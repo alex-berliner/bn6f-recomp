@@ -93,13 +93,6 @@ enum { BGM_TRACK_DISPATCH = 0x63 };
 
 /* The original leaves C and V from its last flag-setting operation, and the
  * callees overwrite the passthrough values, so the adapter writes them back. */
-typedef struct {
-    u32 result;              /* song value returned to the caller */
-    u32 preserved_1;         /* entry value of the first passthrough value */
-    u32 preserved_2;         /* entry value of the second passthrough value */
-    u32 preserved_3;         /* entry value of the third passthrough value */
-    u32 flag_lhs, flag_rhs;  /* operands for SET_FLAGS_CMP that give the wanted C and V */
-} play_music_result;
 
 /* Finds CMP operands whose subtraction sets C (no borrow) and V (signed overflow)
  * as requested. Lets the adapter set the flags without branching. */
@@ -115,7 +108,7 @@ void cmp_operands_for_cv(bool c, bool v, u32 *lhs, u32 *rhs) {
 
 /* Starts a track only when it differs from the current one. Track 0x63 goes
  * through the sound dispatch task; every other track goes through m4a. */
-static play_music_result play_music(u32 song, u32 callee_arg, u32 preserved_1,
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1,
                                     u32 preserved_2, u32 preserved_3) {
     play_music_result out;
     GameState *game_state = eToolkit.GameStatePtr;
@@ -156,7 +149,7 @@ static play_music_result play_music(u32 song, u32 callee_arg, u32 preserved_1,
 /* Thin adapter. Reads song (R0), callee argument (R2) and the passthrough values
  * (R1, R2, R3); writes the song value to R0, restores the passthrough values and sets C and V. */
 Next PlayMusic(void) {
-    play_music_result res = play_music(R0, R2, R1, R2, R3);
+    play_music_result res = play_music_PlayMusic(R0, R2, R1, R2, R3);
     R0 = res.result;
     R1 = res.preserved_1;
     R2 = res.preserved_2;
@@ -252,22 +245,12 @@ Next music_80005F2(void) {
 }
 
 /* ── sound_queueSfxWithVolume ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool c, v; } call_sound_8000808_result_sound_queueSfxWithVolume;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_sound_queueSfxWithVolume call_sound_8000808_sound_queueSfxWithVolume(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_sound_queueSfxWithVolume){ CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
 /* sound_queueSfxWithVolume: 0800060A-0800061E THUMB, bn6f asm00_0.s:94
  *
  * Queues a sound effect request with the stored sound effect volume, or the
  * default volume when none is stored. */
+
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 
 enum { SFX_VOLUME_DEFAULT = 0xFF };
 
@@ -279,20 +262,23 @@ static u32 sfx_volume_arg(void) {
     return SFX_VOLUME_DEFAULT;
 }
 
-/* Queues the sound effect; the callback argument is the Thumb address of sound_8000822. */
-void queue_sfx_with_volume(u32 sfx_id, u32 request_arg) {
+/* Appends the request to the sound queue and returns the push's flag operands;
+ * the callback argument is the Thumb address of sound_8000822. */
+static SoundQueueFlags push_sfx_request(u32 sfx_id, u32 request_arg) {
     u32 volume = sfx_volume_arg();
     u32 callback = A_sound_8000822 + 1;
-    call_sound_8000808_sound_queueSfxWithVolume(sfx_id, volume, request_arg, callback);
+    return sound_queue_push(sfx_id, volume, request_arg, callback);
 }
 
-/* Thin adapter: keeps r1 and r3 across the call, as the original's pop does. */
+/* Queues the sound effect. */
+void queue_sfx_with_volume(u32 sfx_id, u32 request_arg) {
+    push_sfx_request(sfx_id, request_arg);
+}
+
+/* sound_queueSfxWithVolume(r0 = sound effect id, r2 = request argument) -> c, v */
 Next sound_queueSfxWithVolume(void) {
-    u32 saved_r1 = R1;
-    u32 saved_r3 = R3;
-    queue_sfx_with_volume(R0, R2);
-    R1 = saved_r1;
-    R3 = saved_r3;
+    SoundQueueFlags flags = push_sfx_request(R0, R2);
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
@@ -313,55 +299,38 @@ Next m4a_800061E(void) {
 }
 
 /* ── sound_dispatchTask_8000630 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_sound_8000808_result_sound_dispatchTask_8000630;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_sound_dispatchTask_8000630 call_sound_8000808_sound_dispatchTask_8000630(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_sound_dispatchTask_8000630){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
+
+/* Queue a sound request for a song, to be handled by the music players' tick routine.
+ * The request holds the song, the toolkit address, the caller's extra argument and the
+ * tick routine (+1 for Thumb). Returns the queue push's flag operands. */
+SoundQueueFlags sound_dispatchTask(u32 song, u32 request_arg) {
+    return sound_queue_push(song, A_eToolkit, request_arg, A_sound_tickAllMusicPlayers_814EA58 + 1);
 }
 
-/* sound_dispatchTask_8000630: forwards to sound_8000808 with the music tick routine as its
- * last argument. arg0 and arg2 pass through unchanged, saved_r10 goes in as r1, and the
- * address of sound_tickAllMusicPlayers_814EA58 (+1 for Thumb) goes in as r3. The flags are
- * the ones sound_8000808 leaves behind, and r10 is preserved. */
-static void sound_dispatchTask(u32 arg0, u32 arg2, u32 saved_r10) {
-    call_sound_8000808_sound_dispatchTask_8000630(arg0, saved_r10, arg2, A_sound_tickAllMusicPlayers_814EA58 + 1);
-}
-
-/* sound_dispatchTask_8000630(r0 = arg0, r2 = arg2, r10 = saved_r10) -> nz c v (from callee) */
+/* sound_dispatchTask_8000630(r0 = song, r2 = request_arg) -> nz c v (as the queue push leaves them) */
 Next sound_dispatchTask_8000630(void) {
-    sound_dispatchTask(R0, R2, R10);
+    SoundQueueFlags flags = sound_dispatchTask(R0, R2);
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── sound_dispatchSoundRequest_8000642 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
-/* generated wrapper: sound_8000808 calls its typed function sound_queue_push directly (C values, no guest registers) */
-static inline void call_sound_8000808_sound_dispatchSoundRequest_8000642(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3) {
-    sound_queue_push(entry_word0, entry_word1, entry_word2, entry_word3);
-}
 
-/* Dispatch sound request `request_idx` through the handler table at
- * A_off_8000704. Each entry is a 32-bit handler pointer; the handler is
- * run by sound_8000808 with the battle_smashApplyState+1 callback. */
-static void sound_dispatch_request(u32 request_idx, u32 arg1, u32 arg2) {
+/* Dispatch sound request `request_idx`: look up its handler in the table at
+ * off_8000704 and queue it with its two arguments and the
+ * battle_smashApplyState Thumb callback. */
+void sound_dispatch_request(u32 request_idx, u32 arg1, u32 arg2) {
     u32 handler = off_8000704[request_idx];
-    call_sound_8000808_sound_dispatchSoundRequest_8000642(handler, arg1, arg2, A_battle_smashApplyState + 1);
+    sound_queue_push(handler, arg1, arg2, A_battle_smashApplyState + 1);
 }
 
-/* sound_dispatchSoundRequest_8000642(r0 = request index, r1, r2) -> r3 = r10 (unchanged).
- * r4-r7 and r10 are preserved. The original loads the table base into r7 only
- * as scratch and pops the caller's r7 back, so r7 is not written here. */
+/* sound_dispatchSoundRequest_8000642(r0 = request index, r1, r2) -> r3 = toolkit address.
+ * The original carries the toolkit pointer across the call and leaves it in r3. */
 Next sound_dispatchSoundRequest_8000642(void) {
-    u32 saved_r10 = R10;
     sound_dispatch_request(R0, R1, R2);
-    R3 = saved_r10;
+    R3 = A_eToolkit;
     RETURN_TO_CALLER();
 }
 
@@ -376,7 +345,7 @@ static inline void call_sound_8000808_sound_800065A(u32 entry_word0, u32 entry_w
 /* Look up entry `index` in the sound table at off_8000704 and pass it to
  * sound_8000808, along with the shared callback sub_814FA14 (Thumb bit set).
  * arg1 and arg2 are forwarded unchanged. */
-static void play_sound_table_entry(u32 index, u32 arg1, u32 arg2) {
+void play_sound_table_entry(u32 index, u32 arg1, u32 arg2) {
     u32 entry = off_8000704[index];
     call_sound_8000808_sound_800065A(entry, arg1, arg2, A_sub_814FA14 + 1);
 }
@@ -389,111 +358,92 @@ Next sound_800065A(void) {
 }
 
 /* ── sound_dispatchSmashHandler_8000672 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_sound_8000808_result_sound_8000672;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_sound_8000672 call_sound_8000808_sound_8000672(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_sound_8000672){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
+
+/* Look up a sound-table entry by index and queue it as a sound request, with the
+ * two caller parameters and object_setSmashFactor as the request's last word.
+ * Returns the queue push's flag operands, whose C/V flags reach the caller. */
+SoundQueueFlags sound_8000672_impl(u32 sound_index, u32 param1, u32 param2) {
+    u32 sound_entry = off_8000704[sound_index];
+    return sound_queue_push(sound_entry, param1, param2, A_object_setSmashFactor + 1);
 }
 
-/* Dispatch a sound-effect parameter: use r0 as an index into the
- * sound-table at off_8000704, then call sound_8000808 with the
- * looked-up value (r0), the caller's r1/r2, and the SmashFactor
- * handler (r3).  The callee's C/V flags propagate to the return
- * because the subsequent pop/mov leave no flag-setting instruction. */
-
-static void sound_8000672_impl(u32 r0, u32 r1, u32 r2) {
-    u32 table_entry = off_8000704[r0];
-    call_sound_8000808_sound_8000672(table_entry, r1, r2, A_object_setSmashFactor + 1);
-    /* c and v are set by the wrapper's guest execution; pop {r3} and
-     * mov r10,r3 in the original do not update flags. */
-}
-
-/* sound_dispatchSmashHandler_8000672(r0 = sound-table index, r1 = param1, r2 = param2)
- * -> c, v, r3 (= entry r10), r4-r7/r10/lr preserved */
+/* sound_dispatchSmashHandler_8000672(sound-table index, param1, param2)
+ * -> the queue push's C/V flags; the toolkit address is left behind as well */
 Next sound_dispatchSmashHandler_8000672(void) {
-    sound_8000672_impl(R0, R1, R2);
-    R3 = R10;
+    SoundQueueFlags flags = sound_8000672_impl(R0, R1, R2);
+    SET_FLAGS_ADD(flags.lhs, flags.rhs);
+    R3 = A_eToolkit;
     RETURN_TO_CALLER();
 }
 
 /* ── sound_dispatchCueHandler_800068A ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { bool z, n, c, v; } call_sound_8000808_result_sound_dispatchCueHandler_800068A;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result_sound_dispatchCueHandler_800068A call_sound_8000808_sound_dispatchCueHandler_800068A(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result_sound_dispatchCueHandler_800068A){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
 
-/* sound_dispatchCueHandler_800068A: look up a cue's handler pointer in the table at
- * off_8000704 and pass it to sound_8000808 with the fixed battle_smashFx parameter block.
- * r1 and the saved r10 are forwarded as arguments. The original restores r10 through a
- * push/pop, so the result is r10 itself, which the adapter writes to r2. */
+/* sound_dispatchCueHandler_800068A: look up a cue's handler word in the table at
+ * off_8000704 and queue a sound request made of that word, the caller's argument,
+ * the caller's context word and the fixed battle_smashFx callback.
+ * Returns the context word it was given. */
 #define SOUND_CUE_HANDLER_TABLE off_8000704
 #define SOUND_CUE_HANDLER_ARG   (A_battle_smashFx_SetParams_814E87C + 1)
 
-u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value) {
-    /* Table of u32 handler pointers, indexed by cue index * 4. */
+u32 dispatch_cue(u32 cueIndex, u32 cueArg, u32 callerContext) {
+    /* Table of u32 handler words, indexed by cue index. */
     u32 handler = SOUND_CUE_HANDLER_TABLE[cueIndex];
-    call_sound_8000808_sound_dispatchCueHandler_800068A(handler, r1Arg, r10Value, SOUND_CUE_HANDLER_ARG);
-    return r10Value;
+    sound_queue_push(handler, cueArg, callerContext, SOUND_CUE_HANDLER_ARG);
+    return callerContext;
 }
 
 Next sound_dispatchCueHandler_800068A(void) {
-    R2 = dispatch_cue(R0, R1, R10);
+    R2 = dispatch_cue(R0, R1, A_eToolkit);
+    R3 = SOUND_CUE_HANDLER_ARG;
     RETURN_TO_CALLER();
 }
 
 /* ── sound_80006A2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sound_8000808_result;
-/* register form: generated wrapper: sound_8000808 has no typed C interface yet */
-static inline call_sound_8000808_result call_sound_8000808(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sound_8000808);
-    return (call_sound_8000808_result){ R4, R5, R6, R7 };
-}
+SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1, u32 entry_word2, u32 entry_word3);
+
+enum {
+    LAST_INDICATED_SONG_ID = 0x25, /* higher song ids are not recorded in the game state */
+    BGM_ALL_TRACKS = 0xFF          /* track mask selecting every track of a music player */
+};
+
+/* What the last queued sound request was built from; callers can still see these values. */
+typedef struct {
+    u32 channel_arg;
+    u32 request_word2;
+    u32 request_function;
+} PlayBgmResult;
 
 /* Play a BGM track on one MML channel slot.
- * Sets the in-game indicator byte, then drives the MML sound engine through
- * five setup calls (start, attach buffer, reset, commit song, set channel arg). */
-static void play_bgm(u32 song_id, u32 arg1, u32 ch_index, Toolkit *toolkit) {
-    /* Only remember in-range song ids: signed cmp vs 0x25 -> skip when r0 > 0x25. */
-    if ((s32)song_id <= 0x25) {
-        GameState *game_state = toolkit->GameStatePtr;
+ * Records the song id in the game state, then queues five sound engine requests
+ * (start the song, stop the player, two calls on all tracks, one with the channel argument). */
+PlayBgmResult play_bgm(u32 song_id, u32 channel_arg, u32 channel_index) {
+    /* Signed compare: only song ids up to the limit are remembered. */
+    if ((s32)song_id <= LAST_INDICATED_SONG_ID) {
+        GameState *game_state = eToolkit.GameStatePtr;
         game_state->BGMusicIndicator = song_id;
     }
 
-    /* Resolve this channel slot's data buffer from the ROM address table.
-     * Each slot is a u32 entry selected by ch_index * 4. */
-    u32 ch_offset = ch_index << 2;
-    u32 channel_buf = off_8000704[ch_offset / sizeof(*off_8000704)];
+    /* Look up this channel slot's music player in the ROM address table. */
+    u32 channel_offset = channel_index << 2;
+    u32 channel_player = off_8000704[channel_offset / sizeof(*off_8000704)];
 
-    /* Five MML driver calls; r4-r7 inside the original are just scratch locals for
-     * song_id/arg1/channel_buf, which we keep as C locals so they survive across calls. */
-    call_sound_8000808(song_id,     arg1,    ch_offset, (A_m4a_SongNumStart | 1));
-    call_sound_8000808(channel_buf, arg1,    ch_offset, (A_sound_mplayStop | 1));
-    call_sound_8000808(channel_buf, 0xFF,    0,         (A_battle_smashApplyState | 1));
-    call_sound_8000808(song_id,     0xFF,    0,         (A_sub_814E9F0 | 1));
-    call_sound_8000808(channel_buf, arg1,    0,         (A_sub_814EAF0 | 1));
+    sound_queue_push(song_id, channel_arg, channel_offset, (A_m4a_SongNumStart | 1));
+    sound_queue_push(channel_player, channel_arg, channel_offset, (A_sound_mplayStop | 1));
+    sound_queue_push(channel_player, BGM_ALL_TRACKS, 0, (A_battle_smashApplyState | 1));
+    sound_queue_push(song_id, BGM_ALL_TRACKS, 0, (A_sub_814E9F0 | 1));
+    sound_queue_push(channel_player, channel_arg, 0, (A_sub_814EAF0 | 1));
+
+    return (PlayBgmResult){ channel_arg, 0, (A_sub_814EAF0 | 1) };
 }
 
-/* sound_80006A2(r0 = song id, r1 = channel arg, r2 = channel index, r10 = toolkit) */
+/* sound_80006A2(r0 = song id, r1 = channel arg, r2 = channel index) */
 Next sound_80006A2(void) {
-    play_bgm(R0, R1, R2, G(Toolkit, R10));
+    PlayBgmResult result = play_bgm(R0, R1, R2);
+    R1 = result.channel_arg;
+    R2 = result.request_word2;
+    R3 = result.request_function;
     RETURN_TO_CALLER();
 }
 
@@ -688,45 +638,59 @@ Next main_drainPendingRequestQueueAndForwardSoundReq_80007BE(void) {
 }
 
 /* ── sound_8000808 ── */
-/* sound_8000808: appends one 16-byte entry (four entry words) to the sound queue
- * at A_dword_200A490. The first word is the entry count, entries start at +0x0C,
- * and the queue holds at most 0x20 entries (checked as a signed value).
+/* sound_8000808: appends one 16-byte entry (four words) to the pending sound
+ * request queue at dword_200A490. The queue starts with the entry count, the
+ * entries start at +0x0C, and at most 0x20 entries fit (checked as a signed
+ * value).
  *
  * The flags follow the original's last flag-setting instruction, which differs
  * by path. Both paths are expressed as ADDS(lhs, rhs):
  *   full queue: CMP count, #0x20 equals ADDS count, -0x20 (same NZCV)
- *   queued:     the final ADDS of (count << 4) + 0x0C and the queue base
+ *   queued:     the final ADDS of the entry's offset and the queue base
  */
-#define SOUND_QUEUE_CAPACITY    0x20
-/* Byte offset of the first entry from the queue base. No named field has this
- * offset: the queue header is the entry count, followed by the entries. */
-#define SOUND_QUEUE_HEADER      0x0C
-#define SOUND_ENTRY_WORDS       4
+enum {
+    SOUND_QUEUE_CAPACITY = 0x20,
+    SOUND_QUEUE_HEADER = 0x0C    /* offset of the first entry from the queue base */
+};
+
+/* layout as this function uses it */
+typedef struct {
+    u32 Word0;
+    u32 Word1;
+    u32 Word2;
+    u32 Word3;
+} SoundRequest;
+
+/* layout as this function uses it */
+typedef struct {
+    u32 Count;
+    u8 pad_04[8];
+    SoundRequest Entries[SOUND_QUEUE_CAPACITY];
+} SoundQueue;
 
 SoundQueueFlags sound_queue_push(u32 entry_word0, u32 entry_word1,
                                      u32 entry_word2, u32 entry_word3) {
-    u32 *queue = &dword_200A490;
-    u32 pending_count = *queue;
+    SoundQueue *queue = (SoundQueue *)&dword_200A490;
+    u32 pending_count = queue->Count;
     SoundQueueFlags flags;
 
     if ((s32)pending_count >= SOUND_QUEUE_CAPACITY) {
         /* Queue full: nothing is written. */
         flags.lhs = pending_count;
-        flags.rhs = -SOUND_QUEUE_CAPACITY;   /* 0xFFFFFFE0 */
+        flags.rhs = -SOUND_QUEUE_CAPACITY;
         return flags;
     }
 
-    /* Bump the count, then write the entry after the header. */
-    *queue = pending_count + 1;
-    u32 entry_offset = (pending_count << 4) + SOUND_QUEUE_HEADER;
-    flags.lhs = entry_offset;
-    flags.rhs = (u32)(uintptr_t)queue;
+    /* Bump the count, then fill in the new entry. */
+    queue->Count = pending_count + 1;
+    flags.lhs = pending_count * sizeof(SoundRequest) + SOUND_QUEUE_HEADER;
+    flags.rhs = A_dword_200A490;
 
-    u32 *new_entry = G(u32, entry_offset + (u32)(uintptr_t)queue);
-    u32 words[SOUND_ENTRY_WORDS] = {entry_word0, entry_word1,
-                                    entry_word2, entry_word3};
-    for (u32 i = 0; i < SOUND_ENTRY_WORDS; i++)
-        new_entry[i] = words[i];
+    SoundRequest *new_entry = &queue->Entries[pending_count];
+    new_entry->Word0 = entry_word0;
+    new_entry->Word1 = entry_word1;
+    new_entry->Word2 = entry_word2;
+    new_entry->Word3 = entry_word3;
     return flags;
 }
 
@@ -1062,19 +1026,11 @@ static inline void call_SWI_CpuFastSet(u32 r0, u32 r1, u32 r2) {
 
 #define COPY_FAST_CPU_SET_MASK 0x0 /* CpuFastSet mode bits: plain copy, not fill */
 
-typedef struct {
-    u32 src;
-    u32 dest;
-    u32 size;
-    u32 saved_r3;
-    u32 num_words;
-    bool carry;
-} CopyByEightWordsResult;
 
 /* Copy `size` bytes from src to dest with the BIOS CpuFastSet call, which
  * moves the data in bursts of eight words. The caller's r0-r3 are handed
  * back unchanged; num_words and carry give the flags left on return. */
-static CopyByEightWordsResult copy_by_eight_words(u32 src, u32 dest, u32 size, u32 saved_r3) {
+CopyByEightWordsResult copy_by_eight_words_CopyByEightWords(u32 src, u32 dest, u32 size, u32 saved_r3) {
     u32 num_words = size >> 2;
     bool carry = (size >> 1) & 1; /* last bit shifted out by the divide */
 
@@ -1085,7 +1041,7 @@ static CopyByEightWordsResult copy_by_eight_words(u32 src, u32 dest, u32 size, u
 
 /* CopyByEightWords(r0 = src, r1 = dest, r2 = size in bytes); r0-r3 are preserved */
 Next CopyByEightWords(void) {
-    CopyByEightWordsResult r = copy_by_eight_words(R0, R1, R2, R3);
+    CopyByEightWordsResult r = copy_by_eight_words_CopyByEightWords(R0, R1, R2, R3);
     R0 = r.src;
     R1 = r.dest;
     R2 = r.size;
@@ -1205,7 +1161,7 @@ Next FillByEightWords(void) {
 
 /* Program DMA channel `channel` (0..3) with a source, destination, and count/control word.
  * First waits for any transfer still running on that channel to finish. */
-static void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control) {
+void dma_program_channel(u32 channel, u32 src, u32 dst, u32 count, u32 control) {
     /* The channel's register block base comes from the DMA source-address table. */
     Rec_dma_program_channel_regs *regs = G(Rec_dma_program_channel_regs, off_80009EC[channel]);
 
@@ -1231,7 +1187,7 @@ Next memory_80009CC(void) {
 
 /* Wait until every DMA channel selected by the low four bits of channel_mask has finished.
  * A channel is busy while bit 31 of its control word (the enable bit) is set. */
-static void wait_for_selected_dma_channels(u32 channel_mask) {
+void wait_for_selected_dma_channels(u32 channel_mask) {
     u32 busy;
     do {
         busy = 0;
@@ -1384,7 +1340,7 @@ Next QueueUnk00GFXTransfer(void) {
 /* Queue a GFX DMA copy (src, dest, size, copy type) into the global GFX transfer ring.
  * Returns the value the original leaves in r3: the table entry for copy_type when the
  * transfer was queued, or the address of the queue counter when the queue was full. */
-static u32 queue_gfx_transfer_QueueByteAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+u32 queue_gfx_transfer_QueueByteAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
     u32 count = eGfxTransferQueueCount;
 
     if ((s32)count >= GFX_QUEUE_CAPACITY_QueueByteAlignedGFXTransfer)
@@ -1426,7 +1382,7 @@ Next QueueByteAlignedGFXTransfer(void) {
 /* Appends one transfer to the GFX queue unless the queue is full.
  * Returns the value the original leaves in r3: the DMA control word for the
  * copy type when queued, otherwise the address of the queue counter. */
-static u32 queue_gfx_transfer_QueueHwordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
+u32 queue_gfx_transfer_QueueHwordAlignedGFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type) {
     u32 count = eGfxTransferQueueCount;
 
     /* Queue is full: drop the request. */
@@ -1596,6 +1552,17 @@ Next loc_8000ACA(void) {
 }
 
 /* ── unused_8000B18 ── */
+/* Columns of one row of a GFX transfer list. */
+enum {
+    GFX_RECORD_SRC,
+    GFX_RECORD_DEST,
+    GFX_RECORD_SIZE,
+    GFX_RECORD_WORDS
+};
+
+/* One row of a GFX transfer list: source, destination and size words. */
+typedef u32 GfxTransferRecord[GFX_RECORD_WORDS];
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void queue_gfx_transfer_QueueUnk00GFXTransfer(u32 src, u32 dest, u32 size, u32 copy_type);
 /* generated wrapper: QueueUnk00GFXTransfer calls its typed function queue_gfx_transfer_QueueUnk00GFXTransfer directly (C values, no guest registers) */
@@ -1603,24 +1570,19 @@ static inline void call_QueueUnk00GFXTransfer(u32 src, u32 dest, u32 size) {
     queue_gfx_transfer_QueueUnk00GFXTransfer(src, dest, size, 0);
 }
 
-/* unused_8000B18: walks a list of 12-byte GFX transfer records {src, dest, size}
- * and queues each one, until a record whose src word is zero ends the list. */
-static void queue_gfx_transfer_list(u32 list) {
-    u32 record = list;
-    while (LD32(record) != 0) {
-        u32 src = LD32(record);
-        u32 dest = LD32(record + 4);
-        u32 size = LD32(record + 8);
-        /* QueueUnk00GFXTransfer hands r7 back unchanged, so the cursor
-         * advances from this local record rather than the callee's r7. */
-        call_QueueUnk00GFXTransfer(src, dest, size);
-        record += 0xC;
+/* unused_8000B18: walks a list of GFX transfer records and queues each one,
+ * until a record whose source word is zero ends the list. */
+static void queue_gfx_transfer_list(GfxTransferRecord *record) {
+    for (; (*record)[GFX_RECORD_SRC] != 0; record++) {
+        call_QueueUnk00GFXTransfer((*record)[GFX_RECORD_SRC],
+                                   (*record)[GFX_RECORD_DEST],
+                                   (*record)[GFX_RECORD_SIZE]);
     }
 }
 
 /* unused_8000B18(r0 = list pointer) */
 Next unused_8000B18(void) {
-    queue_gfx_transfer_list(R0);
+    queue_gfx_transfer_list(G(GfxTransferRecord, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1684,12 +1646,6 @@ enum {
 
 #define COPY_SOURCE_COMPRESSED 0x80000000u  /* source word flag: LZ77 data */
 
-typedef struct {
-    u32 r1;          /* left in r1 by the last entry */
-    u32 r3;          /* left in r3 by the last entry */
-    u32 flag_lhs;    /* operands of the last addition, which decides C and V */
-    u32 flag_rhs;
-} CopyListResult;
 
 /* Copy `size` bytes with the widest routine that the size's alignment allows,
  * recording what is left in r1 and r3. */
@@ -1716,7 +1672,7 @@ static void copy_block(u32 source, u32 dest, u32 size, CopyListResult *result) {
  *    the buffer; if dest is non-null, the buffer's contents after its first word
  *    are then copied to dest.
  * `r1` and `r3` are returned unchanged if the list is empty. */
-static CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3) {
     CopyListResult result;
     u32 source_word;
 
@@ -1898,15 +1854,8 @@ Next unused_8000BEC(void) {
 #define BCD_SATURATED_PACKED   0x99999999u /* packed result for values above BCD_MAX_VALUE */
 #define BCD_DIGIT_COUNT        8           /* number of nibbles in the packed result */
 
-typedef struct {
-    u32 packed_digits;            /* first result: the packed BCD value */
-    u32 limit_or_divisor;         /* second result: the limit, or the last divisor used */
-    u32 digits_or_passthrough_a;  /* third result: the digits, or the first extra input */
-    u32 counter_or_passthrough_b; /* fourth result: 0, or the second extra input */
-    u32 flag_a, flag_b;           /* operands for SET_FLAGS_ADD in the adapter */
-} BcdResult;
 
-static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
+BcdResult bcd_convert_memory_bcdConvert(u32 value, u32 passthrough_a, u32 passthrough_b) {
     BcdResult res;
 
     /* Saturate when value - BCD_MAX_VALUE is non-negative (signed N flag clear). */
@@ -1946,7 +1895,7 @@ static BcdResult bcd_convert(u32 value, u32 passthrough_a, u32 passthrough_b) {
 }
 
 Next memory_bcdConvert(void) {
-    BcdResult res = bcd_convert(R0, R2, R3);
+    BcdResult res = bcd_convert_memory_bcdConvert(R0, R2, R3);
     R0 = res.packed_digits;
     R1 = res.limit_or_divisor;
     R2 = res.digits_or_passthrough_a;
@@ -2069,19 +2018,15 @@ static s32 div_remainder(s32 numerator, s32 denominator) {
 }
 
 /* Swap bytes of a list at random positions, `count` times. Each swap draws two secondary-RNG
- * values and reduces each modulo `modulus`. Runs at least once; count == 0 wraps like the
- * original's sub/bne loop. */
-static void shuffle_byte_list_ShuffleByteList_SecondaryRNG(u32 list, s32 modulus, u32 count) {
+ * values and reduces each modulo `modulus`. Runs at least once; a count of 0 wraps around. */
+static void shuffle_byte_list_ShuffleByteList_SecondaryRNG(u8 *list, s32 modulus, u32 count) {
     do {
-        s32 first_index = div_remainder((s32)call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
-        s32 second_index = div_remainder((s32)call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
+        s32 first_index = div_remainder(call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
+        s32 second_index = div_remainder(call_GetPositiveSignedRNGSecondary_ShuffleByteList_SecondaryRNG(), modulus);
 
-        u8 *first_addr = G(u8, list + (u32)first_index);
-        u8 *second_addr = G(u8, list + (u32)second_index);
-
-        u8 first_byte = *first_addr;
-        *first_addr = *second_addr;
-        *second_addr = first_byte;
+        u8 first_byte = list[first_index];
+        list[first_index] = list[second_index];
+        list[second_index] = first_byte;
 
         count--;
     } while (count != 0);
@@ -2092,7 +2037,7 @@ static void shuffle_byte_list_ShuffleByteList_SecondaryRNG(u32 list, s32 modulus
 Next ShuffleByteList_SecondaryRNG(void) {
     u32 list = R0;
     u32 modulus = R1;
-    shuffle_byte_list_ShuffleByteList_SecondaryRNG(list, (s32)modulus, R2);
+    shuffle_byte_list_ShuffleByteList_SecondaryRNG(G(u8, list), (s32)modulus, R2);
     R0 = list;
     R1 = modulus;
     RETURN_TO_CALLER();
@@ -2231,13 +2176,16 @@ Next unused_8000D4A(void) {
 }
 
 /* ── unused_8000D5E ── */
+/* Shortest array that has anything to sort. */
+enum { MIN_SORT_LENGTH = 2 };
+
 /* One pass of a byte-array sort that grows a sorted prefix. For each i from 1
  * to count-1, the byte at i is carried down into the prefix [0, i). Each prefix
  * byte at least as large as the carried value is replaced by it, and the byte
  * it displaces becomes the new carried value. The largest carried value ends up
  * at position i. Bytes are compared as unsigned. */
 static void bubble_byte_prefixes(u8 *base, s32 count) {
-    if (count < 2)
+    if (count < MIN_SORT_LENGTH)
         return;
     for (s32 i = 1; i < count; i++) {
         u8 carried = base[i];
@@ -2345,16 +2293,10 @@ Next memory_bcd_8000D84(void) {
 #define PLAY_TICKS_PER_MINUTE  0xE10    /* 3600 */
 #define PLAY_TICKS_PER_SECOND  0x3C     /* 60 */
 
-typedef struct {
-    u32 hours;
-    u32 minutes;
-    u32 seconds;
-    u32 frames;
-} PlayTimeHMSF;
 
 /* Split a play-time tick count into hours, minutes, seconds and leftover frames.
  * Signed division and remainder match the BIOS Div (SWI 6) the original uses. */
-static PlayTimeHMSF break_play_time(u32 play_ticks) {
+PlayTimeHMSF break_play_time(u32 play_ticks) {
     s32 remaining = play_ticks;
     PlayTimeHMSF t;
 
@@ -2574,16 +2516,20 @@ Next pickWeightedIndex_8000E3A(void) {
  * start of the buffer, then fill the rest of the buffer (up to its original end)
  * with 0xFF. `len` is processed as a do-while count, so len == 0 runs the copy
  * loop once and wraps, as the original does. */
-static void compact_and_fill_ff(u32 buf, u32 len) {
-    u32 end = buf + len;
-    u32 src = buf;
-    u32 dst = buf;
+enum {
+    EMPTY_BYTE = 0xFF /* marks a byte to be removed; also fills the freed tail */
+};
+
+static void compact_and_fill_ff(u8 *buf, u32 len) {
+    u8 *end = buf + len;
+    u8 *src = buf;
+    u8 *dst = buf;
     u32 remaining = len;
 
     do {
-        u8 byte = LD8(src);
-        if (byte != 0xFF) {
-            ST8(dst, byte);
+        u8 byte = *src;
+        if (byte != EMPTY_BYTE) {
+            *dst = byte;
             dst++;
         }
         src++;
@@ -2591,14 +2537,14 @@ static void compact_and_fill_ff(u32 buf, u32 len) {
     } while (remaining != 0);
 
     while (dst != end) {
-        ST8(dst, 0xFF);
+        *dst = EMPTY_BYTE;
         dst++;
     }
 }
 
 /* unused_8000E90: r0 = buffer, r1 = length. No results. */
 Next unused_8000E90(void) {
-    compact_and_fill_ff(R0, R1);
+    compact_and_fill_ff(G(u8, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -2756,7 +2702,7 @@ static inline call_save_writeAndVerifyEWRAMToSRAM_803F79E_result call_save_write
  * (Z set), set the two new-game event flags, record `saveValue` in the S2001c04
  * struct and write the save from EWRAM to SRAM.
  * r7, r8, r9, r11 and r12 are only handed on to the callees. */
-static void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+void init_fresh_save(u32 saveValue, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_toolkit_initAndVerifyWorkArea_0803F838_result work =
         call_toolkit_initAndVerifyWorkArea_0803F838(r7, r8, r9, r11, r12);
     if (!work.z)
@@ -2800,38 +2746,38 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_clear_from_immediate(high, low);
 }
 
-/* movflag EVENT_170C sets r0 = 0x17 and r1 = 0x0C for both event-flag calls. */
-#define EVENT_170C_R0 0x17u
-#define EVENT_170C_R1 0x0Cu
+/* The two bytes of event flag 0x170C, as both event-flag calls take it. */
+#define EVENT_170C_HIGH 0x17u
+#define EVENT_170C_LOW 0x0Cu
 
 /* Reset the battle state pointers if the battle event flag is set or the map changed,
  * then always clear the battle event flag. */
-static void reset_battle_state_if_map_changed(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+void reset_battle_state_if_map_changed(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
-    /* TestEventFlag: Z clear when the flag is set */
-    bool event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC = !call_TestEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1);
+    /* the wrapper returns true when the flag is clear */
+    bool battle_event_flag_set = !call_TestEventFlagFromImmediate(EVENT_170C_HIGH, EVENT_170C_LOW);
 
     bool map_changed =
         game_state->MapGroup != game_state->LastMapGroup ||
         game_state->MapNumber != game_state->LastMapNumber;
 
-    if (event_flag_set_battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC || map_changed) {
-        ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, 0);
+    if (battle_event_flag_set || map_changed) {
+        game_state->CurBattleDataPtr = NULL;
 
-        S2001c04 *battle_data = toolkit->S2001c04_Ptr;
+        S2001c04 *battle_data = eToolkit.S2001c04_Ptr;
         battle_data->Unk_1c = 0;
         battle_data->OptCurBattleDataPtr = 0;
         battle_data->EncounterGateFlag = 0;
     }
 
-    call_ClearEventFlagFromImmediate(EVENT_170C_R0, EVENT_170C_R1);
+    call_ClearEventFlagFromImmediate(EVENT_170C_HIGH, EVENT_170C_LOW);
 }
 
-/* battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC: r10 = toolkit; no results
- * in registers. r4-r7 are restored by the original's pop, so they are left untouched. */
+/* battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC: no results in registers.
+ * r4-r7 are restored by the original's pop, so they are left untouched. */
 Next battle_resetStateIfMapChangedOrBattleEventFlag_8000FAC(void) {
-    reset_battle_state_if_map_changed(G(Toolkit, R10));
+    reset_battle_state_if_map_changed();
     RETURN_TO_CALLER();
 }
 
@@ -2973,7 +2919,7 @@ enum {
 /* Queue a sprite that alternates between two tiles (4 apart) every 16 frames,
  * beeping every 16 frames while the flag left in r4 is set.
  * packedPosition: low byte = list position, upper halfword = the queue's r2 argument. */
-static void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile,
+void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile,
                                  u32 packedPosition) {
     u32 frame = LD16(eToolkit.CurFramePtr);
     u32 attr01 = (x << 16) | attrLow | attrExtra;
@@ -2988,7 +2934,7 @@ static void draw_blinking_sprite(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile
 }
 
 /* Entry with the default packed position: r2 argument 1, list position 0. */
-static void draw_blinking_sprite_default(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile) {
+void draw_blinking_sprite_default(u32 x, u32 attrLow, u32 attrExtra, u32 baseTile) {
     draw_blinking_sprite(x, attrLow, attrExtra, baseTile, 1u << 16);
 }
 
@@ -3200,36 +3146,41 @@ Next pet_clampNaviStatToCap_80010EC(void) {
 }
 
 /* ── sub_800110A ── */
+enum {
+    NIBBLE_MASK = 0xF,      /* selects one 4-bit nibble */
+    HALFWORD_BYTES = 2      /* step between halfwords in the buffer */
+};
+
 /* Remap one halfword's four nibbles through the 16-entry nibble table at
  * A_byte_8001144. Each nibble is replaced by its table entry and placed back
  * in the same nibble position. */
 static u32 remap_halfword_nibbles(u8 *table, u32 value) {
-    u32 low = table[(value & 0xF)];
-    u32 second = table[((value >> 4) & 0xF)];
-    u32 third = table[((value >> 8) & 0xF)];
-    u32 high = table[((value >> 12) & 0xF)];
+    u32 low = table[(value & NIBBLE_MASK)];
+    u32 second = table[((value >> 4) & NIBBLE_MASK)];
+    u32 third = table[((value >> 8) & NIBBLE_MASK)];
+    u32 high = table[((value >> 12) & NIBBLE_MASK)];
     return low | (second << 4) | (third << 8) | (high << 12);
 }
 
 /* Walk the halfwords of a buffer from the last one back to the first, remapping
  * each in place. byteLength is the buffer size in bytes, and the first halfword
  * processed is at byteLength - 2. */
-static void remap_halfwords_backward(u32 base, u32 byteLength) {
+static void remap_halfwords_backward(u8 *buffer, u32 byteLength) {
     u8 *table = byte_8001144;
-    s32 offset = (s32)byteLength - 2;
+    s32 offset = byteLength - HALFWORD_BYTES;
     s32 previous;
 
     do {
-        u16 *addr = G(u16, base + (u32)offset);
-        *addr = remap_halfword_nibbles(table, *addr);
+        u16 *halfword = (u16 *)&buffer[offset];
+        *halfword = remap_halfword_nibbles(table, *halfword);
         previous = offset;
-        offset -= 2;
-    } while (previous >= 2);
+        offset -= HALFWORD_BYTES;
+    } while (previous >= HALFWORD_BYTES);
 }
 
 /* sub_800110A(r0 = buffer base, r1 = buffer length in bytes) */
 Next sub_800110A(void) {
-    remap_halfwords_backward(R0, R1);
+    remap_halfwords_backward(G(u8, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -3462,18 +3413,18 @@ Next overworldObject_withinBoxCheck_signed_80011D6(void) {
 }
 
 /* ── getPointInCircle ── */
-/* Returns 1 if (x, y) lies inside the circle centred on (cx, cy) with the given
- * radius, else 0. The original squares the radius, squares each coordinate
- * offset, and tests the sign bit of (radius^2 - distance^2). */
-static u32 point_in_circle(u32 x, u32 y, u32 cx, u32 cy, u32 radius) {
-    u32 dx = x - cx;
-    u32 dy = y - cy;
-    u32 radius_sq = radius * radius;
-    u32 dist_sq = dx * dx + dy * dy;
-    u32 diff = radius_sq - dist_sq;
+/* Returns 1 if (x, y) lies inside or on the circle centred on (center_x, center_y)
+ * with the given radius, else 0. The test is the sign of radius^2 - distance^2,
+ * computed with 32-bit wraparound. */
+static u32 point_in_circle(u32 x, u32 y, u32 center_x, u32 center_y, u32 radius) {
+    u32 dx = x - center_x;
+    u32 dy = y - center_y;
+    u32 radius_squared = radius * radius;
+    u32 distance_squared = dx * dx + dy * dy;
+    u32 difference = radius_squared - distance_squared;
 
-    /* Negative (sign bit set) means the point is outside the circle. */
-    if (diff & 0x80000000u)
+    /* A negative difference means the point is outside the circle. */
+    if ((s32)difference < 0)
         return 0;
     return 1;
 }
@@ -3502,12 +3453,6 @@ static inline u32 call_SWI_Sqrt(u32 r0) {
     return R0;
 }
 
-typedef struct {
-    u32 zVelocity;   /* r0 */
-    u32 frames;      /* r1 */
-    u32 speed;       /* r4: halved when a horizontal speed was given */
-    u32 currentY;    /* r7: only loaded when a horizontal speed was given */
-} TargetApproach;
 
 /* No horizontal travel: if the target height is below the current one, return
  * the time taken to cover the height difference with zero initial Z velocity.
@@ -3532,7 +3477,7 @@ static void calc_vertical_approach(Rec_calc_target_approach_position *position, 
 
 /* Work out how to get from the X/Y/Z position at `position` to the target,
  * moving at horizontal speed `speed` under Z acceleration `accel`. */
-static TargetApproach calc_target_approach(Rec_calc_target_approach_position *position, u32 targetX, u32 targetY, u32 targetZ,
+TargetApproach calc_target_approach(Rec_calc_target_approach_position *position, u32 targetX, u32 targetY, u32 targetZ,
                                            u32 speed, u32 accel, u32 currentY) {
     TargetApproach result;
     result.speed = speed;
@@ -4108,12 +4053,15 @@ Next GetPositiveSignedRNGSecondary(void) {
 }
 
 /* ── dead_rng_800157C ── */
+/* Value xored into the seed at the end of each RNG step. */
+#define RNG_XOR_KEY 0x873CA9E5
+
 /* Advance the RNG seed word at dword_20018E8 by one step:
- * rotate left by one, add 1, then xor with 0x873CA9E5. */
+ * rotate left by one, add 1, then xor with the RNG key. */
 static void advance_rng_seed(void) {
     u32 seed = dword_20018E8;
     u32 shifted = (seed << 1) + (seed >> 31);   /* rotate left by one */
-    dword_20018E8 = (shifted + 1) ^ 0x873CA9E5;
+    dword_20018E8 = (shifted + 1) ^ RNG_XOR_KEY;
 }
 
 /* dead_rng_800157C: 0800157C-080015B4 THUMB.
@@ -4203,18 +4151,28 @@ Next copyToVRAMAndClear_iBGTileIdBlocks_Ptr(void) {
 }
 
 /* ── toolkit_applyOverlayPalette_80015FC ── */
+enum {
+    OVERLAY_ENTRY_WORDS = 2,      /* one table entry is 8 bytes */
+    OVERLAY_AREA_OFFSET = 4       /* position of the write area in the render info */
+};
+
+/* Start of the render info, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[OVERLAY_AREA_OFFSET];
+    u32 OverlayEntry[OVERLAY_ENTRY_WORDS];
+} OverlayRenderInfo;
+
 /* Copies the 8-byte palette entry entry_index from the ROM table at byte_8001618
- * into the toolkit's render-info write area (the block at +4 of the render-info
- * pointer). Returns the address of that write area. */
+ * into the toolkit's render-info write area. Returns the address of that write area. */
 u32 apply_overlay_palette(u32 entry_index) {
-    u32 *entry_addr = G(u32, A_byte_8001618 + (entry_index << 3));
-    u32 *write_area = G(u32, (uintptr_t)eToolkit.RenderInfoPtr + 4);
+    const u32 *entry = &byte_8001618[entry_index * OVERLAY_ENTRY_WORDS];
+    OverlayRenderInfo *render_info = (OverlayRenderInfo *)eToolkit.RenderInfoPtr;
     u32 word;
 
     /* copy the two words of the entry, in order */
-    for (word = 0; word < 2; word++)
-        write_area[word] = entry_addr[word];
-    return (u32)(uintptr_t)write_area;
+    for (word = 0; word < OVERLAY_ENTRY_WORDS; word++)
+        render_info->OverlayEntry[word] = entry[word];
+    return (uintptr_t)render_info->OverlayEntry;
 }
 
 Next toolkit_applyOverlayPalette_80015FC(void) {
@@ -4285,7 +4243,7 @@ static void call_copy_halfwords(u32 src, u32 dest, u32 count) {
 }
 
 /* Copy display-registers data from the toolkit's cached tables into hardware I/O. */
-static u32 render_display_registers(Toolkit *tk) {
+u32 render_display_registers(Toolkit *tk) {
     /* RenderInfo holds the cached DISPCNT, BG0CTL, mosaic, etc. */
     RenderInfo *ri = tk->RenderInfoPtr;
 
@@ -4598,16 +4556,10 @@ Next copyMemory_8001850(void) {
 
 /* ── bgmap_WriteTileIdAtBlock_800187C ── */
 /* Results of bgmap_WriteTileIdAtBlock_800187C, returned to the adapter. */
-typedef struct {
-    u32 offset;          /* byte offset of the block inside the tile-ID map */
-    u16 *address;         /* guest address the tile ID was written to */
-    u32 screen_offset;   /* screen << 11, returned as the screen offset */
-    u32 map_base;        /* tile-ID block table pointer; used for the flags */
-} TileIdWriteResult;
 
 /* Write a tile ID into the BG tile-ID map at (column, row, screen).
  * Each entry is 16 bits: 2 bytes per column, 64 bytes per row, 2048 bytes per screen. */
-static TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
+TileIdWriteResult write_tile_id_at_block(u32 column, u32 row,
                                                 u32 screen, u32 tile_id) {
     TileIdWriteResult result;
 
@@ -4733,13 +4685,6 @@ Next call_sub_3005EBA(void) {
 /* ── bg_writeTileIdRow_80018E0 ── */
 /* Result of the tile-row copy: the values the original leaves in its working
  * registers. The saved registers need no handling here. */
-typedef struct {
-    u32 endColumn;   /* column just past the last tile written, wrapped to the row */
-    u32 columnMask;  /* always 0x1F, the column mask used by the loop */
-    u32 layerOffset; /* layer << 11, byte offset of the selected tile-id block */
-    u32 srcEnd;      /* source pointer advanced past the copied halfwords */
-    s32 remaining;   /* loop counter after the run; the adapter sets the flags from it */
-} BgRowWrite;
 
 /* Copy a horizontal run of tile ids into one of the game's 32x32 BG tile-id
  * maps (the toolkit's iBGTileIdBlocks array). `layer` picks the 0x800-byte
@@ -4748,7 +4693,7 @@ typedef struct {
  * row continues on the same row from its left edge. Always writes at least one
  * tile, matching the original's do-while (a non-positive count decrements once
  * and stops). */
-static BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count)
+BgRowWrite bg_write_tile_row(u32 startColumn, u32 row, u32 layer, u32 src, s32 count)
 {
     u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
     u16 *dst = G(u16, blocks + (layer << 11) + (row << 6));
@@ -4790,7 +4735,7 @@ Next bg_writeTileIdRow_80018E0(void) {
  * between row passes (as in the original), so after the first row each extra
  * pass writes only one group. The row loop repeats while the pre-decrement
  * row count is < 1 (signed), so a zero or negative count keeps writing. */
-static void fill_oam_tile_stripes(u16 *dest, u32 tile, u32 palette, u32 pairs, u32 rows) {
+void fill_oam_tile_stripes(u16 *dest, u32 tile, u32 palette, u32 pairs, u32 rows) {
     /* Each column is a 2x2 block of consecutive tiles: a pair on top, a pair below. */
     enum {
         TOP_LEFT,
@@ -4849,13 +4794,8 @@ enum { IRQ_SLOT_HBLANK = 4 };
 /* Registers the BG scroll callbacks and hooks the HBlank interrupt.
  * If callback0 is zero, nothing changes and the HBlank argument and the two extra
  * arguments come back unchanged. */
-typedef struct {
-    u32 previous_handler;   /* previous HBlank handler, or the HBlank argument when nothing is installed */
-    u32 extra_a;            /* unchanged input, or the interrupt call's second result */
-    u32 extra_b;            /* unchanged input, or the interrupt call's third result */
-} BGScrollResult;
 
-static BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1,
+BGScrollResult set_bg_scroll_callbacks(u32 callback0, u32 callback1,
                                               u32 hblank_callback, u32 extra_in_a, u32 extra_in_b) {
     BGScrollResult result = { hblank_callback, extra_in_a, extra_in_b };
     call_SetInterruptCallback_result installed;
@@ -5318,20 +5258,17 @@ Next LoadGFXAnim(void) {
 }
 
 /* ── TerminateGFXAnim ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: Terminate_ePalette20097a0_Transform has no typed C interface yet */
-static inline call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim call_Terminate_ePalette20097a0_Transform(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(Terminate_ePalette20097a0_Transform);
-    return (call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim){ R1, R2 };
-}
+PaletteSlot terminate_palette_slot(u32 slotIndex);
 
-/* Clear the animation state's active byte, then hand the original index to the
- * palette-terminate routine, which returns its results in r1/r2. */
+/* Stop a running graphics animation: clear its slot's active byte, then free the
+ * palette pool entry with the same index. Returns the freed entry's size and address. */
 call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim terminate_gfx_anim(u32 anim_index) {
     u8 *state = &eGFXAnimStates[anim_index * sizeof(GFXAnimState)];
     *state = 0;
-    return call_Terminate_ePalette20097a0_Transform(anim_index);
+    PaletteSlot slot = terminate_palette_slot(anim_index);
+    return (call_Terminate_ePalette20097a0_Transform_result_TerminateGFXAnim){
+        slot.size, (uintptr_t)slot.slotAddress
+    };
 }
 
 /* TerminateGFXAnim(r0 = anim index, lr = return address) -> r1 r2; r4-r7 preserved */
@@ -5345,7 +5282,7 @@ Next TerminateGFXAnim(void) {
 /* ── IsGFXAnimActive ── */
 /* Read the state byte of GFX animation slot `anim_index`: eGFXAnimStates[anim_index].
  * IsGFXAnimActive returns this byte and sets the flags from it (TST r0, r0). */
-static u32 read_gfx_anim_state(u32 anim_index) {
+u32 read_gfx_anim_state(u32 anim_index) {
     u8 *state_addr = &eGFXAnimStates[anim_index * sizeof(GFXAnimState)];
     return *state_addr;
 }
@@ -5439,23 +5376,17 @@ Next ProcessGFXAnims(void) {
 }
 
 /* ── sprite_QueueAnimFrameGfxUpload_8001C44 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
-/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
-static inline void call_QueueEightWordAlignedGFXTransfer_sprite_QueueAnimFrameGfxUpload_8001C44(u32 src, u32 dest, u32 size) {
-    queue_eight_word_transfer(src, dest, size);
-}
 
 /* Queue the graphics upload for one animation frame: the source is the first
  * word of the anim data (its next-params pointer), the destination and size
- * come from the anim state's first two params. The flags and saved values are
- * left as the transfer queueing set them, so nothing is returned. */
+ * come from the anim state's first two params. */
 static void queue_anim_frame_gfx_upload(const u32 *anim_data, const GFXAnimState *anim_state) {
     u32 src_addr = anim_data[0];
     u32 dest_addr = anim_state->Param0;
     u32 transfer_size = anim_state->Param1;
 
-    call_QueueEightWordAlignedGFXTransfer_sprite_QueueAnimFrameGfxUpload_8001C44(src_addr, dest_addr, transfer_size);
+    queue_eight_word_transfer(src_addr, dest_addr, transfer_size);
 }
 
 /* sprite_QueueAnimFrameGfxUpload_8001C44(r0 = anim data, r7 = anim state) */
@@ -5710,18 +5641,20 @@ Next sub_8001D86(void) {
 }
 
 /* ── sub_8001EAE ── */
-/* Copy the eight words at src into dst in reverse order: dst[7] = src[0], ..., dst[0] = src[7]. Each
- * word is loaded and then stored in turn, so overlapping buffers behave as in the original. */
-static void copy_words_reversed(u32 *src, u32 dst) {
-    u32 value = 0;
-    for (u32 i = 0; i < 8; i++) {
-        value = src[i];
-        ST32(dst + 0x1C - i * 4, value);
+enum {
+    TILE_ROWS_sub_8001EAE = 8 /* an 8x8 4bpp tile is eight words, one per pixel row */
+};
+
+/* Copy one 4bpp tile with its rows in reverse order, mirroring it vertically. Each row is loaded and
+ * then stored in turn, so overlapping buffers behave as in the original. */
+static void copy_words_reversed(u32 *src, u32 *dst) {
+    for (u32 row = 0; row < TILE_ROWS_sub_8001EAE; row++) {
+        dst[TILE_ROWS_sub_8001EAE - 1 - row] = src[row];
     }
 }
 
 Next sub_8001EAE(void) {
-    copy_words_reversed(G(u32, R4), R5);
+    copy_words_reversed(G(u32, R4), G(u32, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5779,7 +5712,7 @@ enum { COPY_WORD_COUNT = 16 };          /* a 64-byte structure, in words */
 
 /* Copy one 64-byte (16-word) structure from src to dst, word by word.
  * Returns the last word of the source, re-read after the copy. */
-static u32 copy_64_bytes(u32 *dst, const u32 *src) {
+u32 copy_64_bytes(u32 *dst, const u32 *src) {
     for (u32 word = 0; word < COPY_WORD_COUNT; word++) {
         dst[word] = src[word];
     }
@@ -5792,53 +5725,68 @@ Next copyStruct_64bytes_8002000(void) {
 }
 
 /* ── sub_8002042 ── */
-/* Swap the four bytes of one 32-bit word. The original's and/shift/orr/ror
- * sequence on each word amounts to this full byte reversal. */
+enum {
+    BLOCK_WORDS = 16,               /* one block is 64 bytes */
+    WORD_BYTE1_MASK = 0x0000FF00,
+    WORD_BYTE2_MASK = 0x00FF0000
+};
+
+/* Swap the four bytes of one 32-bit word (a full byte reversal). */
 static u32 byte_reverse32(u32 w) {
-    return (w >> 24) | ((w >> 8) & 0x0000FF00u) |
-           ((w << 8) & 0x00FF0000u) | (w << 24);
+    return (w >> 24) | ((w >> 8) & WORD_BYTE1_MASK) |
+           ((w << 8) & WORD_BYTE2_MASK) | (w << 24);
 }
 
-/* Copy 16 words from src to dst, byte-reversing each one. Words are loaded and
- * stored in the same order as the original. */
-static u32 byte_reverse_block(u32 *src, u32 *dst) {
+/* Copy a block of words from src to dst, byte-reversing each one and keeping it
+ * at the same offset. Each word is loaded and stored before the next one.
+ * Returns the last word stored. */
+u32 byte_reverse_block(u32 *src, u32 *dst) {
     u32 out = 0;
-    for (u32 i = 0; i < 16; i++) {
+    for (u32 i = 0; i < BLOCK_WORDS; i++) {
         out = byte_reverse32(src[i]);
         dst[i] = out;
     }
-    /* Operands whose sum is the result and whose carry-out equals bit 31. */
     return out;
 }
 
 Next sub_8002042(void) {
     u32 result = byte_reverse_block(G(u32, R4), G(u32, R5));
-    R1 = 0x10;
+    R1 = BLOCK_WORDS;
     RETURN_TO_CALLER();
 }
 
 /* ── sub_800218C ── */
-/* Copies a 16-word block from src to dst, reversing each 8-word half: dst[7-i] = src[i] and dst[15-i]
- * = src[8+i] for i in 0..7. */
-static void copy_reversed_halves(u32 src, u32 dst) {
-    u32 last = 0;
-    for (u32 half = 0; half < 2; half++) {
-        for (u32 i = 0; i < 8; i++) {
-            u32 srcOffset = (half * 8 + i) * 4;
-            u32 dstOffset = (half * 8 + (7 - i)) * 4;
-            last = LD32(src + srcOffset);
-            ST32(dst + dstOffset, last);
+/* Layout as this function uses it: two 4bpp 8x8 tiles, one word per pixel row. */
+enum {
+    FLIP_TILE_COUNT = 2,
+    FLIP_TILE_ROWS = 8
+};
+
+typedef struct {
+    u32 rows[FLIP_TILE_COUNT][FLIP_TILE_ROWS];
+} FlipTilePair;
+
+/* Copies two 4bpp tiles from src to dst, flipping each one top to bottom; the tiles keep their places. */
+void copy_reversed_halves(const FlipTilePair *src, FlipTilePair *dst) {
+    for (u32 tile = 0; tile < FLIP_TILE_COUNT; tile++) {
+        for (u32 row = 0; row < FLIP_TILE_ROWS; row++) {
+            dst->rows[tile][FLIP_TILE_ROWS - 1 - row] = src->rows[tile][row];
         }
     }
 }
 
 Next sub_800218C(void) {
-    copy_reversed_halves(R4, R5);
+    copy_reversed_halves(G(FlipTilePair, R4), G(FlipTilePair, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_80021CE ── */
-/* Swap the two 16-bit halves of a word (what the original's ror #16 does). */
+enum {
+    BLOCK_WORDS_sub_80021CE = 16,
+    GROUP_WORDS = 8   /* word order is reversed within each group of this size */
+};
+
+/* Swap the two 16-bit halves of a word. */
 static u32 swap_half_words(u32 value) {
     return (value >> 16) | (value << 16);
 }
@@ -5851,57 +5799,45 @@ static u32 blend_bytes(u32 word, u32 mask_a, u32 mask_b) {
     return swap_half_words(shifted_down | shifted_up);
 }
 
-/* N = C, so C is bit 31 of the result. */
-
-/* Convert the 16 words at src and store them into the block at dst. Source word i goes to dst offset
- * (0x1C - 4*i) mod 0x40, i.e. 0x1C down to 0, then 0x3C down to 0x20. */
-static void convert_and_store_block(u32 mask_a, u32 mask_b, u32 *src, u32 dst) {
-    u32 result = 0;
-    for (u32 i = 0; i < 16; i++) {
+/* Convert the words of the block at src and store them into the block at dst,
+ * writing each group of words in reverse order. */
+void convert_and_store_block(u32 mask_a, u32 mask_b, u32 *src, u32 *dst) {
+    for (u32 i = 0; i < BLOCK_WORDS_sub_80021CE; i++) {
         u32 word = src[i];
-        result = blend_bytes(word, mask_a, mask_b);
-        ST32(dst + ((0x1C - 4 * i) & 0x3F), result);
+        dst[i ^ (GROUP_WORDS - 1)] = blend_bytes(word, mask_a, mask_b);
     }
 }
 
 /* r1 ends as the rotate amount 0x10. */
 Next sub_80021CE(void) {
-    convert_and_store_block(R2, R3, G(u32, R4), R5);
+    convert_and_store_block(R2, R3, G(u32, R4), G(u32, R5));
     R1 = 0x10;
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_gfxAnimState_GotoNext_8002310 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 set_palette_slot(Palette20097a0 *slot, u32 priority, u32 source, u32 color_count, u32 palette_ptr);
-/* generated wrapper: palette_fillSoftwareSlot_8002378 calls its typed function set_palette_slot directly (C values, no guest registers) */
-static inline void call_sub_8002378(u32 priority, u32 source, u32 color_count, u32 r3, u32 palette_ptr) {
-    set_palette_slot(G(Palette20097a0, A_ePalette20097a0 + r3 * oPalette20097a0_Size), priority, source, color_count, palette_ptr);
-}
 
 /* The top bit of the next-step word is not part of the value handed to the palette fill. */
 static const u32 NEXT_PARAM_VALUE_MASK = 0x7FFFFFFF;
 
 /* Advance a GFX animation state to its next step: take the next-step value from the
  * first word of the next-animation data and fill the software palette slot chosen by
- * the state's index, using the state's parameters.
- * The caller's value is handed back unchanged, because the palette fill overwrites it
- * and it has to be restored. */
-static u32 gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState, u32 callerValue) {
-    u32 nextParam = *animDataNext & NEXT_PARAM_VALUE_MASK;
-    u32 param0 = (u8)animState->Param0;  /* only the low byte is used */
-    u32 param2 = animState->Param2;
-    u32 slot = animState->Index;
-    u32 param1 = animState->Param1;
+ * the state's index, using the state's parameters. */
+static void gfxAnimState_gotoNext(const u32 *animDataNext, const GFXAnimState *animState) {
+    u32 source = *animDataNext & NEXT_PARAM_VALUE_MASK;
+    u32 priority = (u8)animState->Param0;  /* only the low byte is used */
+    u32 colorCount = animState->Param2;
+    Palette20097a0 *slot = (Palette20097a0 *)ePalette20097a0 + animState->Index;
+    u32 palettePtr = animState->Param1;
 
-    call_sub_8002378(param0, nextParam, param2, slot, param1);
-    return callerValue;
+    set_palette_slot(slot, priority, source, colorCount, palettePtr);
 }
 
 /* sprite_gfxAnimState_GotoNext_8002310 (r0 = GFXAnimDataNext, r7 = GFXAnimState; r4 preserved).
- * The callee's c/v flags are left as they are, so no flag setting is needed here. */
+ * The c/v flags are clobbered by this function, so no flag setting is needed here. */
 Next sprite_gfxAnimState_GotoNext_8002310(void) {
-    R4 = gfxAnimState_gotoNext(G(u32, R0), G(GFXAnimState, R7), R4);
+    gfxAnimState_gotoNext(G(u32, R0), G(GFXAnimState, R7));
     RETURN_TO_CALLER();
 }
 
@@ -5917,11 +5853,17 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 sound_id, u32
 
 /* sprite_playFrameSound: plays the sound attached to the current animation frame.
  * ParamNext (offset 0) holds a sound id; a negative value means this frame has no sound.
- * The original leaves r0 holding the loaded value on both paths, and its flags come from
- * "cmp r0, #0" when there is no sound, or from PlaySoundEffect when there is one. */
+ * The loaded id is the result on both paths. The flags come from comparing the id with 0
+ * when there is no sound, or from PlaySoundEffect when there is one. */
+
+/* Compare operands chosen to produce particular flag combinations. */
+#define CMP_LARGEST_POSITIVE  0x7FFFFFFFu
+#define CMP_SMALLEST_NEGATIVE 0x80000000u
+#define CMP_HIGH_NEGATIVE     0x80000001u
+#define CMP_ABOVE_ONE         2u
 
 typedef struct {
-    u32 sound_id;   /* value left in r0 */
+    u32 sound_id;   /* the id loaded from the frame data */
     u32 cmp_a;      /* operands of a CMP that reproduces the N Z C V flags */
     u32 cmp_b;
 } frame_sound_result;
@@ -5940,37 +5882,37 @@ static cmp_operands cmp_operands_for_flags(bool n, bool z, bool c, bool v) {
         ops.a = 1; ops.b = 1;
     } else if (v) {                 /* signed overflow */
         if (n) {
-            ops.a = 0x7FFFFFFFu; ops.b = 0xFFFFFFFFu;   /* N=1, C=0, V=1 */
+            ops.a = CMP_LARGEST_POSITIVE; ops.b = -1;           /* N=1, C=0, V=1 */
         } else {
-            ops.a = 0x80000000u; ops.b = 1u;            /* N=0, C=1, V=1 */
+            ops.a = CMP_SMALLEST_NEGATIVE; ops.b = 1u;          /* N=0, C=1, V=1 */
         }
     } else if (n && c) {
-        ops.a = 0x80000001u; ops.b = 0u;                /* N=1, C=1 */
+        ops.a = CMP_HIGH_NEGATIVE; ops.b = 0u;                  /* N=1, C=1 */
     } else if (n) {
-        ops.a = 0u; ops.b = 1u;                         /* N=1, C=0 */
+        ops.a = 0u; ops.b = 1u;                                 /* N=1, C=0 */
     } else if (c) {
-        ops.a = 2u; ops.b = 1u;                         /* N=0, C=1 */
+        ops.a = CMP_ABOVE_ONE; ops.b = 1u;                      /* N=0, C=1 */
     } else {
-        ops.a = 0u; ops.b = 0x80000001u;                /* N=0, C=0 */
+        ops.a = 0u; ops.b = CMP_HIGH_NEGATIVE;                  /* N=0, C=0 */
     }
     return ops;
 }
 
-static frame_sound_result play_frame_sound(u32 *param_next_addr, u32 r2) {
-    s32 sound_id = (s32)*param_next_addr;
+static frame_sound_result play_frame_sound(u32 *param_next_addr, u32 sound_param) {
+    s32 sound_id = *param_next_addr;
     frame_sound_result out;
 
-    out.sound_id = (u32)sound_id;
+    out.sound_id = sound_id;
 
     if (sound_id < 0) {
-        /* No sound this frame: flags are those of "cmp sound_id, #0". */
-        out.cmp_a = (u32)sound_id;
+        /* No sound this frame: flags are those of comparing the id with 0. */
+        out.cmp_a = sound_id;
         out.cmp_b = 0;
         return out;
     }
 
     /* Sound path: the flags are the ones PlaySoundEffect leaves behind. */
-    call_PlaySoundEffect_result snd = call_PlaySoundEffect((u32)sound_id, r2);
+    call_PlaySoundEffect_result snd = call_PlaySoundEffect(sound_id, sound_param);
     cmp_operands ops = cmp_operands_for_flags(snd.n, snd.z, snd.c, snd.v);
     out.cmp_a = ops.a;
     out.cmp_b = ops.b;
@@ -6154,8 +6096,8 @@ Next palette_clearEPalette20097a0_80023A8(void) {
 /* ── sprite_isPaletteActive ── */
 /* Returns the active flag of palette slot `index` (nonzero while the palette is in use). */
 static u8 sprite_is_palette_active(u32 index) {
-    Palette20097a0 *slot = G(Palette20097a0, A_ePalette20097a0 + index * (u32)sizeof(Palette20097a0));
-    return slot->ActiveFlag;
+    const Palette20097a0 *slots = (const Palette20097a0 *)ePalette20097a0;
+    return slots[index].ActiveFlag;
 }
 
 /* sprite_isPaletteActive(r0 = palette index) */
@@ -6165,8 +6107,14 @@ Next sprite_isPaletteActive(void) {
 }
 
 /* ── e_anyPaletteFlagSet ── */
-/* Scan palette flag slots from ePalette20097a0 up to the 0x108 limit.
- * Returns the first nonzero flag byte found, or 0 if every slot is clear.
+enum {
+    /* the scan goes on only while the next slot's address, read as signed, is below this */
+    PALETTE_FLAG_SCAN_LIMIT = 0x108
+};
+
+/* Scan palette flag slots, starting at ePalette20097a0.
+ * Returns the first nonzero flag byte found, or 0 if the scan ends without one.
+ * The limit is compared with the slot's address, not with an offset into the table.
  * The slot is checked before the limit, so the first slot is always read. */
 static u32 find_set_palette_flag(void) {
     u8 *slot = ePalette20097a0;
@@ -6175,12 +6123,12 @@ static u32 find_set_palette_flag(void) {
         if (flag != 0)
             return flag;
         slot += sizeof(Palette20097a0);
-    } while ((s32)(u32)(uintptr_t)slot < 0x108);
+    } while (slot < PALETTE_FLAG_SCAN_LIMIT);
     return 0;
 }
 
 /* e_anyPaletteFlagSet: 080023C6-080023E0 THUMB, bn6f asm00_0.s:5361
- *   outputs: r0 (clobbered per contract; set to the flag byte or 0) */
+ *   outputs: none listed; the result is the flag byte or 0 */
 Next e_anyPaletteFlagSet(void) {
     R0 = find_set_palette_flag();
     RETURN_TO_CALLER();
@@ -6281,12 +6229,8 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
  * argument words after its first byte, and set the enable byte to 1.
  * r1 and r2 are restored to their entry values (the original pops them back from
  * the stack after the call). r5 is left as it was on entry (the original pops it back too). */
-typedef struct {
-    u32 r1;
-    u32 r2;
-} InitEStructResult;
 
-static InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word) {
+InitEStructResult init_eStruct200a6a0(u32 first_word, u32 second_word, u32 third_word) {
     Rec_eStruct200a6a0 *s = &eStruct200a6a0;
 
     call_ZeroFillByWord((uintptr_t)s, ZERO_FILL_STATE_RECORD);           /* clear the whole struct first */
@@ -6410,7 +6354,7 @@ Next event_runArmedCallback_80024AE(void) {
 /* ── Is_eStruct200a6a0_Initialized ── */
 /* Reads the init flag byte of eStruct200a6a0. Returns the byte;
  * the caller tests it for zero. */
-static u32 read_eStruct200a6a0_init_flag(void) {
+u32 read_eStruct200a6a0_init_flag(void) {
     return eStruct200a6a0.unk_00;
 }
 
@@ -6620,7 +6564,7 @@ static void copy_chatbox_scratch(void) {
 }
 
 /* Copy the second source block into its work buffer (32 words). Shared by both entries. */
-static void copy_chatbox_tiles(void) {
+void copy_chatbox_tiles(void) {
     call_CopyByEightWords_copy_8002668(A_byte_80025CC, A_byte_3001730, 0x20);
 }
 

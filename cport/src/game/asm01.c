@@ -16,15 +16,22 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
     zero_fill_by_eight_words(dest, size);
 }
 
-/* Reset the chatbox printer state: clear the word at eStruct203F7D8, clear the
- * halfword at eFlags2036782, set the byte at byte_2036784 to 0xFF, then zero-fill
- * the link transfer buffer (0x200 words) and dword_203CBE0 (0x100 words). */
+enum {
+    NO_CHARACTER_SLOT = 0xFF,
+    LINK_TRANSFER_BUFFER_BYTES = 0x200,
+    BUFFER_203CBE0_BYTES = 0x100
+};
+
+/* Reset the chatbox printer state: clear the pending word at eStruct203F7D8 and
+ * the printer flags, mark the character slot as empty, then zero-fill the link
+ * transfer buffer and the buffer at dword_203CBE0. */
 static void reset_printer_state(void) {
-    ST32(A_eStruct203F7D8, 0);
+    /* the four bytes of the struct are cleared with a single word write */
+    *(u32 *)&eStruct203F7D8 = 0;
     eFlags2036782 = 0;
-    byte_2036784 = 0xFF;
-    call_ZeroFillByEightWords(A_battleLinkTransferBuffer, 0x200);
-    call_ZeroFillByEightWords(A_dword_203CBE0, 0x100);
+    byte_2036784 = NO_CHARACTER_SLOT;
+    call_ZeroFillByEightWords(A_battleLinkTransferBuffer, LINK_TRANSFER_BUFFER_BYTES);
+    call_ZeroFillByEightWords(A_dword_203CBE0, BUFFER_203CBE0_BYTES);
 }
 
 Next chatbox_resetPrinterState_801FE00(void) {
@@ -73,11 +80,10 @@ static inline call_sub_803DCE8_result call_sub_803DCE8(u32 r0, u32 r1, u32 r2, u
 }
 
 /* State handed through the session setup: the camera state block and the two buffers. */
-typedef struct { u32 camera_state, buffer_a, buffer_b; } SessionState;
 
 /* Sets up the link session. The three values come in unchanged and go back out
  * unchanged when the early return is taken. */
-static SessionState start_link_session(u32 camera_state, u32 buffer_a, u32 buffer_b) {
+SessionState start_link_session(u32 camera_state, u32 buffer_a, u32 buffer_b) {
     SessionState out = { camera_state, buffer_a, buffer_b };
     call_sub_803DCE8_result setup;
 
@@ -113,12 +119,8 @@ Next battle_startOrRestartEffectsOverlay_801FE24(void) {
 /* battle_getSubstateFinishedFlag_801FE5E: 0801FE5E-0801FE64 THUMB, bn6f asm01.s:66
  * Returns the substate-finished byte and the address of its struct.
  * Flags and other registers are not touched. */
-typedef struct {
-    u32 struct_addr;   /* address of eStruct203F7D8 */
-    u32 finished;      /* zero-extended byte at offset 0 of that struct */
-} SubstateFinishedRead;
 
-static SubstateFinishedRead read_substate_finished_flag(void) {
+SubstateFinishedRead read_substate_finished_flag(void) {
     SubstateFinishedRead read;
     read.struct_addr = A_eStruct203F7D8;
     read.finished = eStruct203F7D8.Unk_00;
@@ -328,7 +330,7 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
  * state in the outgoing packet. r2/r3 are left behind by the callees; r2 is
  * the masked state bits (0) when player 1's packet carries none, and
  * link_getSlotState_803F740 keeps it when the link mode has no slot table. */
-static void battle_link_exchange(u32 mode, Toolkit *toolkit) {
+void battle_link_exchange(u32 mode, Toolkit *toolkit) {
     Struct203F7D8 *linkState; Rec_unk_20399F0 *recvBase; BattleState *battleState; u32 transferBuf, info, held, idx, counter;
     u32 left_r2 = 0;    /* the original's r2 when it calls link_getSlotState_803F740 */
 
@@ -419,14 +421,6 @@ static inline call_link_getSlotState_803F740_result_sub_801FFD6 call_link_getSlo
     return (call_link_getSlotState_803F740_result_sub_801FFD6){ R0, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct {
-    u32 value;
-    S203CBE0 *source;
-    u32 slot;
-    u32 flagValue;
-    u32 compareLeft;
-    u32 compareRight;
-} BattleLinkUpdateResult;
 
 /* Apply a player's input and any accompanying transfer word. */
 static u32 apply_battle_link_entry(u32 player, Rec_unk_20399F0 *entry, u32 input,
@@ -456,7 +450,7 @@ static u32 apply_battle_link_entry(u32 player, Rec_unk_20399F0 *entry, u32 input
     return offset;
 }
 
-static BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
+BattleLinkUpdateResult update_battle_link(u32 mode, Struct203F7D8 *link,
                                                  u32 previousSource,
                                                  u32 previousSlot) {
     BattleLinkUpdateResult result = {

@@ -10,15 +10,15 @@
 
 /* ── clearBattleObjectLinkedLists_800318C ── */
 /* Reset the battle object linked lists. The unk list head is cleared. The main
- * list becomes an empty ring: its head points forward to the sentinel, and the
- * sentinel points back to the head. Each node's link is its LinkedList_Next field. */
+ * list becomes an empty chain: the start node points forward to the sentinel, and
+ * the sentinel points back to the start node. Neither end links any further. */
 void clear_battle_object_linked_lists(void) {
 
     eUnkBattleObjectLinkedList.Prev = NULL;                                          /* unk list: empty */
-    eBattleObjectsLinkedListStart.Prev = NULL;                                              /* head: no previous node */
-    eBattleObjectsLinkedListStart.Next = &eBattleObjectsLinkedListSentinel;  /* head -> sentinel */
-    eBattleObjectsLinkedListSentinel.Prev = &eBattleObjectsLinkedListStart;                                       /* sentinel -> head */
-    ST32(A_eBattleObjectsLinkedListSentinel + oBattleObject_LinkedList_Next, 0);               /* sentinel: no next node */
+    eBattleObjectsLinkedListStart.Prev = NULL;                                       /* start: no previous node */
+    eBattleObjectsLinkedListStart.Next = &eBattleObjectsLinkedListSentinel;          /* start -> sentinel */
+    eBattleObjectsLinkedListSentinel.Prev = &eBattleObjectsLinkedListStart;          /* sentinel -> start */
+    eBattleObjectsLinkedListSentinel.Next = NULL;                                    /* sentinel: no next node */
 }
 
 /* clearBattleObjectLinkedLists_800318C() -> () */
@@ -232,7 +232,7 @@ BattleObjectSpawn spawn_battle_object_from_words(u32 obj_type, u32 init0, u32 in
 }
 
 /* Spawn a battle object of OBJ_TYPE from a record of five words in memory. */
-static BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
+BattleObjectSpawn spawn_battle_object_from_record(u32 obj_type, const Rec_spawn_battle_object_ctx_stack *record) {
     return spawn_battle_object_from_words(obj_type, record->unk_00, record->unk_04, record->unk_08, record->unk_0C, record->unk_10);
 }
 
@@ -279,7 +279,7 @@ SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params);
 
 /* Spawn a type 1 battle object. */
-static SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params) {
+SpawnedBattleObject spawn_type1(u32 index, u32 x, u32 y, u32 z, u32 params) {
     return spawn_and_attach_battle_object(1, index, x, y, z, params);
 }
 
@@ -380,9 +380,12 @@ Next battleObject_spawnType1AndLink_800333C(void) {
 /* ── object_spawnType3 ── */
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params);
 
+/* Object pool used by this spawner (battle object type 3: attacks and hazards). */
+enum { ATTACK_OBJECT_TYPE = 3 };
+
 /* Spawn a type 3 battle object. */
 SpawnedBattleObject spawn_type3(u32 index, u32 x, u32 y, u32 z, u32 params) {
-    return spawn_and_attach_battle_object(3, index, x, y, z, params);
+    return spawn_and_attach_battle_object(ATTACK_OBJECT_TYPE, index, x, y, z, params);
 }
 
 Next object_spawnType3(void) {
@@ -390,7 +393,7 @@ Next object_spawnType3(void) {
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
-    R5 = out.object;
+    R5 = (u32)(uintptr_t)out.object;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();
 }
@@ -527,9 +530,13 @@ Next spawnBattleObjectType3(void) {
 /* ── object_spawnType4 ── */
 SpawnedBattleObject spawn_and_attach_battle_object(u32 obj_type, u32 index, u32 x, u32 y, u32 z, u32 params);
 
+enum {
+    T4_BATTLE_OBJECT_TYPE = 4   /* object type that selects the type 4 battle objects */
+};
+
 /* Spawn a type 4 battle object. */
 SpawnedBattleObject spawn_type4(u32 index, u32 x, u32 y, u32 z, u32 params) {
-    return spawn_and_attach_battle_object(4, index, x, y, z, params);
+    return spawn_and_attach_battle_object(T4_BATTLE_OBJECT_TYPE, index, x, y, z, params);
 }
 
 /* object_spawnType4(r0 = index, r1 = x, r2 = y, r3 = z, r4 = params) -> r5 = object or 0, r0-r3, flags */
@@ -539,7 +546,7 @@ Next object_spawnType4(void) {
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
-    R5 = out.object;
+    R5 = (u32)(uintptr_t)out.object;
     SET_FLAGS_ADD(out.flag_a, out.flag_b);
     RETURN_TO_CALLER();
 }
@@ -850,48 +857,64 @@ Next battle_objectListPushFront(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
 
+#define FIRST_SLOT_BIT 0x80000000u /* slot 0 is the most significant bit of the active bitfield */
+
+enum {
+    ACTIVE_LIST_TYPE_MASK = 0xF,
+    SLOTS_PER_BITFIELD = 32,
+    LIST_NODE_PAD_SIZE = oBattleObject_LinkedList_Size - 8 /* node bytes after the two links */
+};
+
+/* The list node directly in front of each battle object; layout as this function uses it. */
+typedef struct ActiveListNode ActiveListNode;
+struct ActiveListNode {
+    ActiveListNode *Prev;
+    ActiveListNode *Next;
+    u8 pad_08[LIST_NODE_PAD_SIZE];
+};
+
 /* Clears a battle object's active flag and its bit in the per-type active
- * bitfield, then unlinks it from its object list. Returns the old next
- * pointer, which the original leaves in r2 for the callee. */
+ * bitfield, then unlinks it from its object list. Returns the address of the
+ * following list node, which is handed on to the sprite call. */
 static u32 unlink_battle_object(BattleObject *obj) {
     u32 typeIndex;
     u32 *bitfieldPtr;
     u32 listIndex;
     u32 bitMask;
-    BattleObject *node;
-    BattleObject *prev;
-    BattleObject *next;
+    ActiveListNode *node;
+    ActiveListNode *prev;
+    ActiveListNode *next;
 
     /* Mark the object as inactive. */
     obj->Flags = 0;
 
     /* Find this object type's active bitfield word. */
-    typeIndex = obj->Type & 0xF;
+    typeIndex = obj->Type & ACTIVE_LIST_TYPE_MASK;
     bitfieldPtr = ActiveObjectBitfieldPointers[typeIndex];
 
-    /* Build this object's bit (MSB-first) and clear it. A register shift
-     * of 32 or more yields zero on the GBA. */
+    /* Build this object's bit (MSB-first) and clear it. A shift past the
+     * word width yields zero on the GBA. */
     listIndex = obj->ListIndex;
-    if (listIndex < 32)
-        bitMask = 0x80000000u >> listIndex;
+    if (listIndex < SLOTS_PER_BITFIELD)
+        bitMask = FIRST_SLOT_BIT >> listIndex;
     else
         bitMask = 0;
-    *bitfieldPtr = *bitfieldPtr & ~bitMask;
+    *bitfieldPtr &= ~bitMask;
 
     /* Unlink the object's list node from its neighbours. */
-    node = G(BattleObject, (u32)(uintptr_t)obj - oBattleObject_LinkedList_Size);
-    prev = G(BattleObject, LD32(node + oBattleObject_LinkedList_Prev));
-    next = G(BattleObject, LD32((uintptr_t)node + oBattleObject_LinkedList_Next));
-    ST32((uintptr_t)prev + oBattleObject_LinkedList_Next, next);
-    ST32(next + oBattleObject_LinkedList_Prev, prev);
+    node = (ActiveListNode *)obj - 1;
+    prev = node->Prev;
+    next = node->Next;
+    prev->Next = next;
+    next->Prev = prev;
 
     return (uintptr_t)next;
 }
 
-/* Unlink a battle object and make its sprite unscalable. The old next pointer comes back when the sprite is not scaled. */
+/* Unlink a battle object and make its sprite unscalable. The following list node's address comes back when the sprite is not scaled. */
 UnscalableResult release_battle_object_memory(BattleObject *obj) {
     u32 next = unlink_battle_object(obj);
-    return sprite_makeUnscalable_body(G(ObjectHeader, (u32)(uintptr_t)obj), next);
+    return sprite_makeUnscalable_body(((ObjectHeader *)obj), next);
 }
 
 /* object_freeMemory(r5 = battle object) -> r0-r3 and the flags, as sprite_makeUnscalable leaves them */
@@ -969,26 +992,22 @@ Next InitializeStructsOfObjectType(void) {
 }
 
 /* ── InitializeOWPlayerObjectStruct ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r4, r7; bool z, n, c, v; } call_InitializeStructsOfObjectType_result;
-/* register form: generated wrapper: InitializeStructsOfObjectType has no typed C interface yet */
-static inline call_InitializeStructsOfObjectType_result call_InitializeStructsOfObjectType(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(InitializeStructsOfObjectType);
-    return (call_InitializeStructsOfObjectType_result){ R0, R1, R2, R3, R4, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+InitStructsResult initialize_structs_of_object_type(u32 object_type);
 
 /* InitializeOWPlayerObjectStruct (08003534): initialize the overworld player object's structs.
- * The callee's bl overwrites LR, so the caller's return address is carried through
- * and restored before returning. The callee leaves r0-r4, r7 and the flags as its own results. */
-static u32 init_ow_player_object_struct(u32 return_addr) {
-    call_InitializeStructsOfObjectType(OVERWORLD_PLAYER_OBJECT);
-    return return_addr;
+ * Returns the generic initializer's results unchanged. */
+static InitStructsResult init_ow_player_object_struct(void) {
+    return initialize_structs_of_object_type(OVERWORLD_PLAYER_OBJECT);
 }
 
 /* InitializeOWPlayerObjectStruct: inputs lr; outputs nz c v r0 r1 r2 r3 r4 r7 lr */
 Next InitializeOWPlayerObjectStruct(void) {
-    LR = init_ow_player_object_struct(LR);
+    InitStructsResult result = init_ow_player_object_struct();
+    R0 = result.cursor;
+    R1 = result.counter;
+    R2 = result.sprite_data;
+    R3 = result.object_count;
+    SET_FLAGS_CMP(result.counter, result.object_count);
     RETURN_TO_CALLER();
 }
 
@@ -1412,23 +1431,14 @@ Next object_800372A(void) {
 }
 
 /* ── ZeroFillObjectInteractionAreas_800378C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratchA, scratchB; bool v; } call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_ZeroFillObjectInteractionAreas_800378C){ R2, R3, OVERFLOW_FLAG() };
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
 /* Size in bytes of the overworld object interaction area table. */
 enum { OW_OBJECT_INTERACTION_AREAS_SIZE = 0x280 };
 
-/* Clear the overworld object interaction area table and reset its entry count to 0.
- * The ZeroFillByWord call leaves its scratch outputs as the callee sets them, and the adapter does not touch them. */
-static void zero_fill_object_interaction_areas(void) {
-    call_ZeroFillByWord_ZeroFillObjectInteractionAreas_800378C(A_eOWObjectInteractionAreas, OW_OBJECT_INTERACTION_AREAS_SIZE);
+/* Clear the overworld object interaction area table and reset its entry count to 0. */
+void zero_fill_object_interaction_areas(void) {
+    zero_fill_by_word(A_eOWObjectInteractionAreas, OW_OBJECT_INTERACTION_AREAS_SIZE);
     eNumOWObjectInteractionAreas = 0;
 }
 
@@ -1497,9 +1507,8 @@ static inline call_checkOWObjectInteractionAreasOverlap_8003894_result call_chec
  * the snap-player flag (0x200000 in Unk_08), copy area j's X/Y/Z to the player.
  * Clears eNumOWObjectInteractionAreas to 0 before returning. */
 
-typedef struct { u32 r4; u32 r6; u32 r7; } OWPairResult;
 
-static OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
+OWPairResult scan_ow_pairs(u32 r4_in, u32 r6_in, u32 r7_in) {
     u32 num = eNumOWObjectInteractionAreas;
     if ((s32)num <= 1) {
         eNumOWObjectInteractionAreas = 0;
@@ -1628,76 +1637,61 @@ Next checkOWObjectInteractionAreasOverlap_8003894(void) {
 }
 
 /* ── Clear_eStruct2000780 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R2, R3 };
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
-/* Zero the 0x48-byte scenario effect state block (eScenarioEffectState2000780).
- * r4-r7 and lr are restored by the original's pop, so they need no handling here. */
-static void clear_scenario_effect_state(void) {
-    call_ZeroFillByWord(A_eScenarioEffectState2000780, ZERO_FILL_SCENARIO_EFFECT_STATE);
+/* Zero the 0x48-byte scenario effect state block (eScenarioEffectState2000780),
+ * resetting every scenario effect field to its default. */
+void clear_scenario_effect_state_Clear_eStruct2000780(void) {
+    zero_fill_by_word(A_eScenarioEffectState2000780, ZERO_FILL_SCENARIO_EFFECT_STATE);
 }
 
 /* Clear_eStruct2000780(lr) -> r4 r5 r7 (unchanged from entry) */
 Next Clear_eStruct2000780(void) {
-    clear_scenario_effect_state();
+    clear_scenario_effect_state_Clear_eStruct2000780();
     RETURN_TO_CALLER();
 }
 
 /* ── initScenarioEffect_8003914 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_initScenarioEffect_8003914;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_initScenarioEffect_8003914 call_ZeroFillByWord_initScenarioEffect_8003914(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_initScenarioEffect_8003914){ R2, R3 };
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
-#define SCENARIO_EFFECT_STATE_SIZE_initScenarioEffect_8003914 0x48
-#define SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914 0x10   /* size of one jt_80038E8 entry */
-
-/* Offsets into eScenarioEffectState2000780 */
-enum {
-    SCENARIO_EFFECT_ACTIVE = 0x0,
-    SCENARIO_EFFECT_ID     = 0x1,
-    SCENARIO_EFFECT_BYTE_2 = 0x2,   /* initialised from the table entry's word at 0xC */
-    SCENARIO_EFFECT_BYTE_3 = 0x3,
-    SCENARIO_EFFECT_WORD_4 = 0x4    /* initialised from the table entry's word at 0x8 */
-};
+/* layout as this function uses it; the whole block is zeroed when an effect starts */
+typedef struct {
+    u8 Active;
+    u8 EffectId;
+    u8 unk_02;
+    u8 unk_03;
+    u32 unk_04;
+    u8 pad_08[0x40];
+} ScenarioEffectState;
 
 /* Reset the scenario effect state and start the effect `effect_id`, loading its
  * initial values from the effect table. Returns the byte offset of the effect's
- * table entry, which determines the carry and overflow flags on exit. */
-static u32 init_scenario_effect(u32 effect_id) {
-    const u32 state = A_eScenarioEffectState2000780;
-    u32 entry_offset; Rec_init_scenario_effect_entry *entry;
+ * table entry. */
+u32 init_scenario_effect(u32 effect_id) {
+    ScenarioEffectState *state = (ScenarioEffectState *)eScenarioEffectState2000780;
+    /* the table's entries have the layout of this record */
+    const Rec_init_scenario_effect_entry *entries = (const Rec_init_scenario_effect_entry *)jt_80038E8;
+    u32 table_index;
+    const Rec_init_scenario_effect_entry *entry;
 
-    call_ZeroFillByWord_initScenarioEffect_8003914(state, SCENARIO_EFFECT_STATE_SIZE_initScenarioEffect_8003914);
-    ST8(state + SCENARIO_EFFECT_ID, effect_id);
+    zero_fill_by_word(A_eScenarioEffectState2000780, sizeof(ScenarioEffectState));
+    state->EffectId = effect_id;
 
-    entry_offset = LD8(state + SCENARIO_EFFECT_ID) * SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914;
-    entry = G(Rec_init_scenario_effect_entry, A_jt_80038E8 + entry_offset);
+    table_index = state->EffectId;
+    entry = &entries[table_index];
 
-    ST32(state + SCENARIO_EFFECT_WORD_4, entry->unk_08);
-    ST8(state + SCENARIO_EFFECT_BYTE_2, entry->unk_0C);
+    state->unk_04 = entry->unk_08;
+    state->unk_02 = entry->unk_0C;
 
-    ST8(state + SCENARIO_EFFECT_ACTIVE, 1);
-    ST8(state + SCENARIO_EFFECT_BYTE_3, 1);
+    state->Active = 1;
+    state->unk_03 = 1;
 
-    return entry_offset;
+    return table_index * sizeof(Rec_init_scenario_effect_entry);
 }
 
 Next initScenarioEffect_8003914(void) {
-    u32 entry_offset = init_scenario_effect(R0);
-    R1 = SCENARIO_EFFECT_ENTRY_SIZE_initScenarioEffect_8003914;
+    init_scenario_effect(R0);
+    R1 = sizeof(Rec_init_scenario_effect_entry);
     RETURN_TO_CALLER();
 }
 
@@ -1777,32 +1771,48 @@ Next endScenarioEffectMaybe_8003940(void) {
 }
 
 /* ── scenario_initEffectState_8003962 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_ZeroFillByWord_result_scenario_initEffectState_8003962;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_scenario_initEffectState_8003962 call_ZeroFillByWord_scenario_initEffectState_8003962(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_scenario_initEffectState_8003962){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+void zero_fill_by_word(u32 dest, u32 size);
+
+/* Scenario effect state block; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[2];
+    u8 KeepContents;    /* 0x02: while clear, the block is zero-filled */
+    u8 Active;          /* 0x03 */
+    u8 pad_04[0x44];
+} ScenarioEffectState_scenario_initEffectState_8003962;
+
+/* Carry and overflow as they stand after initializing the block. */
+typedef struct {
+    bool carry;
+    bool overflow;
+} EffectInitFlags;
+
+/* Clear the effect state block unless its contents are to be kept, then mark it active.
+ * A zero fill leaves carry and overflow clear; otherwise they stay as passed in. */
+static EffectInitFlags init_effect_state_with_flags(bool carry, bool overflow) {
+    ScenarioEffectState_scenario_initEffectState_8003962 *state = (ScenarioEffectState_scenario_initEffectState_8003962 *)eScenarioEffectState2000780;
+    EffectInitFlags flags = { carry, overflow };
+
+    if (!state->KeepContents) {
+        zero_fill_by_word(A_eScenarioEffectState2000780, sizeof(ScenarioEffectState_scenario_initEffectState_8003962));
+        flags.carry = false;
+        flags.overflow = false;
+    }
+
+    state->Active = 1;
+    return flags;
 }
 
-/* scenario_initEffectState_8003962: clear the effect state block once, then mark it initialized.
- * The block is zero-filled only when its first flag byte (+2) is clear. The ZeroFillByWord call
- * leaves r2, r3, c and v as the callee sets them. On the skip path those flags are untouched.
- * Byte +3 is set to 1 on both paths. */
+/* scenario_initEffectState_8003962: initialize the scenario effect state block. */
 void init_effect_state(void) {
-    u8 *state = eScenarioEffectState2000780;
-
-    if (state[2] == 0)
-        call_ZeroFillByWord_scenario_initEffectState_8003962((u32)(uintptr_t)state, 0x48);
-
-    state[3] = 1;
+    init_effect_state_with_flags(false, false);
 }
 
-/* scenario_initEffectState_8003962(lr = return address) */
+/* scenario_initEffectState_8003962(lr = return address) -> c, v */
 Next scenario_initEffectState_8003962(void) {
-    init_effect_state();
+    EffectInitFlags r = init_effect_state_with_flags(CARRY_FLAG(), OVERFLOW_FLAG());
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -1869,7 +1879,7 @@ Next sub_800397A(void) {
 enum { SCENARIO_EFFECT_STATE_HIGH_BIT = 0x80 };
 
 /* Set the top bit only when a scenario effect is active. */
-static u32 set_effect_bit_if_active(u32 caller_value) {
+u32 set_effect_bit_if_active(u32 caller_value) {
     u8 *state = eScenarioEffectState2000780;
 
     if (*state == 0)
@@ -1951,7 +1961,7 @@ Next scenario_runEffectStateJumptable_80039AA(void) {
 
 /* ── Is_eScenarioEffectState2000780_Initialized ── */
 /* First byte of the scenario effect state: nonzero once the effect has been initialized. */
-static u32 scenario_effect_initialized_flag(void) {
+u32 scenario_effect_initialized_flag(void) {
     return eScenarioEffectState2000780[0];
 }
 
@@ -1965,17 +1975,11 @@ Next Is_eScenarioEffectState2000780_Initialized(void) {
 }
 
 /* ── e_scenarioEffectStateIdIs ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_Is_eScenarioEffectState2000780_Initialized_result;
-/* register form: generated wrapper: Is_eScenarioEffectState2000780_Initialized has no typed C interface yet */
-static inline call_Is_eScenarioEffectState2000780_Initialized_result call_Is_eScenarioEffectState2000780_Initialized(void) {
-    GUEST_CALL(Is_eScenarioEffectState2000780_Initialized);
-    return (call_Is_eScenarioEffectState2000780_Initialized_result){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+u32 scenario_effect_initialized_flag(void);
 
 /* True (1) if the scenario effect state is initialized and its ID byte equals id. */
-static u32 scenario_effect_state_id_is(u32 id) {
-    if (call_Is_eScenarioEffectState2000780_Initialized().z)    /* Z set: no effect state active */
+u32 scenario_effect_state_id_is(u32 id) {
+    if (scenario_effect_initialized_flag() == 0)    /* no effect state active */
         return 0;
 
     /* byte 1 of eScenarioEffectState2000780 is the effect's ID */
@@ -1983,9 +1987,10 @@ static u32 scenario_effect_state_id_is(u32 id) {
 }
 
 /* e_scenarioEffectStateIdIs(r0 = effect ID) -> Z clear if that effect state is active
- * (r1 is left as Is_eScenarioEffectState2000780_Initialized sets it) */
+ * (r1 is left holding the effect state's address, as the initialized check sets it) */
 Next e_scenarioEffectStateIdIs(void) {
     R0 = scenario_effect_state_id_is(R0);
+    R1 = A_eScenarioEffectState2000780;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1994,20 +1999,11 @@ Next e_scenarioEffectStateIdIs(void) {
 /* Size of the battle work area eStruct2001010, in bytes. */
 enum { ESTRUCT2001010_SIZE_BYTES = 0x48 };
 
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 EndPointer; u32 Remaining; } call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58 call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(u32 buffer_addr, u32 size_bytes) {
-    R0 = buffer_addr;
-    R1 = size_bytes;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_battle_ClearEStruct2001010_8003A58){ R2, R3 };
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
-/* Clear the battle state struct eStruct2001010 by zero-filling it word by word.
- * The original preserves r4-r7 and lr, so this function writes no result registers. */
-static void clear_battle_estruct2001010(void) {
-    call_ZeroFillByWord_battle_ClearEStruct2001010_8003A58(A_eStruct2001010, ESTRUCT2001010_SIZE_BYTES);
+/* Clear the battle work area eStruct2001010 by zero-filling it word by word. */
+void clear_battle_estruct2001010(void) {
+    zero_fill_by_word(A_eStruct2001010, ESTRUCT2001010_SIZE_BYTES);
 }
 
 /* battle_ClearEStruct2001010_8003A58(lr) -> (r4, r5, r7 unchanged) */
@@ -2017,40 +2013,37 @@ Next battle_ClearEStruct2001010_8003A58(void) {
 }
 
 /* ── initMinigameEffect_8003a64 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_ZeroFillByWord_result_initMinigameEffect_8003a64;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_initMinigameEffect_8003a64 call_ZeroFillByWord_initMinigameEffect_8003a64(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_initMinigameEffect_8003a64){ R2, R3 };
-}
-
 /* initMinigameEffect_8003a64: clears the effect state block, stores the effect index (low byte of the
- * argument), and copies that effect's 16-byte table entry into it. */
+ * argument), and copies two fields of that effect's 16-byte table entry into it. */
+void zero_fill_by_word(u32 dest, u32 size);
+
+enum {
+    EFFECT_BLOCK_SIZE = 0x48,        /* bytes cleared at the start of an effect */
+    EFFECT_ACTIVE = 1
+};
 
 MinigameEffectResult init_minigame_effect(u32 effect_arg) {
     u8 effect_index = effect_arg;
-    u32 table_offset = effect_index * 0x10;
-    Rec_init_minigame_effect_table_entry *table_entry;
-    MinigameEffectResult res;
+    /* the effect table, viewed as its 16-byte entries */
+    const Rec_init_minigame_effect_table_entry *effect_table =
+        (const Rec_init_minigame_effect_table_entry *)off_80039F8;
+    u32 table_offset;
 
-    call_ZeroFillByWord_initMinigameEffect_8003a64(A_eStruct2001010, 0x48);
+    zero_fill_by_word(A_eStruct2001010, EFFECT_BLOCK_SIZE);
 
     eStruct2001010.Unk_01 = effect_index;
 
-    table_entry = G(Rec_init_minigame_effect_table_entry, A_off_80039F8 + table_offset);
-    eStruct2001010.Unk_04 = table_entry->unk_08;
-    eStruct2001010.Unk_02 = table_entry->unk_0C;
-    eStruct2001010.Unk_00 = 1;
-    eStruct2001010.Unk_03 = 1;
+    /* the index is read back from the effect block */
+    effect_index = eStruct2001010.Unk_01;
+    table_offset = effect_index * sizeof(Rec_init_minigame_effect_table_entry);
+    eStruct2001010.Unk_04 = effect_table[effect_index].unk_08;
+    eStruct2001010.Unk_02 = effect_table[effect_index].unk_0C;
+    eStruct2001010.Unk_00 = EFFECT_ACTIVE;
+    eStruct2001010.Unk_03 = EFFECT_ACTIVE;
 
-    res.r0 = 1;
-    res.r1 = 0x10;
-    res.add_lhs = A_off_80039F8;
-    res.add_rhs = table_offset;
-    return res;
+    /* the active flag, the entry size, and the two operands of the table address sum */
+    return (MinigameEffectResult){ EFFECT_ACTIVE, sizeof(Rec_init_minigame_effect_table_entry),
+                                   A_off_80039F8, table_offset };
 }
 
 Next initMinigameEffect_8003a64(void) {
@@ -2121,33 +2114,40 @@ Next endMinigameEffectMaybe_8003a90(void) {
 }
 
 /* ── zeroFill_8003AB2 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 dest_after_fill, control_after_fill, scratch_after_fill; bool c, v; } call_ZeroFillByWord_result_zeroFill_8003AB2;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_zeroFill_8003AB2 call_ZeroFillByWord_zeroFill_8003AB2(u32 dest, u32 byte_count) {
-    R0 = dest;
-    R1 = byte_count;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_zeroFill_8003AB2){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+void zero_fill_by_word(u32 dest, u32 size);
 
 /* Size in bytes of the work area at eStruct2001010. */
 #define STRUCT_2001010_SIZE 0x48
 
+/* Carry and overflow flags as they stand after the initialization. */
+typedef struct { bool carry, overflow; } InitStruct2001010Flags;
+
 /* Clear the eStruct2001010 work area, unless its byte Unk_02 is already nonzero,
  * then set its byte Unk_03.
- * The C/V flags and the fill's leftover values are left as the fill leaves them
- * (or untouched if the clear is skipped). */
-void init_struct_2001010(void) {
-    if (eStruct2001010.Unk_02 == 0)
-        call_ZeroFillByWord_zeroFill_8003AB2(A_eStruct2001010, STRUCT_2001010_SIZE);
+ * The fill leaves carry and overflow clear; if the clear is skipped they stay as passed in. */
+static InitStruct2001010Flags init_work_area(bool carry, bool overflow) {
+    InitStruct2001010Flags flags = { carry, overflow };
+
+    if (eStruct2001010.Unk_02 == 0) {
+        zero_fill_by_word(A_eStruct2001010, STRUCT_2001010_SIZE);
+        flags.carry = false;
+        flags.overflow = false;
+    }
 
     eStruct2001010.Unk_03 = 1;
+    return flags;
 }
 
-/* zeroFill_8003AB2() */
+/* Initialize the eStruct2001010 work area, for callers that do not use the flags. */
+void init_struct_2001010(void) {
+    init_work_area(false, false);
+}
+
+/* zeroFill_8003AB2() -> c, v */
 Next zeroFill_8003AB2(void) {
-    init_struct_2001010();
+    InitStruct2001010Flags r = init_work_area(CARRY_FLAG(), OVERFLOW_FLAG());
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -2217,7 +2217,7 @@ enum { FLAG2001010_BIT7 = 0x80 };
 /* Set bit 7 of the flag byte at eStruct2001010 if the byte is nonzero.
  * Returns FLAG2001010_BIT7 after setting the bit. If the byte is zero, nothing is written
  * and current_value is returned unchanged. */
-static u32 set_flag2001010_bit7(u32 current_value) {
+u32 set_flag2001010_bit7(u32 current_value) {
     u8 flags = eStruct2001010.Unk_00;
     if (flags == 0)
         return current_value;
@@ -2297,7 +2297,7 @@ Next object_dispatchByType_8003AFA(void) {
 
 /* ── Is_eStruct2001010_Initialized ── */
 /* Returns the init flag byte of eStruct2001010 (0 means not yet initialized). */
-static u32 read_eStruct2001010_init_flag(void) {
+u32 read_eStruct2001010_init_flag(void) {
     return eStruct2001010.Unk_00;
 }
 
@@ -2944,19 +2944,30 @@ Next sprite_finalizeBattleSpriteGroupQueue_8004298(void) {
 }
 
 /* ── sub_80042A6 ── */
-/* Clear the 0x24 field of up to 0x20 battle-object slots, starting at slot `slot`.
- * Each slot is 0xD8 bytes; the field sits at base + 0x90 + 0x24. Always runs at least once. */
-static void clear_battle_object_field(u32 slot, u32 base) {
+/* One battle-object slot, 0xD8 bytes; layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0xB4];
+    u32 unk_B4;
+    u8 pad_B8[0x20];
+} BattleObjectSlot;
+
+enum {
+    BATTLE_OBJECT_SLOT_COUNT = 0x20
+};
+
+/* Clear the 0xB4 word of the battle-object slots from index `index` up to the last one,
+ * `slot` pointing at the first of them. Always clears at least one slot. */
+static void clear_battle_object_field(u32 index, BattleObjectSlot *slot) {
     do {
-        ST32(base + 0x90 + 0x24, 0);
-        base += 0xD8;
+        slot->unk_B4 = 0;
         slot++;
-    } while ((s32)slot < 0x20);
+        index++;
+    } while ((s32)index < BATTLE_OBJECT_SLOT_COUNT);
 }
 
-/* sub_80042A6(r0 = first slot, r3 = slot array base) -> no outputs */
+/* sub_80042A6(r0 = first slot index, r3 = first slot) -> no outputs */
 Next sub_80042A6(void) {
-    clear_battle_object_field(R0, R3);
+    clear_battle_object_field(R0, G(BattleObjectSlot, R3));
     RETURN_TO_CALLER();
 }
 
@@ -3152,7 +3163,7 @@ static void zero_fill_by_word_SpawnOverworldNPCObject(u32 address, u32 byte_coun
  * object's state and fill in its placement: index, x, y, z and the movement
  * word (speed/timer bytes). Returns the claimed object's address, or 0 when
  * every slot is already in use. */
-static u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
+u32 spawn_overworld_npc(u32 index, u32 x, u32 y, u32 z, u32 movement) {
     u32 active = eActiveOverworldNPCObjectsBitfield;
     u32 slotBit = 0x80000000;             /* slot 0 owns the top bit */
     u32 npc = A_eOverworldNPCObject0_Flags;
@@ -3466,7 +3477,8 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
         u32 activeBits = *activeWord;
 
         if ((activeBits & slotMask) == 0) {
-            OverworldMapObject *object = (OverworldMapObject *)&eOverworldMapObjects[slot];
+            Rec_eOverworldMapObjects *record = &eOverworldMapObjects[slot];
+            OverworldMapObject *object = (OverworldMapObject *)record;
             bool preserveOverflow = slot == 0 && overflowIn;
 
             *activeWord = activeBits | slotMask;
@@ -3479,7 +3491,7 @@ MapObjectSpawn spawn_overworld_map_object(u32 index, u32 x, u32 y, u32 z,
             object->ObjectPtr = 0;
 
             result.resultIndex = 0;
-            result.object = G(Rec_eOverworldMapObjects, A_eOverworldMapObjects + slot * sizeof(OverworldMapObject));
+            result.object = record;
             /* Only the first slot preserves incoming overflow. */
             result.flagAddendA = preserveOverflow ? MAP_SPAWN_OVERFLOW_ADDEND : 0;
             result.flagAddendB = preserveOverflow ? 1 : 0;
@@ -3519,7 +3531,7 @@ Next SpawnOverworldMapObject(void) {
  * they are addressed with the battle object names for the same offsets, which
  * do not describe what a map object keeps there.
  * All values stored are the caller's originals. */
-static u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
+u32 alloc_overworld_map_object(u32 object_index, u32 pos_x,
                                       u32 pos_y, u32 pos_z,
                                       u32 param) {
     u32 bitfield = A_eActiveOverworldMapObjectsBitfield;
@@ -6446,7 +6458,7 @@ void word_fill(u32 dst, u32 word, u32 count) {
  * (the handler cbGameState_80050EC waits for battle main to end and then
  * triggers the map entry), rebuild the battle structures/VRAM one last time,
  * and fill the logo screen state buffer with the logo fill word. */
-static void finish_battle_and_enter_map(void) {
+void finish_battle_and_enter_map(void) {
     call_chatbox_8040818_sub_800531C();
     free_objects_of_type(BATTLE_OBJECT_TYPE_MASK);
     call_sub_8004702_sub_800531C();
@@ -6502,7 +6514,7 @@ static inline call_battle_main_8007800_result call_battle_main_8007800(u32 r2, u
 /* Runs one battle_main step. If it returns with Z clear (battle still going),
  * nothing changes. If Z is set (battle over), sets the GameState subsystem
  * index to 0 so the game moves to the EnterMap subsystem next. */
-static void run_battle_step_and_maybe_enter_map(u32 battle_arg_2, u32 battle_arg_4, GameState *game_state, u32 battle_arg_6,
+void run_battle_step_and_maybe_enter_map(u32 battle_arg_2, u32 battle_arg_4, GameState *game_state, u32 battle_arg_6,
                                                 u32 battle_arg_7, u32 battle_arg_8, u32 battle_arg_9, u32 battle_arg_11, u32 battle_arg_12) {
     call_battle_main_8007800_result battle_step =
         call_battle_main_8007800(battle_arg_2, battle_arg_4, game_state, battle_arg_6,
@@ -7325,7 +7337,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloa
 /* One frame of this game state: run the scenario, objects and sprite drawing.
  * While IsScreenFadeActive leaves Z clear, also free the scene and switch the
  * main jumptable to its next state. r8-r12 are left as the callees leave them. */
-static void update_frame_and_teardown(Toolkit *toolkit) {
+void update_frame_and_teardown(Toolkit *toolkit) {
     call_dispatch_80339CC_sub_800555A();
     call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A scenario =
         call_scenario_runEffectStateJumptable_80039AA_sub_800555A();
@@ -8265,7 +8277,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_start_reloadDuringFade
 /* Per-frame update during a screen fade. The fade is checked after the scene update.
  * If the fade is not active, the tick ends early. Otherwise the battle graphics and
  * the toolkit's main-jumptable index are reset to 0x3C. */
-static void reload_during_fade_tick(void) {
+void reload_during_fade_tick(void) {
     /* Scene update. Each call's results feed the next call's inputs. */
     call_dispatch_80339CC_start_reloadDuringFadeTick();
     call_scenario_runEffectStateJumptable_80039AA_result_start_reloadDuringFadeTick scenario =
@@ -8489,7 +8501,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReload
 
 /* Runs one frame of the pet scene. Once the screen fade is in progress,
  * resets the scene state and reloads it through the main jumptable. */
-static void tick_scene_and_reload_on_fade(void) {
+void tick_scene_and_reload_on_fade(void) {
     call_scenario_runEffectStateJumptable_80039AA_result_pet_tickSceneAndReloadOnFade scenario;
     call_owMapObject_queueSprites_8004934_result_pet_tickSceneAndReloadOnFade queue;
     call_IsScreenFadeActive_result fade;
@@ -8932,7 +8944,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_perFrameTickWithFa
 
 /* Runs one frame of the overworld/battle pipeline. Otherwise it resets the scene and graphics state
  * and requests the fade-reset main state. */
-static void pet_tickWithFadeReset(void) {
+void pet_tickWithFadeReset(void) {
     /* Per-frame update and sprite queueing. */
     call_dispatch_80339CC_pet_perFrameTickWithFadeReset();
     call_scenario_runEffectStateJumptable_80039AA_result_pet_perFrameTickWithFadeReset scenario =
@@ -9183,7 +9195,7 @@ static inline void call_timer_tickCountdownTable_8035738_gameState_beginEndingSe
 #define EVENT_1703_LOW_BYTE        3
 #define EVENT_1738_LOW_BYTE        0x38
 
-static void gameState_beginEndingSequence(GameState *game_state) {
+void gameState_beginEndingSequence(GameState *game_state) {
     call_SetEventFlagFromImmediate(ENDING_EVENT_HIGH_BYTE, EVENT_1703_LOW_BYTE);
     call_SetEventFlagFromImmediate(ENDING_EVENT_HIGH_BYTE, EVENT_1738_LOW_BYTE);
     call_SetScreenFade(FADE_ARG_0, FADE_ARG_1);
@@ -9226,7 +9238,7 @@ static inline call_timer_tickCountdownTable_8035738_result_gamestate_setEventFla
 
 /* Set two event flags, start the screen fade-out, reset the countdown timer, and switch the game state
  * to the overworld map subsystem. */
-static void set_event_flags_and_fade_out(u8 *game_state) {
+void set_event_flags_and_fade_out(u8 *game_state) {
     call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(0x17, 3);     /* EVENT_1703 */
     call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(0x17, 0x38);  /* EVENT_1738 */
     call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(4, 0x10);
@@ -9267,7 +9279,7 @@ static inline void call_StartCutscene_map_onMapWarpCutscene_80059B4(u32 script, 
 #define EVENT_1738_HI 0x17   /* movflag EVENT_1738: r0 */
 #define EVENT_1738_LO 0x38   /* movflag EVENT_1738: r1 */
 
-static void start_map_warp_cutscene(void) {
+void start_map_warp_cutscene(void) {
     call_ClearEventFlagFromImmediate(EVENT_1703_HI, EVENT_1703_LO);
     call_SetEventFlagFromImmediate_map_onMapWarpCutscene_80059B4(EVENT_1738_HI, EVENT_1738_LO);
 
@@ -9305,7 +9317,7 @@ static inline void call_StartCutscene_startInMapWarpCutscene_80059D0(u32 script,
 #define WARP_FLAG_EVENT_1738   0x38  /* EVENT_1738 */
 
 /* Mark the in-map warp flags, then start the warp cutscene script with param 0. */
-static void start_in_map_warp_cutscene(void) {
+void start_in_map_warp_cutscene(void) {
     call_SetEventFlagFromImmediate_startInMapWarpCutscene_80059D0(WARP_FLAG_BANK, WARP_FLAG_EVENT_1703);
     call_SetEventFlagFromImmediate_startInMapWarpCutscene_80059D0(WARP_FLAG_BANK, WARP_FLAG_EVENT_1738);
     call_StartCutscene_startInMapWarpCutscene_80059D0(A_CutsceneScriptOnInMapWarp_8098a78, 0);
@@ -9334,7 +9346,7 @@ static inline void call_StartCutscene(u32 script, u32 param) {
 /* Play the "jack-out finished" map-enter cutscene: first clear event flag 0x1703
  * (the flag that triggered the jack-out sequence), then start the cutscene script
  * CutsceneScriptOnMapEnterAfterJackOut with no parameter. */
-static void ow_startJackOutMapEnterCutscene_impl(void) {
+void ow_startJackOutMapEnterCutscene_impl(void) {
     call_ClearEventFlagFromImmediate_ow_startJackOutMapEnterCutscene(EVENT_1703 >> 8, EVENT_1703 & 0xFF); /* group 0x17, mask 3 */
     call_StartCutscene(A_CutsceneScriptOnMapEnterAfterJackOut_8098a2e, 0);
 }
@@ -9355,7 +9367,7 @@ static inline void call_StartCutscene_startBeastSpCutscene(u32 script, u32 param
 
 /* Start the beast SP cutscene (CutsceneScript_809b5ad, parameter 0).
  * The cutscene's results are not used, and the function returns nothing. */
-static void start_beast_sp_cutscene(void) {
+void start_beast_sp_cutscene(void) {
     call_StartCutscene_startBeastSpCutscene(A_CutsceneScript_809b5ad, 0);
 }
 
@@ -9387,7 +9399,7 @@ static inline void call_StartCutscene_start_cutsceneWithFlagSwap(u32 script, u32
 
 /* Swap the story event flags (clear 1703, set 1738), then start the cutscene
  * that goes with the new state. */
-static void start_cutscene_with_flag_swap(void) {
+void start_cutscene_with_flag_swap(void) {
     /* flag ids are passed split into high and low bytes */
     call_ClearEventFlagFromImmediate_start_cutsceneWithFlagSwap(EVENT_1703 >> 8, EVENT_1703 & 0xFF);
     call_SetEventFlagFromImmediate_start_cutsceneWithFlagSwap(EVENT_1738 >> 8, EVENT_1738 & 0xFF);
@@ -9443,7 +9455,7 @@ static inline void call_timer_tickCountdownTable_8035738_start_setEventsAndFade(
 #define SUBSYSTEM_OVERWORLD   0x10
 
 /* Set the story flags and begin the transition to the overworld. */
-static void start_events_and_fade_body(GameState *state) {
+void start_events_and_fade_body(GameState *state) {
     call_SetEventFlagFromImmediate_start_setEventsAndFade(EVENT_FLAG_GROUP_17, EVENT_1703_BIT);
     call_SetEventFlagFromImmediate_start_setEventsAndFade(EVENT_FLAG_GROUP_17, EVENT_1738_BIT);
     call_SetScreenFade_start_setEventsAndFade(FADE_MODE, FADE_PARAM);
@@ -9501,7 +9513,7 @@ enum {
  * clear the cutscene event flags, start a screen fade, keep the countdown
  * table ticking, then arm the state timer and switch the game state to the
  * overworld map subsystem. */
-static void fade_to_overworld_after_event(GameState *state)
+void fade_to_overworld_after_event(GameState *state)
 {
     /* EVENT_1703: the event/cutscene has finished */
     call_SetEventFlagFromImmediate_gameState_fadeToOverworldAfterEvent(EVENT_1703 >> 8, EVENT_1703 & 0xFF);
@@ -9754,7 +9766,7 @@ static bool pet_menu_flag_is_set(u32 flag) {
 /* Opens the PET menu when Start is pressed on the overworld (subsystem 4) and nothing
  * blocks it. If the PET menu data flag is already set, only the subsystem index changes.
  * Returns nothing; r10 is preserved. */
-static void open_pet_menu_on_start(Toolkit *toolkit) {
+void open_pet_menu_on_start(Toolkit *toolkit) {
     GameState *gamestate = toolkit->GameStatePtr;
 
     if (gamestate->SubsystemIndex != 4)    /* not on the overworld */
@@ -9807,7 +9819,7 @@ Next gamestate_openPetMenuOnStartPress_8005AF4(void) {
 /* nullsub_8005B6A: does nothing. The push {r5,lr} / pop {r5,pc} pair saves
  * r5 and lr, then restores r5 and returns through lr, so r5 and the stack
  * are unchanged on exit. Only the return remains. */
-static void nullsub_8005B6A_body(void) {
+void nullsub_8005B6A_body(void) {
     /* intentionally empty */
 }
 
@@ -9969,13 +9981,8 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
  * Returns the r2, r3 and r10 that PlaySoundEffect left behind. The original's
  * pop restores r4-r7, so the adapter leaves them alone. */
 
-typedef struct {
-    u32 r2;
-    u32 r3;
-    u32 r10;
-} StartBattleResult;
 
-static StartBattleResult start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
+StartBattleResult start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
                                       u32 r2, Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;

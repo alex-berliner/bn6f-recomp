@@ -470,7 +470,7 @@ static inline void call_init_eStartScreenAnimationControl200B1A0_1(void) {
  * then the logo screen.
  * callerR8/R9/R11 are only handed on to callees that expect them.
  * Returns callerR5, which the original saves and restores around the whole sequence. */
-static u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 callerR11) {
+u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9, u32 callerR11) {
     /* toolkit and display */
     call_SetPrimaryToolkitPointers();
     call_RandomizeExtraToolkitPointers();
@@ -582,7 +582,7 @@ enum {
 /* Start up sound: initialise the m4a driver, set its mode, and hook the
  * sound routine to the V-count interrupt on scanline 80.
  * The arguments are the caller's registers that m4aSoundInit takes. */
-static void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8,
+void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8,
                        u32 caller_r9, u32 caller_r11) {
     u32 lcd_status;
 

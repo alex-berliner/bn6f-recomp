@@ -27,7 +27,7 @@ static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworl
  * (byte 5 of the game state when the map group is 0x81, else entry 3).
  * The count is also stored in the map-object state, then objects 0..count-1
  * are spawned with type 9. */
-static void spawn_map_objects(Toolkit *toolkit) {
+void spawn_map_objects(Toolkit *toolkit) {
     Rec_spawn_map_objects_objectState *objectState = G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18);
     GameState *gameState = toolkit->GameStatePtr;
     u32 tableIndex;
@@ -80,15 +80,11 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
 #define SWARM_DEFAULT_SLOT  3      /* swarm-size table index used outside map group 0x81 */
 
 /* The loop's final comparison (index against count): the caller reads C and V from it. */
-typedef struct {
-    s32 last_index;
-    s32 swarm_size;
-} SwarmSpawnResult;
 
 /* Look up how many swarm objects this map needs, record that count in the
  * swarm state, then spawn the objects one by one (indices 0..count-1).
  * Like the original do/while loop, at least one object is always spawned. */
-static SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
+SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
     Rec_spawn_object_swarm_swarm_state *swarm_state = G(Rec_spawn_object_swarm_swarm_state, areaStatePointer_8086D18);
     GameState *game_state = toolkit->GameStatePtr;
 
@@ -125,40 +121,45 @@ Next spawn_spawnObjectSwarm(void) {
 }
 
 /* ── sub_8086FA4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlag_result_sub_8086FA4;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_sub_8086FA4 call_TestEventFlag_sub_8086FA4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_sub_8086FA4){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
+
+enum {
+    FALLBACK_FLAG_SLOT = 3,     /* table slot used outside the Beast Out map group */
+};
+
+typedef struct {
+    u32 is_set;        /* 1 if the slot's event flag is set, else 0 */
+    u32 flag_mask;     /* the flag's bit in its byte */
+    u32 flag_address;  /* the address of the flag's byte */
+} SlotFlagTest;
 
 /* Event-flag ID table at byte_8086FD0: halfwords, indexed by a slot number. */
 
-/* Picks a slot from the toolkit's battle state (slot 3 unless the state byte at +4 is 0x81),
- * looks up that slot's event flag and returns 1 if the flag is set, else 0. */
-static u32 battle_slot_flag_is_set(void) {
-    /* Toolkit +0x3C holds the battle state pointer. */
+/* Picks a slot (the map number in the Beast Out map group, else the fallback slot),
+ * looks up that slot's event flag and tests it. */
+SlotFlagTest battle_slot_flag_is_set(void) {
     GameState *state = eToolkit.GameStatePtr;
     u32 slot;
-    u16 flag_id;
 
-    if (state->MapGroup == 0x81)
+    if (state->MapGroup == MAP_GROUP_BEAST_OUT)
         slot = state->MapNumber;
     else
-        slot = 3;
+        slot = FALLBACK_FLAG_SLOT;
 
-    flag_id = byte_8086FD0[slot];
+    EventFlagByte flag = story_flag_test(byte_8086FD0[slot]);
 
-    if (!call_TestEventFlag_sub_8086FA4(flag_id).z)   /* TestEventFlag: Z clear when the flag is set */
-        return 1;
-    return 0;
+    SlotFlagTest result = { 0, flag.mask, flag.address };
+    if (flag.value & flag.mask)
+        result.is_set = 1;
+    return result;
 }
 
-/* sub_8086FA4() -> r0 = 1 if the slot's event flag is set, else 0. r4 is restored to its entry value. */
+/* sub_8086FA4() -> r0 = 1 if the slot's event flag is set, else 0; r1 and r3 as the flag test leaves them. */
 Next sub_8086FA4(void) {
-    R0 = battle_slot_flag_is_set();
+    SlotFlagTest result = battle_slot_flag_is_set();
+    R0 = result.is_set;
+    R1 = result.flag_mask;
+    R3 = result.flag_address;
     RETURN_TO_CALLER();
 }
 
@@ -419,29 +420,32 @@ static inline call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords call_R
     return (call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords){ result.x, result.y, result.z };
 }
 
-#define TRAIL_ENTRY_COUNT  10
-#define TRAIL_ENTRY_SIZE   0x0C
-#define TRAIL_X_OFFSET     0x10
-#define TRAIL_Y_OFFSET     0x14
-#define TRAIL_Z_OFFSET     0x18
+enum { TRAIL_ENTRY_COUNT = 10 };
+
+/* layout as this function uses it: a 16-byte header, then the player's recent positions */
+typedef struct { u32 x; u32 y; u32 z; } PlayerTrailPoint;
+typedef struct {
+    u8 pad_00[0x10];
+    PlayerTrailPoint points[TRAIL_ENTRY_COUNT];
+} PlayerTrail;
 
 /* Fill every entry of the player trail buffer with the player object's
- * current overworld coordinates (X, Y, Z). Entries are 12 bytes apart. */
-static void init_player_trail_coords(u32 trailBase) {
+ * current overworld coordinates (X, Y, Z), one axis at a time. */
+void init_player_trail_coords(PlayerTrail *trail) {
     call_ReadOWPlayerObjectCoords_result_init_playerTrailCoords pos = call_ReadOWPlayerObjectCoords_init_playerTrailCoords();
     u32 i;
 
     for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
-        ST32(trailBase + TRAIL_X_OFFSET + i * TRAIL_ENTRY_SIZE, pos.x);
+        trail->points[i].x = pos.x;
     for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
-        ST32(trailBase + TRAIL_Y_OFFSET + i * TRAIL_ENTRY_SIZE, pos.y);
+        trail->points[i].y = pos.y;
     for (i = 0; i < TRAIL_ENTRY_COUNT; i++)
-        ST32(trailBase + TRAIL_Z_OFFSET + i * TRAIL_ENTRY_SIZE, pos.z);
+        trail->points[i].z = pos.z;
 }
 
 /* init_playerTrailCoords(r5 = trail buffer base); r4-r7 preserved */
 Next init_playerTrailCoords(void) {
-    init_player_trail_coords(R5);
+    init_player_trail_coords(G(PlayerTrail, R5));
     RETURN_TO_CALLER();
 }
 
@@ -506,7 +510,7 @@ static inline call_TestEventFlag_result_sub_80871C0 call_TestEventFlag_sub_80871
  * only observable result is the N/Z state TestEventFlag leaves behind
  * (Z clear when the flag is set), so the typed function just performs
  * the call and lets those flags stand. */
-static void check_state_event_flag(Rec_beast_cutscene_transition_state *statePtr) {
+void check_state_event_flag(Rec_beast_cutscene_transition_state *statePtr) {
     u32 offset = (u32)statePtr->unk_0C << 1;
     u32 flagId = npcStateEventFlagTable[offset / sizeof(*npcStateEventFlagTable)];
     call_TestEventFlag_sub_80871C0(flagId);

@@ -21,7 +21,7 @@ enum { BG_SCROLL_CB_COUNTERS_BYTES = sizeof(BGScrollCBCounters) };
 
 /* Zero the eight bytes of background scroll callback counters. */
 static void clear_scroll_cb_counters(void) {
-    call_ZeroFillByByte(G(u8, A_eBGScrollCBCounters), BG_SCROLL_CB_COUNTERS_BYTES);
+    call_ZeroFillByByte((u8 *)&eBGScrollCBCounters, BG_SCROLL_CB_COUNTERS_BYTES);
 }
 
 /* bgScroll_ResetScrollCBCounters_8080D90: no inputs or outputs. */

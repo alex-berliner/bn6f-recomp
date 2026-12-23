@@ -72,7 +72,7 @@ static inline call_battle_fieldLockDispatch_8120018_result_battle_initChipSearch
 /* battle_initChipSearchList (0812D3A8): clear the scratch buffer, rebuild the battle
  * chip search list, record its entry count in the search record, then set the
  * toolkit's lock-state bytes. fieldLockArg (r8) is passed through unchanged. */
-static void init_battle_chip_search_list(u32 fieldLockArg) {
+void init_battle_chip_search_list(u32 fieldLockArg) {
     /* Clear the scratch buffer and drop folder chips from the pack. */
     call_ZeroFillByEightWords_battle_initChipSearchList(A_word_2023FA0, 0x20);
     call_removeFolderChipsFromPack();
@@ -259,14 +259,11 @@ static inline void call_submenu_submitCursorOam(void) {
 }
 
 /* Entry values of r4..r7, returned so the adapter can restore them. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} saved_regs;
 
 /* Draws the submenu's screen element, then the cursor. The cursor call leaves
  * r0..r3 and the flags for the caller. Callers expect r4..r7 unchanged, so the
  * entry values are handed back for the adapter to restore. */
-static saved_regs draw_submenu_screen_element(u32 r4_entry, u32 r5_entry, u32 r6_entry, u32 r7_entry) {
+saved_regs draw_submenu_screen_element(u32 r4_entry, u32 r5_entry, u32 r6_entry, u32 r7_entry) {
     Rec_unk_2037780 *work = call_submenu_getWork_submenu_drawScreenElement();
     call_battleObject_queueOamFrameAndAdvanceAnim(
         2, 0x20, 0x2A, 0x13,             /* layer and position arguments */
@@ -343,15 +340,11 @@ static inline void call_battle_spawnEStructGroup_battle_spawnEStructGroupSlot0_8
 
 /* Outputs of the shared body: r5 and r7 as they are on return. The original
  * restores both from the stack on every path, so they always come back unchanged. */
-typedef struct {
-    SubMenu *r5;
-    u32 r7;
-} SpawnRegs;
 
 /* Shared body of battle_spawnEStructGroupSlot0_812D52E and loc_812D532.
  * group_arg is the r2 value handed to battle_spawnEStructGroup. */
-static SpawnRegs spawn_group_slot0(u32 group_arg, SubMenu *r5, u32 r7) {
-    SpawnRegs out = { r5, r7 };
+SpawnRegs_battle_spawnEStructGroupSlot0_812D52E spawn_group_slot0(u32 group_arg, SubMenu *r5, u32 r7) {
+    SpawnRegs_battle_spawnEStructGroupSlot0_812D52E out = { r5, r7 };
 
     /* Spawn only when getStructFrom2008450(0) sets Z; otherwise return unchanged. */
     if (!call_getStructFrom2008450_battle_spawnEStructGroupSlot0_812D52E(0).z)
@@ -363,7 +356,7 @@ static SpawnRegs spawn_group_slot0(u32 group_arg, SubMenu *r5, u32 r7) {
 
 /* battle_spawnEStructGroupSlot0_812D52E: the head sets r2 = 0x30 before the shared body. */
 Next battle_spawnEStructGroupSlot0_812D52E(void) {
-    SpawnRegs out = spawn_group_slot0(0x30, G(SubMenu, R5), R7);
+    SpawnRegs_battle_spawnEStructGroupSlot0_812D52E out = spawn_group_slot0(0x30, G(SubMenu, R5), R7);
     R5 = (u32)(uintptr_t)out.r5;
     R7 = out.r7;
     RETURN_TO_CALLER();
@@ -372,7 +365,7 @@ Next battle_spawnEStructGroupSlot0_812D52E(void) {
 /* loc_812D532: entered with r2 live from the caller. The caller's pushed
  * {r4-r7,lr} frame is popped here. */
 Next loc_812D532(void) {
-    SpawnRegs out = spawn_group_slot0(R2, G(SubMenu, R5), R7);
+    SpawnRegs_battle_spawnEStructGroupSlot0_812D52E out = spawn_group_slot0(R2, G(SubMenu, R5), R7);
     R5 = (u32)(uintptr_t)out.r5;
     R7 = out.r7;
     RETURN_POP_FRAME(1u << 4 | 1u << 5 | 1u << 6 | 1u << 7);
@@ -435,14 +428,21 @@ static inline void call_sprite_setCoordinates(u32 x, u32 y, BattleObject *sprite
     set_sprite_coordinates(x, y, sprite);
 }
 
-#define ESTRUCT_GROUP_EXTRA    2     /* indices firstIndex .. firstIndex+2 are visited */
-#define ESTRUCT_SPRITE_Y       0x58  /* second coordinate shared by every member */
-#define ESTRUCT_LEADER_OFFSET  0x14  /* struct field: link to the group's first struct */
+enum {
+    ESTRUCT_GROUP_EXTRA = 2,     /* indices firstIndex .. firstIndex+2 are visited */
+    ESTRUCT_SPRITE_Y    = 0x58   /* second coordinate shared by every member */
+};
+
+/* EStruct record, layout as this function uses it: the link to the group's leader. */
+typedef struct {
+    u8 pad_00[0x14];
+    u32 Leader;
+} EStructRecord;
 
 /* Spawn the EStruct records from a table, then place each existing struct of the
- * 3-slot group at (x, 0x58) and link it to the leader.
+ * 3-slot group at (x, ESTRUCT_SPRITE_Y) and link it to the leader.
  * The leader is the struct in slot 0. It is only picked up when the group starts
- * at index 0; otherwise the caller's r7 value (`leader`) is stored as the link. */
+ * at index 0; otherwise the `leader` passed in by the caller is stored as the link. */
 void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
     s32 lastIndex = firstIndex + ESTRUCT_GROUP_EXTRA;
     s32 index = firstIndex;
@@ -453,13 +453,13 @@ void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
         call_getStructFrom2008450_result slot = call_getStructFrom2008450(index);
 
         if (!slot.z) {                       /* this slot has a struct */
-            u32 estruct = (u32)(uintptr_t)slot.address;
+            EStructRecord *estruct = (EStructRecord *)slot.address;
 
             if (index == 0)
-                leader = estruct;
+                leader = (uintptr_t)estruct;
 
-            call_sprite_setCoordinates(x, ESTRUCT_SPRITE_Y, G(BattleObject, estruct));
-            ST32(estruct + ESTRUCT_LEADER_OFFSET, leader);
+            call_sprite_setCoordinates(x, ESTRUCT_SPRITE_Y, slot.address);
+            estruct->Leader = leader;
         }
         index++;
     } while (index <= lastIndex);
@@ -518,64 +518,55 @@ Next submenu_clearSelectedFieldElements(void) {
 }
 
 /* ── sub_812D5D0 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4; } call_setFieldsInThreeTableEntries_811980C_result;
-/* register form: generated wrapper: setFieldsInThreeTableEntries_811980C has no typed C interface yet */
-static inline call_setFieldsInThreeTableEntries_811980C_result call_setFieldsInThreeTableEntries_811980C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(setFieldsInThreeTableEntries_811980C);
-    return (call_setFieldsInThreeTableEntries_811980C_result){ R1, R2, R4 };
+SetFieldsResult set_fields_in_three_entries(u32 field_a, u32 field_b, u32 first_index, u32 field_c);
+
+/* Layout of the packed word: a 9-bit field in bits 0-8, then a 6-bit field in bits 9-14. */
+enum {
+    PACKED_LOW_FIELD_MASK = 0x1FF,
+    PACKED_MID_FIELD_SHIFT = 9,
+    PACKED_MID_FIELD_MASK = 0x3F,
+};
+
+/* Unpacks the two fields of packed_word, writes them with field_c into three
+ * consecutive table entries starting at first_index, and returns the 9-bit field. */
+u32 set_fields_from_packed_word(u32 packed_word, u32 first_index, u32 field_c) {
+    u32 low_field = packed_word & PACKED_LOW_FIELD_MASK;
+    u32 mid_field = (packed_word >> PACKED_MID_FIELD_SHIFT) & PACKED_MID_FIELD_MASK;
+    set_fields_in_three_entries(low_field, mid_field, first_index, field_c);
+    return low_field;
 }
 
-/* Unpacks a 9-bit field (bits 0-8) and a 6-bit field (bits 9-14) from packed_word,
- * passes them with word_b and word_c to setFieldsInThreeTableEntries_811980C, and
- * returns the 9-bit field. The original keeps that field in r4 across the call
- * (the callee preserves r4) and copies it back into r0. The callee's r1, r2 and r3
- * results stay in the guest registers. */
-static u32 set_fields_from_packed_word(u32 packed_word, u32 word_b, u32 word_c) {
-    u32 field_low9 = packed_word & 0x1FF;          /* bits 0-8 */
-    u32 field_mid6 = (packed_word >> 9) & 0x3F;    /* bits 9-14 */
-    call_setFieldsInThreeTableEntries_811980C(field_low9, field_mid6, word_b, word_c);
-    return field_low9;
-}
-
-/* sub_812D5D0(r0 = packed_word, r1 = word_b, r2 = word_c) -> r0 */
+/* sub_812D5D0(r0 = packed_word, r1 = first_index, r2 = field_c) -> r0, r3 = field_c */
 Next sub_812D5D0(void) {
-    R0 = set_fields_from_packed_word(R0, R1, R2);
+    u32 field_c = R2;
+    R0 = set_fields_from_packed_word(R0, R1, field_c);
+    R3 = field_c;
     RETURN_TO_CALLER();
 }
 
 /* ── battle_placeChipPackSpriteTriple_812D5EC ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_work_address(void);
-/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
-static inline u32 call_submenu_getWork(void) {
-    return (u32)(uintptr_t)submenu_work_address();
-}
+IdRangeLoopEnd setPositionForIdRange3(u32 x, u32 y, u32 firstId, u32 preservedValue);
 
-typedef struct { u32 r2, r3; } call_sprite_setPositionForIdRange3_8119854_result;
-/* register form: generated wrapper: sprite_setPositionForIdRange3_8119854 has no typed C interface yet */
-static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setPositionForIdRange3_8119854(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setPositionForIdRange3_8119854);
-    return (call_sprite_setPositionForIdRange3_8119854_result){ R2, R3 };
-}
+enum {
+    PACK_SPRITE_X = 0xC6,
+    PACK_SPRITE_Y = 0x58,
+    PACK_SPRITE_FIRST_ID = 0,
+};
 
 /* Place the chip-pack sprite triple: look up the submenu work area (its result is
- * not needed), then move sprite group 0xC6 to (0x58, 0) via the position helper. */
+ * not needed), then move the three sprites to their fixed screen position. */
 void place_chip_pack_sprite_triple(void) {
-    (void)call_submenu_getWork();
-    (void)call_sprite_setPositionForIdRange3_8119854(0xC6, 0x58, 0);
+    submenu_work_address();
+    /* the last argument is only handed back in the result, which is not used here */
+    setPositionForIdRange3(PACK_SPRITE_X, PACK_SPRITE_Y, PACK_SPRITE_FIRST_ID, 0);
 }
 
-/* battle_placeChipPackSpriteTriple_812D5EC: no register results; returns to caller. */
+/* battle_placeChipPackSpriteTriple_812D5EC: no results; returns to caller. */
 Next battle_placeChipPackSpriteTriple_812D5EC(void) {
+    u32 saved = R5; /* the position helper does not keep it by itself */
     place_chip_pack_sprite_triple();
+    R5 = saved;
     RETURN_TO_CALLER();
 }
 
@@ -693,7 +684,7 @@ static inline void call_battleObject_queueOamFrameAndAdvanceAnim_sub_812D668(u32
 }
 
 /* Queue the submenu sprite at (164, 32) and advance its animation. */
-static void draw_submenu_sprite(void) {
+void draw_submenu_sprite(void) {
     u32 work = call_submenu_getWork_sub_812D668();
 
     call_battleObject_queueOamFrameAndAdvanceAnim_sub_812D668(
@@ -866,41 +857,55 @@ static inline call_PlaySoundEffect_result_submenu_toggle call_PlaySoundEffect_su
     return (call_PlaySoundEffect_result_submenu_toggle){ (u32)result.lhs + (u32)result.rhs == 0, (s32)((u32)result.lhs + (u32)result.rhs) < 0 };
 }
 
+enum {
+    MENU_MODE_SUBSCREEN = 0x20,   /* menu mode while the subscreen is open */
+};
+
+#define NZ_SOURCE_NEGATIVE 0x80000000u   /* a value with only the sign bit set */
+
+/* The submenu work block, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x0D];
+    u8 SavedMode;     /* menu mode to return to when the subscreen closes */
+    u8 pad_0E[0x26];
+    u16 unk_34;       /* cleared when the subscreen opens */
+} SubMenuToggleWork;
+
 /* Flag source for SET_FLAGS_NZ: a zero result sets Z, a set sign bit sets N,
  * anything else sets neither. */
 static u32 nz_source(bool z, bool n) {
     if (z)
         return 0;
-    return n ? 0x80000000u : 1u;
+    return n ? NZ_SOURCE_NEGATIVE : 1u;
 }
 
-/* Start (or B while in submenu mode) enters or leaves the submenu.
- *   aux  = r2 on entry, passed on to PlaySoundEffect
- *   menu = r5 on entry, menu state pointer; mode byte at +2
+/* Start (or B while in the subscreen) opens or closes the subscreen.
+ *   aux  = passed on to PlaySoundEffect
+ *   menu = menu state
  * Returns the flag source for the final NZ flags. */
 u32 submenu_toggle_nz(u32 aux, SubMenu *menu) {
-    u32 work = (u32)(uintptr_t)call_submenu_getWork_submenu_toggle();
+    SubMenuToggleWork *work = (SubMenuToggleWork *)call_submenu_getWork_submenu_toggle();
     bool start_pressed = !call_IsButtonPressed_submenu_toggle(JOYPAD_START).z;
 
     if (!start_pressed) {
-        if (menu->JumpOffset02 != 0x20)
-            return 0;                       /* not in submenu mode: result is 0 (Z set) */
-        call_IsButtonPressed_result_submenu_toggle b = call_IsButtonPressed_submenu_toggle(JOYPAD_B);
-        if (b.z)                            /* B not pressed: leave with the B test's flags */
-            return nz_source(b.z, b.n);
+        if (menu->JumpOffset02 != MENU_MODE_SUBSCREEN)
+            return 0;                       /* not in the subscreen: result is 0 (Z set) */
+        call_IsButtonPressed_result_submenu_toggle b_button = call_IsButtonPressed_submenu_toggle(JOYPAD_B);
+        if (b_button.z)                     /* B not pressed: leave with the B test's flags */
+            return nz_source(b_button.z, b_button.n);
     }
 
-    if (menu->JumpOffset02 == 0x20) {
-        /* Leave submenu: restore the mode saved in the work block */
-        menu->JumpOffset02 = LD8(work + 0xD);
+    if (menu->JumpOffset02 == MENU_MODE_SUBSCREEN) {
+        /* Close the subscreen: restore the mode saved in the work block */
+        menu->JumpOffset02 = work->SavedMode;
         call_PlaySoundEffect_result_submenu_toggle exit_sfx = call_PlaySoundEffect_submenu_toggle(SOUND_EXIT_SUBMENU, aux);
         return nz_source(exit_sfx.z, exit_sfx.n);
     }
 
-    /* Enter submenu: save the current mode, switch to submenu mode, reset the timer */
-    ST8(work + 0xD, menu->JumpOffset02);
-    menu->JumpOffset02 = 0x20;
-    ST16(work + 0x34, 0);
+    /* Open the subscreen: save the current mode, then switch to subscreen mode */
+    work->SavedMode = menu->JumpOffset02;
+    menu->JumpOffset02 = MENU_MODE_SUBSCREEN;
+    work->unk_34 = 0;
     call_PlaySoundEffect_result_submenu_toggle enter_sfx = call_PlaySoundEffect_submenu_toggle(SOUND_MENU_SELECT, aux);
     return nz_source(enter_sfx.z, enter_sfx.n);
 }
@@ -970,7 +975,7 @@ static inline call_sub_812D668_result_submenu_updateCursorAndTiles call_sub_812D
  * else happens. Otherwise, when no selection was confirmed, the held D-pad moves
  * the cursor stored at work+0x34. The background tiles are refreshed unless the
  * toggle returned early. */
-static void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 confirmArg8) {
+void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 confirmArg8) {
     u32 work = call_submenu_getWork_submenu_updateCursorAndTiles();
 
     call_submenu_toggle_result toggle = call_submenu_toggle_submenu_updateCursorAndTiles(toggleArg2, toggleArg5);
@@ -1097,15 +1102,11 @@ static inline void call_submenu_clearSelectedFieldElements(void) {
 /* Result of confirming the menu selection. flagValue is the value the original's last
  * flag-setting instruction tested: 1 when A was pressed, 0 otherwise. r4-r7 are handed
  * back as the original's epilogue restores them from the stack. */
-typedef struct {
-    u32 flagValue;
-    u32 r4, r5, r6, r7;
-} ConfirmResult;
 
 /* Confirms the current menu selection when A is pressed: plays the select sound,
  * records the new selection in the toolkit's state, and, if the chip list is not
  * down to a single entry, refreshes the field lock and clears the selected field elements. */
-static ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5,
+ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 savedR5,
                                              u32 savedR6, u32 savedR7, u32 r8) {
     ConfirmResult result;
     result.flagValue = 0;
@@ -1351,19 +1352,39 @@ static inline Rec_unk_2037780 *call_submenu_getWork_sub_812D854(void) {
     return submenu_work_address();
 }
 
-/* Reads the 16-bit cell value at entry (sum of two halfwords of the submenu
- * object) * 32 in the table at word_2023FA0 and repacks it: the low 7 bits
- * move up to bits 9..15, the upper bits move down to bits 0..8, and bit 15
- * is forced on. Original: sub_812D854. */
-static u32 pack_cell_entry(void) {
-    u32 submenu = (u32)(uintptr_t)call_submenu_getWork_sub_812D854();
-    u32 index = LD16(submenu + 0x2E) + LD16(submenu + 0x2A);
-    u32 entry = A_word_2023FA0 + (index << 5);
-    u32 value = LD16(entry + 0x1C);
+/* layout as this function uses it: two halfwords of the submenu work struct
+ * whose sum selects an entry of word_2023FA0 */
+typedef struct {
+    u8 pad_00[0x2A];
+    u16 unk_2A;
+    u8 pad_2C[2];
+    u16 unk_2E;
+} SubmenuEntrySelection;
+
+/* layout as this function uses it: one 32-byte entry of word_2023FA0 */
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 unk_1C;
+    u8 pad_1E[2];
+} SubmenuCellEntry;
+
+enum {
+    ENTRY_LOW_PART_MASK = 0x7F, /* the bits that move to the top when the value is rotated */
+    ENTRY_TOP_BIT = 0x8000      /* always set in the result */
+};
+
+/* Takes the halfword of the selected submenu entry, rotates it right by 7 bits
+ * (as a 16-bit value) and forces bit 15 on. */
+u32 pack_cell_entry(void) {
+    const SubmenuEntrySelection *work =
+        (const SubmenuEntrySelection *)call_submenu_getWork_sub_812D854();
+    u32 index = work->unk_2E + work->unk_2A;
+    const SubmenuCellEntry *entries = (const SubmenuCellEntry *)word_2023FA0;
+    u32 value = entries[index].unk_1C;
 
     u32 high_bits = value >> 7;
-    u32 low_bits = (value & 0x7F) << 9;
-    return low_bits | high_bits | 0x8000;
+    u32 low_bits = (value & ENTRY_LOW_PART_MASK) << 9;
+    return low_bits | high_bits | ENTRY_TOP_BIT;
 }
 
 /* sub_812D854(-> r0) */
@@ -1533,15 +1554,12 @@ static inline call_battle_spawnEStructsFromTablePair_result call_battle_spawnESt
 }
 
 /* Registers the original saves with push {r4-r7,lr} and restores with pop. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} RestoredRegs;
 
 /* Rebuilds the battle background tilemap and spawns the post-battle effect groups.
  * The original copies its r5 argument into r7 (mov r7, r5) and uses that value as
  * the effect group base for both spawn calls. The entry values of r4-r7 are
  * restored by the pop, so they are passed in and returned unchanged. */
-static RestoredRegs restore_bg_tilemap_after_battle(u32 entry_r4, SubMenu *entry_r5,
+RestoredRegs_t4_restoreBgTilemapAfterBattle restore_bg_tilemap_after_battle(u32 entry_r4, SubMenu *entry_r5,
                                                     u32 entry_r6, u32 entry_r7) {
     SubMenu *group_base = entry_r5;
 
@@ -1569,11 +1587,11 @@ static RestoredRegs restore_bg_tilemap_after_battle(u32 entry_r4, SubMenu *entry
     call_sub_812D5D0(0, 3, 0);
     call_battle_spawnEStructsFromTablePair();
 
-    return (RestoredRegs){ entry_r4, (u32)(uintptr_t)entry_r5, entry_r6, entry_r7 };
+    return (RestoredRegs_t4_restoreBgTilemapAfterBattle){ entry_r4, (u32)(uintptr_t)entry_r5, entry_r6, entry_r7 };
 }
 
 Next t4_restoreBgTilemapAfterBattle(void) {
-    RestoredRegs saved = restore_bg_tilemap_after_battle(R4, G(SubMenu, R5), R6, R7);
+    RestoredRegs_t4_restoreBgTilemapAfterBattle saved = restore_bg_tilemap_after_battle(R4, G(SubMenu, R5), R6, R7);
     R4 = saved.r4;
     R5 = saved.r5;
     R6 = saved.r6;
@@ -1594,7 +1612,7 @@ static inline call_battle_spawnEStructRecordsFromTable_80465A0_result_battle_spa
 /* Table-driven spawn of E-structs. This is the body shared by both entry points:
  * it passes a record table to the game's spawner and returns the spawner's r0.
  * The spawner's flags and r1/r2 are left in place by the call. */
-static u32 spawn_estructs_from_table(u32 table_addr) {
+u32 spawn_estructs_from_table(u32 table_addr) {
     return call_battle_spawnEStructRecordsFromTable_80465A0_battle_spawnEStructsFromTablePair(table_addr).r0;
 }
 
@@ -1614,52 +1632,28 @@ Next loc_812D922(void) {
 }
 
 /* ── sub_812D934 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5, r7; } call_chatbox_expandStringById_result;
-/* register form: generated wrapper: chatbox_expandStringById has no typed C interface yet */
-static inline call_chatbox_expandStringById_result call_chatbox_expandStringById(u32 r2, u32 r3, u32 r4) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(chatbox_expandStringById);
-    return (call_chatbox_expandStringById_result){ R0, R5, R7 };
+u32 chatbox_encode_string(u32 string_id, u32 column, u32 palette);
+
+enum {
+    TABLE_STRING_PALETTE = 0xA /* palette argument used for these strings */
+};
+
+/* Expand the string string_id, handing the encoder the RAM address that
+ * table_index selects from the two-entry table off_812D94C. Returns the
+ * encoder's result. */
+u32 expand_string_from_ram_table(u32 string_id, u32 table_index) {
+    u32 ram_address = off_812D94C[table_index];
+    return chatbox_encode_string(string_id, ram_address, TABLE_STRING_PALETTE);
 }
 
-/* Table of string-pointer entries at A_off_812D94C, indexed by word.
- * Entry i points at a chatbox string. */
-
-/* Result of expanding a string: r0 and r5/r7 from the callee, plus r4,
- * which the original restores from its entry value. */
-typedef struct {
-    u32 r0;
-    u32 r4;
-    u32 r5;
-    u32 r7;
-} ExpandStringResult;
-
-/* Look up the string pointer for table_index, then expand it with
- * print parameter 0xA. string_arg is passed to the callee as r4.
- * saved_r4 is the caller's r4 on entry, which the original restores. */
-static ExpandStringResult expand_table_string(u32 string_arg, u32 table_index, u32 saved_r4) {
-    u32 string_ptr = off_812D94C[table_index];
-    call_chatbox_expandStringById_result res =
-        call_chatbox_expandStringById(string_ptr, 0xA, string_arg);
-
-    ExpandStringResult out;
-    out.r0 = res.r0;
-    out.r4 = saved_r4;
-    out.r5 = res.r5;
-    out.r7 = res.r7;
-    return out;
-}
-
-/* sub_812D934(r0 = string_arg, r1 = table_index) -> r0 r4 r5 r7 */
+/* sub_812D934(r0 = string_id, r1 = table_index) -> r0; r4-r7 keep their entry values */
 Next sub_812D934(void) {
-    ExpandStringResult res = expand_table_string(R0, R1, R4);
-    R0 = res.r0;
-    R4 = res.r4;
-    R5 = res.r5;
-    R7 = res.r7;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = expand_string_from_ram_table(R0, R1);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -1701,7 +1695,7 @@ enum {
 /* Redraw one of the 8x2 background tile strips: clear its home rectangle,
  * then copy its tile map. Strips other than the first are copied shifted
  * horizontally by the slide value at state + 0x30. */
-static void draw_tile_strip(u32 strip, SubMenu *state) {
+void draw_tile_strip_sub_812D954(u32 strip, SubMenu *state) {
     u32 offset = strip * 4;
     u32 tile_ids = off_812D9D4[offset / sizeof(*off_812D9D4)];
     u32 home_x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
@@ -1726,7 +1720,7 @@ static void draw_tile_strip(u32 strip, SubMenu *state) {
 Next sub_812D954(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    draw_tile_strip(R0, G(SubMenu, saved_r5));
+    draw_tile_strip_sub_812D954(R0, G(SubMenu, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -1748,7 +1742,7 @@ static inline call_call_sub_3005EBA_result_battle_scrollChipPackScreen call_call
 }
 
 /* Update the selected 8-by-2 region of the chip pack screen. */
-static void scroll_chip_pack_screen(u32 region) {
+void scroll_chip_pack_screen(u32 region) {
     u32 offset = region * 4;
     u32 x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
     u32 y = byte_812D9E0[offset / sizeof(*byte_812D9E0) + 2];
@@ -1899,7 +1893,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_c
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result){ R1, R2, R3, R4, G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_r5, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static u32 run_npc_dialog_41(u8 dialogParam, u32 context, u32 npc) {
+u32 run_npc_dialog_41(u8 dialogParam, u32 context, u32 npc) {
     ST8(npc + 0x1F, dialogParam);
     ST8(npc + 2, 0x30);
 

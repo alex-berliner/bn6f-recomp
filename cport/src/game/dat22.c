@@ -12,12 +12,6 @@
 /* Copies a 9-byte header and a 33-word block from the source record (r5) into the
  * beast start-screen cutscene state. Returns the loop cursors and base pointer so the
  * adapter can set r1..r4 as the original leaves them. */
-typedef struct {
-    u32 srcOffset;   /* r1: source offset after the word copy */
-    u32 dstOffset;   /* r2: destination offset after the word copy */
-    u32 base;        /* r3: cutscene state base pointer */
-    u32 wordCount;   /* r4: words copied */
-} CutsceneCopyResult;
 
 #define CUTSCENE_HEADER_BYTES   9      /* ldrb offsets 5..0xD: nine bytes */
 #define CUTSCENE_HEADER_SRC     5      /* source bytes start at record+5 */
@@ -26,7 +20,7 @@ typedef struct {
 #define CUTSCENE_BLOCK_SRC      0x10   /* source words start at record+0x10 */
 #define CUTSCENE_BLOCK_DST      0x5C   /* destination words start at base+0x5C */
 
-static CutsceneCopyResult copy_cutscene_state(u32 record) {
+CutsceneCopyResult copy_cutscene_state(u32 record) {
     CutsceneCopyResult result;
     /* The state base is loaded through the area state pointer's +4 slot. */
     u32 base = LD32(A_areaStatePointer_8086D18 + 4);
@@ -82,7 +76,7 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
 /* Copies the player trail from the save state into the trail buffer at `trail`,
  * then sets the trail-copied flag. Returns the save-state offset just past the
  * last copied word (0xE0), which the original leaves in r2. */
-static u32 copy_player_trail_from_save(u32 trail) {
+u32 copy_player_trail_from_save(u32 trail) {
     u32 save = beastStartScreenCutscene_8086D1C;
     u32 i;
 

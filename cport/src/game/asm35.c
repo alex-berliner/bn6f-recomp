@@ -241,7 +241,7 @@ static inline void call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(u32 r0, u32 r
 
 /* sub_812EB92 and loc_812EB9A share one body. Spawn the table entry for `slot`
  * unless getStructFrom2008450(slot) returns with Z clear (the original's bne exit). */
-static void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
+void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
     if (!call_getStructFrom2008450_sub_812EB92(slot).z)
         return;
     call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(table, slot, count);
@@ -281,7 +281,7 @@ enum {
 };
 
 /* Spawn the battle records only if slot 1 is free. */
-static void spawn_table_entry_if_slot_free(void) {
+void spawn_table_entry_if_slot_free(void) {
     if (!call_getStructFrom2008450(BATTLE_RECORD_SLOT))
         return;
 
@@ -383,31 +383,27 @@ Next submenu_loadSelectedEntry(void) {
 }
 
 /* ── battleSetSelectedWindow ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r4; } call_battle_setWindowStateIfInUse_811BC00_result;
-/* register form: generated wrapper: battle_setWindowStateIfInUse_811BC00 has no typed C interface yet */
-static inline call_battle_setWindowStateIfInUse_811BC00_result call_battle_setWindowStateIfInUse_811BC00(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(battle_setWindowStateIfInUse_811BC00);
-    return (call_battle_setWindowStateIfInUse_811BC00_result){ R1, R2, R4 };
-}
+u32 set_window_state_if_in_use(u32 stateWord, u32 stateByte, u32 lookupKey, u32 extraWord);
 
-/* battleSetSelectedWindow: selects a window by index. The index is the low 15 bits
- * of r0. The callee is called with that index, the original r2 as its second
- * argument, the original r1 as its third, and 0 as its fourth. The result is the
- * masked index, which the original leaves in r0. */
-static u32 set_selected_window(u32 window_bits, u32 arg_r1, u32 arg_r2) {
-    u32 window = window_bits & 0x7FFF;
-    call_battle_setWindowStateIfInUse_811BC00(window, arg_r2, arg_r1, 0);
+enum {
+    WINDOW_INDEX_MASK = 0x7FFF, /* the window index is the low 15 bits of the window ID */
+    WINDOW_RECORD_SIZE = 0x58   /* size of one window record, selected by the lookup key */
+};
+
+/* battleSetSelectedWindow: selects a battle-overlay window by ID and applies a
+ * state to it if that window is in use. Returns the window index. */
+u32 set_selected_window(u32 window_bits, u32 lookup_key, u32 state_byte) {
+    u32 window = window_bits & WINDOW_INDEX_MASK;
+    set_window_state_if_in_use(window, state_byte, lookup_key, 0);
     return window;
 }
 
-/* 0812EC2C: battleSetSelectedWindow(r0 = window, r1, r2) -> r0 */
+/* 0812EC2C: battleSetSelectedWindow(r0 = window ID, r1 = lookup key, r2 = state)
+ * -> r0 = window index, r2 = offset of the looked-up window record */
 Next battleSetSelectedWindow(void) {
-    R0 = set_selected_window(R0, R1, R2);
+    u32 lookup_key = R1;
+    R0 = set_selected_window(R0, lookup_key, R2);
+    R2 = lookup_key * WINDOW_RECORD_SIZE;
     RETURN_TO_CALLER();
 }
 
@@ -479,7 +475,7 @@ static void set_live_registers(u32 scroll_step, u32 item, u32 state) {
 
 /* input_r2 is the caller's r2 and item is the caller's r5. The render and scroll-step calls
  * return r5 and r7, and the original keeps using those values, so the code does too. */
-static void submenu_tick(u32 input_r2, SubMenu *item) {
+void submenu_tick_sub_812ECAC(u32 input_r2, SubMenu *item) {
     u32 state = (u32)(uintptr_t)call_submenu_getStatePtr();
     u32 r2 = input_r2;
     u32 result = 0;   /* written to item+0x26; selects the sound */
@@ -542,7 +538,7 @@ static void submenu_tick(u32 input_r2, SubMenu *item) {
  * on every return path, so the adapter restores them. No register results. */
 Next sub_812ECAC(void) {
     u32 r4 = R4, item = R5, r6 = R6, r7 = R7;
-    submenu_tick(R2, G(SubMenu, item));
+    submenu_tick_sub_812ECAC(R2, G(SubMenu, item));
     R4 = r4;
     R5 = item;
     R6 = r6;
@@ -571,14 +567,23 @@ static inline Rec_unk_2037780 *call_submenu_getStatePtr_submenu_getSelectedTile(
     return submenu_state_address();
 }
 
+/* Submenu state, layout as this function uses it: the two halfwords add up to the selected list index. */
+typedef struct {
+    u8 pad_00[0x20];
+    u16 unk_20;
+    u8 pad_22[2];
+    u16 unk_24;
+} SubmenuListState;
+
 /* submenu_getSelectedTile: returns the 16-bit tile entry for the current selection with bit 15 set.
- * The index is the sum of the state fields at +0x24 and +0x20; each entry is 4 bytes apart. */
+ * The index is the sum of two fields of the submenu state; each table entry is 4 bytes apart. */
 #define SUBMENU_TILE_FLAG 0x8000u
 
-static u32 selected_tile_value(void) {
-    u32 state = (u32)(uintptr_t)call_submenu_getStatePtr_submenu_getSelectedTile();
-    u32 index = LD16(state + 0x24) + LD16(state + 0x20);
-    Rec_word_2023FA0 *entry = &word_2023FA0[index];
+u32 selected_tile_value(void) {
+    SubmenuListState *state = (SubmenuListState *)call_submenu_getStatePtr_submenu_getSelectedTile();
+    u32 first_part = state->unk_24;
+    u32 second_part = state->unk_20;
+    Rec_word_2023FA0 *entry = &word_2023FA0[first_part + second_part];
     return entry->unk_00 | SUBMENU_TILE_FLAG;
 }
 
@@ -824,52 +829,32 @@ Next loc_812EDEA(void) {
 }
 
 /* ── t3_renderTextByWindowId ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r5; } call_t3_renderIndexedText_result;
-/* register form: generated wrapper: t3_renderIndexedText has no typed C interface yet */
-static inline call_t3_renderIndexedText_result call_t3_renderIndexedText(u32 r2, u32 r3, u32 r4) {
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(t3_renderIndexedText);
-    return (call_t3_renderIndexedText_result){ R0, R5 };
-}
+u32 render_indexed_text(u32 column, u32 row, u32 string_index);
 
 /* t3_renderTextByWindowId: 0812EDFC-0812EE20 THUMB, bn6f asm35.s:533 */
 
-/* Result of the text render: r0 and r5 come from the callee, r4 is the caller's own value. */
-struct TextRenderResult {
-    u32 r0;
-    u32 r4;
-    u32 r5;
+enum {
+    FIRST_TEXT_WINDOW_ID = 0x90,
+    TEXT_WINDOW_ROW = 0xA
 };
 
-/* Render the text whose id indexes the table of text pointers, into the window
- * derived from the position argument. savedR4 is the caller's r4, which the
- * original restores on return. */
-static struct TextRenderResult render_text_by_window(u32 position, u32 textId, u32 savedR4) {
-    /* Each table entry is 4 bytes wide. */
-    u32 tableOffset = textId << 2;
-    /* Window index: (position - 0x90) / 4, as an unsigned shift. */
-    u32 windowIndex = (position - 0x90) >> 2;
-    /* Pointer to the text data for this id. */
-    u32 textData = off_812EE18[tableOffset / sizeof(*off_812EE18)];
+/* Render the text picked by textId from the table of text pointers. The window
+ * id selects the string index: one index per four ids, counted from the first
+ * text window. Returns what the renderer returns. */
+u32 render_text_by_window(u32 windowId, u32 textId) {
+    u32 stringIndex = (windowId - FIRST_TEXT_WINDOW_ID) >> 2;
+    u32 textData = off_812EE18[textId];
 
-    call_t3_renderIndexedText_result rendered = call_t3_renderIndexedText(textData, 0xA, windowIndex);
-
-    struct TextRenderResult result;
-    result.r0 = rendered.r0;
-    result.r4 = savedR4;
-    result.r5 = rendered.r5;
-    return result;
+    return render_indexed_text(textData, TEXT_WINDOW_ROW, stringIndex);
 }
 
-/* t3_renderTextByWindowId(r0 = position, r1 = text id) -> r0, r4, r5 */
+/* t3_renderTextByWindowId(r0 = window id, r1 = text id) -> r0, r4, r5 */
 Next t3_renderTextByWindowId(void) {
-    struct TextRenderResult result = render_text_by_window(R0, R1, R4);
-    R0 = result.r0;
-    R4 = result.r4;
-    R5 = result.r5;
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+    R0 = render_text_by_window(R0, R1);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -928,7 +913,7 @@ void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state) {
 }
 
 /* Any entry chosen by index: column and row come from the position table. */
-static void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state) {
+void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state) {
     u32 offset = index << 2;
     u32 tile_ids = off_812EEB0[offset / sizeof(*off_812EEB0)];
     u32 column = byte_812EEBC[offset / sizeof(*byte_812EEBC)];
@@ -980,7 +965,7 @@ static inline call_call_sub_3005EBA_result call_call_sub_3005EBA(u32 r0, u32 r1,
  * The original also computed r7 = r4 + (8 - LD16(r5 + 0x30)) for index != 0,
  * but pop {r4-r7,pc} restores r7 afterwards, so that value is discarded and
  * the computation is omitted. */
-static void draw_table_pair(u32 index) {
+void draw_table_pair(u32 index) {
     u32 first_word = byte_812EEBC[index];
     u32 second_word = byte_812EEBC[(index + 2)];
     call_call_sub_3005EBA(first_word, second_word, 2, 0, 8, 2);
@@ -1008,42 +993,46 @@ static inline Rec_unk_2037780 *call_submenu_getStatePtr_submenu_getScrollStep(vo
 
 /* submenu_getScrollStep: 0812EEEC-0812EF20 THUMB, bn6f asm35.s:661
  *
- * Picks a scroll step from the submenu state at 0x24 (cur) and 0x26 (dst).
- *   r1 != 0                   -> SCROLL_STEP_MAX
+ * Picks the per-frame pixel scroll step that moves the submenu list from its
+ * current position (CurPos) toward the destination (DstPos).
+ *   snap requested            -> SCROLL_STEP_MAX
  *   |cur - dst| == 6          -> SCROLL_STEP_MAX
  *   cur == dst                -> SCROLL_STEP_NONE
  *   cur > dst                 -> SCROLL_STEP_ABOVE
  *   cur < dst                 -> SCROLL_STEP_BELOW
- * The original also leaves |cur - dst| in r2, or the entry r2 when r1 != 0.
- * Field names cur/dst are provisional.
+ * Also returns |cur - dst|, or the value passed in when a snap is requested.
  */
 
-#define SCROLL_STEP_NONE   0
-#define SCROLL_STEP_BELOW  4   /* cur < dst */
-#define SCROLL_STEP_ABOVE  8   /* cur > dst */
-#define SCROLL_STEP_MAX    0xC
-#define SCROLL_DELTA_MAX   6   /* |cur - dst| that forces SCROLL_STEP_MAX */
+enum {
+    SCROLL_STEP_NONE = 0,
+    SCROLL_STEP_BELOW = 4,   /* cur < dst */
+    SCROLL_STEP_ABOVE = 8,   /* cur > dst */
+    SCROLL_STEP_MAX = 0xC,
+    SCROLL_DELTA_MAX = 6     /* |cur - dst| that forces SCROLL_STEP_MAX */
+};
 
+/* Submenu state, layout as this function uses it. */
 typedef struct {
-    u32 step;       /* returned in r0 */
-    u32 abs_delta;  /* returned in r2 */
-} ScrollStepResult;
+    u8 pad_00[0x24];
+    u16 CurPos;   /* 0x24 */
+    u16 DstPos;   /* 0x26 */
+} SubmenuScrollState;
 
-static ScrollStepResult scroll_step_for(u32 r1, u32 r2_in) {
-    ScrollStepResult res;
-    u32 state = (u32)(uintptr_t)call_submenu_getStatePtr_submenu_getScrollStep();
+ScrollStepResult_submenu_getScrollStep scroll_step_for(u32 snap, u32 prior_delta) {
+    ScrollStepResult_submenu_getScrollStep res;
+    SubmenuScrollState *state = (SubmenuScrollState *)call_submenu_getStatePtr_submenu_getScrollStep();
 
-    /* A nonzero r1 always gives the maximum step and leaves r2 unchanged. */
-    if (r1 != 0) {
+    /* A snap request always gives the maximum step and leaves the delta as it was. */
+    if (snap != 0) {
         res.step = SCROLL_STEP_MAX;
-        res.abs_delta = r2_in;
+        res.abs_delta = prior_delta;
         return res;
     }
 
-    u32 cur = LD16(state + 0x24);
-    u32 dst = LD16(state + 0x26);
+    u16 cur = state->CurPos;
+    u16 dst = state->DstPos;
 
-    s32 delta = (s32)cur - (s32)dst;
+    s32 delta = cur - dst;
     u32 abs_delta;
     if (delta < 0)
         abs_delta = -delta;
@@ -1065,7 +1054,7 @@ static ScrollStepResult scroll_step_for(u32 r1, u32 r2_in) {
 
 /* r4-r7 are restored by the original's pop, so this adapter never writes them. */
 Next submenu_getScrollStep(void) {
-    ScrollStepResult res = scroll_step_for(R1, R2);
+    ScrollStepResult_submenu_getScrollStep res = scroll_step_for(R1, R2);
     R0 = res.step;
     R2 = res.abs_delta;
     RETURN_TO_CALLER();
@@ -1173,11 +1162,8 @@ static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 start_col, 
 
 /* renderTextWindowToBg: draws the text window into BG tiles and tilemap.
  * Callee wrappers overwrite r4-r7, so the entry values are passed in and returned. */
-typedef struct {
-    u32 r4, r5, r6, r7;
-} SavedRegs;
 
-static SavedRegs render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7) {
+SavedRegs_renderTextWindowToBg render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7) {
     /* Render the window text graphics. */
     call_renderTextGfx_8045F8C(A_unk_2025070, window, A_byte_201B200, 0x600B800,
                                10, 3, A_textFontGlyphTiles_86A5D60, 0);
@@ -1187,12 +1173,12 @@ static SavedRegs render_text_window(u32 window, u32 r4, u32 r5, u32 r6, u32 r7) 
     call_CopyBackgroundTiles_renderTextWindowToBg(3, 0xD, 3, A_unk_2025A70, 10, 6);
 
     /* The original pops r4-r7 from its stack frame, so the entry values come back. */
-    SavedRegs kept = { r4, r5, r6, r7 };
+    SavedRegs_renderTextWindowToBg kept = { r4, r5, r6, r7 };
     return kept;
 }
 
 Next renderTextWindowToBg(void) {
-    SavedRegs kept = render_text_window(R0, R4, R5, R6, R7);
+    SavedRegs_renderTextWindowToBg kept = render_text_window(R0, R4, R5, R6, R7);
     R4 = kept.r4;
     R5 = kept.r5;
     R6 = kept.r6;
@@ -1201,31 +1187,31 @@ Next renderTextWindowToBg(void) {
 }
 
 /* ── t3_fillTextWindowTilemap ── */
-/* Text window tilemap fill: unk_2025A70 receives consecutive tile numbers from 0x21C0.
- * Three blocks of 0x28 bytes each. Within a block, column c writes a tile at byte
- * offset 2*c and another at 2*c + 0x14, so each block covers 40 bytes. */
-#define TEXT_WINDOW_TILEMAP        A_unk_2025A70
-#define TEXT_WINDOW_FIRST_TILE     0x21C0
-#define TEXT_WINDOW_BLOCK_STRIDE   0x28
-#define TEXT_WINDOW_BLOCK_LIMIT    0x78
-#define TEXT_WINDOW_LOWER_OFFSET   0x14
-#define TEXT_WINDOW_COLUMNS        10
+/* Text window tile map: unk_2025A70 receives consecutive tile numbers from 0x21C0.
+ * It is filled as three blocks of two rows of 10 tiles. Within a block the numbers
+ * run down each column: upper row first, then the lower row. */
+enum {
+    TEXT_WINDOW_FIRST_TILE    = 0x21C0,
+    TEXT_WINDOW_COLUMNS       = 10,
+    TEXT_WINDOW_BLOCKS        = 3,
+    TEXT_WINDOW_BLOCK_ENTRIES = 2 * TEXT_WINDOW_COLUMNS
+};
 
 void fill_text_window_tilemap(void) {
     u16 tile = TEXT_WINDOW_FIRST_TILE;
-    for (u32 block = 0; block < TEXT_WINDOW_BLOCK_LIMIT; block += TEXT_WINDOW_BLOCK_STRIDE) {
+    for (u32 block = 0; block < TEXT_WINDOW_BLOCKS; block++) {
+        u32 upper_row = block * TEXT_WINDOW_BLOCK_ENTRIES;
+        u32 lower_row = upper_row + TEXT_WINDOW_COLUMNS;
         for (u32 col = 0; col < TEXT_WINDOW_COLUMNS; col++) {
-            Rec_fill_text_window_tilemap_upper *upper = G(Rec_fill_text_window_tilemap_upper, TEXT_WINDOW_TILEMAP + block + col * 2);
-            upper->unk_00 = tile;
+            unk_2025A70[upper_row + col] = tile;
             tile++;
-            upper->unk_14 = tile;
+            unk_2025A70[lower_row + col] = tile;
             tile++;
         }
     }
 }
 
-/* t3_fillTextWindowTilemap: no inputs beyond lr, no outputs. Callers pass nothing
- * and read nothing back. Stack save/restore is handled by the typed function. */
+/* t3_fillTextWindowTilemap: takes no arguments and returns nothing. */
 Next t3_fillTextWindowTilemap(void) {
     fill_text_window_tilemap();
     RETURN_TO_CALLER();

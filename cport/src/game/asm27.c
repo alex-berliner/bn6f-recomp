@@ -9,27 +9,22 @@
 #include "runtime.h"
 
 /* ── cutscene_loadInitGraphics_80946C4 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; bool c, v; } call_decompAndCopyData_result;
-/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
-static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(decompAndCopyData);
-    return (call_decompAndCopyData_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
-/* Decompress and copy the graphics/data blocks listed in initRefs_80946D4:
- * three compressed blocks (the first goes to VRAM at 0x600C000) and one
- * further entry. Returns 0; callers see the Z flag set from that value.
- * r1-r3 are left as decompAndCopyData leaves them. */
-static u32 load_init_graphics_80946C4(void) {
-    call_decompAndCopyData(A_initRefs_80946D4);
-    return 0;
+/* Load the cutscene's startup graphics: decompress or copy every block listed in
+ * initRefs_80946D4 (three compressed blocks, the first of which goes to VRAM,
+ * and one plain copy). The two incoming values are handed to the copy-list
+ * loader, whose result carries what its last entry leaves behind. */
+static CopyListResult load_init_graphics_80946C4(u32 incoming_first, u32 incoming_second) {
+    return process_copy_list(A_initRefs_80946D4, incoming_first, incoming_second);
 }
 
 /* cutscene_loadInitGraphics_80946C4() -> nz (always zero) */
 Next cutscene_loadInitGraphics_80946C4(void) {
-    R0 = load_init_graphics_80946C4();
+    CopyListResult copy = load_init_graphics_80946C4(R1, R3);
+    R1 = copy.r1;
+    R3 = copy.r3;
+    R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -81,32 +76,26 @@ Next ow_refreshMapTilemap(void) {
 }
 
 /* ── ow_clearAndRedrawTilemap ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByWord_result_ow_clearAndRedrawTilemap;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result_ow_clearAndRedrawTilemap call_ZeroFillByWord_ow_clearAndRedrawTilemap(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result_ow_clearAndRedrawTilemap){ R3 };
-}
-
+void zero_fill_by_word(u32 dest, u32 size);
 void blit_tilemap_block_and_redraw(u32 block);
-/* generated wrapper: ow_blitTilemapBlockAndRedraw calls its typed function blit_tilemap_block_and_redraw directly (C values, no guest registers) */
-static inline void call_ow_blitTilemapBlockAndRedraw_ow_clearAndRedrawTilemap(u32 block) {
-    blit_tilemap_block_and_redraw(block);
-}
 
-/* Clear the overworld tilemap buffer (0x1000 bytes), then redraw it from the tilemap block.
- * Always returns 0 (the original's final `mov r0, #0`). */
+enum {
+    OVERWORLD_TILEMAP_BYTES = 0x1000
+};
+
+/* Clear the overworld tilemap buffer, then redraw it from the tilemap block.
+ * Always returns 0. */
 static u32 clear_and_redraw_overworld_tilemap(void) {
-    call_ZeroFillByWord_ow_clearAndRedrawTilemap(A_eOverworldMapTilemap, 0x1000);
-    call_ow_blitTilemapBlockAndRedraw_ow_clearAndRedrawTilemap(A_eOverworldMapTilemap);
+    zero_fill_by_word(A_eOverworldMapTilemap, OVERWORLD_TILEMAP_BYTES);
+    blit_tilemap_block_and_redraw(A_eOverworldMapTilemap);
     return 0;
 }
 
 /* ow_clearAndRedrawTilemap(void) -> r0 = 0, flags N/Z from r0 */
 Next ow_clearAndRedrawTilemap(void) {
+    /* what the zero fill leaves behind: its size argument and clear C/V */
+    R1 = OVERWORLD_TILEMAP_BYTES;
+    SET_FLAGS_ADD(0, 0);
     R0 = clear_and_redraw_overworld_tilemap();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

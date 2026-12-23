@@ -722,7 +722,7 @@ Next npc_doHopMovement_809e8cc(void) {
 #define NPC_MOVEMENT_FLAG_HOP 4
 
 /* Start an NPC's hop: set the hop speed deltas, lock interaction, and set the movement flag to hop. */
-static void npc_init_hop_movement(OverworldNPCObject *npc) {
+void npc_init_hop_movement(OverworldNPCObject *npc) {
     u32 speed = npc->MovementSpeed;
     npc->HopDeltaCompounded = speed << 12;
 
@@ -862,17 +862,10 @@ static inline call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_80
     return (call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e){ result, (result == 0), ((s32)result < 0) };
 }
 
-typedef struct {
-    u32 r0;          /* new Z, or what the script enable left behind on landing */
-    u32 previousZ;   /* Z before this step */
-    u32 floorZ;      /* ground height under the NPC, 16.16 */
-    u32 newZ;        /* Z after this step's hop delta */
-    u32 nzValue;     /* value whose N/Z match the flags on return */
-} NpcLeapResult;
 
 /* One frame of an overworld NPC's leap: move along the leap direction, apply the
  * accelerating hop delta to Z, and land once Z drops below the floor. */
-static NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
+NpcLeapResult update_npc_leap(OverworldNPCObject *npc) {
     NpcLeapResult result;
 
     result.floorZ = call_checkZCoordModifiers_8031612_npc_updateLeapMovement_809e95e((u32)(uintptr_t)npc + oOverworldNPCObject_Coords).r0 << 16;
@@ -925,7 +918,7 @@ Next npc_updateLeapMovement_809e95e(void) {
 /* ── npc_initDiagonalLeapMovement_809e9c0 ── */
 /* Start an overworld NPC's diagonal leap: set its Z and Y velocities,
  * lock interaction with it and switch its movement flag. */
-static void init_diagonal_leap_movement(u32 npc) {
+void init_diagonal_leap_movement(u32 npc) {
     u32 speed = LD8(npc + oOverworldNPCObject_MovementSpeed);
     s32 distance;
 
@@ -975,17 +968,8 @@ static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19
  * Direction 0 = add the step, 1 = subtract it. */
 #define LEAP_TABLE A_byte_809EA34
 
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    /* The original's last flag-setting instruction is an ADDS of flag_a + flag_b. */
-    u32 flag_a;
-    u32 flag_b;
-} LeapUpdateResult;
 
-static LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
+LeapUpdateResult update_diagonal_leap(OverworldNPCObject *npc) {
     LeapUpdateResult out;
 
     /* The Z-coordinate check result is pushed and popped back into r2 unchanged. */
@@ -1912,18 +1896,23 @@ static inline void call_SetEventFlag(u32 flag) {
  * opcode byte; the next halfword is the flag id. Read it, set the flag, and
  * advance the script pointer past opcode + halfword. */
 
-#define SET_EVENT_FLAG_CMD_BYTES 3  /* opcode byte + flag id halfword */
+/* layout as this function uses it: opcode byte followed by the unaligned flag id halfword */
+typedef struct {
+    u8 Opcode;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr FlagId;
+} SetEventFlagCommand;
 
-static u32 set_event_flag_from_script(u32 script_ptr) {
-    u32 flag_id = read_npc_script_halfword_ReadNPCScriptHalfword(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_ptr + 1));
+/* Returns the number of script bytes the command occupies. */
+static u32 set_event_flag_from_script(SetEventFlagCommand *command) {
+    u32 flag_id = read_npc_script_halfword_ReadNPCScriptHalfword(&command->FlagId);
 
     call_SetEventFlag(flag_id);
 
-    return script_ptr + SET_EVENT_FLAG_CMD_BYTES;
+    return sizeof(SetEventFlagCommand);
 }
 
 Next NPCCommand_set_event_flag(void) {
-    R6 = set_event_flag_from_script(R6);
+    R6 += set_event_flag_from_script(G(SetEventFlagCommand, R6));
     RETURN_TO_CALLER();
 }
 
@@ -1939,23 +1928,26 @@ static inline void call_ClearEventFlag(u32 flag) {
     story_flag_clear(flag);
 }
 
-/* Size of the "clear event flag" command: the opcode byte plus the 16-bit flag bitfield. */
-enum { NPC_CLEAR_EVENT_FLAG_CMD_SIZE = 3 };
+/* The "clear event flag" command in an NPC script, layout as this function uses it:
+ * the opcode byte followed by the 16-bit flag bitfield. */
+typedef struct {
+    u8 opcode;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr flag_bits;
+} NpcClearEventFlagCommand;
 
 /* NPCCommand_clear_event_flag: read the 16-bit flag bitfield that follows the opcode
- * in the NPC script, clear every event flag named in it, and advance the script
- * pointer past the opcode and the bitfield. */
-static u32 clear_event_flag_advance(u32 script_ptr) {
-    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *bitfield_addr = G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_ptr + 1);
-    u16 flag_bits = read_npc_script_halfword_ReadNPCScriptHalfword(bitfield_addr);
+ * in the NPC script and clear every event flag named in it. Returns the size of the
+ * command, by which the script pointer advances. */
+static u32 clear_event_flag_command(NpcClearEventFlagCommand *command) {
+    u16 flag_bits = read_npc_script_halfword_ReadNPCScriptHalfword(&command->flag_bits);
     call_ClearEventFlag(flag_bits);
-    return script_ptr + NPC_CLEAR_EVENT_FLAG_CMD_SIZE;
+    return sizeof(*command);
 }
 
 /* inputs: r6 (script pointer), r10 (flag context for ClearEventFlag), lr
  * outputs: r6 (advanced past "clear event flag" command) */
 Next NPCCommand_clear_event_flag(void) {
-    R6 = clear_event_flag_advance(R6);
+    R6 += clear_event_flag_command(G(NpcClearEventFlagCommand, R6));
     RETURN_TO_CALLER();
 }
 
@@ -2214,38 +2206,38 @@ static inline u32 call_ReadNPCScriptHalfword_NPCCommand_set_coords(Rec_read_npc_
     return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-/* Layout of the set_coords script command: opcode byte, then X, Y, Z halfwords. */
-enum {
-    SET_COORDS_X_OPERAND = 1,
-    SET_COORDS_Y_OPERAND = 3,
-    SET_COORDS_Z_OPERAND = 5,
-    SET_COORDS_COMMAND_SIZE = 7,
-};
+/* Layout of the set_coords script command as this function uses it: opcode byte, then X, Y, Z halfwords. */
+typedef struct {
+    u8 Opcode;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr XOperand;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr YOperand;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr ZOperand;
+} SetCoordsCommand;
 
 /* NPCCommand_set_coords: reads three script halfwords and stores each one, shifted
  * left 16 bits (a 32-bit fixed-point value), as the X, Y and Z coordinates of the
- * overworld NPC object. Advances the script read position past the command.
- * Returns the advanced script position.
+ * overworld NPC object. Returns the size of the command, by which the script read
+ * position advances.
  *
  * The header only exposes X/Y/Z as u16 members, but the original writes the
  * full 32-bit coordinate word, so each store goes through the member's address
  * as a 32-bit value. */
-static u32 npc_set_coords(OverworldNPCObject *npc, u32 script_pos) {
-    u32 x = call_ReadNPCScriptHalfword_NPCCommand_set_coords(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_pos + SET_COORDS_X_OPERAND)) << 16;
+static u32 npc_set_coords(OverworldNPCObject *npc, SetCoordsCommand *command) {
+    u32 x = call_ReadNPCScriptHalfword_NPCCommand_set_coords(&command->XOperand) << 16;
     *(u32 *)&npc->X = x;
 
-    u32 y = call_ReadNPCScriptHalfword_NPCCommand_set_coords(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_pos + SET_COORDS_Y_OPERAND)) << 16;
+    u32 y = call_ReadNPCScriptHalfword_NPCCommand_set_coords(&command->YOperand) << 16;
     *(u32 *)&npc->Y = y;
 
-    u32 z = call_ReadNPCScriptHalfword_NPCCommand_set_coords(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_pos + SET_COORDS_Z_OPERAND)) << 16;
+    u32 z = call_ReadNPCScriptHalfword_NPCCommand_set_coords(&command->ZOperand) << 16;
     *(u32 *)&npc->Z = z;
 
-    return script_pos + SET_COORDS_COMMAND_SIZE;
+    return sizeof(*command);
 }
 
 /* NPCCommand_set_coords(r5 = NPC object, r6 = script position) -> r6 */
 Next NPCCommand_set_coords(void) {
-    R6 = npc_set_coords(G(OverworldNPCObject, R5), R6);
+    R6 += npc_set_coords(G(OverworldNPCObject, R5), G(SetCoordsCommand, R6));
     RETURN_TO_CALLER();
 }
 
@@ -2468,60 +2460,74 @@ Next NPCCommand_write_hidden_oam_pieces(void) {
 }
 
 /* ── NPCCommand_set_individual_hidden_oam_piece ── */
-/* Hide one OAM piece of an overworld NPC: sets bit (0x80000000 >> piece) in the
- * NPC's hidden-piece mask. A piece index >= 32 yields an empty bit, matching
- * the ARM register-shift result. Returns the updated mask, the bit used, and
- * the script pointer advanced past the 2-byte command. */
+/* Hide one OAM piece of an overworld NPC: sets bit (FIRST_PIECE_BIT >> piece)
+ * in the NPC's hidden-piece mask. A piece index past the end of the mask yields
+ * an empty bit. Returns the bit used and the script pointer advanced past the
+ * command. */
+#define FIRST_PIECE_BIT 0x80000000u     /* piece 0 is the top bit of the mask */
+
+enum {
+    HIDDEN_PIECE_COUNT = 32,            /* pieces the mask can hold */
+    SET_PIECE_COMMAND_SIZE = 2          /* script bytes: command, piece index */
+};
+
 typedef struct {
     u32 piece_bit;
     u32 next_script_ptr;
 } HiddenPieceResult;
 
-static HiddenPieceResult set_npc_hidden_oam_piece(Rec_set_npc_hidden_oam_piece_npc *npc, Rec_set_npc_hidden_oam_piece_script_ptr *script_ptr) {
+static HiddenPieceResult set_npc_hidden_oam_piece(OverworldNPCObject *npc, Rec_set_npc_hidden_oam_piece_script_ptr *script_ptr) {
     u32 piece_index = script_ptr->unk_01;
-    u32 piece_bit = (piece_index >= 32) ? 0 : (0x80000000u >> piece_index);
+    u32 piece_bit = (piece_index >= HIDDEN_PIECE_COUNT) ? 0 : (FIRST_PIECE_BIT >> piece_index);
     u32 hidden = npc->HiddenOAMPieces | piece_bit;
 
     npc->HiddenOAMPieces = hidden;
 
-    HiddenPieceResult result = { piece_bit, (u32)(uintptr_t)script_ptr + 2 };
+    HiddenPieceResult result = { piece_bit, (uintptr_t)script_ptr + SET_PIECE_COMMAND_SIZE };
     return result;
 }
 
 Next NPCCommand_set_individual_hidden_oam_piece(void) {
-    HiddenPieceResult result = set_npc_hidden_oam_piece(G(Rec_set_npc_hidden_oam_piece_npc, R5), G(Rec_set_npc_hidden_oam_piece_script_ptr, R6));
-    SET_FLAGS_ADD(R6, 2);   /* final flag-setting instruction is ADDS r6, #2 */
+    HiddenPieceResult result = set_npc_hidden_oam_piece(G(OverworldNPCObject, R5), G(Rec_set_npc_hidden_oam_piece_script_ptr, R6));
+    SET_FLAGS_ADD(R6, SET_PIECE_COMMAND_SIZE);   /* flags come from advancing the script pointer */
     R1 = result.piece_bit;
     R6 = result.next_script_ptr;
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_clear_individual_hidden_oam_piece ── */
-/* Clear one bit in the NPC's hidden-OAM-piece mask, selected by the script byte at [r6+1].
- * A shift amount of 32 or more gives a zero bit, so the mask is left unchanged. */
+/* Script command: show one hidden OAM piece of the NPC sprite again by clearing its bit in the
+ * hidden-piece mask. The piece is chosen by the command's argument byte; an index past the end of
+ * the mask selects no bit, so the mask is left unchanged. */
+#define FIRST_PIECE_BIT 0x80000000u     /* piece 0 is the top bit of the mask */
+
+enum {
+    HIDDEN_PIECE_MASK_BITS = 32,
+    CLEAR_PIECE_COMMAND_SIZE = 2        /* command byte + piece index */
+};
+
 typedef struct {
-    u32 keep_mask;          /* inverted bit that was ANDed out (r1) */
-    u32 next_script;        /* script pointer advanced past this 2-byte command */
+    u32 keep_mask;          /* inverted piece bit that was ANDed into the mask */
+    u32 next_script;        /* script address advanced past this command */
 } ClearPieceResult;
 
-static ClearPieceResult clear_individual_hidden_oam_piece(Rec_clear_individual_hidden_oam_piece_npc *npc, Rec_clear_individual_hidden_oam_piece_script *script) {
+static ClearPieceResult clear_individual_hidden_oam_piece(OverworldNPCObject *npc, Rec_clear_individual_hidden_oam_piece_script *script) {
     u32 piece_index = script->unk_01;
-    u32 piece_bit = (piece_index < 32) ? (0x80000000u >> piece_index) : 0;
+    u32 piece_bit = (piece_index < HIDDEN_PIECE_MASK_BITS) ? (FIRST_PIECE_BIT >> piece_index) : 0;
     u32 keep_mask = ~piece_bit;
 
-    u32 hidden = npc->HiddenOAMPieces & keep_mask;
-    npc->HiddenOAMPieces = hidden;
+    npc->HiddenOAMPieces &= keep_mask;
 
-    ClearPieceResult result = { keep_mask, (u32)(uintptr_t)script + 2 };
+    ClearPieceResult result = { keep_mask, (uintptr_t)script + CLEAR_PIECE_COMMAND_SIZE };
     return result;
 }
 
 Next NPCCommand_clear_individual_hidden_oam_piece(void) {
-    u32 script = R6;
-    ClearPieceResult result = clear_individual_hidden_oam_piece(G(Rec_clear_individual_hidden_oam_piece_npc, R5), G(Rec_clear_individual_hidden_oam_piece_script, script));
+    Rec_clear_individual_hidden_oam_piece_script *script = G(Rec_clear_individual_hidden_oam_piece_script, R6);
+    ClearPieceResult result = clear_individual_hidden_oam_piece(G(OverworldNPCObject, R5), script);
     R1 = result.keep_mask;
     R6 = result.next_script;
-    SET_FLAGS_ADD(script, 2);
+    SET_FLAGS_ADD((u32)(uintptr_t)script, CLEAR_PIECE_COMMAND_SIZE);
     RETURN_TO_CALLER();
 }
 
@@ -2616,20 +2622,15 @@ Next NPCCommand_give_detatched_shadow(void) {
 }
 
 /* ── NPCCommand_remove_shadow ── */
-/* register form: calls sprite_removeShadow outside this file, which has no typed C interface yet */
-static void call_sprite_removeShadow(void) {
-    GUEST_CALL(sprite_removeShadow);
-}
+ShadowClearResult clear_shadow_flags(ObjectHeader *object);
 
 /* Set the NPC's shadow flag bits (set 0x80, clear 0x100), drop its shadow sprite,
- * then return the advanced cursor (r6). */
-static u32 remove_npc_shadow(OverworldNPCObject *obj_addr, u32 cursor) {
-    u32 flags = obj_addr->UnkFlags_60;
-    flags |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
-    flags &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100;
-    obj_addr->UnkFlags_60 = flags;
+ * then return the command-list cursor advanced by one. */
+static u32 remove_npc_shadow(OverworldNPCObject *npc, u32 cursor) {
+    npc->UnkFlags_60 |= OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x80;
+    npc->UnkFlags_60 &= ~OW_NPC_UNK_FLAGS_60_SHADOW_FLAG_0x100;
 
-    call_sprite_removeShadow();
+    clear_shadow_flags((ObjectHeader *)npc);
     return cursor + 1;
 }
 
@@ -2743,43 +2744,31 @@ Next NPCCommand_disable_collision_alternate(void) {
 }
 
 /* ── NPCCommand_play_sound ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_npc_script_halfword_ReadNPCScriptHalfword(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr);
-/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_sound(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr) {
-    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
-}
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
-/* The values PlaySoundEffect leaves behind; only the script position is used here. */
+/* An NPC play-sound command is one opcode byte plus a halfword sound ID (layout as this function uses it). */
 typedef struct {
-    u32 value_a, value_b, value_c, value_d, value_e;
-    u32 script_pos;
-    u32 value_f, value_g;
-} call_PlaySoundEffect_result_NPCCommand_play_sound;
-/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
-static inline call_PlaySoundEffect_result_NPCCommand_play_sound call_PlaySoundEffect_NPCCommand_play_sound(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlaySoundEffect);
-    return (call_PlaySoundEffect_result_NPCCommand_play_sound){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+    u8 opcode;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr sound_id;
+} NPCPlaySoundCommand;
 
-/* An NPC play-sound command is one opcode byte plus a halfword sound ID. */
-#define NPC_PLAY_SOUND_COMMAND_BYTES 3
+enum {
+    NPC_PLAY_SOUND_COMMAND_BYTES = 3
+};
 
 /* NPCCommand_play_sound (0x0809F048): plays the sound effect whose ID is the
  * halfword following the command in the NPC script, then advances the script
  * position past the command. Returns the new script position. */
-static u32 npc_command_play_sound(u32 script_pos, u32 effect_arg) {
-    u32 sound_id = call_ReadNPCScriptHalfword_NPCCommand_play_sound(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_pos + 1));
-    call_PlaySoundEffect_result_NPCCommand_play_sound after_play = call_PlaySoundEffect_NPCCommand_play_sound(sound_id, effect_arg);
-    /* Advance from the script position PlaySoundEffect left behind, as the original does. */
-    return after_play.script_pos + NPC_PLAY_SOUND_COMMAND_BYTES;
+static u32 npc_command_play_sound(NPCPlaySoundCommand *command, u32 script_pos, u32 sound_param) {
+    u32 sound_id = read_npc_script_halfword_ReadNPCScriptHalfword(&command->sound_id);
+    play_sound_effect(sound_id, sound_param);
+    return script_pos + NPC_PLAY_SOUND_COMMAND_BYTES;
 }
 
-/* NPCCommand_play_sound(r2 = r2, r6 = script position) -> r6 */
+/* NPCCommand_play_sound(r2 = sound parameter, r6 = script position) -> r6 */
 Next NPCCommand_play_sound(void) {
-    R6 = npc_command_play_sound(R6, R2);
+    R6 = npc_command_play_sound(G(NPCPlaySoundCommand, R6), R6, R2);
     RETURN_TO_CALLER();
 }
 
@@ -2942,21 +2931,24 @@ static inline void call_sprite_setColorShader(u32 color_shader, ObjectHeader *he
     set_color_shader(color_shader, header);
 }
 
-/* Size of the set-color-shader command in the script: opcode byte plus 16-bit operand. */
-enum { NPC_SET_COLOR_SHADER_COMMAND_BYTES = 3 };
+/* The set-color-shader command in the NPC script: opcode byte plus 16-bit operand
+ * (layout as this function uses it). */
+typedef struct {
+    u8 Opcode;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr ColorShader;
+} NPCSetColorShaderCommand;
 
 /* NPC script command: set the color shader of the NPC sprite.
- * Reads a halfword operand at script+1, applies it as the sprite's color shader,
- * and returns the script pointer advanced past the 3-byte command. */
-static u32 npc_set_color_shader(u32 script, ObjectHeader *sprite) {
-    u32 shader = call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script + 1));
+ * Reads the command's halfword operand and applies it as the sprite's color shader. */
+static void npc_set_color_shader(NPCSetColorShaderCommand *command, ObjectHeader *sprite) {
+    u32 shader = call_ReadNPCScriptHalfword_NPCCommand_set_color_shader(&command->ColorShader);
     call_sprite_setColorShader(shader, sprite);
-    return script + NPC_SET_COLOR_SHADER_COMMAND_BYTES;
 }
 
 /* NPCCommand_set_color_shader(sprite, script pointer) -> next command */
 Next NPCCommand_set_color_shader(void) {
-    R6 = npc_set_color_shader(R6, G(ObjectHeader, R5));
+    npc_set_color_shader(G(NPCSetColorShaderCommand, R6), G(ObjectHeader, R5));
+    R6 += sizeof(NPCSetColorShaderCommand);
     RETURN_TO_CALLER();
 }
 
@@ -3124,83 +3116,59 @@ Next NPCCommand_set_transform(void) {
 }
 
 /* ── NPCCommand_remove_transform ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3, r5; } call_sprite_makeUnscalable_result_NPCCommand_remove_transform;
-/* register form: generated wrapper: sprite_makeUnscalable has no typed C interface yet */
-static inline call_sprite_makeUnscalable_result_NPCCommand_remove_transform call_sprite_makeUnscalable_NPCCommand_remove_transform(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_makeUnscalable);
-    return (call_sprite_makeUnscalable_result_NPCCommand_remove_transform){ R0, R1, R2, R3, R5 };
-}
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through);
+
+typedef struct {
+    u32 script;          /* script pointer past this command */
+    u32 sprite_leftover; /* pass-through value or cleared sprite flag word left by the sprite call */
+} RemoveTransformResult;
 
 /* NPC script command "remove transform": restore the NPC's sprite to normal
- * (unscaled) drawing, then advance the script past this one-byte command.
- * Returns the updated script pointer. */
-static u32 npc_cmd_remove_transform(u32 npc, u32 script) {
-    call_sprite_makeUnscalable_NPCCommand_remove_transform(npc);
-    return script + 1;
+ * (unscaled) drawing, then advance the script past this one-byte command. */
+static RemoveTransformResult npc_cmd_remove_transform(ObjectHeader *npc, u32 script, u32 pass_through) {
+    UnscalableResult sprite = sprite_makeUnscalable_body(npc, pass_through);
+    RemoveTransformResult result;
+
+    result.script = script + 1;
+    result.sprite_leftover = sprite.pass_or_after;
+    return result;
 }
 
 /* NPCCommand_remove_transform(r5 = NPC object, r6 = script pointer) -> r6
  * (r2 is left behind by sprite_makeUnscalable; r5 is unchanged) */
 Next NPCCommand_remove_transform(void) {
-    R6 = npc_cmd_remove_transform(R5, R6);
+    RemoveTransformResult res = npc_cmd_remove_transform(G(ObjectHeader, R5), R6, R2);
+    R2 = res.sprite_leftover;
+    R6 = res.script;
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_set_alpha ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct {
-    u32 sprite_flags;
-    u32 sprite_address;
-} call_sprite_disableAlpha_result;
-
-/* register form: generated wrapper: sprite_disableAlpha has no typed C interface yet */
-static inline call_sprite_disableAlpha_result call_sprite_disableAlpha(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_disableAlpha);
-    return (call_sprite_disableAlpha_result){ R1, R3 };
-}
-
-typedef struct {
-    u32 alpha_level;
-    u32 sprite_flags;
-    u32 blend_value;
-    u32 sprite_address;
-    u32 blend_state;
-} call_sprite_setAlpha_8002c7a_result;
-
+SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr);
 void set_sprite_alpha_blend(u32 alpha_level, u32 object);
-/* generated wrapper: sprite_setAlpha_8002c7a calls its typed function set_sprite_alpha_blend directly (C values, no guest registers) */
-static inline void call_sprite_setAlpha_8002c7a(u32 alpha_level, u32 object) {
-    set_sprite_alpha_blend(alpha_level, object);
-}
 
 enum {
     NPC_SET_ALPHA_COMMAND_SIZE = 2
 };
 
-typedef struct {
-    u32 object;
-    u32 command_size;
-} NPCSetAlphaResult;
-
-static NPCSetAlphaResult npc_command_set_alpha(const u8 *script, u32 object) {
+/* Set or clear the NPC sprite's alpha blending from the script command's parameter byte.
+ * Returns the number of script bytes the command occupies. */
+static u32 npc_command_set_alpha(const u8 *script, ObjectHeader *npc, u32 npc_addr) {
     /* Clear the previous blend effect. An alpha of zero leaves the NPC opaque. */
-    call_sprite_disableAlpha(object);
+    disable_sprite_alpha(npc, npc_addr);
 
     u8 alpha = script[1];
     if (alpha != 0)
-        call_sprite_setAlpha_8002c7a(alpha, object);
+        set_sprite_alpha_blend(alpha, npc_addr);
 
-    return (NPCSetAlphaResult){ object, NPC_SET_ALPHA_COMMAND_SIZE };
+    return NPC_SET_ALPHA_COMMAND_SIZE;
 }
 
 Next NPCCommand_set_alpha(void) {
+    u32 npc_addr = R5;
     u32 saved_r7 = R7;
-    NPCSetAlphaResult result = npc_command_set_alpha(G(u8, R6), R5);
-    R5 = result.object;
-    R6 += result.command_size;
+    R6 += npc_command_set_alpha(G(u8, R6), G(ObjectHeader, npc_addr), npc_addr);
+    R5 = npc_addr;
     R7 = saved_r7;
     RETURN_TO_CALLER();
 }
@@ -3868,32 +3836,35 @@ static inline void call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_da
     npc_terminate_script_19(G(OverworldNPCObject, npc));
 }
 
-/* Size of the wait_mystery_data_taken script command in bytes:
+/* The wait_mystery_data_taken script command, layout as this function uses it:
  * the opcode followed by the 16-bit mystery data id. */
-enum { WAIT_MYSTERY_DATA_TAKEN_COMMAND_BYTES = 3 };
+typedef struct {
+    u8 opcode;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr mystery_data_id;
+} WaitMysteryDataTakenCommand;
 
 /* NPCCommand_wait_mystery_data_taken (0x0809F338): put the NPC into the
  * "wait for mystery data to be taken" state, record the mystery data id
  * that follows the opcode, disable the NPC's script, and advance the
  * script position past this command. Returns the new script position. */
-static u32 npc_command_wait_mystery_data_taken(OverworldNPCObject *npc, u32 script_pos) {
+static WaitMysteryDataTakenCommand *npc_command_wait_mystery_data_taken(OverworldNPCObject *npc, WaitMysteryDataTakenCommand *command) {
     u32 mystery_data_id;
 
     npc->CurAction = MOVEMENT_FLAG_WAIT_MYSTERY_DATA_TAKEN;
     npc->MovementFlag_0a_Unk_0b = 0;
 
     /* The mystery data id is a halfword in the script right after the opcode. */
-    mystery_data_id = call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_pos + 1));
+    mystery_data_id = call_ReadNPCScriptHalfword_NPCCommand_wait_mystery_data_taken(&command->mystery_data_id);
     npc->MysteryDataId = mystery_data_id;
 
     call_npc_disableScript0x19_809f51e_NPCCommand_wait_mystery_data_taken((uintptr_t)npc);
 
-    return script_pos + WAIT_MYSTERY_DATA_TAKEN_COMMAND_BYTES;
+    return command + 1;
 }
 
 /* NPCCommand_wait_mystery_data_taken: r5 = NPC object, r6 = script position -> r6 */
 Next NPCCommand_wait_mystery_data_taken(void) {
-    R6 = npc_command_wait_mystery_data_taken(G(OverworldNPCObject, R5), R6);
+    R6 = (uintptr_t)npc_command_wait_mystery_data_taken(G(OverworldNPCObject, R5), G(WaitMysteryDataTakenCommand, R6));
     RETURN_TO_CALLER();
 }
 
@@ -3958,57 +3929,37 @@ Next NPCCommand_set_obj_window_mode(void) {
 }
 
 /* ── NPCCommand_play_music ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_npc_script_halfword_ReadNPCScriptHalfword(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr);
-/* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_play_music(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr) {
-    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
-}
+play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
 
-/* Field names are the callee's role where known: `cursor` is the script cursor it passes back.
- * The others have no known meaning yet, so they are named by position only. */
+/* Play-music script command, layout as this function uses it. */
 typedef struct {
-    u32 status;
-    u32 echoed_arg;
-    u32 scratch_a;
-    u32 scratch_b;
-    u32 kept_context;
-    u32 cursor;
-    u32 scratch_c;
-    u32 toolkit;
-} call_PlayMusic_result;
-/* register form: generated wrapper: PlayMusic has no typed C interface yet */
-static inline call_PlayMusic_result call_PlayMusic(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(PlayMusic);
-    return (call_PlayMusic_result){ R1, R2, R3, R4, R5, R6, R7, R10 };
-}
+    u8 command;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr song;   /* little-endian song id */
+} PlayMusicCommand;
 
 /* NPCCommand_play_music: 0809F36E-0809F37E THUMB, bn6f npc.s:2780
  *
- * Script command: reads a halfword from the NPC script at (cursor + 1) and
- * plays it as a song, then advances the script cursor past the command.
- * Returns the advanced cursor. The callee's other outputs are left in place
- * by the adapter, as the original leaves them.
+ * Script command: reads the song id that follows the command byte in the NPC
+ * script and plays that song. Returns the size of the command, by which the
+ * script cursor advances.
  */
-enum {
-    NPC_PLAY_MUSIC_COMMAND_BYTES = 3   /* size of the play-music command in the script */
-};
+static u32 npc_command_play_music(PlayMusicCommand *command, u32 callee_arg, u32 context) {
+    u32 song = read_npc_script_halfword_ReadNPCScriptHalfword(&command->song);
 
-static u32 npc_command_play_music(u32 script_cursor, u32 arg2) {
-    /* The song is the halfword that follows the command byte. */
-    u32 song = call_ReadNPCScriptHalfword_NPCCommand_play_music(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, script_cursor + 1));
+    /* PlayMusic takes the song as a u8, so only the low byte is used there.
+     * Nothing here reads the values it hands back. */
+    play_music_PlayMusic(song, callee_arg, 0, callee_arg, context);
 
-    /* PlayMusic takes the song as a u8, so only the low byte is used there. */
-    call_PlayMusic_result played = call_PlayMusic(song, arg2);
-
-    /* Skip the whole command. */
-    return played.cursor + NPC_PLAY_MUSIC_COMMAND_BYTES;
+    return sizeof(*command);
 }
 
 Next NPCCommand_play_music(void) {
-    R6 = npc_command_play_music(R6, R2);
+    u32 callee_arg = R2;
+    u32 context = R3;
+    R6 += npc_command_play_music(G(PlayMusicCommand, R6), callee_arg, context);
+    R2 = callee_arg;
+    R3 = context;
     RETURN_TO_CALLER();
 }
 
@@ -4038,26 +3989,20 @@ Next NPCCommand_set_sprite_0x3_bit5(void) {
 }
 
 /* ── NPCCommand_remove_shadow_ignore_flags ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; } call_sprite_removeShadow_result;
-/* register form: generated wrapper: sprite_removeShadow has no typed C interface yet */
-static inline call_sprite_removeShadow_result call_sprite_removeShadow_NPCCommand_remove_shadow_ignore_flags(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_removeShadow);
-    return (call_sprite_removeShadow_result){ R0, R1, R3 };
+ShadowClearResult clear_shadow_flags(ObjectHeader *object);
+
+/* NPCCommand_remove_shadow_ignore_flags (0x0809F388), script command 0x49: remove the NPC's
+ * shadow without setting the persistent flags that would keep it hidden after a sprite change.
+ * The adapter then advances the script position by one byte. */
+static ShadowClearResult remove_npc_shadow_NPCCommand_remove_shadow_ignore_flags(ObjectHeader *npc) {
+    return clear_shadow_flags(npc);
 }
 
-/* NPCCommand_remove_shadow_ignore_flags (0x0809F388): remove the sprite's shadow,
- * then advance the command counter in r6 regardless of the shadow state. */
-
-/* sprite_removeShadow(r5 = sprite) -> r0 r1 r3; this wrapper leaves those registers set. */
-static void remove_shadow_of_sprite(u32 sprite) {
-    call_sprite_removeShadow_NPCCommand_remove_shadow_ignore_flags(sprite);
-}
-
-/* Flags come from the final ADDS r6, #1, computed from r6 as the callee left it. */
+/* The carry and overflow flags come from advancing the script position by one. */
 Next NPCCommand_remove_shadow_ignore_flags(void) {
-    remove_shadow_of_sprite(R5);
+    ShadowClearResult shadow = remove_npc_shadow_NPCCommand_remove_shadow_ignore_flags(G(ObjectHeader, R5));
+    R1 = shadow.last_mask;
+    R3 = (u32)shadow.sprite;
     SET_FLAGS_ADD(R6, 1);
     R6 = R6 + 1;
     RETURN_TO_CALLER();
@@ -4067,35 +4012,44 @@ Next NPCCommand_remove_shadow_ignore_flags(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 read_npc_script_halfword_ReadNPCScriptHalfword(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr);
 /* generated wrapper: ReadNPCScriptHalfword calls its typed function read_npc_script_halfword_ReadNPCScriptHalfword directly (C values, no guest registers) */
-static inline u32 call_ReadNPCScriptHalfword_NPCCommand_do_camera_shake(u32 addr) {
-    return read_npc_script_halfword_ReadNPCScriptHalfword(G(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr, addr));
+static inline u32 call_ReadNPCScriptHalfword_NPCCommand_do_camera_shake(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr *addr) {
+    return read_npc_script_halfword_ReadNPCScriptHalfword(addr);
 }
 
-typedef struct { u32 r2; } call_camera_initShakeEffect_80302a8_result;
-/* register form: generated wrapper: camera_initShakeEffect_80302a8 has no typed C interface yet */
-static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEffect_80302a8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(camera_initShakeEffect_80302a8);
-    return (call_camera_initShakeEffect_80302a8_result){ R2 };
+u32 camera_initShakeEffect(u16 magnitude, u16 duration);
+
+/* Camera shake script command, layout as this function uses it. */
+typedef struct {
+    u8 unk_00;
+    u8 ShakeKind;
+    Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr Duration; /* little-endian halfword operand */
+} CameraShakeCommand;
+
+typedef struct {
+    CameraShakeCommand *next;
+    u32 duration;
+    u32 shake_result;
+} CameraShakeResult;
+
+/* Camera shake NPC command: starts a shake of the command's kind for the given time
+ * and moves the script cursor past the command. */
+static CameraShakeResult advance_camera_shake_command(CameraShakeCommand *command) {
+    CameraShakeResult result;
+    result.duration = call_ReadNPCScriptHalfword_NPCCommand_do_camera_shake(&command->Duration);
+    result.shake_result = camera_initShakeEffect(command->ShakeKind, result.duration);
+    result.next = command + 1;
+    return result;
 }
 
-/* Camera shake NPC command. The script stream pointer is r6: byte +1 selects the
- * shake kind, halfword +2 gives its parameter, and the command is 4 bytes long.
- * Returns the advanced script pointer. */
-static u32 advance_camera_shake_command(Rec_advance_camera_shake_command_script_ptr *script_ptr) {
-    u32 shake_param = call_ReadNPCScriptHalfword_NPCCommand_do_camera_shake((u32)(uintptr_t)script_ptr + 2);
-    u32 shake_kind = script_ptr->unk_01;
-    call_camera_initShakeEffect_80302a8(shake_kind, shake_param);
-    return (u32)(uintptr_t)script_ptr + 4;
-}
-
-/* Adapter. The original's last flag-setting instruction is the final ADDS of r6 + 4,
- * so the flags come from that add, using the pointer as it was on entry. */
+/* Adapter. The original's last flag-setting instruction is the add that advances the
+ * script cursor, so the flags come from that add, using the cursor as it was on entry. */
 Next NPCCommand_do_camera_shake(void) {
-    u32 script_ptr = R6;
-    R6 = advance_camera_shake_command(G(Rec_advance_camera_shake_command_script_ptr, script_ptr));
-    SET_FLAGS_ADD(script_ptr, 4);
+    CameraShakeCommand *command = G(CameraShakeCommand, R6);
+    CameraShakeResult result = advance_camera_shake_command(command);
+    R1 = result.duration;
+    R2 = result.shake_result;
+    R6 = (u32)(uintptr_t)result.next;
+    SET_FLAGS_ADD((u32)(uintptr_t)command, sizeof(CameraShakeCommand));
     RETURN_TO_CALLER();
 }
 
@@ -4238,21 +4192,24 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_init_leap(Overwo
     return 1;
 }
 
+enum {
+    LEAP_MOVEMENT_FLAG_NPCCommand_init_leap = 8  /* movement flag value set when a scripted leap starts */
+};
+
 /* NPC leap setup: copies four parameter bytes from the script into the NPC object, sets the current
- * action to hop/leap with a movement flag of 8, then runs the disable-script step. The adapter
- * advances the script pointer by 5. */
+ * action to hop/leap with the leap movement flag, then runs the disable-script step. */
 static void npc_init_leap_from_script(OverworldNPCObject *npc, Rec_npc_init_leap_from_script_script *script) {
     npc->MovementSpeed = script->unk_01;
     npc->MovementDistance = script->unk_02;
     npc->Undetected_06 = script->unk_03;
     npc->MovementCoordOffset = script->unk_04;
     npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
-    npc->MovementFlag_0a_Unk_0b = 8;
+    npc->MovementFlag_0a_Unk_0b = LEAP_MOVEMENT_FLAG_NPCCommand_init_leap;
     call_npc_disableScript0x19_809f51e_NPCCommand_init_leap(npc);
 }
 
-/* NPCCommand_init_leap: r5 = NPC object, r6 = script pointer. r6 advances by 5 and sets nz/c/v as ADDS
- * does. */
+/* NPCCommand_init_leap script command: takes the NPC object and the script pointer. The script pointer
+ * advances by 5 and the flags are set as ADDS does. */
 Next NPCCommand_init_leap(void) {
     npc_init_leap_from_script(G(OverworldNPCObject, R5), G(Rec_npc_init_leap_from_script_script, R6));
     SET_FLAGS_ADD(R6, 5);
@@ -4269,12 +4226,17 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_init_vertical_mo
     return 1;
 }
 
-/* NPC command 0x?? "init vertical movement": copies the movement speed, distance and the Undetected_06
- * byte from the script command, sets the default moving action and a flag value of 8, then runs the
- * NPC's disable-script helper. */
+enum {
+    VERTICAL_MOVEMENT_INITIAL_FLAGS = 8,   /* value stored at +0x0a when the movement starts */
+    VERTICAL_MOVEMENT_COMMAND_SIZE = 4     /* command byte and its 3 argument bytes */
+};
+
+/* NPC script command "init vertical movement": copies the movement speed, distance and the Undetected_06
+ * byte from the script command, sets the default moving action and the initial movement flags, then
+ * suspends the NPC's primary script. */
 typedef struct {
-    u32 r2;
-    u32 r6;
+    u32 undetected_06;   /* last argument byte of the command */
+    u32 next_command;    /* script address after this command */
 } VerticalMovementInit;
 
 static VerticalMovementInit init_vertical_movement(OverworldNPCObject *npc, Rec_init_vertical_movement_command *command) {
@@ -4288,20 +4250,20 @@ static VerticalMovementInit init_vertical_movement(OverworldNPCObject *npc, Rec_
     npc->Undetected_06 = undetected_06;
 
     npc->CurAction = MOVEMENT_FLAG_DEFAULT_MOVING;
-    npc->MovementFlag_0a_Unk_0b = 8;
+    npc->MovementFlag_0a_Unk_0b = VERTICAL_MOVEMENT_INITIAL_FLAGS;
 
     call_npc_disableScript0x19_809f51e_NPCCommand_init_vertical_movement(npc);
-    out.r2 = undetected_06;
-    out.r6 = (u32)(uintptr_t)command + 4;   /* skip the 4-byte command */
+    out.undetected_06 = undetected_06;
+    out.next_command = (uintptr_t)command + VERTICAL_MOVEMENT_COMMAND_SIZE;
     return out;
 }
 
 Next NPCCommand_init_vertical_movement(void) {
     u32 entry_r6 = R6;
     VerticalMovementInit res = init_vertical_movement(G(OverworldNPCObject, R5), G(Rec_init_vertical_movement_command, R6));
-    R2 = res.r2;
-    R6 = res.r6;
-    SET_FLAGS_ADD(entry_r6, 4);   /* the original's last flag-setting op is ADDS r6, #4 */
+    R2 = res.undetected_06;
+    R6 = res.next_command;
+    SET_FLAGS_ADD(entry_r6, VERTICAL_MOVEMENT_COMMAND_SIZE);   /* the original's last flag-setting op advances the script pointer */
     RETURN_TO_CALLER();
 }
 
@@ -4314,12 +4276,16 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_init_diagonal_le
     return 1;
 }
 
-/* Start a diagonal hop/leap for an NPC from its command bytes: copy speed, distance, flag and
- * coordinate offset from the command, mark the NPC as hopping, set the 0x10 movement flag, and stop
- * its script (npc_disableScript0x19_809f51e). */
+enum {
+    HOP_LEAP_MOVEMENT_FLAG = 0x10, /* movement flag set when the leap starts */
+    LEAP_COMMAND_LENGTH = 5        /* opcode byte plus four parameter bytes */
+};
 
+/* Start a diagonal hop/leap for an NPC from its command bytes: copy speed, distance, flag and
+ * coordinate offset from the command, mark the NPC as hopping, set the leap movement flag, and stop
+ * its script. Returns the address of the next command. */
 static u32 init_diagonal_leap(OverworldNPCObject *npc, Rec_init_diagonal_leap_cmd *cmd) {
-    u32 out;
+    u32 next_command;
 
     npc->MovementSpeed = cmd->unk_01;
     npc->MovementDistance = cmd->unk_02;
@@ -4327,19 +4293,19 @@ static u32 init_diagonal_leap(OverworldNPCObject *npc, Rec_init_diagonal_leap_cm
     npc->MovementCoordOffset = cmd->unk_04;
 
     npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
-    npc->MovementFlag_0a_Unk_0b = 0x10;
+    npc->MovementFlag_0a_Unk_0b = HOP_LEAP_MOVEMENT_FLAG;
 
     call_npc_disableScript0x19_809f51e_NPCCommand_init_diagonal_leap(npc);
-    out = (u32)(uintptr_t)cmd + 5;
-    return out;
+    next_command = (uintptr_t)cmd + LEAP_COMMAND_LENGTH;
+    return next_command;
 }
 
 /* NPCCommand_init_diagonal_leap: r5 = NPC object, r6 = command pointer. */
 Next NPCCommand_init_diagonal_leap(void) {
-    u32 cmd = R6;
-    u32 res = init_diagonal_leap(G(OverworldNPCObject, R5), G(Rec_init_diagonal_leap_cmd, cmd));
+    Rec_init_diagonal_leap_cmd *cmd = G(Rec_init_diagonal_leap_cmd, R6);
+    u32 res = init_diagonal_leap(G(OverworldNPCObject, R5), cmd);
     R6 = res;
-    SET_FLAGS_ADD(cmd, 5);
+    SET_FLAGS_ADD((u32)(uintptr_t)cmd, LEAP_COMMAND_LENGTH);
     RETURN_TO_CALLER();
 }
 
@@ -4595,7 +4561,7 @@ Next NPCCommand_jump_if_screen_fade_active(void) {
 /* ── setNPCScript_809F506 ── */
 /* Point an overworld NPC at a new animation script and clear its script state:
  * the terminate and chat-trigger flags and the secondary script pointer. */
-static void set_npc_script(OverworldNPCObject *npc, u32 script) {
+void set_npc_script(OverworldNPCObject *npc, u32 script) {
     npc->AnimationScriptPtr = script;
     npc->TerminateScript_19 = 0;
     npc->ChatTriggered = 0;
@@ -4736,7 +4702,7 @@ static inline u32 call_createOWObjectInteractionArea_80037ac(u32 x, u32 y, u32 z
  * passes through unchanged; after the call r2 is the callee's result. The
  * original restores r5 (push/pop around the call), so r5 always ends as it
  * came in — the wrapper clobbers the guest R5 register, hence the out-param. */
-static void refresh_npc_interaction_area(OverworldNPCObject *npc_ptr, u32 r2_in, u32 *r2_out, u32 *r5_out)
+void refresh_npc_interaction_area(OverworldNPCObject *npc_ptr, u32 r2_in, u32 *r2_out, u32 *r5_out)
 {
     u32 flags = npc_ptr->UnkFlags_60;
     u32 r2 = r2_in;
@@ -4792,35 +4758,13 @@ Next npc_beginChatboxState_809F5FC(void) {
 }
 
 /* ── npc_resetToStandardState_809F612 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation(u32 animation_index, u32 object_addr) {
-    R0 = animation_index;
-    R5 = object_addr;
-    GUEST_CALL(sprite_setAnimation);
-}
-
-typedef struct {
-    u32 first_out, second_out, third_out, fourth_out, fifth_out;
-    bool carry_out, overflow_out;
-} call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612;
-
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612
-call_sprite_loadAnimationData_npc_resetToStandardState_809F612(u32 object_addr) {
-    R5 = object_addr;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_npc_resetToStandardState_809F612){
-        R1, R2, R3, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG()
-    };
-}
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
 
 /* Reset an overworld NPC to its standard state: restore the backed-up action and
  * movement flag, restart its idle animation unless it is flagged to face the
  * player when interacted with, and clear the chat-triggered flag. */
-static void reset_npc_standard_state(OverworldNPCObject *npc) {
-    u32 object_addr = (uintptr_t)npc;
-
+void reset_npc_standard_state(OverworldNPCObject *npc) {
     npc->CurState = NPC_CUR_STATE_STANDARD;
     npc->CurAction = npc->CurActionBackup;
     npc->MovementFlag_0a = npc->MovementFlagBackup;
@@ -4828,15 +4772,16 @@ static void reset_npc_standard_state(OverworldNPCObject *npc) {
     /* Skip the animation reset for NPCs that turn to face the player. */
     if ((npc->UnkFlags_60 &
          (OW_NPC_UNK_FLAGS_60_0x1000 | OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) == 0) {
-        call_sprite_setAnimation(npc->AnimationSelect, object_addr);
-        call_sprite_loadAnimationData_npc_resetToStandardState_809F612(object_addr);
+        ObjectHeader *object = (ObjectHeader *)npc;
+
+        set_sprite_animation_sprite_setAnimation(object, npc->AnimationSelect);
+        load_sprite_animation_data_sprite_loadAnimationData(object);
     }
 
     npc->ChatTriggered = 0;
 }
 
-/* npc_resetToStandardState_809F612: r5 = NPC object pointer, preserved except
- * where the animation reload leaves it (set by the wrapper). */
+/* npc_resetToStandardState_809F612: r5 = NPC object pointer, preserved. */
 Next npc_resetToStandardState_809F612(void) {
     reset_npc_standard_state(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
@@ -4848,13 +4793,9 @@ Next npc_resetToStandardState_809F612(void) {
 
 /* Result of the state-flag test: result is 1 if any masked bit is set, else 0.
  * mask is the bit mask that was tested, returned because the original leaves it in the output. */
-typedef struct {
-    u32 result;
-    u32 mask;
-} StateFlagCheck;
 
 /* Returns 1 if the NPC's interaction-area state word has any bit from 0x50000 set, else 0. */
-static StateFlagCheck npc_check_interaction_state_50000(OverworldNPCObject *npc) {
+StateFlagCheck npc_check_interaction_state_50000(OverworldNPCObject *npc) {
     StateFlagCheck check;
     u32 interaction_area_state = npc->InteractionAreaPtr;
 
@@ -4918,19 +4859,24 @@ Next ReadNPCScriptWord(void) {
 }
 
 /* ── sub_809F66C ── */
-/* Overworld NPC object table: 16 slots of 0xD8 bytes each. The owner id is a byte at +0x10. */
-#define NPC_SLOT_COUNT   0x10
-#define NPC_OBJECT_SIZE  0xD8
-#define NPC_ID_OFFSET    0x10
+/* One overworld NPC object slot, layout as this function uses it: 0xD8 bytes, id byte at +0x10. */
+typedef struct {
+    u8 pad_00[0x10];
+    u8 Id;
+    u8 pad_11[0xC7];
+} NpcSlotRecord;
+
+enum {
+    NPC_SLOT_COUNT = 0x10
+};
 
 /* Return the address of the first NPC object whose id byte equals id, or 0 if none match. */
 static u32 find_overworld_npc(u32 id) {
-    u32 slot_addr = A_eOverworldNPCObjects;
+    NpcSlotRecord *npcs = (NpcSlotRecord *)eOverworldNPCObjects;
 
     for (u32 slot = 0; slot < NPC_SLOT_COUNT; slot++) {
-        if (LD8(slot_addr + NPC_ID_OFFSET) == id)
-            return slot_addr;
-        slot_addr += NPC_OBJECT_SIZE;
+        if (npcs[slot].Id == id)
+            return A_eOverworldNPCObjects + slot * sizeof(NpcSlotRecord);
     }
     return 0;
 }
@@ -5009,35 +4955,43 @@ Next clearBattleStateIfEvent1708Pending_809F90C(void) {
 }
 
 /* ── recordCapsule_809F922 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+
+enum {
+    CAPSULE_RECORDED_FLAG_HIGH = 0x17, /* event flag 0x1708, as its two bytes */
+    CAPSULE_RECORDED_FLAG_LOW = 0x08,
+    CAPSULE_SLOTS = 16,
+    CAPSULE_ENTRIES_OFFSET = 0x10
+};
+
+/* The table at byte_2000210, layout as this function uses it. */
+typedef struct {
+    u8 Count;
+    u8 pad_01[CAPSULE_ENTRIES_OFFSET - 1];
+    u32 Entries[CAPSULE_SLOTS];
+} CapsuleTable;
+
+/* Record a capsule value in the next free slot of the capsule table.
+ * Does nothing if the event flag is already set or the table is full.
+ * Returns the address of the flag's byte, as the flag test leaves it. */
+u32 record_capsule(u32 value) {
+    EventFlagByte flag = story_flag_test_from_immediate(CAPSULE_RECORDED_FLAG_HIGH, CAPSULE_RECORDED_FLAG_LOW);
+    if (flag.value & flag.mask)
+        return flag.address;
+
+    CapsuleTable *table = (CapsuleTable *)&byte_2000210;
+    u8 count = table->Count;
+    if (count >= CAPSULE_SLOTS)
+        return flag.address;
+
+    table->Count = count + 1;
+    table->Entries[count] = value;
+    return flag.address;
 }
 
-/* Record a capsule value in the next free slot of a 16-entry table at byte_2000210.
- * The table holds a count byte followed by 32-bit entries at +0x10. Does nothing if
- * the event flag is already set or the table is full. */
-void record_capsule(u32 value) {
-    /* TestEventFlagFromImmediate(flag 0x17, index 8): Z set means the flag is not set */
-    if (!call_TestEventFlagFromImmediate(0x17, 8).z)
-        return;
-
-    u8 count = byte_2000210.Unk_00;
-    if (count >= 0x10)
-        return;
-
-    byte_2000210.Unk_00 = count + 1;
-    ST32(A_byte_2000210 + 0x10 + count * 4, value);
-}
-
-/* recordCapsule_809F922(r5 = value, r10 preserved) -> r3 is left as the callee set it */
+/* recordCapsule_809F922(r5 = value, r10 preserved) -> r3 is left as the flag test set it */
 Next recordCapsule_809F922(void) {
-    record_capsule(R5);
+    R3 = record_capsule(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5071,7 +5025,7 @@ static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearB
 #define DIAMOND_SUM_MAX      0x001C0000
 #define DIAMOND_SUM_MIN     (-0x001C0000)
 
-static u32 check_npc_collision(Toolkit *toolkit) {
+u32 check_npc_collision(Toolkit *toolkit) {
     /* If event 0x0817 is already set, nothing to do. */
     call_TestEventFlagFromImmediate_result_sub_809F942 evt = call_TestEventFlagFromImmediate_sub_809F942(0x17, 8);
     if (!evt.z)

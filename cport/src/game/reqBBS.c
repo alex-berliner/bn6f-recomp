@@ -173,7 +173,7 @@ static inline call_reqBBS_drawHeaderText_result_reqBBS_static_draw_813E0F8 call_
 /* reqBBS_static_draw_813E0F8: resets the request-list GUI state, redraws the static
  * parts of the screen, and picks the next state based on whether there are new requests.
  * The GUI pointer is threaded through each callee's returned r5, as the original does. */
-static void reqBBS_static_draw(u32 gui) {
+void reqBBS_static_draw(u32 gui) {
     /* Clear the animation timers, cursor and page positions. */
     G(ReqBBSGui, gui)->AnimationTimer0 = 0;
     G(ReqBBSGui, gui)->CursorPos = 0;
@@ -278,7 +278,7 @@ static void step_toolkit_fade_counter(void) {
 }
 
 /* gui: the reqBBS GUI struct (r5). r2 is passed to the static setup as on entry. */
-static void reqBBS_draw_body(ReqBBSGui *gui, u32 r2) {
+void reqBBS_draw_body(ReqBBSGui *gui, u32 r2) {
     call_SetRenderInfoLCDControl_reqBBS_draw_813E188(BBS_LCD_CONTROL);
     step_toolkit_fade_counter();
 
@@ -354,7 +354,7 @@ static void reset_request_bbs_counters(S2009740 *counters) {
     counters->Unk_06 = 0;
 }
 
-static void draw_request_bbs(ReqBBSGui *gui) {
+void draw_request_bbs(ReqBBSGui *gui) {
     /* Set the render info halfword to 0x1F40 before drawing. */
     eToolkit.RenderInfoPtr->LCDControl = 0x1F40;
     call_reqBBS_813E534_reqBBS_draw_813E1C8(gui);
@@ -421,7 +421,7 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E224 call_reqBBS_813E534
 /* reqBBS_draw_813E224: per-frame draw step for the reqBBS board screen.
  * Advances two toolkit scroll counters, counts down the animation timer,
  * and when it runs out, redraws the chatbox and header text. */
-static void reqBBS_draw_step(ReqBBSGui *gui) {
+void reqBBS_draw_step(ReqBBSGui *gui) {
     S2009740 *layer;
     S200F3A0 *bg;
     s32 timer;
@@ -544,7 +544,7 @@ static inline call_reqBBS_813E890_result call_reqBBS_813E890(ReqBBSGui *r5) {
 /* reqBBS_draw_813E2AC: advance the fill gauge, then either show the request entry
  * under the cursor (when the chatbox is open) or fall back to the idle screen.
  * The result is void; the caller reads r10 and r11 as left by the callees. */
-static void reqbbs_draw_step(ReqBBSGui *gui) {
+void reqbbs_draw_step(ReqBBSGui *gui) {
     /* Grow the gauge in steps of 8 up to 0x40, mirroring the level into the high nibble. */
     S2009740 *fill_block = eToolkit.Unk2009740_Ptr;
     if (fill_block->Unk_06 < 0x40) {
@@ -615,7 +615,7 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E33C call_reqBBS_813E534
  * Scrolls the panel and sprite records, counts the animation timer down, and
  * when it runs out moves the state to 4, resets the sprite to its closed
  * layout, and runs the handover routine. The draw routine always runs last. */
-static void reqBBS_draw_frame(u32 gui) {
+void reqBBS_draw_frame(u32 gui) {
     ReqBBSGui *r5 = G(ReqBBSGui, gui);
     S2009740 *panel; S200F3A0 *sprite; u32 moved;
     s32 timer;
@@ -707,7 +707,7 @@ static void set_bbs_draw_fields(void) {
 
 /* Set up the BBS draw request. If a screen fade is running, also reset the
  * fade control block and mark the request state before the final set-up. */
-static void request_bbs_draw(ReqBBSGui *state_ptr) {
+void request_bbs_draw(ReqBBSGui *state_ptr) {
     set_bbs_draw_fields();
     if (!call_IsScreenFadeActive_reqBBS_draw_813E398()) {
         S2009740 *fade_ctrl = eToolkit.Unk2009740_Ptr;
@@ -735,47 +735,57 @@ static inline bool call_IsScreenFadeActive_reqBBS_draw_813E3F4(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r5, r10, r11; } call_reqBBS_813E534_result_reqBBS_draw_813E3F4;
-/* register form: generated wrapper: reqBBS_813E534 has no typed C interface yet */
-static inline call_reqBBS_813E534_result_reqBBS_draw_813E3F4 call_reqBBS_813E534_reqBBS_draw_813E3F4(ReqBBSGui *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(reqBBS_813E534);
-    return (call_reqBBS_813E534_result_reqBBS_draw_813E3F4){ R5, R10, R11 };
-}
+void reqBBS_update_and_queue(u32 bbs);
+
+enum {
+    /* initial values of the BBS draw block */
+    BBS_DRAW_INIT_UNK_09 = 0x1A,
+    BBS_DRAW_INIT_UNK_0A = 0x36,
+    BBS_DRAW_INIT_UNK_02 = 0xFF,
+    BBS_DRAW_INIT_UNK_07 = 0x50,
+    BBS_DRAW_INIT_UNK_06 = 0x50,
+    /* written to the fade state block once no fade is running */
+    BBS_FADE_STATE_INIT_UNK_00 = 0xF7,
+    /* request screen step that follows the screen fade */
+    REQ_BBS_STEP_AFTER_FADE = 0x1C
+};
 
 /* Writes the BBS draw parameters into the toolkit's BBS draw block. */
 static void set_bbs_draw_params(void) {
     S200F3A0 *bbsDraw = eToolkit.Unk200f3a0_Ptr;
-    bbsDraw->Unk_09 = 0x1A;
-    bbsDraw->Unk_0a = 0x36;
+    bbsDraw->Unk_09 = BBS_DRAW_INIT_UNK_09;
+    bbsDraw->Unk_0a = BBS_DRAW_INIT_UNK_0A;
     bbsDraw->Unk_03 = 0;
-    bbsDraw->Unk_02 = 0xFF;
-    bbsDraw->Unk_07 = 0x50;
-    bbsDraw->Unk_06 = 0x50;
+    bbsDraw->Unk_02 = BBS_DRAW_INIT_UNK_02;
+    bbsDraw->Unk_07 = BBS_DRAW_INIT_UNK_07;
+    bbsDraw->Unk_06 = BBS_DRAW_INIT_UNK_06;
 }
 
-/* While a screen fade is running, also set up the fade state block and
- * mark the request as done (0x1C) before the BBS request runs.
- * Returns r11 from reqBBS_813E534. */
-static u32 request_bbs_draw_reqBBS_draw_813E3F4(ReqBBSGui *requestState) {
+/* Sets the BBS draw parameters. Once no screen fade is running, also sets up
+ * the fade state block, moves the request screen to its next step and sets the
+ * draw parameters again. Then runs the request BBS per-frame routine. */
+void request_bbs_draw_reqBBS_draw_813E3F4(ReqBBSGui *requestState) {
     set_bbs_draw_params();
 
-    /* IsScreenFadeActive: Z set when no fade is active */
+    /* IsScreenFadeActive: true while the fade is still active */
     if (!call_IsScreenFadeActive_reqBBS_draw_813E3F4()) {
         S2009740 *fadeState = eToolkit.Unk2009740_Ptr;
-        fadeState->Unk_00 = 0xF7;
+        fadeState->Unk_00 = BBS_FADE_STATE_INIT_UNK_00;
         fadeState->Unk_04 = 0;
         fadeState->Unk_06 = 0;
-        requestState->SubsystemJumpTableOffset = 0x1C;
+        requestState->SubsystemJumpTableOffset = REQ_BBS_STEP_AFTER_FADE;
         set_bbs_draw_params();
     }
 
-    return call_reqBBS_813E534_reqBBS_draw_813E3F4(requestState).r11;
+    reqBBS_update_and_queue((uintptr_t)requestState);
 }
 
-/* reqBBS_draw_813E3F4(r5 = request state) -> r11; r10 (toolkit) is unchanged. */
+/* reqBBS_draw_813E3F4(r5 = request state); r11 is left as the BBS routine leaves it,
+ * r10 (toolkit) is unchanged. */
 Next reqBBS_draw_813E3F4(void) {
-    R11 = request_bbs_draw_reqBBS_draw_813E3F4(G(ReqBBSGui, R5));
+    u32 request = R5;
+    request_bbs_draw_reqBBS_draw_813E3F4(G(ReqBBSGui, R5));
+    R5 = request;
     RETURN_TO_CALLER();
 }
 
@@ -811,7 +821,7 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E450 call_reqBBS_813E534
  * when the timer runs out, shows the text script and header before the tail
  * (reqBBS_813E534). r10/r11 are left by the final callee, so the adapter
  * does not set them. */
-static void reqBBS_draw_frame_reqBBS_draw_813E450(u32 request) {
+void reqBBS_draw_frame_reqBBS_draw_813E450(u32 request) {
     /* Render info: write the 0x5F40 word. */
     RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->LCDControl = 0x5F40;
@@ -886,7 +896,7 @@ static inline void call_reqBBS_813E534_reqBBS_draw_813E4AC(SubMenu *bbs) {
 /* Body of reqBBS_draw_813E4AC. r5 (the request block) is passed in and may be
  * replaced by the r5 that the chatbox and fade calls return, as the original
  * reuses r5 after those calls. */
-static void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req) {
+void reqBBS_draw_step_reqBBS_draw_813E4AC(u32 req) {
     /* Advance the progress byte in the toolkit's state block until it reaches 0x40. */
     S2009740 *state = eToolkit.Unk2009740_Ptr;
     u8 progress = state->Unk_06;
@@ -950,7 +960,7 @@ static inline call_reqBBS_813E534_result_reqBBS_draw_813E4F4 call_reqBBS_813E534
  * fade (if the halfword at +0x1E is clear) or switches the object to state 4 and
  * runs the state-4 update. Finally it runs the common draw update.
  * Outputs (r10, r11) are left by the last callee. */
-static void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
+void reqBBS_draw_frame_reqBBS_draw_813E4F4(u32 obj) {
     S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
 
     /* Scroll the draw window by 8 units in opposite directions. */
@@ -1091,7 +1101,7 @@ static inline void call_SWI_LZ77UnCompReadNormalWrite8bit_reqBBS_uncomp_813E5A0(
 /* Decompress the three graphics blobs for the BBS set selected by the request's set index.
  * The table at off_813E04C has 8-byte entries: { source for buffer A, source for buffer B }.
  * The request structure is not modified here, so the caller's register is left as it was. */
-static void decompress_bbs_set(Rec_decompress_bbs_set_r5 *request) {
+void decompress_bbs_set(Rec_decompress_bbs_set_r5 *request) {
     u32 set_index = request->unk_04;
     const Rec_off_813E04C *entry = &off_813E04C[set_index];
 
@@ -1179,7 +1189,7 @@ enum {
 };
 
 /* Mark every board slot as unused and clear the BBS message counts and work data. */
-static void reset_bbs_buffers(void) {
+void reset_bbs_buffers(void) {
     call_ByteFill(byte_2001400, BBS_WORK_BUFFER_SIZE, BBS_SLOT_UNUSED);
     call_ZeroFillByWord(A_BBSMessageCounts, ZERO_FILL_SMALL_BUFFER);
     call_ZeroFillByWord(A_unk_2000FF0, ZERO_FILL_SMALL_BUFFER);
@@ -1204,12 +1214,18 @@ static inline void call_ZeroFillByWord_reqBBS_dead_813E634(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
+enum {
+    BBS_SLOT_BUFFER_SIZE = 0x40,  /* bytes of byte_2001400 per message slot */
+    BBS_SLOT_BUFFER_FILL = 0x40,  /* byte value a cleared slot buffer holds */
+    BBS_SLOT_WORD_SIZE = 4        /* bytes of each per-slot word */
+};
+
 /* Clear the BBS data for one message slot: a 64-byte buffer, plus the
  * per-slot message count word and the word at unk_2000FF0. */
 static void clear_bbs_message_slot(u32 slot) {
-    call_ByteFill_reqBBS_dead_813E634(&byte_2001400[(slot << 6)], 0x40, 0x40);
-    call_ZeroFillByWord_reqBBS_dead_813E634(A_BBSMessageCounts + slot * 4, 4);
-    call_ZeroFillByWord_reqBBS_dead_813E634(A_unk_2000FF0 + slot * 4, 4);
+    call_ByteFill_reqBBS_dead_813E634(&byte_2001400[(slot << 6)], BBS_SLOT_BUFFER_SIZE, BBS_SLOT_BUFFER_FILL);
+    call_ZeroFillByWord_reqBBS_dead_813E634(A_BBSMessageCounts + slot * BBS_SLOT_WORD_SIZE, BBS_SLOT_WORD_SIZE);
+    call_ZeroFillByWord_reqBBS_dead_813E634(A_unk_2000FF0 + slot * BBS_SLOT_WORD_SIZE, BBS_SLOT_WORD_SIZE);
 }
 
 /* reqBBS_dead_813E634(r0 = slot index) -> - */
@@ -1289,7 +1305,7 @@ static inline void call_battle_resetEStructRecords_8046664(void) {
 
 /* Loads the BBS board's graphics and palettes into VRAM and palette RAM.
  * Returns r5 unchanged (the original pops it back from the stack). */
-static u32 load_bbs_board_vram(u32 entry_r5) {
+u32 load_bbs_board_vram(u32 entry_r5) {
     call_zeroFillVRAM_reqBBS_vram_813E6D0();
     call_ZeroFill_byte_3001960_reqBBS_vram_813E6D0();
 
@@ -1414,7 +1430,7 @@ static inline call_call_sub_3005EBA_result_reqBBS_813E890 call_call_sub_3005EBA_
 /* Loads the BBS background: one tile block from the BBS tile list, a second
  * layer whose tile list is reached through the object, and then the
  * sub_3005EBA setup pass. `object` is the caller's r5 on entry. */
-static void load_bbs_background(ReqBBSGui *object) {
+void load_bbs_background(ReqBBSGui *object) {
     /* Main layer: 0x17 x 0x10 tiles from the BBS tile list, block 2. */
     call_CopyBackgroundTiles_reqBBS_813E890(5, 3, 2, A_tileIds_813DBE4, 0x17, 0x10);
 
@@ -1462,7 +1478,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_813E8CC call_renderTextGf
  * 0x800 bytes further into the decomp buffer and VRAM than the last.
  * entry_index: offset added to A_reqBBS_eRequestEntriesIDs to pick the ID list.
  * requester: object whose +0x28 field points to the text source pointer. */
-static void reqBBS_draw_entry_lines(u32 entry_index, Rec_reqBBS_draw_entry_lines_requester *requester) {
+void reqBBS_draw_entry_lines(u32 entry_index, Rec_reqBBS_draw_entry_lines_requester *requester) {
     u8 *entry_ids = &reqBBS_eRequestEntriesIDs[entry_index];
     u32 text_source = *requester->unk_28;
     u32 dst = A_eDecompBuffer2013A00;
@@ -1581,7 +1597,7 @@ static inline void call_call_sub_3005EBA_reqBBS_static_813EA94(u32 r0, u32 r1, u
  * block at tile row 2*j+3. The row's event flag (from the page's entry table plus
  * a per-GUI base) decides whether it is drawn with the frame's tile set or the
  * blank set. A footer block is drawn last. Returns gui unchanged. */
-static ReqBBSGui *reqBBS_draw_tiles(ReqBBSGui *gui) {
+ReqBBSGui *reqBBS_draw_tiles(ReqBBSGui *gui) {
     u16 page_pos = gui->PagePos;
     /* Frame counter selects one of 32 tile sets (4 bytes each). */
     u32 frame_index = (LD16(eToolkit.CurFramePtr) & 0x1F) << 2;
@@ -1651,11 +1667,6 @@ static inline call_menu_adjustCursorOrValue_811F7F8_result call_menu_adjustCurso
 
 /* Results of reqBBS_static_813EC10: the registers the original leaves behind.
  * r5 is always the entry value (the original pops it back), so it is returned unchanged. */
-typedef struct {
-    ReqBBSGui *r5;
-    u32 r10;
-    u32 r11;
-} ReqBbsResult;
 
 /* Handle joypad input for the BBS request screen.
  *   A (bit 1) held: request handler 813EC54.
@@ -1663,7 +1674,7 @@ typedef struct {
  *   Otherwise, if obj+0x1E is nonzero and any of 0x3C0 is held on joypad+4:
  *     call the cursor/value menu adjuster with (held, 8, 0, 0) and store the
  *     joypad pointer's low byte at obj+0xB (the original's r7 at that store). */
-static ReqBbsResult bbs_request_from_input(u32 request_arg, ReqBBSGui *obj, u32 r11_in) {
+ReqBbsResult bbs_request_from_input(u32 request_arg, ReqBBSGui *obj, u32 r11_in) {
     ReqBbsResult out;
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
@@ -1741,7 +1752,7 @@ enum {
 
 /* Leave the request BBS: start the closing screen fade, switch the menu to
  * its closing state and play the cancel sound. */
-static void reqbbs_begin_close(ReqBBSGui *menu_state_addr) {
+void reqbbs_begin_close(ReqBBSGui *menu_state_addr) {
     call_SetScreenFade_result_reqBBS_static_813EC54 fade =
         call_SetScreenFade_reqBBS_static_813EC54(REQBBS_CLOSE_FADE_MODE, REQBBS_CLOSE_FADE_SPEED);
 
@@ -1792,7 +1803,7 @@ static inline call_reqBBS_drawHeaderText_result_reqBBS_static_813EC6C call_reqBB
 /* reqBBS_static_813EC6C: set up the static BBS header screen.
  * Writes the screen-state block the toolkit points at, plays the select sound,
  * queues the header text, then clears the header's cursor fields. */
-static void reqBBS_static_setup(u32 r2, ReqBBSGui *r5) {
+void reqBBS_static_setup(u32 r2, ReqBBSGui *r5) {
     /* Mark the screen state as static before loading the state pointer. */
     r5->SubsystemJumpTableOffset = 0x18;
 
@@ -1843,7 +1854,7 @@ enum {
 
 /* Draw the request BBS chatbox onto the background from its prepared tile IDs.
  * Returns kept_r5 unchanged: the caller's r5 survives the draw. */
-static u32 draw_reqbbs_chatbox(u32 kept_r5) {
+u32 draw_reqbbs_chatbox(u32 kept_r5) {
     call_CopyBackgroundTiles_reqBBS_draw_chatbox(CHATBOX_TILE_X, CHATBOX_TILE_Y, CHATBOX_TILE_BLOCK,
                              A_eTileIds2018A04,
                              CHATBOX_WIDTH_TILES, CHATBOX_HEIGHT_TILES);
@@ -1933,7 +1944,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_drawHeaderText call_rende
 
 /* reqBBS_drawHeaderText (0813ED0C): draws the header text for the currently selected request entry.
  * gui is the reqBBS GUI struct (r5). The text pointer comes from gui->textualPointers[0]. */
-static void draw_header_text(ReqBBSGui *gui) {
+void draw_header_text(ReqBBSGui *gui) {
     u16 page_pos = gui->PagePos;
     u16 cursor_pos = gui->CursorPos;
     u32 entry_index = page_pos + cursor_pos;
@@ -2056,16 +2067,22 @@ Next reqBBS_813ED60(void) {
 }
 
 /* ── reqBBS_813ED98 ── */
+enum {
+    REQBBS_KEY_UP = 0x40,           /* joypad bit for Up */
+    REQBBS_KEY_DOWN = 0x80,         /* joypad bit for Down */
+    REQBBS_BOTTOM_ROW = 7           /* lowest cursor row shown on one page */
+};
+
 /* Up/Down on the request list: move the cursor within the visible rows, or scroll the page
  * when the cursor is already at the edge. Down stops once the last request is on screen. */
-static void reqbbs_handle_list_input(Rec_reqbbs_handle_list_input_gui *gui) {
-    u32 last_index = (u32)gui->unk_1E - 1;      /* reqBBS_GUI.totalNewRequests, minus one */
+static void reqbbs_handle_list_input(ReqBBSGui *gui) {
+    u32 last_index = gui->TotalNewRequests - 1;      /* reqBBS_GUI.totalNewRequests, minus one */
     u32 cursor = gui->CursorPos;
     u32 page = gui->PagePos;
     Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->LowSensitivityHeld;
 
-    if (pressed & 0x40) {                       /* Up */
+    if (pressed & REQBBS_KEY_UP) {
         if (cursor != 0) {
             gui->CursorPos = cursor - 1;
         } else if (page != 0) {
@@ -2074,11 +2091,11 @@ static void reqbbs_handle_list_input(Rec_reqbbs_handle_list_input_gui *gui) {
         return;
     }
 
-    if (!(pressed & 0x80))                      /* not Down: nothing to do */
+    if (!(pressed & REQBBS_KEY_DOWN))           /* not Down: nothing to do */
         return;
 
     /* Down */
-    if (cursor != last_index && cursor != 7) {
+    if (cursor != last_index && cursor != REQBBS_BOTTOM_ROW) {
         gui->CursorPos = cursor + 1;
         return;
     }
@@ -2089,7 +2106,7 @@ static void reqbbs_handle_list_input(Rec_reqbbs_handle_list_input_gui *gui) {
 
 /* reqBBS_813ED98: 0813ED98-0813EDE4 THUMB, bn6f reqBBS.s:1632 */
 Next reqBBS_813ED98(void) {
-    reqbbs_handle_list_input(G(Rec_reqbbs_handle_list_input_gui, R5));
+    reqbbs_handle_list_input(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2124,14 +2141,11 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_reqBBS_813EDE4 call_
 #define SEQ_TABLE_END         0xFFu
 
 /* r0..r3 as they were on entry. The original pushes and pops them around its calls. */
-struct bbs_entry_regs {
-    u32 r0, r1, r2, r3;
-};
 
 /* Streams the current bank of the object's graphics to VRAM, queues its OAM entry,
  * then advances the object's step index (wrapping to 1 at the table terminator).
  * Returns r0..r3 as they came in, since the original restores them on return. */
-static struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
+struct bbs_entry_regs reqbbs_stream_and_queue(u32 entry_r0, u32 entry_r1,
                                                      u32 entry_r2, u32 entry_r3, ReqBBSGui *obj) {
     u32 step = obj->AnimationTimer1;
     u32 bank = LD8(SEQ_BANK_TABLE + step);
@@ -2258,7 +2272,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_813EEF4 call_renderTextGf
 #define BBS_TEXT_WIDTH_CODE       0xCu
 #define BBS_TEXT_LAYER            1u
 
-static void request_bbs_text(Rec_request_bbs_text_obj *obj) {
+void request_bbs_text(Rec_request_bbs_text_obj *obj) {
     u32 line_index = obj->unk_04;
     u32 line_id = byte_813EF24[line_index];
     call_renderTextGfx_8045F8C_reqBBS_813EEF4(A_reqBBS_eTextScript, line_id, A_byte_201CA00,
@@ -2292,12 +2306,8 @@ static inline void call_CopyBackgroundTiles_reqBBS_drawRequestBBS(u32 start_col,
  * tileIds_813DF44 into 32x32 tile block 2 at (j=1, i=0).
  * The original pushes r4-r7 and pops them after the call, so the caller's
  * r4 and r5 are passed in and returned unchanged. */
-typedef struct {
-    u32 r4;
-    u32 r5;
-} request_bbs_saved_regs;
 
-static request_bbs_saved_regs draw_request_bbs_tiles(u32 saved_r4, u32 saved_r5) {
+request_bbs_saved_regs draw_request_bbs_tiles(u32 saved_r4, u32 saved_r5) {
     call_CopyBackgroundTiles_reqBBS_drawRequestBBS(1, 0, 2, A_tileIds_813DF44, 12, 2);
     request_bbs_saved_regs saved = { saved_r4, saved_r5 };
     return saved;
@@ -3027,66 +3037,60 @@ Next reqBBS_813F65C(void) {
 }
 
 /* ── reqBBS_813F6F8 ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_reqBBS_813FEB0_result_reqBBS_813F6F8;
-/* register form: generated wrapper: reqBBS_813FEB0 has no typed C interface yet */
-static inline call_reqBBS_813FEB0_result_reqBBS_813F6F8 call_reqBBS_813FEB0_reqBBS_813F6F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_813FEB0);
-    return (call_reqBBS_813FEB0_result_reqBBS_813F6F8){ R4, R5, R6, R7 };
-}
-
 ReqBBSGui *reqBBS_drawRequestPanel(ReqBBSGui *panel);
-/* generated wrapper: reqBBS_813F8F0 calls its typed function reqBBS_drawRequestPanel directly (C values, no guest registers) */
-static inline void call_reqBBS_813F8F0_reqBBS_813F6F8(ReqBBSGui *panel) {
-    reqBBS_drawRequestPanel(panel);
-}
+RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4);
+
+enum {
+    MENU_STATE_FINISHED = 4,       /* request handler jump table offset once the animation is over */
+    SCROLL_STEP = 8,               /* per-frame decrease of the scratch object's position */
+    WINDOW_STEP = 8,               /* per-frame movement of each window edge */
+    WINDOW_ANIMATING_LAYERS = 0x1B,
+    WINDOW_ALL_LAYERS = 0x3F,
+    WINDOW_EDGE_MAX = 0xFF         /* final far edge of the window, its near edge being 0 */
+};
 
 /* reqBBS_813F6F8
  *
- * Called from the BBS request handler. Performs a small animation/state update
- * on the toolkit's two scratch objects (offsets 0x9740 and 0xF3A0) and, when
- * the per-request counter at r5+8 drops to zero or below, marks the request
- * as finished (writes 4 at r5+0) and runs the BBS finishing sequence.
- *
- * Inputs:  r5 = request state pointer, r10 = toolkit pointer (and the LR for the call)
- * Outputs: r10 = toolkit pointer (unchanged), r11 unchanged
+ * Per-frame tick of the BBS request handler: moves the two scratch objects of
+ * the toolkit and draws the request panel. When the animation timer runs out,
+ * it marks the menu as finished, redraws the background and resets the second
+ * scratch object to its final values before drawing the panel.
  */
-static void reqBBS_813F6F8_impl(ReqBBSGui *r5, Toolkit *r10) {
-    S2009740 *ptr9740 = r10->Unk2009740_Ptr;
-    u32 obj9740_6 = (u32)ptr9740->Unk_06 - 8;
-    ptr9740->Unk_06 = obj9740_6;
-    ptr9740->Unk_04 = obj9740_6 >> 4;
+static void reqBBS_813F6F8_impl(ReqBBSGui *menu, u32 callerValue) {
+    S2009740 *scroll = eToolkit.Unk2009740_Ptr;
+    u32 position = scroll->Unk_06 - SCROLL_STEP;
+    scroll->Unk_06 = position;
+    scroll->Unk_04 = position >> 4;
 
-    S200F3A0 *ptrF3A0 = r10->Unk200f3a0_Ptr;
-    ptrF3A0->Unk_09 = 0x1B;
+    eToolkit.Unk200f3a0_Ptr->Unk_09 = WINDOW_ANIMATING_LAYERS;
 
-    ptrF3A0->Unk_07 = (u32)ptrF3A0->Unk_07 + 8;
-    ptrF3A0->Unk_06 = (u32)ptrF3A0->Unk_06 - 8;
+    S200F3A0 *window = eToolkit.Unk200f3a0_Ptr;
+    window->Unk_07 += WINDOW_STEP;
+    window->Unk_06 -= WINDOW_STEP;
 
-    s32 count = (s32)r5->AnimationTimer0 - 1;
-    r5->AnimationTimer0 = count;
-    if (count > 0) {
-        call_reqBBS_813F8F0_reqBBS_813F6F8(r5);
+    s32 framesLeft = menu->AnimationTimer0 - 1;
+    menu->AnimationTimer0 = framesLeft;
+    if (framesLeft > 0) {
+        reqBBS_drawRequestPanel(menu);
         return;
     }
 
-    r5->SubsystemJumpTableOffset = 4;
-    call_reqBBS_813FEB0_reqBBS_813F6F8((u32)(uintptr_t)r5);
+    menu->SubsystemJumpTableOffset = MENU_STATE_FINISHED;
+    draw_request_bbs_background(menu, callerValue);
 
-    ptrF3A0 = r10->Unk200f3a0_Ptr;
-    ptrF3A0->Unk_09 = 0x3F;
-    ptrF3A0->Unk_0a = 0x3F;
-    ptrF3A0->Unk_03 = 0xFF;
-    ptrF3A0->Unk_02 = 0;
-    ptrF3A0->Unk_07 = 0xFF;
-    ptrF3A0->Unk_06 = 0;
+    window = eToolkit.Unk200f3a0_Ptr;
+    window->Unk_09 = WINDOW_ALL_LAYERS;
+    window->Unk_0a = WINDOW_ALL_LAYERS;
+    window->Unk_03 = WINDOW_EDGE_MAX;
+    window->Unk_02 = 0;
+    window->Unk_07 = WINDOW_EDGE_MAX;
+    window->Unk_06 = 0;
 
-    call_reqBBS_813F8F0_reqBBS_813F6F8(r5);
+    reqBBS_drawRequestPanel(menu);
 }
 
 Next reqBBS_813F6F8(void) {
-    reqBBS_813F6F8_impl(G(ReqBBSGui, R5), G(Toolkit, R10));
+    reqBBS_813F6F8_impl(G(ReqBBSGui, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -3165,43 +3169,52 @@ static inline void call_reqBBS_813F8F0_reqBBS_813F7B0(ReqBBSGui *panel) {
     reqBBS_drawRequestPanel(panel);
 }
 
+enum {
+    /* values this BBS setup puts in the f3a0 buffer */
+    BBS_F3A0_UNK_02 = 0xFF,
+    BBS_F3A0_UNK_03 = 0,
+    BBS_F3A0_UNK_06 = 0x50,
+    BBS_F3A0_UNK_07 = 0x50,
+    BBS_F3A0_UNK_09 = 0x1A,
+    BBS_F3A0_UNK_0A = 0x36,
+
+    BBS_PENDING_REQUEST_MARKER = 0xF7,
+    BBS_PENDING_REQUEST_JUMP_OFFSET = 0x1C  /* panel's subsystem state once a request is marked */
+};
+
 /* Write the fixed byte sequence into the f3a0 toolkit buffer. */
-static void set_f3a0_bytes(S200F3A0 *buf_addr) {
-    S200F3A0 *buf = buf_addr;
-    buf->Unk_09 = 0x1A;
-    buf->Unk_0a = 0x36;
-    buf->Unk_03 = 0;
-    buf->Unk_02 = 0xFF;
-    buf->Unk_07 = 0x50;
-    buf->Unk_06 = 0x50;
+static void set_f3a0_bytes(S200F3A0 *buf) {
+    buf->Unk_09 = BBS_F3A0_UNK_09;
+    buf->Unk_0a = BBS_F3A0_UNK_0A;
+    buf->Unk_03 = BBS_F3A0_UNK_03;
+    buf->Unk_02 = BBS_F3A0_UNK_02;
+    buf->Unk_07 = BBS_F3A0_UNK_07;
+    buf->Unk_06 = BBS_F3A0_UNK_06;
 }
 
-/* Prepare the BBS request: configure the f3a0 buffer, check whether a screen fade
- * is active, optionally write the pending-request marker (0xF7, 0x1C), then
- * dispatch through reqBBS_813F8F0. */
-static void bbs_request_setup(Toolkit *toolkit, ReqBBSGui *slot) {
-    S200F3A0 *f3a0 = toolkit->Unk200f3a0_Ptr;
-    set_f3a0_bytes(f3a0);
+/* Prepare the BBS request: configure the f3a0 buffer and, unless a screen fade
+ * is active, write the pending-request marker and set up the buffer again.
+ * Then draw the request panel. */
+static void bbs_request_setup(ReqBBSGui *panel) {
+    set_f3a0_bytes(eToolkit.Unk200f3a0_Ptr);
 
-    /* IsScreenFadeActive: Z set → fade active, skip the pending mark. */
-    bool fade = call_IsScreenFadeActive_reqBBS_813F7B0();
-    if (!fade) {
-        S2009740 *bbs = toolkit->Unk2009740_Ptr;
-        bbs->Unk_00 = 0xF7;
+    /* no pending mark while the screen is fading */
+    if (!call_IsScreenFadeActive_reqBBS_813F7B0()) {
+        S2009740 *bbs = eToolkit.Unk2009740_Ptr;
+        bbs->Unk_00 = BBS_PENDING_REQUEST_MARKER;
         bbs->Unk_04 = 0;
         bbs->Unk_06 = 0;
-        slot->SubsystemJumpTableOffset = 0x1C;
+        panel->SubsystemJumpTableOffset = BBS_PENDING_REQUEST_JUMP_OFFSET;
 
         /* Re-initialise the f3a0 buffer after marking the request. */
-        f3a0 = toolkit->Unk200f3a0_Ptr;
-        set_f3a0_bytes(f3a0);
+        set_f3a0_bytes(eToolkit.Unk200f3a0_Ptr);
     }
 
-    call_reqBBS_813F8F0_reqBBS_813F7B0(slot);
+    call_reqBBS_813F8F0_reqBBS_813F7B0(panel);
 }
 
 Next reqBBS_813F7B0(void) {
-    bbs_request_setup(G(Toolkit, R10), G(ReqBBSGui, R5));
+    bbs_request_setup(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3573,26 +3586,19 @@ static inline void call_SetEventFlag(u32 flag) {
 }
 
 /* reqBBS request queue: slots are grouped in 64-slot blocks, and each block
- * has a u32 fill counter at reqBBS_numRequestsSent + block * 4. */
+ * has a u32 fill counter in reqBBS_numRequestsSent. */
 #define REQUEST_ID_BASE    0x1B60u  /* subtracted from the request pointer to get the slot index */
 #define REQUEST_FLAG_BASE  0x1BA0u  /* added to the slot index for the second event flag */
+#define SLOTS_PER_BLOCK    64u
 
-typedef struct {
-    u32 newCount;     /* r0: block fill count after the append */
-    u32 counterAddr;  /* r1: address of reqBBS_numRequestsSent */
-    u32 blockAddr;    /* r2: address of the block's first entry */
-    u32 savedR3;      /* r3: entry value, restored by the original's pop */
-    u8 *savedR7;      /* r7: entry value, restored by the original's pop */
-} RequestAppend;
 
 /* Appends one request to its block and bumps the block's fill counter.
- * The flag calls may clobber r3, so the caller's r3 and r7 are handed back unchanged. */
-static RequestAppend append_request(u32 requestPtr, u32 entryR3, u8 *entryR7) {
+ * The two values the caller wants preserved are handed back unchanged. */
+RequestAppend append_request(u32 requestPtr, u32 keptValue, u8 *keptPointer) {
     u32 slotIndex = requestPtr - REQUEST_ID_BASE;
-    u32 blockStart = slotIndex & ~0x3Fu;   /* first slot of the 64-slot block */
-    u32 counterAddr = A_reqBBS_numRequestsSent;
-    u32 counterOffset = blockStart >> 4;   /* one u32 counter per block: block * 4 */
-    u8 *blockAddr = &reqBBS_requestEntriesList[blockStart];
+    u32 blockStart = slotIndex & ~(SLOTS_PER_BLOCK - 1);   /* first slot of the block */
+    u32 block = blockStart / SLOTS_PER_BLOCK;
+    u8 *blockEntries = &reqBBS_requestEntriesList[blockStart];
     u32 count;
     RequestAppend result;
 
@@ -3600,15 +3606,15 @@ static RequestAppend append_request(u32 requestPtr, u32 entryR3, u8 *entryR7) {
     call_SetEventFlag(slotIndex + REQUEST_FLAG_BASE);
 
     /* Read the counter after the flag calls, in case they touch it. */
-    count = LD32(counterAddr + counterOffset);
-    blockAddr[count] = slotIndex & 0x3Fu;
-    ST32(counterAddr + counterOffset, count + 1);
+    count = reqBBS_numRequestsSent[block];
+    blockEntries[count] = slotIndex & (SLOTS_PER_BLOCK - 1);
+    reqBBS_numRequestsSent[block] = count + 1;
 
     result.newCount = count + 1;
-    result.counterAddr = counterAddr;
-    result.blockAddr = (u32)(uintptr_t)blockAddr;
-    result.savedR3 = entryR3;
-    result.savedR7 = entryR7;
+    result.counterAddr = A_reqBBS_numRequestsSent;
+    result.blockAddr = (uintptr_t)blockEntries;
+    result.savedR3 = keptValue;
+    result.savedR7 = keptPointer;
     return result;
 }
 
@@ -3648,7 +3654,7 @@ enum {
 };
 
 /* Mark every request slot free and reset the request board state. */
-static void reqBBS_clearMemory(void) {
+void reqBBS_clearMemory(void) {
     call_ByteFill_reqBBS_initMemory_813F9DA(
         reqBBS_requestEntriesList, REQBBS_ENTRY_LIST_BYTES, REQBBS_FREE_SLOT);
     call_ZeroFillByWord_reqBBS_initMemory_813F9DA(
@@ -3676,12 +3682,21 @@ static inline void call_ZeroFillByWord_reqBBS_dead_initMemory_813F9F8(u32 dest, 
     zero_fill_by_word(dest, size);
 }
 
-/* Clear one request slot: its 128-byte request-entry block, then the
- * 4-byte sent counter and the 4-byte word at unk_2000770 for that slot. */
+enum {
+    REQUEST_ENTRY_SIZE = 0x80,  /* bytes in one slot's request-entry block */
+    REQUEST_ENTRY_FILL = 0x80,  /* byte value a cleared entry block is filled with */
+    REQUEST_WORD_SIZE = 4       /* bytes in each per-slot word (sent counter, unk_2000770) */
+};
+
+/* Clear one request slot: its request-entry block, then the sent counter
+ * and the word at unk_2000770 for that slot. */
 static void clear_request_slot(u32 index) {
-    call_ByteFill_reqBBS_dead_initMemory_813F9F8(&reqBBS_requestEntriesList[index * 0x80], 0x80, 0x80);
-    call_ZeroFillByWord_reqBBS_dead_initMemory_813F9F8(A_reqBBS_numRequestsSent + index * 4, 4);
-    call_ZeroFillByWord_reqBBS_dead_initMemory_813F9F8(A_unk_2000770 + index * 4, 4);
+    call_ByteFill_reqBBS_dead_initMemory_813F9F8(&reqBBS_requestEntriesList[index * REQUEST_ENTRY_SIZE],
+                                                 REQUEST_ENTRY_SIZE, REQUEST_ENTRY_FILL);
+    call_ZeroFillByWord_reqBBS_dead_initMemory_813F9F8(A_reqBBS_numRequestsSent + index * REQUEST_WORD_SIZE,
+                                                       REQUEST_WORD_SIZE);
+    call_ZeroFillByWord_reqBBS_dead_initMemory_813F9F8(A_unk_2000770 + index * REQUEST_WORD_SIZE,
+                                                       REQUEST_WORD_SIZE);
 }
 
 /* reqBBS_dead_initMemory_813F9F8(r0 = slot index) -> no results */
@@ -4624,17 +4639,13 @@ static inline call_call_sub_3005EBA_result_reqBBS_813FEB0 call_call_sub_3005EBA_
 }
 
 /* Registers the caller expects to get back; the tile-copy calls overwrite both. */
-typedef struct {
-    u32 kept_r4;
-    ReqBBSGui *menu;
-} RequestBbsDrawResult;
 
 /* Draw the BBS request screen's background layers:
  *  - a fixed 23x16 tile panel at (5, 3) in tile block 2,
  *  - the full 30x20 screen tilemap from the menu's graphics table in tile block 1,
  *  - then run call_sub_3005EBA over the 30x20 screen area of tile block 3 with value 0.
  * caller_r4 and menu are handed back unchanged. */
-static RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4) {
+RequestBbsDrawResult draw_request_bbs_background(ReqBBSGui *menu, u32 caller_r4) {
     call_CopyBackgroundTiles_reqBBS_813FEB0(5, 3, 2, A_tileIds_813EF4C, 23, 16);
 
     Rec_draw_request_bbs_background_gfx_table *gfx_table = G(Rec_draw_request_bbs_background_gfx_table, menu->TwoTextRelatedPointers);
@@ -4755,7 +4766,7 @@ static inline void call_call_sub_3005EBA_reqBBS_anim_814004C(u32 r0, u32 r1, u32
  * event flag: if set, draw the entry's 2x2 tile block; if clear, blank it.
  * Then redraw the bottom border row. The BBS state object (r5) is returned
  * unchanged; all other registers are restored by the adapter. */
-static Rec_draw_bbs_request_tiles_bbs_state *draw_bbs_request_tiles(Rec_draw_bbs_request_tiles_bbs_state *bbs_state, Toolkit *toolkit) {
+Rec_draw_bbs_request_tiles_bbs_state *draw_bbs_request_tiles(Rec_draw_bbs_request_tiles_bbs_state *bbs_state, Toolkit *toolkit) {
     u32 entry_base = bbs_state->unk_24;
     u32 frame = LD16(toolkit->CurFramePtr);
     u32 palette_off = (frame & 0x1F) << 2;
@@ -4821,7 +4832,7 @@ static bool request_status_flag_set(ReqBBSGui *gui_addr, u32 entry, u32 flagBase
 /* Draw the 2x2-tile status mark next to each of the eight visible requests.
  * The first status takes priority over the second; rows with neither are left alone.
  * Returns the GUI pointer, which stays in r5. */
-static ReqBBSGui *render_request_status(ReqBBSGui *gui) {
+ReqBBSGui *render_request_status(ReqBBSGui *gui) {
     u32 pagePos = gui->PagePos;
 
     for (u32 row = 0; row < REQUEST_ROWS; row++) {
@@ -5158,9 +5169,8 @@ static inline call_reqBBS_renderSelectedEntry_HeaderText_result_reqBBS_81403C0 c
  * window-animation slot, play SELECT, launch the easing pass, redraw the
  * header text, then reset the message-box pointer. */
 
-typedef struct { u32 r10; u32 r11; } ReqBBSSelResult;
 
-static ReqBBSSelResult reqBBS_open_selection(ReqBBSGui *r5, Toolkit *r10, u32 r2) {
+ReqBBSSelResult reqBBS_open_selection(ReqBBSGui *r5, Toolkit *r10, u32 r2) {
     /* State byte 0x18 = "opening" */
     r5->SubsystemJumpTableOffset = 0x18;
 
@@ -5340,7 +5350,7 @@ static inline void call_CopyBackgroundTiles_reqBBS_drawSelectChatbox(u32 start_c
  * into tile block 1 at (5, 5), 0x14 wide by 0xA high. The copy clobbers
  * r4 and r5 through the call's argument registers, so the adapter restores
  * r4 and r5 to their entry values. The result is the original r5 value. */
-static u32 draw_select_chatbox(u32 preserved_r5) {
+u32 draw_select_chatbox(u32 preserved_r5) {
     const u32 tile_row = 5;
     const u32 tile_col = 5;
     const u32 tile_block_32x32 = 1;
@@ -5464,7 +5474,7 @@ static inline call_renderTextGfx_8045F8C_result_reqBBS_setChatboxHeaderBasedOn_0
 /* Renders the chatbox header text for the reqBBS GUI. The header index is the
  * byte at eReqBBSGui+0xF. The text comes from the pointer stored at the GUI's
  * reqBBS_textualPointers field (offset 0x28) and then dereferenced once more. */
-static void render_chatbox_header(ReqBBSGui *gui) {
+void render_chatbox_header(ReqBBSGui *gui) {
     u32 *text_table = G(u32, gui->TwoTextRelatedPointers);
     u32 text_ptr = *text_table;
     u32 header_id = eReqBBSGui.Unk_0F;
@@ -5617,10 +5627,6 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
 
 /* Values that reqBBS_81405C0 leaves behind. The saved values are the caller's
  * values from entry, restored unchanged; the result values come from the callee. */
-typedef struct {
-    u32 saved_a; ReqBBSGui *saved_b; u32 saved_c, saved_d;
-    u32 result_e, result_f;
-} reqbbs_regs;
 
 /* VRAM address the BBS text is drawn to. */
 static const u32 BBS_TEXT_VRAM_TARGET = 0x6003C00;
@@ -5632,7 +5638,7 @@ static const u32 BBS_TEXT_GLYPH_CHUNK = 8;
 
 /* Render the BBS text script with renderTextGfx. The callee overwrites the
  * saved working values, so the caller's values are passed in and handed back unchanged. */
-static reqbbs_regs reqbbs_render_text(u32 saved_a, ReqBBSGui *saved_b, u32 saved_c, u32 saved_d) {
+reqbbs_regs reqbbs_render_text(u32 saved_a, ReqBBSGui *saved_b, u32 saved_c, u32 saved_d) {
     call_renderTextGfx_8045F8C_result res =
         call_renderTextGfx_8045F8C(A_reqBBS_eTextScript, BBS_TEXT_LAYOUT_FLAGS, A_byte_201CA00,
                                    BBS_TEXT_VRAM_TARGET, BBS_TEXT_GLYPH_CHUNK, 1, A_dword_86B7AE0, 0);
@@ -5671,7 +5677,7 @@ enum {
 /* Copy the BBS tile ids from the table at byte_813F32C into the background
  * tile block. CopyBackgroundTiles changes the caller-visible registers it
  * passes through, so the adapter saves and restores them around this call. */
-static void draw_bbs_background(void) {
+void draw_bbs_background(void) {
     call_CopyBackgroundTiles(
         BBS_DEST_COLUMN,
         0,                      /* destination row */
@@ -5699,13 +5705,8 @@ Next reqBBS_81405E8(void) {
  * incoming value is passed back unchanged, and the return address is preserved
  * implicitly. */
 
-struct ReqBBSResult {
-    u32 request_number;
-    ReqBBSGui *request_arg_a;
-    u32 request_arg_b;
-};
 
-static struct ReqBBSResult reqBBS_8140600_typed(u32 request_number, ReqBBSGui *request_arg_a, u32 request_arg_b) {
+struct ReqBBSResult reqBBS_8140600_typed(u32 request_number, ReqBBSGui *request_arg_a, u32 request_arg_b) {
     /* No request processing happens; every input is returned untouched. */
     struct ReqBBSResult result;
     result.request_number = request_number;
@@ -5738,7 +5739,7 @@ static inline bool call_TestEventFlag_reqBBS_8140604(u32 flag) {
  * Does nothing if the request is inactive (0x1E == 0) or the flag is clear.
  * The original saves r0 on entry and restores it on every exit, so the
  * caller's r0 is passed in and returned unchanged. */
-static u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u32 entryPtr) {
+u32 update_request_slot(u32 savedR0, ReqBBSGui *request, u32 flagBase, u32 entryPtr) {
     if (request->TotalNewRequests == 0)
         return savedR0;
 
@@ -5849,7 +5850,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  *  - queue the cursor tiles for the current animation step,
  *  - advance the animation step (wrapping at the 0xFF sentinel),
  *  - queue the cursor's OAM sprite entry on the selected row. */
-static void reqBBS_animateCursor_impl(ReqBBSGui *gui_ptr) {
+void reqBBS_animateCursor_impl(ReqBBSGui *gui_ptr) {
     /* ROM byte table of cursor tile frames, one per animation step, ended by 0xFF;
      * it starts 2 bytes past this label. */
     const u8 *cursor_frames = &dword_81406E4[2];
@@ -5896,62 +5897,111 @@ static inline void call_sprite_setUnk0x2c(u32 script_param, ObjectHeader *header
     store_script_param(header, script_param);
 }
 
-/* reqBBS_81406FC: Build a per-sprite animation mask by banding the HP half-word
- * (r5+0x1E) and stock byte (r5+0x5) each into a band bit and a progress bit,
- * XOR-ing all four bits into 0x3FFFFFFF, then applying the result via
- * sprite_setUnk0x2c on the eStructArr2008450 sprite array. */
+enum {
+    WORD_BITS = 32,
+    ALL_PARTS_MASK = 0x3FFFFFFF,
 
-/* ARM THUMB register-form LSL of the value 1: shift amount taken from low byte;
- * if the effective shift >= 32 the result is 0 (all bits shifted out). */
+    /* lowest count that has each tens digit */
+    TENS_1_FLOOR = 10,
+    TENS_2_FLOOR = 20,
+    TENS_3_FLOOR = 30,
+    TENS_4_FLOOR = 40,
+
+    /* mask bit of each tens digit of the total request count */
+    TOTAL_TENS_4_BIT = 0x0A,
+    TOTAL_TENS_3_BIT,
+    TOTAL_TENS_2_BIT,
+    TOTAL_TENS_1_BIT,
+    TOTAL_TENS_0_BIT,
+
+    /* mask bit of each tens digit of the new request count */
+    NEW_TENS_4_BIT = 0x19,
+    NEW_TENS_3_BIT,
+    NEW_TENS_2_BIT,
+    NEW_TENS_1_BIT,
+    NEW_TENS_0_BIT,
+
+    ONES_ZERO_BIT = 9,        /* mask bit of ones digit 0; higher digits use lower bits */
+    NEW_ONES_BIT_OFFSET = 0xF /* the new count's ones bits sit this far above the total's */
+};
+
+/* 1 << shift as the game's CPU does it: only the low byte of the shift counts,
+ * and shifting by a whole word or more gives 0. */
 static u32 one_lsl(u32 shift) {
-    u32 s = shift & 0xFFu;
-    if (s >= 32u)
+    u32 amount = shift & 0xFFu;
+    if (amount >= WORD_BITS)
         return 0;
-    return 1u << s;
+    return 1u << amount;
 }
 
-static u32 build_sprite_mask(ReqBBSGui *r5) {
-    u32 mask = 0x3FFFFFFFu;
+/* Build the sprite mask that shows the two request counts of the board:
+ * starting from all parts set, flip one bit for the tens digit and one for the
+ * ones digit of each count. */
+static u32 build_sprite_mask(ReqBBSGui *gui) {
+    u32 mask = ALL_PARTS_MASK;
 
-    /* --- HP half-word (offset 0x1E): band bit 0x0A..0x0E --- */
-    u32 hp = r5->TotalNewRequests;
-    u32 hp_base, hp_band;
-    if (hp >= 0x28u)      { hp_base = 0x28u; hp_band = 0x0Au; }
-    else if (hp >= 0x1Eu) { hp_base = 0x1Eu; hp_band = 0x0Bu; }
-    else if (hp >= 0x14u) { hp_base = 0x14u; hp_band = 0x0Cu; }
-    else if (hp >= 0x0Au) { hp_base = 0x0Au; hp_band = 0x0Du; }
-    else                  { hp_base = 0x00u; hp_band = 0x0Eu; }
-    mask ^= one_lsl(hp_band);
+    /* total request count: tens digit */
+    u32 total = gui->TotalNewRequests;
+    u32 total_floor, total_tens_bit;
+    if (total >= TENS_4_FLOOR) {
+        total_floor = TENS_4_FLOOR;
+        total_tens_bit = TOTAL_TENS_4_BIT;
+    } else if (total >= TENS_3_FLOOR) {
+        total_floor = TENS_3_FLOOR;
+        total_tens_bit = TOTAL_TENS_3_BIT;
+    } else if (total >= TENS_2_FLOOR) {
+        total_floor = TENS_2_FLOOR;
+        total_tens_bit = TOTAL_TENS_2_BIT;
+    } else if (total >= TENS_1_FLOOR) {
+        total_floor = TENS_1_FLOOR;
+        total_tens_bit = TOTAL_TENS_1_BIT;
+    } else {
+        total_floor = 0;
+        total_tens_bit = TOTAL_TENS_0_BIT;
+    }
+    mask ^= one_lsl(total_tens_bit);
 
-    /* Progress bit within the band: 9 - (current_hp - band_floor), re-reads HP. */
-    u32 hp_delta = r5->TotalNewRequests - hp_base;
-    mask ^= one_lsl(9u - hp_delta);
+    /* total request count: ones digit (the count is read again) */
+    u32 total_ones = gui->TotalNewRequests - total_floor;
+    mask ^= one_lsl(ONES_ZERO_BIT - total_ones);
 
-    /* --- Stock byte (offset 0x5): band bit 0x19..0x1D --- */
-    u32 stock = r5->NumNewRequests;
-    u32 stock_base, stock_band;
-    if (stock >= 0x28u)      { stock_base = 0x28u; stock_band = 0x19u; }
-    else if (stock >= 0x1Eu) { stock_base = 0x1Eu; stock_band = 0x1Au; }
-    else if (stock >= 0x14u) { stock_base = 0x14u; stock_band = 0x1Bu; }
-    else if (stock >= 0x0Au) { stock_base = 0x0Au; stock_band = 0x1Cu; }
-    else                     { stock_base = 0x00u; stock_band = 0x1Du; }
-    mask ^= one_lsl(stock_band);
+    /* new request count: tens digit */
+    u32 new_count = gui->NumNewRequests;
+    u32 new_floor, new_tens_bit;
+    if (new_count >= TENS_4_FLOOR) {
+        new_floor = TENS_4_FLOOR;
+        new_tens_bit = NEW_TENS_4_BIT;
+    } else if (new_count >= TENS_3_FLOOR) {
+        new_floor = TENS_3_FLOOR;
+        new_tens_bit = NEW_TENS_3_BIT;
+    } else if (new_count >= TENS_2_FLOOR) {
+        new_floor = TENS_2_FLOOR;
+        new_tens_bit = NEW_TENS_2_BIT;
+    } else if (new_count >= TENS_1_FLOOR) {
+        new_floor = TENS_1_FLOOR;
+        new_tens_bit = NEW_TENS_1_BIT;
+    } else {
+        new_floor = 0;
+        new_tens_bit = NEW_TENS_0_BIT;
+    }
+    mask ^= one_lsl(new_tens_bit);
 
-    /* Progress bit for stock: 9 - delta + 0xF, re-reads stock. */
-    u32 stock_delta = r5->NumNewRequests - stock_base;
-    mask ^= one_lsl((9u - stock_delta) + 0xFu);
+    /* new request count: ones digit (the count is read again) */
+    u32 new_ones = gui->NumNewRequests - new_floor;
+    mask ^= one_lsl((ONES_ZERO_BIT - new_ones) + NEW_ONES_BIT_OFFSET);
 
     return mask;
 }
 
-/* reqBBS_81406FC(r5 = sprite data pointer) -> (void); preserves r5 */
+/* Apply the request-count mask to the first sprite of the eStructArr2008450 array. */
+static void show_request_counts(ReqBBSGui *gui) {
+    u32 mask = build_sprite_mask(gui);
+    call_sprite_setUnk0x2c(mask, (ObjectHeader *)eStructArr2008450);
+}
+
+/* reqBBS_81406FC(r5 = request board GUI state) */
 Next reqBBS_81406FC(void) {
-    /* register form: r5 is preserved across the call because the original pushes/pops it,
-       and call_sprite_setUnk0x2c overwrites r5 with the sprite-array address */
-    u32 saved_r5 = R5;
-    u32 mask = build_sprite_mask(G(ReqBBSGui, R5));
-    call_sprite_setUnk0x2c(mask, G(ObjectHeader, A_eStructArr2008450));
-    R5 = saved_r5;
+    show_request_counts(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6051,15 +6101,10 @@ static inline call_reqBBS_814084C_result call_reqBBS_814084C(u32 r0) {
 #define BBS_GUI_INDEX_OFS  0xE  /* index into byte_8140828, incremented on success */
 
 /* Results of the routine. r1 and r2 carry the values the original leaves behind on each path. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 r2;
-} BbsRequestResult;
 
 /* Gate on event flag 0x173A, query reqBBS_814084C, then advance the GUI index
  * if the table entry is nonzero and not above the limit. r2_in is the entry value of r2. */
-static BbsRequestResult advance_bbs_request(u32 r2_in) {
+BbsRequestResult advance_bbs_request(u32 r2_in) {
     BbsRequestResult out = { 0, 0, r2_in };
 
     call_TestEventFlagFromImmediate_result flagResult =
@@ -6108,9 +6153,15 @@ static inline bool call_TestEventFlag_reqBBS_dead_8140830(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* Returns 1 if the event flag at (flagOffset + reqBBS_textualPointers[0x10]) is set, else 0. */
+enum {
+    /* word of the request BBS pointer data that holds the first event flag number
+     * (it lies past the two entries the table is declared with) */
+    BBS_FLAG_BASE_ENTRY = 4
+};
+
+/* Returns 1 if the event flag at (flag base of the request BBS + flagOffset) is set, else 0. */
 static u32 reqBBS_flag_is_set(u32 flagOffset) {
-    u32 flagId = flagOffset + LD32(A_reqBBS_textualPointers + 0x10);
+    u32 flagId = flagOffset + reqBBS_textualPointers[BBS_FLAG_BASE_ENTRY];
     /* TestEventFlag: Z is set when the flag is clear */
     return call_TestEventFlag_reqBBS_dead_8140830(flagId) ? 0 : 1;
 }
@@ -6122,36 +6173,32 @@ Next reqBBS_dead_8140830(void) {
 }
 
 /* ── reqBBS_814084C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratchA, scratchB; bool z, n, c, v; } call_TestEventFlag_result_reqBBS_814084C;
-/* register form: generated wrapper: TestEventFlag has no typed C interface yet */
-static inline call_TestEventFlag_result_reqBBS_814084C call_TestEventFlag_reqBBS_814084C(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(TestEventFlag);
-    return (call_TestEventFlag_result_reqBBS_814084C){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+EventFlagByte story_flag_test(u32 flag);
 
 /* Byte offset inside the textual pointer table of the entry that holds the story flag base. */
 enum {
     TEXTUAL_POINTERS_FLAG_BASE_OFFSET = 0x18
 };
 
-/* Returns 1 if the event flag at (table base + flagIndex) is set, else 0.
+/* Returns 1 if the story flag numbered (table base + flagIndex) is set, else 0.
  * The base is the word in the textual pointer table at the flag base entry.
- * TestEventFlag leaves Z clear when the flag is set. */
-static u32 reqBBS_flagIsSet(u32 flagIndex) {
+ * The tested flag's byte, bit mask and address are handed back through flag. */
+u32 reqBBS_flagIsSet(u32 flagIndex, EventFlagByte *flag) {
     /* ROM textual pointer table entry (header has no type for it yet) */
     u32 flagBase = reqBBS_textualPointers[TEXTUAL_POINTERS_FLAG_BASE_OFFSET / sizeof(*reqBBS_textualPointers)];
-    call_TestEventFlag_result_reqBBS_814084C flag = call_TestEventFlag_reqBBS_814084C(flagIndex + flagBase);
-    if (flag.z)
+    *flag = story_flag_test(flagIndex + flagBase);
+    if ((flag->value & flag->mask) == 0)
         return 0;
     return 1;
 }
 
 /* reqBBS_814084C: 0814084C-08140868 THUMB, bn6f reqBBS.s:4593
- * inputs: r0; outputs: r0 (the other outputs are left by the TestEventFlag call) */
+ * inputs: r0; outputs: r0, plus the flag's bit mask (r1) and byte address (r3) from the flag test */
 Next reqBBS_814084C(void) {
-    R0 = reqBBS_flagIsSet(R0);
+    EventFlagByte flag;
+    R0 = reqBBS_flagIsSet(R0, &flag);
+    R1 = flag.mask;
+    R3 = flag.address;
     RETURN_TO_CALLER();
 }
 
@@ -6170,7 +6217,7 @@ enum { BBS_TEXT_TABLE_EVENT_FLAG_BASE_OFFSET = 0x14 };
 /* reqBBS_8140868: 08140868-08140884 THUMB, bn6f reqBBS.s:4613
  * Returns 1 if the event flag at (text_index + word in the BBS text table) is set, else 0.
  * The original's push/pop of saved registers is not reproduced. */
-static u32 reqbbs_flag_set(u32 text_index) {
+u32 reqbbs_flag_set(u32 text_index) {
     /* BBS text table entry holding the event flag base */
     u32 flag = text_index + reqBBS_textualPointers[BBS_TEXT_TABLE_EVENT_FLAG_BASE_OFFSET / sizeof(*reqBBS_textualPointers)];
     if (call_TestEventFlag_reqBBS_8140868(flag))   /* Z set means the flag is clear */
@@ -6192,14 +6239,10 @@ static inline u32 call_reqBBS_getRequestBBSRank(void) {
 }
 
 /* reqBBS_8140884 returns the verdict (1 or 0) and leaves the preserved value as it was on entry. */
-typedef struct {
-    u32 rank_below_threshold;
-    ReqBBSGui *kept_value;
-} ReqBBSResult_reqBBS_8140884;
 
 /* Returns 1 if the request BBS rank is below the threshold byte for the given index, else 0.
  * The comparison is signed. */
-static ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 threshold_index, ReqBBSGui *kept_value) {
+ReqBBSResult_reqBBS_8140884 req_bbs_rank_below_threshold(u32 threshold_index, ReqBBSGui *kept_value) {
     s32 rank = call_reqBBS_getRequestBBSRank();
     s32 threshold = byte_813F380[threshold_index]; /* Per-index rank threshold table */
     ReqBBSResult_reqBBS_8140884 result;
@@ -6228,14 +6271,18 @@ static inline void call_SetEventFlag_reqBBS_81408A0(u32 flag) {
     story_flag_set(flag);
 }
 
-/* ReqBBS "request accepted/completed" flag setter: adds the fixed flag-table
- * offset (reqBBS_textualPointers + 0x10) to the request index in r0 and sets
- * that event flag. r10 (the flag-word base) is consumed by SetEventFlag.
- * Returns r5 unchanged (the original only restores it from the stack). */
-static ReqBBSGui *set_bbs_request_flag(u32 requestIndex, ReqBBSGui *r5_out) {
-    u32 flagId = requestIndex + LD32(A_reqBBS_textualPointers + 0x10);
+enum {
+    /* word after the start of reqBBS_textualPointers that holds the event flag of request 0 */
+    REQUEST_FLAG_BASE_INDEX = 4
+};
+
+/* ReqBBS "request accepted/completed" flag setter: adds the request index to
+ * the first request flag ID and sets that event flag.
+ * Returns the BBS GUI pointer unchanged. */
+ReqBBSGui *set_bbs_request_flag(u32 requestIndex, ReqBBSGui *bbsGui) {
+    u32 flagId = requestIndex + reqBBS_textualPointers[REQUEST_FLAG_BASE_INDEX];
     call_SetEventFlag_reqBBS_81408A0(flagId);
-    return r5_out;
+    return bbsGui;
 }
 
 Next reqBBS_81408A0(void) {
@@ -6244,24 +6291,19 @@ Next reqBBS_81408A0(void) {
 }
 
 /* ── reqBBS_81408B4 ── */
-typedef struct { u32 flagMask, flagAddress; } call_SetEventFlag_result_reqBBS_81408B4;
-/* register form: generated wrapper: SetEventFlag has no typed C interface yet */
-static inline call_SetEventFlag_result_reqBBS_81408B4 call_SetEventFlag_reqBBS_81408B4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetEventFlag);
-    return (call_SetEventFlag_result_reqBBS_81408B4){ R1, R3 };
-}
+EventFlagByte story_flag_set(u32 flag);
 
 enum { REQUEST_FLAG_BASE_ENTRY = 6 };
 
-/* Mark the BBS request as read using the text table's event flag base. */
-static void mark_bbs_request_read(u32 flagIndex, const u32 *textTable) {
+/* Mark the BBS request as read using the text table's event flag base.
+ * Returns the address of the byte that holds the event flag. */
+u32 mark_bbs_request_read(u32 flagIndex, const u32 *textTable) {
     u32 flagBase = textTable[REQUEST_FLAG_BASE_ENTRY];
-    call_SetEventFlag_reqBBS_81408B4(flagBase + flagIndex);
+    return story_flag_set(flagBase + flagIndex).address;
 }
 
 Next reqBBS_81408B4(void) {
-    mark_bbs_request_read(R0, G(u32, A_reqBBS_textualPointers));
+    R3 = mark_bbs_request_read(R0, reqBBS_textualPointers);
     RETURN_TO_CALLER();
 }
 
@@ -6378,7 +6420,7 @@ static inline void call_reqBBS_81408DC(ReqBBSGui *board_state) {
  * BBS sub-request helper chain.  Returns a result code in r0.
  * r5 is tracked locally for intermediate helper calls but is preserved
  * (pop restores it) so it is not a computed output. */
-static u32 bbs_request(ReqBBSGui *r5) {
+u32 bbs_request(ReqBBSGui *r5) {
     /* Gate: chatbox mask bit 0x80 – if Z (bit absent), bail with 0xE. */
     if (call_chatbox_mask_eFlags2009F38_reqBBS_81408F0(0x80))
         return 0xE;
@@ -6461,7 +6503,7 @@ Next reqBBS_81408F0(void) {
 /* The state byte read from the BBS request GUI, and the passed-through value. */
 
 /* Fetch the state byte from the BBS request GUI at offset 0x0F. */
-static u32 reqBBS_read_state(void) {
+u32 reqBBS_read_state(void) {
     u32 result;
 
     result = eReqBBSGui.Unk_0F;   /* state byte at offset 0x0F */
@@ -6477,7 +6519,7 @@ Next reqBBS_8140974(void) {
 
 /* ── reqBBS_8140984 ── */
 /* Clear three single-byte flags at offsets 0xD, 0xE, 0xF in the eReqBBSGui state struct. */
-static void clear_reqbbs_flags(void) {
+void clear_reqbbs_flags(void) {
     u8 zero = 0;
     eReqBBSGui.NumPoints = zero;
     eReqBBSGui.TotalPointsIdx = zero;
@@ -6750,7 +6792,7 @@ static inline call_chatbox_runScript_result_reqBBS_RunTextScriptWhoAmI call_chat
 
 /* Run script `script_idx` from the "Who Am I" text script archive selected by `archive_idx`.
  * The archive pointer is looked up in the TextScriptWhoAmIPtr table. */
-static void run_whoami_text_script(u32 archive_idx, u32 script_idx) {
+void run_whoami_text_script(u32 archive_idx, u32 script_idx) {
     u32 archive = TextScriptWhoAmIPtr[archive_idx];
     call_chatbox_runScript_reqBBS_RunTextScriptWhoAmI(archive, script_idx);
 }

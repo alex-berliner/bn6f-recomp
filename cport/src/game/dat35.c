@@ -71,7 +71,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
 }
 
 /* Enter the dialogue state, run script 0x41 and start the wait timer. */
-static u32 start_dialogue_wait(u8 value, u32 context, u32 object) {
+u32 start_dialogue_wait(u8 value, u32 context, u32 object) {
     ST8(object + 0x1F, value);
     ST8(object + 2, 0x30);
 
@@ -127,10 +127,9 @@ static inline void call_battle_initWaitTimer_sub_812F014(S200BC50 *self) {
 
 /* Operands of a CMP a, b whose C and V match a wanted pair:
  * C = (a >= b unsigned), V = signed overflow of a - b. */
-typedef struct { u32 a; u32 b; } CmpOperands;
 
-static CmpOperands cmpOperandsForCarryOverflow(bool carry, bool overflow) {
-    CmpOperands ops = {0, 1};                   /* 0 - 1: C=0, V=0 */
+static CmpOperands_sub_812F014 cmpOperandsForCarryOverflow(bool carry, bool overflow) {
+    CmpOperands_sub_812F014 ops = {0, 1};                   /* 0 - 1: C=0, V=0 */
     if (carry) {
         if (overflow) {
             ops.a = 0x80000000u;                /* 0x80000000 - 1: C=1, V=1 */
@@ -149,7 +148,7 @@ static CmpOperands cmpOperandsForCarryOverflow(bool carry, bool overflow) {
 /* Battle eStruct init: fades the screen if it is in the fade-out state, then either
  * resets the link buffers or starts the wait timer, and writes the three state bytes.
  * Returns the CMP operands that reproduce the C and V the original leaves behind. */
-static CmpOperands initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct, S200BC50 *battleObj) {
+CmpOperands_sub_812F014 initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct, S200BC50 *battleObj) {
     /* Timer path: the last flag setter is cmp r0, #0, so C=1 and V=0. */
     bool carry = true;
     bool overflow = false;
@@ -178,7 +177,7 @@ static CmpOperands initBattleEStruct(Rec_initBattleEStruct_eStruct *eStruct, S20
  * The final mov r1, #0 sets N and Z only, so C and V stay as the CMP left them. */
 Next sub_812F014(void) {
     u32 entryR0 = R0;
-    CmpOperands flagOps = initBattleEStruct(G(Rec_initBattleEStruct_eStruct, R5), G(S200BC50, R7));
+    CmpOperands_sub_812F014 flagOps = initBattleEStruct(G(Rec_initBattleEStruct_eStruct, R5), G(S200BC50, R7));
     R1 = 0;
     SET_FLAGS_CMP(flagOps.a, flagOps.b);
     SET_FLAGS_NZ(0);
@@ -849,10 +848,6 @@ static inline call_SetScreenFade_result_sub_812F2D0 call_SetScreenFade_sub_812F2
 
 /* Result of one tick: r0-r3 as left behind, plus a pair of addends whose ADDS
  * reproduces the final N/Z/C/V flags (the flags come from a different source on each path). */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 flagLhs, flagRhs;
-} Sub812F2D0Result;
 
 static Sub812F2D0Result make_result_sub_812F2D0(u32 r0, u32 r1, u32 r2, u32 r3,
                                     bool n, bool z, bool c, bool v) {
@@ -909,7 +904,7 @@ static Sub812F2D0Result start_fade(SubMenu *object) {
 }
 
 /* One tick of the object's link-mode state: run the link mode handler, then react to its status. */
-static Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
+Sub812F2D0Result update_link_object(SubMenu *object, u32 r3, u32 r4, u32 r6,
                                            u32 r8, u32 r9, u32 r11, u32 r12) {
     object->TextParam = 0x13;
     call_link_dispatchModeHandler_803EAE4_result_sub_812F2D0 link =
@@ -1066,27 +1061,18 @@ static inline call_IsButtonPressed_result_sub_812F390 call_IsButtonPressed(u32 r
     return (call_IsButtonPressed_result_sub_812F390){ result, (r0 & result) == 0 };
 }
 
-typedef struct {
-    u32 value;
-    u32 detail;
-    u32 expected;
-    u32 progress;
-    u32 compareLeft;
-    u32 compareRight;
-    u32 testValue;
-} LinkUpdateResult;
 
 /* Reproduce a comparison followed by an independent N/Z test. */
-static LinkUpdateResult link_update_result(u32 value, u32 detail,
+static LinkUpdateResult_sub_812F390 link_update_result(u32 value, u32 detail,
                                             u32 expected, u32 progress,
                                             u32 left, u32 right, u32 testValue) {
-    return (LinkUpdateResult){
+    return (LinkUpdateResult_sub_812F390){
         value, detail, expected, progress, left, right, testValue
     };
 }
 
 /* Encode the flags returned by a dialog or link-state operation. */
-static LinkUpdateResult link_operation_result(u32 value, u32 detail,
+static LinkUpdateResult_sub_812F390 link_operation_result(u32 value, u32 detail,
                                                u32 expected, u32 progress,
                                                bool zero, bool negative,
                                                bool carry, bool overflow) {
@@ -1099,7 +1085,7 @@ static LinkUpdateResult link_operation_result(u32 value, u32 detail,
 }
 
 /* Allow the player to cancel while waiting for matching link states. */
-static LinkUpdateResult check_link_cancel(Rec_check_link_cancel_state *state, u32 expected, u32 progress,
+static LinkUpdateResult_sub_812F390 check_link_cancel(Rec_check_link_cancel_state *state, u32 expected, u32 progress,
                                            u32 left, u32 right) {
     call_IsButtonPressed_result_sub_812F390 button = call_IsButtonPressed(JOYPAD_B);
 
@@ -1124,7 +1110,7 @@ static LinkUpdateResult check_link_cancel(Rec_check_link_cancel_state *state, u3
                                  outgoing.z, outgoing.n, outgoing.c, outgoing.v);
 }
 
-static LinkUpdateResult update_link_dialog(u32 dispatchArg, u32 dialog,
+LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32 dialog,
                                             SubMenu *state, u32 context,
                                             u32 arg8, u32 arg9,
                                             u32 arg11, u32 arg12) {
@@ -1245,7 +1231,7 @@ static LinkUpdateResult update_link_dialog(u32 dispatchArg, u32 dialog,
 
 Next sub_812F390(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    LinkUpdateResult result = update_link_dialog(
+    LinkUpdateResult_sub_812F390 result = update_link_dialog_sub_812F390(
         R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.value, R1 = result.detail;
     R2 = result.expected, R3 = result.progress;
@@ -1326,11 +1312,6 @@ static inline call_npc_startDialogScript_result_sub_812F494 call_npc_startDialog
 #define LINK_ENTRY_NOT_FOUND       0xFFFFFFFFu
 #define LINK_ENTRY_FIELD_LIMIT     0x8003u
 
-typedef struct {
-    u32 r0, r1, r2, r3;   /* result registers */
-    u32 cvA, cvB;         /* CMP operands that give C and V */
-    u32 nzValue;          /* value whose sign and zero give N and Z */
-} LinkExit;
 
 static LinkExit make_exit(u32 r0, u32 r1, u32 r2, u32 r3,
                           u32 cvA, u32 cvB, u32 nzValue) {
@@ -1427,7 +1408,7 @@ static LinkExit search_link_entries(SubMenu *obj) {
 }
 
 /* Mode dispatch and follow-up, with the entry registers as parameters. */
-static LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6,
+LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6,
                                    u32 in_r8, u32 in_r9, u32 in_r11, u32 in_r12) {
     call_link_dispatchModeHandler_803EAE4_result_sub_812F494 d;
     call_camera_copyLinkStateToEnd_result_sub_812F494 cam;
@@ -4324,17 +4305,11 @@ static inline call_sub_8046696_result_sub_812FFA0 call_sub_8046696_sub_812FFA0(u
 #define SPRITE_OFFSET_A 0xFEDC
 
 /* Result for the adapter: r0/r1 values, and the operands of the final CMP that sets the flags. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 cmpLhs;
-    u32 cmpRhs;
-} SpriteSyncResult;
 
 /* Copy the two link-state halfwords from the source entry into the sprite's
  * pending fields, then either finish the sprite setup or, when both fields
  * are zero, run the link-start script and finish with the other rest offset. */
-static SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMenu *sprite) {
+SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMenu *sprite) {
     u32 fieldA = entry->unk_0A;
     u32 fieldB = entry->unk_1A;
 
