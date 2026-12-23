@@ -185,6 +185,23 @@ def register_parts() -> dict[str, tuple[str, layout.Part]]:
     return found
 
 
+def whole_file_body(name: str) -> tuple[str, str]:
+    """(file, text) of the register body NAME where register_parts() has no part for it alone (a file of a whole
+    subsystem, a part with several functions): the comments right above it and the function."""
+    sys.path.insert(0, str(ROOT / "tools" / "abi"))
+    import lint
+    head = re.compile(rf"^(?:IWRAM_\w+\s+)?Next\s+{name}\s*\(\s*void\s*\)\s*\{{", re.M)
+    for file, text in layout.read_game(game_dir=str(GAME)).items():
+        if not (m := head.search(text)):
+            continue
+        end = next(f.body[1] for f in lint.scan_file(file, text) if f.name == name) + 1
+        start = m.start()
+        while (above := text[:start].rstrip()).endswith("*/") and text[len(above):start].count("\n") == 1:
+            start = above.rindex("/*")
+        return file, text[start:end]
+    raise LookupError(f"{name}: no register body in cport/src/game")
+
+
 def queue_order() -> list[str]:
     """The functions of tools/abi/retype_queue.tsv, in the file's order."""
     path = ROOT / "tools" / "abi" / "retype_queue.tsv"
@@ -747,8 +764,8 @@ def first_prompt(name: str) -> str:
         return idiomatic_prompt(name)
     text = _first_prompt(name)
     if SHOW_EXISTING:
-        _, part = register_parts()[name]
-        text += EXISTING.format(code=part.text)
+        parts = register_parts()
+        text += EXISTING.format(code=parts[name][1].text if name in parts else whole_file_body(name)[1])
     return text
 
 
@@ -831,6 +848,8 @@ def check(name: str, code: str) -> tuple[bool, str]:
         lost = unwrap.keeps_exports(code, unwrap.exports_of(name))
         if lost:
             return False, "other parts call functions of this part directly; keep them as they are:\n" + "\n".join(f"- {x}" for x in lost)
+    if ok and RETYPE and (why := register_body(name, code)):
+        return False, why
     if ok and IDIOMATIC:
         import north_star
         idiom, why = north_star.idiomatic_text(farm.finished(name, code))
@@ -851,6 +870,46 @@ def check(name: str, code: str) -> tuple[bool, str]:
                            "2026-12-15 item 6b; tools/dedup_constants.py); delete it and use the shared name:\n"
                            + "\n".join(f"- {d}" for d in dup[:12]))
     return ok, report
+
+
+_CHANGED = re.compile(r"^- (r[4-9]|r1[01]) may be left changed", re.M)
+
+
+def restore_saved(name: str, code: str, report: str) -> str | None:
+    """CODE with the registers REPORT names as left changed (farm.preserves_problems) saved at the top of the entry
+    point and put back before its return, as the original's push and pop do: a generated wrapper that passes an
+    argument in r4 to r11 changes the caller's register, and the typed code cannot see it. None when there is nothing
+    to do or the entry point is not one straight adapter."""
+    regs = sorted(set(_CHANGED.findall(report)), key=lambda r: int(r[1:]))
+    m = re.search(rf"^Next\s+{name}\s*\(\s*void\s*\)\s*\{{(.*?)^\}}", code, re.M | re.S)
+    if not regs or not m or m[1].count("RETURN_TO_CALLER();") != 1 or \
+            re.search(r"\b(?:if|for|while|switch|goto)\b", bare := farm.blank_comments(m[1])):
+        return None
+    if any(re.search(rf"\b{r.upper()}\s*=[^=]", bare) for r in regs):
+        return None
+    save = "    u32 " + ", ".join(f"saved_{r} = {r.upper()}" for r in regs) + ";   /* the original pushes and pops " \
+           + ", ".join(regs) + " */\n"
+    body = m[1] if m[1].startswith("\n") else "\n" + m[1]
+    body = "\n" + save + body[1:]
+    at = body.rindex("RETURN_TO_CALLER();")
+    line = body.rindex("\n", 0, at) + 1
+    body = body[:line] + "    " + ", ".join(f"{r.upper()} = saved_{r}" for r in regs) + ";\n" + body[line:]
+    return code[:m.start(1)] + body + code[m.end(1):]
+
+
+def register_body(name: str, code: str) -> str:
+    """Why a retype that passes the tests is no gain: its entry point is still a register body (tools/abi/lint.py),
+    noted or not. '' when it is a thin adapter."""
+    sys.path.insert(0, str(ROOT / "tools" / "abi"))
+    import lint
+    funcs = lint.scan_file(f"{name}.c", farm.finished(name, code))
+    lint.mark_calls(funcs, {f.name for f in funcs if f.kind == "next"})
+    if all(f.kind == "adapter" for f in funcs if f.name == name):
+        return ""
+    return (f"the behaviour is right, but `Next {name}(void)` is still a register body, and that is what this rewrite must "
+            "remove (a `register form` note does not help here). Make it a thin adapter: at most 8 statements, no branch, no "
+            "memory access, no GUEST_CALL, one call of a typed function that you define. Values that differ per path, the "
+            "flags too, go in as parameters and come back in the typed function's result struct.")
 
 
 @functools.lru_cache(maxsize=1)
@@ -921,6 +980,11 @@ def convert(name: str, models: tuple[str, ...]) -> dict[str, Any]:
                 code = extracted
                 (directory / f"{model}.attempt{number}.c").write_text(code + "\n")
                 ok, report = check(name, code)
+                if not ok and (fixed := restore_saved(name, code, report)):   # a saved register: no model call for that
+                    fixed_ok, fixed_report = check(name, fixed)
+                    if fixed_ok:
+                        code, ok, report = fixed, True, fixed_report
+                        (directory / f"{model}.attempt{number}.c").write_text(code + "\n")
             (directory / f"{model}.report{number}.txt").write_text(report + "\n")
             record.update(passed=ok, failure=None if ok else failure_kind(report))
             attempts.append(record)
@@ -974,6 +1038,86 @@ def recheck(name: str) -> dict[str, Any] | None:
     return result if tried else None
 
 
+def tree_preserves(codes: dict[str, str]) -> dict[str, str]:
+    """tools/abi/preserves.py on CODES (name -> attempt) next to the whole tree, as the commit gate runs it: name ->
+    report of those with a violation. farm.test reads every callee from its lifted header; the gate also sees what the
+    callees' C leaves changed."""
+    sys.path.insert(0, str(ROOT / "tools" / "abi"))
+    import leftovers
+    import preserves
+    with tempfile.TemporaryDirectory() as d:
+        new = Path(d) / "zz_candidates.c"
+        new.write_text("\n\n".join(f"/* ── {n} ── */\n{farm.finished(n, c)}" for n, c in codes.items()) + "\n")
+        an = preserves.Analyzer(preserves.Source([*sorted(map(str, GAME.glob("*.c"))), str(new)]),
+                                preserves.Originals(farm.leftover_contracts(), leftovers.DEFAULT_GRAPH))
+        violations, stale = preserves.scan_both(an, set(codes))
+    out: dict[str, list[str]] = {}
+    for v in violations:
+        out.setdefault(v.function, []).append(f"- {v.reg} may be left changed ({v.why})")
+    for s in stale:
+        out.setdefault(s.function, []).append(f"- {s.reg} {preserves.stale_regs.message(s)}")
+    return {n: "\n".join(sorted(set(lines))) for n, lines in out.items()}
+
+
+GATE_OUT = ("gate:", "farm.test preserves:", "gate preserves:")
+
+
+def recheck_taken_out(names: list[str], jobs: int) -> dict[str, str]:
+    """Results a gate took out of a batch, tested again on today's tree. The gate judges a batch as a whole: a callee
+    that came in with the same batch and left r4 changed took its callers out with it (batches 419 and 420: about 60 good
+    results). Each stored attempt goes through check(), saved registers put back where that is all that is missing,
+    then through the gate's preserves check next to the whole tree. One that passes is stock again. Default: every
+    result with a gate reason; one a route took out only by name. Returns name -> how it ended."""
+    def attempt(name: str, code: str) -> tuple[str, str]:
+        """(passing code or '', why not)"""
+        ok, report = check(name, code)
+        if not ok and (fixed := restore_saved(name, code, report)):
+            code = fixed
+            ok, report = check(name, code)
+        return (code, "") if ok else ("", failure_kind(report))
+
+    def best(name: str) -> tuple[str, str, str, int]:
+        result, why = load_result(name) or {}, "no stored attempt"
+        won = tuple(result.get("winner") or ())
+        for a in sorted(result.get("attempts", []), key=lambda a: (a["model"], a["round"]) != won):
+            file = rdir(name) / f"{a['model']}.attempt{a['round']}.c"
+            if file.exists():
+                code, why = attempt(name, file.read_text().rstrip("\n"))
+                if code:
+                    return code, "", a["model"], a["round"]
+        return "", why, "", 0
+
+    done = set(funcindex.readable_functions(funcindex.GAME_DIR))
+    names = names or [r["name"] for p in sorted(OUT.glob("*/result.json")) if (r := json.loads(p.read_text())).get("taken_out")
+                      and str(r["taken_out"]).startswith(GATE_OUT) and not r.get("retype") and r["name"] not in done]
+    ends: dict[str, str] = {}
+    with futures.ThreadPoolExecutor(jobs) as pool:
+        found = dict(zip(names, pool.map(best, names)))
+    ends.update({n: f"fails: {why}" for n, (code, why, _, _) in found.items() if not code})
+    good = {n: v for n, v in found.items() if v[0]}
+    bad = tree_preserves({n: v[0] for n, v in good.items()}) if good else {}
+    for n, report in bad.items():
+        fixed = restore_saved(n, good[n][0], report)
+        if fixed and check(n, fixed)[0]:
+            good[n] = (fixed, *good[n][1:])
+    still = tree_preserves({n: good[n][0] for n in bad}) if bad else {}
+    for n, (code, _, model, number) in good.items():
+        if n in still:
+            ends[n] = "fails: " + still[n].splitlines()[0]
+            continue
+        (rdir(n) / f"{model}.attempt{number}.c").write_text(code + "\n")
+        result = load_result(n) or {}
+        for a in result["attempts"]:
+            if (a["model"], a["round"]) == (model, number):
+                a.update(passed=True, failure=None)
+        result.update(passed=True, winner=(model, number), was_taken_out=result.get("taken_out"), taken_out=None,
+                      rechecked=time.strftime("%Y-%m-%d %H:%M"))
+        result.pop("install_refused", None)
+        (rdir(n) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+        ends[n] = f"passes: {model} round {number}"
+    return ends
+
+
 def recheck_passed(name: str) -> dict[str, Any] | None:
     """Test a passing result that is not installed yet again, with today's harness, before the batch loop installs
     it: one that fails now is a failed result (its report says why). None when NAME has no such result."""
@@ -995,6 +1139,11 @@ def recheck_passed(name: str) -> dict[str, Any] | None:
 
 def cmd_recheck(args: argparse.Namespace) -> None:
     import scheduler
+    if args.taken_out:
+        ends = recheck_taken_out(args.names, args.jobs)
+        print("\n".join(f"{n}\t{how}" for n, how in ends.items()))
+        print(f"{sum(h.startswith('passes') for h in ends.values())} of {len(ends)} taken-out results pass on today's tree")
+        return
     done = set(funcindex.readable_functions(funcindex.GAME_DIR))
     names = args.names or sorted(n for n in (set(funcindex.lifted_units(funcindex.LIFTED_DIR)) & scheduler.snapshots()) - done
                                  if (r := load_result(n)) and bool(r.get("passed")) == args.passed)
@@ -1053,13 +1202,21 @@ def kept_apart(bodies: list[tuple[str, str]], seen: set[str] | None = None) -> l
     return out
 
 
+@functools.cache
+def header_words() -> frozenset[str]:
+    """Every identifier of the shared headers: a member name found here may belong to a struct the part does not define."""
+    return frozenset(w for h in sorted((ROOT / "cport" / "include").glob("*.h")) if h.name != "lifted.h"
+                     for w in re.findall(r"[A-Za-z_]\w*", h.read_text()))
+
+
 def _not_renameable(owner: str, body: str, name: str, b: layout.Bn6f) -> str:
     """Why NAME cannot be renamed in OWNER's BODY ('' if it can): the function itself, a member name (a struct's
     field, `.NAME` or `->NAME`), a guest call's target or any other bn6f symbol."""
     if name == owner or re.search(rf"\bNext\s+{re.escape(name)}\s*\(", body):
         return "a Next function"
-    if re.search(rf"(?:\.|->)\s*{re.escape(name)}\b", body):
-        return "a member name"
+    if re.search(rf"(?:\.|->)\s*{re.escape(name)}\b", body) and (name in header_words() or not re.search(
+            rf"\bstruct\b[^{{;]*\{{[^}}]*\b{re.escape(name)}\b[^}}]*\}}", body)):
+        return "a member name"               # (a field of a struct of the part's own is renamed with its uses)
     if re.search(rf"\bGUEST_CALL\w*\s*\(\s*{re.escape(name)}\b", body) or b.address(name) is not None:
         return "a bn6f symbol"
     return ""
@@ -1086,6 +1243,9 @@ def declash(bodies: list[tuple[str, str]], conflicts: list[layout.Conflict],
         if not target or target in failed or (target, c.name) in done:
             continue
         done.add((target, c.name))
+        import unwrap
+        if any(re.search(rf"\b{re.escape(c.name)}\b", str(x)) for x in unwrap.exports_of(target)):
+            continue                     # another part calls it by this name
         if _not_renameable(target, batch[target], c.name, b):
             continue                     # left to install's drop
         new = re.sub(rf"\b{re.escape(c.name)}\b", f"{c.name}_{target}", batch[target])
@@ -1182,8 +1342,8 @@ def install_idiomatic(names: list[str]) -> list[str]:
     return replace_parts(names, typed_file_parts(), "idiomatic")
 
 
-def place_parts(names: list[str], home: dict[str, str], code: dict[str, str], files: dict[str, str]
-                ) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+def place_parts(names: list[str], home: dict[str, str], code: dict[str, str], files: dict[str, str],
+                done: set[tuple[str, str]] | None = None) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     """FILES with the part of each of NAMES (in the file home[n]) replaced by code[n]; also the old text of each
     placed part and why each other one is refused. A layout plan reads the whole tree (about 7 s), so the names are
     planned together, and a group with a problem is halved until the names that cause it stand alone. The halves go
@@ -1210,7 +1370,13 @@ def place_parts(names: list[str], home: dict[str, str], code: dict[str, str], fi
     if not plan.problems and not plan.files:
         return trial, olds, refused
     if len(olds) == 1:
-        return files, {}, refused | {next(iter(olds)): "; ".join(plan.problems)[:300] or "the layout would move parts"}
+        name = next(iter(olds))
+        # a helper's name that a neighbour or another file defines: renamed in this part, as install() does
+        tried = set(done or ())
+        bodies, failed, changed = declash([(name, code[name])], plan.conflicts, tried)
+        if changed:
+            return place_parts([name], home, {name: bodies[0][1]}, files, tried)
+        return files, {}, refused | {name: failed.get(name) or "; ".join(plan.problems)[:300] or "the layout would move parts"}
     todo, placed = list(olds), {}
     for half in (todo[:len(todo) // 2], todo[len(todo) // 2:]):
         files, more, no = place_parts(half, home, code, files)
@@ -1601,6 +1767,7 @@ def main() -> None:
             p.add_argument("--show-existing", action="store_true", help="retype: the register body goes in the prompt")
     p = sub.add_parser("recheck", help="test the stored attempts of failed functions again (after a harness fix; no model)")
     p.add_argument("names", nargs="*", help="default: every failed function with captured calls")
+    p.add_argument("--taken-out", action="store_true", help="instead the results a gate took out of a batch, on today's tree")
     p.add_argument("--passed", action="store_true", help="instead the passing results that are not installed yet: one that "
                    "fails today's test is marked failed")
     p.add_argument("-j", "--jobs", type=int, default=4)

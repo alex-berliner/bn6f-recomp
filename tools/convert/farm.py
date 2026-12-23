@@ -91,10 +91,16 @@ CONVENTIONS = r"""
   instruction does: `SET_FLAGS_NZ(x)` (MOV/AND/TST/... with result x), `SET_FLAGS_CMP(a, b)` (CMP
   a, b or SUBS a - b), `SET_FLAGS_ADD(a, b)` (ADDS/CMN). If that differs per path, return what the
   adapter needs (e.g. the compared value) so it can set them without branching.
+  If c and v come from a compare on one path and stay as they were at entry (or as a callee left them) on
+  another, that is no reason for a register form: treat them as values. The adapter passes `CARRY_FLAG()` and
+  `OVERFLOW_FLAG()` in as bools, each path of the typed function fills `carry` and `overflow` of its result
+  struct (the values passed in, a wrapper's .c and .v, or for a - b on u32: `a >= b` and
+  `(((a ^ b) & (a ^ (a - b))) >> 31) != 0`), and the adapter ends with
+  `SET_FLAGS_NZ(r.value); cpu.c = r.carry; cpu.v = r.overflow;`.
 - The original's push/pop of saved registers need not be reproduced.
 - Write readable C: named local variables, if/else and loops instead of goto, no copies of the
   machine-translated style (no nz/c/v locals, no SUBS()/COND_ macros, no L_xxxxxxxx labels, no
-  SAVE/LOAD/CALL_DIRECT), never cpu.nz/cpu.c/cpu.v.
+  SAVE/LOAD/CALL_DIRECT), cpu.c and cpu.v only in the adapter as shown above, never elsewhere.
 
 ## Example (another function of the game, already converted)
 ```c
