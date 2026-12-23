@@ -1,8 +1,11 @@
 name: ccs_808B5B4
 address: '0x0808B5B4'
 kind: data
-status: probable
-summary: A camera script made of ccs macros (a camera position set followed by end), run during a cutscene.
+status: confirmed
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_808B5DC. Commands: set_camera_pos,
+  end.'
+details: 'Earlier reading, before the runs: A camera script made of ccs macros (a camera position set
+  followed by end), run during a cutscene.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -14,19 +17,33 @@ evidence:
     / ccs_end /  / // symdb: Proposed name: cutsceneCameraScrollA_808B5BC. Came'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_808B5DC passes this label as ptr1 to cs_run_cutscene_camera_script, so it is used as a
-    cutscene camera script.
+  detail: cutscenescript_808B5DC passes this label as ptr1 to cs_run_cutscene_camera_script, so it is
+    used as a cutscene camera script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_808B5B4' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from cutscenescript_808B5DC'
-open_questions:
-- The symdb comment proposes a different name (cutsceneCameraScrollA_808B5BC) for a different label. It is unclear
-  which name the project should keep.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
+    and the pointer at 0x0808B5F1 was read to start it.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 ccs_808B5B4
+  result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -1,13 +1,15 @@
 name: CompText87D3798
 address: '0x087D3798'
 kind: data
-status: probable
-summary: A compressed text archive, stored as an LZ-compressed .s.lz blob that the game decompresses at runtime.
+status: confirmed
+summary: Compressed text archive, the LZ77 text archive decompressed by cutscenescript_80964C0.
+details: 'Earlier reading, before the runs: A compressed text archive, stored as an LZ-compressed .s.lz
+  blob that the game decompresses at runtime.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of data/textscript/compressed/CompText87D3798.s.lz, so the data is
-    a compressed binary blob.
+  detail: The definition is a single .incbin of data/textscript/compressed/CompText87D3798.s.lz, so the
+    data is a compressed binary blob.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87D3798::?' bn6f/data/dat38_87.s
@@ -15,20 +17,34 @@ evidence:
     / CompText87D4190:: / .incbin "data/textscript/compressed/CompText87D4190.s.lz" / CompText87D4BA4::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80964C0 calls cs_decomp_text_archive with this label as ptr1 and COMPRESSED_PTR_FLAG set,
-    the same pattern as the other text archive uses in the cutscene scripts.
+  detail: cutscenescript_80964C0 calls cs_decomp_text_archive with this label as ptr1 and COMPRESSED_PTR_FLAG
+    set, the same pattern as the other text archive uses in the cutscene scripts.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87D3798' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat27.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87D3798.s;
     referenced from CompText87D3798, cutscenescript_80964C0'
-open_questions:
-- The decompressed contents were not inspected. The label size is reported as 0, so the blob length is not known
-  from this context.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: the script cutscenescript_80964C0 has it unpacked, and the chatbox interpreter reads
+    the text.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b CompText87D3798
+  result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,13 @@
 name: cutsceneCameraPosScript_808AD30
 address: '0x0808AD30'
 kind: data
-status: probable
-summary: 'Proposed name: cutsceneCameraPosScript_808AD30. Short cutscene camera script that moves the
-  view to one fixed position and ends.'
+previous_names:
+- byte_808AD30
+status: confirmed
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_808AD60. Commands: set_camera_pos,
+  end.'
+details: 'Earlier reading, before the runs: Short cutscene camera script that moves the view to one fixed
+  position and ends.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,10 +28,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_808AD30|cutsceneCameraPosScript_808AD30)::' bn6f/data/dat23.s
   result: 'definition and first lines: byte_808AD30:: / ccs_set_camera_pos hword1=0x0200 hword3=0x0100
     hword5=0x0000 / ccs_end /  / ccs_808AD38:'
-open_questions:
-- Which scene uses this camera position is not shown.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
+    and the pointer at 0x0808AD70 was read to start it.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 cutsceneCameraPosScript_808AD30
+  result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -37,5 +49,10 @@ changes:
   what: rename byte_808AD30 -> cutsceneCameraPosScript_808AD30
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
-previous_names:
-- byte_808AD30
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

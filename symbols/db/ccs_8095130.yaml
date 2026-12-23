@@ -1,12 +1,15 @@
 name: ccs_8095130
 address: '0x08095130'
 kind: data
-status: probable
-summary: A camera cutscene script that sets a camera position and ends.
+status: confirmed
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_809515C. Commands: set_camera_pos,
+  end.'
+details: 'Earlier reading, before the runs: A camera cutscene script that sets a camera position and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos followed by ccs_end, which matches the ccs prefix for camera scripts.
+  detail: The body is ccs_set_camera_pos followed by ccs_end, which matches the ccs prefix for camera
+    scripts.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -n -A8 -E '^ccs_8095130::?' bn6f/data/dat27.s
@@ -14,18 +17,33 @@ evidence:
     / ccs_end /  / ccs_8095138:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_809515C starts it with cs_run_cutscene_camera_script, so it is a camera script run by a
-    cutscene.
+  detail: cutscenescript_809515C starts it with cs_run_cutscene_camera_script, so it is a camera script
+    run by a cutscene.
   refs:
   - bn6f/data/dat27.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8095130' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat27.s; referenced from cutscenescript_809515C'
-open_questions:
-- The camera position values are not decoded here, and the full cutscenescript_809515C is not shown.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing
+    gives, and the pointer at 0x08095169 was read to start it.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b ccs_8095130
+  result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

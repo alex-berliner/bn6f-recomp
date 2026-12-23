@@ -1,9 +1,12 @@
 name: skyAcdcAreaMapPointers_8033748
 address: '0x08033748'
 kind: data
-status: probable
-summary: 'Proposed name: skyAcdcAreaMapPointers_8033748. Per-map data pointers for the sky ACDC area,
-  three entries, one per map in that area.'
+previous_names:
+- off_8033748
+status: confirmed
+summary: 'Coordinate event data of map group 0x94: one pointer per map number.'
+details: 'Earlier reading, before the runs: Per-map data pointers for the sky ACDC area, three entries,
+  one per map in that area.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,10 +26,18 @@ evidence:
   result: 'definition and first lines: off_8033748:: // [*const ([u32; 4]?, LZ77Compressed<?>); SKY /
     .word byte_868316C / .word byte_8687DCC / .word byte_868CB78 / off_8033754:: // [*const ([u32; 4]?,
     LZ77Compressed<?>); UND'
-open_questions:
-- The content of the compressed blocks is not described in the context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: on maps of group 0x94 decompressCoordEventData_8030aa4 reads it and follows the pointers
+    of map numbers 0, 1, where the routes stand.'
+  refs:
+  - bn6f/data/SpritePointersList.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 skyAcdcAreaMapPointers_8033748
+  result: 'confirmed by the rule for: coordinate event table'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -36,5 +47,10 @@ changes:
   what: rename off_8033748 -> skyAcdcAreaMapPointers_8033748
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-previous_names:
-- off_8033748
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

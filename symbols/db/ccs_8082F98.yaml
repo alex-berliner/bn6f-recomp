@@ -1,13 +1,16 @@
 name: ccs_8082F98
 address: '0x08082F98'
 kind: data
-status: probable
-summary: 'A cutscene camera script: one ccs_simple_scroll step that moves the camera, then ccs_end.'
+status: confirmed
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_8082FB4. Commands: simple_scroll,
+  end.'
+details: 'Earlier reading, before the runs: A cutscene camera script: one ccs_simple_scroll step that
+  moves the camera, then ccs_end.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a ccs_simple_scroll macro followed by ccs_end, which is the camera-script format. The ccs
-    prefix matches that.
+  detail: The body is a ccs_simple_scroll macro followed by ccs_end, which is the camera-script format.
+    The ccs prefix matches that.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8082F98::?' bn6f/data/dat21.s
@@ -15,19 +18,33 @@ evidence:
     ccs_end /  / // symdb: Proposed name: cutsceneCameraSetPosScript_8082FA2.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8082FB4 runs it with cs_run_cutscene_camera_script ptr1=ccs_8082F98 and then waits with
-    cs_wait_camera_script, so the data is used as a camera script.
+  detail: cutscenescript_8082FB4 runs it with cs_run_cutscene_camera_script ptr1=ccs_8082F98 and then
+    waits with cs_wait_camera_script, so the data is used as a camera script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8082F98' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082FB4'
-open_questions:
-- The proposed name cutsceneCameraSetPosScript_8082FA2 is listed in the symdb note as probable. The context does
-  not show whether the scroll values are a fixed camera position.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story6 replayed with every value traced back to the ROM byte it came
+    from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
+    and the pointer at 0x08082FF1 was read to start it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story6 && python3 tools/confirm_data.py check --route story6
+    ccs_8082F98
+  result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

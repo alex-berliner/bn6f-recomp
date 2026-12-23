@@ -1,9 +1,12 @@
 name: expoSiteMapDataTable_803362C
 address: '0x0803362C'
 kind: data
-status: probable
-summary: 'Proposed name: expoSiteMapDataTable_803362C. Table of pointers to the compressed per-map data
-  for every map on the Expo Site.'
+previous_names:
+- off_803362C
+status: confirmed
+summary: 'Coordinate event data of map group 0x06: one pointer per map number.'
+details: 'Earlier reading, before the runs: Table of pointers to the compressed per-map data for every
+  map on the Expo Site.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,10 +26,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(off_803362C|expoSiteMapDataTable_803362C)::' bn6f/data/SpritePointersList.s
   result: 'definition and first lines: off_803362C:: // [*const ([u32; 4]?, LZ77Compressed<?>); EXP /
     .word dword_8633084 / .word dword_8634E64 / .word dword_8635EB4 / .word dword_8636A7C'
-open_questions:
-- The exact content of the LZ77 blobs is not resolved from this context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_w4m_mail replayed with every value traced back to the ROM byte
+    it came from: on maps of group 0x06 decompressCoordEventData_8030aa4 reads it and follows the pointers
+    of map numbers 0, where the routes stand.'
+  refs:
+  - bn6f/data/SpritePointersList.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_w4m_mail && python3 tools/confirm_data.py check --route
+    scn_w4m_mail expoSiteMapDataTable_803362C
+  result: 'confirmed by the rule for: coordinate event table'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -36,5 +47,10 @@ changes:
   what: rename off_803362C -> expoSiteMapDataTable_803362C
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-previous_names:
-- off_803362C
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

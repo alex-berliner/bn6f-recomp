@@ -1,38 +1,52 @@
 name: cutscenescript_8086299
 address: '0x08086298'
 kind: data
-status: probable
-summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80861D0. Commands:
-  set_chatbox_flags, jump.'
-details: 'Earlier reading by a model, not checked: A short cutscene skip script that sets a chatbox flag and jumps
-  to cutscenescript_808625B.'
+status: confirmed
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_80861D0.
+  Commands: set_chatbox_flags, jump.'
+details: 'Earlier reading by a model, not checked: A short cutscene skip script that sets a chatbox flag
+  and jumps to cutscenescript_808625B.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only cs_set_chatbox_flags with byte2=0x40 and a cs_jump to cutscenescript_808625B. It does
-    not load graphics or do anything else.
+  detail: The body is only cs_set_chatbox_flags with byte2=0x40 and a cs_jump to cutscenescript_808625B.
+    It does not load graphics or do anything else.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^cutscenescript_8086299::?' bn6f/data/dat21.s
-  result: 'definition and first lines: cutscenescript_8086299: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_808625B
-    /  / // symdb: Proposed name: cutsceneSkipScript_80862A1. Cutscen'
+  result: 'definition and first lines: cutscenescript_8086299: / cs_set_chatbox_flags byte2=0x40 / cs_jump
+    destination1=cutscenescript_808625B /  / // symdb: Proposed name: cutsceneSkipScript_80862A1. Cutscen'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_80861D0 registers it with cs_set_cutscene_skip_script, so it runs only when the player
-    skips the cutscene. The name is right for a cutscene script but does not say it is a skip script.
+  detail: cutscenescript_80861D0 registers it with cs_set_cutscene_skip_script, so it runs only when the
+    player skips the cutscene. The name is right for a cutscene script but does not say it is a skip script.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8086299' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8086299' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_80861D0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts format
-    gets here from the pointer at 0x080861F1 in cutscenescript_80861D0. It is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_set_cutscene_skip_script reads it. Role: cutscene script. The walk of the scripts
+    format gets here from the pointer at 0x080861F1 in cutscenescript_80861D0. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why cutscenescript_8086299
   result: explained by the scripts walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: RunCutscene takes all 2 command bytes from it, at the places the listing gives, and the
+    pointer at 0x080861F1 was read to start it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 cutscenescript_8086299
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -46,10 +60,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The symdb note proposes cutsceneSkipScript_80862A1 and says it loads a graphics animation set. The body shown
-  here does not load graphics, so that note does not match this data. It is unclear whether the note refers to a
-  different label or to a larger block.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

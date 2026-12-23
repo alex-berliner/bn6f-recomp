@@ -1,20 +1,23 @@
 name: cutsceneWarp_808159C
 address: '0x0808159C'
 kind: data
-status: probable
-summary: 'Proposed name: cutsceneWarp_808159C. Warp record, the warp destination record of a warp in byte_8081534.'
+previous_names:
+- unk_808159C
+status: confirmed
+summary: Warp record, the warp destination record of a warp in cutsceneBranch_8081534.
+details: 'Earlier reading, before the runs: Warp record, the warp destination record of a warp in byte_8081534.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
   detail: 'unk_808159C sits at 0x0808159C in bn6f/data/dat21.s, 16 bytes up to acdcTownNewGameCameraScript_80815AC;
-    1 x .word. Neighbours: end_cutscenescript_0808159a before, acdcTownNewGameCameraScript_80815AC (Proposed name:
-    acdcTownNewGameCameraScript_80815AC. Camera script for ) after.'
+    1 x .word. Neighbours: end_cutscenescript_0808159a before, acdcTownNewGameCameraScript_80815AC (Proposed
+    name: acdcTownNewGameCameraScript_80815AC. Camera script for ) after.'
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^unk_808159C::?' bn6f/data/dat21.s
-  result: 'definition and first lines: unk_808159C: / .word 0x04000000, 0x00000000, 0x00000000, 0x00000000 / //
-    symdb: Proposed name: acdcTownNewGameCameraScript_80815AC / // symdb: probable; evidence and how to reproduce
-    it: recomp / acdcTownNewGameCameraScript_80815AC::'
+  result: 'definition and first lines: unk_808159C: / .word 0x04000000, 0x00000000, 0x00000000, 0x00000000
+    / // symdb: Proposed name: acdcTownNewGameCameraScript_80815AC / // symdb: probable; evidence and
+    how to reproduce it: recomp / acdcTownNewGameCameraScript_80815AC::'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 1 reference lines name it, from byte_8081534.
@@ -22,13 +25,25 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat21.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets here from
-    the pointer at 0x0808156E in byte_8081534. It is the only pointer to it in the ROM.'
+  detail: 'CutsceneCmd_warp_cmd_8038040 reads it. Role: warp record. The walk of the scripts format gets
+    here from the pointer at 0x0808156E in byte_8081534. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why unk_808159C
   result: explained by the scripts walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route title_mash_a replayed with every value traced back to the ROM byte
+    it came from: copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap
+    take the new map from it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run title_mash_a && python3 tools/confirm_data.py check --route
+    title_mash_a cutsceneWarp_808159C
+  result: 'confirmed by the rule for: warp record'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -50,8 +65,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8420a7c9
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085226 (mechanical facts; no name proposed)
-previous_names:
-- unk_808159C

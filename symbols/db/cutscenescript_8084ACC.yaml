@@ -1,12 +1,12 @@
 name: cutscenescript_8084ACC
 address: '0x08084ACC'
 kind: data
-status: probable
-summary: 'Cutscene script, a branch target of cutscenescript_8084B06. Commands: disable_cutscene_skip_script, set_screen_fade,
-  wait_screen_fade, set_event_flag, pause, ow_player_sprite_special_with_arg, write_ow_player_fixed_anim_select_8037dac,
+status: confirmed
+summary: 'Cutscene script, a branch target of cutscenescript_8084B06. Commands: disable_cutscene_skip_script,
+  set_screen_fade, wait_screen_fade, set_event_flag, pause, ow_player_sprite_special_with_arg, write_ow_player_fixed_anim_select_8037dac,
   ow_player_coord_special, make_ow_player_visible, set_event_flag, warp_cmd_8038040_2, chatbox_c....'
-details: 'Earlier reading by a model, not checked: A long cutscene script of main script commands (screen fade,
-  event flags, player movement, warp, chatbox) that is reached from a cutscene skip script.'
+details: 'Earlier reading by a model, not checked: A long cutscene script of main script commands (screen
+  fade, event flags, player movement, warp, chatbox) that is reached from a cutscene skip script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -23,17 +23,31 @@ evidence:
     as the cutscene skip script, so this script is run from the skip path.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8084ACC' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8084ACC' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8084B06'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets here from
-    the pointer at 0x08084B0A in cutscenescript_8084B06. It is the only pointer to it in the ROM.'
+  detail: 'MapScriptCutsceneCmd_jump reads it. Role: cutscene script. The walk of the scripts format gets
+    here from the pointer at 0x08084B0A in cutscenescript_8084B06. It is the only pointer to it in the
+    ROM.'
   refs:
   - bn6f/data/dat21.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why cutscenescript_8084ACC
   result: explained by the scripts walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: RunCutscene takes all 16 command bytes from it, at the places the listing gives, and the
+    pointer at 0x08084B0A was read to start it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 cutscenescript_8084ACC
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -47,8 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- 'Whether the name fits: the check said yes.'
-- The listing is truncated with 3 more lines, so the full command set is not confirmed.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

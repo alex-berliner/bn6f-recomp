@@ -1,32 +1,52 @@
 name: cutscenescript_8089E76
 address: '0x08089E76'
 kind: data
-status: probable
-summary: A short child cutscene script that moves the player in its facing direction in three steps, adjusts the
-  player animation offset, and ends.
+status: confirmed
+summary: 'Cutscene script, run as a second process by owBeastSpEncounterCutscene_8089E44. Commands: offset_ow_player_fixed_anim_select_8037dac,
+  move_player_in_facing_direction, offset_ow_player_fixed_anim_select_8037dac, cutscene_end.'
+details: 'Earlier reading, before the runs: A short child cutscene script that moves the player in its
+  facing direction in three steps, adjusts the player animation offset, and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is cs_offset_ow_player_fixed_anim_select, three cs_move_player_in_facing_direction steps, and
-    cs_cutscene_end, so it is a cutscene script.
+  detail: The body is cs_offset_ow_player_fixed_anim_select, three cs_move_player_in_facing_direction
+    steps, and cs_cutscene_end, so it is a cutscene script.
   refs:
   - bn6f/data/dat23.s
   reproduce: grep -n -A8 -E '^cutscenescript_8089E76::?' bn6f/data/dat23.s
-  result: 'definition and first lines: cutscenescript_8089E76: / cs_offset_ow_player_fixed_anim_select_8037dac byte2=0xFF
-    byt / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig / cs_move_player_in_facing_direction byte1=0xFF
-    byte2=0x0A sig / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig'
+  result: 'definition and first lines: cutscenescript_8089E76: / cs_offset_ow_player_fixed_anim_select_8037dac
+    byte2=0xFF byt / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig / cs_move_player_in_facing_direction
+    byte1=0xFF byte2=0x0A sig / cs_move_player_in_facing_direction byte1=0xFF byte2=0x0A sig'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: owBeastSpEncounterCutscene_8089E44 spawns it with cs_spawn_cutscene_process and then waits on it with
-    cs_wait_cutscene_process, so it runs as a child process of that cutscene.
+  detail: owBeastSpEncounterCutscene_8089E44 spawns it with cs_spawn_cutscene_process and then waits on
+    it with cs_wait_cutscene_process, so it runs as a child process of that cutscene.
   refs:
   - bn6f/data/dat23.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8089E76' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8089E76' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat23.s; referenced from owBeastSpEncounterCutscene_8089E44'
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: RunCutscene takes all 6 command bytes from it, at the places the listing gives, and the
+    pointer at 0x08089E5B was read to start it.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 cutscenescript_8089E76
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

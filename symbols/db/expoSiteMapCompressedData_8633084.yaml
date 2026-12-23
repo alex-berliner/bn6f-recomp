@@ -1,9 +1,12 @@
 name: expoSiteMapCompressedData_8633084
 address: '0x08633084'
 kind: data
-status: probable
-summary: 'Proposed name: expoSiteMapCompressedData_8633084. Compressed per-map data block for one map
-  on the Expo Site, referenced from the Expo Site map pointer table.'
+previous_names:
+- dword_8633084
+status: confirmed
+summary: 'Coordinate event data of map 0x06:0x00: four table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+details: 'Earlier reading, before the runs: Compressed per-map data block for one map on the Expo Site,
+  referenced from the Expo Site map pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +28,18 @@ evidence:
   result: 'definition and first lines: dword_8633084:: / .word 0x0 / .word 0x920, 0x1208, 0x1F9C, 0x220410,
     0x23000, 0xC45DB700 / .word 0x5DB80508, 0xB908C8, 0x300BA03, 0xCC5DBB00, 0xD05EB50 / .word 0x5FAF08D4,
     0xB00508C4, 0xB108C85F, 0xB20300, 0xB34103'
-open_questions:
-- Which map this block is for, and whether it holds tiles, layout, or other map data after decompression.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_w4m_mail replayed with every value traced back to the ROM byte
+    it came from: unpacked on map 06:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate
+    checks read the result.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_w4m_mail && python3 tools/confirm_data.py check --route
+    scn_w4m_mail expoSiteMapCompressedData_8633084
+  result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +49,10 @@ changes:
   what: rename dword_8633084 -> expoSiteMapCompressedData_8633084
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- dword_8633084
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,12 @@
 name: skyTownMapDataBlob_862D0A0
 address: '0x0862D0A0'
 kind: data
-status: probable
-summary: 'Proposed name: skyTownMapDataBlob_862D0A0. Compressed map data blob for one Sky Town map, the
-  first entry of the Sky Town map data table.'
+previous_names:
+- dword_862D0A0
+status: confirmed
+summary: 'Coordinate event data of map 0x05:0x00: four table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+details: 'Earlier reading, before the runs: Compressed map data blob for one Sky Town map, the first entry
+  of the Sky Town map data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,11 +27,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_862D0A0|skyTownMapDataBlob_862D0A0)::' bn6f/data/dat38_60.s
   result: 'definition and first lines: dword_862D0A0:: / .word 0x0 / .word 0x610 / .word 0x1074, 0x11A8,
     0x12A010, 0x16800, 0xA464A000, 0xA1540 / .word 0x300A203, 0x9B0300A3, 0x5A80165, 0x5A4659C, 0x3009D, '
-open_questions:
-- Which Sky Town map this blob belongs to, and whether the leading words are really offsets into the compressed
-  stream.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: unpacked on map 05:00 to DecompBuf_2027A00 after its four offsets are read; the coordinate
+    checks read the result.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a skyTownMapDataBlob_862D0A0
+  result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename dword_862D0A0 -> skyTownMapDataBlob_862D0A0
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- dword_862D0A0
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

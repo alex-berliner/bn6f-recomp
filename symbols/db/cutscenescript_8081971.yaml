@@ -1,9 +1,13 @@
 name: cutscenescript_8081971
 address: '0x08081970'
 kind: data
-status: probable
-summary: A cutscene script that makes the player visible, spawns map objects relative to the player, plays a sound,
-  moves the player, and ends.
+status: confirmed
+summary: 'Cutscene script, run as a second process by CutsceneScriptStory4TutJackInRoboDog. Commands:
+  make_ow_player_visible, spawn_ow_map_object_rel_to_ow_player, write_ow_player_fixed_anim_select_8037dac,
+  play_sound, pause, wait_if_player_sprite_cur_frame_not_equal_maybe, ow_player_sprite_special_with_arg,
+  offset_ow_player_fixed_anim_select_8037dac, move_pla....'
+details: 'Earlier reading, before the runs: A cutscene script that makes the player visible, spawns map
+  objects relative to the player, plays a sound, moves the player, and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -21,14 +25,30 @@ evidence:
     and waits on that process.
   refs:
   - bn6f/data/dat21.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081971' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8081971' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from CutsceneScriptStory4TutJackInRoboDog'
-open_questions:
-- The script spawns objects and moves the player, but its exact role in the tutorial is not shown by the context.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route menus2 replayed with every value traced back to the ROM byte it came
+    from: RunCutscene takes all 12 command bytes from it, at the places the listing gives, and the pointer
+    at 0x0808190B was read to start it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run menus2 && python3 tools/confirm_data.py check --route menus2
+    cutscenescript_8081971
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

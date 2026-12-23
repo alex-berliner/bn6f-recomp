@@ -1,9 +1,12 @@
 name: seasideTownMapDataTable_80335F4
 address: '0x080335F4'
 kind: data
-status: probable
-summary: 'Proposed name: seasideTownMapDataTable_80335F4. Table of pointers to the compressed per-map
-  data for every map in Seaside Town.'
+previous_names:
+- off_80335F4
+status: confirmed
+summary: 'Coordinate event data of map group 0x03: one pointer per map number.'
+details: 'Earlier reading, before the runs: Table of pointers to the compressed per-map data for every
+  map in Seaside Town.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,11 +27,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(off_80335F4|seasideTownMapDataTable_80335F4)::' bn6f/data/SpritePointersList.s
   result: 'definition and first lines: off_80335F4:: // [*const ([u32; 4]?, LZ77Compressed<?>); SEA /
     .word dword_8620E58 / .word byte_8622CFC / .word byte_86246F0 / .word byte_8625B10'
-open_questions:
-- The exact content of the LZ77 blobs (graphics, tilemap, or other map data) is not resolved from this
-  context.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: on maps of group 0x03 decompressCoordEventData_8030aa4 reads it and follows the pointers
+    of map numbers 0, 1, 3, 4, where the routes stand.'
+  refs:
+  - bn6f/data/SpritePointersList.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a seasideTownMapDataTable_80335F4
+  result: 'confirmed by the rule for: coordinate event table'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename off_80335F4 -> seasideTownMapDataTable_80335F4
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-previous_names:
-- off_80335F4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

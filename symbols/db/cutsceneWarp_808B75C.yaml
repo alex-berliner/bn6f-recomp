@@ -1,8 +1,10 @@
 name: cutsceneWarp_808B75C
 address: '0x0808B75C'
 kind: data
-status: probable
-summary: 'Proposed name: cutsceneWarp_808B75C. Warp record, the warp destination record of a warp in cutscenescript_808B720.'
+previous_names:
+- byte_808B75C
+status: confirmed
+summary: Warp record, the warp destination record of a warp in cutscenescript_808B720.
 details: 'Earlier reading by a model, not checked: Warp parameter block that a cutscene passes to the
   warp command to set where the player goes.'
 evidence:
@@ -33,6 +35,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_808B75C
   result: explained by the scripts walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: copied to the warp state at 0x02011BB0; map_triggerEnterMapOnWarp_8005C04 and EnterMap
+    take the new map from it.'
+  refs:
+  - bn6f/data/dat23.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 cutsceneWarp_808B75C
+  result: 'confirmed by the rule for: warp record'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -50,9 +64,10 @@ changes:
   what: rename byte_808B75C -> cutsceneWarp_808B75C
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
-open_questions:
-- The meaning of the 0x04000104 word and the target map are not known from this context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
-previous_names:
-- byte_808B75C

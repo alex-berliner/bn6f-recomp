@@ -1,11 +1,12 @@
 name: cutsceneScript_8097A48
 address: '0x08097A48'
 kind: data
-status: probable
-summary: 'Proposed name: cutsceneScript_8097A48. Cutscene script, started by the map script mapscript_806B155.
-  Commands: disable_cutscene_skip_script, lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause,
-  make_ow_player_invisible, call_native_with_return_value, decomp_text_archive, jump_if_var_equal. Text:
-  TextScript87DC12E.'
+previous_names:
+- byte_8097A48
+status: confirmed
+summary: 'Cutscene script, started by the map script mapscript_806B155. Commands: disable_cutscene_skip_script,
+  lock_player_for_non_npc_dialogue_809e0b0, nop_80377d0, pause, make_ow_player_invisible, call_native_with_return_value,
+  decomp_text_archive, jump_if_var_equal. Text: TextScript87DC12E.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
@@ -32,6 +33,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8097A48
   result: explained by the scripts walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: RunCutscene takes all 10 command bytes from it, at the places the listing gives, and
+    the pointer at 0x0806B16F was read to start it.'
+  refs:
+  - bn6f/data/dat27.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b cutsceneScript_8097A48
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -49,8 +62,10 @@ changes:
   what: rename byte_8097A48 -> cutsceneScript_8097A48
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)
-previous_names:
-- byte_8097A48

@@ -1,43 +1,55 @@
 name: dword_8660604
 address: '0x08660604'
 kind: data
-status: probable
-summary: 'Proposed name: mapCoordEventData_85_03_8660604. Coordinate event data of map 0x85:0x03: four table offsets,
-  then LZ77 data unpacked to DecompBuf_2027A00.'
-details: 'Earlier reading by a model, not checked: Compressed map data blob for one Pavilion map, the third of the
-  five entries in the Pavilion map table.'
+status: confirmed
+summary: 'Proposed name: mapCoordEventData_85_03_8660604. Coordinate event data of map 0x85:0x03: four
+  table offsets, then LZ77 data unpacked to DecompBuf_2027A00.'
+details: 'Earlier reading by a model, not checked: Compressed map data blob for one Pavilion map, the
+  third of the five entries in the Pavilion map table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word slot in pavilionMapCompTable_8033670, the table described as five compressed
-    Pavilion map entries. The table name is a proposal and the same table also lists the HomePages table in a symdb
-    note.
+  detail: Its only reference is a .word slot in pavilionMapCompTable_8033670, the table described as five
+    compressed Pavilion map entries. The table name is a proposal and the same table also lists the HomePages
+    table in a symdb note.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8660604|pavilionMapCompEntryC_8660604' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8660604|pavilionMapCompEntryC_8660604'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_60.s; referenced from pavilionMapCompTable_8033670;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is a 0x0 header word followed by packed words in the same style as its neighbours, consistent
-    with compressed map data.
+  detail: The data is a 0x0 header word followed by packed words in the same style as its neighbours,
+    consistent with compressed map data.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8660604|pavilionMapCompEntryC_8660604)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8660604:: / .word 0x0 / .word 0x1DA8, 0x1DAC, 0x1DB8, 0x299C10, 0x75E00,
-    0x7C4BDB00 / .word 0x4BDC051D, 0xDD1D80, 0x300DE03, 0x300DF55, 0xE10300E0 / .word 0xE35503, 0x300E403, 0xE60300E5,
-    0xE7050300, 0xEB1D844'
+  result: 'definition and first lines: dword_8660604:: / .word 0x0 / .word 0x1DA8, 0x1DAC, 0x1DB8, 0x299C10,
+    0x75E00, 0x7C4BDB00 / .word 0x4BDC051D, 0xDD1D80, 0x300DE03, 0x300DF55, 0xE10300E0 / .word 0xE35503,
+    0x300E403, 0xE60300E5, 0xE7050300, 0xEB1D844'
 - method: data-inspection
   date: '2026-12-22'
   detail: 'decompressCoordEventData_8030aa4 reads it. Role: coordinate event data. The walk of the coord_events
-    format gets here from the pointer at 0x0803367C in pavilionMapCompTable_8033670. It is the only pointer to it
-    in the ROM.'
+    format gets here from the pointer at 0x0803367C in pavilionMapCompTable_8033670. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why dword_8660604
   result: explained by the coord_events walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r9 replayed with every value traced back to the ROM byte it
+    came from: unpacked on map 85:03 to DecompBuf_2027A00 after its four offsets are read; the coordinate
+    checks read the result.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r9 && python3 tools/confirm_data.py check --route
+    beastsp_r9 dword_8660604
+  result: 'confirmed by the rule for: coordinate event data'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -51,7 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether the table is really the Pavilion list, and what this map's compressed contents are.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

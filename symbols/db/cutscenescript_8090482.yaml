@@ -1,14 +1,17 @@
 name: cutscenescript_8090482
 address: '0x08090482'
 kind: data
-status: probable
-summary: A cutscene script that fades the screen out and in, pauses, then jumps to byte_8090442. It is used as a
-  cutscene skip script.
+status: confirmed
+summary: 'Cutscene script, the skip script (what runs when the player skips) of cutscenescript_8090368.
+  Commands: set_chatbox_flags, load_gfx_anims, set_screen_fade, wait_screen_fade, pause, set_screen_fade,
+  wait_screen_fade, jump.'
+details: 'Earlier reading, before the runs: A cutscene script that fades the screen out and in, pauses,
+  then jumps to byte_8090442. It is used as a cutscene skip script.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is only cs_ commands (chatbox flags, gfx anims, screen fades, waits, pause) ending in cs_jump,
-    so it is a cutscene script, not raw data.
+  detail: The body is only cs_ commands (chatbox flags, gfx anims, screen fades, waits, pause) ending
+    in cs_jump, so it is a cutscene script, not raw data.
   refs:
   - bn6f/data/dat25.s
   reproduce: grep -n -A8 -E '^cutscenescript_8090482::?' bn6f/data/dat25.s
@@ -16,17 +19,25 @@ evidence:
     ptr1=off_80348FC / cs_set_screen_fade byte1=0xFF byte2=0x18 byte3=0xFF / cs_wait_screen_fade'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8090368 registers it with cs_set_cutscene_skip_script ptr1=cutscenescript_8090482, so it
-    runs as a skip script of a cutscene.
+  detail: cutscenescript_8090368 registers it with cs_set_cutscene_skip_script ptr1=cutscenescript_8090482,
+    so it runs as a skip script of a cutscene.
   refs:
   - bn6f/data/dat25.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090482' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cutscenescript_8090482' bn6f | grep -v '//
+    symdb:'
   result: '2 lines in 1 files: bn6f/data/dat25.s; referenced from cutscenescript_8090368'
-open_questions:
-- The symdb note proposes a warp parameter name, but the body is cs_ commands and this context shows no 16-byte
-  warp data.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: RunCutscene takes all 8 command bytes from it, at the places the listing gives, and
+    the pointer at 0x08090387 was read to start it.'
+  refs:
+  - bn6f/data/dat25.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a cutscenescript_8090482
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -36,3 +47,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8420a7c9
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

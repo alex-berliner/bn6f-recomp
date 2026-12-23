@@ -1,13 +1,15 @@
 name: CompText87658F0
 address: '0x087658F0'
 kind: data
-status: probable
-summary: A compressed text script blob, stored as an LZ-compressed file from the textscript directory.
+status: confirmed
+summary: LZ77 text archive 2 of map 0x01:0x00, by message slot.
+details: 'Earlier reading, before the runs: A compressed text script blob, stored as an LZ-compressed
+  file from the textscript directory.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The label is only an .incbin of data/textscript/compressed/CompText87658F0.s.lz, so the data is a compressed
-    file from the text script folder. The name's CompText prefix matches that.
+  detail: The label is only an .incbin of data/textscript/compressed/CompText87658F0.s.lz, so the data
+    is a compressed file from the text script folder. The name's CompText prefix matches that.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87658F0::?' bn6f/data/dat38_87.s
@@ -15,20 +17,34 @@ evidence:
     / CompText87666B4:: / .incbin "data/textscript/compressed/CompText87666B4.s.lz" / CompText8766BFC::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_8043A5C uses it in the .word pointer table that also lists the other CompText labels, which fits
-    a set of selectable chatbox text blocks.
+  detail: chatbox_8043A5C uses it in the .word pointer table that also lists the other CompText labels,
+    which fits a set of selectable chatbox text blocks.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87658F0' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/asm/chatbox.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87658F0.s;
     referenced from CompText87658F0, chatbox_8043A5C'
-open_questions:
-- The decompressed content is not in the context, so the exact text shown is unknown. The reported size of about
-  0 bytes is also unverified.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: unpacked on map 01:00 through the table word at 0x0804463C, and the chatbox interpreter
+    reads the text.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a CompText87658F0
+  result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

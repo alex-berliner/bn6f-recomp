@@ -1,13 +1,16 @@
 name: ccs_8082D98
 address: '0x08082D98'
 kind: data
-status: probable
-summary: A cutscene camera script that sets the camera to one fixed position and ends.
+status: confirmed
+summary: 'Cutscene camera script, run by the cutscene cutscenescript_8082DB0. Commands: set_camera_pos,
+  end.'
+details: 'Earlier reading, before the runs: A cutscene camera script that sets the camera to one fixed
+  position and ends.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is ccs_set_camera_pos with fixed values (0x1220, 0xF540, 0x0000) followed by ccs_end, so it is
-    a camera script as the ccs_ prefix says.
+  detail: The body is ccs_set_camera_pos with fixed values (0x1220, 0xF540, 0x0000) followed by ccs_end,
+    so it is a camera script as the ccs_ prefix says.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -A8 -E '^ccs_8082D98::?' bn6f/data/dat21.s
@@ -15,18 +18,33 @@ evidence:
     / ccs_end /  / ccs_8082DA0:'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8082DB0 runs it with cs_run_cutscene_camera_script between pauses, so it is used as a camera
-    cutscene script.
+  detail: cutscenescript_8082DB0 runs it with cs_run_cutscene_camera_script between pauses, so it is used
+    as a camera cutscene script.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'ccs_8082D98' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s; referenced from cutscenescript_8082DB0'
-open_questions:
-- The meaning of the fixed camera coordinates and which scene this shot belongs to are not shown.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story5 replayed with every value traced back to the ROM byte it came
+    from: RunCutsceneCameraCommand takes all 2 command bytes from it, at the places the listing gives,
+    and the pointer at 0x08082DCA was read to start it.'
+  refs:
+  - bn6f/data/dat21.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story5 && python3 tools/confirm_data.py check --route story5
+    ccs_8082D98
+  result: 'confirmed by the rule for: cutscene camera script'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

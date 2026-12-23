@@ -1,13 +1,14 @@
 name: CompText87A9A20
 address: '0x087A9A20'
 kind: data
-status: probable
-summary: A compressed (LZ) text archive stored as an .incbin of data/textscript/compressed/CompText87A9A20.s.lz.
+status: confirmed
+summary: Compressed text archive, the LZ77 text archive decompressed by cutscenescript_8084364.
+details: 'Earlier reading, before the runs: A compressed (LZ) text archive stored as an .incbin of data/textscript/compressed/CompText87A9A20.s.lz.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a single .incbin of a file in data/textscript/compressed/ with a .s.lz suffix, so the
-    bytes are a compressed blob, and the name's CompText prefix matches it.
+  detail: The definition is a single .incbin of a file in data/textscript/compressed/ with a .s.lz suffix,
+    so the bytes are a compressed blob, and the name's CompText prefix matches it.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -n -A8 -E '^CompText87A9A20::?' bn6f/data/dat38_87.s
@@ -15,20 +16,33 @@ evidence:
     / CompText87AA07C:: / .incbin "data/textscript/compressed/CompText87AA07C.s.lz" / CompText87AA3D0::'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: cutscenescript_8084364 passes this label as ptr1 to cs_decomp_text_archive with COMPRESSED_PTR_FLAG, so
-    the game decompresses it as a text archive.
+  detail: cutscenescript_8084364 passes this label as ptr1 to cs_decomp_text_archive with COMPRESSED_PTR_FLAG,
+    so the game decompresses it as a text archive.
   refs:
   - bn6f/data/dat38_87.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CompText87A9A20' bn6f | grep -v '// symdb:'
   result: '4 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat38_87.s, bn6f/data/textscript/compressed/CompText87A9A20.s;
     referenced from CompText87A9A20, cutscenescript_8084364'
-open_questions:
-- The reported size is 0 bytes, so the actual length is not verified. The name only encodes the address, so it says
-  'compressed text' and nothing more specific.
-sources:
-- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story9 replayed with every value traced back to the ROM byte it came
+    from: the script cutscenescript_8084364 has it unpacked, and the chatbox interpreter reads the text.'
+  refs:
+  - bn6f/data/dat38_87.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story9 && python3 tools/confirm_data.py check --route story9
+    CompText87A9A20
+  result: 'confirmed by the rule for: compressed text archive'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090304 (claude haiku; nothing run, so at most probable)

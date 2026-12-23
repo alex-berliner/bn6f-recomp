@@ -1,9 +1,13 @@
 name: homePagesCutsceneSkipScript_8088887
 address: '0x08088886'
 kind: data
-status: probable
-summary: 'Proposed name: homePagesCutsceneSkipScript_8088887. Short script set as the skip target of the
-  Home Pages cutscene. It sets a chatbox flag and jumps to the rest of the cutscene.'
+previous_names:
+- byte_8088887
+status: confirmed
+summary: 'Cutscene script, the skip script (what runs when the player skips) of homePagesFirstVisitCutsceneScript_8088708.
+  Commands: set_chatbox_flags, jump.'
+details: 'Earlier reading, before the runs: Short script set as the skip target of the Home Pages cutscene.
+  It sets a chatbox flag and jumps to the rest of the cutscene.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,11 +27,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(byte_8088887|homePagesCutsceneSkipScript_8088887)::' bn6f/data/dat22.s
   result: 'definition and first lines: byte_8088887:: / cs_set_chatbox_flags byte2=0x40 / cs_jump destination1=cutscenescript_808885D
     /  / byte_808888F::'
-open_questions:
-- Which chatbox flag value 0x40 controls in game, and whether the target script is the rest of the same
-  cutscene.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: RunCutscene takes all 2 command bytes from it, at the places the listing gives, and the
+    pointer at 0x08088731 was read to start it.'
+  refs:
+  - bn6f/data/dat22.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 homePagesCutsceneSkipScript_8088887
+  result: 'confirmed by the rule for: cutscene script'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -37,5 +48,10 @@ changes:
   what: rename byte_8088887 -> homePagesCutsceneSkipScript_8088887
   where: bn6f 5cb0f21e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8088887
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
