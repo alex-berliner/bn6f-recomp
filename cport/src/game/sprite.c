@@ -1177,7 +1177,7 @@ Next sprite_setAlpha_8002c7a(void) {
  *   preserved: r7 (saved and restored by the original's push/pop) */
 
 
-SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase, Toolkit *toolkit) {
+SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase) {
     SpriteAlphaResult_sprite_setAlpha res;
     ObjectSprite *spriteBase; u32 flags; S2009740 *block; u32 byte0, alphaMinus16;
 
@@ -1189,7 +1189,7 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
 
     /* Alpha block in the toolkit. Byte 0 is written twice: first with bits 6-7 cleared, then zeroed
      * below. The first write is kept so the write sequence matches the original. */
-    block = toolkit->Unk2009740_Ptr;
+    block = eToolkit.Unk2009740_Ptr;
     byte0 = block->Unk_00 & 0x3F;
     block->Unk_00 = byte0;
     block->Unk_02 = alpha;
@@ -1208,7 +1208,7 @@ SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, Ob
 
 /* sprite_setAlpha(r0 = alpha, r2 = sprite flag bits, r5 = object, r10 = toolkit) -> r0..r3, flags */
 Next sprite_setAlpha(void) {
-    SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, G(ObjectHeader, R5), G(Toolkit, R10));
+    SpriteAlphaResult_sprite_setAlpha res = sprite_set_alpha(R0, R2, G(ObjectHeader, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

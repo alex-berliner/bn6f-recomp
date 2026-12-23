@@ -1424,13 +1424,13 @@ static void call_wait_close(void) {
 /* Select the NPC's facing animation, choose which text script to run, set movement to "wait",
  * and transition into the wait-close state.  The last call (waitClose) produces the function's
  * register and flag outputs. */
-static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, Toolkit *toolkit_ptr, u32 r3) {
+static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, u32 r3) {
     /* ---- face the player if the NPC hasn't already turned ---- */
     u32 flags = npc_ptr->UnkFlags_60;
     u32 cur_r0 = flags; /* r0 carries the flag value when we skip the face-player block */
 
     if (!(flags & OW_NPC_UNK_FLAGS_60_FACE_PLAYER_WHEN_INTERACTED)) {
-        GameState *gs = toolkit_ptr->GameStatePtr;
+        GameState *gs = eToolkit.GameStatePtr;
         OWPlayerObject *pl = gs->OverworldPlayerObjectPtr;
 
         s32 dy = pl->Y - LD32((u32)(uintptr_t)npc_ptr + oOverworldNPCObject_Y);
@@ -1459,7 +1459,7 @@ static void chatbox_cur_action_init(OverworldNPCObject *npc_ptr, Toolkit *toolki
 
         if (flags & OW_NPC_UNK_FLAGS_60_CHATBOX_FLAG_0x800) {
             /* mystery-data path: set up the chatbox and extract script info */
-            Chatbox *chatbox_ptr = toolkit_ptr->ChatboxPtr;
+            Chatbox *chatbox_ptr = eToolkit.ChatboxPtr;
             u32 cb_data = npc_ptr->Chatbox_90;
             chatbox_ptr->TextParam1 = cb_data;
 
@@ -1499,7 +1499,7 @@ done:
 
 /* npc_inChatbox_curAction_init_809EB20(r5 = NPC ptr, r10 = toolkit ptr, r3 = script type) */
 Next npc_inChatbox_curAction_init_809EB20(void) {
-    chatbox_cur_action_init(G(OverworldNPCObject, R5), G(Toolkit, R10), R3);
+    chatbox_cur_action_init(G(OverworldNPCObject, R5), R3);
     RETURN_TO_CALLER();
 }
 
@@ -3537,9 +3537,9 @@ typedef struct {
     u32 r6;
 } NpcJumpResult;
 
-static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, Rec_npc_jump_if_progress_in_range_r6_in *r6_in, Toolkit *toolkit) {
+static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, Rec_npc_jump_if_progress_in_range_r6_in *r6_in) {
     NpcJumpResult out;
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 progress = game_state->GameProgress;
     u32 min_progress = r6_in->unk_01;
 
@@ -3567,7 +3567,7 @@ static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, Rec_npc_jump_if_pr
 
 /* Thin adapter: r2 and r6 in, r2 and r6 out (r10 = toolkit pointer). No flags are set. */
 Next NPCCommand_jump_if_progress_in_range(void) {
-    NpcJumpResult res = npc_jump_if_progress_in_range(R2, G(Rec_npc_jump_if_progress_in_range_r6_in, R6), G(Toolkit, R10));
+    NpcJumpResult res = npc_jump_if_progress_in_range(R2, G(Rec_npc_jump_if_progress_in_range_r6_in, R6));
     R2 = res.r2;
     R6 = res.r6;
     RETURN_TO_CALLER();
@@ -5025,14 +5025,14 @@ static inline call_clearBattleStateIfEvent1708Pending_809F90C_result call_clearB
 #define DIAMOND_SUM_MAX      0x001C0000
 #define DIAMOND_SUM_MIN     (-0x001C0000)
 
-u32 check_npc_collision(Toolkit *toolkit) {
+u32 check_npc_collision(void) {
     /* If event 0x0817 is already set, nothing to do. */
     call_TestEventFlagFromImmediate_result_sub_809F942 evt = call_TestEventFlagFromImmediate_sub_809F942(0x17, 8);
     if (!evt.z)
         return evt.address;
 
     /* Resolve the player's overworld object: toolkit → gameState → player. */
-    OWPlayerObject *player_obj = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
+    OWPlayerObject *player_obj = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 
     s32  remaining = byte_2000210.Unk_00;
     u32  list_ptr  = A_byte_2000210 + 0x10;
@@ -5074,7 +5074,7 @@ u32 check_npc_collision(Toolkit *toolkit) {
 
 /* npc_checkProximityDiamond_809F942(r10 = toolkit pointer) -> r3;  r4-r7 preserved */
 Next npc_checkProximityDiamond_809F942(void) {
-    R3 = check_npc_collision(G(Toolkit, R10));
+    R3 = check_npc_collision();
     RETURN_TO_CALLER();
 }
 

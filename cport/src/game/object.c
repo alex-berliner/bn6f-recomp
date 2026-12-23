@@ -206,10 +206,10 @@ Next sub_800B8EE(void) {
 
 /* ── object_timefreezeBegin ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_object_timefreezeBegin(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 status, index, count, cursor, scratch_a, scratch_b, scratch_c, scratch_d, scratch_e, scratch_f, scratch_g; } call_dispatch_801DACC_result_object_timefreezeBegin;
@@ -226,10 +226,10 @@ static inline u32 call_sub_800B8D8_object_timefreezeBegin(u32 id) {
     return entry_tag_matches_id(id);
 }
 
-BattleFlagsResult set_battle_flags(Toolkit *toolkit, u32 flagBits);
+BattleFlagsResult set_battle_flags(u32 flagBits);
 /* generated wrapper: battle_setFlags calls its typed function set_battle_flags directly (C values, no guest registers) */
 static inline void call_battle_setFlags(u32 flagBits) {
-    set_battle_flags(&eToolkit, flagBits);
+    set_battle_flags(flagBits);
 }
 
 /* Battle flag bit raised for a time freeze (ORed into the battle flags halfword). */
@@ -541,10 +541,10 @@ static inline Rec_snake_arm_start_chip *call_getChip8021DA8(u32 which_chip) {
     return G(Rec_snake_arm_start_chip, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_battleObject_stepSnakeArm_800BA8A(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result;
@@ -728,10 +728,10 @@ static inline Rec_chip_use_start_chipData *call_getChip8021DA8_battle_chipUseSte
     return G(Rec_chip_use_start_chipData, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_battle_chipUseStep(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result_battle_chipUseStep;
@@ -1095,10 +1095,10 @@ static inline void call_battle_resetObjAnimState_800B89C(u32 key) {
     reset_obj_anim_state(key);
 }
 
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, &eToolkit);
+    battle_clear_flags(flags_to_clear);
 }
 
 /* Alliance byte of a battle object, and the opposing side (alliance ^ 1). */
@@ -1288,10 +1288,10 @@ Next battle_phaseWait30Frames(void) {
 
 /* ── battleObject_flipAllianceOnCrossNetSync_800BE2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_battleObject_flipAllianceOnCrossNetSync_800BE2C(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_dispatchKindEffect_801E792_result_battleObject_flipAllianceOnCrossNetSync_800BE2C;
@@ -1767,8 +1767,8 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
 
 /* Blank the 5x1 tile strip of the panel at (panel_x, panel_y) on the battle background.
  * The tile column is looked up per player side, so the field is mirrored for side 1. */
-static void erase_panel_row(u32 panel_x, u32 panel_y, Toolkit *toolkit) {
-    BattleState *battle_state = toolkit->BattleStatePtr;
+static void erase_panel_row(u32 panel_x, u32 panel_y) {
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 player_side = battle_state->PlayerSide;
 
     u32 tile_x = LD8(A_byte_800C182 + player_side * PANEL_COLUMNS_PER_SIDE + panel_x);
@@ -1783,7 +1783,7 @@ static void erase_panel_row(u32 panel_x, u32 panel_y, Toolkit *toolkit) {
 Next battle_erasePanelRow(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    erase_panel_row(R0, R1, G(Toolkit, R10));
+    erase_panel_row(R0, R1);
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -4555,10 +4555,10 @@ Next object_getPanelsInRowFiltered(void) {
 
 /* ── object_getEnemyPlayerPanelY ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_object_getEnemyPlayerPanelY(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 /* Panel rows that lie on the battle field. */
@@ -4591,7 +4591,7 @@ Next object_getEnemyPlayerPanelY(void) {
 }
 
 /* ── object_getEnemyPlayerPanels ── */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 
 /* object_getEnemyPlayerPanels (0800D06A):
  * Finds the player object on the opposite side (alliance XOR 1) and returns its panel
@@ -4600,7 +4600,7 @@ FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
 
 EnemyPanelResult get_enemy_player_panels(BattleObject *battle_obj) {
     u32 enemy_alliance = battle_obj->Alliance ^ 1;
-    BattleObject *enemy = find_player_actor(enemy_alliance, &eToolkit).actor;
+    BattleObject *enemy = find_player_actor(enemy_alliance).actor;
     u32 panel_x;
     u32 panel_y;
 
@@ -6476,10 +6476,10 @@ static inline call_battle_queueEffectRequest_result call_battle_queueEffectReque
     return (call_battle_queueEffectRequest_result){ R3, R4 };
 }
 
-void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY, Toolkit *toolkit);
+void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
 /* generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 calls its typed function spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6 directly (C values, no guest registers) */
 static inline void call_sub_800ABC6_battleObject_applyHPAndHandleSpecial_800E2FC(u32 panelX, u32 panelY) {
-    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(panelX, panelY, &eToolkit);
+    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(panelX, panelY);
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_battle_clearImpactSlot_result;
@@ -6597,10 +6597,10 @@ static inline call_battle_queueEffectRequest_result_battle_applyHPRecovery call_
     return (call_battle_queueEffectRequest_result_battle_applyHPRecovery){ R3, R4 };
 }
 
-void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY, Toolkit *toolkit);
+void spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(u32 panelX, u32 panelY);
 /* generated wrapper: battle_spawnPanelEffectWithSound_800ABC6 calls its typed function spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6 directly (C values, no guest registers) */
 static inline void call_sub_800ABC6_battle_applyHPRecovery(u32 panelX, u32 panelY) {
-    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(panelX, panelY, &eToolkit);
+    spawn_panel_effect_battle_spawnPanelEffectWithSound_800ABC6(panelX, panelY);
 }
 
 /* register form: generated wrapper: battle_clearImpactSlot has no typed C interface yet */
@@ -7752,10 +7752,10 @@ Next object_classifyPanelDeltaDirection_800E994(void) {
 
 /* ── object_setCounterTime ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 enum {

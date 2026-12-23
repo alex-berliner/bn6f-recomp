@@ -124,7 +124,7 @@ Next cutscene_storeTableEntry2Ptr_80822B8(void) {
 
 /* ── cutscene_saveRealWorldPosFixed_80824C8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolkit *toolkit);
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id);
 
 /* Fixed values the original passes to the save. */
 enum {
@@ -153,7 +153,7 @@ static FixedCallResult run_fixed_save_real_world_pos(u32 value_to_restore) {
     u32 z = 0;
     u32 facing = FIXED_FACING;
 
-    save_real_world_position(0, y, z, facing, FIXED_MAP_ID, &eToolkit);
+    save_real_world_position(0, y, z, facing, FIXED_MAP_ID);
 
     result.y_after_call = y;
     result.z_after_call = z;
@@ -247,8 +247,8 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
  * object's type byte is 0x85, otherwise 11.  Each spawn gets its index in r4,
  * and the batch size is written to byte 5 of every object just spawned.
  * r1-r3 are left as the last spawn call leaves them. */
-static void spawn_map_object_batch(Toolkit *toolkit) {
-    GameState *controller = toolkit->GameStatePtr;
+static void spawn_map_object_batch(void) {
+    GameState *controller = eToolkit.GameStatePtr;
     s32 count = (controller->MapGroup == MAP_GROUP_OVERWORLD) ? 8 : 11;
 
     for (s32 index = 0; index < count; index++) {
@@ -265,7 +265,7 @@ Next sub_8083C3C(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    spawn_map_object_batch(G(Toolkit, R10));
+    spawn_map_object_batch();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -562,10 +562,10 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_c
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos(G(Toolkit, R10));
+    R2 = cutscene_checkOriginalCutsceneScriptPos();
     SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -611,10 +611,10 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachi
     return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object, Toolkit *toolkit);
+void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object);
 /* generated wrapper: battleObject_loadKindTableValues_80842D8 calls its typed function load_object_table_values directly (C values, no guest registers) */
 static inline void call_sub_80842D8(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
-    load_object_table_values(object, &eToolkit);
+    load_object_table_values(object);
 }
 
 typedef struct { u32 r2, r4, r7; } call_sub_8084180_result;
@@ -1544,12 +1544,12 @@ static inline call_sub_80010EC_result call_sub_80010EC(u32 r0, u32 r1) {
  * 100 HP in map group 0x85, 10 HP anywhere else.
  * If the navi has no more HP than the drain amount, its HP is set to 1 instead.
  * sound_arg is the caller's r2, which PlaySoundEffect also reads. */
-static void drain_navi_hp(u32 sound_arg, Toolkit *toolkit) {
+static void drain_navi_hp(u32 sound_arg) {
     call_PlaySoundEffect_sub_808429C(SFX_HP_DRAIN, sound_arg);
 
     s32 cur_hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(0).r0;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     s32 drain = (game_state->MapGroup == MAP_GROUP_HEAVY_DRAIN) ? 100 : 10;
 
     u32 new_hp = (cur_hp > drain) ? (cur_hp - drain) : 1;
@@ -1558,7 +1558,7 @@ static void drain_navi_hp(u32 sound_arg, Toolkit *toolkit) {
 
 /* battle_drainPetNaviHp_808429C(r2 = sound arg, r10 = toolkit) -> r0 = 0, flags from r0 */
 Next battle_drainPetNaviHp_808429C(void) {
-    drain_navi_hp(R2, G(Toolkit, R10));
+    drain_navi_hp(R2);
     R0 = 0;
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
@@ -1575,9 +1575,9 @@ Next battle_drainPetNaviHp_808429C(void) {
 
 /* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
  * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
-void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object, Toolkit *toolkit) {
+void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
     u32 row = object->unk_04;
-    u32 variant = toolkit->GameStatePtr->MapNumber;
+    u32 variant = eToolkit.GameStatePtr->MapNumber;
 
     if (variant != 0) {
         row += 6;
@@ -1594,7 +1594,7 @@ void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj
 
 /* battleObject_loadKindTableValues_80842D8(r5 = object, r10 = toolkit) */
 Next battleObject_loadKindTableValues_80842D8(void) {
-    load_object_table_values(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5), G(Toolkit, R10));
+    load_object_table_values(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1667,7 +1667,7 @@ typedef struct {
  * entry pointer at +0x34 and copy three of its bytes into bytes 5..7.
  * If the entry's byte 0x12 is not 0xFF, store it at +0x16 of the structure
  * that [toolkit + 0x3C] points to, and store 0x10 at +0x17 next to it. */
-static EntrySetupResult setup_from_table_entry(CutsceneState *object, Toolkit *toolkit) {
+static EntrySetupResult setup_from_table_entry(CutsceneState *object) {
     EntrySetupResult result;
     u32 index = object->CutsceneParam32;
     const Rec_battleObjSetupTable_8086584 *entry = &battleObjSetupTable_8086584[index];
@@ -1677,7 +1677,7 @@ static EntrySetupResult setup_from_table_entry(CutsceneState *object, Toolkit *t
     object->Unk_06 = entry->unk_10;
     object->Unk_07 = entry->unk_11;
 
-    GameState *target = toolkit->GameStatePtr;
+    GameState *target = eToolkit.GameStatePtr;
     u32 value = entry->unk_12;
     if (value != NO_VALUE) {
         target->EnterMapFadeParam1 = value;
@@ -1692,7 +1692,7 @@ static EntrySetupResult setup_from_table_entry(CutsceneState *object, Toolkit *t
 
 /* battleObject_setupFromSetupTableEntry_8086600(r5 = object, r10 = toolkit) -> r1, r2, flags from r0 = 0 */
 Next battleObject_setupFromSetupTableEntry_8086600(void) {
-    EntrySetupResult result = setup_from_table_entry(G(CutsceneState, R5), G(Toolkit, R10));
+    EntrySetupResult result = setup_from_table_entry(G(CutsceneState, R5));
     R1 = result.r1;
     R2 = result.r2;
     SET_FLAGS_NZ(0);
@@ -1858,7 +1858,7 @@ static inline call_SetEventFlagFromImmediate_result_dead_8086C18 call_SetEventFl
 /* Set the event flag picked by the byte at unk_2011A90+0xC, then walk four ranges of
  * flags (starting at one chosen by the map). The first range with any flag set has one
  * flag cleared and its counterpart set; the later ranges are then left alone. */
-static void update_map_event_flags(Toolkit *toolkit) {
+static void update_map_event_flags(void) {
     u32 flagIndex = unk_2011A90.unk_0C;
     GameState *gameState;
     u32 firstRange;
@@ -1866,7 +1866,7 @@ static void update_map_event_flags(Toolkit *toolkit) {
     call_SetEventFlag(mapEventFlagTable_8086CC8[flagIndex]);
 
     /* Map group 0x85 always starts at range 3; otherwise the map number decides. */
-    gameState = toolkit->GameStatePtr;
+    gameState = eToolkit.GameStatePtr;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         firstRange = 3;
     else
@@ -1906,18 +1906,18 @@ static void update_map_event_flags(Toolkit *toolkit) {
 
 /* dead_8086C18(r10 = toolkit) -> Z set; r1-r5, r7 as left by the last flag routine */
 Next dead_8086C18(void) {
-    update_map_event_flags(G(Toolkit, R10));
+    update_map_event_flags();
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
 /* ── battleEffect_clearBbsRequestFlag_8086CE4 ── */
-BbsClearResult bbs_clear_request_flag(Toolkit *toolkit);
+BbsClearResult bbs_clear_request_flag(void);
 
 /* Clear the BBS request flag and report 0. What the BBS routine leaves behind
  * is handed back through `cleared` for the caller of this effect. */
 static u32 clear_bbs_request_flag(BbsClearResult *cleared) {
-    *cleared = bbs_clear_request_flag(&eToolkit);
+    *cleared = bbs_clear_request_flag();
     return 0;
 }
 
@@ -1969,8 +1969,8 @@ static void queue_sfx_with_r1(u32 sfx, u32 r1, u32 r2) {
  * the volume-aware SFX queue; every other map group sends sound 0x1F, with
  * argument 0x100, to the smash handler. r2 is passed through to either sound
  * routine. The registers they leave behind are the function's outputs. */
-static void play_map_dependent_sfx(Toolkit *toolkit, u32 r2) {
-    GameState *game_state = toolkit->GameStatePtr;
+static void play_map_dependent_sfx(u32 r2) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
     if (map_group == QUEUED_SFX_MAP_GROUP)
@@ -1981,7 +1981,7 @@ static void play_map_dependent_sfx(Toolkit *toolkit, u32 r2) {
 
 /* dead_8086CF4(r2, r10 = toolkit) -> Z set */
 Next dead_8086CF4(void) {
-    play_map_dependent_sfx(G(Toolkit, R10), R2);
+    play_map_dependent_sfx(R2);
     SET_FLAGS_NZ(0);    /* the original ends with mov r0, #0 */
     RETURN_TO_CALLER();
 }
@@ -2348,12 +2348,12 @@ static inline call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result ca
 }
 
 typedef struct { u32 r5; } call_startScreen_runBeastCutscene_8086FD8_result;
-void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolkit *toolkit, u32 r2_in);
+void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r2_in);
 /* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 runs its typed function beast_cutscene_transition directly (the adapter's statements, no GUEST_CALL) */
 static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, Rec_beast_cutscene_transition_state *r5) {
     R2 = r2;
     R5 = (u32)(uintptr_t)r5;
-    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), G(Toolkit, R10), R2);
+    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), R2);
     return (call_startScreen_runBeastCutscene_8086FD8_result){ R5 };
 }
 

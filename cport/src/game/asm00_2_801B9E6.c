@@ -1927,10 +1927,10 @@ static inline u32 call_GetBattleMode_battle_loadChipPreviewGfxFromHandTable_801C
     return get_battle_mode();
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_loadChipPreviewGfxFromHandTable_801C002(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);
@@ -2278,11 +2278,11 @@ static inline void call_chatbox_uploadFrameTileGFX_801C304(Rec_decompress_portra
     decompress_portrait_tiles(r4, r5, r7);
 }
 
-ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object, Toolkit *toolkit);
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object);
 typedef struct { u32 x; u32 y; u32 visible; } call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202;
 /* generated wrapper: projectObjectToScreen_800362C calls its typed function project_object_to_screen directly (C values, no guest registers) */
 static inline call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(Rec_draw_and_refresh_hp_gauges_position *object) {
-    ScreenProjection result = project_object_to_screen(object, &eToolkit);
+    ScreenProjection result = project_object_to_screen(object);
     return (call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202){ result.x, result.y, result.visible };
 }
 
@@ -2941,10 +2941,10 @@ static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEndi
     return (call_battle_IsBattleEnding_800A97A_result){ R0, R1, R3 };
 }
 
-BattleFlagsResult set_battle_flags(Toolkit *toolkit, u32 flagBits);
+BattleFlagsResult set_battle_flags(u32 flagBits);
 /* generated wrapper: battle_setFlags calls its typed function set_battle_flags directly (C values, no guest registers) */
 static inline u32 call_battle_setFlags(u32 flagBits) {
-    return set_battle_flags(&eToolkit, flagBits).flags;
+    return set_battle_flags(flagBits).flags;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -3153,9 +3153,9 @@ static inline void call_PlaySoundEffect_battle_playCounterHitSound_801C5F4(u32 s
  * object; a sound ID is selected from a u16 table only when the level
  * actually increased and the active-counter flag is set.
  */
-static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj, Toolkit *toolkit) {
+static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj) {
     /* Bail out if the game isn't in the counter-hit phase. */
-    u8 *indexPtr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *indexPtr = G(u8, eToolkit.MainJumptableIndexPtr);
     if (*indexPtr == JUMP_INDEX_COUNTER)
         return;
 
@@ -3193,7 +3193,7 @@ static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj, To
 
 /* battle_playCounterHitSound_801C5F4(r5 = battleObj, r10 = toolkit) */
 Next battle_playCounterHitSound_801C5F4(void) {
-    playCounterHitSound(G(Rec_playCounterHitSound_battleObj, R5), G(Toolkit, R10));
+    playCounterHitSound(G(Rec_playCounterHitSound_battleObj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3531,10 +3531,10 @@ static inline u32 call_GetBattleMode_battle_tickLowHpWarning_801C840(void) {
     return get_battle_mode();
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battle_tickLowHpWarning_801C840(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 BattlePauseQuery query_battle_paused(void);
@@ -3735,10 +3735,10 @@ Next chatbox_drawHPNumber_801C906(void) {
 
 /* ── battle_initObjectStoryFlags_801C984 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u16 story_flag_from_battle_state(u32 caller_value, Toolkit *toolkit);
+u16 story_flag_from_battle_state(u32 caller_value);
 /* generated wrapper: battle_getStoryFlagFromBattleState_802CE60 calls its typed function story_flag_from_battle_state directly (C values, no guest registers) */
 static inline u32 call_battle_getStoryFlagFromBattleState_802CE60(u32 caller_value) {
-    return story_flag_from_battle_state(caller_value, G(Toolkit, A_eToolkit));
+    return story_flag_from_battle_state(caller_value);
 }
 
 /* battle_initObjectStoryFlags_801C984: sets the AI data's first story-flag byte
@@ -4195,7 +4195,7 @@ typedef struct {
  *   +0x15 shown form id
  *   +0x17 requested form id (0xFF = none, use the player navi's stats)
  *   +0x1F beast-out flag */
-static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6, Toolkit *toolkit) {
+static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg6) {
     u32 form_id = LD8(obj + 0x17);
     u32 anim_countdown;
     u32 gfx_arg;
@@ -4204,7 +4204,7 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
 
     /* No form requested: fall back to the player navi's stats byte. */
     if (form_id == 0xFF) {
-        BattleState *battle_state = toolkit->BattleStatePtr;
+        BattleState *battle_state = eToolkit.BattleStatePtr;
         call_GetBattleNaviStatsByte_result_battleObject_updateAnimAndState_801CADC nav =
             call_GetBattleNaviStatsByte_battleObject_updateAnimAndState_801CADC(battle_state->PlayerSide, 0x29);
         form_id = nav.r0;
@@ -4265,7 +4265,7 @@ static ObjectAnimRegs battleObject_updateAnimAndState(u32 reg4, u32 obj, u32 reg
 
 /* Thin adapter: registers in, typed function, registers out. */
 Next battleObject_updateAnimAndState_801CADC(void) {
-    ObjectAnimRegs out = battleObject_updateAnimAndState(R4, R5, R6, G(Toolkit, R10));
+    ObjectAnimRegs out = battleObject_updateAnimAndState(R4, R5, R6);
     R4 = out.reg4;
     R5 = out.reg5;
     R6 = out.reg6;
@@ -6676,10 +6676,10 @@ typedef struct {
 
 /* Roll the displayed HP of the first living opponent toward its real HP, and
  * pick the colour of the number. r1-r3 are returned unchanged where unused. */
-static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout_readout *readout, Toolkit *toolkit,
+static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout_readout *readout,
                                                   u32 r1, u32 r2, u32 r3) {
     HpReadoutResult res;
-    BattleState *battleState = toolkit->BattleStatePtr;
+    BattleState *battleState = eToolkit.BattleStatePtr;
     BattleObject *opponent = G(BattleObject, LD32((uintptr_t)battleState + oBattleState_AliveOpponentActors));
 
     res.r1 = r1;
@@ -6758,7 +6758,7 @@ static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout
 
 /* battle_stepOpponentHpReadout_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
 Next battle_stepOpponentHpReadout_801D71A(void) {
-    HpReadoutResult res = update_opponent_hp_readout(G(Rec_update_opponent_hp_readout_readout, R5), G(Toolkit, R10), R1, R2, R3);
+    HpReadoutResult res = update_opponent_hp_readout(G(Rec_update_opponent_hp_readout_readout, R5), R1, R2, R3);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -6890,10 +6890,10 @@ static inline call_TestBattleFlag_0x40_result call_TestBattleFlag_0x40(void) {
     return (call_TestBattleFlag_0x40_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 /* Decide whether battle animations should use the simple mode.
@@ -6941,8 +6941,8 @@ static inline u32 call_battle_preUpdateAndGetPlayerObject_80103EC_battle_sceneFr
 
 /* Set the battle scene's display control bits, queue its GFX transfers, and
  * store the player object pointer in the battle struct for later frames. */
-void battle_setupSceneFrame(Toolkit *toolkit) {
-    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
+void battle_setupSceneFrame(void) {
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->DisplayControlBits = 0x1F09;
 
     call_QueueGFXTransfersInList_battle_sceneFrameSetup_801DA24(A_battleSceneGfxTransferList);
@@ -6953,7 +6953,7 @@ void battle_setupSceneFrame(Toolkit *toolkit) {
 
 /* battle_sceneFrameSetup_801DA24: inputs r10; outputs r3 r5 (left by the GFX queue call) */
 Next battle_sceneFrameSetup_801DA24(void) {
-    battle_setupSceneFrame(G(Toolkit, R10));
+    battle_setupSceneFrame();
     RETURN_TO_CALLER();
 }
 
@@ -7177,10 +7177,10 @@ Next flags_setBitMaskTwo_801DB78(void) {
 
 /* ── battleObject_registerCustomArm_801DB84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_battleObject_registerCustomArm_801DB84(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_getBattleArmPositionMaybe_8018810_result_battleObject_registerCustomArm_801DB84;
@@ -8415,10 +8415,10 @@ Next battle_setEnemyCountFromNaviStats_801DF8C(void) {
 
 /* ── ClearCustGauge ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, &eToolkit);
+    battle_clear_flags(flags_to_clear);
 }
 
 /* layout as this function uses it: eStruct2035280 has only padding here in the header */
@@ -10460,10 +10460,10 @@ Next flags_setBit14Thunk_801E5EC(void) {
 
 /* ---- register-form helpers for game functions with no typed C interface yet ---- */
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_read_battle_effects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 u32 get_battle_mode(void);

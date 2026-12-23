@@ -91,7 +91,7 @@ static void call_object_update_routine(u32 updateRoutine, u32 indexTimes4,
  * the battle is paused (menu open) only objects flagged PAUSE_UPDATE keep updating; while
  * time is stopped only objects flagged UPDATE_WHILE_TIME_STOPPED do. The original zeroes a
  * never-read stack slot each frame, which is omitted. */
-void run_battle_object_logic(Toolkit *toolkit) {
+void run_battle_object_logic(void) {
     clear_object_scratch_bytes();
 
     BattleObject *node = G(BattleObject, LD32(A_eBattleObjectsLinkedListStart + oBattleObject_LinkedList_Next));
@@ -103,7 +103,7 @@ void run_battle_object_logic(Toolkit *toolkit) {
 
         BattleObject *objectCore = G(BattleObject, (uintptr_t)node + 0x10); /* the object's own fields start 0x10 into the node */
         u8 flags = objectCore->Flags;
-        GameState *gameState = toolkit->GameStatePtr;
+        GameState *gameState = eToolkit.GameStatePtr;
         bool paused = gameState->BattlePaused != 0;
 
         /* while paused, only PAUSE_UPDATE objects run; outside pause, all objects are candidates */
@@ -137,7 +137,7 @@ void run_battle_object_logic(Toolkit *toolkit) {
 
 /* RunBattleObjectLogic() -> () */
 Next RunBattleObjectLogic(void) {
-    run_battle_object_logic(G(Toolkit, R10)); /* r10 = toolkit pointer on entry */
+    run_battle_object_logic(); /* r10 = toolkit pointer on entry */
     RETURN_TO_CALLER();
 }
 
@@ -1280,10 +1280,10 @@ Next FreeAllObjectsOfSpecifiedTypes(void) {
  * relative to the camera's next-frame scroll. When eCamera.unk_4C is set the
  * x axis is mirrored. Points outside the clip bounds collapse to the fixed
  * fallback position with the visible flag cleared. */
-ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object, Toolkit *toolkit)
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object)
 {
     ScreenProjection out;
-    Camera *camera = toolkit->CameraPtr;
+    Camera *camera = eToolkit.CameraPtr;
 
     s32 x = (u32)object->unk_02 - ((s32)camera->nextX_3c >> 16);
     if (LD8(CAMERA_MIRROR_FLAG) != 0)   /* eCamera.unk_4C: mirror-x flag */
@@ -1312,7 +1312,7 @@ ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_positio
 /* projectObjectToScreen_800362C(r0 = object ptr, r10 = toolkit) -> r0 = screen x, r1 = screen y,
  * r2 = visible flag, r3 = camera ptr; r4-r7 preserved. */
 Next projectObjectToScreen_800362C(void) {
-    ScreenProjection out = project_object_to_screen(G(Rec_draw_and_refresh_hp_gauges_position, R0), G(Toolkit, R10));
+    ScreenProjection out = project_object_to_screen(G(Rec_draw_and_refresh_hp_gauges_position, R0));
     R0 = out.x;
     R1 = out.y;
     R2 = out.visible;
@@ -1340,8 +1340,8 @@ Next projectObjectToScreen_800362C(void) {
 #define DRAW_Z_OFFSET     0x60
 
 
-ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr, Toolkit *toolkit_ptr) {
-    Camera *camera = toolkit_ptr->CameraPtr;
+ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr) {
+    Camera *camera = eToolkit.CameraPtr;
 
     /* World-to-camera offsets */
     u32 dx = obj_ptr->unk_00 - camera->nextX_3c;
@@ -1376,7 +1376,7 @@ ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_scre
 
 /* cameraProjectObject_8003694(r0 = obj_ptr, r10 = toolkit) -> r0..r3, nzcv */
 Next cameraProjectObject_8003694(void) {
-    ProjectionResult p = project_object_to_screen_sub_8003694(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, R0), G(Toolkit, R10));
+    ProjectionResult p = project_object_to_screen_sub_8003694(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, R0));
     R0 = p.screen_x;
     R1 = p.screen_y;
     R2 = p.visible;
@@ -2476,7 +2476,7 @@ Next FreeOWPlayerObject(void) {
  * R8/R12 before the loop (matching the prologue's movs) and flow through to callees.
  * All callee-saved registers and the caller's R8/R9/R12 are restored before returning,
  * replicating the original's push {r4-r6} … pop sequence. */
-static void try_update_ow_players(Toolkit *toolkit, u32 entryR8, u32 entryR12) {
+static void try_update_ow_players(u32 entryR8, u32 entryR12) {
     /* Save the registers that the loop and callees will modify */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
     u32 savedR8 = R8, savedR9 = R9, savedR12 = R12;
@@ -2493,7 +2493,7 @@ static void try_update_ow_players(Toolkit *toolkit, u32 entryR8, u32 entryR12) {
         u8 flags = LD8(object + oObjectHeader_Flags);
 
         if (flags & OBJECT_FLAG_ACTIVE) {
-            GameState *gameState = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+            GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
             bool paused = (LD8((u32)(uintptr_t)gameState + oGameState_BattlePaused) != 0);
 
             /* Skip if battle is paused and object doesn't opt into pause-update */
@@ -2526,7 +2526,7 @@ static void try_update_ow_players(Toolkit *toolkit, u32 entryR8, u32 entryR12) {
  * Returns with R8/R9/R12 restored to entry, R4-R7 preserved, R0/R1/R3/LR clobbered,
  * R2/R10/R11 passed through from callees. */
 Next TryUpdateEachOWPlayerObject_8003BA2(void) {
-    try_update_ow_players(G(Toolkit, R10), R8, R12);
+    try_update_ow_players(R8, R12);
     RETURN_TO_CALLER();
 }
 
@@ -5235,17 +5235,17 @@ static inline u32 call_sub_803C3E0(u32 gs) {
     return read_status_byte();
 }
 
-void shop_copyItemTableToShopData(Toolkit *toolkit);
+void shop_copyItemTableToShopData(void);
 /* generated wrapper: shop_copyItemTableToShopData_8048C98 calls its typed function shop_copyItemTableToShopData directly (C values, no guest registers) */
 static inline void call_shop_copy_item_table(u32 gs) {
-    shop_copyItemTableToShopData(&eToolkit);
+    shop_copyItemTableToShopData();
 }
 
 /* Reset game state for entering a new map location.
  * Clears the game-state struct, resets auxiliary tracking data and event flags,
  * allows player movement, and refreshes the shop item table. */
-void reset_state_for_new_location(Toolkit *toolkit) {
-    GameState *gs = toolkit->GameStatePtr;
+void reset_state_for_new_location(void) {
+    GameState *gs = eToolkit.GameStatePtr;
 
     /* EnterMap subsystem: clear index, set fade params, zero interaction fields */
     gs->SubsystemIndex = 0;
@@ -5308,7 +5308,7 @@ void reset_state_for_new_location(Toolkit *toolkit) {
 /* scenario_prepareEnterMap_8004D48(r10 = Toolkit) — preserves r4-r7; r2/r3 from callees are free */
 Next scenario_prepareEnterMap_8004D48(void) {
     u32 s4 = R4, s5 = R5, s6 = R6, s7 = R7;
-    reset_state_for_new_location(G(Toolkit, R10));
+    reset_state_for_new_location();
     R4 = s4; R5 = s5; R6 = s6; R7 = s7;
     RETURN_TO_CALLER();
 }
@@ -5502,8 +5502,8 @@ static void call_load_indexed_palette(u32 idx) {
 
 /* ---------- main typed function ---------- */
 
-static void init_new_game_data(Toolkit *toolkit) {
-    GameState *gs = toolkit->GameStatePtr;
+static void init_new_game_data(void) {
+    GameState *gs = eToolkit.GameStatePtr;
 
     /* Zero out / set initial GameState fields */
     gs->Ptr_20 = 0;
@@ -5519,7 +5519,7 @@ static void init_new_game_data(Toolkit *toolkit) {
     gs->LastMapChangeCounter = 0xFF;
 
     /* Zero out / set initial S2001c04 (scenario-state) fields */
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     s2001c04->GameTimeFrames = 0;
     ST8((uintptr_t)s2001c04 + 5, 1);
     s2001c04->EncounterStepAccumulator = 0;
@@ -5646,7 +5646,7 @@ static void init_new_game_data(Toolkit *toolkit) {
     call_sub_8021D36();
 
     /* Zero chip record table */
-    u32 chip_mem = toolkit->S_Chip_2002178_Ptr;
+    u32 chip_mem = eToolkit.S_Chip_2002178_Ptr;
     call_zero_fill_word(chip_mem, CHIP_RECORD_BYTES);
 
     call_zero_fill_e2002230();
@@ -5678,7 +5678,7 @@ static void init_new_game_data(Toolkit *toolkit) {
 
 /* initNewGameData_8004DF0() -> (r2, r4-r12 preserved/callee-side-effects) */
 Next initNewGameData_8004DF0(void) {
-    init_new_game_data(G(Toolkit, R10));
+    init_new_game_data();
     RETURN_TO_CALLER();
 }
 
@@ -5735,8 +5735,8 @@ static void call_subsystem_handler(u32 index, u32 game_state) {
 }
 
 /* Run the active game state subsystem, then advance both RNG counters. */
-static void game_state_update(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+static void game_state_update(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 subsystem  = game_state->SubsystemIndex;
 
     call_subsystem_handler(subsystem, (uintptr_t)game_state);
@@ -5747,7 +5747,7 @@ static void game_state_update(Toolkit *toolkit) {
 /* cbGameState_80050EC (r10 = toolkit) */
 Next cbGameState_80050EC(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    game_state_update(G(Toolkit, R10));
+    game_state_update();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -5960,7 +5960,7 @@ static void set_screen_fade_EnterMap(u32 param1, u32 param2) {
 
 /* Body of EnterMap. `toolkit` is the r10 toolkit base the caller provides;
  * the game state pointer is read from it. */
-static struct EnterMapExit enter_map(Toolkit *toolkit) {
+static struct EnterMapExit enter_map(void) {
     struct EnterMapExit out;
 
     /* While a screen fade is running, leave everything alone: the caller sees
@@ -5997,7 +5997,7 @@ static struct EnterMapExit enter_map(Toolkit *toolkit) {
     if (!event_flag_test(0x1741))
         reload_cur_navi_stat_boosts_EnterMap();
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
 
     init_map_state_8000FAC((uintptr_t)game_state);
     call_sub_80355EC();
@@ -6053,7 +6053,7 @@ static struct EnterMapExit enter_map(Toolkit *toolkit) {
     game_state->EnterMapFadeParam2 = 0x10;
 
     /* Clear the warp-state byte. */
-    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     warp->WarpState = 0;
 
     /* Hand control to the on-map update subsystem (gamestate_OnMapUpdate). */
@@ -6069,7 +6069,7 @@ static struct EnterMapExit enter_map(Toolkit *toolkit) {
  * r2/r3 and r4–r12 are whatever the last callee left behind, which the guest
  * calls already placed in the registers, so the adapter leaves them alone. */
 Next EnterMap(void) {
-    struct EnterMapExit out = enter_map(G(Toolkit, R10));
+    struct EnterMapExit out = enter_map();
     R0 = out.r0;
     R1 = out.r1;
     SET_FLAGS_NZ(out.nz_value);
@@ -6715,7 +6715,7 @@ static void call_set_render_info(u32 value) {
  *
  * Returns the final r5 value: the original gamestate pointer on the
  * fade-active path, or toolkit->gameStatePtr on the reset path. */
-static u32 scene_update(u32 gamestate, Toolkit *toolkit) {
+static u32 scene_update(u32 gamestate) {
     /* Per-frame updates: dispatch, NPC AI, sprites, events */
     call_dispatch();
     call_sub_80039AA_sub_80053E4();
@@ -6739,9 +6739,9 @@ static u32 scene_update(u32 gamestate, Toolkit *toolkit) {
     call_clear_work_buffer();
 
     /* Set main jump table index to 8 (next scene) */
-    ST8(toolkit->MainJumptableIndexPtr, 8);
+    ST8(eToolkit.MainJumptableIndexPtr, 8);
 
-    call_reset_all_graphics((uintptr_t)toolkit);
+    call_reset_all_graphics((uintptr_t)&eToolkit);
     call_run_setup_step();
     call_sub_80027C4_sub_80053E4();
     call_zero_fill_80024A2();
@@ -6754,12 +6754,12 @@ static u32 scene_update(u32 gamestate, Toolkit *toolkit) {
     call_set_render_info(LCD_CTRL_32BIT);
 
     /* r5 ends as the game state pointer from the toolkit */
-    return (uintptr_t)toolkit->GameStatePtr;
+    return (uintptr_t)eToolkit.GameStatePtr;
 }
 
 /* scene_nextOrUpdate_80053E4(r5 = gamestate, r10 = toolkit) -> r5 */
 Next scene_nextOrUpdate_80053E4(void) {
-    R5 = scene_update(R5, G(Toolkit, R10));
+    R5 = scene_update(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6866,23 +6866,23 @@ static inline void call_copyMemory_8001850_pet_menuUpdateAndHandleExit_8005462(v
     copy_init_data_blocks();
 }
 
-u32 zero_fill_toolkit_buffer(Toolkit *toolkit);
+u32 zero_fill_toolkit_buffer(void);
 /* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
 static inline void call_zeroFill_e2009740(void) {
-    zero_fill_toolkit_buffer(&eToolkit);
+    zero_fill_toolkit_buffer();
 }
 
-void zero_fill_unk200f3a0_block(Toolkit *toolkit);
+void zero_fill_unk200f3a0_block(void);
 /* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
 static inline void call_zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(&eToolkit);
+    zero_fill_unk200f3a0_block();
 }
 
 typedef struct { u32 r4, r5; } call_pet_prepareMenuOnReturn_811F6C0_result;
-void prepare_menu_on_return(Toolkit *toolkit);
+void prepare_menu_on_return(void);
 /* register form: generated wrapper: pet_prepareMenuOnReturn_811F6C0 runs its typed function prepare_menu_on_return directly (the adapter's statements, no GUEST_CALL) */
 static inline call_pet_prepareMenuOnReturn_811F6C0_result call_pet_prepareMenuOnReturn_811F6C0(void) {
-    prepare_menu_on_return(G(Toolkit, R10));
+    prepare_menu_on_return();
     return (call_pet_prepareMenuOnReturn_811F6C0_result){ R4, R5 };
 }
 
@@ -6913,10 +6913,10 @@ static inline void call_battle_resetEStructRecords_8046664_pet_menuUpdateAndHand
     reset_entity_records();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_pet_menuUpdateAndHandleExit_8005462(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { GameState *r5; u32 r7, r8, r9, r10, r11, r12; } call_ho_811ED1C_result;
@@ -7337,7 +7337,7 @@ static inline call_reloadCurNaviStatBoosts_813c3ac_result_sub_800555A call_reloa
 /* One frame of this game state: run the scenario, objects and sprite drawing.
  * While IsScreenFadeActive leaves Z clear, also free the scene and switch the
  * main jumptable to its next state. r8-r12 are left as the callees leave them. */
-void update_frame_and_teardown(Toolkit *toolkit) {
+void update_frame_and_teardown(void) {
     call_dispatch_80339CC_sub_800555A();
     call_scenario_runEffectStateJumptable_80039AA_result_sub_800555A scenario =
         call_scenario_runEffectStateJumptable_80039AA_sub_800555A();
@@ -7378,11 +7378,11 @@ void update_frame_and_teardown(Toolkit *toolkit) {
                                          randomized.r6, randomized.r7,
                                          freed.r9, freed.r11, freed.r12);
 
-    ST8(toolkit->MainJumptableIndexPtr, MAIN_STATE_AFTER_TEARDOWN);
+    ST8(eToolkit.MainJumptableIndexPtr, MAIN_STATE_AFTER_TEARDOWN);
 }
 
 Next gameState_runFrameAndTeardownOnFadeEnd_800555A(void) {
-    update_frame_and_teardown(G(Toolkit, R10));
+    update_frame_and_teardown();
     RETURN_TO_CALLER();
 }
 
@@ -7804,7 +7804,7 @@ static void reload_cur_navi_stat_boosts_sub_8005642(u32 arg) {
  * check says to hold off, tear the scenario down and step the main jumptable to
  * state 0x2C. r5_in/r7_in are returned unchanged on the early-exit path, where
  * the original never writes them. */
-static struct ScenarioRestartResult restart_scenario(Toolkit *toolkit, u32 r5_in, u32 r7_in) {
+static struct ScenarioRestartResult restart_scenario(u32 r5_in, u32 r7_in) {
     struct ScenarioRestartResult res;
 
     /* end pending effects and draw the scene one final time */
@@ -7847,21 +7847,21 @@ static struct ScenarioRestartResult restart_scenario(Toolkit *toolkit, u32 r5_in
     reload_cur_navi_stat_boosts_sub_8005642(RESET_OBJECT_TYPES);
 
     /* park the game state pointer and step the main jumptable */
-    GameState *game_state = toolkit->GameStatePtr;
-    u32 main_jumptable_index = toolkit->MainJumptableIndexPtr;
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 main_jumptable_index = eToolkit.MainJumptableIndexPtr;
     ST8(main_jumptable_index, MAIN_STATE_SCENARIO_RESTART);
 
     res.r0 = main_jumptable_index;
     res.r1 = MAIN_STATE_SCENARIO_RESTART;
     res.r5 = (uintptr_t)game_state;
-    res.r7 = (u32)(uintptr_t)toolkit;
+    res.r7 = (u32)(uintptr_t)&eToolkit;
     res.nz_operand = MAIN_STATE_SCENARIO_RESTART; /* mov r1,#0x2C leaves N clear, Z clear */
     return res;
 }
 
 /* scenario_finalizeFrameOrRestart_8005642: (r10 = toolkit, r5/r7 = live across the call) -> r0 r1 r5 r7, nz */
 Next scenario_finalizeFrameOrRestart_8005642(void) {
-    struct ScenarioRestartResult res = restart_scenario(G(Toolkit, R10), R5, R7);
+    struct ScenarioRestartResult res = restart_scenario(R5, R7);
     R0 = res.r0;
     R1 = res.r1;
     R5 = res.r5;
@@ -8197,10 +8197,10 @@ static inline call_IsScreenFadeActive_result_start_reloadDuringFadeTick call_IsS
     return (call_IsScreenFadeActive_result_start_reloadDuringFadeTick){ result, 1, (u32)result == (u32)1 };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_start_reloadDuringFadeTick(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_start_reloadDuringFadeTick;
@@ -8422,10 +8422,10 @@ static inline call_IsScreenFadeActive_result call_IsScreenFadeActive_pet_tickSce
     return (call_IsScreenFadeActive_result){ result, 1, (u32)result == (u32)1 };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_pet_tickSceneAndReloadOnFade(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_pet_tickSceneAndReloadOnFade;
@@ -8649,17 +8649,17 @@ static inline bool call_IsScreenFadeActive(void) {
     return (u32)result == (u32)1;
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r4, r5; } call_sub_811F6E0_result;
-void init_pet_menu(Toolkit *toolkit);
+void init_pet_menu(void);
 /* register form: generated wrapper: petMenu_openSubmenuAndSaveMapGroup_811F6E0 runs its typed function init_pet_menu directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_811F6E0_result call_sub_811F6E0(void) {
-    init_pet_menu(G(Toolkit, R10));
+    init_pet_menu();
     return (call_sub_811F6E0_result){ R4, R5 };
 }
 
@@ -8858,10 +8858,10 @@ static inline call_IsScreenFadeActive_result_pet_perFrameTickWithFadeReset call_
     return (call_IsScreenFadeActive_result_pet_perFrameTickWithFadeReset){ result, 1, (u32)result == (u32)1 };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_pet_perFrameTickWithFadeReset(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_pet_perFrameTickWithFadeReset;
@@ -9101,8 +9101,8 @@ static u32 start_warp_cutscene(u32 handler, u32 warp_data, u32 data_offset, u32 
 /* Check the player's position against the map's warp triggers and start the matching warp
  * cutscene when one fires.  Returns entry_r5 unchanged; the original's push/pop keeps r5
  * intact across every path, so the adapter writes it back. */
-static u32 check_map_warp_start(u32 entry_r5, Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+static u32 check_map_warp_start(u32 entry_r5) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
     /* Warp triggers are only honoured while the on-map-update gamestate is active. */
     if (game_state->SubsystemIndex != SUBSYSTEM_ON_MAP_UPDATE)
@@ -9131,7 +9131,7 @@ static u32 check_map_warp_start(u32 entry_r5, Toolkit *toolkit) {
         return entry_r5;
 
     /* Arm the warp in the shared warp state block. */
-    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     warp->WarpState = 1;
     warp->WarpIndex = warp_index;
     warp->MapGroupTransitionType = 0;
@@ -9152,7 +9152,7 @@ static u32 check_map_warp_start(u32 entry_r5, Toolkit *toolkit) {
  * r8-r12 are the original's outputs: unchanged on the early paths, and on the warp path
  * whatever the cutscene handler left, which the guest calls already left in place. */
 Next owMap_checkWarpTrigger_80058D0(void) {
-    R5 = check_map_warp_start(R5, G(Toolkit, R10));
+    R5 = check_map_warp_start(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9266,10 +9266,10 @@ static inline void call_SetEventFlagFromImmediate_map_onMapWarpCutscene_80059B4(
     story_flag_set_from_immediate(high, low);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_map_onMapWarpCutscene_80059B4(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Map-warp cutscene setup: clear EVENT_1703, set EVENT_1738, then start the
@@ -9303,10 +9303,10 @@ static inline void call_SetEventFlagFromImmediate_startInMapWarpCutscene_80059D0
     story_flag_set_from_immediate(high, low);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_startInMapWarpCutscene_80059D0(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Event flag ids for the two flags set on an in-map warp.
@@ -9337,10 +9337,10 @@ static inline void call_ClearEventFlagFromImmediate_ow_startJackOutMapEnterCutsc
     story_flag_clear_from_immediate(high, low);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Play the "jack-out finished" map-enter cutscene: first clear event flag 0x1703
@@ -9359,10 +9359,10 @@ Next ow_startJackOutMapEnterCutscene(void) {
 
 /* ── startBeastSpCutscene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_startBeastSpCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Start the beast SP cutscene (CutsceneScript_809b5ad, parameter 0).
@@ -9391,10 +9391,10 @@ static inline void call_SetEventFlagFromImmediate_start_cutsceneWithFlagSwap(u32
     story_flag_set_from_immediate(high, low);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_start_cutsceneWithFlagSwap(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Swap the story event flags (clear 1703, set 1738), then start the cutscene
@@ -9645,13 +9645,13 @@ static void check_then_start_battle_body(GameState *gameState) {
     set_screen_fade(0x2C, 0x10); /* fade out into the battle */
 }
 
-static void check_then_start_battle(Toolkit *toolkit) {
+static void check_then_start_battle(void) {
     /* register form: the original keeps the game-state pointer in guest r5 across
      * every call below (mov r5,r10; ldr r5,[r5,#oToolkit_GameStatePtr]) and only
      * restores the caller's value with the final pop {r5}, so it has to live in R5
      * while the callees run. */
     u32 savedR5 = R5;
-    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
     R5 = (u32)(uintptr_t)gameState;
 
     check_then_start_battle_body(gameState);
@@ -9662,7 +9662,7 @@ static void check_then_start_battle(Toolkit *toolkit) {
 /* checkThenStartBattle_8005A8C: checks the field-state guards and, if all pass,
  * starts the queued battle and fades the screen. r10 = toolkit. */
 Next checkThenStartBattle_8005A8C(void) {
-    check_then_start_battle(G(Toolkit, R10));
+    check_then_start_battle();
     RETURN_TO_CALLER();
 }
 
@@ -9737,10 +9737,10 @@ static inline void call_updatePlayerGameState_800107A_gamestate_openPetMenuOnSta
     copy_overworld_player_to_game_state();
 }
 
-void init_pet_menu_pet_initMenu_811EC10(Toolkit *toolkit);
+void init_pet_menu_pet_initMenu_811EC10(void);
 /* generated wrapper: pet_initMenu_811EC10 calls its typed function init_pet_menu_pet_initMenu_811EC10 directly (C values, no guest registers) */
 static inline void call_pet_initMenu_811EC10(void) {
-    init_pet_menu_pet_initMenu_811EC10(G(Toolkit, A_eToolkit));
+    init_pet_menu_pet_initMenu_811EC10();
 }
 
 void init_effect_state(void);
@@ -9766,8 +9766,8 @@ static bool pet_menu_flag_is_set(u32 flag) {
 /* Opens the PET menu when Start is pressed on the overworld (subsystem 4) and nothing
  * blocks it. If the PET menu data flag is already set, only the subsystem index changes.
  * Returns nothing; r10 is preserved. */
-void open_pet_menu_on_start(Toolkit *toolkit) {
-    GameState *gamestate = toolkit->GameStatePtr;
+void open_pet_menu_on_start(void) {
+    GameState *gamestate = eToolkit.GameStatePtr;
 
     if (gamestate->SubsystemIndex != 4)    /* not on the overworld */
         return;
@@ -9811,7 +9811,7 @@ void open_pet_menu_on_start(Toolkit *toolkit) {
 
 /* gamestate_openPetMenuOnStartPress_8005AF4(r10 = toolkit) */
 Next gamestate_openPetMenuOnStartPress_8005AF4(void) {
-    open_pet_menu_on_start(G(Toolkit, R10));
+    open_pet_menu_on_start();
     RETURN_TO_CALLER();
 }
 
@@ -9959,10 +9959,10 @@ static inline void call_updatePlayerGameState_800107A(void) {
     copy_overworld_player_to_game_state();
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 typedef struct { u32 r1, r2, r3, r10; } call_PlaySoundEffect_result;

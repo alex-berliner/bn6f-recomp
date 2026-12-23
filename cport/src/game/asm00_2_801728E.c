@@ -22,10 +22,10 @@ static inline u32 call_getEntryPtr_2036120_1D0_802E070(u32 index) {
     return entry_slot_address(index, A_unk_2036120).sum;
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 u32 set_color_shader(u32 color_shader, ObjectHeader *header);
@@ -316,17 +316,17 @@ static inline call_battleObject_setCustomGaugeBarAnimate_801DC06_result call_bat
     return (call_battleObject_setCustomGaugeBarAnimate_801DC06_result){ R2, R3, R4, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_playerObject_init_80172F0(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 typedef struct { u32 result; u32 battle_state; u32 player_side; } call_battle_networkInvert_result;
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline call_battle_networkInvert_result call_battle_networkInvert(u32 value) {
-    InvertResult result = battle_network_invert(value, &eToolkit);
+    InvertResult result = battle_network_invert(value);
     return (call_battle_networkInvert_result){ result.result, (u32)(uintptr_t)result.battle_state, result.player_side };
 }
 
@@ -707,10 +707,10 @@ static inline void call_battle_clearAIDataAndBarrier_801A7F4(BattleObject *battl
     clear_AI_data_and_barrier(battleObject_addr);
 }
 
-u32 remove_actor_from_battle(BattleObject *battle_object_addr, Toolkit *toolkit_addr);
+u32 remove_actor_from_battle(BattleObject *battle_object_addr);
 /* generated wrapper: relatedToIsBattleOver_800A11C calls its typed function remove_actor_from_battle directly (C values, no guest registers) */
 static inline void call_relatedToIsBattleOver_800A11C(BattleObject *battle_object_addr) {
-    remove_actor_from_battle(battle_object_addr, &eToolkit);
+    remove_actor_from_battle(battle_object_addr);
 }
 
 DispatchDestroyResult dispatch_destroy_events(u32 dispatch_state);
@@ -4465,7 +4465,7 @@ static inline u32 call_object_getFlag_hideSummonsWhenBlind_80181F6(BattleObject 
  * player-side owner is blinded. Returns obj unchanged, so the caller's r5 is
  * restored (the callees clobber it). The callees also leave r2/r4/r6 and the
  * flags behind, which is what the original does too. */
-BattleObject *hide_summons_when_blind(BattleObject *obj, Toolkit *toolkit) {
+BattleObject *hide_summons_when_blind(BattleObject *obj) {
     BattleState *battleState;
     u8 playerSide;
     u8 alliance;
@@ -4476,7 +4476,7 @@ BattleObject *hide_summons_when_blind(BattleObject *obj, Toolkit *toolkit) {
         obj->Flags = obj->Flags | OBJ_FLAG_HIDDEN;
 
     /* Only summons on the enemy side are considered further. */
-    battleState = toolkit->BattleStatePtr;
+    battleState = eToolkit.BattleStatePtr;
     playerSide = battleState->PlayerSide;
     alliance = obj->Alliance;
     if (playerSide == alliance)
@@ -4495,16 +4495,16 @@ BattleObject *hide_summons_when_blind(BattleObject *obj, Toolkit *toolkit) {
 }
 
 Next hideSummonsWhenBlind_80181F6(void) {
-    R5 = (u32)(uintptr_t)hide_summons_when_blind(G(BattleObject, R5), G(Toolkit, R10));
+    R5 = (u32)(uintptr_t)hide_summons_when_blind(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_shakeRenderCoords ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleObject *hide_summons_when_blind(BattleObject *obj, Toolkit *toolkit);
+BattleObject *hide_summons_when_blind(BattleObject *obj);
 /* generated wrapper: hideSummonsWhenBlind_80181F6 calls its typed function hide_summons_when_blind directly (C values, no guest registers) */
 static inline void call_hideSummonsWhenBlind_80181F6_battle_shakeRenderCoords(BattleObject *obj) {
-    hide_summons_when_blind(obj, G(Toolkit, A_eToolkit));
+    hide_summons_when_blind(obj);
 }
 
 typedef struct { u32 r1, r2, r3, r4; } call_AddRandomVarianceToTwoCoords_result;
@@ -4862,8 +4862,8 @@ static inline void call_ZeroFillByWord_object_createCollisionData(u32 dest, u32 
 
 /* Claim a free collision data slot, clear it, mark it active and attach it
  * to the battle object. */
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit) {
-    u32 data = (uintptr_t)toolkit->CollisionDataPtr;
+CollisionAlloc create_collision_data(BattleObject *object) {
+    u32 data = (uintptr_t)eToolkit.CollisionDataPtr;
     u32 active = eActiveCollisionDataBitfield;
     u32 slot_bit = COLLISION_FIRST_SLOT_BIT;
 
@@ -4894,7 +4894,7 @@ CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit) {
 
 /* object_createCollisionData(r5 = battle object, r10 = toolkit) -> r0 = collision data or 0 */
 Next object_createCollisionData(void) {
-    CollisionAlloc result = create_collision_data(G(BattleObject, R5), G(Toolkit, R10));
+    CollisionAlloc result = create_collision_data(G(BattleObject, R5));
     R0 = (u32)(uintptr_t)result.data;
     R1 = result.r1;
     R2 = result.active;
@@ -5864,7 +5864,7 @@ static PoisonPanelResult leave_r2(void) {
     return r;
 }
 
-PoisonPanelResult update_poison_panel(BattleObject *object, Toolkit *toolkit) {
+PoisonPanelResult update_poison_panel(BattleObject *object) {
     CollisionData *collision; PanelData *panel; u32 panel_type, kind, flags; BattleState *battle_state; u32 gate;
     s32 timer_after;
 
@@ -5910,7 +5910,7 @@ PoisonPanelResult update_poison_panel(BattleObject *object, Toolkit *toolkit) {
     if ((object->Element & 0xF) != 4)
         return leave_r2();
 
-    battle_state = toolkit->BattleStatePtr;
+    battle_state = eToolkit.BattleStatePtr;
     /* Gate on the turn counter, or on the step counter when HP is 9 or less. */
     gate = battle_state->PanelTurnCount;
     if ((u32)object->HP <= 9)
@@ -5928,7 +5928,7 @@ PoisonPanelResult update_poison_panel(BattleObject *object, Toolkit *toolkit) {
 
 Next object_updatePoisonPanelStatus_801A186(void) {
     CollisionData *entry_r7 = G(CollisionData, R7);
-    PoisonPanelResult res = update_poison_panel(G(BattleObject, R5), G(Toolkit, R10));
+    PoisonPanelResult res = update_poison_panel(G(BattleObject, R5));
     /* Write r2 only when the typed function computed it; otherwise keep the value
      * the callees left in r2. Mask is all ones when set_r2 is true, else zero. */
     u32 mask = 0u - (u32)res.set_r2;
@@ -8084,10 +8084,10 @@ static inline call_object_removeCollisionData_result_battleObject_processCollisi
     return (call_object_removeCollisionData_result_battleObject_processCollisionResults_801A9B8){ R2, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_processCollisionResults_801A9B8(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -8096,10 +8096,10 @@ static inline u32 call_object_getFlag_battleObject_processCollisionResults_801A9
     return object_read_flags(object);
 }
 
-PoisonPanelResult update_poison_panel(BattleObject *object, Toolkit *toolkit);
+PoisonPanelResult update_poison_panel(BattleObject *object);
 /* generated wrapper: object_updatePoisonPanelStatus_801A186 calls its typed function update_poison_panel directly (C values, no guest registers) */
 static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResults_801A9B8(BattleObject *object) {
-    update_poison_panel(object, &eToolkit);
+    update_poison_panel(object);
 }
 
 typedef struct { u32 out_6; u32 out_7; } call_battle_incrementAllianceStatOnCollisionHit_801A6B4_result_battleObject_processCollisionResults_801A9B8;
@@ -8269,11 +8269,11 @@ static inline call_object_removeCollisionData_result_battleObject_runPerFrameUpd
     return (call_object_removeCollisionData_result_battleObject_runPerFrameUpdate_801AA48){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 typedef struct { u32 result; u32 lastByte; u32 battleState; } call_battle_isBattleOver_result;
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline call_battle_isBattleOver_result call_battle_isBattleOver_battleObject_runPerFrameUpdate_801AA48(void) {
-    BattleOverResult result = check_battle_over(&eToolkit);
+    BattleOverResult result = check_battle_over();
     return (call_battle_isBattleOver_result){ result.result, result.lastByte, (u32)(uintptr_t)result.battleState };
 }
 
@@ -8291,10 +8291,10 @@ static inline call_battleObject_updateBarrierStatus_801A802_result_battleObject_
     return (call_battleObject_updateBarrierStatus_801A802_result_battleObject_runPerFrameUpdate_801AA48){ R2, R6 };
 }
 
-PoisonPanelResult update_poison_panel(BattleObject *object, Toolkit *toolkit);
+PoisonPanelResult update_poison_panel(BattleObject *object);
 /* generated wrapper: object_updatePoisonPanelStatus_801A186 calls its typed function update_poison_panel directly (C values, no guest registers) */
 static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_runPerFrameUpdate_801AA48(BattleObject *object) {
-    update_poison_panel(object, &eToolkit);
+    update_poison_panel(object);
 }
 
 void ice_panel_freeze_tick(BattleObject *object);
@@ -8579,10 +8579,10 @@ static inline call_object_removeCollisionData_result_battleObject_processCollisi
     return (call_object_removeCollisionData_result_battleObject_processCollisionResultsByMode_801AAC0){ R2, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_processCollisionResultsByMode_801AAC0(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -8848,10 +8848,10 @@ static inline call_object_removeCollisionData_result_battleObject_handleCollisio
     return (call_object_removeCollisionData_result_battleObject_handleCollisionAndStatusTick_801AB40){ R2, R4, G(BattleObject, R5), R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_handleCollisionAndStatusTick_801AB40(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -9123,10 +9123,10 @@ static inline call_battleObject_updateBarrierStatus_801A802_result_battleObject_
     return (call_battleObject_updateBarrierStatus_801A802_result_battleObject_processCollisionResultsForEnemy_801ABB8){ R2, R4, R6 };
 }
 
-PoisonPanelResult update_poison_panel(BattleObject *object, Toolkit *toolkit);
+PoisonPanelResult update_poison_panel(BattleObject *object);
 /* generated wrapper: object_updatePoisonPanelStatus_801A186 calls its typed function update_poison_panel directly (C values, no guest registers) */
 static inline void call_object_updatePoisonPanelStatus_801A186_battleObject_processCollisionResultsForEnemy_801ABB8(u32 object) {
-    update_poison_panel(G(BattleObject, object), &eToolkit);
+    update_poison_panel(G(BattleObject, object));
 }
 
 void ice_panel_freeze_tick(BattleObject *object);
@@ -9344,10 +9344,10 @@ static inline call_object_removeCollisionData_result call_object_removeCollision
     return (call_object_removeCollisionData_result){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -9841,10 +9841,10 @@ static inline call_object_removeCollisionData_result_object_resolveCollisionHit 
     return (call_object_removeCollisionData_result_object_resolveCollisionHit){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_resolveCollisionHit(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 object_read_flags(BattleObject *object_addr);
@@ -9928,10 +9928,10 @@ static inline call_object_removeCollisionData_result_object_applyCollisionHit_80
     return (call_object_removeCollisionData_result_object_applyCollisionHit_801AD9E){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_applyCollisionHit_801AD9E(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 object_read_flags(BattleObject *object_addr);

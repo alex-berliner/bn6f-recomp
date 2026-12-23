@@ -1681,7 +1681,7 @@ static void call_sub_8001172(u32 arg0) {
 /* Fully reset the PET Nav state: heal, reload boosts, clear all "active" flags,
  * reset stats/mood/Beast counter, zero toolkit S2001c04 sub-fields,
  * and adjust story flags depending on EVENT_224 and EVENT_1008. */
-static void reset_pet_navi_setup(Toolkit *toolkit) {
+static void reset_pet_navi_setup(void) {
     /* Reload stat boosts, then mark PET Nav as no longer active */
     reload_navi_stat_boosts();
     clear_event_flag_sub_8033FDC(0x17, 0x1D); /* EVENT_PET_NAVI_ACTIVE */
@@ -1716,7 +1716,7 @@ static void reset_pet_navi_setup(Toolkit *toolkit) {
     clear_event_flag_sub_8033FDC(0x17, 0x00); /* EVENT_1700 */
 
     /* Zero two halfword fields in the S2001c04 sub-structure */
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     s2001c04->EncounterStepAccumulator = 0;
     s2001c04->EncounterRollValue = 0;
 
@@ -1745,7 +1745,7 @@ static void reset_pet_navi_setup(Toolkit *toolkit) {
 
 /* resetPetNaviSetup_8033FDC(r10 = toolkit ptr) — resets PET Nav and clears related event flags */
 Next resetPetNaviSetup_8033FDC(void) {
-    reset_pet_navi_setup(G(Toolkit, R10));
+    reset_pet_navi_setup();
     RETURN_TO_CALLER();
 }
 
@@ -2011,11 +2011,11 @@ static void call_begin_enter_map_on_warp_step4(u32 stepByte, u32 gameState, u32 
 
 /* Run the handler for the current jack-in step and return the caller's r4-r7,
  * which the original restores with pop {r4-r7,pc} after the handler returns. */
-static JackInSavedRegs run_jack_in_step(Toolkit *toolkit, u32 callerR4, u32 callerR5,
+static JackInSavedRegs run_jack_in_step(u32 callerR4, u32 callerR5,
                                         u32 callerR6, u32 callerR7)
 {
     JackInSavedRegs restored = { callerR4, callerR5, callerR6, callerR7 };
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup  = gameState->MapGroup;
     u32 stepByte  = byte_2011A40;
 
@@ -2041,7 +2041,7 @@ static JackInSavedRegs run_jack_in_step(Toolkit *toolkit, u32 callerR4, u32 call
 }
 
 Next ho_jackIn_80341B6(void) {
-    JackInSavedRegs restored = run_jack_in_step(G(Toolkit, R10), R4, R5, R6, R7);
+    JackInSavedRegs restored = run_jack_in_step(R4, R5, R6, R7);
     R4 = restored.r4;
     R5 = restored.r5;
     R6 = restored.r6;
@@ -2063,10 +2063,10 @@ static inline void call_renderInfo_8001788(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit_addr);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(&eToolkit);
+    clear_render_mosaic_size();
 }
 
 play_music_result play_music_PlayMusic(u32 song, u32 callee_arg, u32 preserved_1, u32 preserved_2, u32 preserved_3);
@@ -2132,10 +2132,10 @@ static inline void call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_map_setupEnterMapAfterWarp_803423C(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 /* register form: generated wrapper: sub_8006910 has no typed C interface yet */
@@ -2167,10 +2167,10 @@ static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033F
     return (call_resetPetNaviSetup_8033FDC_result){ R0, R2, R8, R9, R10, R11, R12 };
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 /* Jump-table index that selects the "enter map" main state. */
@@ -2180,9 +2180,9 @@ static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
  * the map fade parameter, then run the warp-entry, pet-navi and music setup.
  * r4, r6: pass-through values from the caller.
  * toolkit: the toolkit pointer (guest r10), which stays the same across the calls. */
-void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
+void setup_enter_map_after_warp(u32 r4, u32 r6) {
     /* Select the enter-map state in the main jump table. */
-    u8 *main_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *main_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     *main_index_ptr = MAIN_JUMPTABLE_INDEX_ENTER_MAP;
 
     call_zeroFillVRAM_map_setupEnterMapAfterWarp_803423C();
@@ -2190,12 +2190,12 @@ void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
     call_sub_8006910();
 
     /* Clear the fade parameter used when entering the map. */
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->EnterMapFadeParam1 = 0;
 
     /* Run the warp-entry setup, then the pet-navi setup with its results. */
     call_map_triggerEnterMapOnWarp_8005C04_result_map_setupEnterMapAfterWarp_803423C warp =
-        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, (uintptr_t)toolkit);
+        call_map_triggerEnterMapOnWarp_8005C04_map_setupEnterMapAfterWarp_803423C(r4, r6, (uintptr_t)&eToolkit);
     call_resetPetNaviSetup_8033FDC_result navi =
         call_resetPetNaviSetup_8033FDC(warp.r4, warp.r5, warp.r6, warp.r7,
                                        warp.r9, warp.r11, warp.r12);
@@ -2206,7 +2206,7 @@ void setup_enter_map_after_warp(u32 r4, u32 r6, Toolkit *toolkit) {
 
 /* map_setupEnterMapAfterWarp_803423C: r4 r6 r10 in, no results (r8-r12 left by the callees). */
 Next map_setupEnterMapAfterWarp_803423C(void) {
-    setup_enter_map_after_warp(R4, R6, G(Toolkit, R10));
+    setup_enter_map_after_warp(R4, R6);
     RETURN_TO_CALLER();
 }
 
@@ -2224,10 +2224,10 @@ static inline void call_zeroFillVRAM(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj);
@@ -2409,10 +2409,10 @@ static inline void call_zeroFillVRAM_map_beginEnterMapOnWarpStep4_80342EC(void) 
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_map_beginEnterMapOnWarpStep4_80342EC(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_map_triggerEnterMapOnWarp_8005C04_result;
@@ -2665,10 +2665,10 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
     zero_fill_by_word(dest, size);
 }
 
-MapIds play_map_music_for_event(Toolkit *toolkit);
+MapIds play_map_music_for_event(void);
 /* generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 calls its typed function play_map_music_for_event directly (C values, no guest registers) */
 static inline void call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    play_map_music_for_event(&eToolkit);
+    play_map_music_for_event();
 }
 
 typedef struct { u32 r5, r6, r7, r10, r11; } call_sub_8035028_result;
@@ -2685,16 +2685,16 @@ static inline call_owPlayer_80350a8_result call_owPlayer_80350a8(void) {
     return (call_owPlayer_80350a8_result){ R5, R6, R7 };
 }
 
-void npc_spawn_overworld_npc_objects(Toolkit *toolkit);
+void npc_spawn_overworld_npc_objects(void);
 /* generated wrapper: npc_spawnOverworldNPCObjectsForMap calls its typed function npc_spawn_overworld_npc_objects directly (C values, no guest registers) */
 static inline void call_npc_spawnOverworldNPCObjectsForMap(u32 unused_r5, u32 unused_r6, u32 unused_r7) {
-    npc_spawn_overworld_npc_objects(G(Toolkit, A_eToolkit));
+    npc_spawn_overworld_npc_objects();
 }
 
-void apply_autoinc_event_28(Toolkit *tool);
+void apply_autoinc_event_28(void);
 /* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_sub_803537C(void) {
-    apply_autoinc_event_28(&eToolkit);
+    apply_autoinc_event_28();
 }
 
 u32 ow_load_event_gfx_anims_if_flagged(void);
@@ -2712,10 +2712,10 @@ static inline call_StoreMapScriptsThenRunOnInitMapScript_result call_StoreMapScr
     return (call_StoreMapScriptsThenRunOnInitMapScript_result){ R2, R10, R11 };
 }
 
-void play_map_music(u32 pass_through_r2, Toolkit *toolkit);
+void play_map_music(u32 pass_through_r2);
 /* generated wrapper: PlayMapMusic calls its typed function play_map_music directly (C values, no guest registers) */
 static inline void call_PlayMapMusic(u32 pass_through_r2) {
-    play_map_music(pass_through_r2, &eToolkit);
+    play_map_music(pass_through_r2);
 }
 
 // Typed wrappers are generated for the game functions listed below; call them, don't define them.
@@ -2807,10 +2807,10 @@ static inline call_RunContinuousMapScript_result call_RunContinuousMapScript(u32
 }
 
 typedef struct { u32 r2, r10; } call_overworldCoordInteractionUpdate_809C968_result;
-u32 overworld_coord_interaction_update(Toolkit *toolkit, u32 r2);
+u32 overworld_coord_interaction_update(u32 r2);
 /* register form: generated wrapper: overworldCoordInteractionUpdate_809C968 runs its typed function overworld_coord_interaction_update directly (the adapter's statements, no GUEST_CALL) */
 static inline call_overworldCoordInteractionUpdate_809C968_result call_overworldCoordInteractionUpdate_809C968(void) {
-    R2 = overworld_coord_interaction_update(G(Toolkit, R10), R2);
+    R2 = overworld_coord_interaction_update(R2);
     return (call_overworldCoordInteractionUpdate_809C968_result){ R2, R10 };
 }
 
@@ -2822,10 +2822,10 @@ static inline bool call_playerAdvanceForwardCheck_8034C6E(void) {
 }
 
 typedef struct { u32 r2; } call_HandleCoordinateInteractionCutscene_result;
-void handle_coordinate_interaction_cutscene(Toolkit *toolkit);
+void handle_coordinate_interaction_cutscene(void);
 /* register form: generated wrapper: HandleCoordinateInteractionCutscene runs its typed function handle_coordinate_interaction_cutscene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_HandleCoordinateInteractionCutscene_result call_HandleCoordinateInteractionCutscene(void) {
-    handle_coordinate_interaction_cutscene(G(Toolkit, R10));
+    handle_coordinate_interaction_cutscene();
     return (call_HandleCoordinateInteractionCutscene_result){ R2 };
 }
 
@@ -2837,10 +2837,10 @@ static inline call_maybeStartEntranceCutscene_8034F68_result call_maybeStartEntr
 }
 
 typedef struct { u32 r2; } call_npc_80350BC_result;
-void npc_trigger_cutscenes(Toolkit *toolkit);
+void npc_trigger_cutscenes(void);
 /* register form: generated wrapper: npc_80350BC runs its typed function npc_trigger_cutscenes directly (the adapter's statements, no GUEST_CALL) */
 static inline call_npc_80350BC_result call_npc_80350BC(void) {
-    npc_trigger_cutscenes(G(Toolkit, R10));
+    npc_trigger_cutscenes();
     return (call_npc_80350BC_result){ R2 };
 }
 
@@ -2858,17 +2858,17 @@ static inline call_cutscene_tryJackInOrJackOut_8034CB6_result call_cutscene_tryJ
     return (call_cutscene_tryJackInOrJackOut_8034CB6_result){ R2, R8, R9, R10, R11 };
 }
 
-u32 try_start_l_message_cutscene(Toolkit *toolkit);
+u32 try_start_l_message_cutscene(void);
 /* generated wrapper: cutscene_tryStartLMessageCutscene_8034D7C calls its typed function try_start_l_message_cutscene directly (C values, no guest registers) */
 static inline u32 call_cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    return try_start_l_message_cutscene(G(Toolkit, A_eToolkit));
+    return try_start_l_message_cutscene();
 }
 
 typedef struct { u32 r2, r8, r9, r10, r11; } call_ghostNaviCheck_8035274_result;
-void ghost_navi_check(Toolkit *toolkit);
+void ghost_navi_check(void);
 /* register form: generated wrapper: ghostNaviCheck_8035274 runs its typed function ghost_navi_check directly (the adapter's statements, no GUEST_CALL) */
 static inline call_ghostNaviCheck_8035274_result call_ghostNaviCheck_8035274(void) {
-    ghost_navi_check(G(Toolkit, R10));
+    ghost_navi_check();
     return (call_ghostNaviCheck_8035274_result){ R2, R8, R9, R10, R11 };
 }
 
@@ -3224,10 +3224,10 @@ static inline bool call_TestEventFlag_cutscene_tryJackInOrJackOut_8034CB6(u32 fl
     return (result.value & result.mask) == 0;
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_cutscene_tryJackInOrJackOut_8034CB6(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -3299,13 +3299,13 @@ static jack_in_result refuse_jack_in(u32 r2) {
     return (jack_in_result){ 1, r2_after_sound };
 }
 
-static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
+static jack_in_result try_jack_in_or_jack_out(u32 r2_entry) {
     /* Nothing happens while a slip is running or a cutscene is playing. */
     if (call_IsNotSlipRunningAndNotInCutscene().z)
         return (jack_in_result){ 1, r2_entry };
 
     /* Bit 0x100 of the joypad halfword (offset 2) must be set. */
-    u32 buttons = toolkit->JoypadPtr->Pressed;
+    u32 buttons = eToolkit.JoypadPtr->Pressed;
     if ((buttons & 0x100) == 0)
         return (jack_in_result){ 1, buttons };
 
@@ -3315,7 +3315,7 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
     if (!immediate.z)
         return (jack_in_result){ 1, buttons };
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u16 map_key = game_state->MapId;
     u8 map_group = game_state->MapGroup;
 
@@ -3361,7 +3361,7 @@ static jack_in_result try_jack_in_or_jack_out(Toolkit *toolkit, u32 r2_entry) {
 
 /* Thin adapter: r10 is the toolkit pointer, r2 is passed in so it can be returned unchanged. */
 Next cutscene_tryJackInOrJackOut_8034CB6(void) {
-    jack_in_result result = try_jack_in_or_jack_out(G(Toolkit, R10), R2);
+    jack_in_result result = try_jack_in_or_jack_out(R2);
     R0 = result.r0;
     R2 = result.r2;
     RETURN_TO_CALLER();
@@ -3384,10 +3384,10 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCu
     return (call_TestEventFlagFromImmediate_result_cutscene_tryStartLMessageCutscene_8034D7C){ result.mask, (result.value & result.mask) == 0 };
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* cutscene_tryStartLMessageCutscene_8034D7C (08034D7C-08034DB0 THUMB, bn6f asm03_1_0.s:2298)
@@ -3399,13 +3399,13 @@ static inline void call_StartCutscene_cutscene_tryStartLMessageCutscene_8034D7C(
  * otherwise the joypad halfword (StartCutscene preserves r2). The r0
  * result (0 = started, 1 = not) is clobbered for every caller, so it is not returned.
  */
-static u32 try_start_l_message_cutscene_keeping_r2(Toolkit *toolkit, u32 r2) {
+static u32 try_start_l_message_cutscene_keeping_r2(u32 r2) {
     /* beq: IsNotSlip reported slipping or in a cutscene */
     if (call_IsNotSlipRunningAndNotInCutscene_cutscene_tryStartLMessageCutscene_8034D7C().z)
         return r2;
 
     /* Read the joypad's held-buttons halfword and check for L */
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
     u32 held = joypad->Pressed;
     if ((held & 0x200) == 0)
         return held;
@@ -3423,13 +3423,13 @@ static u32 try_start_l_message_cutscene_keeping_r2(Toolkit *toolkit, u32 r2) {
 }
 
 /* Entry for direct C callers, which have no incoming r2 to keep. */
-u32 try_start_l_message_cutscene(Toolkit *toolkit) {
-    return try_start_l_message_cutscene_keeping_r2(toolkit, 0);
+u32 try_start_l_message_cutscene(void) {
+    return try_start_l_message_cutscene_keeping_r2(0);
 }
 
 /* 08034D7C: entry point. Inputs: r10 (toolkit), r2 (kept on the first early exit). Outputs: r2. */
 Next cutscene_tryStartLMessageCutscene_8034D7C(void) {
-    R2 = try_start_l_message_cutscene_keeping_r2(G(Toolkit, R10), R2);
+    R2 = try_start_l_message_cutscene_keeping_r2(R2);
     RETURN_TO_CALLER();
 }
 
@@ -3442,10 +3442,10 @@ static inline call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggered
     return (call_IsNotSlipRunningAndNotInCutscene_result_cutscene_runTriggeredOverworldCutscene_8034DB0){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_cutscene_runTriggeredOverworldCutscene_8034DB0(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 typedef struct { u32 r0, r2, r4; bool z, n; } call_cutscene_findTriggerListEntryOffset_8034E3C_result;
@@ -3646,21 +3646,21 @@ static inline bool call_event_flag_set_HandleCoordinateInteractionCutscene(u16 f
     return !((result.value & result.mask) == 0);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_start_cutscene_HandleCoordinateInteractionCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Start the object-interaction cutscene for the coordinate interaction the player is
  * standing on.  Interaction value 0 means "none"; 0xF0-0xFF are the sixteen ordinary
  * slots of the current map (each guarded by a one-shot event flag), and Graveyard 2
  * additionally has sixteen extra slots at 0x60-0x6F. */
-void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
+void handle_coordinate_interaction_cutscene(void) {
     if (!call_not_slipping_and_not_in_cutscene())
         return;
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u8 interaction = gameState->CoordInteractionValue;
     if (interaction == 0)
         return;
@@ -3707,7 +3707,7 @@ void handle_coordinate_interaction_cutscene(Toolkit *toolkit) {
 
 /* HandleCoordinateInteractionCutscene(r10 = toolkit) -> r2 unchanged */
 Next HandleCoordinateInteractionCutscene(void) {
-    handle_coordinate_interaction_cutscene(G(Toolkit, R10));
+    handle_coordinate_interaction_cutscene();
     RETURN_TO_CALLER();
 }
 
@@ -3734,10 +3734,10 @@ static inline bool call_event_flag_set(u32 flag) {
     return !((result.value & result.mask) == 0);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_start_cutscene_sub_8034F68(u32 script_addr, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script_addr, param);
+    start_cutscene_StartCutscene(script_addr, param);
 }
 
 /* Door-entrance cutscene trigger: when the player's overworld position sits on a door,
@@ -3796,10 +3796,10 @@ static inline bool call_IsCutsceneScriptNonNull_cutscene_TryStartOnMapEnterAfter
     return result == 0;
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -3819,8 +3819,8 @@ static bool map_changed_since_last(GameState *game_state_addr) {
 
 /* Starts the on-map-enter cutscene after a jack-in, if conditions allow.
  * The three jack-in flags are cleared on every path. */
-void try_start_cutscene_on_map_enter_after_jack_in(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+void try_start_cutscene_on_map_enter_after_jack_in(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
     /* Start only if the map changed, EVENT_1703 is clear and no cutscene is running.
      * Each call's Z flag is clear when the condition is false (the flag is set, or
@@ -3850,7 +3850,7 @@ void try_start_cutscene_on_map_enter_after_jack_in(Toolkit *toolkit) {
 
 /* cutscene_TryStartOnMapEnterAfterJackIn_8034FB8: r10 = toolkit -> (no outputs) */
 Next cutscene_TryStartOnMapEnterAfterJackIn_8034FB8(void) {
-    try_start_cutscene_on_map_enter_after_jack_in(G(Toolkit, R10));
+    try_start_cutscene_on_map_enter_after_jack_in();
     RETURN_TO_CALLER();
 }
 
@@ -3948,10 +3948,10 @@ static inline call_TestEventFlagFromImmediate_result_tryStartNotificationCutscen
     return (call_TestEventFlagFromImmediate_result_tryStartNotificationCutscene_8035054){ result.mask, (result.value & result.mask) == 0 };
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_tryStartNotificationCutscene_8035054(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Notification event flag 0x171A, passed to TestEventFlagFromImmediate as two bytes. */
@@ -4008,10 +4008,10 @@ static inline u32 call_claim_pending_request_cutscene_TryStartNotification_80350
 }
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_cutscene_TryStartNotification_8035084(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* cutscene_TryStartNotification_8035084: if the field is free and a notification is pending, start its
@@ -4096,10 +4096,10 @@ static inline call_TestEventFlagFromImmediate_result_npc_80350BC call_TestEventF
     return (call_TestEventFlagFromImmediate_result_npc_80350BC){ result.mask, (result.value & result.mask) == 0 };
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_npc_80350BC(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -4111,8 +4111,8 @@ static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
 /* Starts a cutscene for the NPC on the current map, based on event flags 170A and 170B.
  * Only runs on map groups >= 0x80, and only when the slip/cutscene check passes.
  * Returns nothing: the original's r0 result is clobbered and not part of the contract. */
-void npc_trigger_cutscenes(Toolkit *toolkit) {
-    u8 map_group = toolkit->GameStatePtr->MapGroup;
+void npc_trigger_cutscenes(void) {
+    u8 map_group = eToolkit.GameStatePtr->MapGroup;
     if (map_group < 0x80)
         return;
     if (call_IsNotSlipRunningAndNotInCutscene_npc_80350BC().z)
@@ -4126,7 +4126,7 @@ void npc_trigger_cutscenes(Toolkit *toolkit) {
     }
 
     /* EVENT_170A: if set and the object's field at +0x24 is zero, consume it and play cutscene 1 */
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     call_TestEventFlagFromImmediate_result_npc_80350BC ev170a = call_TestEventFlagFromImmediate_npc_80350BC(0x17, 0x0A);
     if (!ev170a.z) {
         if (s2001c04->EncounterGate == 0) {
@@ -4148,7 +4148,7 @@ void npc_trigger_cutscenes(Toolkit *toolkit) {
 
 /* npc_80350BC(r10 = toolkit) -> r2 (r2 is left as StartCutscene leaves it, if called) */
 Next npc_80350BC(void) {
-    npc_trigger_cutscenes(G(Toolkit, R10));
+    npc_trigger_cutscenes();
     RETURN_TO_CALLER();
 }
 
@@ -4173,11 +4173,11 @@ static void spawn_npc_object_list(u32 script_ptr, u32 map_num_x4, u32 area_array
 /* Spawn overworld NPC objects for the current map, unless EVENT_1721 is set.
  * Indexes into the per-group NPC list table (real-world or internet) using
  * MapGroup and MapNumber from the game state, then delegates to the spawn routine. */
-void npc_spawn_overworld_npc_objects(Toolkit *toolkit) {
+void npc_spawn_overworld_npc_objects(void) {
     if (event_flag_1721_set())
         return;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group  = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
 
@@ -4200,7 +4200,7 @@ void npc_spawn_overworld_npc_objects(Toolkit *toolkit) {
 
 /* npc_spawnOverworldNPCObjectsForMap(r10 = toolkit ptr) -> r0-r3 from callees */
 Next npc_spawnOverworldNPCObjectsForMap(void) {
-    npc_spawn_overworld_npc_objects(G(Toolkit, R10));
+    npc_spawn_overworld_npc_objects();
     RETURN_TO_CALLER();
 }
 
@@ -4427,10 +4427,10 @@ static s32 check_coordinate_trigger(u32 coords) {
     return (s32)R0;               /* coordinate trigger id the player stands on */
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_start_cutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* ------------------------------------------------------------------ */
@@ -4453,7 +4453,7 @@ static inline void call_start_cutscene(u32 script, u32 param) {
 /* If the player stands on a ghost Navi coordinate trigger in a high map
  * group (>= 0x80), that ghost's encounter flag is set and its "already
  * beaten" flag is clear, start the ghost Navi cutscene for that map. */
-void ghost_navi_check(Toolkit *toolkit) {
+void ghost_navi_check(void) {
     /* Only act while the player has normal overworld control. */
     if (!call_no_slip_or_cutscene_running())
         return;
@@ -4461,7 +4461,7 @@ void ghost_navi_check(Toolkit *toolkit) {
     if (call_immediate_flag_set(EVENT_1700))
         return;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     if ((u32)game_state->MapGroup < MAP_GROUP_REAL_WORLD_START)
         return;
 
@@ -4491,7 +4491,7 @@ void ghost_navi_check(Toolkit *toolkit) {
 /* ghostNaviCheck_8035274: no results in registers; r2/r4-r12 are left as
  * they arrived, and callers do not branch on the flags. */
 Next ghostNaviCheck_8035274(void) {
-    ghost_navi_check(G(Toolkit, R10));
+    ghost_navi_check();
     RETURN_TO_CALLER();
 }
 
@@ -4499,7 +4499,7 @@ Next ghostNaviCheck_8035274(void) {
 /* Copy the 25-entry default game-progress table into gameProgressBuffer,
  * then reset the current game's progress byte to 0.
  * The table is read at 2-byte stride: only the first byte of each pair is used. */
-void init_game_progress_buffer(Toolkit *toolkit) {
+void init_game_progress_buffer(void) {
     const Rec_byte_8037694 *src = byte_8037694;
     u8 *dst = gameProgressBuffer_20010f0;
 
@@ -4509,14 +4509,14 @@ void init_game_progress_buffer(Toolkit *toolkit) {
         dst += 1;
     }
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->GameProgress = 0;
 }
 
 /* initGameProgressBuffer_803532c: reads the toolkit pointer from r10.
  * No results; r4 and r7 are restored to their entry values by the original's pop. */
 Next initGameProgressBuffer_803532c(void) {
-    init_game_progress_buffer(G(Toolkit, R10));
+    init_game_progress_buffer();
     RETURN_TO_CALLER();
 }
 
@@ -4580,8 +4580,8 @@ static inline void call_set_event_flag_immediate(u32 flag) {
 /* Scan the EVENT_28 auto-increment table: if the current map group has an entry whose
  * event flag is set, re-arm EVENT_28 (which we cleared first so this routine can also
  * be the trigger). tool is the value the caller had in r10 (toolkit pointer). */
-void apply_autoinc_event_28(Toolkit *tool) {
-    GameState *game_state = tool->GameStatePtr;
+void apply_autoinc_event_28(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u16 map_group = game_state->MapId;
 
     call_clear_event_flag_immediate(0x28);
@@ -4599,7 +4599,7 @@ void apply_autoinc_event_28(Toolkit *tool) {
 }
 
 Next map_rearmEvent28ByMapGroup_803537C(void) {
-    apply_autoinc_event_28(G(Toolkit, R10));
+    apply_autoinc_event_28();
     RETURN_TO_CALLER();
 }
 
@@ -4689,10 +4689,10 @@ static inline bool call_event_28_active(void) {
     return !((result.value & result.mask) == 0);
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline s32 call_get_battle_effects_sub_8035424(void) {
-    u32 result = get_battle_effects_GetBattleEffects(&eToolkit);
+    u32 result = get_battle_effects_GetBattleEffects();
     return (s32)result;
 }
 
@@ -5222,10 +5222,10 @@ static inline call_sub_809CA40_result call_sub_809CA40(u32 r0) {
     return (call_sub_809CA40_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex, &eToolkit).r0;
+    return check_key_item_CheckKeyItem(keyIndex).r0;
 }
 
 /* Interaction values that are never acted on: a zero-terminated list in ROM. */
@@ -5239,8 +5239,8 @@ static bool value_in_blocked_list(u8 value) {
 
 /* Returns 1 if the current coordinate interaction may proceed, else 0.
  * Values 0x30..0x33 also need sub_809CA40 to match and key item 0x2C to be held. */
-u32 coord_interaction_allowed(Toolkit *toolkit) {
-    u8 value = toolkit->GameStatePtr->CoordInteractionValue;
+u32 coord_interaction_allowed(void) {
+    u8 value = eToolkit.GameStatePtr->CoordInteractionValue;
 
     if (value == 0)
         return 0;
@@ -5257,7 +5257,7 @@ u32 coord_interaction_allowed(Toolkit *toolkit) {
 
 /* ow_checkCoordInteractionAllowed_80357AE(r10 = toolkit) -> r0 0 or 1, flags set from r0 */
 Next ow_checkCoordInteractionAllowed_80357AE(void) {
-    R0 = coord_interaction_allowed(G(Toolkit, R10));
+    R0 = coord_interaction_allowed();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

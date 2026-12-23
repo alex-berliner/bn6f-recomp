@@ -89,9 +89,9 @@ static u32 call_state_handler(u32 handler, u32 table, u32 controller,
 
 /* Run the handler for the controller's current state (its first byte) and
  * return the handler's result. */
-static u32 run_controller_state(Rec_run_controller_state_controller *controller, Toolkit *toolkit) {
+static u32 run_controller_state(Rec_run_controller_state_controller *controller) {
     u32 context = controller->unk_04;
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player_object = game_state->OverworldPlayerObjectPtr;
     u32 state = controller->unk_00;
     u32 handler = cutsceneControllerStateHandlers_8089EB0[state];
@@ -102,7 +102,7 @@ static u32 run_controller_state(Rec_run_controller_state_controller *controller,
 
 /* dispatch_8089E90(r5 = controller, r10 = toolkit) -> Z/N from the handler's result */
 Next dispatch_8089E90(void) {
-    u32 result = run_controller_state(G(Rec_run_controller_state_controller, R5), G(Toolkit, R10));
+    u32 result = run_controller_state(G(Rec_run_controller_state_controller, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -403,9 +403,9 @@ static u32 run_state_handler(u32 handler, u32 table, u32 object,
  * the object). The handler gets the object's data pointer (offset 4) in r7
  * and the pointer at [[toolkit + 0x3C] + 0x18] in r6.
  * Returns the handler's result; the caller tests it for zero. */
-static u32 dispatch_object_state(Rec_dispatch_object_state_object_3 *object, Toolkit *toolkit) {
+static u32 dispatch_object_state(Rec_dispatch_object_state_object_3 *object) {
     u32 object_data     = object->unk_04;
-    u32 game_state_data = (uintptr_t)toolkit->GameStatePtr->OverworldPlayerObjectPtr;
+    u32 game_state_data = (uintptr_t)eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
     u8  state           = object->unk_00;
     u32 handler         = off_808A048[state];
 
@@ -415,7 +415,7 @@ static u32 dispatch_object_state(Rec_dispatch_object_state_object_3 *object, Too
 
 /* dispatch_808A028(r5 = object, r10 = toolkit) -> NZ from the handler's r0 */
 Next dispatch_808A028(void) {
-    u32 result = dispatch_object_state(G(Rec_dispatch_object_state_object_3, R5), G(Toolkit, R10));
+    u32 result = dispatch_object_state(G(Rec_dispatch_object_state_object_3, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }

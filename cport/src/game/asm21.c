@@ -32,10 +32,10 @@ Next bgScroll_ResetScrollCBCounters_8080D90(void) {
 
 /* ── battle_initBGScrollAndAnimForPuzzleField_8080DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 weather_comp_status(Toolkit *toolkit);
+u32 weather_comp_status(void);
 /* generated wrapper: getWeatherCompStatus_8081308 calls its typed function weather_comp_status directly (C values, no guest registers) */
 static inline u32 call_sub_8081308(void) {
-    return weather_comp_status(&eToolkit);
+    return weather_comp_status();
 }
 
 typedef struct { u32 r2, r3, r4; } call_SetBGScrollCallbacks_result;
@@ -80,10 +80,10 @@ static inline u32 call_GetBattleMode(void) {
     return get_battle_mode();
 }
 
-void apply_autoinc_event_28(Toolkit *tool);
+void apply_autoinc_event_28(void);
 /* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_sub_803537C(void) {
-    apply_autoinc_event_28(&eToolkit);
+    apply_autoinc_event_28();
 }
 
 void gate_load_death_gfx_anims(void);
@@ -171,10 +171,10 @@ static inline void call_LoadGFXAnims_battle_setupBackgroundAssets(u32 *gfxAnimLi
     load_gfx_anim_list(gfxAnimList);
 }
 
-void apply_autoinc_event_28(Toolkit *tool);
+void apply_autoinc_event_28(void);
 /* generated wrapper: map_rearmEvent28ByMapGroup_803537C calls its typed function apply_autoinc_event_28 directly (C values, no guest registers) */
 static inline void call_map_rearmEvent28ByMapGroup_803537C(void) {
-    apply_autoinc_event_28(G(Toolkit, A_eToolkit));
+    apply_autoinc_event_28();
 }
 
 void gate_load_death_gfx_anims(void);
@@ -235,17 +235,17 @@ static inline bool call_TestEventFlag(u32 flag) {
 /* Determine the weather-computron puzzle status for the current map.
  * Returns: 7 (not a qualifying map), the battle-settings byte (non-battle path),
  * 0x10 (puzzle solved / not found), or 0x15 (puzzle event flag still unset). */
-u32 weather_comp_status(Toolkit *toolkit) {
+u32 weather_comp_status(void) {
     /* If the battle-settings byte at +4 isn't 0xFF we're in a non-standard
      * battle; return that byte unchanged. */
-    BattleState *battle_state = toolkit->BattleStatePtr;
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     Rec_weather_comp_status_battle_settings *battle_settings = G(Rec_weather_comp_status_battle_settings, battle_state->BattleSettings);
     u32 settings_byte = battle_settings->unk_04;
     if (settings_byte != 0xFF)
         return settings_byte;
 
     /* Outside qualifying battle – check current map group/number. */
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;   /* oGameState_MapGroup */
     u32 map_number = game_state->MapNumber;  /* oGameState_MapNumber */
     if (map_group < MAP_GROUP_REAL_WORLD_START)
@@ -284,7 +284,7 @@ u32 weather_comp_status(Toolkit *toolkit) {
 
 /* getWeatherCompStatus_8081308(r10 = toolkit) → r0 */
 Next getWeatherCompStatus_8081308(void) {
-    R0 = weather_comp_status(G(Toolkit, R10));
+    R0 = weather_comp_status();
     RETURN_TO_CALLER();
 }
 

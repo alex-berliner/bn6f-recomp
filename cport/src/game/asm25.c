@@ -93,10 +93,10 @@ static inline call_sub_808FA8C_result call_sub_808FA8C(u32 r4, u32 r5, u32 r6, u
     return (call_sub_808FA8C_result){ R4, R5, R6, R7 };
 }
 
-void request_map_params(Toolkit *toolkit_addr);
+void request_map_params(void);
 /* generated wrapper: weather_requestMapParams_808FD64 calls its typed function request_map_params directly (C values, no guest registers) */
 static inline void call_weather_requestMapParams_808FD64(void) {
-    request_map_params(G(Toolkit, A_eToolkit));
+    request_map_params();
 }
 
 /* Weather-component state block, reached through the pointer stored at A_owPlayerStatePtr_808F5D4. */
@@ -289,10 +289,10 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
     return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_spawnPlayerAfterReset_808F8AC){ R7 };
 }
 
-u32 clear_player_interaction_locked(Toolkit *toolkit);
+u32 clear_player_interaction_locked(void);
 /* generated wrapper: owPlayer_clearInteractionLocked_809e23c calls its typed function clear_player_interaction_locked directly (C values, no guest registers) */
 static inline void call_owPlayer_clearInteractionLocked_809e23c(void) {
-    clear_player_interaction_locked(G(Toolkit, A_eToolkit));
+    clear_player_interaction_locked();
 }
 
 /* loc_809E306 is an alternate entry with no generated wrapper; it takes its value in r0. */
@@ -303,10 +303,10 @@ static void set_ow_player_param_809E306(u32 value) { /* register form: calls loc
 
 /* Set the overworld player back up after a reset: reload its sprite, restore the
  * navi palette, re-apply its position and unlock interaction. */
-static void spawn_player_after_reset(Toolkit *toolkit) {
+static void spawn_player_after_reset(void) {
     call_owPlayer_setS2000AA0Param0x4_809e314(3);
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* reload the player's sprite and restart its current animation, without a shadow */
@@ -332,7 +332,7 @@ static void spawn_player_after_reset(Toolkit *toolkit) {
  * The sprite calls take the player object in r5, so the caller's r5 is restored afterwards. */
 Next weatherComp_spawnPlayerAfterReset_808F8AC(void) {
     u32 caller_r5 = R5;
-    spawn_player_after_reset(G(Toolkit, R10));
+    spawn_player_after_reset();
     R5 = caller_r5;
     RETURN_TO_CALLER();
 }
@@ -551,10 +551,10 @@ Next busStation_runBusMoveSequence_controller_808F900(void) {
 
 /* ── ow_seatPlayerForBusRide ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 owPlayer_lockInteraction(Toolkit *toolkit);
+u32 owPlayer_lockInteraction(void);
 /* generated wrapper: owPlayer_setInteractionLocked_809e230 calls its typed function owPlayer_lockInteraction directly (C values, no guest registers) */
 static inline void call_owPlayer_setInteractionLocked_809e230(void) {
-    owPlayer_lockInteraction(G(Toolkit, A_eToolkit));
+    owPlayer_lockInteraction();
 }
 
 void store_struct2000aa0_byte3(u8 value);
@@ -646,7 +646,7 @@ typedef struct {
     cmp_operands flags;
 } seat_bus_result;
 
-static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) {
+static seat_bus_result seat_player_for_bus_ride(u32 entry_r5) {
     seat_bus_result out;
     OWPlayerObject *player;
     call_sprite_load_result loaded;
@@ -659,7 +659,7 @@ static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) 
     call_owPlayer_zeroS2000AA0Param0x4_809e312();
 
     /* The overworld player object lives behind the toolkit's game state. */
-    player = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
+    player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 
     loaded = call_sprite_load(0x80, 0x18, 0x37, player);
     r5 = loaded.r5;
@@ -684,7 +684,7 @@ static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) 
 }
 
 Next ow_seatPlayerForBusRide(void) {
-    seat_bus_result res = seat_player_for_bus_ride(G(Toolkit, R10), R5);
+    seat_bus_result res = seat_player_for_bus_ride(R5);
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
@@ -1669,9 +1669,9 @@ static inline void call_req_setFourParams(u32 r0, u32 r1, u32 r2, u32 r3) {
 /* Load the four halfwords for the current map and hand them to req_setFourParams.
  * r2/r3 afterwards are whatever req_setFourParams leaves there (they are this
  * function's outputs, produced by the callee itself). */
-void request_map_params(Toolkit *toolkit)
+void request_map_params(void)
 {
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
 
     u32 index;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
@@ -1688,7 +1688,7 @@ void request_map_params(Toolkit *toolkit)
 
 /* weather_requestMapParams_808FD64(r10 = toolkit) -> r2 r3 left by req_setFourParams */
 Next weather_requestMapParams_808FD64(void) {
-    request_map_params(G(Toolkit, R10));
+    request_map_params();
     RETURN_TO_CALLER();
 }
 
@@ -2437,9 +2437,9 @@ Next ow_spawnMapObject1b(void) {
  *          r2 = entry+4 (byte), r3 = entry+6 (byte) */
 
 
-MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr, Toolkit *toolkit)
+MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr)
 {
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 index;
 
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
@@ -2459,7 +2459,7 @@ MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr, Toolkit *toolki
 }
 
 Next getAreaTableEntry_808FFC0(void) {
-    MapEntryValues v = read_map_entry(G(Rec_read_map_entry_objPtr, R5), G(Toolkit, R10));
+    MapEntryValues v = read_map_entry(G(Rec_read_map_entry_objPtr, R5));
     R0 = v.half0;
     R1 = v.half1;
     R2 = v.byte0;
@@ -2469,10 +2469,10 @@ Next getAreaTableEntry_808FFC0(void) {
 
 /* ── weatherComp_checkTrigger70_8090004 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit);
+u32 check_player_script_trigger_reqBBS_81409E4(void);
 /* generated wrapper: reqBBS_81409E4 calls its typed function check_player_script_trigger_reqBBS_81409E4 directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
-    return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
+    return check_player_script_trigger_reqBBS_81409E4();
 }
 
 /* BBS request IDs of the ten weather requests; request ID minus the first one is the weather index (0..9). */
@@ -2506,10 +2506,10 @@ Next weatherComp_checkTrigger70_8090004(void)
 
 /* ── weatherComp_checkTrigger60_8090020 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit);
+u32 check_player_script_trigger_reqBBS_81409E4(void);
 /* generated wrapper: reqBBS_81409E4 calls its typed function check_player_script_trigger_reqBBS_81409E4 directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020(void) {
-    return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
+    return check_player_script_trigger_reqBBS_81409E4();
 }
 
 /* Result codes 0x60..0x69 are touch-trigger hits; the hit's offset within the range
@@ -2656,7 +2656,7 @@ static inline bool call_sub_8090308(void) {
  *   1  = trail fully completed (all decrements used up)
  *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
  */
-u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
+u32 orb_trail_logic(BattleObject *battle_ptr) {
     /* Must have the BE4 "trail ready" event flag set */
     if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF))
         return 0;
@@ -2672,7 +2672,7 @@ u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
      * pressed, take the "reset / start trail" path.
      */
     if (timer >= 0xFA ||
-        !(toolkit->JoypadPtr->Held & 1)) {
+        !(eToolkit.JoypadPtr->Held & 1)) {
         battle_ptr->CurState = 1;          /* trail active */
 
         if (LD16((uintptr_t)battle_ptr + 6) == 0)   /* nothing to reset */
@@ -2708,7 +2708,7 @@ u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
 
 /* weatherComp_layOrbTrail_809005C(r5 = battle ptr, r10 = toolkit) -> nz */
 Next weatherComp_layOrbTrail_809005C(void) {
-    R0 = orb_trail_logic(G(BattleObject, R5), G(Toolkit, R10));
+    R0 = orb_trail_logic(G(BattleObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

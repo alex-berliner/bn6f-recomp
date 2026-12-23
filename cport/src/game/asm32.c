@@ -562,10 +562,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_pr
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_enemyAI_preCheckChipUsage_810DAF0){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_enemyAI_preCheckChipUsage_810DAF0(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 action_state, unused_3, unused_4; BattleObject *attacker; u32 unused_6, unused_7, unused_8, unused_9, unused_10, unused_11, unused_12; } call_somethingWriteChipParams_80126E4_result_battle_enemyAI_preCheckChipUsage_810DAF0;
@@ -2084,10 +2084,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_ai_tryUseSelected
     return (call_battle_getSelectedChipForUse_800ED90_result_ai_tryUseSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_ai_tryUseSelectedChip(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct {
@@ -5123,10 +5123,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_aiTryChipA
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_aiTryChipAttack_0810F1B6){ R0, R1, R2, R3, G(Struct2035280, R5), R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_aiTryChipAttack_0810F1B6(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct {
@@ -15434,10 +15434,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryU
     return (call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryUseSelectedChip_8111FAE){ R0, R1, R2, R3, G(Struct2035280, R5), R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battleObject_tryUseSelectedChip_8111FAE(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 chipActionState, spareC, spareD, object, spareE, spareF, spareG, spareH, spareI, spareJ, spareK; } call_somethingWriteChipParams_80126E4_result_battleObject_tryUseSelectedChip_8111FAE;
@@ -16885,10 +16885,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSe
     return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct {
@@ -30560,11 +30560,11 @@ Next battle_objectClearFlagAndRestartAction(void) {
 
 /* ── battle_destroyActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 remove_actor_from_battle(BattleObject *battle_object, Toolkit *toolkit);
+u32 remove_actor_from_battle(BattleObject *battle_object);
 RemoveActorScan remove_alive_actor(u32 actor_id);
 /* generated wrapper: relatedToIsBattleOver_800A11C calls its typed function remove_actor_from_battle directly (C values, no guest registers) */
 static inline void call_relatedToIsBattleOver_800A11C_battle_destroyActor(BattleObject *actor_addr) {
-    remove_actor_from_battle(actor_addr, &eToolkit);
+    remove_actor_from_battle(actor_addr);
 }
 
 enum {
@@ -30880,7 +30880,7 @@ Next ai_clearFlagAndSetCurAction(void) {
 
 /* ── battle_deleteBattleObject ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 remove_actor_from_battle(BattleObject *battle_object_addr, Toolkit *toolkit_addr);
+u32 remove_actor_from_battle(BattleObject *battle_object_addr);
 RemoveActorScan remove_alive_actor(u32 actor_id);
 
 enum {
@@ -30891,7 +30891,7 @@ enum {
  * from the alive-actor list, then mark its state as "destroyed".
  * Returns where the scan of the alive-actor list ended. */
 static u32 delete_battle_object(BattleObject *object) {
-    remove_actor_from_battle(object, &eToolkit);
+    remove_actor_from_battle(object);
     RemoveActorScan scan = remove_alive_actor((uintptr_t)object);
     object->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY;
     return scan.end_ptr;
@@ -34095,7 +34095,7 @@ Next battle_getFixedSoundAttrValue_8117764(void) {
 }
 
 /* ── battle_clampEnemyCountByBattleStartProgress_8117768 ── */
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 
 /* CheckKeyItem's result with named fields: the owned flag byte of the key item
  * and a second value that this part does not use. The shared header's result
@@ -34106,7 +34106,7 @@ typedef struct {
 } call_CheckKeyItem_result;
 
 static inline call_CheckKeyItem_result call_CheckKeyItem(u32 key_item_index) {
-    CheckKeyItemResult result = check_key_item_CheckKeyItem(key_item_index, &eToolkit);
+    CheckKeyItemResult result = check_key_item_CheckKeyItem(key_item_index);
     return (call_CheckKeyItem_result){ result.r0, result.r1 };
 }
 
@@ -34892,9 +34892,9 @@ static inline call_renderTextGfx_8045F8C_result_keyItemMenu_renderDescription_81
 /* keyItemMenu_renderDescription_81179E4 (0x081179E4): look up the key item in the menu
  * entry at `entry`, store the lookup result in the toolkit's info block (+8), then render
  * the description text using the cursor state that CheckKeyItem returned in r7. */
-static void render_key_item_description(Rec_render_key_item_description_entry *entry, Toolkit *toolkit) {
+static void render_key_item_description(Rec_render_key_item_description_entry *entry) {
     call_CheckKeyItem_result_keyItemMenu_renderDescription_81179E4 check = call_CheckKeyItem_keyItemMenu_renderDescription_81179E4(entry->unk_02);
-    S200A220 *info = toolkit->Unk200a220_Ptr;
+    S200A220 *info = eToolkit.Unk200a220_Ptr;
     info->Unk_08 = check.r0;
     call_renderTextGfx_8045F8C_keyItemMenu_renderDescription_81179E4(LD32(check.r7 + 0x24), 0x12, A_unk_2016200,
                                0x6013520, 2, 1, A_textFontGlyphTiles_86A5D60, 0);
@@ -34904,7 +34904,7 @@ static void render_key_item_description(Rec_render_key_item_description_entry *e
  * r4-r7 are preserved by the original (it pops them back), so restore their entry values. */
 Next keyItemMenu_renderDescription_81179E4(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    render_key_item_description(G(Rec_render_key_item_description_entry, R4), G(Toolkit, R10));
+    render_key_item_description(G(Rec_render_key_item_description_entry, R4));
     /* register form: the renderTextGfx wrapper overwrites r4-r7 with its own arguments,
      * so the entry values must be written back to the registers. */
     R4 = saved_r4;

@@ -342,12 +342,12 @@ static inline call_owPlayer_update_809D348_result call_owPlayer_update_809D348(u
 
 /* Picks the overworld sprite and animation for the player. Returns the sprite id;
  * *anim_out receives the animation index. */
-static u32 choose_player_sprite(Toolkit *toolkit, u32 *anim_out) {
+static u32 choose_player_sprite(u32 *anim_out) {
     u32 pet_navi = call_GetCurPETNavi();
     u32 sprite = PETNaviToNPCSpriteTable[pet_navi];
     u32 anim = 0x18;
     bool use_internet_table = true;
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
 
     if (map_group < INTERNET_MAP_GROUP_START) {
@@ -381,7 +381,7 @@ typedef struct {
 
 /* Body of owPlayer_spawnInit. r8, r9, r11 and r12 are passed to the update
  * routine, whose wrapper leaves its results in the guest registers. */
-static spawn_result owPlayer_spawnInit_body(u32 obj, Toolkit *toolkit, u32 r4_entry,
+static spawn_result owPlayer_spawnInit_body(u32 obj, u32 r4_entry,
                                             u32 lr_entry, u32 r8, u32 r9,
                                             u32 r11, u32 r12) {
     u32 anim_id;
@@ -398,7 +398,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, Toolkit *toolkit, u32 r4_en
 
     ST8(obj + oObjectHeader_Flags, OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE);
 
-    sprite_id = choose_player_sprite(toolkit, &anim_id);
+    sprite_id = choose_player_sprite(&anim_id);
     loaded = call_sprite_load(0x80, anim_id, sprite_id, obj);
     obj = loaded.r5;
 
@@ -406,7 +406,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, Toolkit *toolkit, u32 r4_en
     ST8(obj + oOWPlayerObject_AnimationSelectUpdate, 0xFF);
     call_sprite_noShadow(obj);
 
-    ST32(LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr, obj);
+    ST32(LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr) + oGameState_OverworldPlayerObjectPtr, obj);
     ST8(obj + oOWPlayerObject_Unk_08, 4);
 
     /* Zero 0x20 bytes at object + 0x48 */
@@ -431,7 +431,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, Toolkit *toolkit, u32 r4_en
     ST8(obj + oOWPlayerObject_Unk_0e, 0);
     ST8(obj + oOWPlayerObject_Unk_0f, 0);
     ST16(obj + oOWPlayerObject_Unk_18, 0);
-    ST8(LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr) + oGameState_OWPlayerBusyOrCutscene, 0);
+    ST8(LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr) + oGameState_OWPlayerBusyOrCutscene, 0);
 
     /* Next position starts at the current position. */
     {
@@ -455,7 +455,7 @@ static spawn_result owPlayer_spawnInit_body(u32 obj, Toolkit *toolkit, u32 r4_en
 }
 
 Next owPlayer_spawnInit(void) {
-    spawn_result result = owPlayer_spawnInit_body(R5, G(Toolkit, R10), R4, LR, R8, R9, R11, R12);
+    spawn_result result = owPlayer_spawnInit_body(R5, R4, LR, R8, R9, R11, R12);
     R4 = result.r4;
     LR = result.lr;
     RETURN_TO_CALLER();
@@ -989,8 +989,8 @@ static inline bool call_TestEventFlagFromImmediate_ow_setPlayerAnimByDirection(u
  * at or above INTERNET_MAP_GROUP_START) and on event 1716. A non-zero script
  * timer replaces the table with the OW routine pointer. Each facing has a
  * 12-byte entry: animation data pointer, a second word, and an animation byte. */
-static void set_player_anim_by_direction(OWPlayerObject *playerObj, Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
+static void set_player_anim_by_direction(OWPlayerObject *playerObj) {
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 naviOffset = 0;
     u32 animTable;
@@ -1027,7 +1027,7 @@ static void set_player_anim_by_direction(OWPlayerObject *playerObj, Toolkit *too
 Next ow_setPlayerAnimByDirection(void) {
     /* register form: the TestEventFlagFromImmediate call may clobber r3 and r4, which the original saves and restores around its bl */
     u32 savedR3 = R3, savedR4 = R4;
-    set_player_anim_by_direction(G(OWPlayerObject, R5), G(Toolkit, R10));
+    set_player_anim_by_direction(G(OWPlayerObject, R5));
     R3 = savedR3;
     R4 = savedR4;
     RETURN_TO_CALLER();
@@ -1306,12 +1306,12 @@ static inline bool call_test_event_flag(u16 flag) {
  * (r5 = OW player object, r10 = toolkit).  While EVENT_1716 is set the
  * SlipRun variant of the table is used instead of the default one, unless
  * EVENT_173F is also set. */
-static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player, Toolkit *toolkit) {
+static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player) {
     FacingAnimResult out;
 
     out.r3_out = r3;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     out.r6_out = (uintptr_t)game_state;
 
     /* The extra group byte only applies to internet map groups. */
@@ -1350,7 +1350,7 @@ static FacingAnimResult load_facing_anim(u32 r3, OWPlayerObject *player, Toolkit
  * untouched (the flag-test callee preserves them).  Flags end as N=0 Z=0
  * with C/V from the final address addition. */
 Next calledWhenUsingSlipRun_809D6BC(void) {
-    FacingAnimResult out = load_facing_anim(R3, G(OWPlayerObject, R5), G(Toolkit, R10));
+    FacingAnimResult out = load_facing_anim(R3, G(OWPlayerObject, R5));
     R0 = out.r0_out;
     R1 = out.r1_out;
     R3 = out.r3_out;
@@ -1434,7 +1434,7 @@ static u32 call_set_jumptable(u32 index, u32 game_state) {
 
 /* Process one player overworld action: dispatch the type-specific handler,
  * consume any pending animation it requested, then attempt a scene transition. */
-static u32 ow_player_process_action(OWPlayerObject *player_obj, Toolkit *toolkit) {
+static u32 ow_player_process_action(OWPlayerObject *player_obj) {
     /* Run the action handler (dispatch via jump table) */
     ow_player_dispatch_action(player_obj);
 
@@ -1452,7 +1452,7 @@ static u32 ow_player_process_action(OWPlayerObject *player_obj, Toolkit *toolkit
 
     /* Begin scene transition: set flag, clear state, queue jumptable */
     ST8(A_eStruct200ace0 + oAnimState_TransitionFlag, 2);
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->OWPlayerBusyOrCutscene = 0;
     player_obj->Unk_07 = 0;
 
@@ -1461,7 +1461,7 @@ static u32 ow_player_process_action(OWPlayerObject *player_obj, Toolkit *toolkit
 
 /* ow_player_processAction_809D75E(r5 = player object, r10 = toolkit) -> r0, nz, c, v */
 Next ow_player_processAction_809D75E(void) {
-    R0 = ow_player_process_action(G(OWPlayerObject, R5), G(Toolkit, R10));
+    R0 = ow_player_process_action(G(OWPlayerObject, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2278,13 +2278,13 @@ static void call_809DBC4(u32 r0, u32 *r1) {
  *    indexed by facing;
  *  - if game-state byte 0x11 is set, refresh Unk_48 from the table at off_809DC0C indexed by facing;
  *  - always clear Unk_34, Unk_48 and Unk_50 on the player object. */
-static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10) {
+static void ow_player_input_tick(OWPlayerObject *player_r5) {
     /* Prime Unk_34 with the base animation data. */
     call_809DBC4(A_byte_809DBF4, &player_r5->Unk_34);
 
     /* Skip arrows check when the slip-run event is active. */
     bool slip = event_flag_set_u16(0x17, 0x3D); /* EVENT_IN_SLIPRUN_STATE */
-    Joypad *joypad_ptr = toolkit_r10->JoypadPtr;
+    Joypad *joypad_ptr = eToolkit.JoypadPtr;
     u32 held = joypad_ptr->Held;               /* oJoypad_Held */
     bool arrows_held = (held & JOYPAD_ARROWS) != 0;
 
@@ -2294,7 +2294,7 @@ static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10
         call_809DBC4(ptr, &player_r5->Unk_50);
     }
 
-    GameState *gamestate_ptr = toolkit_r10->GameStatePtr;
+    GameState *gamestate_ptr = eToolkit.GameStatePtr;
     if (gamestate_ptr->CoordInteractionTriggered != 0) {
         u32 facing = player_r5->FacingDirection;
         u32 ptr = off_809DC0C[facing];
@@ -2309,7 +2309,7 @@ static void ow_player_input_tick(OWPlayerObject *player_r5, Toolkit *toolkit_r10
 
 Next owPlayerInputTick_809DB60(void) {
     /* r5 must be preserved (per contract). */
-    ow_player_input_tick(G(OWPlayerObject, R5), G(Toolkit, R10));
+    ow_player_input_tick(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2650,10 +2650,10 @@ static inline call_ow_findInteractableNPC_809E01C_result call_ow_findInteractabl
 /* Interact with the tile in front of the player. If an NPC is interactable there,
  * record the tile's interaction value (and mark the chip description dirty when
  * it is nonzero) and return 0. Otherwise set the player-busy flag and return 1. */
-u32 ow_tryTileInteraction(OWPlayerObject *playerObj, Toolkit *toolkit) {
+u32 ow_tryTileInteraction(OWPlayerObject *playerObj) {
     u32 npc = call_ow_findInteractableNPC_809E01C((uintptr_t)playerObj).r0;
     /* Read the game state after the call, as the original does. */
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
 
     if (npc == 0) {
         gameState->OWPlayerBusyOrCutscene = 1;
@@ -2669,7 +2669,7 @@ u32 ow_tryTileInteraction(OWPlayerObject *playerObj, Toolkit *toolkit) {
 
 /* ow_tryTileInteraction_809DF00: r5 = player object, r10 = toolkit -> r0 (r2 left by the callee) */
 Next ow_tryTileInteraction_809DF00(void) {
-    R0 = ow_tryTileInteraction(G(OWPlayerObject, R5), G(Toolkit, R10));
+    R0 = ow_tryTileInteraction(G(OWPlayerObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3539,8 +3539,8 @@ Next returnZero_809E228(void) {
 /* Locks interaction with the overworld player object by setting its
  * InteractionLocked byte to TRUE. toolkit is the toolkit pointer (r10).
  * Returns the player object pointer (r3). */
-u32 owPlayer_lockInteraction(Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
+u32 owPlayer_lockInteraction(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *playerObject = gameState->OverworldPlayerObjectPtr;
     playerObject->InteractionLocked = TRUE;
     return (uintptr_t)playerObject;
@@ -3549,15 +3549,15 @@ u32 owPlayer_lockInteraction(Toolkit *toolkit) {
 /* owPlayer_setInteractionLocked_809e230(r10 = toolkit) -> r3 = player object.
  * r0 and the flags are clobbered by the original, so nothing else is written. */
 Next owPlayer_setInteractionLocked_809e230(void) {
-    R3 = owPlayer_lockInteraction(G(Toolkit, R10));
+    R3 = owPlayer_lockInteraction();
     RETURN_TO_CALLER();
 }
 
 /* ── owPlayer_clearInteractionLocked_809e23c ── */
 /* Clear the interaction-lock flag on the overworld player object.
  * Takes the toolkit pointer (r10) and returns the player object pointer (r3). */
-u32 clear_player_interaction_locked(Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
+u32 clear_player_interaction_locked(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     player->InteractionLocked = FALSE;
     return (uintptr_t)player;
@@ -3565,7 +3565,7 @@ u32 clear_player_interaction_locked(Toolkit *toolkit) {
 
 /* owPlayer_clearInteractionLocked_809e23c(r10 = toolkit) -> r3 = player object */
 Next owPlayer_clearInteractionLocked_809e23c(void) {
-    R3 = clear_player_interaction_locked(G(Toolkit, R10));
+    R3 = clear_player_interaction_locked();
     RETURN_TO_CALLER();
 }
 
@@ -4019,11 +4019,11 @@ static inline void call_ClearEventFlagFromImmediate_ow_restorePlayerSpriteAfterB
 /* ow_restorePlayerSpriteAfterBeastOut (0809E31A): clear the two beast-out state
  * bytes, reload the overworld player's sprite, then set event flag 0x68E and clear
  * 0x68F. `toolkit` is the toolkit pointer the original passes in r10. */
-static void ow_restore_player_sprite_after_beast_out(Toolkit *toolkit) {
+static void ow_restore_player_sprite_after_beast_out(void) {
     ST8(A_eStruct2000aa0 + 0x8, 0);   /* byte_2000AA8 */
     eStruct2000aa0.Sprite_04 = 0;   /* byte_2000AA4 */
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* Load the player's sprite; the callee returns the object pointer in r5. */
@@ -4050,7 +4050,7 @@ static void ow_restore_player_sprite_after_beast_out(Toolkit *toolkit) {
 Next ow_restorePlayerSpriteAfterBeastOut(void) {
     /* register form: the wrappers clobber r5, and the original restores it from the stack */
     u32 entry_r5 = R5;
-    ow_restore_player_sprite_after_beast_out(G(Toolkit, R10));
+    ow_restore_player_sprite_after_beast_out();
     R5 = entry_r5;
     RETURN_TO_CALLER();
 }
@@ -4111,11 +4111,11 @@ static inline void call_SetEventFlagFromImmediate_ow_applyBeastOutForm(u32 high,
  * sprite, keep the current animation, and update the matching event flags.
  * caller_r5 is handed back unchanged: the sprite calls use r5 for the player
  * object, and the original restores the caller's value before returning. */
-u32 apply_beast_out_form(Toolkit *toolkit, u32 caller_r5) {
+u32 apply_beast_out_form(u32 caller_r5) {
     ST8(A_eStruct2000aa0 + 0x8, 1);
     eStruct2000aa0.Sprite_04 = 1;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* replace the player's sprite, resuming the animation it was playing */
@@ -4136,7 +4136,7 @@ u32 apply_beast_out_form(Toolkit *toolkit, u32 caller_r5) {
 
 /* ow_applyBeastOutForm(r10 = toolkit); r5 is preserved */
 Next ow_applyBeastOutForm(void) {
-    R5 = apply_beast_out_form(G(Toolkit, R10), R5);
+    R5 = apply_beast_out_form(R5);
     RETURN_TO_CALLER();
 }
 
@@ -4230,11 +4230,11 @@ Next req_setFourParams(void) {
  * object, then pushes primary/secondary coordinates towards the limits stored
  * in the structure (max/min pairs at offsets 0xC/0x14 and 0x10/0x18).
  * If the structure's enable byte is clear, this is a no-op. */
-static void clamp_player_position(Toolkit *toolbox_ptr) {
+static void clamp_player_position(void) {
     if (LD8(A_eStruct2000aa0 + 0xB) == 0)
         return;
 
-    GameState *state = toolbox_ptr->GameStatePtr;
+    GameState *state = eToolkit.GameStatePtr;
     OWPlayerObject *player = state->OverworldPlayerObjectPtr;
     /* The assembly loads oGameState_MapGroup and compares it to 0x80, but the
      * result is never used — only the side effect of loading the player ptr
@@ -4272,7 +4272,7 @@ static void clamp_player_position(Toolkit *toolbox_ptr) {
 }
 
 Next clampPlayerPosition_809E3D6(void) {
-    clamp_player_position(G(Toolkit, R10));
+    clamp_player_position();
     RETURN_TO_CALLER();
 }
 
@@ -4516,9 +4516,9 @@ typedef struct {
     u32 r1, r2, r3, r4, r5, r7;
 } CopybotToggleRegs;
 
-static CopybotToggleRegs copybot_toggle_sprite(Toolkit *toolkit, u32 entry_r4, u32 entry_r5, u32 entry_r7) {
+static CopybotToggleRegs copybot_toggle_sprite(u32 entry_r4, u32 entry_r5, u32 entry_r7) {
     CopybotToggleRegs out;
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player_obj = game_state->OverworldPlayerObjectPtr;
     u32 variant = 0;
 
@@ -4556,7 +4556,7 @@ static CopybotToggleRegs copybot_toggle_sprite(Toolkit *toolkit, u32 entry_r4, u
 }
 
 Next owPlayer_toggleUsingCopybot_809e4bc(void) {
-    CopybotToggleRegs out = copybot_toggle_sprite(G(Toolkit, R10), R4, R5, R7);
+    CopybotToggleRegs out = copybot_toggle_sprite(R4, R5, R7);
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
@@ -4605,8 +4605,8 @@ static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4
 /* Sets up the overworld player's sprite: loads sprite 0x80 with layout 0x18,
  * plays the animation index stored at +0x14 of the player object, loads the
  * animation data, turns off the shadow, and updates the sprite. */
-void setup_overworld_player_sprite(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+void setup_overworld_player_sprite(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     player = (OWPlayerObject *)call_sprite_load_sub_809E4F8(0x80, 0x18, 0, ((ObjectHeader *)player));
@@ -4620,7 +4620,7 @@ void setup_overworld_player_sprite(Toolkit *toolkit) {
  * on return, so those registers end with their entry values. */
 Next ow_player_setupOverworldSprite_809E4F8(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    setup_overworld_player_sprite(G(Toolkit, R10));
+    setup_overworld_player_sprite();
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;

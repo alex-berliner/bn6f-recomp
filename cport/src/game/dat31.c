@@ -1065,10 +1065,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelecte
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChip(void) {
-    return battle_get_chip_use_frame_counter(G(Toolkit, A_eToolkit));
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result_battle_useSelectedChip;
@@ -2797,10 +2797,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSe
     return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, G(Struct2035280, R5), R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    return battle_get_chip_use_frame_counter(G(Toolkit, A_eToolkit));
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_somethingWriteChipParams_80126E4_result;

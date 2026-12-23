@@ -798,7 +798,7 @@ static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_coordinate_trig
  * return_addr is the LR the command was entered with; the original pushes it on the
  * guest stack for the whole command and pops it at the end.
  * Returns the new script read pointer (r7). */
-static u32 coordinate_trigger_equals_cmd(u32 script_ptr, Toolkit *game_toolkit, u32 return_addr) {
+static u32 coordinate_trigger_equals_cmd(u32 script_ptr, u32 return_addr) {
     /* register form: the original pushes LR onto the guest stack before its first call
      * and the callees run with that frame in place, so the saved LR must sit at a real
      * guest stack address. */
@@ -811,7 +811,7 @@ static u32 coordinate_trigger_equals_cmd(u32 script_ptr, Toolkit *game_toolkit, 
     u32 script = offset_read.r7;
 
     /* Player position, with the signed offset folded into Z. */
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)game_toolkit + oToolkit_GameStatePtr));
+    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
     OWPlayerObject *player = G(OWPlayerObject, LD32((u32)(uintptr_t)game_state + oGameState_OverworldPlayerObjectPtr));
     u32 x = LD32((u32)(uintptr_t)player + oOWPlayerObject_X);
     u32 y = LD32((u32)(uintptr_t)player + oOWPlayerObject_Y);
@@ -855,7 +855,7 @@ static u32 coordinate_trigger_equals_cmd(u32 script_ptr, Toolkit *game_toolkit, 
  * inputs: r7 (script pointer), r10 (toolkit), lr (return address)
  * outputs: r7 (next script pointer), nz (from r0 = 1) */
 Next MapScriptCutsceneCmd_coordinate_trigger_equals_cmd_8035afa(void) {
-    R7 = coordinate_trigger_equals_cmd(R7, G(Toolkit, R10), LR);
+    R7 = coordinate_trigger_equals_cmd(R7, LR);
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -926,7 +926,6 @@ static CoordinateTriggerAnswer check_coordinate_trigger(u32 coords_addr) {
 /* Equal trigger value -> fall through past this command; not equal -> jump to the
  * word operand. */
 static MapScriptCommandResult run_coordinate_trigger_not_equal(u32 script_pc /* r7 */,
-                                                               Toolkit *toolkit /* r10 */,
                                                                u32 return_addr /* lr on entry */) {
     MapScriptCommandResult out;
 
@@ -939,7 +938,7 @@ static MapScriptCommandResult run_coordinate_trigger_not_equal(u32 script_pc /* 
 
     u32 operand = read_map_script_signed_byte();
 
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
     Rec_run_coordinate_trigger_not_equal_player *player = G(Rec_run_coordinate_trigger_not_equal_player, LD32((u32)(uintptr_t)game_state + oGameState_OverworldPlayerObjectPtr));
     u32 x = LD32((u32)(uintptr_t)player + PLAYER_COORD_X);
     u32 y = LD32((u32)(uintptr_t)player + PLAYER_COORD_Y);
@@ -968,7 +967,7 @@ static MapScriptCommandResult run_coordinate_trigger_not_equal(u32 script_pc /* 
 
 /* 0x8035b44 (r7 = script pc, r10 = toolkit, lr = return address) -> r7, r0 = 1, nz */
 Next MapScriptCutsceneCmd_coordinate_trigger_not_equal_cmd_8035b44(void) {
-    MapScriptCommandResult result = run_coordinate_trigger_not_equal(R7, G(Toolkit, R10), LR);
+    MapScriptCommandResult result = run_coordinate_trigger_not_equal(R7, LR);
     R7 = result.script_pc;
     R0 = result.status;
     SET_FLAGS_NZ(result.status);
@@ -1061,8 +1060,8 @@ static inline u32 call_ReadMapScriptWord_MapScriptCmd_jump_if_coord_interaction_
  * current coord interaction value, skip past the word (advance by 6 bytes).
  * Otherwise the word is the jump target, and the script position moves to it.
  * Returns the new script position. Always leaves r0 = 1 and flags set from it. */
-static u32 jump_if_coord_interaction_value_not_equal(u8 *scriptPos, Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
+static u32 jump_if_coord_interaction_value_not_equal(u8 *scriptPos) {
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 interactionValue = gameState->CoordInteractionValue;
 
     /* Read the comparison byte; the script pointer moves past it. */
@@ -1082,7 +1081,7 @@ static u32 jump_if_coord_interaction_value_not_equal(u8 *scriptPos, Toolkit *too
 
 /* MapScriptCmd_jump_if_coord_interaction_value_not_equal(r7 = script pos, r10 = toolkit) -> r7, nz */
 Next MapScriptCmd_jump_if_coord_interaction_value_not_equal(void) {
-    R7 = jump_if_coord_interaction_value_not_equal(G(u8, R7), G(Toolkit, R10));
+    R7 = jump_if_coord_interaction_value_not_equal(G(u8, R7));
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -1877,9 +1876,9 @@ typedef struct {
     u32 cursor;      /* r7: script cursor after the command */
 } EnterMapFadeResult;
 
-static EnterMapFadeResult set_enter_map_fade(u8 *cursor, Toolkit *toolkit) {
+static EnterMapFadeResult set_enter_map_fade(u8 *cursor) {
     EnterMapFadeResult result;
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
 
     /* First parameter: script byte 1 */
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_set_enter_map_screen_fade first = call_ReadMapScriptByte_MapScriptCutsceneCmd_set_enter_map_screen_fade(1, cursor);
@@ -1898,7 +1897,7 @@ static EnterMapFadeResult set_enter_map_fade(u8 *cursor, Toolkit *toolkit) {
 
 /* MapScriptCutsceneCmd_set_enter_map_screen_fade(r7 = script cursor, r10 = toolkit) -> r1, r4, r7 */
 Next MapScriptCutsceneCmd_set_enter_map_screen_fade(void) {
-    EnterMapFadeResult result = set_enter_map_fade(G(u8, R7), G(Toolkit, R10));
+    EnterMapFadeResult result = set_enter_map_fade(G(u8, R7));
     R1 = result.game_state;
     R4 = result.last_byte;
     R7 = result.cursor;
@@ -2358,10 +2357,10 @@ static inline call_ReadMapScriptWord_result_MapScriptCmd_start_cutscene call_Rea
 }
 
 /* Fields are in register order after StartCutscene returns; names follow the callee summary. */
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* Read modes passed to ReadMapScriptWord for the two words of the command. */
@@ -2628,8 +2627,8 @@ static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct20
 /* Reads a script byte (offset 1) to get a byte offset, then reads a second
  * script byte (offset 2) and stores it through the toolkit's S2001c04 pointer
  * at that offset. Returns the script position advanced past the three bytes. */
-static u32 write_eStruct2001c04_byte(u8 *script_pos, Toolkit *toolkit) {
-    S2001c04 *base = toolkit->S2001c04_Ptr;
+static u32 write_eStruct2001c04_byte(u8 *script_pos) {
+    S2001c04 *base = eToolkit.S2001c04_Ptr;
 
     call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_eStruct2001c04_byte offset_read = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_eStruct2001c04_byte(1, script_pos);
     u8 *target = G(u8, (uintptr_t)base + offset_read.result);
@@ -2643,7 +2642,7 @@ static u32 write_eStruct2001c04_byte(u8 *script_pos, Toolkit *toolkit) {
 /* MapScriptCutsceneCmd_write_eStruct2001c04_byte: r7 = script position, r10 = toolkit.
  * Outputs r7 = advanced position; flags come from the final MOVS r0, #1 (N=0, Z=0). */
 Next MapScriptCutsceneCmd_write_eStruct2001c04_byte(void) {
-    R7 = write_eStruct2001c04_byte(G(u8, R7), G(Toolkit, R10));
+    R7 = write_eStruct2001c04_byte(G(u8, R7));
     SET_FLAGS_NZ(1);
     RETURN_TO_CALLER();
 }
@@ -3311,9 +3310,9 @@ Next ReadMapScriptWord(void) {
 
 /* The map group and number are returned because the caller reads them back in r1 and r2. */
 
-MapIds play_map_music_for_event(Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
-    S2001c04 *musicState = toolkit->S2001c04_Ptr;
+MapIds play_map_music_for_event(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
+    S2001c04 *musicState = eToolkit.S2001c04_Ptr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
     u32 subArea = gameState->MapSubArea;
@@ -3336,7 +3335,7 @@ MapIds play_map_music_for_event(Toolkit *toolkit) {
 
 /* playCertainMapMusicBasedOnEventByte_8036e44: r10 = toolkit -> r1 = map group, r2 = map number */
 Next playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    MapIds ids = play_map_music_for_event(G(Toolkit, R10));
+    MapIds ids = play_map_music_for_event();
     R1 = ids.mapGroup;
     R2 = ids.mapNumber;
     RETURN_TO_CALLER();
@@ -3356,15 +3355,15 @@ static inline call_PlayMusic_result_PlayMapMusic call_PlayMusic_PlayMapMusic(u32
 /* Play the map's background music. The song id is stored in the S2001c04
  * block, which the toolkit pointer (r10) leads to. r2 is passed through to
  * PlayMusic unchanged. */
-void play_map_music(u32 pass_through_r2, Toolkit *toolkit) {
-    S2001c04 *script_block = toolkit->S2001c04_Ptr;
+void play_map_music(u32 pass_through_r2) {
+    S2001c04 *script_block = eToolkit.S2001c04_Ptr;
     u8 map_song = script_block->MapMusic;
     call_PlayMusic_PlayMapMusic(map_song, pass_through_r2);
 }
 
 /* PlayMapMusic: () -> (); r10 = toolkit pointer, r2 passed through to PlayMusic */
 Next PlayMapMusic(void) {
-    play_map_music(R2, G(Toolkit, R10));
+    play_map_music(R2);
     RETURN_TO_CALLER();
 }
 
@@ -3393,8 +3392,8 @@ static void zero_fill_by_word(u32 dest, u32 num_bytes) {
 /* Start a cutscene from the top of `script`, passing it `param`.
  * `toolkit` is the Toolkit (kept in r10) that owns the cutscene state.
  * Returns the default Unk_34 table -- the value the original leaves in r0. */
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param) {
-    CutsceneState *state = toolkit->CutsceneStatePtr;
+u32 start_cutscene_StartCutscene(u32 script, u32 param) {
+    CutsceneState *state = eToolkit.CutsceneStatePtr;
 
     /* Wipe the whole cutscene state, then lay in the new script. */
     zero_fill_by_word((uintptr_t)state, sizeof(CutsceneState));
@@ -3422,7 +3421,7 @@ u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param) {
 Next StartCutscene(void) {
     u32 script = R0;
     u32 param = R1;
-    R0 = start_cutscene_StartCutscene(G(Toolkit, R10), script, param);
+    R0 = start_cutscene_StartCutscene(script, param);
     R1 = param;
     RETURN_TO_CALLER();
 }
@@ -3562,8 +3561,8 @@ Next cutscene_checkOriginalCutsceneScriptPos_8036F40(void) {
 /* Returns TRUE if the toolkit's cutscene is still at the AskJackOut script
  * position (the original script position matches CutsceneScriptAskJackOut),
  * else FALSE. */
-u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit) {
-    CutsceneState *cutsceneState = toolkit->CutsceneStatePtr;
+u32 cutscene_checkOriginalCutsceneScriptPos(void) {
+    CutsceneState *cutsceneState = eToolkit.CutsceneStatePtr;
     u32 originalScriptPos = cutsceneState->originalCutsceneScriptPos_40;
 
     if (originalScriptPos == A_CutsceneScriptAskJackOut_80988E4)
@@ -3573,7 +3572,7 @@ u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit) {
 
 /* cutscene_checkOriginalCutsceneScriptPos_8036F58(r10 = toolkit) -> r2, sets N/Z from r2 */
 Next cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos(G(Toolkit, R10));
+    R2 = cutscene_checkOriginalCutsceneScriptPos();
     SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
@@ -3681,8 +3680,8 @@ static inline call_camera_writeUnk03_14_80301b2_result_cutsceneCamera_focusCamer
 /* Points the camera at the overworld player's coordinates.
  * Takes the toolkit pointer (r10) and returns the coords pointer,
  * which the original leaves in r1 across the call to camera_writeUnk03_14_80301b2. */
-u32 focus_camera_on_player_coords(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+u32 focus_camera_on_player_coords(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 coords = (uintptr_t)player + oOWPlayerObject_Coords;
 
@@ -3692,7 +3691,7 @@ u32 focus_camera_on_player_coords(Toolkit *toolkit) {
 
 /* cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(r10 = toolkit) -> r1 (coords); r2 comes from the callee */
 Next cutsceneCamera_focusCameraOnPlayerMaybe_8036faa(void) {
-    R1 = focus_camera_on_player_coords(G(Toolkit, R10));
+    R1 = focus_camera_on_player_coords();
     RETURN_TO_CALLER();
 }
 
@@ -4017,14 +4016,14 @@ typedef struct {
  * three axes, then check whether the camera now sits exactly on the player.
  * While it does not, the command stays active; once it has arrived, clear the
  * command's wait fields and bump the caller's counter. */
-static AutoScrollResult run_auto_scroll_to_player(u32 counter, Rec_run_auto_scroll_to_player_cmd_state *cmd_state, Toolkit *toolkit)
+static AutoScrollResult run_auto_scroll_to_player(u32 counter, Rec_run_auto_scroll_to_player_cmd_state *cmd_state)
 {
     static const u32 camera_offset[3] = { oCamera_X, oCamera_Y, oCamera_Z };
     static const u32 player_offset[3] = { oOWPlayerObject_X, oOWPlayerObject_Y, oOWPlayerObject_Z };
 
     AutoScrollResult out;
-    Camera *camera = toolkit->CameraPtr;
-    OWPlayerObject *player = toolkit->GameStatePtr->OverworldPlayerObjectPtr;
+    Camera *camera = eToolkit.CameraPtr;
+    OWPlayerObject *player = eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
     u32 cam_coord[3], player_coord[3];
     int axis;
 
@@ -4071,7 +4070,7 @@ static AutoScrollResult run_auto_scroll_to_player(u32 counter, Rec_run_auto_scro
  * Always answers r0 = 1; r1/r2/r3/r6/r7 carry the dispatcher's live state
  * onward, and the flags are whatever the final compare left behind. */
 Next CutsceneCameraCmd_auto_scroll_to_player(void) {
-    AutoScrollResult out = run_auto_scroll_to_player(R1, G(Rec_run_auto_scroll_to_player_cmd_state, R5), G(Toolkit, R10));
+    AutoScrollResult out = run_auto_scroll_to_player(R1, G(Rec_run_auto_scroll_to_player_cmd_state, R5));
     R0 = 1, R1 = out.counter, R2 = out.differing_coord, R3 = out.camera_z, R6 = out.camera, R7 = out.player;
     SET_FLAGS_CMP(out.flag_cmp_a, out.flag_cmp_b);
     RETURN_TO_CALLER();
@@ -4375,7 +4374,7 @@ static CameraCmdResult update_smooth_auto_scroll(u32 r0, u32 script, u32 r2, u32
 /* Cutscene camera command: smoothly scroll to a position given as an offset
  * from the overworld player. The target is set up on the first frame only. */
 static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 r3,
-                                                        CutsceneCameraInfo *camera, Toolkit *toolkit) {
+                                                        CutsceneCameraInfo *camera) {
     push_command_return_address();
 
     u32 initialized = LD8((uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized);
@@ -4385,7 +4384,7 @@ static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 
     push_command_registers(r0, script, initialized, r3);
     ST8((uintptr_t)camera + oCutsceneCameraInfo_CommandInitialized, TRUE);
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* The script holds signed X, Y, Z offsets at bytes 1, 3 and 5;
@@ -4406,7 +4405,7 @@ static CameraCmdResult scroll_to_pos_relative_to_player(u32 r0, u32 script, u32 
 
 /* (r0, r1 = script pointer, r3, r5 = camera info, r10 = toolkit) -> r0, r1 */
 Next CutsceneCameraCmd_smooth_auto_scroll_to_pos_relative_to_ow_player(void) {
-    CameraCmdResult result = scroll_to_pos_relative_to_player(R0, R1, R3, G(CutsceneCameraInfo, R5), G(Toolkit, R10));
+    CameraCmdResult result = scroll_to_pos_relative_to_player(R0, R1, R3, G(CutsceneCameraInfo, R5));
     R0 = result.r0;
     R1 = result.r1;
     RETURN_TO_CALLER();
@@ -6917,10 +6916,10 @@ Next CutsceneCmd_run_text_script(void) {
 
 /* ── CutsceneCmd_chatbox_cmd_8037a70 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 /* Calls the chatbox routine (its r1, r2 and r5 results are left in place by the wrapper)
@@ -9192,12 +9191,12 @@ Next MapScriptCutsceneCmd_sound_cmd_803810e(void) {
 }
 
 /* ── MapScriptCutsceneCmd_stop_sound ── */
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 
 /* Stops the cutscene's current sound by switching the music state and marking
  * background music as off. Returns the music state switch's result. */
 static u32 stop_sound(u32 music_arg, u32 music_param) {
-    return music_game_state_tick(music_arg, music_param, &eToolkit);
+    return music_game_state_tick(music_arg, music_param);
 }
 
 /* MapScriptCutsceneCmd_stop_sound: stops the sound, advances the script
@@ -9483,12 +9482,12 @@ static void set_screen_fade_CutsceneCmd_start_fixed_battle(u32 fadeTarget, u32 f
 }
 
 /* Body of the command; returns the advanced script position (r7). */
-static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, Toolkit *toolkit) {
+static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos) {
     struct StartFixedBattleResult res;
 
     /* Outside the Internet map block, reset the Beast Out counter and the
      * navi's stats/mood before the battle takes over. */
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     if (mapGroup < INTERNET_MAP_GROUP_START) {
         set_beast_out_counter_to_3();
@@ -9516,7 +9515,7 @@ static struct StartFixedBattleResult start_fixed_battle(u32 scriptPos, Toolkit *
  * r1/r2/r3/r4/r6 are left as the callees left them. */
 Next CutsceneCmd_start_fixed_battle(void) {
     u32 scriptPos = R7;
-    struct StartFixedBattleResult res = start_fixed_battle(scriptPos, G(Toolkit, R10));
+    struct StartFixedBattleResult res = start_fixed_battle(scriptPos);
     R0 = res.returnValue;
     R7 = res.scriptPos;
     SET_FLAGS_ADD(scriptPos, 3);    /* c/v from `adds r7, #3` */
@@ -10257,10 +10256,10 @@ Next CutsceneCmd_navi_cmd_80340f6(void) {
 enum { CHANGE_NAVI_CMD_SIZE = 2 };   /* script bytes this command consumes */
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
 /* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(&eToolkit);
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 }
 
 typedef struct {
@@ -11093,11 +11092,11 @@ Next MapScriptCutsceneCmd_add_request_range(void) {
 
 /* ── MapScriptCutsceneCmd_rush_food_cmd_80384A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 typedef struct { u32 value; bool z; } call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8;
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8 call_CheckKeyItem_MapScriptCutsceneCmd_rush_food_cmd_80384A8(u32 keyIndex) {
-    CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex, &eToolkit);
+    CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex);
     return (call_CheckKeyItem_result_MapScriptCutsceneCmd_rush_food_cmd_80384A8){ result.r1, result.r0 == 0 };
 }
 

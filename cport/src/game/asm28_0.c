@@ -85,7 +85,7 @@ Next deliverCutsceneMail_8098BE8(void) {
  * if the record names a partner character, write that id plus the 0xFF
  * terminator into the partner state block (state+0x3C).
  * Always ends with r0 = 0 and Z set, r1 = 0xFF; r2 keeps the partner state pointer. */
-static u32 load_cross_entry(CutsceneState *work, Toolkit *state) {
+static u32 load_cross_entry(CutsceneState *work) {
     const Rec_off_8098C28 *entry = &off_8098C28[(u32)work->CutsceneParam32];
     work->DefaultScriptTable = (u32)(uintptr_t)entry;
 
@@ -93,7 +93,7 @@ static u32 load_cross_entry(CutsceneState *work, Toolkit *state) {
     work->Unk_06 = entry->unk_10;
     work->Unk_07 = entry->unk_11;
 
-    GameState *partner = state->GameStatePtr;
+    GameState *partner = eToolkit.GameStatePtr;
     u8 partner_id = entry->unk_12;
     if (partner_id != 0xFF) {
         partner->EnterMapFadeParam1 = partner_id;
@@ -104,7 +104,7 @@ static u32 load_cross_entry(CutsceneState *work, Toolkit *state) {
 
 /* cross_loadEntryFields_8098CCC(r5 = work area, r10 = state block) -> nz, r1 = 0xFF, r2, r0 = 0 */
 Next cross_loadEntryFields_8098CCC(void) {
-    R2 = load_cross_entry(G(CutsceneState, R5), G(Toolkit, R10));
+    R2 = load_cross_entry(G(CutsceneState, R5));
     R1 = 0xFF;
     R0 = 0;
     SET_FLAGS_NZ(R0);
@@ -135,7 +135,6 @@ static inline call_ClearEventFlag_result call_ClearEventFlag_sub_8098E24(u32 r0)
  * struct, then fires any event-flag set/clear encoded in the entry.
  *
  *   chip_use  = chip-use record (r5 on entry)
- *   toolkit   = battle toolkit pointer (r10 on entry)
  *   entry     = A_off_8098CFC + 0x1C * byte at chip_use+4
  *
  * Returns the r1 and r2 values the original leaves in registers on exit. */
@@ -144,7 +143,7 @@ struct ChipEntryResult {
     u32 r2;
 };
 
-static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, Toolkit *toolkit) {
+static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use) {
     u8 navi_idx = chip_use->CutsceneParam32;
     const Rec_off_8098CFC *entry = &off_8098CFC[navi_idx];
 
@@ -154,7 +153,7 @@ static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, Tool
     chip_use->Unk_07 = entry->unk_11;
 
     /* Battle object inner struct (read through toolkit) */
-    GameState *inner = toolkit->GameStatePtr;
+    GameState *inner = eToolkit.GameStatePtr;
 
     /* Propagate optional overlay byte; 0xFF means "do nothing" */
     u8 overlay = entry->unk_12;
@@ -184,7 +183,7 @@ static struct ChipEntryResult apply_chip_use_entry(CutsceneState *chip_use, Tool
 
 /* chipApplyNaviEntry_8098E24(r5 = chip-use record, r10 = toolkit) -> r1, r2, nz */
 Next chipApplyNaviEntry_8098E24(void) {
-    struct ChipEntryResult res = apply_chip_use_entry(G(CutsceneState, R5), G(Toolkit, R10));
+    struct ChipEntryResult res = apply_chip_use_entry(G(CutsceneState, R5));
     R1 = res.r1;
     R2 = res.r2;
     SET_FLAGS_NZ(0);
@@ -978,10 +977,10 @@ static inline u32 call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange(void) {
     return chatbox_get_state();
 }
 
-void clear_trader_state(Toolkit *toolkit_addr);
+void clear_trader_state(void);
 /* generated wrapper: submenu_clearTraderState calls its typed function clear_trader_state directly (C values, no guest registers) */
 static inline void call_submenu_clearTraderState(void) {
-    clear_trader_state(G(Toolkit, A_eToolkit));
+    clear_trader_state();
 }
 
 typedef struct { u32 r0, r1, r4, r5, r6, r7, r8, r9; } call_chipTraderRollReward_result;
@@ -1036,10 +1035,10 @@ static inline call_chatbox_runScript_result_ow_bugfragTraderExchange call_chatbo
     return (call_chatbox_runScript_result_ow_bugfragTraderExchange){ R4, G(OverworldNPCObject, R5), R6, R7 };
 }
 
-void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object, Toolkit *toolkit);
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object);
 /* generated wrapper: ow_bugfragTraderDrawScreen calls its typed function draw_bugfrag_trader_screen directly (C values, no guest registers) */
 static inline void call_ow_bugfragTraderDrawScreen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object) {
-    draw_bugfrag_trader_screen(column, object, &eToolkit);
+    draw_bugfrag_trader_screen(column, object);
 }
 
 #define TRADE_BUGFRAG_COST    10      /* BugFrags paid per trade */
@@ -1052,7 +1051,7 @@ static inline void call_ow_bugfragTraderDrawScreen(u32 column, Rec_update_bugfra
 
 /* Pay the BugFrags, give the rolled chip and start the result dialogue.
  * Returns the trader state to draw afterwards. */
-static OverworldNPCObject *perform_bugfrag_trade(Toolkit *toolkit, u32 r11, u32 r12) {
+static OverworldNPCObject *perform_bugfrag_trade(u32 r11, u32 r12) {
     /* Reset the trader state, then roll and hand out the reward chip */
     call_submenu_clearTraderState();
     call_chipTraderRollReward_result reward = call_chipTraderRollReward();
@@ -1062,14 +1061,14 @@ static OverworldNPCObject *perform_bugfrag_trade(Toolkit *toolkit, u32 r11, u32 
 
     call_TakeBugfrags_result paid = call_TakeBugfrags(TRADE_BUGFRAG_COST);
 
-    GameState *counters = toolkit->GameStatePtr;
+    GameState *counters = eToolkit.GameStatePtr;
     ST16((uintptr_t)counters + 0xC, counters->MapId);
     call_sub_803F798_result after = call_sub_803F798(
         paid.r1, paid.r2, (uintptr_t)counters, paid.r4, paid.r5, paid.r6, A_eS200AC80,
         reward.r8, reward.r9, r11, r12);
 
     /* Publish the chip ID and code for the dialogue text */
-    Chatbox *text_args = toolkit->ChatboxPtr;
+    Chatbox *text_args = eToolkit.ChatboxPtr;
     u32 chip_id = after.r7->unk_04;
     text_args->TextParam1 = chip_id;
     after.r5->unk_7C = chip_id;
@@ -1094,14 +1093,14 @@ static OverworldNPCObject *perform_bugfrag_trade(Toolkit *toolkit, u32 r11, u32 
 
 /* Per-frame step of the BugFrag trader's exchange while its dialogue runs.
  * Returns true only while chatbox flag 0x80 is set and flag 8 is not. */
-static bool bugfrag_trader_exchange(u32 trader, Toolkit *toolkit, u32 r11, u32 r12) {
+static bool bugfrag_trader_exchange(u32 trader, u32 r11, u32 r12) {
     if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(0x80)) {
         if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(8)) {
             call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, trader));
             return true;
         }
         if (call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange() == 0)
-            trader = (u32)(uintptr_t)perform_bugfrag_trade(toolkit, r11, r12);
+            trader = (u32)(uintptr_t)perform_bugfrag_trade(r11, r12);
     }
     call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, trader));
     return false;
@@ -1110,7 +1109,7 @@ static bool bugfrag_trader_exchange(u32 trader, Toolkit *toolkit, u32 r11, u32 r
 /* ow_bugfragTraderExchange(r5 = trader state, r10 = toolkit) -> nz */
 Next ow_bugfragTraderExchange(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    bool waiting = bugfrag_trader_exchange(saved_r5, G(Toolkit, R10), R11, R12);
+    bool waiting = bugfrag_trader_exchange(saved_r5, R11, R12);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1357,12 +1356,12 @@ static inline call_TestEventFlagFromImmediate_result_sub_809A1B4 call_TestEventF
  * Advances the slide counter by 0x10 (capped at 0x60), moves the sprites along with it,
  * updates the entities and redraws the Bugfrag Trader screen.
  * Returns true if event flag EVENT_F5 is set. */
-static bool update_bugfrag_trader_slide(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader, Toolkit *toolkit) {
+static bool update_bugfrag_trader_slide(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
     u32 slide = (u32)trader->unk_04 + 0x10;
 
     if (slide > 0x60) {
         /* Past the end of the slide: reload two trader fields and hold at the end position */
-        Chatbox *data = toolkit->ChatboxPtr;
+        Chatbox *data = eToolkit.ChatboxPtr;
         trader->unk_06 = data->TextParam1;
         trader->unk_05 = data->TextParam2;
         slide = 0x60;
@@ -1380,7 +1379,7 @@ static bool update_bugfrag_trader_slide(Rec_update_bugfrag_trader_screen_sub_809
 
 /* ow_bugfragTrader_slideInFrame_809A1B4(r5 = trader state, r10 = toolkit) -> Z clear if EVENT_F5 is set */
 Next ow_bugfragTrader_slideInFrame_809A1B4(void) {
-    R0 = update_bugfrag_trader_slide(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5), G(Toolkit, R10));
+    R0 = update_bugfrag_trader_slide(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1689,8 +1688,8 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
 
 /* Draw the Bugfrag Trader screen: copy its two background tile blocks and render its text.
  * `column` is the left tile column of the layout; `object` is the caller's work struct (r5). */
-void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object, Toolkit *toolkit) {
-    S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object) {
+    S200A220 *unk200a220 = eToolkit.Unk200a220_Ptr;
     unk200a220->Unk_08 = object->unk_70;
 
     /* 9x5 tile panel at the top of the screen */
@@ -1707,7 +1706,7 @@ void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub
 /* ow_bugfragTraderDrawScreen(r0 = tile column, r5 = work struct, r10 = toolkit) */
 Next ow_bugfragTraderDrawScreen(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_bugfrag_trader_screen(R0, G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5), G(Toolkit, R10));
+    draw_bugfrag_trader_screen(R0, G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     R4 = saved_r4;   /* the calls load their arguments into r4-r7; the original restores them */
     R5 = saved_r5;
     R6 = saved_r6;
@@ -3075,10 +3074,10 @@ static inline call_decompAndCopyData_result_sub_809A8E4 call_decompAndCopyData_s
 /* Set up the screen: hand the two pending values from eS200AC80 to the chatbox
  * and the state object, pick the first step, reset effects and load graphics.
  * Always returns 0. */
-static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_request_state *state, Toolkit *toolkit) {
+static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_request_state *state) {
     call_doPETEffect_8033fc0_sub_809A8E4(0, effect_arg);
 
-    Chatbox *chatbox = toolkit->ChatboxPtr;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
 
     u32 value_a = eS200AC80.unk_04;
     chatbox->TextParam1 = value_a;
@@ -3111,7 +3110,7 @@ static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_reque
 
 /* scenario_initScreenFromPendingRequest_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
 Next scenario_initScreenFromPendingRequest_809A8E4(void) {
-    R0 = init_from_pending_request(R2, G(Rec_init_from_pending_request_state, R5), G(Toolkit, R10));
+    R0 = init_from_pending_request(R2, G(Rec_init_from_pending_request_state, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3229,11 +3228,11 @@ enum {
  * `step` is the script step's state: +4 slide progress, +5 and +6 values taken from the
  * chatbox on a step that would overshoot the end.
  * Returns 1 once event flag 0xF5 is set, else 0. */
-static u32 step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step, Toolkit *toolkit) {
+static u32 step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step) {
     s32 progress = (u32)step->unk_04 + SLIDE_STEP;
 
     if (progress > SLIDE_END) {
-        Chatbox *chatbox = toolkit->ChatboxPtr;
+        Chatbox *chatbox = eToolkit.ChatboxPtr;
         step->unk_06 = chatbox->TextParam1;
         step->unk_05 = chatbox->TextParam2;
         progress = SLIDE_END;
@@ -3251,7 +3250,7 @@ static u32 step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step, Too
 /* battle_scriptStepSlideSpriteTriple(r5 = script step state, r10 = toolkit)
  * -> nz (Z clear when flag 0xF5 is set) */
 Next battle_scriptStepSlideSpriteTriple(void) {
-    R0 = step_slide_sprite_triple(G(Rec_step_slide_sprite_triple_step, R5), G(Toolkit, R10));
+    R0 = step_slide_sprite_triple(G(Rec_step_slide_sprite_triple_step, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -3684,7 +3683,7 @@ static LotteryResult finish_with_script(u32 archive, u32 script) {
 }
 
 /* One frame of the lottery number entry. */
-static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, Toolkit *toolkit, u32 sound_r2,
+static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, u32 sound_r2,
                                   u32 r9, u32 r11, u32 r12) {
     /* With event flag 1725 set, B cancels the entry. */
     call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag = call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
@@ -3695,7 +3694,7 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, Toolkit *to
         if (countdown != 0)
             lottery->unk_84 = countdown - 1;
 
-        Joypad *joypad = toolkit->JoypadPtr;
+        Joypad *joypad = eToolkit.JoypadPtr;
         leftover_r1 = LD8((uintptr_t)joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
         if (leftover_r1 != 0) {
             lottery->unk_08 = 4;
@@ -3711,7 +3710,7 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, Toolkit *to
     }
 
     call_ow_checkSecretCode_result code =
-        check_entered_code((uintptr_t)toolkit->ChatboxPtr + CHATBOX_ENTERED_CODE);
+        check_entered_code((uintptr_t)eToolkit.ChatboxPtr + CHATBOX_ENTERED_CODE);
     lottery->unk_78 = code.r4;
 
     if (code.r0 == CODE_ALTERNATE_REPLY) {
@@ -3729,7 +3728,7 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, Toolkit *to
     u32 prize_type = code.r1;
     u32 prize_id = code.r2;
     u32 prize_variant = code.r3;
-    Chatbox *chatbox = toolkit->ChatboxPtr;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = prize_id;
     chatbox->TextParam2 = prize_variant;
 
@@ -3768,7 +3767,7 @@ static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, Toolkit *to
 /* battle_lotteryStep_809AB20(r5 = lottery state) -> Z set when the entry is finished */
 Next battle_lotteryStep_809AB20(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    LotteryResult result = lottery_step(G(Rec_lottery_step_lottery, R5), G(Toolkit, R10), R2, R9, R11, R12);
+    LotteryResult result = lottery_step(G(Rec_lottery_step_lottery, R5), R2, R9, R11, R12);
     R1 = result.r1;
     SET_FLAGS_NZ(result.waiting);
     R4 = saved_r4;
@@ -3843,10 +3842,10 @@ Next lottery_clearFlagAndRunScript_809AC70(void) {
 
 /* ── npc_lotteryTalkStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_npc_lotteryTalkStep(u16 *archive, u32 script_idx) {
-    chatbox_runScript_impl(&eToolkit, archive, script_idx);
+    chatbox_runScript_impl(archive, script_idx);
 }
 
 /* npc_lotteryTalkStep: 0809AC88-0809ACA4 THUMB, bn6f asm28_0.s:2653.
@@ -3974,7 +3973,7 @@ static inline call_battle_updateEStructSprites_80465F8_result call_battle_update
 #define OWNER_TARGET_W        0x4C
 #define OWNER_TARGET_Y        0x50
 
-static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox, Toolkit *ctx) {
+static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox) {
     u32 progress = (u32)chatbox->unk_04 + 0x10;
     bool stillOpening;
 
@@ -3984,7 +3983,7 @@ static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chat
                                                    CHATBOX_SLIDE_BASE, 0);
         stillOpening = true;
     } else {
-        Chatbox *owner = ctx->ChatboxPtr;
+        Chatbox *owner = eToolkit.ChatboxPtr;
         chatbox->unk_06 = owner->TextParam1;
         chatbox->unk_05 = owner->TextParam2;
         chatbox->unk_04 = CHATBOX_OPEN_MAX;
@@ -3999,7 +3998,7 @@ static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chat
 /* chatbox_animateWindowOpen: 0809ACD0-0809AD0C THUMB
  * inputs r5 (chatbox), r10 (ctx); returns 1 (still opening) or 0 in r0 */
 Next chatbox_animateWindowOpen(void) {
-    R0 = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5), G(Toolkit, R10));
+    R0 = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4218,10 +4217,10 @@ static inline void call_ZeroOWPlayerNaviPaletteIndex_owMapObject_loadSpawnAndCen
     GUEST_CALL(ZeroOWPlayerNaviPaletteIndex);
 }
 
-void setup_overworld_player_sprite(Toolkit *toolkit);
+void setup_overworld_player_sprite(void);
 /* generated wrapper: ow_player_setupOverworldSprite_809E4F8 calls its typed function setup_overworld_player_sprite directly (C values, no guest registers) */
 static inline void call_sub_809E4F8(void) {
-    setup_overworld_player_sprite(&eToolkit);
+    setup_overworld_player_sprite();
 }
 
 typedef struct { u32 r2; } call_SpawnOverworldMapObject_result_owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00;
@@ -4291,8 +4290,8 @@ typedef struct {
 
 /* Place the player and a map object from the current spawn record, then center the
  * camera halfway between them. Returns the caller's values unchanged. */
-static CallerValues load_spawn_and_center_camera(CutsceneState *object, Toolkit *toolkit, CallerValues caller) {
-    GameState *game_state = toolkit->GameStatePtr;
+static CallerValues load_spawn_and_center_camera(CutsceneState *object, CallerValues caller) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 spawn_index = game_state->LastMapChangeCounter;
     u32 entry = A_byte_809ADB4 + spawn_index * SPAWN_ENTRY_SIZE;
 
@@ -4335,7 +4334,7 @@ static CallerValues load_spawn_and_center_camera(CutsceneState *object, Toolkit 
 
 /* owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(r5 = map object, r10 = toolkit) */
 Next owMapObject_loadSpawnAndCenterCameraOnEntry_809AF00(void) {
-    CallerValues kept = load_spawn_and_center_camera(G(CutsceneState, R5), G(Toolkit, R10), (CallerValues){ R4, R5, R7 });
+    CallerValues kept = load_spawn_and_center_camera(G(CutsceneState, R5), (CallerValues){ R4, R5, R7 });
     R4 = kept.r4;
     R5 = kept.r5;
     R7 = kept.r7;
@@ -4386,8 +4385,8 @@ static inline call_ZeroOWPlayerNaviPaletteIndex_result call_ZeroOWPlayerNaviPale
  * is set. Stores the chosen entry at out_addr+0x34, then applies its position, facing and
  * animation to the OW player. The original pops r4-r7 on exit, so r7 is left as it was on
  * entry; the adapter does not write it. */
-static void apply_ow_player_state(Toolkit *owner, CutsceneState *out_addr) {
-    GameState *player_data = owner->GameStatePtr;
+static void apply_ow_player_state(CutsceneState *out_addr) {
+    GameState *player_data = eToolkit.GameStatePtr;
     u32 form_index = player_data->LastMapChangeCounter;
     u32 entry = A_byte_809ADB4 + 0x3C * form_index;
 
@@ -4407,7 +4406,7 @@ static void apply_ow_player_state(Toolkit *owner, CutsceneState *out_addr) {
 
 /* owPlayer_prepareCopyBotScene_809AF7C(r5 = out address, r10 = owner object) -> flags from r0 = 0 */
 Next owPlayer_prepareCopyBotScene_809AF7C(void) {
-    apply_ow_player_state(G(Toolkit, R10), G(CutsceneState, R5));
+    apply_ow_player_state(G(CutsceneState, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -4439,8 +4438,8 @@ static inline call_checkCoordinateTrigger_8031a7a_result call_checkCoordinateTri
 
 /* Fill in a request based on the coordinate trigger the player is standing on.
  * Returns the player's integer height (the original leaves it in r1). */
-static s32 setup_coord_trigger_request(Toolkit *toolkit, CutsceneState *request) {
-    GameState *game_state = toolkit->GameStatePtr;
+static s32 setup_coord_trigger_request(CutsceneState *request) {
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 trigger_id = call_checkCoordinateTrigger_8031a7a((uintptr_t)player + PLAYER_COORDS).r0;
 
@@ -4461,7 +4460,7 @@ static s32 setup_coord_trigger_request(Toolkit *toolkit, CutsceneState *request)
 
 /* ow_setupCoordTriggerRequest(r5 = request, r10 = toolkit) -> r1 = player height, Z set */
 Next ow_setupCoordTriggerRequest(void) {
-    R1 = (u32)setup_coord_trigger_request(G(Toolkit, R10), G(CutsceneState, R5));
+    R1 = (u32)setup_coord_trigger_request(G(CutsceneState, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4512,13 +4511,13 @@ typedef struct {
 } BeastStepResult;
 
 /* The beast controller is at owner+0x3C; its +0x18 field points to the map object. */
-static OWPlayerObject *beast_object(Toolkit *owner) {
-    return owner->GameStatePtr->OverworldPlayerObjectPtr;
+static OWPlayerObject *beast_object(void) {
+    return eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
 }
 
 /* The object's +0x24 field is 16.16 fixed point; its integer part is the timer. */
-static s32 beast_timer_whole(Toolkit *owner) {
-    return (s32)beast_object(owner)->Z >> 16;
+static s32 beast_timer_whole(void) {
+    return (s32)beast_object()->Z >> 16;
 }
 
 /* No change: r1 is the current form, r2 and r3 pass through unchanged. */
@@ -4529,8 +4528,8 @@ static BeastStepResult unchanged_result(u32 form, u32 in_r2, u32 in_r3) {
 
 /* Plays the transition sound, switches the navi palette, and spawns the beast map object.
  * Positions are read before the sound call, as in the original. */
-static BeastStepResult beast_transition(Toolkit *owner, u32 sound_id, u32 z_bias, bool to_beast) {
-    u32 obj = (u32)(uintptr_t)beast_object(owner);
+static BeastStepResult beast_transition(u32 sound_id, u32 z_bias, bool to_beast) {
+    u32 obj = (u32)(uintptr_t)beast_object();
     u32 x = LD16(obj + 0x1E) - 0x40;
     u32 y = LD16(obj + 0x22) + 0x40;
     u32 z = LD16(obj + 0x26) + z_bias;
@@ -4548,10 +4547,10 @@ static BeastStepResult beast_transition(Toolkit *owner, u32 sound_id, u32 z_bias
 }
 
 /* The state machine proper. unit = r5 (beast state block), owner = r10. */
-static BeastStepResult beast_step_core(CutsceneState *unit, Toolkit *owner, u32 in_r2, u32 in_r3) {
+static BeastStepResult beast_step_core(CutsceneState *unit, u32 in_r2, u32 in_r3) {
     /* The form becomes 2 once the timer reaches 60, otherwise 3. */
     u32 new_form = 3;
-    if (beast_timer_whole(owner) >= 60)
+    if (beast_timer_whole() >= 60)
         new_form = 2;
     unit->Unk_07 = new_form;
 
@@ -4560,19 +4559,19 @@ static BeastStepResult beast_step_core(CutsceneState *unit, Toolkit *owner, u32 
         /* Already in beast form: stop while the pending flag is set. */
         if (unit->OWPlayerCoordSpecialTimer != 0)
             return unchanged_result(old_form, in_r2, in_r3);
-        return beast_transition(owner, 0xE2, 0x50, true);
+        return beast_transition(0xE2, 0x50, true);
     }
 
     /* Form unchanged: nothing to do. */
     if (new_form == old_form)
         return unchanged_result(old_form, in_r2, in_r3);
 
-    return beast_transition(owner, 0xE1, 0x40, false);
+    return beast_transition(0xE1, 0x40, false);
 }
 
 /* r4 and r5 come back to their entry values, as the original's pop restores them. */
-static BeastStepResult beast_transform_step(CutsceneState *unit, Toolkit *owner, u32 in_r2, u32 in_r3, u32 in_r4) {
-    BeastStepResult res = beast_step_core(unit, owner, in_r2, in_r3);
+static BeastStepResult beast_transform_step(CutsceneState *unit, u32 in_r2, u32 in_r3, u32 in_r4) {
+    BeastStepResult res = beast_step_core(unit, in_r2, in_r3);
     res.r4 = in_r4;
     res.r5 = (uintptr_t)unit;
     return res;
@@ -4580,7 +4579,7 @@ static BeastStepResult beast_transform_step(CutsceneState *unit, Toolkit *owner,
 
 /* Thin adapter: r5 = unit, r10 = owner, r2/r3/r4 pass through. */
 Next ow_beastTransformStep(void) {
-    BeastStepResult res = beast_transform_step(G(CutsceneState, R5), G(Toolkit, R10), R2, R3, R4);
+    BeastStepResult res = beast_transform_step(G(CutsceneState, R5), R2, R3, R4);
     R1 = res.r1;
     R2 = res.r2;
     R3 = res.r3;
@@ -4628,7 +4627,7 @@ typedef struct {
     u32 r4, r5, r6, r7;    /* saved-register values to restore afterwards */
 } OwPeriodicSpawnRegs;
 
-static OwPeriodicSpawnRegs periodic_object_spawn(u32 r1, u32 r4, CutsceneState *r5, u32 r6, u32 r7, Toolkit *toolkit)
+static OwPeriodicSpawnRegs periodic_object_spawn(u32 r1, u32 r4, CutsceneState *r5, u32 r6, u32 r7)
 {
     OwPeriodicSpawnRegs regs;
     regs.r1 = r1;
@@ -4658,7 +4657,7 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r1, u32 r4, CutsceneState *
     /* toolkit->+0x3C is the map state, its +0x18 the spawn parameter block:
      * +1C/+20/+24 are the three spawn arguments, and the object's mode byte
      * +7 selects the object kind (folded into the high half of r4's constant). */
-    GameState *map_state = toolkit->GameStatePtr;
+    GameState *map_state = eToolkit.GameStatePtr;
     OWPlayerObject *spawn_data = map_state->OverworldPlayerObjectPtr;
     u32 kind       = 0x48000001u | ((u32)r5->Unk_07 << 16);
 
@@ -4673,7 +4672,7 @@ static OwPeriodicSpawnRegs periodic_object_spawn(u32 r1, u32 r4, CutsceneState *
 /* ow_periodicObjectSpawner (0x0809B0D8)
  * inputs: r5 r10 lr; outputs: nz r1 r2 r3 r4 r5 r7; preserved: r4 r5 r6 r7 */
 Next ow_periodicObjectSpawner(void) {
-    OwPeriodicSpawnRegs regs = periodic_object_spawn(R1, R4, G(CutsceneState, R5), R6, R7, G(Toolkit, R10));
+    OwPeriodicSpawnRegs regs = periodic_object_spawn(R1, R4, G(CutsceneState, R5), R6, R7);
     R1 = regs.r1;
     R4 = regs.r4, R5 = regs.r5, R6 = regs.r6, R7 = regs.r7;
     R0 = 1;
@@ -4715,8 +4714,8 @@ static inline call_StartCutscene_result_sub_809B130 call_StartCutscene_sub_809B1
 /* If the player is standing on one of the coordinate triggers 0xC0..0xCF,
  * start a cutscene: the Copybot cutscene when EVENT_COPYBOT_ACTIVE is set,
  * otherwise the entrance-interact cutscene. Always returns 0. */
-static u32 start_copybot_trigger_cutscene(Toolkit *ctx_base) {
-    GameState *obj = ctx_base->GameStatePtr;
+static u32 start_copybot_trigger_cutscene(void) {
+    GameState *obj = eToolkit.GameStatePtr;
     s32 trigger = call_checkCoordinateTrigger_8031a7a_sub_809B130((u32)(uintptr_t)obj->OverworldPlayerObjectPtr + 0x1C).r0;
 
     if (trigger < COPYBOT_TRIGGER_MIN || trigger > COPYBOT_TRIGGER_MAX)
@@ -4733,7 +4732,7 @@ static u32 start_copybot_trigger_cutscene(Toolkit *ctx_base) {
 
 /* sub_809B130(r10 = context base) -> r0 = 0 */
 Next sub_809B130(void) {
-    R0 = start_copybot_trigger_cutscene(G(Toolkit, R10));
+    R0 = start_copybot_trigger_cutscene();
     RETURN_TO_CALLER();
 }
 
@@ -4758,9 +4757,9 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlay
 /* Copies the table entry for the player's current step into dst, sets the
  * player's facing and fixed animation, and clears the byte at owner+0x10.
  * Returns 0. */
-static u32 apply_step_anim_table(CutsceneState *dst, Toolkit *player) {
+static u32 apply_step_anim_table(CutsceneState *dst) {
     /* Step index lives at player->state(+0x3C)->[4]. */
-    GameState *state = player->GameStatePtr;
+    GameState *state = eToolkit.GameStatePtr;
     u32 stepIndex = state->MapGroup;
     Rec_byte_809B7D4 *entry = G(Rec_byte_809B7D4, STEP_ANIM_TABLE + stepIndex * STEP_ANIM_ENTRY_SIZE);
 
@@ -4774,14 +4773,14 @@ static u32 apply_step_anim_table(CutsceneState *dst, Toolkit *player) {
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_applyStepAnimTable(entry->unk_02);
 
     /* Clear the flag byte in the player's owner object. */
-    Warp2011bb0 *owner = player->Warp2011bb0_Ptr;
+    Warp2011bb0 *owner = eToolkit.Warp2011bb0_Ptr;
     owner->WarpState = 0;
 
     return 0;
 }
 
 Next owPlayer_applyStepAnimTable(void) {
-    R0 = apply_step_anim_table(G(CutsceneState, R5), G(Toolkit, R10));
+    R0 = apply_step_anim_table(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5401,8 +5400,8 @@ static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result call_o
 #define ROUTE_CUR_MAP           2
 
 /* Find which warp entry matches the map transition that just happened. */
-static u32 find_warp_index(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+static u32 find_warp_index(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 prev_map = LD16((u32)(uintptr_t)game_state + GAME_STATE_PREV_MAP);
     u32 cur_map = game_state->MapId;
     const Rec_byte_809BE6C *route = byte_809BE6C;
@@ -5448,18 +5447,18 @@ static void spawn_warp_object(Rec_spawn_warp_object_warper *warper, u32 index) {
 
 /* Pick the warp entry (forced to 3 while EVENT_128 is set), spawn its object if
  * the index is valid, then place the player at the saved coordinates. */
-static void warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper, Toolkit *toolkit) {
+static void warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper) {
     u32 index;
     if (!call_TestEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(1, 0x28).z)    /* EVENT_128 */
         index = 3;
     else
-        index = find_warp_index(toolkit);
+        index = find_warp_index();
     warper->unk_08 = index;
 
     if ((s32)index < WARP_ENTRY_COUNT)
         spawn_warp_object(warper, index);
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_ow_warpTableSpawnAndTeleport(
         game_state->PlayerX,
         game_state->PlayerY,
@@ -5469,7 +5468,7 @@ static void warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper, Toolki
 /* ow_warpTableSpawnAndTeleport(r5 = warper object, r10 = toolkit); r4-r6 are preserved */
 Next ow_warpTableSpawnAndTeleport(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    warp_spawn_and_teleport(G(Rec_spawn_warp_object_warper, R5), G(Toolkit, R10));
+    warp_spawn_and_teleport(G(Rec_spawn_warp_object_warper, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -5643,10 +5642,10 @@ static inline call_ClearEventFlag_result_start_resetProgressAndPetNavi call_Clea
     return (call_ClearEventFlag_result_start_resetProgressAndPetNavi){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
 /* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(&eToolkit);
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 }
 
 typedef struct { u32 r3; } call_SetCurPETNavi_result;
@@ -5685,7 +5684,7 @@ static inline call_resetPetNaviSetup_8033FDC_result call_resetPetNaviSetup_8033F
 
 /* Reset game progress and set up the PET navi from the new-game parameter block.
  * Parameter block fields: +0x14 navi id, +0x16 flag to test, +0x18 flag to clear. */
-static void reset_progress_and_pet_navi(CutsceneState *params_owner, Toolkit *toolkit, u32 r8, u32 r9, u32 r11, u32 r12) {
+static void reset_progress_and_pet_navi(CutsceneState *params_owner, u32 r8, u32 r9, u32 r11, u32 r12) {
     CutsceneState *owner = params_owner;
     Rec_reset_progress_and_pet_navi_params *params = G(Rec_reset_progress_and_pet_navi_params, owner->DefaultScriptTable);
     u32 test_flag = params->unk_16;
@@ -5696,7 +5695,7 @@ static void reset_progress_and_pet_navi(CutsceneState *params_owner, Toolkit *to
             call_storeGameProgressToGameProgressBuffer_8035364_result stored =
                 call_storeGameProgressToGameProgressBuffer_8035364(0);
             owner = G(CutsceneState, stored.r5);
-            GameState *game_state = toolkit->GameStatePtr;
+            GameState *game_state = eToolkit.GameStatePtr;
             game_state->GameProgress = 0x80;
         }
     }
@@ -5719,7 +5718,7 @@ static void reset_progress_and_pet_navi(CutsceneState *params_owner, Toolkit *to
 
 /* start_resetProgressAndPetNavi(r5 = owner struct, r10 = toolkit, r8, r9, r11, r12) -> returns 0 (Z set) */
 Next start_resetProgressAndPetNavi(void) {
-    reset_progress_and_pet_navi(G(CutsceneState, R5), G(Toolkit, R10), R8, R9, R11, R12);
+    reset_progress_and_pet_navi(G(CutsceneState, R5), R8, R9, R11, R12);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -6243,14 +6242,14 @@ static void clear_interaction_flags(void) {
 
 /* Flag 1B9 is clear. If the player is on an interaction tile with a valid value,
  * remember that value and set flag 1B9. Returns the r2 the original leaves. */
-static u32 first_contact(Toolkit *toolkit, u32 r2) {
-    u32 mapGroup = toolkit->GameStatePtr->MapGroup;
+static u32 first_contact(u32 r2) {
+    u32 mapGroup = eToolkit.GameStatePtr->MapGroup;
     if (mapGroup < COORD_MAP_GROUP_MIN || cutscene_running()) {
         clear_interaction_flags();
         return r2;
     }
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 coordValue = gameState->CoordInteractionValue;
     if (coordValue < COORD_VALUE_MIN || coordValue > COORD_VALUE_MAX) {
         clear_interaction_flags();
@@ -6265,15 +6264,15 @@ static u32 first_contact(Toolkit *toolkit, u32 r2) {
 
 /* Flags 1B9 and 1BA are both set. If the tile has a script and the key item
  * condition is met, start its cutscene; otherwise play the "can't jack in" sound. */
-static u32 second_contact(Toolkit *toolkit, u32 r2) {
-    GameState *gameState = toolkit->GameStatePtr;
+static u32 second_contact(u32 r2) {
+    GameState *gameState = eToolkit.GameStatePtr;
     if (gameState->CoordInteractionValue != 0) {
         clear_interaction_flags();
         return r2;
     }
 
     u32 objectCoord = LD8(A_eOWPlayerObject + COORD_OBJECT_FIELD);
-    gameState = toolkit->GameStatePtr;
+    gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
 
@@ -6307,7 +6306,7 @@ static u32 second_contact(Toolkit *toolkit, u32 r2) {
 }
 
 /* toolkit = r10 on entry; r2 is passed in and returned as the original leaves it. */
-u32 overworld_coord_interaction_update(Toolkit *toolkit, u32 r2) {
+u32 overworld_coord_interaction_update(u32 r2) {
     if (!can_advance_forward() ||
         !immediate_flag_set(COORD_FLAG_224_R0, COORD_FLAG_224_R1)) {
         clear_interaction_flags();
@@ -6315,18 +6314,18 @@ u32 overworld_coord_interaction_update(Toolkit *toolkit, u32 r2) {
     }
 
     if (!immediate_flag_set(COORD_FLAG_1B9_R0, COORD_FLAG_1B9_R1))
-        return first_contact(toolkit, r2);
+        return first_contact(r2);
 
     if (!immediate_flag_set(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1)) {
         call_SetEventFlagFromImmediate(COORD_FLAG_1BA_R0, COORD_FLAG_1BA_R1);
         return r2;
     }
 
-    return second_contact(toolkit, r2);
+    return second_contact(r2);
 }
 
 Next overworldCoordInteractionUpdate_809C968(void) {
-    R2 = overworld_coord_interaction_update(G(Toolkit, R10), R2);
+    R2 = overworld_coord_interaction_update(R2);
     RETURN_TO_CALLER();
 }
 
@@ -6393,13 +6392,13 @@ Next sub_809CA40(void) {
  * Returns 0 when the tile has no entry; otherwise the byte at offset 0xD
  * in the tile record for the player's slot, plus 1.
  * The caller also uses r2 as the record stride (0x18) when a hit occurs. */
-struct TileLookupResult tile_lookup(Toolkit *toolkit, u32 prev_stride) {
+struct TileLookupResult tile_lookup(u32 prev_stride) {
     struct TileLookupResult res;
     res.value  = 0;
     res.stride = prev_stride;
 
     u32 player_index = LD8(A_eOWPlayerObject + 0x83);
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 group_index  = (game_state->MapGroup - 0x90) << 2;
     u32 map_index    = game_state->MapNumber << 2;
 
@@ -6416,7 +6415,7 @@ struct TileLookupResult tile_lookup(Toolkit *toolkit, u32 prev_stride) {
 
 /* ow_lookupScenarioTileData_809CA84(r10 = toolkit) -> r0, r2; preserves r4-r7 */
 Next ow_lookupScenarioTileData_809CA84(void) {
-    struct TileLookupResult res = tile_lookup(G(Toolkit, R10), R2);
+    struct TileLookupResult res = tile_lookup(R2);
     R0 = res.value;
     R2 = res.stride;
     RETURN_TO_CALLER();
@@ -6521,10 +6520,10 @@ static inline call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep cal
     return (call_TestEventFlagFromImmediate_result_petNaviSelectDialogStep){ R1, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
 /* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6_petNaviSelectDialogStep(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(G(Toolkit, A_eToolkit));
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 }
 
 /* register form: generated wrapper: SetCurPETNavi has no typed C interface yet */
@@ -6732,10 +6731,10 @@ static inline call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect call_S
     return (call_SetEventFlagFromImmediate_result_pet_confirmNaviSelect){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit);
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void);
 /* generated wrapper: writeCurPETNaviToS2001c04_Unk07_80010c6 calls its typed function write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6 directly (C values, no guest registers) */
 static inline void call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(G(Toolkit, A_eToolkit));
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
 }
 
 typedef struct { u32 r3; } call_SetCurPETNavi_result_pet_confirmNaviSelect;
@@ -6852,7 +6851,7 @@ Next pet_confirmNaviSelect(void) {
 }
 
 /* ── chatbox_runGlobalScript21 ── */
-void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     GLOBAL_SCRIPT_INDEX = 0x21  /* entry of the global text-script archive that this function runs */
@@ -6861,7 +6860,7 @@ enum {
 /* Run the global text script 0x21 from the global text-script archive.
  * Always returns 0. */
 static u32 chatbox_run_global_script_21(u16 *archive) {
-    chatbox_runScript_impl(&eToolkit, archive, GLOBAL_SCRIPT_INDEX);
+    chatbox_runScript_impl(archive, GLOBAL_SCRIPT_INDEX);
     return 0;
 }
 
@@ -7072,7 +7071,7 @@ Next sub_809CD60(void) {
 }
 
 /* ── sub_809CDC4 ── */
-void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 enum {
     AREA_TEXT_SCRIPT = 0x1F /* script of the archive that this function runs */
@@ -7080,7 +7079,7 @@ enum {
 
 /* Runs one chatbox text script from the given archive. Always returns 0. */
 static u32 run_chatbox_script_1f(u16 *archive) {
-    chatbox_runScript_impl(&eToolkit, archive, AREA_TEXT_SCRIPT);
+    chatbox_runScript_impl(archive, AREA_TEXT_SCRIPT);
     return 0;
 }
 

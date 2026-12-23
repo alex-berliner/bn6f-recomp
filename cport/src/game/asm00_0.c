@@ -464,16 +464,16 @@ static inline call_sound_8000808_result_musicGameState_8000784 call_sound_800080
  * clear the background-music indicator to 0xFF (no track). The driver call
  * leaves the carry and overflow flags set; the caller's NZ update does not touch them.
  * Returns the toolkit pointer, which the original leaves in r1. */
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit) {
-    call_sound_8000808_musicGameState_8000784(r0_in, (uintptr_t)toolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
-    GameState *game_state = toolkit->GameStatePtr;
+u32 music_game_state_tick(u32 r0_in, u32 r2_in) {
+    call_sound_8000808_musicGameState_8000784(r0_in, (uintptr_t)&eToolkit, r2_in, A_sound_tickAllMusicPlayers_814EA58 + 1);
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->BGMusicIndicator = 0xFF;
-    return (uintptr_t)toolkit;
+    return (uintptr_t)&eToolkit;
 }
 
 /* musicGameState_8000784(r0, r2) -> r0 = 0xFF, r1 = r10 (restored), NZ from 0xFF */
 Next musicGameState_8000784(void) {
-    R1 = music_game_state_tick(R0, R2, G(Toolkit, R10));
+    R1 = music_game_state_tick(R0, R2);
     R0 = 0xFF;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2456,11 +2456,11 @@ static s32 bios_div_remainder(u32 numerator, u32 denominator) {
     return (s32)R1;
 }
 
-static weighted_pick pick_weighted_index(u8 *table, s32 count, Toolkit *toolkit)
+static weighted_pick pick_weighted_index(u8 *table, s32 count)
 {
     /* Stir the RNG: one draw to size the stir, then that many more. */
     u32 rng = draw_rng();
-    u32 frame = LD16(toolkit->CurFramePtr);
+    u32 frame = LD16(eToolkit.CurFramePtr);
     s32 extra_draws = (rng >> 30) + (frame & 3);
 
     do {
@@ -2504,7 +2504,7 @@ static weighted_pick pick_weighted_index(u8 *table, s32 count, Toolkit *toolkit)
 /* pickWeightedIndex_8000E3A(r0 = weight table, r1 = entry count, r10 = toolkit)
  * -> r0 = chosen index, r2 = chosen index, r3 = last weight byte read */
 Next pickWeightedIndex_8000E3A(void) {
-    weighted_pick pick = pick_weighted_index(G(u8, R0), (s32)R1, G(Toolkit, R10));
+    weighted_pick pick = pick_weighted_index(G(u8, R0), (s32)R1);
     R0 = pick.index;
     R2 = pick.index;
     R3 = pick.last_weight;
@@ -2981,8 +2981,8 @@ Next updatePlayerGameState_800107A(void) {
 /* ── saveRealWorldPos_8001092 ── */
 /* Store the real-world position, facing and map id into the game state.
  * The game state pointer is reached through the toolkit at r10. */
-void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id) {
+    GameState *game_state = eToolkit.GameStatePtr;
     game_state->SavedRealWorldX = x;
     game_state->SavedRealWorldY = y;
     game_state->SavedRealWorldZ = z;
@@ -2992,7 +2992,7 @@ void save_real_world_position(u32 x, u32 y, u32 z, u32 facing, u32 map_id, Toolk
 
 /* saveRealWorldPos_8001092(r0 = x, r1 = y, r2 = z, r3 = facing, r4 = map id, r10 = toolkit) */
 Next saveRealWorldPos_8001092(void) {
-    save_real_world_position(R0, R1, R2, R3, R4, G(Toolkit, R10));
+    save_real_world_position(R0, R1, R2, R3, R4);
     RETURN_TO_CALLER();
 }
 
@@ -3061,15 +3061,15 @@ static inline u32 call_GetCurPETNavi(void) {
 
 /* Store the current PET navi id into the S2001c04 block of the toolkit.
  * The toolkit pointer is passed in r10; GetCurPETNavi leaves r10 unchanged. */
-void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(Toolkit *toolkit) {
+void write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
     u8 navi_id = call_GetCurPETNavi();
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     s2001c04->CurPETNaviId = navi_id;
 }
 
 /* writeCurPETNaviToS2001c04_Unk07_80010c6(r10 = toolkit) -> no results */
 Next writeCurPETNaviToS2001c04_Unk07_80010c6(void) {
-    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6(G(Toolkit, R10));
+    write_cur_pet_navi_to_s2001c04_writeCurPETNaviToS2001c04_Unk07_80010c6();
     RETURN_TO_CALLER();
 }
 
@@ -4085,10 +4085,10 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
     zero_fill_by_eight_words(dest, size);
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -4243,9 +4243,9 @@ static void call_copy_halfwords(u32 src, u32 dest, u32 count) {
 }
 
 /* Copy display-registers data from the toolkit's cached tables into hardware I/O. */
-u32 render_display_registers(Toolkit *tk) {
+u32 render_display_registers(void) {
     /* RenderInfo holds the cached DISPCNT, BG0CTL, mosaic, etc. */
-    RenderInfo *ri = tk->RenderInfoPtr;
+    RenderInfo *ri = eToolkit.RenderInfoPtr;
 
     /* Mosaic size (halfword at RenderInfo+2) -> MOSAIC register */
     REG_MOSAIC = ri->MosaicSize;
@@ -4254,11 +4254,11 @@ u32 render_display_registers(Toolkit *tk) {
     call_copy_words((uintptr_t)ri + 4, A_BG0Control, 0x38);
 
     /* Window0 horizontal dimensions: 12 halfwords from toolkit's window table */
-    call_copy_halfwords((uintptr_t)tk->Unk200f3a0_Ptr,
+    call_copy_halfwords((uintptr_t)eToolkit.Unk200f3a0_Ptr,
                         A_Window0HorizontalDimensions, 0xc);
 
     /* Color-special-effects selection: word + halfword fade coefficient */
-    S2009740 *fx = tk->Unk2009740_Ptr;
+    S2009740 *fx = eToolkit.Unk2009740_Ptr;
     ST32(A_ColorSpecialEffectsSelection,     LD32(fx));
     REG_BLDY = LD16((uintptr_t)fx + 4);
 
@@ -4270,7 +4270,7 @@ u32 render_display_registers(Toolkit *tk) {
 
 /* render_flushDisplayRegisters_800172C(r10 = Toolkit) -> v from (render_info + 4) */
 Next render_flushDisplayRegisters_800172C(void) {
-    u32 ri = render_display_registers(G(Toolkit, R10));
+    u32 ri = render_display_registers();
     RETURN_TO_CALLER();
 }
 
@@ -4332,14 +4332,14 @@ Next renderInfo_8001788(void) {
 /* ── renderInfo_80017A0 ── */
 /* Clear the mosaic size in the render info block that the toolkit points to.
  * Leaves the rest of the render info untouched. */
-void clear_render_mosaic_size(Toolkit *toolkit) {
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+void clear_render_mosaic_size(void) {
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->MosaicSize = 0;
 }
 
 /* renderInfo_80017A0(r10 = toolkit) -> () */
 Next renderInfo_80017A0(void) {
-    clear_render_mosaic_size(G(Toolkit, R10));
+    clear_render_mosaic_size();
     RETURN_TO_CALLER();
 }
 
@@ -4464,15 +4464,15 @@ static inline call_ZeroFillByWord_result_zeroFill_e2009740 call_ZeroFillByWord_z
 /* zeroFill_e2009740: clears the 8-byte buffer at toolkit->Unk2009740_Ptr.
  * Calls ZeroFillByWord(buffer, 8 bytes). The original leaves r2 holding the
  * toolkit pointer it copied from r10, so the adapter restores that value after the call. */
-u32 zero_fill_toolkit_buffer(Toolkit *toolkit) {
-    S2009740 *buffer = toolkit->Unk2009740_Ptr;
+u32 zero_fill_toolkit_buffer(void) {
+    S2009740 *buffer = eToolkit.Unk2009740_Ptr;
     call_ZeroFillByWord_zeroFill_e2009740((uintptr_t)buffer, 8);
-    return (u32)(uintptr_t)toolkit;
+    return (u32)(uintptr_t)&eToolkit;
 }
 
 /* zeroFill_e2009740(r10 = toolkit) -> returns to lr; r2 = toolkit */
 Next zeroFill_e2009740(void) {
-    R2 = zero_fill_toolkit_buffer(G(Toolkit, R10));
+    R2 = zero_fill_toolkit_buffer();
     RETURN_TO_CALLER();
 }
 
@@ -4486,14 +4486,14 @@ static inline void call_ZeroFillByWord_zeroFill_e200F3A0(u32 dest, u32 size) {
 
 /* Zero the 12-byte block whose pointer is stored in the toolkit's
  * Unk200f3a0 slot. The caller passes the toolkit pointer in r10. */
-void zero_fill_unk200f3a0_block(Toolkit *toolkit) {
-    S200F3A0 *block = toolkit->Unk200f3a0_Ptr;
+void zero_fill_unk200f3a0_block(void) {
+    S200F3A0 *block = eToolkit.Unk200f3a0_Ptr;
     call_ZeroFillByWord_zeroFill_e200F3A0((uintptr_t)block, 0xC);
 }
 
 /* zeroFill_e200F3A0(r10 = toolkit) -> r2 = toolkit (ZeroFillByWord keeps it). */
 Next zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(G(Toolkit, R10));
+    zero_fill_unk200f3a0_block();
     R2 = R10;
     RETURN_TO_CALLER();
 }
@@ -4508,15 +4508,15 @@ static inline void call_ZeroFillByEightWords_ZeroFillGFX30025c0(u32 dest, u32 si
 
 /* Clear the BG tile ID block table of the toolkit with 0x2000 words of zeros.
  * Takes the toolkit pointer (the original's r10). */
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit) {
-    u32 blocks = toolkit->iBGTileIdBlocks_Ptr;
+void zero_fill_bg_tile_id_blocks(void) {
+    u32 blocks = eToolkit.iBGTileIdBlocks_Ptr;
     call_ZeroFillByEightWords_ZeroFillGFX30025c0(blocks, 0x2000);
 }
 
 /* ZeroFillGFX30025c0: r10 = toolkit -> clears the BG tile ID blocks.
  * The callee leaves r1-r3 as they are, so nothing is written here. */
 Next ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, R10));
+    zero_fill_bg_tile_id_blocks();
     RETURN_TO_CALLER();
 }
 

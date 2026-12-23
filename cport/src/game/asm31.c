@@ -7543,10 +7543,10 @@ static inline void call_sprite_setFlip_sub_80B9C38(u32 r0, u32 r5) {
     GUEST_CALL(sprite_setFlip);
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline u32 call_object_createCollisionData_sub_80B9C38(u32 object) {
-    CollisionAlloc result = create_collision_data(G(BattleObject, object), &eToolkit);
+    CollisionAlloc result = create_collision_data(G(BattleObject, object));
     return (u32)(uintptr_t)result.data;
 }
 
@@ -18154,8 +18154,8 @@ typedef struct {
 
 /* Walk the battle's object list and record the name ID of every standard object in the buffer's ID
  * array, running battleObject_setCollisionFlag8000_800F884 on each one that is recorded. */
-static CollectResult collect_standard_object_ids(BattleObject *buffer, Toolkit *toolkit, u32 r2) {
-    u32 *object_list = G(u32, (uintptr_t)toolkit->BattleStatePtr + oBattleState_BattleObjectList);
+static CollectResult collect_standard_object_ids(BattleObject *buffer, u32 r2) {
+    u32 *object_list = G(u32, (uintptr_t)eToolkit.BattleStatePtr + oBattleState_BattleObjectList);
     CollectResult result = { 0, r2 };
 
     for (u32 slot = 0; slot < OBJECT_LIST_SLOTS; slot++) {
@@ -18182,7 +18182,7 @@ static CollectResult collect_standard_object_ids(BattleObject *buffer, Toolkit *
 
 /* battle_collectStandardObjectIds(r5 = buffer, r10 = toolkit) -> r0 = number of IDs */
 Next battle_collectStandardObjectIds(void) {
-    CollectResult result = collect_standard_object_ids(G(BattleObject, R5), G(Toolkit, R10), R2);
+    CollectResult result = collect_standard_object_ids(G(BattleObject, R5), R2);
     R0 = result.count;
     R2 = result.r2;
     RETURN_TO_CALLER();
@@ -18509,11 +18509,11 @@ static void run_action_handler_battleObject_mirrorRelatedSpriteAndDispatch_80BC1
 
 /* Make this battle object's sprite mirror its related object (visibility, color shader,
  * palette, render info, facing, mosaic/alpha), then run its current action. */
-static void mirror_related_sprite_and_dispatch(BattleObject *obj, Toolkit *toolkit) {
+static void mirror_related_sprite_and_dispatch(BattleObject *obj) {
     /* In battle mode 6 with battle state index 0xC, clear header flag bit 2 if set */
     if (call_GetBattleMode() == 6
             && (obj->Flags & MIRRORED_FLAG_BIT2) != 0) {
-        BattleState *battle_state = toolkit->BattleStatePtr;
+        BattleState *battle_state = eToolkit.BattleStatePtr;
         if (battle_state->Index_01 == 0xC) {
             u32 flags = obj->Flags;
             obj->Flags = flags & ~MIRRORED_FLAG_BIT2;
@@ -18554,7 +18554,7 @@ static void mirror_related_sprite_and_dispatch(BattleObject *obj, Toolkit *toolk
 
 /* battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(r5 = battle object, r10 = toolkit) */
 Next battleObject_mirrorRelatedSpriteAndDispatch_80BC1DA(void) {
-    mirror_related_sprite_and_dispatch(G(BattleObject, R5), G(Toolkit, R10));
+    mirror_related_sprite_and_dispatch(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -21233,10 +21233,10 @@ Next battle_syncSpriteStateFromRelated(void) {
 
 /* ── battleObject_driftUpwardThenDestroy_80BCAD4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_sub_80BCAD4(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 typedef struct { u32 r0; BattleObject *r5; } call_battle_updateObjectSpriteUnfrozen_result;
@@ -49574,10 +49574,10 @@ Next object_phaseDelayThenNextAction(void) {
 
 /* ── battle_testOwnPlayerTimeStopMirror_80C2EB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80C2EB0(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 /* Offset in the AI data of the halfword whose bit 0 is tested here. */
@@ -51328,10 +51328,10 @@ Next battle_destroyObject(void) {
 
 /* ── object_moveToPlayerPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_object_moveToPlayerPanel(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r3, r4, r5; } call_object_checkPanelParameters_result_object_moveToPlayerPanel;
@@ -52035,10 +52035,10 @@ static inline u32 call_object_getAllianceDirection(u32 alliance) {
     return 0u - result;
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80C36AE(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
@@ -52947,10 +52947,10 @@ Next battle_freeRelatedObject1(void) {
 
 /* ── object_teleportToAllyPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_object_teleportToAllyPanel(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -56688,10 +56688,10 @@ static inline call_sprite_getMosaicScalingParameters_result_battleObject_updateS
     return (call_sprite_getMosaicScalingParameters_result_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C){ result.scalingParam, result.spriteFlags };
 }
 
-SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase, Toolkit *toolkit);
+SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
 /* generated wrapper: sprite_setAlpha calls its typed function sprite_set_alpha directly (C values, no guest registers) */
 static inline void call_sprite_setAlpha_battleObject_updateSpriteMosaicAndExitIfNotScaled_80C461C(u32 alpha, u32 spriteBits, u32 objectBase) {
-    sprite_set_alpha(alpha, spriteBits, G(ObjectHeader, objectBase), &eToolkit);
+    sprite_set_alpha(alpha, spriteBits, G(ObjectHeader, objectBase));
 }
 
 u32 read_alliance_permission_flags(u32 unused_arg);
@@ -56759,10 +56759,10 @@ static inline call_sprite_getMosaicScalingParameters_result call_sprite_getMosai
     return (call_sprite_getMosaicScalingParameters_result){ result.scalingParam, result.spriteFlags };
 }
 
-SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase, Toolkit *toolkit);
+SpriteAlphaResult_sprite_setAlpha sprite_set_alpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase);
 /* generated wrapper: sprite_setAlpha calls its typed function sprite_set_alpha directly (C values, no guest registers) */
 static inline void call_sprite_setAlpha(u32 alpha, u32 spriteBits, ObjectHeader *objectBase) {
-    sprite_set_alpha(alpha, spriteBits, objectBase, &eToolkit);
+    sprite_set_alpha(alpha, spriteBits, objectBase);
 }
 
 u32 battle_time_stop_flag(void);
@@ -58374,10 +58374,10 @@ static inline call_object_spawnType1_result_battle_spawnAlliedLinkedObject call_
     return (call_object_spawnType1_result_battle_spawnAlliedLinkedObject){ R3, R4, G(BattleObject, R5), R6, R7 };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 #define LINKED_OBJECT_INDEX 0x5D
@@ -59656,10 +59656,10 @@ static inline void call_object_setCoordinatesFromPanels_sub_80C50DC(BattleObject
     set_coordinates_from_panels(battleObject_addr);
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline u32 call_object_createCollisionData_sub_80C50DC(u32 object) {
-    CollisionAlloc result = create_collision_data(G(BattleObject, object), &eToolkit);
+    CollisionAlloc result = create_collision_data(G(BattleObject, object));
     return (u32)(uintptr_t)result.data;
 }
 
@@ -59766,10 +59766,10 @@ static inline call_object_spawnCollisionEffect_result_object_panelSlideStep call
     return (call_object_spawnCollisionEffect_result_object_panelSlideStep){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_panelSlideStep(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 FrontDirection front_direction_of(BattleObject *obj);
@@ -60169,10 +60169,10 @@ static inline call_object_spawnCollisionEffect_result_object_advanceXAndCull cal
     return (call_object_spawnCollisionEffect_result_object_advanceXAndCull){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_advanceXAndCull(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 set_panels_from_object(BattleObject *obj);
@@ -60424,10 +60424,10 @@ static inline call_object_getCoordinatesForPanels_result_battleObject_stepInitia
     return (call_object_getCoordinatesForPanels_result_battleObject_stepInitializeChainedCollision_80C52D0){ result.x, result.y };
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_battleObject_stepInitializeChainedCollision_80C52D0(u32 object) {
-    return create_collision_data(G(BattleObject, object), &eToolkit).data;
+    return create_collision_data(G(BattleObject, object)).data;
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
@@ -60954,10 +60954,10 @@ static inline call_getBattleArmPositionMaybe_8018810_result call_getBattleArmPos
     return (call_getBattleArmPositionMaybe_8018810_result){ result.x, result.y };
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_battleObject_initSnakeArm_80C53FA(BattleObject *object) {
-    return create_collision_data(object, &eToolkit).data;
+    return create_collision_data(object).data;
 }
 
 CollisionSetupResult setup_collision_data(u32 out_addr, CollisionData *out_ptr, BattleObject *parent_addr, BattleObject *parent_ptr, u32 table_self, u32 table_target, u32 hit_modifier);
@@ -61527,10 +61527,10 @@ static inline call_object_setPanelsFromCoordinates_result_battleObject_initBeast
     return (call_object_setPanelsFromCoordinates_result_battleObject_initBeastOut_80C55E4){ G(BattleObject, R5), R6 };
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_battleObject_initBeastOut_80C55E4(BattleObject *object) {
-    return create_collision_data(object, &eToolkit).data;
+    return create_collision_data(object).data;
 }
 
 typedef struct { u32 r0, r1, r2, r3; BattleObject *r5; bool z, n, c, v; } call_object_freeMemory_result_battleObject_initBeastOut_80C55E4;
@@ -62892,10 +62892,10 @@ static inline void call_object_setCoordinatesFromPanels_object_spawnPanelEffectI
     set_coordinates_from_panels(battleObject_addr);
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_object_spawnPanelEffectInit(BattleObject *object) {
-    return create_collision_data(object, &eToolkit).data;
+    return create_collision_data(object).data;
 }
 
 /* register form: handlers reached from the later callees read r7, which the original loads with the collision data pointer */
@@ -63024,10 +63024,10 @@ static inline call_object_spawnCollisionEffect_result_sub_80C5AD4 call_object_sp
     return (call_object_spawnCollisionEffect_result_sub_80C5AD4){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_sub_80C5AD4(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
@@ -63898,10 +63898,10 @@ static inline void call_object_setCoordinatesFromPanels(BattleObject *battleObje
     set_coordinates_from_panels(battleObject_addr);
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData(u32 object) {
-    return create_collision_data(G(BattleObject, object), &eToolkit).data;
+    return create_collision_data(G(BattleObject, object)).data;
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
@@ -64484,10 +64484,10 @@ static inline void call_object_setCoordinatesFromPanels_battleObject_initHitStat
     set_coordinates_from_panels(battleObject);
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline u32 call_object_createCollisionData_battleObject_initHitStateCollision_80C5F84(u32 object) {
-    CollisionAlloc result = create_collision_data(G(BattleObject, object), &eToolkit);
+    CollisionAlloc result = create_collision_data(G(BattleObject, object));
     return (u32)(uintptr_t)result.data;
 }
 
@@ -64610,11 +64610,11 @@ static inline call_object_spawnCollisionEffect_result_battle_processObjectHitSta
     return (call_object_spawnCollisionEffect_result_battle_processObjectHitState){ R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 typedef struct { u32 result; u32 lastByte; } call_battle_isBattleOver_result_battle_processObjectHitState;
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline call_battle_isBattleOver_result_battle_processObjectHitState call_battle_isBattleOver_battle_processObjectHitState(void) {
-    BattleOverResult result = check_battle_over(&eToolkit);
+    BattleOverResult result = check_battle_over();
     return (call_battle_isBattleOver_result_battle_processObjectHitState){ result.result, result.lastByte };
 }
 
@@ -64843,10 +64843,10 @@ static inline u32 call_object_getFrontDirection_battleObject_initTrainArrowVaria
     return front_direction_of(G(BattleObject, obj)).facing_multiplier;
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_battleObject_initTrainArrowVariant_80C60CC(u32 object) {
-    return create_collision_data(G(BattleObject, object), &eToolkit).data;
+    return create_collision_data(G(BattleObject, object)).data;
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
@@ -66184,10 +66184,10 @@ static inline u32 call_object_getFrontDirection_battle_spawnPanelCollisionObject
     return front_direction_of(obj).facing_multiplier;
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_battle_spawnPanelCollisionObject(BattleObject *object) {
-    return create_collision_data(object, &eToolkit).data;
+    return create_collision_data(object).data;
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
@@ -67244,10 +67244,10 @@ static inline u32 call_object_getFrontDirection(BattleObject *obj) {
     return front_direction_of(obj).facing_multiplier;
 }
 
-CollisionAlloc create_collision_data(BattleObject *object, Toolkit *toolkit);
+CollisionAlloc create_collision_data(BattleObject *object);
 /* generated wrapper: object_createCollisionData calls its typed function create_collision_data directly (C values, no guest registers) */
 static inline CollisionData *call_object_createCollisionData_sub_80C6964(BattleObject *object) {
-    return create_collision_data(object, &eToolkit).data;
+    return create_collision_data(object).data;
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);

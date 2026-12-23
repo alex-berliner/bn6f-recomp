@@ -1603,7 +1603,7 @@ static void call_set_screen_fade_sub_8126B6C(u32 mode, u32 level) {
 /* Initialise the PET-Navi visual scene: clear VRAM/GFX, configure render-info,
  * fill the scene-control struct at `scene`, run the intro chat script,
  * draw background layers, and fade the screen in. */
-static void pet_navi_scene_init(SubMenu *scene, Toolkit *toolkit) {
+static void pet_navi_scene_init(SubMenu *scene) {
     /* Clear video and scratch buffers */
     call_zero_fill_vram();
     call_zero_fill_3001960();
@@ -1611,7 +1611,7 @@ static void pet_navi_scene_init(SubMenu *scene, Toolkit *toolkit) {
     call_sub_80015FC(0x1A);
 
     /* Render-info header: tile ID 0x1F40, then zero remaining half-words */
-    RenderInfo *rinfo = toolkit->RenderInfoPtr;
+    RenderInfo *rinfo = eToolkit.RenderInfoPtr;
     rinfo->LCDControl = 0x1F40;
     rinfo->BGScrollXOffset = 0;
     rinfo->BGScrollY = 0;
@@ -1625,7 +1625,7 @@ static void pet_navi_scene_init(SubMenu *scene, Toolkit *toolkit) {
     scene->JumpOffset02 = 0;
 
     /* Setup callbacks (battle_resetEStructRecords_8046664 reads toolkit via R7) */
-    call_sub_8046664((uintptr_t)toolkit);
+    call_sub_8046664((uintptr_t)&eToolkit);
     call_sub_81270D0();
     call_sub_8127800();
 
@@ -1715,7 +1715,7 @@ static void pet_navi_scene_init(SubMenu *scene, Toolkit *toolkit) {
 
 /* battle_petNaviDisplayInit_8126B6C(r5 = scene struct, r10 = toolkit) -> all regs/flags from callees */
 Next battle_petNaviDisplayInit_8126B6C(void) {
-    pet_navi_scene_init(G(SubMenu, R5), G(Toolkit, R10));
+    pet_navi_scene_init(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1782,10 +1782,10 @@ static inline call_GetCurPETNaviStatsByte_result call_GetCurPETNaviStatsByte(u32
 }
 
 typedef struct { u32 r0, r4; } call_sub_8123360_result;
-bool pet_navi_active(Toolkit *toolkit);
+bool pet_navi_active(void);
 /* register form: generated wrapper: isPetNaviPresent_8123360 runs its typed function pet_navi_active directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8123360_result call_sub_8123360(void) {
-    R0 = pet_navi_active(G(Toolkit, R10));
+    R0 = pet_navi_active();
     return (call_sub_8123360_result){ R0, R4 };
 }
 
@@ -2428,11 +2428,11 @@ static inline call_SetScreenFade_result_sub_8126F40 call_SetScreenFade_sub_8126F
     return (call_SetScreenFade_result_sub_8126F40){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 typedef struct { bool z; bool n; } call_chatbox_8040818_result_sub_8126F40;
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline call_chatbox_8040818_result_sub_8126F40 call_chatbox_8040818_sub_8126F40(void) {
-    u32 result = hide_chatbox_visible(&eToolkit);
+    u32 result = hide_chatbox_visible();
     return (call_chatbox_8040818_result_sub_8126F40){ result == 0, (s32)result < 0 };
 }
 
@@ -2770,7 +2770,7 @@ static void pet_exit_to_map(void) {
  *   +0x0C (u32) : bit flags – bit 0 = "first choice", bit 1 = "second choice",
  *                 neither = user exited
  * toolkit:       pointer to the global Toolkit (used for SubmenuPtr) */
-static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *battle_state, Toolkit *toolkit) {
+static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *battle_state) {
     run_all_entity_updates();
 
     /* Start a fade transition if one hasn't been initiated yet */
@@ -2810,7 +2810,7 @@ static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *battle_s
     clear_chatbox_eflags(0x40);
 
     /* Clear the submenu buffer (128 bytes) */
-    SubMenu *submenu = toolkit->SubmenuPtr;
+    SubMenu *submenu = eToolkit.SubmenuPtr;
     zero_fill_bytes((uintptr_t)submenu, 0x80);
 
     /* Record the dialogue/choice result */
@@ -2819,7 +2819,7 @@ static void pet_menu_screen_tick(Rec_pet_menu_screen_tick_battle_state *battle_s
 
 /* pet_menuScreenTick_8126FF0(r5 = battle_state ptr, r10 = toolkit ptr) -> (flags, r0-r4 from callees) */
 Next pet_menuScreenTick_8126FF0(void) {
-    pet_menu_screen_tick(G(Rec_pet_menu_screen_tick_battle_state, R5), G(Toolkit, R10));
+    pet_menu_screen_tick(G(Rec_pet_menu_screen_tick_battle_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3470,8 +3470,8 @@ static u32 closing_glyph(void) {
 }
 
 /* Draws the three PET stat lines and the closing line of the intro chatbox. */
-static void draw_pet_intro(Toolkit *toolkit, ChatboxRegs_petNaviIntro_812741C regs) {
-    regs.r6 = toolkit->Unk200a220_Ptr;
+static void draw_pet_intro(ChatboxRegs_petNaviIntro_812741C regs) {
+    regs.r6 = eToolkit.Unk200a220_Ptr;
 
     regs = draw_stat_line(regs, 1, 5, 0x000);
     regs = draw_stat_line(regs, 2, 6, 0x3E0);
@@ -3491,7 +3491,7 @@ static void draw_pet_intro(Toolkit *toolkit, ChatboxRegs_petNaviIntro_812741C re
 Next petNaviIntro_812741C(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
     ChatboxRegs_petNaviIntro_812741C regs = { entryR5, G(S200A220, entryR6), entryR7 };
-    draw_pet_intro(G(Toolkit, R10), regs);
+    draw_pet_intro(regs);
     R4 = entryR4;
     R5 = entryR5;
     R6 = entryR6;
@@ -4374,10 +4374,10 @@ Next battleObject_spawnPairedSpriteChild_8127944(void) {
 
 /* ── pet_markSubmenuPendingOnReturn_8127990 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void prepare_menu_on_return(Toolkit *toolkit);
+void prepare_menu_on_return(void);
 /* generated wrapper: pet_prepareMenuOnReturn_811F6C0 calls its typed function prepare_menu_on_return directly (C values, no guest registers) */
 static inline void call_pet_prepareMenuOnReturn_811F6C0(void) {
-    prepare_menu_on_return(G(Toolkit, A_eToolkit));
+    prepare_menu_on_return();
 }
 
 /* Calls pet_prepareMenuOnReturn; if mark_pending is nonzero, marks the
@@ -4580,7 +4580,7 @@ static void call_sub_8128280(void) {
  * sets the transition/fade state struct at r5, loads a fade palette entry,
  * writes the screen-fade mode byte, and rebuilds backgrounds & palettes.
  */
-static void init_battle_scene(SubMenu *state, Toolkit *toolkit) {
+static void init_battle_scene(SubMenu *state) {
     /* 1. Clear display memory */
     call_zero_fill_vram_sub_8127A1C();
     call_zero_fill_byte_3001960();
@@ -4590,7 +4590,7 @@ static void init_battle_scene(SubMenu *state, Toolkit *toolkit) {
     call_init_something(0x10);
 
     /* 3. Initialise render-info struct: set fade timer, clear per-plane flags */
-    RenderInfo *render = toolkit->RenderInfoPtr;
+    RenderInfo *render = eToolkit.RenderInfoPtr;
     render->LCDControl = RENDER_FADE_TIMER;
     render->BGScrollXOffset = 0;
     render->BGScrollY = 0;
@@ -4652,7 +4652,7 @@ static void init_battle_scene(SubMenu *state, Toolkit *toolkit) {
 
 /* battle_sceneReset_8127A1C(r5 = transition-state ptr, r10 = toolkit ptr) — full scene reset */
 Next battle_sceneReset_8127A1C(void) {
-    init_battle_scene(G(SubMenu, R5), G(Toolkit, R10));
+    init_battle_scene(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4829,7 +4829,7 @@ static u32 call_sub_811F7F8(u32 a, u32 b, u32 c, u32 d) {
 }
 
 /* Process B/A/Start and the held-input helper for this submenu screen. */
-static void submenu_handle_input_8127B18(SubMenu *state, Toolkit *toolkit) {
+static void submenu_handle_input_8127B18(SubMenu *state) {
     if (is_button_pressed(JOYPAD_B)) {
         confirm_exit_and_fade_811FB64(8);
         return;
@@ -4860,7 +4860,7 @@ static void submenu_handle_input_8127B18(SubMenu *state, Toolkit *toolkit) {
         return;
     }
 
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
     u32 low_held = joypad->LowSensitivityHeld;
     if (call_sub_811F7F8(low_held, 4, 0, 0) != 0) {
         call_sub_8128008_sub_8127B18();
@@ -4869,7 +4869,7 @@ static void submenu_handle_input_8127B18(SubMenu *state, Toolkit *toolkit) {
 }
 
 Next submenu_HandleInput_8127B18(void) {
-    submenu_handle_input_8127B18(G(SubMenu, R5), G(Toolkit, R10));
+    submenu_handle_input_8127B18(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5159,7 +5159,7 @@ static void pet_menu_exit_to_map(u32 r0v, u32 r1v, u32 r2v, u32 r3v) {
  * work: scene object whose +0xD bit 0 selects where the exit value is stored
  *       and which exit routine to use.
  * toolkit: toolkit pointer (oToolkit_GameStatePtr -> game state). */
-static void run_closing_scene(SubMenu *work, Toolkit *toolkit) {
+static void run_closing_scene(SubMenu *work) {
     scene_step_81281E0();
     scene_step_8127F54();
     scene_step_8127FE4();
@@ -5173,7 +5173,7 @@ static void run_closing_scene(SubMenu *work, Toolkit *toolkit) {
     scene_step_8046664();
     u32 exit_value = get_exit_value_8127EF4();
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u8 mode = work->YesNoCursor;
 
     /* bit 0 of the mode byte picks a word store into the game state (+0x78)
@@ -5202,7 +5202,7 @@ static void run_closing_scene(SubMenu *work, Toolkit *toolkit) {
 /* scene_updateClosing_8127C64: run the closing scene; r0-r3 and the flags on exit are whatever
  * the last callee left behind, r5/r10 are untouched. */
 Next scene_updateClosing_8127C64(void) {
-    run_closing_scene(G(SubMenu, R5), G(Toolkit, R10));
+    run_closing_scene(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5309,7 +5309,7 @@ static inline call_chatbox_runVariantScript_8127ED4_result_npc_runFlagConditiona
  * bit 0 of the NPC's flag byte (+0xD), or 0 when it does not. The mode is then
  * passed to chatbox_runVariantScript, and the NPC's byte at +2 is cleared.
  * The original pushes and pops r4, so the caller's r4 is returned unchanged. */
-u32 npc_run_flag_text(u32 preservedR4, SubMenu *npc, Toolkit *toolkit) {
+u32 npc_run_flag_text(u32 preservedR4, SubMenu *npc) {
     u32 mode;
     SubMenu *npcAfter = npc;
 
@@ -5322,7 +5322,7 @@ u32 npc_run_flag_text(u32 preservedR4, SubMenu *npc, Toolkit *toolkit) {
         u32 expected;
 
         npcAfter = G(SubMenu, sub.r5);
-        gameState = toolkit->GameStatePtr;
+        gameState = eToolkit.GameStatePtr;
         flagByte = npcAfter->YesNoCursor;
 
         if (flagByte & 1)
@@ -5343,7 +5343,7 @@ u32 npc_run_flag_text(u32 preservedR4, SubMenu *npc, Toolkit *toolkit) {
 }
 
 Next npc_runFlagConditionalText(void) {
-    R4 = npc_run_flag_text(R4, G(SubMenu, R5), G(Toolkit, R10));
+    R4 = npc_run_flag_text(R4, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6548,10 +6548,10 @@ static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -6608,7 +6608,7 @@ static inline call_SetScreenFade_result_sub_8128750 call_SetScreenFade_sub_81287
 /* Set up the overlay screen: clear VRAM and palettes, reset the toolkit render
  * info, load the screen assets, build the key item list, then fade in.
  * state: battle object (r5); toolkit: toolkit pointer (r10). */
-static void setup_overlay_screen(SubMenu *state, Toolkit *toolkit) {
+static void setup_overlay_screen(SubMenu *state) {
     RenderInfo *render_info;
     u32 off;
 
@@ -6618,7 +6618,7 @@ static void setup_overlay_screen(SubMenu *state, Toolkit *toolkit) {
     call_toolkit_applyOverlayPalette_80015FC(0x10);
 
     /* Reset render info: first halfword 0x1F40, then zero the six halfwords at +0x10..+0x1A. */
-    render_info = toolkit->RenderInfoPtr;
+    render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = 0x1F40;
     for (off = 0x10; off <= 0x1A; off += 2)
         ST16((uintptr_t)render_info + off, 0);
@@ -6645,7 +6645,7 @@ static void setup_overlay_screen(SubMenu *state, Toolkit *toolkit) {
 
 /* keyItemMenu_initOverlayScreen_8128750 (0x08128750): r5 = battle object, r10 = toolkit pointer. */
 Next keyItemMenu_initOverlayScreen_8128750(void) {
-    setup_overlay_screen(G(SubMenu, R5), G(Toolkit, R10));
+    setup_overlay_screen(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6750,7 +6750,7 @@ static inline bool call_IsScreenFadeActive(void) {
 
 void battle_object_affine_enqueue(BattleObject *obj);
 
-void run_cell_text_script(SubMenu *battle_object, Toolkit *toolkit);
+void run_cell_text_script(SubMenu *battle_object);
 
 enum {
     SUBMENU_STEP_FADE_IDLE = 4, /* step selected once no screen fade is running */
@@ -6764,7 +6764,7 @@ static void scene_step_refresh(SubMenu *menu, BattleObject *obj) {
         menu->JumpOffset02 = SUBMENU_STEP_FADE_IDLE;
 
     battle_object_affine_enqueue(obj);
-    run_cell_text_script(menu, &eToolkit);
+    run_cell_text_script(menu);
 
     menu->CursorBPrev = menu->CursorB;
     menu->CursorAPrev = menu->CursorA;
@@ -6990,10 +6990,10 @@ static inline void call_ZeroFillByWord_chatbox_commitAndResetText(u32 dest, u32 
     zero_fill_by_word(dest, size);
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_chatbox_commitAndResetText(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 /* chatbox_commitAndResetText: 081288BC-081288E4 THUMB, bn6f asm33.s:11377
@@ -7165,11 +7165,11 @@ static inline void call_ZeroFillByByte_submenu_buildKeyItemList(u8 *dst, u32 num
     zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 typedef struct { u32 value; bool z; } call_CheckKeyItem_result_submenu_buildKeyItemList;
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline call_CheckKeyItem_result_submenu_buildKeyItemList call_CheckKeyItem_submenu_buildKeyItemList(u32 keyIndex) {
-    CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex, &eToolkit);
+    CheckKeyItemResult result = check_key_item_CheckKeyItem(keyIndex);
     return (call_CheckKeyItem_result_submenu_buildKeyItemList){ result.r0, result.r0 == 0 };
 }
 
@@ -7555,16 +7555,16 @@ Next battleObjectAffineEnqueue_8128B4C(void) {
 
 /* ── battleObject_runCellTextScriptOnChange_8128B98 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex, &eToolkit).r0;
+    return check_key_item_CheckKeyItem(keyIndex).r0;
 }
 
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, Toolkit *toolkit);
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx);
 /* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
-    chatbox_run_and_queue_next(archive, scriptIdx, G(Toolkit, A_eToolkit));
+    chatbox_run_and_queue_next(archive, scriptIdx);
 }
 
 /* Script that asks CheckKeyItem first and stores the answer in the chatbox. */
@@ -7572,7 +7572,7 @@ static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
 
 /* Run the text script for the battle object's current cell on the chatbox.
  * Does nothing while the object is inactive or when its cell state is unchanged. */
-void run_cell_text_script(SubMenu *battle_object, Toolkit *toolkit) {
+void run_cell_text_script(SubMenu *battle_object) {
     if (battle_object->EntryCount == 0)
         return;
     if (battle_object->YesNoCursor == battle_object->PaletteStep
@@ -7587,7 +7587,7 @@ void run_cell_text_script(SubMenu *battle_object, Toolkit *toolkit) {
 
     if (script_index == TEXT_SCRIPT_CHECK_KEY_ITEM) {
         u32 key_item_result = call_CheckKeyItem(script_index);
-        toolkit->ChatboxPtr->TextParam1 = key_item_result;
+        eToolkit.ChatboxPtr->TextParam1 = key_item_result;
     }
 
     call_chatbox_runScript_803FD78(A_unk_201C1B0, script_index);
@@ -7595,7 +7595,7 @@ void run_cell_text_script(SubMenu *battle_object, Toolkit *toolkit) {
 
 /* battleObject_runCellTextScriptOnChange_8128B98(r5 = battle object, r10 = toolkit) -> r5 (unchanged) */
 Next battleObject_runCellTextScriptOnChange_8128B98(void) {
-    run_cell_text_script(G(SubMenu, R5), G(Toolkit, R10));
+    run_cell_text_script(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7750,10 +7750,10 @@ static inline void call_ZeroFill_byte_3001960_init_eventSceneState(void) {
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_init_eventSceneState(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -8686,10 +8686,10 @@ static inline void call_zero_fill_byte_3001960_battle_initScene_8129248(void) {
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_zero_fill_gfx_30025c0(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 /* register form: calls toolkit_applyOverlayPalette_80015FC outside this file, which has no typed C interface yet */
@@ -8723,7 +8723,7 @@ static void sub_8120CC8_call(u32 a0, u32 a1, u32 *out0, u32 *out1) {
  * then write the variant bytes from the dword_8129180 table into the state struct.
  * Returns the r0/r1 the original leaves: r0 = 0 (final `mov r0, #0`),
  * r1 = the second byte battleObject_advanceAnimTableBy0xFF_8120CC8 produced (still in r1 at return). */
-void init_battle_scene_sub_8129248(Toolkit *toolkit_r10, Rec_init_battle_scene_sub_8129248_state_r5 *state_r5, u32 *out_r0, u32 *out_r1) {
+void init_battle_scene_sub_8129248(Rec_init_battle_scene_sub_8129248_state_r5 *state_r5, u32 *out_r0, u32 *out_r1) {
     RenderInfo *render_info_ptr;
     u32 lo, hi;
 
@@ -8733,7 +8733,7 @@ void init_battle_scene_sub_8129248(Toolkit *toolkit_r10, Rec_init_battle_scene_s
     sub_80015FC_call(0x10);
     call_sub_8046664_call_sub_8129248();
 
-    render_info_ptr = toolkit_r10->RenderInfoPtr;
+    render_info_ptr = eToolkit.RenderInfoPtr;
     render_info_ptr->LCDControl = 0x1F40;
     render_info_ptr->BGScrollXOffset = 0;
     render_info_ptr->BGScrollY = 0;
@@ -8762,7 +8762,7 @@ void init_battle_scene_sub_8129248(Toolkit *toolkit_r10, Rec_init_battle_scene_s
 Next battle_initScene_8129248(void) {
     u32 out_r0, out_r1;
 
-    init_battle_scene_sub_8129248(G(Toolkit, R10), G(Rec_init_battle_scene_sub_8129248_state_r5, R5), &out_r0, &out_r1);
+    init_battle_scene_sub_8129248(G(Rec_init_battle_scene_sub_8129248_state_r5, R5), &out_r0, &out_r1);
 
     R0 = out_r0;
     R1 = out_r1;
@@ -9003,9 +9003,9 @@ static void set_menu_tick(u32 ticks) {
  * (A = confirm current option, B = exit submenu).  state_ptr is the menu
  * state block; toolkit_ptr gives access to the joypad.
  */
-static void menu_input_update(SubMenu *state_ptr, Toolkit *toolkit_ptr) {
+static void menu_input_update(SubMenu *state_ptr) {
     if (!screen_fade_active_sub_812933C()) {
-        u32 pressed = toolkit_ptr->JoypadPtr->Pressed;
+        u32 pressed = eToolkit.JoypadPtr->Pressed;
         u32 cursor  = state_ptr->YesNoCursor;
         u32 new_cur = move_cursor(pressed, cursor);
 
@@ -9050,7 +9050,7 @@ static void menu_input_update(SubMenu *state_ptr, Toolkit *toolkit_ptr) {
 
 /* battle_submenuInputUpdate_812933C(r5 = menu state ptr, r10 = toolkit ptr) */
 Next battle_submenuInputUpdate_812933C(void) {
-    menu_input_update(G(SubMenu, R5), G(Toolkit, R10));
+    menu_input_update(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9312,8 +9312,8 @@ static inline call_submenu_positionOptionSpriteByIndex_result call_submenu_posit
 #define YESNO_CURSOR_COPY  0x21  /* copy of the selected option, restored when the index wraps to 0 */
 
 /* Current joypad state: buttons pressed this frame. */
-static u32 yesNo_pressedButtons(Toolkit *toolkit) {
-    return toolkit->JoypadPtr->Pressed;
+static u32 yesNo_pressedButtons(void) {
+    return eToolkit.JoypadPtr->Pressed;
 }
 
 /* A confirms the selection, B cancels. Either one closes the prompt with a fade. */
@@ -9352,13 +9352,13 @@ static void yesNo_handleButtons(u32 r2) {
 }
 
 /* Up/down list navigation. An unchanged selection falls through to the buttons. */
-static void yesNo_updownOrButtons(Toolkit *toolkit, SubMenu *menu, u32 r6, u32 r7) {
+static void yesNo_updownOrButtons(SubMenu *menu, u32 r6, u32 r7) {
     u32 rowIndex;
     call_menu_moveCursorUpDown_811FA22_result_menu_yesNoPromptUpdate ud;
     u32 index;
 
     rowIndex = menu->YesNoCursor >> 1;
-    ud = call_menu_moveCursorUpDown_811FA22_menu_yesNoPromptUpdate(yesNo_pressedButtons(toolkit), 2, 1,
+    ud = call_menu_moveCursorUpDown_811FA22_menu_yesNoPromptUpdate(yesNo_pressedButtons(), 2, 1,
                                             rowIndex, rowIndex, (u32)(uintptr_t)menu, r6, r7);
     menu = G(SubMenu, ud.r5);
 
@@ -9377,7 +9377,7 @@ static void yesNo_updownOrButtons(Toolkit *toolkit, SubMenu *menu, u32 r6, u32 r
 }
 
 /* One frame of the yes/no prompt. */
-static void yesNoPrompt_update(Toolkit *toolkit, SubMenu *menu, u32 r6, u32 r7) {
+static void yesNoPrompt_update(SubMenu *menu, u32 r6, u32 r7) {
     bool moved = false;
     u32 cursor;
     call_menu_moveCursorLeftRight_811FA0C_result_menu_yesNoPromptUpdate lr;
@@ -9387,7 +9387,7 @@ static void yesNoPrompt_update(Toolkit *toolkit, SubMenu *menu, u32 r6, u32 r7) 
         /* Cursor 2 is list mode, which skips the left/right step. */
         if (menu->YesNoCursor != 2) {
             cursor = menu->YesNoCursor;
-            lr = call_menu_moveCursorLeftRight_811FA0C_menu_yesNoPromptUpdate(yesNo_pressedButtons(toolkit), 2, 1,
+            lr = call_menu_moveCursorLeftRight_811FA0C_menu_yesNoPromptUpdate(yesNo_pressedButtons(), 2, 1,
                                                        cursor, cursor, (u32)(uintptr_t)menu, r6, r7);
             menu = G(SubMenu, lr.r5);
             r6 = lr.r6;
@@ -9399,7 +9399,7 @@ static void yesNoPrompt_update(Toolkit *toolkit, SubMenu *menu, u32 r6, u32 r7) 
             }
         }
         if (!moved) {
-            yesNo_updownOrButtons(toolkit, menu, r6, r7);
+            yesNo_updownOrButtons(menu, r6, r7);
         }
     }
 
@@ -9409,7 +9409,7 @@ static void yesNoPrompt_update(Toolkit *toolkit, SubMenu *menu, u32 r6, u32 r7) 
 }
 
 Next menu_yesNoPromptUpdate(void) {
-    yesNoPrompt_update(G(Toolkit, R10), G(SubMenu, R5), R6, R7);
+    yesNoPrompt_update(G(SubMenu, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -9485,16 +9485,16 @@ static inline bool call_IsScreenFadeActive_battle_endBattleSave(void) {
     return (u32)result == (u32)1;
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_battle_endBattleSave(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
-InitSaveStateResult init_save_state_block(u32 entry_value, Toolkit *toolkit);
+InitSaveStateResult init_save_state_block(u32 entry_value);
 /* generated wrapper: initSaveStateBlock_8048F9C calls its typed function init_save_state_block directly (C values, no guest registers) */
 static inline void call_initSaveStateBlock_8048F9C_battle_endBattleSave(u32 entry_value) {
-    init_save_state_block(entry_value, &eToolkit);
+    init_save_state_block(entry_value);
 }
 
 enum {
@@ -10049,8 +10049,8 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 
 /* Handle cursor movement and A/B button presses on a menu sub-page.
  * menu: sub-page descriptor, toolkit: global toolkit pointer. */
-static void submenu_cursor_and_buttons(SubMenu *menu, u32 r6, u32 r7, Toolkit *toolkit) {
-    Joypad *joypad = toolkit->JoypadPtr;
+static void submenu_cursor_and_buttons(SubMenu *menu, u32 r6, u32 r7) {
+    Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
     u32 cursor = menu->PaletteStep;
 
@@ -10084,7 +10084,7 @@ static void submenu_cursor_and_buttons(SubMenu *menu, u32 r6, u32 r7, Toolkit *t
 /* menu_submenuHandleCursorAndButtons_81296D8(r5=menu, r6, r7, r10=toolkit) -> r4 r5 r6 r10; r4 r6 r7 r10 preserved */
 Next menu_submenuHandleCursorAndButtons_81296D8(void) {
     u32 saved_r4 = R4;
-    submenu_cursor_and_buttons(G(SubMenu, R5), R6, R7, G(Toolkit, R10));
+    submenu_cursor_and_buttons(G(SubMenu, R5), R6, R7);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -10562,8 +10562,8 @@ static inline call_PlaySoundEffect_result_sub_8129870 call_PlaySoundEffect_sub_8
  * On cursor change, save the new index and notify the menu via chatbox_runVariantScriptForObject_812B39C.
  * On A press, play the select sound and advance to the "selected" sub-state.
  * On B press, play the exit sound and advance to the "cancel" sub-state. */
-static void menu_vpad_handler(SubMenu *r5, u32 r6, u32 r7, Toolkit *r10) {
-    u16 pressed = r10->JoypadPtr->Pressed;
+static void menu_vpad_handler(SubMenu *r5, u32 r6, u32 r7) {
+    u16 pressed = eToolkit.JoypadPtr->Pressed;
     u8 old_index = r5->RowIndex;
 
     /* Cursor helper expects all eight input registers matching the original. */
@@ -10594,7 +10594,7 @@ static void menu_vpad_handler(SubMenu *r5, u32 r6, u32 r7, Toolkit *r10) {
 
 /* menu_verticalListTickInput_8129870(r5 = menu state ptr, r6, r7, r10 = toolkit ptr) -> r4 r5 r6 r10 */
 Next menu_verticalListTickInput_8129870(void) {
-    menu_vpad_handler(G(SubMenu, R5), R6, R7, G(Toolkit, R10));
+    menu_vpad_handler(G(SubMenu, R5), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -11472,7 +11472,7 @@ typedef struct {
 /* One frame of the battle submenu: up/down moves the cursor, A confirms,
  * B cancels. r4 is passed through because the fade-wait exit leaves it
  * unchanged. Returns the guest r4, r5, r6 the original leaves behind. */
-static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7, Toolkit *toolkit) {
+static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7) {
     SubmenuRegs regs;
     regs.r4 = r4;
     regs.r5 = (u32)(uintptr_t)r5;
@@ -11483,7 +11483,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7, Too
         return regs;
 
     /* Read the pressed-button mask and the current cursor, then run the cursor logic. */
-    u32 pressed = toolkit->JoypadPtr->Pressed;
+    u32 pressed = eToolkit.JoypadPtr->Pressed;
     u32 cursor = r5->RowIndex;
     call_menu_moveCursorUpDown_811FA22_result menu =
         call_menu_moveCursorUpDown_811FA22(pressed, 2, 1, cursor, cursor, (u32)(uintptr_t)r5, r6, r7);
@@ -11534,7 +11534,7 @@ static SubmenuRegs battle_submenu_frame(u32 r4, SubMenu *r5, u32 r6, u32 r7, Too
 /* battle_submenuTickInput_8129B34: one frame of the battle submenu.
  * R4 is read here (not a declared input) so the fade-wait exit can return it unchanged. */
 Next battle_submenuTickInput_8129B34(void) {
-    SubmenuRegs regs = battle_submenu_frame(R4, G(SubMenu, R5), R6, R7, G(Toolkit, R10));
+    SubmenuRegs regs = battle_submenu_frame(R4, G(SubMenu, R5), R6, R7);
     R4 = regs.r4;
     R5 = regs.r5;
     R6 = regs.r6;
@@ -14934,10 +14934,10 @@ static inline bool call_screen_fade_active_sub_812AEC8(void) {
     return ((u32)result == (u32)1);
 }
 
-u32 pet_menuExitToMap(Toolkit *toolkit);
+u32 pet_menuExitToMap(void);
 /* generated wrapper: pet_menuExitToMap_811F708 calls its typed function pet_menuExitToMap directly (C values, no guest registers) */
 static inline void call_exit_to_overworld_map(void) {
-    pet_menuExitToMap(&eToolkit);
+    pet_menuExitToMap();
 }
 
 /* Advance all entity update handlers and secondary ticks, then return to the
@@ -15128,10 +15128,10 @@ static inline void call_sprite_decompressInitRefAssets_812AFA4(void) {
     load_init_refs();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_scene_loadAndStartCutscene_812AF18(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 /* Load and start a cutscene: build the init-ref table, decompress the
@@ -16949,10 +16949,10 @@ static inline call_SetScreenFade_result_battle_startBattle call_SetScreenFade_ba
     return (call_SetScreenFade_result_battle_startBattle){ R0, R2, R5 };
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 typedef struct { u32 r1, r2, r3, r10; bool c, v; } call_PlaySoundEffect_result_battle_startBattle;
@@ -19164,10 +19164,10 @@ static inline void call_ZeroFillByEightWords_e_waitFadeThenCloseChat(u32 dest, u
     zero_fill_by_eight_words(dest, size);
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_e_waitFadeThenCloseChat(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r1, r3; bool c, v; } call_SetEventFlagFromImmediate_result;

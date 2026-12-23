@@ -57,10 +57,10 @@ static inline void call_ZeroFillByEightWords(u32 dest, u32 size) {
     zero_fill_by_eight_words(dest, size);
 }
 
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_CheckKeyItem(u32 keyIndex) {
-    return check_key_item_CheckKeyItem(keyIndex, &eToolkit).r0;
+    return check_key_item_CheckKeyItem(keyIndex).r0;
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);

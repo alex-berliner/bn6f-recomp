@@ -60,10 +60,10 @@ static inline void call_clear_event_flag(u32 flag) {
  * target_map_id is returned so the adapter can reproduce the C flag that
  * lsr r7, r6, #8 leaves behind. */
 
-EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
+EnterMapOnWarpResult trigger_enter_map_on_warp(void) {
     EnterMapOnWarpResult result;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
 
     /* the warp sequence owns this pointer until it is done */
     game_state->Ptr_20 = 0;
@@ -72,19 +72,19 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
     free_all_objects_of_specified_types(0x25);
 
     /* copy the selected warp table entry (index-1) over the warp work struct */
-    Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
+    Warp2011bb0 *warp = eToolkit.Warp2011bb0_Ptr;
     u32 warp_entry = warp->WarpDataPtr
         + (warp->WarpIndex - 1) * oWarpData_Size;
     call_copy_words(warp_entry, (uintptr_t)warp, oWarpData_Size);
 
     /* resolve the incoming map and turn the LCD back on for the new area */
-    game_state = toolkit->GameStatePtr;
+    game_state = eToolkit.GameStatePtr;
     call_map_lookup_map_id(game_state->MapGroup,
                       game_state->MapNumber);
     call_set_render_info_lcd_control(0x40);
 
-    warp = toolkit->Warp2011bb0_Ptr;
-    game_state = toolkit->GameStatePtr;
+    warp = eToolkit.Warp2011bb0_Ptr;
+    game_state = eToolkit.GameStatePtr;
 
     /* while the warp animation runs the player state was saved already,
      * so only remember where the overworld player stood on plain warps */
@@ -155,7 +155,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
     game_state->MapNumber = target_number;
 
     /* reset the warp animation state */
-    S2001c04 *warp_state = toolkit->S2001c04_Ptr;
+    S2001c04 *warp_state = eToolkit.S2001c04_Ptr;
     warp_state->EncounterStepAccumulator = 0;
     warp_state->EncounterRollValue = 0;
 
@@ -167,7 +167,7 @@ EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
 
 /* map_triggerEnterMapOnWarp_8005C04() -> flags nz c v, r0-r3, preserves r4-r12/lr */
 Next map_triggerEnterMapOnWarp_8005C04(void) {
-    EnterMapOnWarpResult result = trigger_enter_map_on_warp(G(Toolkit, R10));
+    EnterMapOnWarpResult result = trigger_enter_map_on_warp();
     R0 = 0;                                   /* final mov r0, #0 */
     R1 = result.old_map_group;                /* final r1: map group before the warp */
     R2 = result.old_last_map_group;           /* final r2: previous last map group */
@@ -209,10 +209,10 @@ static inline call_SetScreenFade_result_subsystem_launchBBS call_SetScreenFade_s
 
 /* Open a bulletin board: request the BBS, remember the current map group,
  * start the screen fade and switch the game state to the BBS subsystem. */
-void launch_bbs(u32 bbs, Toolkit *toolkit) {
+void launch_bbs(u32 bbs) {
     call_reqBBS_813E07C(bbs);
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     ST16((uintptr_t)gameState + oGameState_LastMapGroup, gameState->MapId);
 
     call_updatePlayerGameState_800107A_subsystem_launchBBS();
@@ -223,7 +223,7 @@ void launch_bbs(u32 bbs, Toolkit *toolkit) {
 
 /* subsystem_launchBBS(r0 = BBS request argument, r10 = toolkit) */
 Next subsystem_launchBBS(void) {
-    launch_bbs(R0, G(Toolkit, R10));
+    launch_bbs(R0);
     RETURN_TO_CALLER();
 }
 
@@ -313,10 +313,10 @@ static inline call_SetScreenFade_result_subsystem_launchShop call_SetScreenFade_
 
 /* Switch to the shop subsystem. Remember the map group being left, fade the
  * screen out, and set the subsystem index so the scenario loop picks up the shop. */
-void launch_shop(u32 request_arg, Toolkit *toolkit) {
+void launch_shop(u32 request_arg) {
     call_reqBBS_initRequestWorkArea_8046CC8(request_arg);
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u16 map_group = game_state->MapId;
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, map_group);
 
@@ -329,7 +329,7 @@ void launch_shop(u32 request_arg, Toolkit *toolkit) {
 
 /* subsystem_launchShop: r0 = request argument, r10 = toolkit pointer. No results. */
 Next subsystem_launchShop(void) {
-    launch_shop(R0, G(Toolkit, R10));
+    launch_shop(R0);
     RETURN_TO_CALLER();
 }
 
@@ -346,10 +346,10 @@ static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u
     return (call_sub_8120A38_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
-void init_scene_chip_trader(u32 trader_arg, Toolkit *toolkit);
+void init_scene_chip_trader(u32 trader_arg);
 /* generated wrapper: submenu_initSceneChipTrader calls its typed function init_scene_chip_trader directly (C values, no guest registers) */
 static inline void call_submenu_initSceneChipTrader(u32 trader_arg) {
-    init_scene_chip_trader(trader_arg, G(Toolkit, A_eToolkit));
+    init_scene_chip_trader(trader_arg);
 }
 
 typedef struct { u32 Out1, Out2, Out3; bool CarryOut, OverflowOut; } call_SetScreenFade_result_subsystem_launchChipTrader;
@@ -568,8 +568,8 @@ static void reload_cur_navi_stat_boosts(void) {
 
 /* Full battle-entry setup sequence: clear the secondary game-state pointer,
  * free all objects of type 0x25, then run each subsystem's init step in order. */
-static void battle_setup_sequence(Toolkit *toolkit) {
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+static void battle_setup_sequence(void) {
+    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
 
     /* Clear the auxiliary state pointer so later code knows it is not yet built. */
     ST32((u32)(uintptr_t)game_state + oGameState_Ptr_20, 0);
@@ -593,7 +593,7 @@ static void battle_setup_sequence(Toolkit *toolkit) {
 
 /* battle_initFullSetup_8005DBE(r10 = toolkit) -> preserves r4-r12 */
 Next battle_initFullSetup_8005DBE(void) {
-    battle_setup_sequence(G(Toolkit, R10));
+    battle_setup_sequence();
     RETURN_TO_CALLER();
 }
 
@@ -605,7 +605,7 @@ void init_battle_fade_gfx_state(void);
 void zero_fill_struct200a6a0(void);
 void init_effect_state(void);
 void init_struct_2001010(void);
-void clear_state_and_advance(Toolkit *toolkit);
+void clear_state_and_advance(void);
 
 /* generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet.
  * Its outputs are the work values the object walk leaves; only the last three are read. */
@@ -668,7 +668,7 @@ static void reset_state_for_new_scene(u32 caller_arg_a, u32 caller_arg_b, u32 ca
     zero_fill_struct200a6a0();
     init_effect_state();
     call_zeroFill_8003AB2_result work = call_zeroFill_8003AB2();
-    clear_state_and_advance(&eToolkit);
+    clear_state_and_advance();
 
     /* The last fill's values and the object walk's leftover values are the inputs of the navi reload. */
     call_reloadCurNaviStatBoosts_813c3ac(work.fill_4, work.fill_5, work.fill_6, work.fill_7,
@@ -1213,16 +1213,16 @@ static inline void call_palette_clearEPalette20097a0_80023A8(void) {
     clear_ePalette20097a0();
 }
 
-u32 zero_fill_toolkit_buffer(Toolkit *toolkit);
+u32 zero_fill_toolkit_buffer(void);
 /* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly and returns its value (C values, no guest registers) */
 static inline u32 call_zeroFill_e2009740(void) {
-    return zero_fill_toolkit_buffer(&eToolkit);
+    return zero_fill_toolkit_buffer();
 }
 
-void zero_fill_unk200f3a0_block(Toolkit *toolkit);
+void zero_fill_unk200f3a0_block(void);
 /* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
 static inline void call_zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(&eToolkit);
+    zero_fill_unk200f3a0_block();
 }
 
 void zero_fill_struct200a6a0(void);
@@ -1237,10 +1237,10 @@ static inline void call_renderInfo_8001788(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(&eToolkit);
+    clear_render_mosaic_size();
 }
 
 /* Reset every graphics subsystem in the order the original does.
@@ -1335,10 +1335,10 @@ static inline void call_sub_809F68C(void) {
     clear_npc_busy_flags();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 clear_eflags_bits(u32 mask);
@@ -1352,25 +1352,25 @@ static inline void call_clear_chatbox_flag_block(u32 flag_bits) {
  * main jumptable to step 4 and reset the game state to kind 0, phase 8. r2/r3 and the c/v flags the
  * caller sees are whatever chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
  * the original; r4-r7 are untouched. */
-u32 reset_to_opening_state(Toolkit *toolkit) {
+u32 reset_to_opening_state(void) {
     call_set_lcd_render_info(0x40);
     call_sub_809F68C();
     call_chatbox_8040818();
     call_clear_chatbox_flag_block(0x40);
 
     /* Main jumptable back to step 4. */
-    u8 *jumptable_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *jumptable_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     *jumptable_index_ptr = 4;
 
     /* Game state back to kind 0, phase 8. */
-    GameState *game_state_ptr = toolkit->GameStatePtr;
+    GameState *game_state_ptr = eToolkit.GameStatePtr;
     game_state_ptr->SubsystemIndex = 0;
     game_state_ptr->EnterMapFadeParam1 = 8;
     return 8;
 }
 
 Next resetGameStateToOpening_8005F84(void) {
-    reset_to_opening_state(G(Toolkit, R10));
+    reset_to_opening_state();
     RETURN_TO_CALLER();
 }
 
@@ -2234,7 +2234,7 @@ static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepCo
  * It also flags the three render layers and writes the blend coefficient
  * word built from object +6.
  * Returns the last shifted nibble value, which the original leaves in r2. */
-static u32 step_color_cycle(Rec_step_color_cycle_object *object, Toolkit *toolkit) {
+static u32 step_color_cycle(Rec_step_color_cycle_object *object) {
     /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
     u32 step = object->unk_0D;
     u32 intensity = byte_80065BC[step];
@@ -2252,7 +2252,7 @@ static u32 step_color_cycle(Rec_step_color_cycle_object *object, Toolkit *toolki
         object->unk_0D = next_step;
 
     /* Flag the three render layer controls */
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     ST16((uintptr_t)render_info + 6, LD16((uintptr_t)render_info + 6) | RENDER_LAYER_FLAG);
     ST16((uintptr_t)render_info + 8, LD16((uintptr_t)render_info + 8) | RENDER_LAYER_FLAG);
     render_info->DisplayControlBits = render_info->DisplayControlBits | RENDER_LAYER_FLAG;
@@ -2271,7 +2271,7 @@ Next e_stepColorCycle(void) {
     /* register form: the blend call's wrapper passes its 5th argument in r4,
      * which the original saves and restores around its body (push/pop r4) */
     u32 saved_r4 = R4;
-    R2 = step_color_cycle(G(Rec_step_color_cycle_object, R5), G(Toolkit, R10));
+    R2 = step_color_cycle(G(Rec_step_color_cycle_object, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -2578,20 +2578,20 @@ typedef struct {
     u32 r4, r5, r6, r7, r8, r9, r12;
 } SavedRegs_ow_updateMarkerProj;
 
-ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr, Toolkit *toolkit_ptr);
+ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr);
 /* generated wrapper: cameraProjectObject_8003694 calls its typed function project_object_to_screen_sub_8003694 directly (C values, no guest registers) */
 static inline u32 call_project_marker(Rec_project_object_to_screen_sub_8003694_obj_ptr *position, u32 *screen_y, u32 *on_screen) {
-    ProjectionResult result = project_object_to_screen_sub_8003694(position, &eToolkit);
+    ProjectionResult result = project_object_to_screen_sub_8003694(position);
     *screen_y = result.screen_y;
     *on_screen = result.visible;
     return result.screen_x;
 }
 
 /* Advance the overworld marker projectile by one frame and set up its effect. */
-static MarkerProjResult update_marker_proj(Toolkit *toolkit) {
+static MarkerProjResult update_marker_proj(void) {
     MarkerProjResult result;
 
-    S200F3A0 *effect = toolkit->Unk200f3a0_Ptr;
+    S200F3A0 *effect = eToolkit.Unk200f3a0_Ptr;
     effect->Unk_08 = 0x3F;
     effect->Unk_0a = 0x17;
 
@@ -2603,13 +2603,13 @@ static MarkerProjResult update_marker_proj(Toolkit *toolkit) {
         if (travel_now < MARKER_TRAVEL_END) {
             call_sub_8006A6C(screen_x, screen_y, travel_now);
             u32 value = call_sub_8006B3A(screen_x, screen_y, travel_now);
-            effect = toolkit->Unk200f3a0_Ptr;
+            effect = eToolkit.Unk200f3a0_Ptr;
             effect->Unk_00 = value;
             effect->Unk_04 = 1;
         }
     }
 
-    S2009740 *shape = toolkit->Unk2009740_Ptr;
+    S2009740 *shape = eToolkit.Unk2009740_Ptr;
     shape->Unk_00 = 0x48;
     shape->Unk_01 = 0x37;
     shape->Unk_03 = 0x10;
@@ -2655,7 +2655,7 @@ static MarkerProjResult update_marker_proj(Toolkit *toolkit) {
 /* ow_updateMarkerProj(r10 = toolkit) -> r0 = finished, flags */
 Next ow_updateMarkerProj(void) {
     SavedRegs_ow_updateMarkerProj saved = { R4, R5, R6, R7, R8, R9, R12 };
-    MarkerProjResult result = update_marker_proj(G(Toolkit, R10));
+    MarkerProjResult result = update_marker_proj();
     R4 = saved.r4, R5 = saved.r5, R6 = saved.r6, R7 = saved.r7,
         R8 = saved.r8, R9 = saved.r9, R12 = saved.r12;
     R0 = result.finished, R1 = result.size_vel, R2 = result.size_accel, R3 = result.size_limit;
@@ -3105,9 +3105,9 @@ static inline void call_init_modcards_anticheat(void) {
 /* Fill a byte array with random XOR-keyed values, storing the bitwise complement
  * in the corresponding toolkit buffer.  Retries each byte until the masked/XORed
  * result is non-zero.  Iterates from count-1 down to 0 to match RNG call order. */
-static void fill_encryption_bytes(Toolkit *toolkit, u32 field_off,
+static void fill_encryption_bytes(u32 field_off,
                                   u8 *target, u32 count, u32 xor_key) {
-    u8 *buffer = G(u8, LD32((u32)(uintptr_t)toolkit + field_off));
+    u8 *buffer = G(u8, LD32((u32)(uintptr_t)&eToolkit + field_off));
     for (u32 i = count; i-- > 0; ) {
         u32 val;
         do {
@@ -3135,7 +3135,7 @@ static u32 make_encryption_key(u32 xor_const) {
  *     keyed random data mirrored into toolkit buffers
  *   - derive Zenny and BugFrag obfuscation keys, then run their inits
  *   - run the mod-cards anti-cheat initialization */
-void encryption_init_all(Toolkit *toolkit) {
+void encryption_init_all(void) {
     Rec_eUnusedExtraToolkitPtrsOffset *ptrs_addr = &eUnusedExtraToolkitPtrsOffset;
 
     /* Clear the extra-block pointer table and seed the RNG slot. */
@@ -3144,13 +3144,13 @@ void encryption_init_all(Toolkit *toolkit) {
     ptrs_addr->unk_04 = call_get_rng();
 
     /* Fill 0x200-byte item-name table (XOR 0x6F) and 0x200-byte pet table (XOR 0x81). */
-    fill_encryption_bytes(toolkit, oToolkit_Unk2004a8c_Ptr,
+    fill_encryption_bytes(oToolkit_Unk2004a8c_Ptr,
                           byte_20004E0, 0x200, 0x6F);
-    fill_encryption_bytes(toolkit, oToolkit_Unk2004c20_Ptr,
+    fill_encryption_bytes(oToolkit_Unk2004c20_Ptr,
                           byte_20008A0, 0x200, 0x81);
 
     /* Fill 4-byte short-string table (XOR 0xFE). */
-    fill_encryption_bytes(toolkit, oToolkit_Unk2004e24_Ptr,
+    fill_encryption_bytes(oToolkit_Unk2004e24_Ptr,
                           byte_2001600, 4, 0xFE);
 
     /* Zenny obfuscation key → initialize Zenny encryption state. */
@@ -3171,7 +3171,7 @@ void encryption_init_all(Toolkit *toolkit) {
  * Outputs r2-r7 are pass-through (r4-r7 restored via callee-saved convention,
  * r2-r3 never written).  No flag outputs. */
 Next encryption_initAll_8006d00(void) {
-    encryption_init_all(G(Toolkit, R10));
+    encryption_init_all();
     RETURN_TO_CALLER();
 }
 
@@ -3511,10 +3511,10 @@ Next validateChipCode_8006EE8(void) {
 
 /* ── chip_isChipCodeAcceptable_8006F1E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10);
+Encryption80070eResult encryption_80070e6_compare(u32 index);
 /* generated wrapper: encryption_80070e6 calls its typed function encryption_80070e6_compare directly (C values, no guest registers) */
 static inline bool call_encryption_80070e6(u32 index) {
-    Encryption80070eResult result = encryption_80070e6_compare(index, &eToolkit);
+    Encryption80070eResult result = encryption_80070e6_compare(index);
     return result.flags == 0;
 }
 
@@ -4116,7 +4116,7 @@ static inline bool call_encryption_testPack_8006e84(u32 index) {
 
 /* Check one table entry. Z set always implies N clear for a flag-setting result, so the flag value 0
  * covers the callee's flags on the early-exit path. */
-Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) {
+Encryption80070eResult encryption_80070e6_compare(u32 index) {
     Encryption80070eResult result;
     result.r0 = index;
     result.flags = 0;
@@ -4124,7 +4124,7 @@ Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) 
     if (call_encryption_testPack_8006e84(index))
         return result;
 
-    u8 *table = G(u8, base_r10->Unk2004e24_Ptr);
+    u8 *table = G(u8, eToolkit.Unk2004e24_Ptr);
     u8 expected = byte_2001600[index] ^ 0xFE;
     u8 actual = table[index];
 
@@ -4137,7 +4137,7 @@ Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) 
 }
 
 Next encryption_80070e6(void) {
-    Encryption80070eResult result = encryption_80070e6_compare(R0, G(Toolkit, R10));
+    Encryption80070eResult result = encryption_80070e6_compare(R0);
     SET_FLAGS_NZ(result.flags);
     RETURN_TO_CALLER();
 }
@@ -4151,10 +4151,10 @@ static inline bool call_TestEventFlag_encryption_800710a(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10);
+Encryption80070eResult encryption_80070e6_compare(u32 index);
 /* generated wrapper: encryption_80070e6 calls its typed function encryption_80070e6_compare directly (C values, no guest registers) */
 static inline bool call_encryption_80070e6_encryption_800710a(u32 index) {
-    Encryption80070eResult result = encryption_80070e6_compare(index, &eToolkit);
+    Encryption80070eResult result = encryption_80070e6_compare(index);
     return result.flags == 0;
 }
 
@@ -4457,10 +4457,10 @@ static inline call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result call_
     return (call_SpawnBattleObjectUsingBattleEntityConfig_8007368_result){ R5, R8, R9, R10, R11, R12 };
 }
 
-u32 roll_random_drop(Toolkit *toolkit);
+u32 roll_random_drop(void);
 /* generated wrapper: battle_rollRandomItemDrops_80AA88C calls its typed function roll_random_drop directly (C values, no guest registers) */
 static inline void call_battle_rollRandomItemDrops_80AA88C(void) {
-    roll_random_drop(&eToolkit);
+    roll_random_drop();
 }
 
 /* battle_SpawnEnemyObjects_8007358: spawns the enemy objects listed in the battle's
@@ -4510,7 +4510,7 @@ static void call_spawn_handler(u32 handler, u32 setup_entry, u32 table_index) {
     R6 = preserved_r6;
 }
 
-static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state, Toolkit *toolkit) {
+static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle_state) {
     u32 entry = setup_list;
 
     for (;;) {
@@ -4531,7 +4531,7 @@ static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle
     battle_state->HeldChipIndex = battle_state->AliveActorAndOpponent;
 
     /* Copy the alive battle-actor list and the battle actor table from the toolkit's battle state */
-    BattleState *toolkit_battle_state = toolkit->BattleStatePtr;
+    BattleState *toolkit_battle_state = eToolkit.BattleStatePtr;
     call_CopyWords((uintptr_t)toolkit_battle_state + oBattleState_AliveBattleActors,
                    (uintptr_t)toolkit_battle_state + oBattleState_BattleActors,
                    0x20);
@@ -4539,7 +4539,7 @@ static void spawn_battle_objects_from_config(u32 setup_list, BattleState *battle
 
 /* Entry point: r0 = EnemySetup list, r5 = battle state, r10 = toolkit. */
 Next SpawnBattleObjectUsingBattleEntityConfig_8007368(void) {
-    spawn_battle_objects_from_config(R0, G(BattleState, R5), G(Toolkit, R10));
+    spawn_battle_objects_from_config(R0, G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4585,10 +4585,10 @@ Next spawnMegaMan_80073CC(void) {
 
 /* ── spawnEnemy_80073E2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_battle_computeEnemyEncounterRarity_800EC80_result;
@@ -5444,13 +5444,13 @@ typedef struct {
     u16 value;       /* r3: last value written to the second region */
 } InitTablesResult;
 
-static InitTablesResult init_toolkit_display_tables(Toolkit *toolkit) {
+static InitTablesResult init_toolkit_display_tables(void) {
     InitTablesResult result;
     u16 offset;
     u16 value;
 
     /* Initialize BG control / render-info registers */
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u32 table = A_word_800765C;
     while ((offset = LD16(table)) != 0xFF) {
         value = LD16(table + 2);
@@ -5459,7 +5459,7 @@ static InitTablesResult init_toolkit_display_tables(Toolkit *toolkit) {
     }
 
     /* Initialize palette / BG character-data region */
-    result.base_ptr = toolkit->Unk200f3a0_Ptr;
+    result.base_ptr = eToolkit.Unk200f3a0_Ptr;
     table = A_word_8007672;
     while ((offset = LD16(table)) != 0xFF) {
         value = LD16(table + 2);
@@ -5475,7 +5475,7 @@ static InitTablesResult init_toolkit_display_tables(Toolkit *toolkit) {
 
 /* battle_initDisplayTables_8007628(r10 = toolkit base) -> r0-r3, nzcv */
 Next battle_initDisplayTables_8007628(void) {
-    InitTablesResult result = init_toolkit_display_tables(G(Toolkit, R10));
+    InitTablesResult result = init_toolkit_display_tables();
     R0 = (u32)(uintptr_t)result.base_ptr;
     R1 = result.table_end;
     R2 = result.offset;
@@ -6037,10 +6037,10 @@ static inline void call_eStruct200FE00_setUnk04To15h(void) {
     GUEST_CALL(eStruct200FE00_setUnk04To15h);
 }
 
-void store_battle_result(Toolkit *toolkit, u32 battle_result);
+void store_battle_result(u32 battle_result);
 /* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
 static inline void call_setTwoStructs_800A840(u32 battle_result) {
-    store_battle_result(&eToolkit, battle_result);
+    store_battle_result(battle_result);
 }
 
 /* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
@@ -6309,10 +6309,10 @@ Next battle_cueThenSetState4_800799C(void) {
 
 /* ── battle_state_endPhaseWithEffect_80079A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_state_endPhaseWithEffect_80079A8(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 connection_state, link_context; } call_sub_803DD60_result;
@@ -6410,10 +6410,10 @@ Next battle_state_finishBattlePhase_80079d0(void) {
 
 /* ── battle_RevealFieldColumnsStep_80079F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_panel_column_pattern(Toolkit *toolkit);
+u32 get_battle_panel_column_pattern(void);
 /* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    return get_battle_panel_column_pattern(&eToolkit);
+    return get_battle_panel_column_pattern();
 }
 
 void init_player_panel_tables(u32 arg0, u32 arg1);
@@ -6562,10 +6562,10 @@ static inline u32 call_eStruct2038160_getBattleTerminate01_battle_update_8007A44
     return R0;
 }
 
-void store_battle_result(Toolkit *toolkit, u32 battle_result);
+void store_battle_result(u32 battle_result);
 /* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
 static inline void call_setTwoStructs_800A840_battle_update_8007A44(u32 battle_result) {
-    store_battle_result(&eToolkit, battle_result);
+    store_battle_result(battle_result);
 }
 
 u32 fifo_clearWriteCounter(void);
@@ -6581,7 +6581,7 @@ static inline u32 call_GetBattleMode(void) {
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_RunBattleObjectLogic_result_battle_update_8007A44;
-void run_battle_object_logic(Toolkit *toolkit);
+void run_battle_object_logic(void);
 /* register form: generated wrapper: RunBattleObjectLogic runs its typed function run_battle_object_logic directly (the adapter's statements, no GUEST_CALL) */
 static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBattleObjectLogic_battle_update_8007A44(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
@@ -6590,7 +6590,7 @@ static inline call_RunBattleObjectLogic_result_battle_update_8007A44 call_RunBat
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    run_battle_object_logic(G(Toolkit, R10));
+    run_battle_object_logic();
     return (call_RunBattleObjectLogic_result_battle_update_8007A44){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -6718,10 +6718,10 @@ static inline call_runFlaggedCallbacks_801BF64_result call_runFlaggedCallbacks_8
 }
 
 typedef struct { u32 r4; bool c, v; } call_battle_updateCustGaugeFromAI_802E156_result;
-void update_cust_gauge_from_ai(Toolkit *toolkit);
+void update_cust_gauge_from_ai(void);
 /* register form: generated wrapper: battle_updateCustGaugeFromAI_802E156 runs its typed function update_cust_gauge_from_ai directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_updateCustGaugeFromAI_802E156_result call_battle_updateCustGaugeFromAI_802E156(void) {
-    update_cust_gauge_from_ai(G(Toolkit, R10));
+    update_cust_gauge_from_ai();
     return (call_battle_updateCustGaugeFromAI_802E156_result){ R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -7223,10 +7223,10 @@ Next battle_stepSubstateToState4_8007C14(void) {
 
 /* ── sub_8007C50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_sub_8007C50(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r2; } call_battle_getStateByteNibbles_800A832_result_sub_8007C50;
@@ -7436,10 +7436,10 @@ static inline u32 call_battleSettings_802D2B2(void) {
     return R0;
 }
 
-void store_battle_result(Toolkit *toolkit, u32 battle_result);
+void store_battle_result(u32 battle_result);
 /* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
 static inline void call_setTwoStructs_800A840_battle_state_tick_8007CA0(u32 battle_result) {
-    store_battle_result(&eToolkit, battle_result);
+    store_battle_result(battle_result);
 }
 
 /* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
@@ -7464,10 +7464,10 @@ static inline call_battle_snapshotPlayerHP_800FAE0_result call_battle_snapshotPl
     return (call_battle_snapshotPlayerHP_800FAE0_result){ R4, R5, R6 };
 }
 
-void scan_alive_battle_actors(Toolkit *toolkit);
+void scan_alive_battle_actors(void);
 /* generated wrapper: sub_800A86E calls its typed function scan_alive_battle_actors directly (C values, no guest registers) */
 static inline void call_sub_800A86E(void) {
-    scan_alive_battle_actors(&eToolkit);
+    scan_alive_battle_actors();
 }
 
 typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
@@ -7934,10 +7934,10 @@ static inline call_dispatch_801DACC_result call_dispatch_801DACC(u32 r0) {
     return (call_dispatch_801DACC_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void store_battle_result(Toolkit *toolkit, u32 battle_result);
+void store_battle_result(u32 battle_result);
 /* generated wrapper: setTwoStructs_800A840 calls its typed function store_battle_result directly (C values, no guest registers) */
 static inline void call_setTwoStructs_800A840_battle_showCommError(u32 battle_result) {
-    store_battle_result(G(Toolkit, A_eToolkit), battle_result);
+    store_battle_result(battle_result);
 }
 
 typedef struct { u32 r2, r5; } call_screenFade_resetSecondSlot_80062EC_result_battle_showCommError;
@@ -7955,10 +7955,10 @@ static inline call_GetCurPETNavi_result_battle_showCommError call_GetCurPETNavi_
     return (call_GetCurPETNavi_result_battle_showCommError){ R0, R3 };
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_showCommError(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r1, r2, r3; OverworldNPCObject *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_result;
@@ -8092,10 +8092,10 @@ static inline u32 call_IsScreenFadeActive(void) {
     return screen_fade_active_flag();
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784_battle_initNextState(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState;
@@ -8255,10 +8255,10 @@ Next sub_8007F4E(void) {
 
 /* ── battle_pauseAndFadeOut ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-PauseBattleResult pause_battle(Toolkit *toolkit);
+PauseBattleResult pause_battle(void);
 /* generated wrapper: PauseBattle calls its typed function pause_battle directly (C values, no guest registers) */
 static inline void call_PauseBattle(void) {
-    pause_battle(&eToolkit);
+    pause_battle();
 }
 
 u32 clear_substate_flag(void);

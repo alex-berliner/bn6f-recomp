@@ -76,10 +76,10 @@ Next battle_runState(void) {
 
 /* ── init_battleScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_init_battleScene(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -100,10 +100,10 @@ static inline void call_renderInfo_8001788_init_battleScene(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_init_battleScene(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
@@ -303,14 +303,14 @@ Next sub_80386B2(void) {
 
 /* ── initGfx_80386CC ── */
 void zero_fill_vram_zeroFillVRAM(void);
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 CopyListResult process_copy_list(u32 entry, u32 r1, u32 r3);
 
 /* Clears VRAM and the BG tile ID blocks, then loads the graphics listed in the
  * init reference table (initRefs_80386E4). */
 static void init_graphics(void) {
     zero_fill_vram_zeroFillVRAM();
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 
     /* The table starts with its null terminator, so no entry is loaded. The
      * other two arguments only pass through to the unused result. */
@@ -360,12 +360,12 @@ static void run_call_803D1AC(u32 r2) { /* register form: calls call_803D1AC, whi
 
 /* With every masked title screen icon bit set, clear 0x10 bytes at byte_2011E40 and move the
  * main jumptable to state 0xC. Otherwise set the LCD control to 0x40 and run call_803D1AC. */
-static void check_title_screen_icons(Toolkit *toolkit) {
+static void check_title_screen_icons(void) {
     u32 icons = call_GetTitleScreenIconCount().r1;
 
     if ((icons & TITLE_ICON_ALL_MASK) == TITLE_ICON_ALL_MASK) {
         call_ZeroFillByWord_sub_8038A9C(A_byte_2011E40, 0x10);
-        ST8(toolkit->MainJumptableIndexPtr, 0xC);
+        ST8(eToolkit.MainJumptableIndexPtr, 0xC);
     } else {
         call_SetRenderInfoLCDControl_sub_8038A9C(0x40);
         run_call_803D1AC(TITLE_ICON_ALL_MASK);
@@ -374,7 +374,7 @@ static void check_title_screen_icons(Toolkit *toolkit) {
 
 /* title_checkIconsAndAdvanceState_8038A9C(r10 = toolkit); r2 and r4-r7 are left as the callees set them */
 Next title_checkIconsAndAdvanceState_8038A9C(void) {
-    check_title_screen_icons(G(Toolkit, R10));
+    check_title_screen_icons();
     RETURN_TO_CALLER();
 }
 
@@ -457,10 +457,10 @@ static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_battle_initReturnSceneGfx(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 typedef struct { u32 r3; bool c, v; } call_toolkit_applyOverlayPalette_80015FC_result;
@@ -483,10 +483,10 @@ static inline void call_renderInfo_8001788_battle_initReturnSceneGfx(void) {
     reset_frame_render_info();
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_battle_initReturnSceneGfx(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
@@ -542,10 +542,10 @@ static inline call_battle_initAIChipQueueList_result call_battle_initAIChipQueue
     return (call_battle_initAIChipQueueList_result){ R2, R4, R5, R6, R7 };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_battle_initReturnSceneGfx(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_battle_initReturnSceneGfx;
@@ -2119,10 +2119,10 @@ static inline void call_renderInfo_8001788_init_textScene(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_init_textScene(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_init_textScene;
@@ -2243,10 +2243,10 @@ static inline void call_zeroFillVRAM_init_videoSystemsReset(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_init_videoSystemsReset(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -2255,16 +2255,16 @@ static inline void call_copyMemory_8001850_init_videoSystemsReset(void) {
     copy_init_data_blocks();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_init_videoSystemsReset(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
-void startScreen_clear_and_reset_index(Toolkit *toolkit);
+void startScreen_clear_and_reset_index(void);
 /* generated wrapper: startScreen_init_802F530 calls its typed function startScreen_clear_and_reset_index directly (C values, no guest registers) */
 static inline void call_startScreen_init_802F530_init_videoSystemsReset(void) {
-    startScreen_clear_and_reset_index(&eToolkit);
+    startScreen_clear_and_reset_index();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -2357,10 +2357,10 @@ static inline call_resetAllGraphicsState_8005F40_result_init_resetGfxAndBranchSt
     return (call_resetAllGraphicsState_8005F40_result_init_resetGfxAndBranchState){ R2, R4, R5, R6, R7 };
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_init_resetGfxAndBranchState(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -2375,10 +2375,10 @@ static inline void call_renderInfo_8001788_init_resetGfxAndBranchState(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_init_resetGfxAndBranchState(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 void clear_work_buffers(void);
@@ -2434,10 +2434,10 @@ static inline call_sub_803993A_result call_sub_803993A(void) {
     return (call_sub_803993A_result){ R2, R4, R5 };
 }
 
-u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *toolkit);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
 /* generated wrapper: chatbox_dispatchNetworkScript_803BB2C calls its typed function run_chatbox_script_for_state directly (C values, no guest registers) */
 static inline void call_chatbox_dispatchNetworkScript_803BB2C_init_resetGfxAndBranchState(u32 scriptIdx, u32 r4, u32 r5) {
-    run_chatbox_script_for_state(scriptIdx, r4, r5, G(Toolkit, A_eToolkit));
+    run_chatbox_script_for_state(scriptIdx, r4, r5);
 }
 
 /* Battle-state record fields used below (byte offsets from the record base). */
@@ -3146,10 +3146,10 @@ static inline void call_SetRenderInfoLCDControl_sub_80398B0(u32 lcd_control) {
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *toolkit);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
 /* generated wrapper: chatbox_dispatchNetworkScript_803BB2C calls its typed function run_chatbox_script_for_state directly (C values, no guest registers) */
 static inline void call_chatbox_dispatchNetworkScript_803BB2C_sub_80398B0(u32 scriptIdx, u32 r4, u32 r5) {
-    run_chatbox_script_for_state(scriptIdx, r4, r5, G(Toolkit, A_eToolkit));
+    run_chatbox_script_for_state(scriptIdx, r4, r5);
 }
 
 void reset_entity_records(void);
@@ -3472,10 +3472,10 @@ static inline void call_renderInfo_8001788_battle_initScene(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_battle_initScene(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_battle_initScene;
@@ -5411,10 +5411,10 @@ static inline call_IsScreenFadeActive_result_battle_runBattleBootState call_IsSc
     return (call_IsScreenFadeActive_result_battle_runBattleBootState){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_battle_runBattleBootState(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 void copy_init_data_blocks(void);
@@ -8364,10 +8364,10 @@ static inline void call_renderInfo_8001788_battle_initSceneAndAssetsState_803A6E
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_battle_initSceneAndAssetsState_803A6E4(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -8663,10 +8663,10 @@ static inline bool call_IsScreenFadeActive_sub_803A79A(void) {
     return (u32)result == (u32)1;
 }
 
-u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *toolkit);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5);
 /* generated wrapper: chatbox_dispatchNetworkScript_803BB2C calls its typed function run_chatbox_script_for_state directly (C values, no guest registers) */
 static inline void call_chatbox_dispatchNetworkScript_803BB2C_sub_803A79A(u32 scriptIdx, u32 r4, u32 r5) {
-    run_chatbox_script_for_state(scriptIdx, r4, r5, G(Toolkit, A_eToolkit));
+    run_chatbox_script_for_state(scriptIdx, r4, r5);
 }
 
 void store_object_field_28(u32 object, u32 value);
@@ -11297,10 +11297,9 @@ static u32 play_cursor_move_sound(u32 r2, u32 r3) {
  * and reports the first one found. With none of those, a d-pad press moves the
  * cursor through the navigation table chosen by layout. A move plays the
  * cursor sound. */
-static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, Rec_chip_select_cursor_move_menu *menu,
-                                                      Toolkit *toolkit) {
+static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, Rec_chip_select_cursor_move_menu *menu) {
     ChipSelectCursorResult res;
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
     u32 startWord = joypad->Pressed;
     u32 pressed = joypad->LowSensitivityHeld;
     u32 action = CHIPSEL_ACTION_NONE;
@@ -11347,7 +11346,7 @@ static ChipSelectCursorResult chip_select_cursor_move(u32 layout, u32 r2, Rec_ch
 /* submenu_chipSelectCursorMove(r0 = layout, r2, r5 = menu, r10 = toolkit)
  *   -> r0 = action, r3, flags from "adds r0, r4, #0; tst r0, r0" */
 Next submenu_chipSelectCursorMove(void) {
-    ChipSelectCursorResult res = chip_select_cursor_move(R0, R2, G(Rec_chip_select_cursor_move_menu, R5), G(Toolkit, R10));
+    ChipSelectCursorResult res = chip_select_cursor_move(R0, R2, G(Rec_chip_select_cursor_move_menu, R5));
     R0 = res.action;
     R3 = res.r3;
     SET_FLAGS_ADD(R0, 0);
@@ -11416,10 +11415,10 @@ static inline void call_renderInfo_8001788_battle_initPhaseLoadAndFadeIn_803B184
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_battle_initPhaseLoadAndFadeIn_803B184(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -11612,10 +11611,10 @@ static inline void call_zeroFillVRAM_copyData_803B216(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_803B216(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -11668,10 +11667,10 @@ static inline void call_zeroFillVRAM_copyData_803B2E4(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_803B2E4(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -11728,10 +11727,10 @@ static inline void call_zeroFillVRAM_copyData_803B3C8(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_803B3C8(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -11793,10 +11792,10 @@ static inline void call_zeroFillVRAM_copyData_803B45C(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_803B45C(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -11905,8 +11904,8 @@ static void call_loc_8045FE4(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32
 
 /* Stores the toolkit state fields, then calls one of the two callees with the fields of the
  * table entry selected by index. */
-void run_script_entry(Toolkit *toolkit, u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
-    S200A220 *state = toolkit->Unk200a220_Ptr;
+void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
+    S200A220 *state = eToolkit.Unk200a220_Ptr;
     state->Unk_08 = arg1;
     state->Unk_0c = arg2;
     state->Unk_10 = arg3;
@@ -11934,7 +11933,7 @@ Next sub_803B522(void) {
     /* The callees overwrite r4..r8 with their own values, so save the entry values and
      * restore them after the call, as the original's pops do. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8;
-    run_script_entry(G(Toolkit, R10), R0, R1, R2, R3, saved_r8);
+    run_script_entry(R0, R1, R2, R3, saved_r8);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -12619,8 +12618,8 @@ static inline call_sub_8123360_result call_sub_8123360(void) {
 /* Run the chatbox script for the current state, chosen by the main jumptable index.
  * Returns r4 unchanged: the original restores r4 with pop {r4-r7,pc}, and the
  * folder lookup clobbers it, so the adapter writes the entry value back. */
-u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *toolkit) {
-    u8 state = LD8(toolkit->MainJumptableIndexPtr);
+u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5) {
+    u8 state = LD8(eToolkit.MainJumptableIndexPtr);
 
     if (state == 0x28 || state == 0x30) {
         /* Connection-request state */
@@ -12640,7 +12639,7 @@ u32 run_chatbox_script_for_state(u32 scriptIdx, u32 r4, u32 r5, Toolkit *toolkit
 /* chatbox_dispatchNetworkScript_803BB2C: picks and runs the chatbox script. The callee wrappers leave
  * r0-r3 and the flags, so only r4 needs writing back. */
 Next chatbox_dispatchNetworkScript_803BB2C(void) {
-    R4 = run_chatbox_script_for_state(R0, R4, R5, G(Toolkit, R10));
+    R4 = run_chatbox_script_for_state(R0, R4, R5);
     RETURN_TO_CALLER();
 }
 
@@ -16463,10 +16462,10 @@ Next cb_803CBA6(void) {
 
 /* ── sub_803CBD0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_sub_803CBD0(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -16487,10 +16486,10 @@ static inline void call_renderInfo_8001788_sub_803CBD0(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_sub_803CBD0(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
@@ -16686,10 +16685,10 @@ static inline void call_zeroFillVRAM_copyData_803CC60(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_803CC60(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 typedef struct { u32 r6, r7; } call_decompAndCopyData_result_copyData_803CC60;
@@ -16820,10 +16819,10 @@ Next cb_803CCD6(void) {
 
 /* ── start_initBattleScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_start_initBattleScene(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -16844,10 +16843,10 @@ static inline void call_renderInfo_8001788_start_initBattleScene(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_start_initBattleScene(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
@@ -16971,10 +16970,10 @@ static inline void call_zeroFillVRAM_clearVramAndTilemap(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_clearVramAndTilemap(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void clear_vram_and_tilemap(void) {
@@ -17135,11 +17134,11 @@ static void call_post_item_hook(void) {
 
 /* Add quantity of a key item to inventory, clamping to per-item maximum.
  * Returns: 0 = normal add, 1 = already at max (no change), 2 = capped at max. */
-static u32 give_item_GiveItem(u32 item_id, u32 quantity, Toolkit *toolkit) {
+static u32 give_item_GiveItem(u32 item_id, u32 quantity) {
     /* Copy/decrypt item data into toolkit working buffer (side-effect; R0/R1 restored after) */
     call_encryption_copy(item_id, quantity);
 
-    u8 *key_ptr = G(u8, toolkit->KeyItemsPtr);
+    u8 *key_ptr = G(u8, eToolkit.KeyItemsPtr);
 
     /* Determine maximum stack size for this item slot */
     u32 max_count = 0xFF;
@@ -17183,7 +17182,7 @@ static u32 give_item_GiveItem(u32 item_id, u32 quantity, Toolkit *toolkit) {
 
 /* GiveItem(r0 = item_id, r1 = quantity, r10 = toolkit_ptr) -> r0 = result_code */
 Next GiveItem(void) {
-    R0 = give_item_GiveItem(R0, R1, G(Toolkit, R10));
+    R0 = give_item_GiveItem(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -17207,8 +17206,8 @@ static inline call_GiveItem_result_keyItems_RemoveFromInventoryAndGive_803CDF8 c
  * then hands the item over to GiveItem with the same argument registers.
  * GiveItem's results stay in the registers, so nothing is returned here. */
 void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
-                                     u32 r11, u32 r12, Toolkit *toolkit) {
-    u8 *key_items = G(u8, toolkit->KeyItemsPtr);
+                                     u32 r11, u32 r12) {
+    u8 *key_items = G(u8, eToolkit.KeyItemsPtr);
     key_items[item_index] = 0;
     call_GiveItem_keyItems_RemoveFromInventoryAndGive_803CDF8(item_index, r1, r5, r7, r9, r11, r12);
 }
@@ -17217,7 +17216,7 @@ void remove_key_item_and_give(u32 item_index, u32 r1, u32 r5, u32 r7, u32 r9,
  * inputs:  r0 r1 r5 r7 r9 r10 r11 r12 lr
  * outputs: r0 r2 r3 r5-r12 (as left by GiveItem) */
 Next keyItems_RemoveFromInventoryAndGive_803CDF8(void) {
-    remove_key_item_and_give(R0, R1, R5, R7, R9, R11, R12, G(Toolkit, R10));
+    remove_key_item_and_give(R0, R1, R5, R7, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -17278,7 +17277,7 @@ static inline call_encryption_navicustMaybe_8006e50_result call_encryption_navic
  * Returns 0 if encryption_navicustMaybe_8006e50 reports a nonzero result (Z clear),
  * else the byte. r1 is the table pointer, or the callee's r1 on the early-return path. */
 
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit) {
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex) {
     call_encryption_navicustMaybe_8006e50_result check =
         call_encryption_navicustMaybe_8006e50(keyIndex);
     CheckKeyItemResult out;
@@ -17292,7 +17291,7 @@ CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit) {
 
     /* Look up the key-item table through the toolkit and read the flag byte. */
     {
-        u8 *keyItems = G(u8, toolkit->KeyItemsPtr);
+        u8 *keyItems = G(u8, eToolkit.KeyItemsPtr);
         out.r0 = keyItems[keyIndex];
         out.r1 = (u32)(uintptr_t)keyItems;
     }
@@ -17301,7 +17300,7 @@ CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit) {
 
 /* CheckKeyItem(r0 = key index, r10 = toolkit) -> r0 = flag byte or 0; Z/N from r0 */
 Next CheckKeyItem(void) {
-    CheckKeyItemResult result = check_key_item_CheckKeyItem(R0, G(Toolkit, R10));
+    CheckKeyItemResult result = check_key_item_CheckKeyItem(R0);
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);
@@ -17351,14 +17350,14 @@ static inline u32 call_GetCurPETNavi_pet_syncNaviActiveNaviMaxHP_803CE44(void) {
 /* Skipped unless the map group is below 0x80. Recomputes the max HP of PET navi 0 from the
  * HP bonus stat plus the base HP read through the toolkit. While the PET navi is active, copies
  * the active navi's max HP and current HP. */
-void sync_active_navi_max_hp(Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
+void sync_active_navi_max_hp(void) {
+    GameState *gameState = eToolkit.GameStatePtr;
     u8 mapGroup = gameState->MapGroup;
     if (mapGroup >= MAP_GROUP_REAL_WORLD_START)
         return;
 
     u32 hpBonus = call_GetCurPETNaviStatsHword(0, NAVI_STAT_HP_BONUS);
-    u16 *statsBlock = G(u16, toolkit->Unk2004334_Ptr);
+    u16 *statsBlock = G(u16, eToolkit.Unk2004334_Ptr);
     u32 baseHp = *statsBlock;
     u32 newMaxHp = baseHp + hpBonus;
     call_SetCurPETNaviStatsHword(0, NAVI_STAT_MAX_HP, newMaxHp);
@@ -17385,7 +17384,7 @@ void sync_active_navi_max_hp(Toolkit *toolkit) {
 
 /* pet_syncNaviActiveNaviMaxHP_803CE44 (0x0803CE44): no register results; r10 is the toolkit. */
 Next pet_syncNaviActiveNaviMaxHP_803CE44(void) {
-    sync_active_navi_max_hp(G(Toolkit, R10));
+    sync_active_navi_max_hp();
     RETURN_TO_CALLER();
 }
 
@@ -17455,10 +17454,10 @@ static inline call_SetCurPETNaviStatsHword_result_petnavi_setStat42ToStat3EPlusC
 
 /* Reads the current navi's stat 0x3E, adds it to the 16-bit counter that the
  * toolkit points to, and stores the sum in stat 0x42 of the same navi. */
-void set_stat42_to_stat3e_plus_counter(Toolkit *toolkit) {
+void set_stat42_to_stat3e_plus_counter(void) {
     u32 navi = call_GetCurPETNavi_petnavi_setStat42ToStat3EPlusCounter_803CED4();
     u32 stat3e = call_GetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x3E);
-    u16 *counter_ptr = G(u16, toolkit->Unk2004334_Ptr);
+    u16 *counter_ptr = G(u16, eToolkit.Unk2004334_Ptr);
     u32 counter = *counter_ptr;
     call_SetCurPETNaviStatsHword_petnavi_setStat42ToStat3EPlusCounter_803CED4(navi, 0x42, counter + stat3e);
 }
@@ -17466,7 +17465,7 @@ void set_stat42_to_stat3e_plus_counter(Toolkit *toolkit) {
 /* petnavi_setStat42ToStat3EPlusCounter_803CED4: takes r10 (toolkit) as input.
  * r2 is left as the SetCurPETNaviStatsHword call returned it. */
 Next petnavi_setStat42ToStat3EPlusCounter_803CED4(void) {
-    set_stat42_to_stat3e_plus_counter(G(Toolkit, R10));
+    set_stat42_to_stat3e_plus_counter();
     RETURN_TO_CALLER();
 }
 
@@ -17731,8 +17730,8 @@ static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
 /* Recomputes the navi stat from the key items counters at toolkit->KeyItems + 0x72..0x74.
  * The value is b0 + 2*b1 + 3*b2 + 4, clamped to NAVI_STAT_MAX. It is written to
  * stat slot 9 for navi 0 and then to stat slot 9 of the current PET navi. */
-void update_navi_stat_byte9_from_key_items(Toolkit *toolkit) {
-    Rec_update_navi_stat_byte9_from_key_items_key_items *key_items = G(Rec_update_navi_stat_byte9_from_key_items_key_items, toolkit->KeyItemsPtr);
+void update_navi_stat_byte9_from_key_items(void) {
+    Rec_update_navi_stat_byte9_from_key_items_key_items *key_items = G(Rec_update_navi_stat_byte9_from_key_items_key_items, eToolkit.KeyItemsPtr);
 
     u32 count_a = key_items->unk_72;
     u32 count_b = key_items->unk_73;
@@ -17750,7 +17749,7 @@ void update_navi_stat_byte9_from_key_items(Toolkit *toolkit) {
 
 /* pet_updateNaviStatByte9FromKeyItems: r10 = toolkit -> r1 r2 r3 (left by the last call) */
 Next pet_updateNaviStatByte9FromKeyItems(void) {
-    update_navi_stat_byte9_from_key_items(G(Toolkit, R10));
+    update_navi_stat_byte9_from_key_items();
     RETURN_TO_CALLER();
 }
 
@@ -17926,10 +17925,10 @@ static inline bool call_encrypted_zenny_check_failed(u32 zenny, u32 arg1, u32 to
 /* Return the protected zenny (via toolkit → game state) when the encryption
  * check passes, or 0 when it fails.  Overwrites R1 with the game-state pointer
  * on the success path, matching the original's MOV/LDR sequence. */
-u32 protected_zenny_or_zero(u32 zenny, u32 arg1, Toolkit *toolkit) {
-    if (call_encrypted_zenny_check_failed(zenny, arg1, (u32)(uintptr_t)toolkit))
+u32 protected_zenny_or_zero(u32 zenny, u32 arg1) {
+    if (call_encrypted_zenny_check_failed(zenny, arg1, (u32)(uintptr_t)&eToolkit))
         return 0;
-    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+    GameState *game_state = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
     /* register form: the original overwrites r1 with the game-state pointer
        before using it to load the protected zenny */
     R1 = (u32)(uintptr_t)game_state;
@@ -17938,7 +17937,7 @@ u32 protected_zenny_or_zero(u32 zenny, u32 arg1, Toolkit *toolkit) {
 
 /* protectedZennyOrZero_803D06C(r0 = zenny, r1 = arg1, r10 = toolkit) -> r0 = protected zenny or 0 */
 Next protectedZennyOrZero_803D06C(void) {
-    R0 = protected_zenny_or_zero(R0, R1, G(Toolkit, R10));
+    R0 = protected_zenny_or_zero(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -18342,10 +18341,10 @@ static inline u32 call_battleObject_findActiveQuadSlot(u32 firstSlot) {
     return find_active_quad_slot(firstSlot);
 }
 
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline void call_CheckKeyItem_sub_803D170(u32 keyIndex) {
-    check_key_item_CheckKeyItem(keyIndex, &eToolkit);
+    check_key_item_CheckKeyItem(keyIndex);
 }
 
 static void check_active_quad_key_item(u32 object) {
@@ -18745,10 +18744,10 @@ static inline void call_SetRenderInfoLCDControl_logoScreen_finish_803D2A6(u32 lc
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-void startScreen_clear_and_reset_index(Toolkit *toolkit);
+void startScreen_clear_and_reset_index(void);
 /* generated wrapper: startScreen_init_802F530 calls its typed function startScreen_clear_and_reset_index directly (C values, no guest registers) */
 static inline void call_startScreen_init_802F530(void) {
-    startScreen_clear_and_reset_index(&eToolkit);
+    startScreen_clear_and_reset_index();
 }
 
 /* Set the LCD control to normal rendering, then reset the start-screen state.
@@ -18772,10 +18771,10 @@ static inline void call_zeroFillVRAM_logoScreen_loadLogoTiles_803D2B8(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 typedef struct { u32 r6, r7; } call_decompAndCopyData_result_logoScreen_loadLogoTiles_803D2B8;
@@ -25411,17 +25410,17 @@ static inline void call_SetExtraToolkitPointers(void) {
     GUEST_CALL(SetExtraToolkitPointers);
 }
 
-u32 verify_ewram_work_area_checksum(Toolkit *toolkit_addr);
+u32 verify_ewram_work_area_checksum(void);
 /* generated wrapper: verifyEwramWorkAreaChecksum_803F8C4 calls its typed function verify_ewram_work_area_checksum directly (C values, no guest registers) */
 static inline bool call_verifyEwramWorkAreaChecksum_803F8C4(void) {
-    u32 result = verify_ewram_work_area_checksum(G(Toolkit, A_eToolkit));
+    u32 result = verify_ewram_work_area_checksum();
     return result == 0;
 }
 
-u32 info_text_timestamp_mismatch(Toolkit *toolkit_addr);
+u32 info_text_timestamp_mismatch(void);
 /* generated wrapper: infoText_IsTimestampUnchanged_803F8F4 calls its typed function info_text_timestamp_mismatch directly (C values, no guest registers) */
 static inline bool call_infoText_IsTimestampUnchanged_803F8F4(void) {
-    u32 result = info_text_timestamp_mismatch(G(Toolkit, A_eToolkit));
+    u32 result = info_text_timestamp_mismatch();
     return result == 0;
 }
 
@@ -25496,9 +25495,9 @@ typedef struct {
     u32 r4;   /* unchanged */
 } ChecksumResult;
 
-static ChecksumResult s2001c04_checksum_ewram(Toolkit *toolkit_base, u32 r4_in) {
+static ChecksumResult s2001c04_checksum_ewram(u32 r4_in) {
     ChecksumResult result;
-    S2001c04 *toolkit = toolkit_base->S2001c04_Ptr;
+    S2001c04 *toolkit = eToolkit.S2001c04_Ptr;
     u32 sum = 0;
 
     /* Clear the running value before summing. */
@@ -25521,7 +25520,7 @@ static ChecksumResult s2001c04_checksum_ewram(Toolkit *toolkit_base, u32 r4_in) 
 
 /* s2001c04_ComputeChecksumOfEwramRegion_803F894: r10 = toolkit base, returns r0 = checksum, r4 unchanged */
 Next s2001c04_ComputeChecksumOfEwramRegion_803F894(void) {
-    ChecksumResult res = s2001c04_checksum_ewram(G(Toolkit, R10), R4);
+    ChecksumResult res = s2001c04_checksum_ewram(R4);
     R0 = res.r0;
     R4 = res.r4;
     RETURN_TO_CALLER();
@@ -25562,8 +25561,8 @@ Next info_copyTimestampToWorkArea_803F8B2(void) {
  * bytes of the work area (timer_2000000, offsets 0x670F down to 0) plus 0x18, and
  * compare with the value the toolkit held before the clear.
  * Returns 0 if they match, else 1. */
-u32 verify_ewram_work_area_checksum(Toolkit *toolkit) {
-    S2001c04 *state = toolkit->S2001c04_Ptr;
+u32 verify_ewram_work_area_checksum(void) {
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
     u32 stored_checksum = LD32((uintptr_t)state + 0x68);
     u32 sum = 0;
 
@@ -25578,7 +25577,7 @@ u32 verify_ewram_work_area_checksum(Toolkit *toolkit) {
 
 /* verifyEwramWorkAreaChecksum_803F8C4(r10 = toolkit) -> nz (r0 = 0 on match, else 1) */
 Next verifyEwramWorkAreaChecksum_803F8C4(void) {
-    R0 = verify_ewram_work_area_checksum(G(Toolkit, R10));
+    R0 = verify_ewram_work_area_checksum();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -25590,8 +25589,8 @@ Next verifyEwramWorkAreaChecksum_803F8C4(void) {
 #define INFO_TEXT_TIMESTAMP_OFFSET     0x6C
 
 /* Returns 1 as soon as a byte differs, or 0 if every byte matches. */
-u32 info_text_timestamp_mismatch(Toolkit *toolkit) {
-    u8 *block = &toolkit->S2001c04_Ptr->BuildString[0];
+u32 info_text_timestamp_mismatch(void) {
+    u8 *block = &eToolkit.S2001c04_Ptr->BuildString[0];
     const u8 *expected = EXE6_InfoText_timestamp;
 
     for (s32 i = INFO_TEXT_TIMESTAMP_LAST_INDEX; i >= 0; i--) {
@@ -25604,7 +25603,7 @@ u32 info_text_timestamp_mismatch(Toolkit *toolkit) {
 /* infoText_IsTimestampUnchanged_803F8F4(r10 = toolkit) -> r0; sets N/Z from r0.
  * Z is set when the timestamp is unchanged (result 0). */
 Next infoText_IsTimestampUnchanged_803F8F4(void) {
-    R0 = info_text_timestamp_mismatch(G(Toolkit, R10));
+    R0 = info_text_timestamp_mismatch();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -26165,15 +26164,15 @@ static inline call_ZeroFillByWord_result_sub_803FB28 call_ZeroFillByWord_sub_803
 /* Clear the 8-byte state buffer at eS200F348, then set the main jumptable
  * index to 0x14 so the game dispatches to cb_dispatchS200F348State_803FB3C.
  * `toolkit` is the toolkit pointer the caller passed in r10. */
-static void trigger_s200f348_state(Toolkit *toolkit) {
+static void trigger_s200f348_state(void) {
     call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8);
-    u8 *jumptable_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *jumptable_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     ST8((u32)(uintptr_t)jumptable_index_ptr, 0x14);
 }
 
 /* battle_resetS200F348StateAndDispatch_803FB28: no register results. The caller's r10 is the toolkit pointer. */
 Next battle_resetS200F348StateAndDispatch_803FB28(void) {
-    trigger_s200f348_state(G(Toolkit, R10));
+    trigger_s200f348_state();
     RETURN_TO_CALLER();
 }
 
@@ -26492,8 +26491,8 @@ Next req_runShutdownDecompJob(void) {
  * halfword, subtracts a per-cell delta from byte_803FC50, and writes that into the next eight
  * halfwords, repeating. Exits when either the 0x140-byte buffer is full (bge) or 0x14 cells have been
  * processed (ble). */
-static void apply_vram_offset(Toolkit *toolkit_ptr) {
-    RenderInfo *render_info_ptr = toolkit_ptr->RenderInfoPtr;
+static void apply_vram_offset(void) {
+    RenderInfo *render_info_ptr = eToolkit.RenderInfoPtr;
     u32 decomp = A_eDecompBuffer2013A00;
     u32 end = 0x140;
     u32 offset = render_info_ptr->BGScrollXOffset - 4;
@@ -26531,7 +26530,7 @@ static void apply_vram_offset(Toolkit *toolkit_ptr) {
 }
 
 Next renderInfo_applyScrollDelta_803FC14(void) {
-    apply_vram_offset(G(Toolkit, R10));
+    apply_vram_offset();
 
     RETURN_TO_CALLER();
 }

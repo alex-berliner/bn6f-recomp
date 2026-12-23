@@ -696,7 +696,7 @@ Next battle_pickRandomAlliancePanel_8012DB8(void) {
 
 /* ── battle_updateNaviAIJoypad_8012DFC ── */
 AIData *get_player_ai_data_battle_getPlayerAIData_8010022(u32 alliance);
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
 u32 battle_time_stop_flag(void);
 
@@ -724,7 +724,7 @@ typedef struct {
 static JoypadResult update_navi_ai_joypad(u32 alliance) {
     AIData *ai_data = get_player_ai_data_battle_getPlayerAIData_8010022(alliance);
 
-    BattleOverResult battle = check_battle_over(&eToolkit);
+    BattleOverResult battle = check_battle_over();
     u32 battle_state_address = (uintptr_t)battle.battleState;
     if (battle.result != 0) {
         ai_data->JoypadHeld = 0;
@@ -779,10 +779,10 @@ Next battle_updateNaviAIJoypad_8012DFC(void) {
 
 /* ── battleObject_playerAIUpdate_8012E74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_playerAIUpdate_8012E74(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 BattlePauseQuery query_battle_paused(void);
@@ -843,11 +843,11 @@ Next battleObject_playerAIUpdate_8012E74(void) {
 }
 
 /* ── battle_runPwrAtkRelated_8012EA0 ── */
-void read_joypad_actions(BattleObject *obj, Toolkit *toolkit);
+void read_joypad_actions(BattleObject *obj);
 
 /* Run the player navi's battle input for this frame (PWR attack and the other joypad requests). */
 static void run_player_battle_input(BattleObject *obj) {
-    read_joypad_actions(obj, &eToolkit);
+    read_joypad_actions(obj);
 }
 
 /* battle_runPwrAtkRelated_8012EA0 (08012EA0): inputs r5 r10 lr; outputs r5 r8 r9 r10 r11 r12 */
@@ -1238,10 +1238,10 @@ static inline u32 call_battle_getFlags(void) {
     return battle_get_flags();
 }
 
-BattleFlagsResult set_battle_flags(Toolkit *toolkit, u32 flagBits);
+BattleFlagsResult set_battle_flags(u32 flagBits);
 /* generated wrapper: battle_setFlags calls its typed function set_battle_flags directly (C values, no guest registers) */
 static inline void call_battle_setFlags(u32 flagBits) {
-    set_battle_flags(&eToolkit, flagBits);
+    set_battle_flags(flagBits);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
@@ -1427,7 +1427,7 @@ static void update_chip_use(BattleObject *obj, AIData *ai, u32 flags, u32 held) 
 }
 
 /* Translate this battle object's joypad state into AI action request flags. */
-void read_joypad_actions(BattleObject *obj, Toolkit *toolkit) {
+void read_joypad_actions(BattleObject *obj) {
     AIData *ai = obj->AIDataPtr;
     u32 flags = call_GetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8((u32)(uintptr_t)obj);
 
@@ -1443,7 +1443,7 @@ void read_joypad_actions(BattleObject *obj, Toolkit *toolkit) {
             call_SetAIData_Unk_44_Flag_pwrAtkRelated_readsFromJoypad_8012FC8(A_timer_2000000, (u32)(uintptr_t)obj);
             return;
         }
-        BattleState *battleState = toolkit->BattleStatePtr;
+        BattleState *battleState = eToolkit.BattleStatePtr;
         if (battleState->PlayerSide == obj->Alliance) {
             call_PlaySoundEffect_pwrAtkRelated_readsFromJoypad_8012FC8(SOUND_CANT_JACK_IN, 4);
             call_battle_hudQueueGfxLoadAndStartTimer();
@@ -1485,7 +1485,7 @@ Next pwrAtkRelated_readsFromJoypad_8012FC8(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
-    read_joypad_actions(G(BattleObject, R5), G(Toolkit, R10));
+    read_joypad_actions(G(BattleObject, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -5184,16 +5184,16 @@ Next GetNaviStatsAddrGivenCurPETNavi(void) {
 
 /* ── battle_playerHPRegenTick_8014040 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline u32 call_battle_findPlayer(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance, &eToolkit).actor;
+    return (u32)(uintptr_t)find_player_actor(alliance).actor;
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_playerHPRegenTick_8014040(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_playerHPRegenTick_8014040;
@@ -5604,10 +5604,10 @@ static inline call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battl
     return (call_GetBattleNaviStatsHword_AllianceFromBattleObject_result_battleObject_initPlayerMaxHPFromStats_80141C8){ R0, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battleObject_initPlayerMaxHPFromStats_80141C8(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r2; bool z, n; } call_battle_networkInvert_result;
@@ -5664,10 +5664,10 @@ Next battleObject_initPlayerMaxHPFromStats_80141C8(void) {
 
 /* ── battle_EnableAIUnk0x48FlagForNonstandardBoard_80141F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_panel_column_pattern(Toolkit *toolkit);
+u32 get_battle_panel_column_pattern(void);
 /* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    return get_battle_panel_column_pattern(&eToolkit);
+    return get_battle_panel_column_pattern();
 }
 
 u32 get_battle_mode(void);
@@ -5942,10 +5942,10 @@ Next nullsub_47(void) {
 
 /* ── battle_applyStatusTickDamage_80142B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_applyStatusTickDamage_80142B0(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 /* Battle effects bit set while a damage-over-time status is active. */
@@ -5971,10 +5971,10 @@ Next battle_applyStatusTickDamage_80142B0(void) {
 
 /* ── battle_applySelfDamageFromBattleEffect_80142C2 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_applySelfDamageFromBattleEffect_80142C2(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 #define BATTLE_EFFECT_SELF_DAMAGE_MASK  0x8u
@@ -6751,10 +6751,10 @@ Next battle_checkAIDataUnk36IsNonZero_8014490(void) {
 
 /* ── battle_tickPoisonHpLoss_8014498 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 /* Poison damage: each battle tick, a poisoned object loses 1 HP.
@@ -7626,8 +7626,8 @@ static inline call_object_updateCollisionAndResolveCleared_8014606_result_sub_80
 /* Per-frame object step: outside battle phase 1, first reset the object's status flags
  * and timers; then update its collision and resolve it if cleared.
  * Registers and flags left for the caller come straight from the last callee. */
-static void clear_status_and_update_collision(Toolkit *toolkit, u32 r4, u32 object, u32 r6) {
-    BattleState *battle_state = toolkit->BattleStatePtr;
+static void clear_status_and_update_collision(u32 r4, u32 object, u32 r6) {
+    BattleState *battle_state = eToolkit.BattleStatePtr;
 
     if (battle_state->BattlePhase != 1)
         call_battle_clearObjectStatusFlagsAndTimers_801A264_sub_801462A(object);
@@ -7637,7 +7637,7 @@ static void clear_status_and_update_collision(Toolkit *toolkit, u32 r4, u32 obje
 
 /* battle_clearStatusAndUpdateCollision_801462A(r4, r5 = object, r6, r10 = toolkit) */
 Next battle_clearStatusAndUpdateCollision_801462A(void) {
-    clear_status_and_update_collision(G(Toolkit, R10), R4, R5, R6);
+    clear_status_and_update_collision(R4, R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -9668,10 +9668,10 @@ static inline void call_ClearAIDataUnk0x48Flag_battle_aiAttackTickBeastSp_8014CC
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, battle_object);
 }
 
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags_battle_aiAttackTickBeastSp_8014CC0(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, &eToolkit);
+    battle_clear_flags(flags_to_clear);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
@@ -10353,10 +10353,10 @@ static inline void call_ClearAIDataUnk0x48Flag(u32 clear_mask, BattleObject *bat
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, battle_object);
 }
 
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, &eToolkit);
+    battle_clear_flags(flags_to_clear);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
@@ -10999,10 +10999,10 @@ static inline void call_ClearAIDataUnk0x48Flag_ai_attackDelayedTrigger(u32 clear
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, G(BattleObject, battle_object));
 }
 
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags_ai_attackDelayedTrigger(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, G(Toolkit, A_eToolkit));
+    battle_clear_flags(flags_to_clear);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
@@ -11758,7 +11758,7 @@ static inline call_object_exitAttackState_result_ai_attackStateTimeout call_obje
 }
 
 /* battle_clearFlags as a typed function: clears the given bits in the battle state's flag field. */
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 
 /* AI flag masks cleared when an attack's timer runs out. */
 #define ATTACK_END_UNK48_FLAG_A    0x80u
@@ -11793,7 +11793,7 @@ static void run_attack_timeout(BattleObject *battleObject, u32 exitMode, AIAttac
     call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(ATTACK_END_UNK48_FLAG_A, battleObject);
     call_ClearAIDataUnk0x48Flag_ai_attackStateTimeout(ATTACK_END_UNK48_FLAG_B, battleObject);
     /* the return value of this call is overwritten by the exit call below, so it is not kept */
-    battle_clear_flags(ATTACK_END_BATTLE_FLAG, &eToolkit);
+    battle_clear_flags(ATTACK_END_BATTLE_FLAG);
     call_ClearAIData_Unk_44_Flag_ai_attackStateTimeout(ATTACK_END_UNK44_FLAGS, battleObject);
 
     /* flags and the second value are whatever leaving the attack state produced */
@@ -12371,10 +12371,10 @@ static inline void call_ClearAIDataUnk0x48Flag_ai_attackTimerFinishStep(u32 clea
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, battle_object);
 }
 
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags_ai_attackTimerFinishStep(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, &eToolkit);
+    battle_clear_flags(flags_to_clear);
 }
 
 ClearAIFlagsResult clear_ai_data_flags_ClearAIData_Unk_44_Flag(u32 mask, BattleObject *battle_object);
@@ -12865,10 +12865,10 @@ static inline void call_sprite_forceWhitePalette_ai_attackRushForward(u32 object
     force_white_palette_sprite_forceWhitePalette(G(ObjectHeader, object));
 }
 
-BattleFlagsResult set_battle_flags(Toolkit *toolkit, u32 flagBits);
+BattleFlagsResult set_battle_flags(u32 flagBits);
 /* generated wrapper: battle_setFlags calls its typed function set_battle_flags directly (C values, no guest registers) */
 static inline u32 call_battle_setFlags_ai_attackRushForward(u32 flagBits) {
-    return set_battle_flags(&eToolkit, flagBits).flags;
+    return set_battle_flags(flagBits).flags;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -13094,10 +13094,10 @@ static inline void call_ClearAIDataUnk0x48Flag_ai_attackRushForward(u32 clear_ma
     clear_ai_data_flags_ClearAIDataUnk0x48Flag(clear_mask, G(BattleObject, battle_object));
 }
 
-u32 battle_clear_flags(u32 flags_to_clear, Toolkit *toolkit);
+u32 battle_clear_flags(u32 flags_to_clear);
 /* generated wrapper: battle_clearFlags calls its typed function battle_clear_flags directly (C values, no guest registers) */
 static inline void call_battle_clearFlags_ai_attackRushForward(u32 flags_to_clear) {
-    battle_clear_flags(flags_to_clear, &eToolkit);
+    battle_clear_flags(flags_to_clear);
 }
 
 u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
@@ -14066,10 +14066,10 @@ static inline NaviStats *call_get_battle_navi_stats_addr(u32 alliance) {
     return G(NaviStats, navi_stats_addr(alliance).entry_address);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_find_player(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 /* Decide the player's battle emotion and return it with the transformation,
@@ -14125,10 +14125,10 @@ static inline NaviStats *call_GetBattleNaviStats2034A60Addr(u32 index) {
     return G(NaviStats, battle_navi_stats_addr(index));
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_getPlayerEmotionPriority(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 /* battle_getPlayerEmotionPriority (0x08015BA8): emotion priority for the player
@@ -15234,11 +15234,11 @@ Next ai_pickRandomPanelInNearestColumn(void) {
 
 /* ── battle_pickRandomOpposingPanel_8016004 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-PanelList collect_object_panels(u32 list, u8 *out, Toolkit *toolkit);
+PanelList collect_object_panels(u32 list, u8 *out);
 typedef struct { u32 count; u32 slotsSeen; u32 lastPanelY; } call_sub_801632C_result;
 /* generated wrapper: sub_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
 static inline call_sub_801632C_result call_sub_801632C(u32 list, u8 *out) {
-    PanelList result = collect_object_panels(list, out, &eToolkit);
+    PanelList result = collect_object_panels(list, out);
     return (call_sub_801632C_result){ result.count, result.slotsSeen, result.lastPanelY };
 }
 
@@ -15399,8 +15399,8 @@ enum { OBJECT_LIST_SLOTS = 4 };
 /* Write the packed panel position (x | y << 4) of every object present in one of
  * the battle state's 4-slot object lists to `out`, with no gaps.
  * `list` selects the list through the offset table at byte_801636C. */
-PanelList collect_object_panels(u32 list, u8 *out, Toolkit *toolkit) {
-    BattleState *battleState = toolkit->BattleStatePtr;
+PanelList collect_object_panels(u32 list, u8 *out) {
+    BattleState *battleState = eToolkit.BattleStatePtr;
     u32 *objectList = G(u32, (uintptr_t)battleState + byte_801636C[list]);
     PanelList result;
     u32 slot;
@@ -15428,7 +15428,7 @@ PanelList collect_object_panels(u32 list, u8 *out, Toolkit *toolkit) {
 
 /* sub_801632C(r0 = list index, r7 = output buffer, r10 = toolkit) -> r0 = count */
 Next sub_801632C(void) {
-    PanelList panels = collect_object_panels(R0, G(u8, R7), G(Toolkit, R10));
+    PanelList panels = collect_object_panels(R0, G(u8, R7));
     R0 = panels.count;
     R1 = panels.slotsSeen;
     R2 = panels.lastPanelY;
@@ -15612,12 +15612,12 @@ typedef struct { u32 r0; u32 r1; } R0R1;
  * On the fall-through paths, r1 is 2 (set by `mov r1, #2` before the BIC). On the
  * same-alliance path, r1 is also 2 (set by `mov r1, #2` before the ORR). The
  * final returns mirror those immediate-r1 setups. */
-static R0R1 sub_80163B4_typed(BattleObject *obj, Toolkit *toolkit) {
+static R0R1 sub_80163B4_typed(BattleObject *obj) {
     u8 phaseInit = obj->PhaseInitialized;
     R0R1 out;
 
     if (phaseInit == 0) {
-        BattleState *battleState = toolkit->BattleStatePtr;
+        BattleState *battleState = eToolkit.BattleStatePtr;
         u8 allianceObj      = obj->Alliance;
         u8 opposingAlliance = battleState->PlayerSide;
 
@@ -15650,7 +15650,7 @@ static R0R1 sub_80163B4_typed(BattleObject *obj, Toolkit *toolkit) {
 }
 
 Next battleObject_joinAlly_80163B4(void) {
-    R0R1 result = sub_80163B4_typed(G(BattleObject, R5), G(Toolkit, R10));
+    R0R1 result = sub_80163B4_typed(G(BattleObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     SET_FLAGS_NZ(R0);
@@ -15809,7 +15809,7 @@ typedef struct {
     u32 r3;
 } IntroSetupResult;
 
-static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battleObj, Toolkit *toolkit,
+static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battleObj,
                                                              u32 r1_in, u32 r3_in) {
     IntroSetupResult res = { r1_in, r3_in };
 
@@ -15823,7 +15823,7 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battl
 
     if (mode != BATTLE_MODE_SPECIAL) {
         /* Normal battle: objects on the player's side skip the intro offset. */
-        BattleState *battleState = toolkit->BattleStatePtr;
+        BattleState *battleState = eToolkit.BattleStatePtr;
         u8 playerSide = battleState->PlayerSide;
         u8 alliance = battleObj->Alliance;
         res.r1 = playerSide;
@@ -15853,7 +15853,7 @@ static IntroSetupResult battle_objectIntroEntryAndActedSetup(BattleObject *battl
 /* Entry point: r5 = battle object, r10 = toolkit. r1 and r3 pass through unchanged
  * on paths that do not write them. */
 Next battle_objectIntroEntryAndActedSetup_8016460(void) {
-    IntroSetupResult out = battle_objectIntroEntryAndActedSetup(G(BattleObject, R5), G(Toolkit, R10), R1, R3);
+    IntroSetupResult out = battle_objectIntroEntryAndActedSetup(G(BattleObject, R5), R1, R3);
     R1 = out.r1;
     R3 = out.r3;
     RETURN_TO_CALLER();
@@ -16419,10 +16419,10 @@ static inline call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_80
     return (call_battle_isTimeStop_result_battle_fadeOutAndDespawnSelfActor_801664E){ result, 4, result == 0, (s32)result < 0 };
 }
 
-u32 bump_message_delay_and_reload_timer(Toolkit *toolkit_addr);
+u32 bump_message_delay_and_reload_timer(void);
 /* generated wrapper: battle_bumpTimerAndReloadSubcount_800AE44 calls its typed function bump_message_delay_and_reload_timer directly (C values, no guest registers) */
 static inline u32 call_battle_bumpTimerAndReloadSubcount_800AE44(void) {
-    return bump_message_delay_and_reload_timer(G(Toolkit, A_eToolkit));
+    return bump_message_delay_and_reload_timer();
 }
 
 typedef struct { u32 r1, r2, r3; BattleObject *r5; u32 r6; } call_battle_spawnLinkedObject_80E1A6A_result_battle_fadeOutAndDespawnSelfActor_801664E;
@@ -17143,10 +17143,10 @@ static inline u32 call_object_getFlag_battle_applyStatusSpriteTint_80168C8(Battl
     return object_read_flags(object);
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 u32 set_color_shader(u32 color_shader, ObjectHeader *header);
@@ -17228,10 +17228,10 @@ static inline u32 call_object_getFlag_battle_applyStateSpriteColorShader_801690A
     return object_read_flags(object);
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_applyStateSpriteColorShader_801690A(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 u32 set_color_shader(u32 color_shader, ObjectHeader *header);
@@ -17565,7 +17565,7 @@ static RenderBlindResult other_side_result(ObjectHeader *obj, u32 alliance) {
                                  found.c, found.v, cleared);
 }
 
-RenderBlindResult render_blind_for_object(BattleObject *obj_addr, Toolkit *battleToolkit) {
+RenderBlindResult render_blind_for_object(BattleObject *obj_addr) {
     BattleObject *obj = obj_addr;
     BattleState *battleState;
     u32 playerSide;
@@ -17575,7 +17575,7 @@ RenderBlindResult render_blind_for_object(BattleObject *obj_addr, Toolkit *battl
     if (call_battle_isTimeStop_handleRenderBlindForSpecificObjectsMaybe_80169BE())
         obj->Flags = obj->Flags | OBJ_HEADER_BLIND_BIT;
 
-    battleState = battleToolkit->BattleStatePtr;
+    battleState = eToolkit.BattleStatePtr;
     playerSide = battleState->PlayerSide;
     alliance = obj->Alliance;
     if (playerSide == alliance)
@@ -17584,7 +17584,7 @@ RenderBlindResult render_blind_for_object(BattleObject *obj_addr, Toolkit *battl
 }
 
 Next handleRenderBlindForSpecificObjectsMaybe_80169BE(void) {
-    RenderBlindResult res = render_blind_for_object(G(BattleObject, R5), G(Toolkit, R10));
+    RenderBlindResult res = render_blind_for_object(G(BattleObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     R5 = (u32)(uintptr_t)res.r5;
@@ -18113,10 +18113,10 @@ static inline void call_object_freeCollisionData(u32 collisionData) {
     free_collision_data(G(Rec_free_collision_data_collisionData, collisionData));
 }
 
-void decrement_alliance_counter_slot4(BattleObject *battle_object_addr, Toolkit *toolkit_addr);
+void decrement_alliance_counter_slot4(BattleObject *battle_object_addr);
 /* generated wrapper: battle_DecrementAllianceCounterSlot4_800A104 calls its typed function decrement_alliance_counter_slot4 directly (C values, no guest registers) */
 static inline void call_battle_DecrementAllianceCounterSlot4_800A104(BattleObject *battle_object_addr) {
-    decrement_alliance_counter_slot4(battle_object_addr, G(Toolkit, A_eToolkit));
+    decrement_alliance_counter_slot4(battle_object_addr);
 }
 
 u32 free_ai_data_bits(Rec_free_ai_data_bits_aiData *aiData);
@@ -18237,11 +18237,11 @@ Next object_freeMemoryWrapper_8016C9C(void) {
 
 /* ── battleObject_applyEmotionShaderIfCounterReady_8016CA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 typedef struct { u32 result; u32 battleState; } call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4;
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4 call_battle_isBattleOver_battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
-    BattleOverResult result = check_battle_over(&eToolkit);
+    BattleOverResult result = check_battle_over();
     return (call_battle_isBattleOver_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ result.result, (u32)(uintptr_t)result.battleState };
 }
 
@@ -18253,10 +18253,10 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_appl
     return (call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_applyEmotionShaderIfCounterReady_8016CA4){ R0, R1, R2, R3, R4, R5, R6 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit_addr);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battleObject_applyEmotionShaderIfCounterReady_8016CA4(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 u32 set_color_shader(u32 color_shader, ObjectHeader *header);
@@ -19705,10 +19705,10 @@ static inline call_battleObject_destroy_80170E4_result call_battleObject_destroy
     return (call_battleObject_destroy_80170E4_result){ R0, R2, R5 };
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 /* Tear down the battle object, then call the music routine that silences the battle track.

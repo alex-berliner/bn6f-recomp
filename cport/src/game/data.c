@@ -716,8 +716,8 @@ static inline call_camera_raiseYWithLimit_result call_camera_raiseYWithLimit(u32
 
 /* Count frames in the S2001c04 timer (offset 0x38); every CAMERA_RAISE_INTERVAL
  * frames raise the camera Y (within its limit) and restart the count. */
-static void tick_camera_raise_timer(Toolkit *toolkit) {
-    S2001c04 *state = toolkit->S2001c04_Ptr;
+static void tick_camera_raise_timer(void) {
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
     s32 timer = LD32((uintptr_t)state + 0x38) + 1;
 
     if (timer >= CAMERA_RAISE_INTERVAL) {
@@ -729,7 +729,7 @@ static void tick_camera_raise_timer(Toolkit *toolkit) {
 
 /* camera_tickRaiseTimer_8072B54(r10 = toolkit); r1-r3 are whatever camera_raiseYWithLimit leaves */
 Next camera_tickRaiseTimer_8072B54(void) {
-    tick_camera_raise_timer(G(Toolkit, R10));
+    tick_camera_raise_timer();
     RETURN_TO_CALLER();
 }
 
@@ -767,8 +767,8 @@ static inline call_PlaySoundEffect_result call_PlaySoundEffect(u32 r0, u32 r2) {
 /* While the player can advance forward, tick the sound timer down. Once it runs
  * out, restart it with a random delay and play entry `soundIndex` of the sound
  * effect table. */
-static void tick_advance_sound(u32 soundIndex, Toolkit *toolkit) {
-    S2001c04 *state = toolkit->S2001c04_Ptr;
+static void tick_advance_sound(u32 soundIndex) {
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
 
     if (call_check_playerCanAdvanceForward_8034C36())
         return;
@@ -790,7 +790,7 @@ static void tick_advance_sound(u32 soundIndex, Toolkit *toolkit) {
 Next ow_tickAdvanceSoundEffect_8072B70(void) {
     /* the callees overwrite r4, r5 and r7, which the original saves and restores */
     u32 savedR4 = R4, savedR5 = R5, savedR7 = R7;
-    tick_advance_sound(R0, G(Toolkit, R10));
+    tick_advance_sound(R0);
     R4 = savedR4;
     R5 = savedR5;
     R7 = savedR7;
@@ -800,15 +800,15 @@ Next ow_tickAdvanceSoundEffect_8072B70(void) {
 /* ── sub_8072BA4 ── */
 /* Reset two fields of the S2001c04 work struct:
  * offset 0x3C = 0x10 and offset 0x38 = 0. */
-static void reset_s2001c04_fields(Toolkit *toolkit) {
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+static void reset_s2001c04_fields(void) {
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     ST32((uintptr_t)s2001c04 + 0x3C, 0x10);
     ST32((uintptr_t)s2001c04 + 0x38, 0);
 }
 
 /* sub_8072BA4(r10 = toolkit); r5/r7 are restored by the original's pop, so unchanged */
 Next sub_8072BA4(void) {
-    reset_s2001c04_fields(G(Toolkit, R10));
+    reset_s2001c04_fields();
     RETURN_TO_CALLER();
 }
 

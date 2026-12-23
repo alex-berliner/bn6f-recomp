@@ -1089,10 +1089,10 @@ static inline call_battle_checkPlayerActorStoryFlag_808CC10_result call_battle_c
     return (call_battle_checkPlayerActorStoryFlag_808CC10_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource, Toolkit *toolkit);
+u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource);
 /* generated wrapper: battle_chatbox_setCursorTextFromEventFlag_808CF8C calls its typed function battle_chatbox_setCursorTextFromEventFlag directly (C values, no guest registers) */
 static inline bool call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource) {
-    u32 result = battle_chatbox_setCursorTextFromEventFlag(textSource, &eToolkit);
+    u32 result = battle_chatbox_setCursorTextFromEventFlag(textSource);
     return result == 0;
 }
 
@@ -1291,10 +1291,10 @@ Next field_calcFacingTargetTile_808CCAC(void) {
 
 /* ── reqBBS_pollTouchTrigger_808CD04 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_player_script_trigger_reqBBS_81409E4(Toolkit *toolkit);
+u32 check_player_script_trigger_reqBBS_81409E4(void);
 /* generated wrapper: reqBBS_81409E4 calls its typed function check_player_script_trigger_reqBBS_81409E4 directly (C values, no guest registers) */
 static inline u32 call_reqBBS_81409E4(void) {
-    return check_player_script_trigger_reqBBS_81409E4(&eToolkit);
+    return check_player_script_trigger_reqBBS_81409E4();
 }
 
 /* Poll the touch trigger (reqBBS_81409E4) and record the button id.
@@ -1742,13 +1742,13 @@ static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventF
  *    (and r3 on the early path whatever TestEventFlagFromImmediate leaves);
  *    the wrapper calls leave those guest registers in exactly that state,
  *    so nothing is passed through return values. */
-u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource, Toolkit *toolkit) {
+u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource) {
     /* movflag EVENT_9D9: the flag id travels as page in r0, index in r1.
      * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
     if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8, EVENT_9D9 & 0xFF).z)
         return 0;
 
-    Chatbox *chatbox = toolkit->ChatboxPtr;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = textSource->unk_06;
 
     /* r2 still holds the 0x4C cursor-text offset here, as in the original. */
@@ -1757,7 +1757,7 @@ u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFr
 }
 
 Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
-    u32 written = battle_chatbox_setCursorTextFromEventFlag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), G(Toolkit, R10));
+    u32 written = battle_chatbox_setCursorTextFromEventFlag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5));
     SET_FLAGS_NZ(written);
     RETURN_TO_CALLER();
 }

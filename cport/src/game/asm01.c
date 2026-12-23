@@ -49,10 +49,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 u32 read_event_byte_200AD04(void);
@@ -330,7 +330,7 @@ static inline u32 call_net_isLinkConnected_803EA2C(void) {
  * state in the outgoing packet. r2/r3 are left behind by the callees; r2 is
  * the masked state bits (0) when player 1's packet carries none, and
  * link_getSlotState_803F740 keeps it when the link mode has no slot table. */
-void battle_link_exchange(u32 mode, Toolkit *toolkit) {
+void battle_link_exchange(u32 mode) {
     Struct203F7D8 *linkState; Rec_unk_20399F0 *recvBase; BattleState *battleState; u32 transferBuf, info, held, idx, counter;
     u32 left_r2 = 0;    /* the original's r2 when it calls link_getSlotState_803F740 */
 
@@ -339,7 +339,7 @@ void battle_link_exchange(u32 mode, Toolkit *toolkit) {
 
     linkState = &eStruct203F7D8;
     recvBase = unk_20399F0;
-    battleState = toolkit->BattleStatePtr;
+    battleState = eToolkit.BattleStatePtr;
     transferBuf = A_battleLinkTransferBuffer;
 
     /* Packet from player 0 */
@@ -370,9 +370,9 @@ void battle_link_exchange(u32 mode, Toolkit *toolkit) {
 
     /* Build our outgoing packet */
     Rec_eStruct2036780 *out = &eStruct2036780;
-    held = toolkit->JoypadPtr->Held;
+    held = eToolkit.JoypadPtr->Held;
     out->unk_02 = held;
-    out->unk_06 = toolkit->BattleStatePtr->StateFlags;
+    out->unk_06 = eToolkit.BattleStatePtr->StateFlags;
     {
         call_link_getSlotState_803F740_result slot = call_link_getSlotState_803F740(4, left_r2);
         out->unk_0C = slot.r0;
@@ -398,7 +398,7 @@ void battle_link_exchange(u32 mode, Toolkit *toolkit) {
 
 /* battle_exchangeLinkPackets_801FF18(r0 = mode, r10 = toolkit pointer) -> r2, r3 (left by the callees) */
 Next battle_exchangeLinkPackets_801FF18(void) {
-    battle_link_exchange(R0, G(Toolkit, R10));
+    battle_link_exchange(R0);
     RETURN_TO_CALLER();
 }
 

@@ -1935,9 +1935,9 @@ struct sub_80A5690_result {
     u32 r2;   /* last scaled X threshold (internal, visible to caller) */
 };
 
-static struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera, GameState *param_r6, Toolkit *toolkit) {
+static struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *camera, GameState *param_r6) {
     /* Determine which region table to use for this map. */
-    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)toolkit + oToolkit_GameStatePtr));
+    GameState *gameState = G(GameState, LD32((u32)(uintptr_t)&eToolkit + oToolkit_GameStatePtr));
     u32 regionIndex;
     if (LD8((u32)(uintptr_t)gameState + oGameState_MapGroup) == 0x85)
         regionIndex = 2;
@@ -1993,7 +1993,7 @@ static struct sub_80A5690_result test_camera_in_map_regions(OverworldMapObject *
 
 /* ow_testCameraInMapRegions_80A5690(r5 = camera, r6, r10 = toolkit, lr) -> r0, r2; preserves r5, r6 */
 Next ow_testCameraInMapRegions_80A5690(void) {
-    struct sub_80A5690_result res = test_camera_in_map_regions(G(OverworldMapObject, R5), G(GameState, R6), G(Toolkit, R10));
+    struct sub_80A5690_result res = test_camera_in_map_regions(G(OverworldMapObject, R5), G(GameState, R6));
     R0 = res.r0;
     R2 = res.r2;
     RETURN_TO_CALLER();
@@ -2869,7 +2869,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_80A59B8(u32 high, u32 low
  *   - Angle 0x20 or 0xA0 selects the second entry of each table.
  *   - Joypad low nibble == 2, or event flag 0x1716 set, selects the alternate table
  *     and stores its value at obj+0x34. */
-static u32 pick_direction_value(OverworldMapObject *obj, Toolkit *toolkit) {
+static u32 pick_direction_value(OverworldMapObject *obj) {
     u32 dx = obj->Timer - obj->X;
     u32 dy = obj->ExtraWord28 - obj->Y;
     u32 angle = call_calcAngle_800117C_sub_80A59B8(dx, dy).r0;
@@ -2877,7 +2877,7 @@ static u32 pick_direction_value(OverworldMapObject *obj, Toolkit *toolkit) {
     u32 index = (angle == 0x20 || angle == 0xA0) ? 1 : 0;
     u32 offset = index << 2;
 
-    Joypad *joypad_ptr = toolkit->JoypadPtr;
+    Joypad *joypad_ptr = eToolkit.JoypadPtr;
     u32 keys = joypad_ptr->Held & 0xF;
 
     bool use_alternate = (keys == 2);
@@ -2899,7 +2899,7 @@ static u32 pick_direction_value(OverworldMapObject *obj, Toolkit *toolkit) {
  * The original saves r4 on entry and restores it before returning, so r4 is
  * left untouched here; no flags are part of the result. */
 Next battleObject_selectDirectionTableValue_80A59B8(void) {
-    R0 = pick_direction_value(G(OverworldMapObject, R5), G(Toolkit, R10));
+    R0 = pick_direction_value(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6482,10 +6482,10 @@ static inline void call_object_timerCountdownPlaySfx(u32 sfx_r2, u32 object) {
     tick_object_sfx_timer(G(OverworldMapObject, object), sfx_r2);
 }
 
-BbsClearResult bbs_clear_request_flag(Toolkit *toolkit);
+BbsClearResult bbs_clear_request_flag(void);
 /* generated wrapper: reqBBS_clearFlag_8140A0C calls its typed function bbs_clear_request_flag directly (C values, no guest registers) */
 static inline void call_reqBBS_clearFlag_8140A0C_sub_80A7160(void) {
-    bbs_clear_request_flag(&eToolkit);
+    bbs_clear_request_flag();
 }
 
 void release_map_object_slot(OverworldMapObject *object_slot);
@@ -6849,10 +6849,10 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result_battle
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354;
-u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354 call_cutscene_checkOriginalCutsceneScriptPos_8036F58_battleObject_updateFromCurAction_80A7354(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos(G(Toolkit, R10));
+    R2 = cutscene_checkOriginalCutsceneScriptPos();
     SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result_battleObject_updateFromCurAction_80A7354){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -7016,10 +7016,10 @@ Next sub_80A7398(void) {
 
 /* ── battleObject_beastStepUpdate_80A73A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr, Toolkit *toolkit_ptr);
+ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr);
 /* generated wrapper: cameraProjectObject_8003694 calls its typed function project_object_to_screen_sub_8003694 directly (C values, no guest registers) */
 static inline u32 call_sub_8003694(u32 obj_ptr) {
-    return project_object_to_screen_sub_8003694(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, obj_ptr), &eToolkit).visible;
+    return project_object_to_screen_sub_8003694(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, obj_ptr)).visible;
 }
 
 u32 battleObject_panelsMatch(u32 obj);
@@ -7358,10 +7358,10 @@ Next ow_setAnimFromDirTable(void) {
 
 /* ── battleObject_loadMapGroupExtents_80A7514 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_copy_map_group_extents_entry *map_group_table_entry(OverworldMapObject *object, Toolkit *toolkit_addr);
+Rec_copy_map_group_extents_entry *map_group_table_entry(OverworldMapObject *object);
 /* generated wrapper: get_mapGroupTableEntry calls its typed function map_group_table_entry directly (C values, no guest registers) */
 static inline Rec_copy_map_group_extents_entry *call_get_mapGroupTableEntry(u32 object) {
-    return map_group_table_entry(G(OverworldMapObject, object), G(Toolkit, A_eToolkit));
+    return map_group_table_entry(G(OverworldMapObject, object));
 }
 
 /* Copies the two halfwords of this object's map group table entry into its
@@ -7413,8 +7413,8 @@ Next ow_getMapDirAnimTableEntry(void) {
 /* Map-group table lookup. The table is chosen by the current map group
  * (group 0x81 uses a per-state index byte, other groups use index 3).
  * The entry is then offset by the object's word at +0x30, scaled by 4. */
-Rec_copy_map_group_extents_entry *map_group_table_entry(OverworldMapObject *object, Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+Rec_copy_map_group_extents_entry *map_group_table_entry(OverworldMapObject *object) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 table_index;
     Rec_copy_map_group_extents_entry *table;
@@ -7432,7 +7432,7 @@ Rec_copy_map_group_extents_entry *map_group_table_entry(OverworldMapObject *obje
 
 /* get_mapGroupTableEntry(r5 = object, r10 = toolkit) -> r0 */
 Next get_mapGroupTableEntry(void) {
-    R0 = (u32)(uintptr_t)map_group_table_entry(G(OverworldMapObject, R5), G(Toolkit, R10));
+    R0 = (u32)(uintptr_t)map_group_table_entry(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9049,7 +9049,7 @@ typedef struct {
  * distance^2 < 2 * range^2, where range is the attack's byte at +1.
  * Triggers the attack-counter update and returns found = 1 in that case.
  * 'toolkit' is r10 on entry. */
-static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, Toolkit *toolkit) {
+static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6) {
     EnemyRangeCheck out = { 0, entry_r5, entry_r6 };
     call_battle_isInputAllowedOrBattleBusy_80A7C58_result_battle_checkEnemyInAttackRangeAndTrigger_80A7B32 gate =
         call_battle_isInputAllowedOrBattleBusy_80A7C58_battle_checkEnemyInAttackRangeAndTrigger_80A7B32();
@@ -9062,7 +9062,7 @@ static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, Tool
     Rec_step_camera_pan_ent *enemy = gate.r5;
     Rec_beastsp_delay_countdown_params *attack = gate.r7;
     u8 *trigger = gate.r6;
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* Per-axis offsets in 16.16 fixed point, taken as whole pixels. */
@@ -9083,7 +9083,7 @@ static EnemyRangeCheck battle_checkEnemyInRange(u32 entry_r5, u32 entry_r6, Tool
 
 /* battle_checkEnemyInAttackRangeAndTrigger_80A7B32(r5 r6 r10) -> r0, r5, r6 (r5/r6 unchanged), nz */
 Next battle_checkEnemyInAttackRangeAndTrigger_80A7B32(void) {
-    EnemyRangeCheck result = battle_checkEnemyInRange(R5, R6, G(Toolkit, R10));
+    EnemyRangeCheck result = battle_checkEnemyInRange(R5, R6);
     R0 = result.found;
     R5 = result.r5;
     R6 = result.r6;
@@ -9264,10 +9264,10 @@ static inline void call_SetEventFlagFromImmediate(u32 high, u32 low) {
     story_flag_set_from_immediate(high, low);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* battle_checkBeastSpTrigger_80A7BC0 – Beast-area special trigger check.
@@ -9282,7 +9282,7 @@ static inline void call_StartCutscene(u32 script, u32 param) {
  *
  * All guest registers are maintained by the generated call wrappers.
  */
-static void check_beast_sp_trigger(Toolkit *toolkit)
+static void check_beast_sp_trigger(void)
 {
     /* 1. Precondition: input allowed and battle not busy.
      *    bne → if Z is clear (not allowed / busy), return without triggering. */
@@ -9294,7 +9294,7 @@ static void check_beast_sp_trigger(Toolkit *toolkit)
     Rec_step_camera_pan_ent *trigger = pre.r5;   /* pointer to the active trigger object */
 
     /* 2. Toolkit → GameState → OverworldPlayerObject. */
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
 
     /* 3. Game-state ID must match the trigger's target ID (offset 0x14). */
@@ -9365,7 +9365,7 @@ static void check_beast_sp_trigger(Toolkit *toolkit)
 /* battle_checkBeastSpTrigger_80A7BC0(r5 = trigger, r10 = toolkit, lr)
  * → r5 r6 r10 preserved */
 Next battle_checkBeastSpTrigger_80A7BC0(void) {
-    check_beast_sp_trigger(G(Toolkit, R10));
+    check_beast_sp_trigger();
     RETURN_TO_CALLER();
 }
 
@@ -9662,10 +9662,10 @@ static inline void call_SetEventFlagFromImmediate_owMapObject_checkBoundsAndStar
     story_flag_set_from_immediate(high, low);
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene_owMapObject_checkBoundsAndStartBeastSpEncounter_80A7CFE(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 u32 get_shifted_enemy_table_byte(void);
@@ -10757,16 +10757,16 @@ static inline void call_sprite_load_battleObject_setupBeastSprite(u32 flags2, u3
     load_object_sprite_sprite_load(flags2, category, index, G(ObjectHeader, object));
 }
 
-u32 swap_map_event_flags(BattleObject *objPtr, Toolkit *toolkit);
+u32 swap_map_event_flags(BattleObject *objPtr);
 /* generated wrapper: ow_swapMapEventFlags calls its typed function swap_map_event_flags directly (C values, no guest registers) */
 static inline void call_ow_swapMapEventFlags(u32 objPtr) {
-    swap_map_event_flags(G(BattleObject, objPtr), G(Toolkit, A_eToolkit));
+    swap_map_event_flags(G(BattleObject, objPtr));
 }
 
-u32 check_set_priority_by_event_flag(Toolkit *toolkit, BattleObject *battle_object);
+u32 check_set_priority_by_event_flag(BattleObject *battle_object);
 /* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
 static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_setupBeastSprite(BattleObject *battle_object) {
-    return check_set_priority_by_event_flag(G(Toolkit, A_eToolkit), battle_object);
+    return check_set_priority_by_event_flag(battle_object);
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -10890,10 +10890,10 @@ Next battleObject_setupBeastSprite(void)
 
 /* ── battleObject_updateSpriteAndMaybeReloadAnim_80A827C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 check_set_priority_by_event_flag(Toolkit *toolkit, BattleObject *battle_object);
+u32 check_set_priority_by_event_flag(BattleObject *battle_object);
 /* generated wrapper: battleObject_checkSetPriorityByEventFlag_80A82DC calls its typed function check_set_priority_by_event_flag directly (C values, no guest registers) */
 static inline u32 call_battleObject_checkSetPriorityByEventFlag_80A82DC_battleObject_updateSpriteAndMaybeReloadAnim_80A827C(BattleObject *battle_object) {
-    return check_set_priority_by_event_flag(G(Toolkit, A_eToolkit), battle_object);
+    return check_set_priority_by_event_flag(battle_object);
 }
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -11051,8 +11051,8 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_checkSetPriori
  *
  * Map group 0x85 always uses table row 3; other groups use the map number as the row.
  */
-u32 check_set_priority_by_event_flag(Toolkit *toolkit, BattleObject *battle_object) {
-    GameState *game_state = toolkit->GameStatePtr;
+u32 check_set_priority_by_event_flag(BattleObject *battle_object) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
     u32 row_index;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
@@ -11078,7 +11078,7 @@ u32 check_set_priority_by_event_flag(Toolkit *toolkit, BattleObject *battle_obje
 /* battleObject_checkSetPriorityByEventFlag_80A82DC
  * inputs: r5 (battle object), r10 (toolkit); outputs: r0 (1 if raised, else 0) */
 Next battleObject_checkSetPriorityByEventFlag_80A82DC(void) {
-    R0 = check_set_priority_by_event_flag(G(Toolkit, R10), G(BattleObject, R5));
+    R0 = check_set_priority_by_event_flag(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11126,12 +11126,12 @@ static inline void call_ClearEventFlag(u32 flag) {
  *
  * Returns objPtr unchanged (the original leaves r5 alone).
  */
-u32 swap_map_event_flags(BattleObject *objPtr, Toolkit *toolkit) {
+u32 swap_map_event_flags(BattleObject *objPtr) {
     /* Gate: do nothing unless EVENT_9D6 is set (Z clear there means set). */
     if (call_TestEventFlagFromImmediate_ow_swapMapEventFlags(EVENT_9D6 >> 8, EVENT_9D6 & 0xFF))
         return (u32)(uintptr_t)objPtr;
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex;
     if (gameState->MapGroup == MAP_GROUP_OVERWORLD)
         tableIndex = 3;
@@ -11155,7 +11155,7 @@ u32 swap_map_event_flags(BattleObject *objPtr, Toolkit *toolkit) {
 
 /* ow_swapMapEventFlags(r5 = work object, r10 = toolkit) -> r5 (unchanged) */
 Next ow_swapMapEventFlags(void) {
-    R5 = swap_map_event_flags(G(BattleObject, R5), G(Toolkit, R10));
+    R5 = swap_map_event_flags(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11535,10 +11535,10 @@ static inline void call_ClearEventFlagFromImmediate_ow_cleanupNpcAfterCutscene(u
     story_flag_clear_from_immediate(high, low);
 }
 
-BbsClearResult bbs_clear_request_flag(Toolkit *toolkit);
+BbsClearResult bbs_clear_request_flag(void);
 /* generated wrapper: reqBBS_clearFlag_8140A0C calls its typed function bbs_clear_request_flag directly (C values, no guest registers) */
 static inline void call_reqBBS_clearFlag_8140A0C(void) {
-    bbs_clear_request_flag(&eToolkit);
+    bbs_clear_request_flag();
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_FreeOverworldMapObject_result_ow_cleanupNpcAfterCutscene;
@@ -13538,7 +13538,7 @@ Next ow_freeCybercrowObject_80A8B24(void) {
 /* the handlers of off_80A8B40 (typed functions, called directly) */
 void update_cybercrow_orbit(u32 r4, u32 obj, u32 r6, u32 r7);
 CybercrowStepResult cybercrow_step(u32 ctx2, u32 ctx4, u32 obj, u32 ctx6, u32 state);
-void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *activeFlagAddr_addr, Toolkit *toolkit);
+void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *activeFlagAddr_addr);
 /* Selectors of off_80A8B40 (a byte offset; the ROM words, in order: 0x080a8b4d, 0x080a8bbd, 0x080a8c09). */
 enum {
     RUN_OBJECT_CYBERCROW_ORBIT_UPDATE = 0,
@@ -13560,7 +13560,7 @@ void dispatch_cybercrow_behavior(ObjectHeader *cybercrow, u32 arg4, u32 obj, u32
         cybercrow_step(ctx2, arg4, obj, arg6, arg7);
         break;
     case RUN_OW_CYBERCROW_ORBIT_AND_HOVER_STEP_80A8C08:
-        update_cybercrow_sub_80A8C08(arg4, crow, arg6, activeFlagAddr_addr, &eToolkit);
+        update_cybercrow_sub_80A8C08(arg4, crow, arg6, activeFlagAddr_addr);
         break;
     default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0xf000b5f0) */
         break;
@@ -13963,8 +13963,8 @@ static inline call_sprite_update_result_sub_80A8C08 call_sprite_update_sub_80A8C
 #define CROW_HOVER_HEIGHT 0x140000  /* height kept above the player */
 
 /* Fly the cybercrow directly away from the overworld player. */
-static void cybercrow_flee_from_player(Toolkit *toolkit, OverworldMapObject *crow) {
-    GameState *gameState = toolkit->GameStatePtr;
+static void cybercrow_flee_from_player(OverworldMapObject *crow) {
+    GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
 
     /* heading from the player to the crow */
@@ -13984,10 +13984,10 @@ static void cybercrow_flee_from_player(Toolkit *toolkit, OverworldMapObject *cro
 /* Per-frame update of a fleeing cybercrow. Unless updates are blocked, move it, and free the
  * object (clearing its active byte) when its hidden-flag check returns Z set. The sprite is
  * animated either way. */
-void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *activeFlagAddr_addr, Toolkit *toolkit) {
+void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *activeFlagAddr_addr) {
     u8 *activeFlagAddr = activeFlagAddr_addr;
     if (call_ow_cybercrowIsUpdateBlocked_80A8DF0_sub_80A8C08(r4, (u32)(uintptr_t)crow, r6, (u32)(uintptr_t)activeFlagAddr_addr).z) {
-        cybercrow_flee_from_player(toolkit, crow);
+        cybercrow_flee_from_player(crow);
 
         u32 playerZ = call_ReadOWPlayerObjectCoords_sub_80A8C08();
         crow->Z = CROW_HOVER_HEIGHT + playerZ;
@@ -14003,7 +14003,7 @@ void update_cybercrow_sub_80A8C08(u32 r4, OverworldMapObject *crow, u32 r6, u8 *
 
 /* ow_cybercrowOrbitAndHoverStep_80A8C08(r5 = crow object, r7 = its active byte, r10 = toolkit) */
 Next ow_cybercrowOrbitAndHoverStep_80A8C08(void) {
-    update_cybercrow_sub_80A8C08(R4, G(OverworldMapObject, R5), R6, G(u8, R7), G(Toolkit, R10));
+    update_cybercrow_sub_80A8C08(R4, G(OverworldMapObject, R5), R6, G(u8, R7));
     RETURN_TO_CALLER();
 }
 
@@ -14197,8 +14197,8 @@ enum {
 
 /* Turn the object's heading toward the angle defined by its offset from the
  * overworld player, moving by at most maxStep per call. */
-AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover, Rec_step_angle_toward_target_state *state, Toolkit *toolkit) {
-    GameState *gameState = toolkit->GameStatePtr;
+AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mover *mover, Rec_step_angle_toward_target_state *state) {
+    GameState *gameState = eToolkit.GameStatePtr;
     OWPlayerObject *player = gameState->OverworldPlayerObjectPtr;
     u32 playerY = player->Y;
     u32 playerX = player->X;
@@ -14224,7 +14224,7 @@ AngleStep step_angle_toward_target(s32 maxStep, Rec_step_angle_toward_target_mov
 /* ow_stepAngleTowardTarget(r0 = max step, r5 = object, r7 = state, r10 = toolkit)
  * -> r0 = new angle, r1 = applied step */
 Next ow_stepAngleTowardTarget(void) {
-    AngleStep result = step_angle_toward_target((s32)R0, G(Rec_step_angle_toward_target_mover, R5), G(Rec_step_angle_toward_target_state, R7), G(Toolkit, R10));
+    AngleStep result = step_angle_toward_target((s32)R0, G(Rec_step_angle_toward_target_mover, R5), G(Rec_step_angle_toward_target_state, R7));
     R0 = result.angle;
     R1 = result.step;
     RETURN_TO_CALLER();
@@ -14264,8 +14264,8 @@ enum {
 /* While the overworld player is near the cybercrow, count its timer down and
  * switch to the next action when it runs out. If the player is out of range,
  * set a new random timer instead. */
-void cybercrow_countdown_near_player(Toolkit *toolkit, Rec_cybercrow_countdown_near_player_crow *crow, Rec_cybercrow_countdown_near_player_state *state) {
-    GameState *game_state = toolkit->GameStatePtr;
+void cybercrow_countdown_near_player(Rec_cybercrow_countdown_near_player_crow *crow, Rec_cybercrow_countdown_near_player_state *state) {
+    GameState *game_state = eToolkit.GameStatePtr;
     OWPlayerObject *player = game_state->OverworldPlayerObjectPtr;
     u32 player_y = player->Y;
     u32 player_x = player->X;
@@ -14286,7 +14286,7 @@ void cybercrow_countdown_near_player(Toolkit *toolkit, Rec_cybercrow_countdown_n
 
 /* ow_cybercrowCountdownWhileNearPlayer_80A8D42(r5 = cybercrow object, r7 = its state, r10 = toolkit) */
 Next ow_cybercrowCountdownWhileNearPlayer_80A8D42(void) {
-    cybercrow_countdown_near_player(G(Toolkit, R10), G(Rec_cybercrow_countdown_near_player_crow, R5), G(Rec_cybercrow_countdown_near_player_state, R7));
+    cybercrow_countdown_near_player(G(Rec_cybercrow_countdown_near_player_crow, R5), G(Rec_cybercrow_countdown_near_player_state, R7));
     RETURN_TO_CALLER();
 }
 
@@ -14764,10 +14764,10 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_c
 }
 
 typedef struct { u32 r2; bool z, n; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
-u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
 /* register form: generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 runs its typed function cutscene_checkOriginalCutsceneScriptPos directly (the adapter's statements, no GUEST_CALL) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    R2 = cutscene_checkOriginalCutsceneScriptPos(G(Toolkit, R10));
+    R2 = cutscene_checkOriginalCutsceneScriptPos();
     SET_FLAGS_NZ(R2);
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -15279,10 +15279,10 @@ Next owMapObject_weatherTornado_step_80A9038(void) {
 
 /* ── owMapObject_weatherTornado_loadParams_80A908C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *object, Toolkit *toolkit_addr);
+Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *object);
 /* generated wrapper: owMapObject_weatherTornado_getParams_80A916C calls its typed function weather_tornado_get_params directly (C values, no guest registers) */
 static inline Rec_load_tornado_params_params *call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_weatherTornado_loadParams_80A908C(OverworldMapObject *object) {
-    return weather_tornado_get_params(object, G(Toolkit, A_eToolkit));
+    return weather_tornado_get_params(object);
 }
 
 /* Load the current weather-tornado parameters into an overworld map object.
@@ -15314,10 +15314,10 @@ Next owMapObject_weatherTornado_loadParams_80A908C(void) {
 
 /* ── owMapObject_weatherTornado_loadHome_80A90B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *object, Toolkit *toolkit_addr);
+Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *object);
 /* generated wrapper: owMapObject_weatherTornado_getParams_80A916C calls its typed function weather_tornado_get_params directly (C values, no guest registers) */
 static inline Rec_load_tornado_params_params *call_owMapObject_weatherTornado_getParams_80A916C_owMapObject_weatherTornado_loadHome_80A90B0(OverworldMapObject *object) {
-    return weather_tornado_get_params(object, G(Toolkit, A_eToolkit));
+    return weather_tornado_get_params(object);
 }
 
 enum {
@@ -15499,8 +15499,8 @@ Next owMapObject_weatherTornado_isPauseDue_80A9150(void) {
  * map number, except that map group 0x85 (underground) always uses entry 3.
  * Each table entry points to an array of 0x10-byte records; the byte at
  * [object+4] selects which one. */
-Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *object, Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *object) {
+    GameState *game_state = eToolkit.GameStatePtr;
 
     u32 map_index;
     if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
@@ -15518,7 +15518,7 @@ Rec_load_tornado_params_params *weather_tornado_get_params(OverworldMapObject *o
 
 /* inputs: r5 = map object, r10 = toolkit; outputs: r0 = parameter record */
 Next owMapObject_weatherTornado_getParams_80A916C(void) {
-    R0 = (u32)(uintptr_t)weather_tornado_get_params(G(OverworldMapObject, R5), G(Toolkit, R10));
+    R0 = (u32)(uintptr_t)weather_tornado_get_params(G(OverworldMapObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -20825,9 +20825,9 @@ static EncounterResult make_result(u32 result, u32 out_r2) {
     return res;
 }
 
-EncounterResult try_encounter(Toolkit *toolkit, u32 entry_r2) {
-    GameState *game_state = toolkit->GameStatePtr;
-    S2001c04 *encounter = toolkit->S2001c04_Ptr;
+EncounterResult try_encounter(u32 entry_r2) {
+    GameState *game_state = eToolkit.GameStatePtr;
+    S2001c04 *encounter = eToolkit.S2001c04_Ptr;
     u32 out_r2 = entry_r2;
 
     /* Random encounters only happen in map groups 0x80 and up. */
@@ -20956,7 +20956,7 @@ EncounterResult try_encounter(Toolkit *toolkit, u32 entry_r2) {
 }
 
 Next battle_tryEncounter_80AA4C0(void) {
-    EncounterResult res = try_encounter(G(Toolkit, R10), R2);
+    EncounterResult res = try_encounter(R2);
     R0 = res.result;
     R2 = res.out_r2;
     SET_FLAGS_NZ(R0);
@@ -21051,12 +21051,12 @@ static u32 settings_slot_for_events(void) {
  * toolkit:  the global toolkit pointer (original r10).
  * r4..r7:   the caller's register values, returned unchanged.
  * The chosen entry address goes in .entry, or 0 if no entry qualifies. */
-PickResult_pickBattleSettingsEntry_80AA5F4 pick_battle_settings_entry(u32 filter, Toolkit *toolkit,
+PickResult_pickBattleSettingsEntry_80AA5F4 pick_battle_settings_entry(u32 filter,
                                              u32 r4, u32 r5, u32 r6, u32 r7) {
     PickResult_pickBattleSettingsEntry_80AA5F4 res = { 0, r4, r5, r6, r7 };
 
     u32 slot = settings_slot_for_events();
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
 
@@ -21096,7 +21096,7 @@ PickResult_pickBattleSettingsEntry_80AA5F4 pick_battle_settings_entry(u32 filter
 
 /* pickBattleSettingsEntry_80AA5F4(r2 = filter, r10 = toolkit, r4-r7 kept) -> r0 */
 Next pickBattleSettingsEntry_80AA5F4(void) {
-    PickResult_pickBattleSettingsEntry_80AA5F4 res = pick_battle_settings_entry(R2, G(Toolkit, R10), R4, R5, R6, R7);
+    PickResult_pickBattleSettingsEntry_80AA5F4 res = pick_battle_settings_entry(R2, R4, R5, R6, R7);
     R0 = res.entry;
     R4 = res.r4;
     R5 = res.r5;
@@ -21633,12 +21633,12 @@ static u32 item_table_for(u32 kind) {
  * "item waiting" flag. Returns the final loop counter (4), since the
  * callers only see the flags of the loop's terminating comparison.
  */
-u32 roll_random_drop(Toolkit *toolkit) {
+u32 roll_random_drop(void) {
     u32 rng = get_positive_rng();
     u32 chosen_state = 0;
     u32 chosen_item = 0;
 
-    u32 slot = (uintptr_t)toolkit->BattleStatePtr + 0x90;
+    u32 slot = (uintptr_t)eToolkit.BattleStatePtr + 0x90;
 
     u32 i;
     for (i = 0; i < 4; i++) {
@@ -21669,7 +21669,7 @@ u32 roll_random_drop(Toolkit *toolkit) {
 
 /* battle_rollRandomItemDrops_80AA88C(r10 = toolkit) -> flags c/v from the loop exit compare */
 Next battle_rollRandomItemDrops_80AA88C(void) {
-    SET_FLAGS_CMP(roll_random_drop(G(Toolkit, R10)), 4);
+    SET_FLAGS_CMP(roll_random_drop(), 4);
     RETURN_TO_CALLER();
 }
 
@@ -21705,7 +21705,7 @@ typedef struct {
  * sp is the frame base the callee sees, so the argument copies land where the
  * original stores them. */
 static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u16 *r0, u32 r1, u32 r2, u32 r3,
-                                           u32 r4, u32 r5, Toolkit *battleCtx,
+                                           u32 r4, u32 r5,
                                            u32 r7, Rec_pick_chip_attr_frame_sp *sp) {
     ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 out;
     u32 pickResult = 0;
@@ -21726,7 +21726,7 @@ static ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 pick_chip_attr_frame(u16
         pickResult = call_battle_pickChipAttr_80AA910(r0, r1, r2, r3, r4, r5).r0;
         sp->unk_1C = pickResult;
 
-        bonus = battleCtx->BattleStatePtr->Reward2Bonus;
+        bonus = eToolkit.BattleStatePtr->Reward2Bonus;
         sp->unk_20 = bonus;
     }
 
@@ -21745,7 +21745,7 @@ Next battle_rollRewardAndBonus_80AA8E0(void) {
     /* register form: the callee reads its stack arguments through SP, so the caller's
      * 0x40-byte frame must be live (SP-relative) while the callee runs. */
     SP -= 0x40;
-    ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 res = pick_chip_attr_frame(G(u16, R0), R1, R2, R3, R4, R5, G(Toolkit, R10), R7, G(Rec_pick_chip_attr_frame_sp, SP));
+    ChipAttrResult_battle_rollRewardAndBonus_80AA8E0 res = pick_chip_attr_frame(G(u16, R0), R1, R2, R3, R4, R5, R7, G(Rec_pick_chip_attr_frame_sp, SP));
     SP += 0x40;
     R0 = res.r0;
     R1 = res.r1;

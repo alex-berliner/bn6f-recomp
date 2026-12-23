@@ -157,11 +157,11 @@ Next battle_setExtraAnimState_80E0F2E(void) {
 
 /* ── battleObject_chargeShotChargeObject_playChargeSounds_80E0F5E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 typedef struct { u32 result; u32 player_side; } call_battle_networkInvert_result;
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline call_battle_networkInvert_result call_battle_networkInvert(u32 value) {
-    InvertResult result = battle_network_invert(value, &eToolkit);
+    InvertResult result = battle_network_invert(value);
     return (call_battle_networkInvert_result){ result.result, result.player_side };
 }
 
@@ -1939,10 +1939,10 @@ static inline call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle
     return (call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battleObject_snakeArmTick_80E1566){ R0, R6 };
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_battleObject_snakeArmTick_80E1566(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 u32 battle_time_stop_flag(void);
@@ -1952,10 +1952,10 @@ static inline bool call_battle_isTimeStop_battleObject_snakeArmTick_80E1566(void
     return result == 0;
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_snakeArmTick_80E1566(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 typedef struct { BattleObject *r0; u32 r5; } call_battle_ai_findEnemyTargets_80E1670_result;
@@ -3398,10 +3398,10 @@ Next battleObject_initSpriteOnActionEnter_80E1AB4(void) {
 
 /* ── battleObject_markDestroyWhenBattleOver_80E1AFA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_markDestroyWhenBattleOver_80E1AFA(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 /* battleObject_markDestroyWhenBattleOver_80E1AFA: if the battle is over, set this object's state to CUR_STATE_DESTROY.
@@ -4625,10 +4625,10 @@ Next spawn_panelObjectRowOffset(void) {
 
 /* ── battle_destroySelfIfBattleOver ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battle_destroySelfIfBattleOver(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 /* Once the battle has ended, send this battle object to its destroy state.
@@ -5799,10 +5799,10 @@ Next object_initLobbedProjectile(void) {
 
 /* ── battle_driftUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battle_driftUpdate(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 battle_time_stop_flag(void);
@@ -6074,11 +6074,11 @@ Next battle_objectResetTimersToUpdateState(void) {
 
 /* ── battleObject_tickPeriodicSpawnOrFree_80E2208 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 typedef struct { u32 result; u32 battleState; } call_battle_isBattleOver_result_sub_80E2208;
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline call_battle_isBattleOver_result_sub_80E2208 call_battle_isBattleOver_sub_80E2208(void) {
-    BattleOverResult result = check_battle_over(&eToolkit);
+    BattleOverResult result = check_battle_over();
     return (call_battle_isBattleOver_result_sub_80E2208){ result.result, (u32)(uintptr_t)result.battleState };
 }
 
@@ -6364,10 +6364,10 @@ Next battle_initSweepObstacle(void) {
 }
 
 /* ── object_tickMoveLifetime ── */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_tickMoveLifetime(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 battle_time_stop_flag(void);
@@ -6533,10 +6533,10 @@ static inline u32 call_battle_testFlag0x40_800A8F8(void) {
     return is_battle_flag_0x40_set();
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
@@ -6545,16 +6545,16 @@ static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 
     queue_eight_word_transfer(src, dest, size);
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_object_setHazeCoverGfx(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
-HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, Toolkit *toolkit);
+HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y);
 /* generated wrapper: sprite_queueHpGaugeEntry calls its typed function queue_hp_gauge directly (C values, no guest registers) */
 static inline void call_sprite_queueHpGaugeEntry(u32 x, u32 y) {
-    queue_hp_gauge(x, y, &eToolkit);
+    queue_hp_gauge(x, y);
 }
 
 /* Offsets in the per-side entry returned by getEntryPtr_2036120_1D0_802E070. */
@@ -15408,11 +15408,11 @@ static inline call_battle_isTimeStop_result_sub_80E43A8 call_battle_isTimeStop_s
     return (call_battle_isTimeStop_result_sub_80E43A8){ result, 4 };
 }
 
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 typedef struct { u32 result; u32 lastByte; } call_battle_isBattleOver_result_sub_80E43A8;
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline call_battle_isBattleOver_result_sub_80E43A8 call_battle_isBattleOver_sub_80E43A8(void) {
-    BattleOverResult result = check_battle_over(&eToolkit);
+    BattleOverResult result = check_battle_over();
     return (call_battle_isBattleOver_result_sub_80E43A8){ result.result, result.lastByte };
 }
 
@@ -18778,10 +18778,10 @@ Next sub_80E4BC0(void) {
 
 /* ── battleObject_tickBeepCountdownStep_80E4BD4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battleObject_tickBeepCountdownStep_80E4BD4(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 typedef struct { u32 r0, r1, r3, r5, r7; } call_battle_selectOpposingAliveActor_result;
@@ -18921,10 +18921,10 @@ Next battleObject_tickBeepCountdownStep_80E4BD4(void) {
 
 /* ── battle_selectOpposingAliveActor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_selectOpposingAliveActor(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r1, r5; } call_sub_80E4C78_result;
@@ -20569,10 +20569,10 @@ Next object_initExtraVarsAndEnterUpdate(void) {
 
 /* ── object_scriptedEffectTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_scriptedEffectTick(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 typedef struct { u32 spawn_a, spawn_b, spawn_c, spawn_d; } call_sub_80CE6E6_result;
@@ -21092,14 +21092,14 @@ typedef struct {
     u32 r7;
 } scan_panel_run_end_saved;
 
-static scan_panel_run_end_saved scan_panel_run_end_body(BattleObject *obj, Toolkit *toolkit,
+static scan_panel_run_end_saved scan_panel_run_end_body(BattleObject *obj,
                                                         u32 r4_in, u32 r6_in,
                                                         u32 r7_in) {
     scan_panel_run_end_saved saved = { r4_in, r6_in, r7_in };
 
     /* Gate 1: with Param3 set, the alliance's battle-state slot must be free. */
     if (LD8((u32)(uintptr_t)obj + oBattleObject_Param3) != 0) {
-        u32 battleState = LD32((u32)(uintptr_t)toolkit + oToolkit_BattleStatePtr);
+        u32 battleState = LD32((u32)(uintptr_t)&eToolkit + oToolkit_BattleStatePtr);
         u32 slotOffset = (LD8((u32)(uintptr_t)obj + oBattleObject_Alliance) << 2) + 0xC0;
         if (LD32(battleState + slotOffset) != 0)
             return saved;
@@ -21147,7 +21147,7 @@ static scan_panel_run_end_saved scan_panel_run_end_body(BattleObject *obj, Toolk
 
 Next battle_scanPanelRunEnd(void) {
     scan_panel_run_end_saved saved =
-        scan_panel_run_end_body(G(BattleObject, R5), G(Toolkit, R10), R4, R6, R7);
+        scan_panel_run_end_body(G(BattleObject, R5), R4, R6, R7);
     R4 = saved.r4;
     R6 = saved.r6;
     R7 = saved.r7;
@@ -22118,10 +22118,10 @@ static inline void call_object_spawnDimmingCollisionRegion_battle_updateDelayedR
     spawn_dimming_region(spawn_arg0, spawn_arg1, spawn_arg2, spawn_arg3, spawn_arg4, spawn_arg5, spawn_arg6, spawn_arg7);
 }
 
-ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object, Toolkit *toolkit);
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object);
 /* generated wrapper: projectObjectToScreen_800362C calls its typed function project_object_to_screen directly (C values, no guest registers) */
 static inline u32 call_projectObjectToScreen_800362C_battle_updateDelayedRegionAttackObject(Rec_draw_and_refresh_hp_gauges_position *object) {
-    return project_object_to_screen(object, &eToolkit).y;
+    return project_object_to_screen(object).y;
 }
 
 EmotionEntryResult init_emotion_table_entry(u8 kind, u32 index, u32 value);
@@ -23586,10 +23586,10 @@ Next battle_objPickRandomTargetAndStartTimer(void) {
 
 /* ── sub_80E5A22 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_sub_80E5A22(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 typedef struct { u32 r0, r4, r6, r7; } call_battle_pickRandomOpposingActor_result_sub_80E5A22;
@@ -25824,18 +25824,18 @@ static inline call_object_getCoordinatesForPanels_result_battle_panelMarkerEffec
     return (call_object_getCoordinatesForPanels_result_battle_panelMarkerEffect){ result.x, result.y };
 }
 
-ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object, Toolkit *toolkit);
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object);
 typedef struct { u32 x; u32 y; } call_projectObjectToScreen_800362C_result;
 /* generated wrapper: projectObjectToScreen_800362C calls its typed function project_object_to_screen directly (C values, no guest registers) */
 static inline call_projectObjectToScreen_800362C_result call_projectObjectToScreen_800362C(Rec_draw_and_refresh_hp_gauges_position *object) {
-    ScreenProjection result = project_object_to_screen(object, &eToolkit);
+    ScreenProjection result = project_object_to_screen(object);
     return (call_projectObjectToScreen_800362C_result){ result.x, result.y };
 }
 
-HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y, Toolkit *toolkit);
+HpGaugeLeftovers queue_hp_gauge(u32 x, u32 y);
 /* generated wrapper: sprite_queueHpGaugeEntry calls its typed function queue_hp_gauge directly (C values, no guest registers) */
 static inline void call_sprite_queueHpGaugeEntry_battle_panelMarkerEffect(u32 x, u32 y) {
-    queue_hp_gauge(x, y, &eToolkit);
+    queue_hp_gauge(x, y);
 }
 
 #define PANEL_LIST_OFFSET_battle_panelMarkerEffect  0x60  /* object bytes: one packed panel position per marker */
@@ -26087,10 +26087,10 @@ Next battle_spawnPanelLinkedChildObject_80E61D2(void) {
 
 /* ── sub_80E61F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-PanelList collect_object_panels(u32 list, u8 *out, Toolkit *toolkit);
+PanelList collect_object_panels(u32 list, u8 *out);
 /* generated wrapper: sub_801632C calls its typed function collect_object_panels directly (C values, no guest registers) */
 static inline u32 call_sub_801632C(u32 list, u8 *out) {
-    return collect_object_panels(list, out, &eToolkit).count;
+    return collect_object_panels(list, out).count;
 }
 
 /* Query sub_801632C for a battle object's opposing alliance.
@@ -31603,10 +31603,10 @@ Next battle_restoreBaseSprite(void) {
 #define oBattleObject_Param1_sub_80E7142 0x4u
 #define oBattleObject_CurStateActionPhaseAndPhaseInitialized_sub_80E7142 0x8u
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 battle_time_stop_flag(void);
@@ -32294,7 +32294,7 @@ static inline call_object_getPanelParameters_result call_object_getPanelParamete
 /* Find the alive battle actor whose collision sits on panel (panel_x, panel_y),
  * but only if the panel's flag for this layer is set. */
 PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y,
-                                                           u32 layer, Toolkit *toolkit) {
+                                                           u32 layer) {
     PanelActorSearch found;
     call_object_getPanelParameters_result panel;
     u32 panel_key;   /* packed PanelXY value */
@@ -32318,7 +32318,7 @@ PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y,
         return found;
 
     /* Walk the alive battle actors looking for one whose collision is on this panel. */
-    slot = (uintptr_t)toolkit->BattleStatePtr + oBattleState_AliveBattleActors;
+    slot = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_AliveBattleActors;
     last_r1 = flag_mask;
     for (i = 0; i < PANEL_ACTOR_SLOTS; i++, slot += 4) {
         BattleObject *actor = G(BattleObject, LD32(slot));
@@ -32351,7 +32351,7 @@ PanelActorSearch find_actor_with_collision_on_panel(u32 panel_x, u32 panel_y,
 /* ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486 (r0 = panel X, r1 = panel Y,
  * r2 = layer, r10 = toolkit) -> r0 = actor or 0, r1, r3 */
 Next ifPanelFlagSetFindBattleActorWithCollisionOnPanelXY_80E7486(void) {
-    PanelActorSearch found = find_actor_with_collision_on_panel(R0, R1, R2, G(Toolkit, R10));
+    PanelActorSearch found = find_actor_with_collision_on_panel(R0, R1, R2);
     R0 = (u32)(uintptr_t)found.actor;
     R1 = found.r1;
     R3 = found.slot;
@@ -33629,10 +33629,10 @@ Next battleObject_setupTimedSpriteState_80E78E0(void) {
 
 /* ── battle_updateTimedDespawn ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battle_updateTimedDespawn(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 UnscalableResult release_battle_object_memory(BattleObject *obj);
@@ -37430,10 +37430,10 @@ Next battle_stateInitPeriodicElementDamage(void) {
 
 /* ── battle_statePeriodicElementDamage ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battle_statePeriodicElementDamage(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 typedef struct { u32 r0, r1, r3; BattleObject *r5; u32 r7; } call_battle_getNearestEnemyActorPos_result;
@@ -37574,10 +37574,10 @@ Next battle_statePeriodicElementDamage(void) {
 
 /* ── battle_getNearestEnemyActorPos ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_getNearestEnemyActorPos(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r1; BattleObject *r5; } call_battle_getOpposingPlayerPos_result;
@@ -37645,11 +37645,11 @@ Next battle_getNearestEnemyActorPos(void) {
 
 /* ── battle_getOpposingPlayerPos ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 typedef struct { BattleObject *actor; u32 value; } call_battle_findPlayer_result_battle_getOpposingPlayerPos;
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline call_battle_findPlayer_result_battle_getOpposingPlayerPos call_battle_findPlayer_battle_getOpposingPlayerPos(u32 alliance) {
-    FindPlayerResult result = find_player_actor(alliance, &eToolkit);
+    FindPlayerResult result = find_player_actor(alliance);
     return (call_battle_findPlayer_result_battle_getOpposingPlayerPos){ result.actor, 0x10 };
 }
 
@@ -44206,10 +44206,10 @@ Next battle_setStartPanelXByAlliance(void) {
 
 /* ── object_runUpdateIfBattleActive ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_object_runUpdateIfBattleActive(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 battle_time_stop_flag(void);
@@ -45627,10 +45627,10 @@ Next battle_wait40FramesInit(void) {
 /* ── battle_objectUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* status: the battle-over value; aux1 and aux3 are spare outputs the caller ignores */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver_battle_objectUpdate(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 /* value: the time-stop value */
@@ -49688,10 +49688,10 @@ static inline call_object_updateCollisionPanels_result_battleObject_slashBeastWa
     return (call_object_updateCollisionPanels_result_battleObject_slashBeastWaveUpdate_80EAE28){ R1, R2, R3, R4, R6 };
 }
 
-u32 get_battle_panel_column_pattern(Toolkit *toolkit);
+u32 get_battle_panel_column_pattern(void);
 /* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern_battleObject_slashBeastWaveUpdate_80EAE28(void) {
-    return get_battle_panel_column_pattern(G(Toolkit, A_eToolkit));
+    return get_battle_panel_column_pattern();
 }
 
 typedef struct { u32 r4, r5, r6, r7; } call_battleObject_faceTargetObject_800F2FC_result;
@@ -50597,10 +50597,10 @@ static inline call_object_updateCollisionPanels_result call_object_updateCollisi
     return (call_object_updateCollisionPanels_result){ R1, R2, R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 get_battle_panel_column_pattern(Toolkit *toolkit);
+u32 get_battle_panel_column_pattern(void);
 /* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    return get_battle_panel_column_pattern(&eToolkit);
+    return get_battle_panel_column_pattern();
 }
 
 typedef struct {

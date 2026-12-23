@@ -698,7 +698,7 @@ static inline bool call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(u3
 /* Returns 0 if Beast Out can be used now, 1 if it is blocked.
  * Allowed only when event flag 701 is set, byte 0x11 of the battle
  * object is zero, and the current map group is in the table above. */
-u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit *toolkit) {
+u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object) {
     /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
     if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1))
         return 1;
@@ -706,7 +706,7 @@ u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit *toolk
     if (battle_object->unk_11 != 0)
         return 1;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u16 map_group = game_state->MapId;
 
     for (u32 offset = 0; ; offset += 2) {
@@ -719,7 +719,7 @@ u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit *toolk
 }
 
 Next battle_canBeastOut_8141AD2(void) {
-    u32 result = can_beast_out(G(Rec_can_beast_out_battle_object, R5), G(Toolkit, R10));
+    u32 result = can_beast_out(G(Rec_can_beast_out_battle_object, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -849,8 +849,8 @@ static inline void call_reqBBS_setFlag_e17b0f7_8140A00(void) {
 /* Battle-object setup for the beast room. Clears the saved buffer when the
  * stored spawn data no longer matches, spawns map objects for every group whose
  * flag is clear, then runs the one-off cutscene and elevator hooks. */
-static void beast_spawnObjectsAndSetup(Toolkit *battle_obj) {
-    GameState *spawn_data = battle_obj->GameStatePtr;
+static void beast_spawnObjectsAndSetup(void) {
+    GameState *spawn_data = eToolkit.GameStatePtr;
     u32 saved_a = spawn_data->MapGroup;
     u32 saved_b = spawn_data->LastMapGroup;
     u32 saved_x = spawn_data->MapNumber << 2;
@@ -907,7 +907,7 @@ static void beast_spawnObjectsAndSetup(Toolkit *battle_obj) {
  * and restore them after the call. */
 Next beast_spawnObjectsAndSetup_8141F7C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    beast_spawnObjectsAndSetup(G(Toolkit, R10));
+    beast_spawnObjectsAndSetup();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1586,13 +1586,13 @@ Next battleObject_perFrameUpdate_8142248(void) {
 }
 
 /* ── soulWeapons_setStateForCurrentMap_814227A ── */
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 
 /* Look up this map's soul-weapon effect value and store it in the scenario
  * effect state. Returns 0. */
 u32 store_soul_weapon_effect(void) {
     /* Position of the current map in the soul-weapon map list, 0xFF when not listed. */
-    u32 list_index = get_soul_weapons_map_index(&eToolkit);
+    u32 list_index = get_soul_weapons_map_index();
 
     /* Table of u32 entries indexed by the soul-weapon list position. */
     u32 effect_value = byte_8142294[list_index];
@@ -1639,7 +1639,7 @@ static inline bool call_TestEventFlag_battle_getBeastOutAvailability_81422BE(u32
     return (result.value & result.mask) == 0;
 }
 
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 u32 soul_weapon_base_value(void);
 
 enum {
@@ -1660,7 +1660,7 @@ u32 get_beast_out_availability(void) {
     if (!call_TestPETMenuDataFlag(PET_MENU_FLAG_BEAST_OUT_LOCK))
         return 1;
 
-    soulWeaponIndex = get_soul_weapons_map_index(&eToolkit);
+    soulWeaponIndex = get_soul_weapons_map_index();
     if (soulWeaponIndex == SOUL_WEAPON_MAP_NOT_FOUND)
         return 1;
 
@@ -1740,10 +1740,10 @@ static inline call_scenario_setEffectState0E_result call_scenario_setEffectState
     return (call_scenario_setEffectState0E_result){ R6 };
 }
 
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 /* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
 static inline u32 call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510(void) {
-    return get_soul_weapons_map_index(&eToolkit);
+    return get_soul_weapons_map_index();
 }
 
 u32 soulWeapons_formDataOffset(u32 base);
@@ -1847,7 +1847,7 @@ static void spawn_targets(bool reset_state, u32 r2) {
 }
 
 /* Set up the Soul Weapons minigame on the current map, if it is active. */
-static void soul_weapons_apply(Toolkit *toolkit) {
+static void soul_weapons_apply(void) {
     /* Set all the per-target flags; spawned targets get theirs cleared below. */
     u32 r2 = call_SetEventFlagRangeFromImmediate(0x16, 0x50, 0x18).r2;
 
@@ -1875,7 +1875,7 @@ static void soul_weapons_apply(Toolkit *toolkit) {
     /* Store the per-map byte into the struct at toolkit+0x3C. */
     u32 map_index = call_GetSoulWeaponsMapIndex_soulWeapons_apply_8142510();
     u8 map_value = byte_8142610[map_index];
-    toolkit->GameStatePtr->SavedByte = map_value;
+    eToolkit.GameStatePtr->SavedByte = map_value;
 
     if (!call_TestEventFlagFromImmediate_soulWeapons_apply_8142510(0x07, 0x44).z)     /* EVENT_744 */
         call_StartCutscene_soulWeapons_apply_8142510(A_byte_8089448, 0);
@@ -1892,7 +1892,7 @@ static void soul_weapons_apply(Toolkit *toolkit) {
  * which this function must hand back to its caller unchanged. */
 Next soulWeapons_apply_8142510(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    soul_weapons_apply(G(Toolkit, R10));
+    soul_weapons_apply();
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -2064,8 +2064,8 @@ static u32 find_soul_weapons_map_index(u32 map_id) {
 }
 
 /* Reads the current map id from the toolkit's game state, then looks it up. */
-u32 get_soul_weapons_map_index(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+u32 get_soul_weapons_map_index(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u16 map_id = game_state->MapId;
     return find_soul_weapons_map_index(map_id);
 }
@@ -2073,16 +2073,16 @@ u32 get_soul_weapons_map_index(Toolkit *toolkit) {
 /* GetSoulWeaponsMapIndex(r10 = toolkit) -> r0. r4-r6 are restored by the
  * original's pop, so they are left untouched. Flags are clobbered. */
 Next GetSoulWeaponsMapIndex(void) {
-    R0 = get_soul_weapons_map_index(G(Toolkit, R10));
+    R0 = get_soul_weapons_map_index();
     RETURN_TO_CALLER();
 }
 
 /* ── getSoulWeaponsUnlockedCount ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 /* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
 static inline u32 call_GetSoulWeaponsMapIndex_getSoulWeaponsUnlockedCount(void) {
-    return get_soul_weapons_map_index(G(Toolkit, A_eToolkit));
+    return get_soul_weapons_map_index();
 }
 
 u32 soul_weapons_map_param(void);
@@ -2124,7 +2124,7 @@ Next getSoulWeaponsUnlockedCount(void) {
 
 /* ── clearSoulWeaponsMapState ── */
 /* typed functions of the game, called directly */
-u32 get_soul_weapons_map_index(Toolkit *toolkit_addr);
+u32 get_soul_weapons_map_index(void);
 u32 soul_weapons_map_param(void);
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
@@ -2167,7 +2167,7 @@ enum { SOUL_WEAPONS_STATE_SIZE = 0xA0 };
  * A_byte_2006670, then re-runs the soul weapon's event handler only if its
  * flag is still set. */
 void clear_soul_weapons_map_state(void) {
-    u32 index = get_soul_weapons_map_index(&eToolkit);
+    u32 index = get_soul_weapons_map_index();
 
     u32 flag_base = byte_8142774[index];
 
@@ -2195,12 +2195,12 @@ Next clearSoulWeaponsMapState(void) {
 
 /* ── getSoulWeaponsMapParam ── */
 /* Map index of the current soul-weapons map, from the game's lookup (0xFF if the map is not on the list). */
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 
 /* Returns the map parameter byte for the current soul-weapons map.
  * Indexes the byte table at byte_814279C by the map index. */
 u32 soul_weapons_map_param(void) {
-    u32 map_index = get_soul_weapons_map_index(&eToolkit);
+    u32 map_index = get_soul_weapons_map_index();
     return byte_814279C[map_index];
 }
 
@@ -2211,13 +2211,13 @@ Next getSoulWeaponsMapParam(void) {
 }
 
 /* ── soulWeapons_getFormDataOffset ── */
-u32 get_soul_weapons_map_index(Toolkit *toolkit_addr);
+u32 get_soul_weapons_map_index(void);
 
 /* Returns the byte offset of this soul weapon's form data: a per-map table entry
  * (indexed by the soul weapons map index) plus the caller's base value.
  * The original adds the base it saved on entry, not the callee's other result. */
 u32 soulWeapons_formDataOffset(u32 base) {
-    u32 soulWeaponsMapIndex = get_soul_weapons_map_index(&eToolkit);
+    u32 soulWeaponsMapIndex = get_soul_weapons_map_index();
     /* Per-map form data offset table in ROM (u16 entries) */
     u16 tableEntry = byte_81427BC[soulWeaponsMapIndex];
     return tableEntry + base;
@@ -2230,13 +2230,13 @@ Next soulWeapons_getFormDataOffset(void) {
 }
 
 /* ── battle_getSoulWeaponBase_81427CE ── */
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 
 /* Look up the 16-bit soul weapon base value (0x07F0..0x07F7) for the
  * soul weapon map index returned by get_soul_weapons_map_index. The table has
  * one halfword per index. */
 u32 soul_weapon_base_value(void) {
-    u32 map_index = get_soul_weapons_map_index(&eToolkit);
+    u32 map_index = get_soul_weapons_map_index();
     /* ROM table of soul weapon base values, one halfword per map index */
     return byte_81427E0[map_index];
 }
@@ -2250,7 +2250,7 @@ Next battle_getSoulWeaponBase_81427CE(void) {
 
 /* ── getSoulWeaponId ── */
 /* Position of the current map in the soul weapons map list; 0xFF if the map is not listed. */
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 
 /* Soul weapon ID table: one u16 per map index, starting at A_byte_8142804 (halfword stride).
  * Returns the soul weapon ID for a map index. */
@@ -2261,7 +2261,7 @@ static u32 soul_weapon_id_from_map_index(u32 map_index) {
 
 /* Soul weapon ID for the current map: find the map's list position, then look up its ID. */
 u32 current_soul_weapon_id(void) {
-    u32 map_index = get_soul_weapons_map_index(&eToolkit);
+    u32 map_index = get_soul_weapons_map_index();
     return soul_weapon_id_from_map_index(map_index);
 }
 
@@ -2315,7 +2315,7 @@ Next ow_getCursorMapTileIndex(void) {
 }
 
 /* ── GetSoulWeaponCursorCameraOffsetForMap ── */
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 
 /* One map's cursor camera offset: two signed bytes, X then Y. */
 typedef s8 SoulWeaponCameraOffset[2];
@@ -2324,7 +2324,7 @@ typedef s8 SoulWeaponCameraOffset[2];
  * out_x = X offset (signed), out_y = Y offset (signed). */
 void get_soul_weapon_cursor_camera_offset(s32 *out_x, s32 *out_y) {
     /* position of the current map in the soul-weapon map list */
-    u32 map_index = get_soul_weapons_map_index(&eToolkit);
+    u32 map_index = get_soul_weapons_map_index();
     SoulWeaponCameraOffset *offsets_by_map =
         G(SoulWeaponCameraOffset, A_SoulWeaponMapBasedCameraOffsets);
 
@@ -5314,10 +5314,10 @@ static inline call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene ca
     return (call_SetEventFlagFromImmediate_result_ow_groundmanStartCutscene){ R1, R3 };
 }
 
-u32 coord_interaction_allowed(Toolkit *toolkit_addr);
+u32 coord_interaction_allowed(void);
 /* generated wrapper: ow_checkCoordInteractionAllowed_80357AE calls its typed function coord_interaction_allowed directly (C values, no guest registers) */
 static inline bool call_ow_checkCoordInteractionAllowed_80357AE_ow_groundmanStartCutscene(void) {
-    u32 result = coord_interaction_allowed(G(Toolkit, A_eToolkit));
+    u32 result = coord_interaction_allowed();
     return result == 0;
 }
 

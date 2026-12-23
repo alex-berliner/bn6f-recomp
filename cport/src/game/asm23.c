@@ -722,11 +722,11 @@ Next sub_80896C4(void) {
 /* ── battle_scenarioEffectInputStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 action, temp1, temp2, temp3, stateObject, mapObjectTrio, toolkit; bool z, n; } call_battleObject_scenarioEffectInputHandler_8089704_result;
-u32 handle_scenario_effect_input(Toolkit *toolkit, u32 buttonInput);
+u32 handle_scenario_effect_input(u32 buttonInput);
 /* register form: generated wrapper: battleObject_scenarioEffectInputHandler_8089704 runs its typed function handle_scenario_effect_input directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battleObject_scenarioEffectInputHandler_8089704_result call_battleObject_scenarioEffectInputHandler_8089704(u32 r2) {
     R2 = r2;
-    R0 = handle_scenario_effect_input(G(Toolkit, R10), R2);
+    R0 = handle_scenario_effect_input(R2);
     SET_FLAGS_NZ(R0);
     return (call_battleObject_scenarioEffectInputHandler_8089704_result){ R0, R1, R2, R3, R5, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
@@ -848,8 +848,8 @@ static inline void call_e_setScenarioEffectStateB(u32 value) {
  *
  * Returns an action code: 0 = nothing / blocked, 1 = shoulder cycled,
  * 2 = A advanced, 3 = B unselected.  The caller tests Z on the return. */
-u32 handle_scenario_effect_input(Toolkit *toolkit, u32 r2) {
-    Joypad *joypad = toolkit->JoypadPtr;
+u32 handle_scenario_effect_input(u32 r2) {
+    Joypad *joypad = eToolkit.JoypadPtr;
     u16 held   = joypad->Pressed;
 
     /* A button */
@@ -912,7 +912,7 @@ u32 handle_scenario_effect_input(Toolkit *toolkit, u32 r2) {
  * (r2 = sound param, r10 = toolkit ptr, lr = return addr) -> r0, nz
  *  r2 r3 r5 r7 r10 outputs are left by callee wrappers. */
 Next battleObject_scenarioEffectInputHandler_8089704(void) {
-    R0 = handle_scenario_effect_input(G(Toolkit, R10), R2);
+    R0 = handle_scenario_effect_input(R2);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2014,10 +2014,10 @@ static inline bool call_battle_tickChipLockout_8089CB4_battleObject_beastOutActi
     return result == 0;
 }
 
-u32 get_soul_weapons_map_index(Toolkit *toolkit_addr);
+u32 get_soul_weapons_map_index(void);
 /* generated wrapper: GetSoulWeaponsMapIndex calls its typed function get_soul_weapons_map_index directly (C values, no guest registers) */
 static inline u32 call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10(void) {
-    return get_soul_weapons_map_index(&eToolkit);
+    return get_soul_weapons_map_index();
 }
 
 typedef struct { u32 r1, r2; } call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_8089A10;
@@ -2124,10 +2124,10 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 }
 
 typedef struct { u32 r0, r4; CutsceneState *r5; u32 r6; } call_GetSoulWeaponsMapIndex_result;
-u32 get_soul_weapons_map_index(Toolkit *toolkit);
+u32 get_soul_weapons_map_index(void);
 /* register form: generated wrapper: GetSoulWeaponsMapIndex runs its typed function get_soul_weapons_map_index directly (the adapter's statements, no GUEST_CALL) */
 static inline call_GetSoulWeaponsMapIndex_result call_GetSoulWeaponsMapIndex(void) {
-    R0 = get_soul_weapons_map_index(G(Toolkit, R10));
+    R0 = get_soul_weapons_map_index();
     return (call_GetSoulWeaponsMapIndex_result){ R0, R4, G(CutsceneState, R5), R6 };
 }
 
@@ -2176,7 +2176,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransi
  * animations, the sound effect and the map music. Then it resets the AI data and
  * writes 0x64 to the byte at state_ptr.
  * Returns 1 (the original's r0 on exit). state_ptr is the caller's r5. */
-static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
+static u32 handle_chip_lockout_transition(u32 state_ptr) {
     /* Lockout still running: leave everything alone. */
     bool tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(G(CutsceneState, state_ptr));
     if (tick)
@@ -2199,7 +2199,7 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
     call_ClearEventFlagFromImmediate(2, EVENT_FLAG_STATE_RESET);
 
     /* Reset the saved byte in the game state. */
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     gameState->SavedByte = 0;
 
     /* Unless EVENT_28 is set, start the beast effects if the soul-weapon map index is below 6. */
@@ -2232,7 +2232,7 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
 }
 
 Next battle_handleChipLockoutTransition_8089A60(void) {
-    R0 = handle_chip_lockout_transition(R5, G(Toolkit, R10));
+    R0 = handle_chip_lockout_transition(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2876,10 +2876,10 @@ static inline bool call_battle_tickChipLockout_8089CB4_sub_8089C78(u32 obj) {
     return result == 0;
 }
 
-u32 focus_camera_on_player_coords(Toolkit *toolkit);
+u32 focus_camera_on_player_coords(void);
 /* generated wrapper: cutsceneCamera_focusCameraOnPlayerMaybe_8036faa calls its typed function focus_camera_on_player_coords directly (C values, no guest registers) */
 static inline void call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa_sub_8089C78(void) {
-    focus_camera_on_player_coords(G(Toolkit, A_eToolkit));
+    focus_camera_on_player_coords();
 }
 
 typedef struct { u32 r0; Rec_GetSoulWeaponsMapIndex_result_sub_8089C78_r5 *r5; } call_GetSoulWeaponsMapIndex_result_sub_8089C78;

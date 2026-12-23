@@ -1476,10 +1476,10 @@ Next t4_transitionToTextState1C(void) {
 
 /* ── t4_restoreBgTilemapAfterBattle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_t4_restoreBgTilemapAfterBattle(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void reset_entity_records(void);

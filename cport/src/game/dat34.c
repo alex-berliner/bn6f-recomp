@@ -3829,10 +3829,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_812E7F4 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_812E7F4){ result, result == 0 };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_812E7F4;
@@ -4046,10 +4046,10 @@ static inline u32 call_getLinkState_sub_812E898(void) {
     return read_link_state();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_sub_812E898(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 typedef struct { u32 r1, r2, r3, r4; Rec_update_link_menu_sub_812E898_menu *r5; u32 r6, r7; } call_sub_812ED58_result_sub_812E898;
@@ -4348,10 +4348,10 @@ static inline void call_ZeroFill_byte_3001960_sub_812E9AC(void) {
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_sub_812E9AC(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -4366,10 +4366,10 @@ static inline void call_battle_resetEStructRecords_8046664_sub_812E9AC(void) {
     reset_entity_records();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_sub_812E9AC(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 void zero_fill_by_eight_words(u32 dest, u32 size);

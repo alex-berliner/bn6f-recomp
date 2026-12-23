@@ -73,10 +73,10 @@ static inline call_pack_addChipByIdSetLibraryFlag_8021B2A_result call_pack_addCh
 #define CHIP_RECORD_SIZE 0x3C
 #define CHIP_SET_LIBRARY_FLAG 1
 
-void load_record_into_slot(u32 src, u32 slot_index, Toolkit *toolkit) {
+void load_record_into_slot(u32 src, u32 slot_index) {
     /* Each slot is one record; the table base lives in the toolkit struct. */
     u32 slot_addr = slot_index * CHIP_RECORD_SIZE
-                  + toolkit->S_Chip_2002178_Ptr;
+                  + eToolkit.S_Chip_2002178_Ptr;
 
     call_CopyWords(src, slot_addr, CHIP_RECORD_SIZE);
 
@@ -93,7 +93,7 @@ void load_record_into_slot(u32 src, u32 slot_index, Toolkit *toolkit) {
  * Outputs (r2, r4, r6, r7) are left as the last callee wrapper set them, so the
  * adapter writes no results. */
 Next sChip_loadRecordIntoSlot_8021AB4(void) {
-    load_record_into_slot(R0, R1, G(Toolkit, R10));
+    load_record_into_slot(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -137,11 +137,11 @@ static inline void call_SetEventFlag(u32 flag) {
     story_flag_set(flag);
 }
 
-ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 typedef struct { u8 *quantityOffset; u32 slotCode; } call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result;
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
 static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOffsetToQuantityOfChipCodeMaybe_8021c7c(u32 chip_id, u32 search_code) {
-    ChipCodeLookup result = lookup_chip_code_entry(&eToolkit, chip_id, search_code);
+    ChipCodeLookup result = lookup_chip_code_entry(chip_id, search_code);
     return (call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result){ result.entry_address, result.code_index };
 }
 
@@ -230,10 +230,10 @@ static inline void call_SetEventFlag_pack_addChipByIdSetLibraryFlag_8021B2A(u32 
     story_flag_set(flag);
 }
 
-ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
 static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_id, u32 search_code) {
-    return lookup_chip_code_entry(&eToolkit, chip_id, search_code).entry_address;
+    return lookup_chip_code_entry(chip_id, search_code).entry_address;
 }
 
 ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
@@ -343,10 +343,10 @@ static inline void call_encryption_applyPack_8006e70_pack_setChipQuantity(u32 in
     encryption_apply_pack_byte(index);
 }
 
-ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
 static inline u8 *call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_setChipQuantity(u32 chip_id, u32 search_code) {
-    return lookup_chip_code_entry(&eToolkit, chip_id, search_code).entry_address;
+    return lookup_chip_code_entry(chip_id, search_code).entry_address;
 }
 
 /* Apply pack encryption for nonzero quantities, then update the chip code's count. */
@@ -382,11 +382,11 @@ struct ChipCodeQuantity {
 
 /* Everything TakeChips leaves behind for its caller. */
 
-ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code);
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code);
 /* generated wrapper: getOffsetToQuantityOfChipCodeMaybe_8021c7c calls its typed function lookup_chip_code_entry directly (C values, no guest registers) */
 static inline struct ChipCodeQuantity call_find_chip_code_quantity(u32 chip_idx, u32 chip_code, u32 amount) {
     struct ChipCodeQuantity found;
-    ChipCodeLookup result = lookup_chip_code_entry(&eToolkit, chip_idx, chip_code);
+    ChipCodeLookup result = lookup_chip_code_entry(chip_idx, chip_code);
     found.owned_count = result.entry_address;
     found.empty_value = result.code_index;
     return found;
@@ -477,11 +477,11 @@ static inline bool call_pack_test_passes(u32 chip_id) {
 
 
 /* Sum the 4 chip-count bytes for a given chip ID from the toolkit table. */
-ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
+ChipSum compute_chip_count(u32 chip_id) {
     if (!call_pack_test_passes(chip_id))
         return (ChipSum){0, 0};
 
-    Rec_compute_chip_count_entry *base  = G(Rec_compute_chip_count_entry, toolkit->Unk2002230_Ptr);
+    Rec_compute_chip_count_entry *base  = G(Rec_compute_chip_count_entry, eToolkit.Unk2002230_Ptr);
     Rec_compute_chip_count_entry *entry = G(Rec_compute_chip_count_entry, (u32)(uintptr_t)base + chip_id * 12);  /* 12 bytes per chip entry */
 
     u32 b0 = entry->unk_00;
@@ -495,7 +495,7 @@ ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
 /* GetTotalChipCount: returns the sum of 4 count bytes for chip_id = r0. Calls encryption_testPack
  * first; returns 0 if that test fails. */
 Next GetTotalChipCount(void) {
-    ChipSum res = compute_chip_count(R0, G(Toolkit, R10));
+    ChipSum res = compute_chip_count(R0);
     R0 = res.count;
     RETURN_TO_CALLER();
 }
@@ -518,14 +518,14 @@ static inline call_pack_hasChipOfCode_8006EA4_result call_pack_hasChipOfCode_800
 /* Count the chips with the given ID and code across the folders, counting a slot
  * only when pack_hasChipOfCode reports Z set. Also returns the base address of the
  * last folder scanned, which the original leaves in r3. */
-ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId, u32 chipCode, Toolkit *toolkit) {
-    u32 folderCount = LD8((uintptr_t)toolkit->S2001c04_Ptr + 5);
+ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId, u32 chipCode) {
+    u32 folderCount = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 5);
     u32 folderIdx = 0;
     u32 count = 0;
     u32 folderBase;
 
     do {
-        u32 chipsBase = toolkit->S_Chip_2002178_Ptr;
+        u32 chipsBase = eToolkit.S_Chip_2002178_Ptr;
         u32 folderNum = unk_20018EC[folderIdx] >> 4;
         u32 offset;
 
@@ -552,7 +552,7 @@ ChipCountResult_chatbox_countChipAcrossFolders countChipAcrossFolders(u32 chipId
 /* chatbox_countChipAcrossFolders(r0 = chip ID, r1 = chip code, r10 = toolkit) -> r0 count, r3 */
 Next chatbox_countChipAcrossFolders(void) {
     u32 savedR1 = R1;
-    ChipCountResult_chatbox_countChipAcrossFolders res = countChipAcrossFolders(R0, R1, G(Toolkit, R10));
+    ChipCountResult_chatbox_countChipAcrossFolders res = countChipAcrossFolders(R0, R1);
     R0 = res.count;
     R3 = res.folderBase;
     R1 = savedR1;
@@ -604,11 +604,11 @@ static u32 find_chip_code_index(u8 *chip_data, u32 search_code) {
 
 /* Looks up the chip's data, finds the matching code slot, and returns the
  * address of that entry in the toolkit's 12-byte-per-chip table. */
-ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code) {
+ChipCodeLookup lookup_chip_code_entry(u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
     u8 *chip_data = call_getChip8021DA8(chip_id);
     u32 code_index = find_chip_code_index(chip_data, search_code);
-    u32 table = toolkit->Unk2002230_Ptr;
+    u32 table = eToolkit.Unk2002230_Ptr;
 
     found.entry_address = G(u8, table + 12 * chip_id + code_index);
     found.chip_id = chip_id;
@@ -619,7 +619,7 @@ ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_
 /* getOffsetToQuantityOfChipCodeMaybe_8021c7c(r0 = chip id, r1 = search code,
  * r10 = toolkit) -> r0 = entry address, r2 = chip id, r3 = code index */
 Next getOffsetToQuantityOfChipCodeMaybe_8021c7c(void) {
-    ChipCodeLookup found = lookup_chip_code_entry(G(Toolkit, R10), R0, R1);
+    ChipCodeLookup found = lookup_chip_code_entry(R0, R1);
     R0 = (u32)(uintptr_t)found.entry_address;
     R2 = found.chip_id;
     R3 = found.code_index;
@@ -651,8 +651,8 @@ static inline bool call_chip_pack_eligible(s32 chip_index) {
 /* Iterate all 320 chips; for each eligible one, sum the per-slot entry from the
  * toolkit chip-count table (stride 12). Also accumulate a type-2 subtotal,
  * but the original discards that (it lands in clobbered r1). Returns the grand total. */
-s32 count_valid_chip_slots(Toolkit *toolkit) {
-    u32 chip_table_base = toolkit->Unk2002230_Ptr;
+s32 count_valid_chip_slots(void) {
+    u32 chip_table_base = eToolkit.Unk2002230_Ptr;
     s32 total = 0;
     s32 type2_total = 0;
 
@@ -680,7 +680,7 @@ s32 count_valid_chip_slots(Toolkit *toolkit) {
 
 /* battle_countValidChipSlots_8021CA8(r10 = toolkit ptr) -> r0 = total chip-slot count */
 Next battle_countValidChipSlots_8021CA8(void) {
-    R0 = (u32)count_valid_chip_slots(G(Toolkit, R10));
+    R0 = (u32)count_valid_chip_slots();
     RETURN_TO_CALLER();
 }
 

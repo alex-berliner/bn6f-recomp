@@ -370,10 +370,10 @@ static inline call_getRemainingChipCount_result call_getRemainingChipCount(u32 r
     return (call_getRemainingChipCount_result){ R0, G(BattleObject, R5), R6, R7 };
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_battle_applyEnemyChipDeduction(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 r2; BattleObject *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_sub_801E2BA_result;
@@ -1711,10 +1711,10 @@ Next battle_scanPanelsTowardFront(void) {
 
 /* ── battle_checkEmergeDirectionFlip ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_panel_column_pattern(Toolkit *toolkit);
+u32 get_battle_panel_column_pattern(void);
 /* generated wrapper: GetBattlePanelColumnPattern calls its typed function get_battle_panel_column_pattern directly (C values, no guest registers) */
 static inline u32 call_GetBattlePanelColumnPattern(void) {
-    return get_battle_panel_column_pattern(&eToolkit);
+    return get_battle_panel_column_pattern();
 }
 
 /* Panel column patterns (one bit per column) in which an emerging object is never flipped. */
@@ -2366,10 +2366,10 @@ Next clearEntryOfBattleStateBattleObjectList_800F656(void) {
 
 /* ── battle_objectTimerCountdown ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleOverResult check_battle_over(Toolkit *toolkit);
+BattleOverResult check_battle_over(void);
 /* generated wrapper: battle_isBattleOver calls its typed function check_battle_over directly (C values, no guest registers) */
 static inline u32 call_battle_isBattleOver(void) {
-    return check_battle_over(&eToolkit).result;
+    return check_battle_over().result;
 }
 
 u32 battle_time_stop_flag(void);
@@ -3624,16 +3624,16 @@ Next battle_SpawnObjectOnFrontPanel_800FAAC(void) {
 
 /* ── battle_snapshotPlayerHP_800FAE0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 /* Copy the player's current HP into the battle state's snapshot slot.
  * Returns entry_r4 unchanged (the original restores r4 from the stack). */
-u32 snapshot_player_hp(u32 entry_r4, Toolkit *battle_obj_base) {
-    BattleState *battle_state = battle_obj_base->BattleStatePtr;
+u32 snapshot_player_hp(u32 entry_r4) {
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 alliance = battle_state->PlayerSide;
     BattleObject *player = call_battle_findPlayer_battle_snapshotPlayerHP_800FAE0(alliance);
 
@@ -3647,7 +3647,7 @@ u32 snapshot_player_hp(u32 entry_r4, Toolkit *battle_obj_base) {
 /* battle_snapshotPlayerHP_800FAE0: r4 is preserved, r10 is the toolkit pointer.
  * r5 and r6 come from the battle_findPlayer call and are not set here. */
 Next battle_snapshotPlayerHP_800FAE0(void) {
-    R4 = snapshot_player_hp(R4, G(Toolkit, R10));
+    R4 = snapshot_player_hp(R4);
     RETURN_TO_CALLER();
 }
 
@@ -5156,10 +5156,10 @@ Next getBattleHandAddr_8010018(void) {
 
 /* ── battle_getPlayerAIData_8010022 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 /* Returns the AI data pointer of the player-side BattleObject for the given
@@ -5962,11 +5962,11 @@ Next battleObject_processPoisonTick_801026A(void) {
 
 /* ── handleCustHPBug_80102AC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattleByteResult get_battle_byte_at_14(u32 index, Toolkit *object);
+BattleByteResult get_battle_byte_at_14(u32 index);
 typedef struct { u32 value; u32 state_ptr; bool c; bool v; } call_battle_GetObjectByteAt14_800A9E2_result;
 /* generated wrapper: battle_GetObjectByteAt14_800A9E2 calls its typed function get_battle_byte_at_14 directly (C values, no guest registers) */
 static inline call_battle_GetObjectByteAt14_800A9E2_result call_battle_GetObjectByteAt14_800A9E2(u32 index) {
-    BattleByteResult result = get_battle_byte_at_14(index, &eToolkit);
+    BattleByteResult result = get_battle_byte_at_14(index);
     return (call_battle_GetObjectByteAt14_800A9E2_result){ result.value, (u32)(uintptr_t)result.state_ptr, (u32)index + (u32)0x14 < (u32)index, ((~((u32)index ^ (u32)0x14) & ((u32)index ^ ((u32)index + (u32)0x14))) >> 31) != 0 };
 }
 
@@ -6410,9 +6410,9 @@ static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battle_findPlayer cal
  *   found:     "mov r0, r5" is the flag-setting ADDS r0, r5, #0 -> C=0, V=0 (compare 0, 1)
  *   not found: the final "cmp r4, #N" with r4 == N           -> C=1, V=0 (compare N, N) */
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit) {
+FindPlayerResult find_player_actor(u32 alliance) {
     FindPlayerResult res;
-    BattleState *battle_state = toolkit->BattleStatePtr;
+    BattleState *battle_state = eToolkit.BattleStatePtr;
     u32 *slot = G(u32, (uintptr_t)battle_state + alliance * 0x10 + oBattleState_BattleActors);
     u32 pass;
 
@@ -6440,22 +6440,22 @@ FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit) {
  * Sets C and V as the original does on each exit path. */
 Next battle_findPlayer(void) {
     R1 = 0x10;  /* the original leaves the per-side stride in r1 unless the unpack call overwrites it */
-    FindPlayerResult found = find_player_actor(R0, G(Toolkit, R10));
+    FindPlayerResult found = find_player_actor(R0);
     R0 = (u32)(uintptr_t)found.actor;
     SET_FLAGS_CMP(found.flags_lhs, found.flags_rhs);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_preUpdateAndGetPlayerObject_80103EC ── */
-u32 battle_player_side(Toolkit *toolkit);
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+u32 battle_player_side(void);
+FindPlayerResult find_player_actor(u32 alliance);
 
 /* Look up the player's BattleObject on the side named by the battle state byte.
  * The object is NULL if that side has no player actor. It is the only result of
  * the lookup; the other members of PlayerLookupResult are left zero. */
 PlayerLookupResult find_player_object(void) {
-    u32 alliance = battle_player_side(&eToolkit);
-    FindPlayerResult found = find_player_actor(alliance, &eToolkit);
+    u32 alliance = battle_player_side();
+    FindPlayerResult found = find_player_actor(alliance);
     PlayerLookupResult result = { found.actor };
     return result;
 }
@@ -6508,13 +6508,13 @@ typedef struct {
  * register form: get_sqDistToPoint takes the guest address of the origin point,
  * so the point lives on the guest stack. That address is also left in r3, so
  * the frame has the original's size. */
-static ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self, Toolkit *toolkit) {
+static ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self) {
     SP -= FRAME_SIZE;
     u32 *origin = G(u32, SP);
     ST32((u32)(uintptr_t)origin, LD8((u32)(uintptr_t)self + oBattleObject_PanelX));
     ST32((u32)(uintptr_t)origin + 4, LD8((u32)(uintptr_t)self + oBattleObject_PanelY));
 
-    u32 slot = LD32((u32)(uintptr_t)toolkit + oToolkit_BattleStatePtr)
+    u32 slot = LD32((u32)(uintptr_t)&eToolkit + oToolkit_BattleStatePtr)
              + alliance * ACTOR_LIST_SIZE + oBattleState_BattleActors;
     ClosestEnemy result = { 0, ACTOR_LIST_SIZE };
 
@@ -6557,7 +6557,7 @@ static ClosestEnemy find_closest_enemy(u32 alliance, BattleObject *self, Toolkit
 /* battleObject_findClosestEnemyBattleObject_80103F8(r0 = alliance, r5 = self, r10 = toolkit)
  * -> r0 = closest object or 0 */
 Next battleObject_findClosestEnemyBattleObject_80103F8(void) {
-    ClosestEnemy result = find_closest_enemy(R0, G(BattleObject, R5), G(Toolkit, R10));
+    ClosestEnemy result = find_closest_enemy(R0, G(BattleObject, R5));
     R0 = (u32)(uintptr_t)result.object;
     R1 = result.r1;
     SET_FLAGS_ADD((u32)(uintptr_t)result.object, 0);
@@ -7113,10 +7113,10 @@ static inline void call_sub_800E9FA_ai_beginAttack(BattleObject *obj) {
     reset_collision_state_sub_800E9FA(obj);
 }
 
-InvertResult battle_network_invert(u32 value, Toolkit *toolkit);
+InvertResult battle_network_invert(u32 value);
 /* generated wrapper: battle_networkInvert calls its typed function battle_network_invert directly (C values, no guest registers) */
 static inline u32 call_battle_networkInvert_ai_beginAttack(u32 value) {
-    return battle_network_invert(value, &eToolkit).result;
+    return battle_network_invert(value).result;
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_refreshChipListLine_result_ai_beginAttack;
@@ -7198,10 +7198,10 @@ Next ai_beginAttack(void) {
 
 /* ── battle_lowHPTileTrigger_8010660 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_lowHPTileTrigger_8010660(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_AllianceFromBattleObject_result_battle_lowHPTileTrigger_8010660;
@@ -7323,10 +7323,10 @@ Next battle_lowHPTileTrigger_8010660(void) {
 
 /* ── battle_applyInvisibleClear_80106C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_applyInvisibleClear_80106C0(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 u32 get_navi_stats_byte_GetBattleNaviStatsByte(u32 alliance, u32 offset);
@@ -7452,10 +7452,10 @@ Next battle_applyInvisibleClear_80106C0(void) {
 
 /* ── battleObject_stealChipFromEnemyNavi_8010740 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battleObject_stealChipFromEnemyNavi_8010740(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { u32 r0, r1, r6; } call_GetBattleNaviStatsByte_result_battleObject_stealChipFromEnemyNavi_8010740;
@@ -7611,10 +7611,10 @@ Next battleObject_stealChipFromEnemyNavi_8010740(void) {
 
 /* ── battle_IsNoCustomPlusActive_80107C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 /* Battle effect bit that disables the custom-plus setup (tst against 8). */
@@ -8085,10 +8085,10 @@ Next battle_chipEffectDispatcher_80109A4(void) {
 
 /* ── sub_8010A90 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_sub_8010A90(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { BattleObject *r0; u32 r2, r5, r6; } call_battle_findPlayer_result_sub_8010A90;
@@ -8308,11 +8308,11 @@ Next battle_calcCustGaugeRamp(void) {
 
 /* ── battle_getMissingHpCapped ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 typedef struct { BattleObject *actor; u32 value; bool c; bool v; } call_battle_findPlayer_result_battle_getMissingHpCapped;
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline call_battle_findPlayer_result_battle_getMissingHpCapped call_battle_findPlayer_battle_getMissingHpCapped(u32 alliance) {
-    FindPlayerResult result = find_player_actor(alliance, &eToolkit);
+    FindPlayerResult result = find_player_actor(alliance);
     return (call_battle_findPlayer_result_battle_getMissingHpCapped){ result.actor, 0x10, (u32)result.flags_lhs >= (u32)result.flags_rhs, ((((u32)result.flags_lhs ^ (u32)result.flags_rhs) & ((u32)result.flags_lhs ^ ((u32)result.flags_lhs - (u32)result.flags_rhs))) >> 31) != 0 };
 }
 
@@ -8444,10 +8444,10 @@ Next battle_getPlayerHpMod100(void) {
 
 /* ── battle_getHalfMaxHPofTarget ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_getHalfMaxHPofTarget(void) {
-    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
+    return get_battle_effects_GetBattleEffects();
 }
 
 typedef struct { BattleObject *r0; u32 r1, r2, r5, r6; bool c, v; } call_battle_findPlayer_result_battle_getHalfMaxHPofTarget;
@@ -8561,10 +8561,10 @@ Next battle_getHalfMaxHPofTarget(void) {
 
 /* ── battle_chargePwrAtk_8010C50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline u32 call_battle_findPlayer_battle_chargePwrAtk_8010C50(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance, &eToolkit).actor;
+    return (u32)(uintptr_t)find_player_actor(alliance).actor;
 }
 
 ChipDataPtr chip_data_ptr_getChip8021DA8(u32 which_chip);

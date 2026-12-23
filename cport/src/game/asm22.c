@@ -27,9 +27,9 @@ static inline call_SpawnOverworldMapObject_result_sub_8086F18 call_SpawnOverworl
  * (byte 5 of the game state when the map group is 0x81, else entry 3).
  * The count is also stored in the map-object state, then objects 0..count-1
  * are spawned with type 9. */
-void spawn_map_objects(Toolkit *toolkit) {
+void spawn_map_objects(void) {
     Rec_spawn_map_objects_objectState *objectState = G(Rec_spawn_map_objects_objectState, areaStatePointer_8086D18);
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 tableIndex;
     u32 count;
     u32 i;
@@ -54,7 +54,7 @@ void spawn_map_objects(Toolkit *toolkit) {
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next ow_spawnMapGroupObjects_8086F18(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
-    spawn_map_objects(G(Toolkit, R10));
+    spawn_map_objects();
     R4 = saved4;
     R5 = saved5;
     R6 = saved6;
@@ -84,9 +84,9 @@ static inline call_SpawnOverworldMapObject_result call_SpawnOverworldMapObject(u
 /* Look up how many swarm objects this map needs, record that count in the
  * swarm state, then spawn the objects one by one (indices 0..count-1).
  * Like the original do/while loop, at least one object is always spawned. */
-SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
+SwarmSpawnResult spawn_object_swarm(void) {
     Rec_spawn_object_swarm_swarm_state *swarm_state = G(Rec_spawn_object_swarm_swarm_state, areaStatePointer_8086D18);
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
 
     /* Map group 0x81 picks its table entry from game state byte 5;
      * every other map group uses the last entry. */
@@ -111,7 +111,7 @@ SwarmSpawnResult spawn_object_swarm(Toolkit *toolkit) {
  * r4-r7 come back as on entry (the original pushes and pops them). */
 Next spawn_spawnObjectSwarm(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    SwarmSpawnResult result = spawn_object_swarm(G(Toolkit, R10));
+    SwarmSpawnResult result = spawn_object_swarm();
     SET_FLAGS_CMP((u32)result.last_index, (u32)result.swarm_size);
     R4 = saved_r4;
     R5 = saved_r5;
@@ -219,10 +219,10 @@ static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(voi
     return (call_spawn_spawnObjectSwarm_result){ R2 };
 }
 
-u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+u32 start_cutscene_StartCutscene(u32 script, u32 param);
 /* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
 static inline void call_StartCutscene(u32 script, u32 param) {
-    start_cutscene_StartCutscene(&eToolkit, script, param);
+    start_cutscene_StartCutscene(script, param);
 }
 
 /* startScreen_runBeastCutscene_8086FD8: dispatches the Beast-cutscene transition.
@@ -236,7 +236,7 @@ static inline void call_StartCutscene(u32 script, u32 param) {
  * r5 is a pointer to the per-cutscene state struct; its register value is
  * preserved (only memory through r5 is written). */
 
-void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolkit *toolkit, u32 r2_in) {
+void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, u32 r2_in) {
     /* --- first invocation: state byte 1 clear --- */
     if (state->unk_01 == 0) {
         u32 bbs = call_reqBBS_81409F4();
@@ -298,7 +298,7 @@ void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolk
     /* --- subsequent invocations: state byte 1 non-zero --- */
     state->unk_01 = 0;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group  = game_state->MapGroup;
     u32 map_number = 0;
     bool seen_already;   /* true → cleanup, false → set flag + play cutscene */
@@ -349,7 +349,7 @@ void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolk
 /* Thin adapter: state struct ptr (r5), toolkit (r10), r2 for SFX volume call.
  * Output r5 is preserved (same register value as input). */
 Next startScreen_runBeastCutscene_8086FD8(void) {
-    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), G(Toolkit, R10), R2);
+    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), R2);
     RETURN_TO_CALLER();
 }
 

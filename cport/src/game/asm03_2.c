@@ -27,8 +27,8 @@ static u32 call_text_renderer_raw(u32 entry_ptr) {
 
 /* Points the toolkit's text buffer at 'text_base', then renders the entry at 'entry_index'
  * of the halfword offset table found at 'text_base'. Returns r0 as the renderer leaves it. */
-u32 render_text_entry(u16 *text_base, u32 entry_index, Toolkit *toolkit) {
-    S200A220 *text_buffer = toolkit->Unk200a220_Ptr;
+u32 render_text_entry(u16 *text_base, u32 entry_index) {
+    S200A220 *text_buffer = eToolkit.Unk200a220_Ptr;
     text_buffer->Unk_40 = (uintptr_t)text_base;
 
     u32 entry_offset = text_base[entry_index];
@@ -37,7 +37,7 @@ u32 render_text_entry(u16 *text_base, u32 entry_index, Toolkit *toolkit) {
 
 /* renderTextGfx_8045F8C(r0 = text base, r1 = entry index, r10 = toolkit) */
 Next renderTextGfx_8045F8C(void) {
-    R0 = render_text_entry(G(u16, R0), R1, G(Toolkit, R10));
+    R0 = render_text_entry(G(u16, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -290,10 +290,10 @@ static inline call_sub_8046290_result call_sub_8046290(u32 r0) {
 
 /* register form: jump-table handlers and sprite_blitTileEntryToBitBuffer read/write R4-R7 through the
  * register file; there is no typed interface that carries these per-call. */
-static void parse_stream(Rec_parse_stream_r0 *stream_ptr, Toolkit *toolkit, u32 src, u32 saved_r3,
+static void parse_stream(Rec_parse_stream_r0 *stream_ptr, u32 src, u32 saved_r3,
                          u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7) {
     /* Fetch the Toolkit's animation-state structure. */
-    Rec_parse_stream_state *state = G(Rec_parse_stream_state, LD32((u32)(uintptr_t)toolkit + oToolkit_Unk200a220_Ptr));
+    Rec_parse_stream_state *state = G(Rec_parse_stream_state, LD32((u32)(uintptr_t)&eToolkit + oToolkit_Unk200a220_Ptr));
 
     /* Slot index = stream_id << 3, stored as a byte. */
     u32 slot = entry_r4 << 3;
@@ -359,7 +359,7 @@ static void parse_stream(Rec_parse_stream_r0 *stream_ptr, Toolkit *toolkit, u32 
 /* sprite_runAnimationOpcodeStream_8046154(r0 = stream ptr, r2 = src data, r3 = finalizer arg,
  *             r4 = stream ID, r5 = bank, r6 = base ptr, r7 = dest buf, r10 = toolkit) */
 Next sprite_runAnimationOpcodeStream_8046154(void) {
-    parse_stream(G(Rec_parse_stream_r0, R0), G(Toolkit, R10), R2, R3, R4, R5, R6, R7);
+    parse_stream(G(Rec_parse_stream_r0, R0), R2, R3, R4, R5, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -1904,10 +1904,10 @@ Next ShopControl(void) {
 
 /* ── shop_initScreen_8046D4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2, Toolkit *toolkit);
+void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2);
 /* generated wrapper: packShopChipLists_8048DF8 calls its typed function pack_shop_chip_lists directly (C values, no guest registers) */
 static inline void call_packShopChipLists_8048DF8(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2) {
-    pack_shop_chip_lists(shop_index, dest1, dest2, &eToolkit);
+    pack_shop_chip_lists(shop_index, dest1, dest2);
 }
 
 typedef struct { u32 r5; } call_copyData_804747C_result;
@@ -1925,11 +1925,11 @@ static inline Rec_text_decompress_message_assets_object *call_text_decompressMes
     return object;
 }
 
-u32 build_shop_list(u32 target, u32 state_ptr, Toolkit *toolkit_ptr);
+u32 build_shop_list(u32 target, u32 state_ptr);
 typedef struct { u32 result; u32 state_ptr; } call_sub_8047B88_result_shop_initScreen_8046D4C;
 /* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
 static inline call_sub_8047B88_result_shop_initScreen_8046D4C call_sub_8047B88_shop_initScreen_8046D4C(u32 target, u32 state_ptr) {
-    u32 result = build_shop_list(target, state_ptr, G(Toolkit, A_eToolkit));
+    u32 result = build_shop_list(target, state_ptr);
     return (call_sub_8047B88_result_shop_initScreen_8046D4C){ result, state_ptr };
 }
 
@@ -1999,10 +1999,10 @@ static inline void call_renderInfo_8001788_shop_initScreen_8046D4C(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_shop_initScreen_8046D4C(void) {
-    clear_render_mosaic_size(&eToolkit);
+    clear_render_mosaic_size();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -2028,10 +2028,10 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_protectedZennyOrZero_803D06C_result;
-u32 protected_zenny_or_zero(u32 zenny, u32 arg1, Toolkit *toolkit);
+u32 protected_zenny_or_zero(u32 zenny, u32 arg1);
 /* register form: generated wrapper: protectedZennyOrZero_803D06C runs its typed function protected_zenny_or_zero directly (the adapter's statements, no GUEST_CALL) */
 static inline call_protectedZennyOrZero_803D06C_result call_protectedZennyOrZero_803D06C(void) {
-    R0 = protected_zenny_or_zero(R0, R1, G(Toolkit, R10));
+    R0 = protected_zenny_or_zero(R0, R1);
     return (call_protectedZennyOrZero_803D06C_result){ R0, R4, R5, R6, R7 };
 }
 
@@ -2093,7 +2093,7 @@ Next shop_initScreen_8046D4C(void) {
 }
 
 /* ── battle_objectAdvanceCounterToState8_8046DDC ── */
-ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit);
+ShopFrameEnd shop_buy_menu_update_frame(u32 menu);
 
 /* layout as this function uses it: only the step counter in the menu object */
 typedef struct {
@@ -2119,7 +2119,7 @@ void battle_objectAdvanceCounterToState8(Rec_byte_2011C10 *object) {
         record->Counter = COUNTER_LIMIT;
         object->unk_00 = STATE_COUNTER_DONE;
     }
-    shop_buy_menu_update_frame((uintptr_t)object, &eToolkit);
+    shop_buy_menu_update_frame((uintptr_t)object);
 }
 
 /* battle_objectAdvanceCounterToState8_8046DDC(r5 = object) */
@@ -2133,10 +2133,10 @@ Next battle_objectAdvanceCounterToState8_8046DDC(void) {
 /* ── sub_8046DF8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 
-u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3, Toolkit *toolkit);
+u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3);
 /* generated wrapper: battleMenu_navigate_8047950 calls its typed function battle_menu_navigate directly (C values, no guest registers) */
 static inline u32 call_battleMenu_navigate_8047950(u32 menu, u32 input, u32 cursor) {
-    return battle_menu_navigate(G(Rec_battle_menu_navigate_menu, cursor), menu, input, &eToolkit);
+    return battle_menu_navigate(G(Rec_battle_menu_navigate_menu, cursor), menu, input);
 }
 
 /* register form: generated wrapper: shopBuyMenu_updateFrame_8047134 has no typed C interface yet */
@@ -2731,7 +2731,7 @@ Next chatbox_stepContextScript_8047028(void) {
 }
 
 /* ── shop_stateStepWaitText ── */
-ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit);
+ShopFrameEnd shop_buy_menu_update_frame(u32 menu);
 u32 chatbox_mask_eFlags(u32 flag_mask);
 
 enum {
@@ -2742,7 +2742,7 @@ enum {
 /* Per-frame shop step while text is shown: update the buy menu, then move on to
  * the next shop state once chatbox flag 8 reads as set by the mask query. */
 static void shop_wait_for_text_step(Rec_byte_2011C10 *shop_state) {
-    shop_buy_menu_update_frame((uintptr_t)shop_state, &eToolkit);
+    shop_buy_menu_update_frame((uintptr_t)shop_state);
 
     if (chatbox_mask_eFlags(CHATBOX_FLAG_TEXT_WAIT) != 0)
         shop_state->unk_00 = SHOP_STATE_NEXT_AFTER_TEXT;
@@ -2872,16 +2872,16 @@ static inline call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirm
     return (call_storeObfuscatedRandomToken_804733C_result_shopBuyMenu_confirmPurchase){ R1 };
 }
 
-u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, Toolkit *toolkit);
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub);
 /* generated wrapper: shop_consumeMatchingEntry_8048DAE calls its typed function find_matching_entry directly (C values, no guest registers) */
 static inline void call_shop_consumeMatchingEntry_8048DAE(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
-    find_matching_entry(record_index, want_tag, want_key, want_sub, G(Toolkit, A_eToolkit));
+    find_matching_entry(record_index, want_tag, want_key, want_sub);
 }
 
-u32 build_shop_list(u32 target, u32 state_ptr, Toolkit *toolkit_ptr);
+u32 build_shop_list(u32 target, u32 state_ptr);
 /* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
 static inline u32 call_shop_buildFilteredList_8047B88(u32 target, u32 state_ptr) {
-    return build_shop_list(target, state_ptr, G(Toolkit, A_eToolkit));
+    return build_shop_list(target, state_ptr);
 }
 
 void clamp_list_scroll_after_count_change(u32 list);
@@ -3036,10 +3036,10 @@ static inline call_battle_clearMatchedQueue_result call_battle_clearMatchedQueue
     return (call_battle_clearMatchedQueue_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 build_shop_list(u32 target, u32 state_ptr, Toolkit *toolkit_ptr);
+u32 build_shop_list(u32 target, u32 state_ptr);
 /* generated wrapper: shop_buildFilteredList_8047B88 calls its typed function build_shop_list directly (C values, no guest registers) */
 static inline u32 call_shop_buildFilteredList_8047B88_shopBuyMenu_updateFrame_8047134(u32 target, Rec_byte_2011C10 *state_ptr) {
-    return build_shop_list(target, (u32)(uintptr_t)state_ptr, G(Toolkit, A_eToolkit));
+    return build_shop_list(target, (u32)(uintptr_t)state_ptr);
 }
 
 void clamp_list_scroll_after_count_change(u32 list);
@@ -3129,7 +3129,7 @@ static ShopFrameEnd shop_frame_end_with_flags(u32 r1, bool carry, bool overflow)
 
 /* One frame of the shop's buy menu: update the scene, refresh the item list if
  * needed, then draw the cursor and the scroll arrows. */
-ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit) {
+ShopFrameEnd shop_buy_menu_update_frame(u32 menu) {
     call_call_sub_3005EBA(0, 0, 2, 0, 0x20, 0x14);
     call_entity_runAllUpdateHandlers_80465BC();
     call_battle_updateEStructSprites_80465F8();
@@ -3158,7 +3158,7 @@ ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit) {
     u32 r1 = call_background_LoadAreaTiles_8047800(G(Rec_byte_2011C10, menu)).r1;
 
     /* Move the background one step on both axes */
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->BGScrollXOffset = render_info->BGScrollXOffset - 1;
     render_info->BGScrollY = render_info->BGScrollY - 1;
 
@@ -3198,7 +3198,7 @@ ShopFrameEnd shop_buy_menu_update_frame(u32 menu, Toolkit *toolkit) {
 /* shopBuyMenu_updateFrame_8047134(r5 = menu work area, r10 = toolkit) -> r1, c, v */
 Next shopBuyMenu_updateFrame_8047134(void) {
     u32 saved_r4 = R4, menu = R5, saved_r6 = R6, saved_r7 = R7;
-    ShopFrameEnd end = shop_buy_menu_update_frame(menu, G(Toolkit, R10));
+    ShopFrameEnd end = shop_buy_menu_update_frame(menu);
     R1 = end.r1;
     SET_FLAGS_CMP(end.cmp_a, end.cmp_b);
     R4 = saved_r4, R5 = menu, R6 = saved_r6, R7 = saved_r7;   /* r4-r7 are preserved */
@@ -3252,7 +3252,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOam
  * (two tiles apart). The base tile cycles over a 32-frame animation.
  * If the arrow is hidden, nothing is queued and the nonzero hide byte is stored
  * in *hiddenOut (the original leaves it in r3). */
-static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, Toolkit *toolkit,
+static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu,
                                u32 *hiddenOut) {
     u32 hidden = LD8(menu + SHOP_MENU_HIDE_ARROW_OFFSET);
     if (hidden != 0) {
@@ -3261,7 +3261,7 @@ static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, Toolkit *t
     }
 
     u32 attr01 = (x << 16) | attr0;
-    u32 animFrame = LD16(toolkit->CurFramePtr) & 0x1F;
+    u32 animFrame = LD16(eToolkit.CurFramePtr) & 0x1F;
     /* byte_8047268: one halfword of OAM attr2 per animation frame */
     u32 attr2 = (u32)byte_8047268[animFrame] + (arrow << 1);
 
@@ -3270,7 +3270,7 @@ static void queue_scroll_arrow(u32 x, u32 attr0, u32 arrow, u32 menu, Toolkit *t
 
 /* shopBuyMenu_queueScrollArrowOam_804722C(r0 = x, r1 = attr0, r2 = arrow, r5 = menu state) */
 Next shopBuyMenu_queueScrollArrowOam_804722C(void) {
-    queue_scroll_arrow(R0, R1, R2, R5, G(Toolkit, R10), &R3);
+    queue_scroll_arrow(R0, R1, R2, R5, &R3);
     RETURN_TO_CALLER();
 }
 
@@ -3617,10 +3617,10 @@ Next battleFindEntryByFieldByte_8047456(void) {
 }
 
 /* ── copyData_804747C ── */
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_zero_fill_gfx(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 void reset_entity_records(void);
@@ -3676,9 +3676,9 @@ static inline call_renderTextGfx_8045F8C_result_chatbox_uploadWindowTileGfx_8047
 /* chatbox_uploadWindowTileGfx_804754C (0804754C): copies the toolkit's BG tile
  * block into the chatbox window staging buffer, then renders the window text
  * into VRAM. Returns the chatbox pointer unchanged (the original pops r5 back). */
-Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox, Toolkit *toolkit) {
+Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox) {
     /* Tile block sits 0x800 bytes past the toolkit's BG tile-ID block pointer */
-    u32 tile_block = toolkit->iBGTileIdBlocks_Ptr + (0x80 << 4);
+    u32 tile_block = eToolkit.iBGTileIdBlocks_Ptr + (0x80 << 4);
 
     call_CopyByEightWords_chatbox_uploadWindowTileGfx_804754C(A_chatboxWindowTileStaging, tile_block, 0x800);
 
@@ -3695,7 +3695,7 @@ Rec_chatbox_upload_window_tile_gfx_chatbox *chatbox_upload_window_tile_gfx(Rec_c
 
 /* sub_804754C(r5 = chatbox, r10 = toolkit) -> r5; r10 and r11 pass through the wrappers */
 Next chatbox_uploadWindowTileGfx_804754C(void) {
-    R5 = (u32)(uintptr_t)chatbox_upload_window_tile_gfx(G(Rec_chatbox_upload_window_tile_gfx_chatbox, R5), G(Toolkit, R10));
+    R5 = (u32)(uintptr_t)chatbox_upload_window_tile_gfx(G(Rec_chatbox_upload_window_tile_gfx_chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3856,10 +3856,10 @@ static inline call_sprite_setPositionForIdRange3_8119854_result call_sprite_setP
     return (call_sprite_setPositionForIdRange3_8119854_result){ R4, R5, R6, R7 };
 }
 
-void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_ow_runEventStepFromStateTable(u16 *archive, u32 script_idx) {
-    chatbox_runScript_impl(&eToolkit, archive, script_idx);
+    chatbox_runScript_impl(archive, script_idx);
 }
 
 /* ow_runEventStepFromStateTable: 08047834-080478B8 THUMB, bn6f asm03_2.s:3185
@@ -3983,7 +3983,7 @@ static void render_text_gfx(u32 text_ptr, u32 style, u32 source_gfx, u32 dest_vr
 
 /* Redraw the currently highlighted entry of the mail list: its icon tiles,
  * the name strip next to it, and the text the reader shows for it. */
-void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry, Toolkit *toolkit)
+void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry)
 {
     u32 cursor = entry->unk_08;
     u32 info_value = LD32(entry->unk_1C);
@@ -3998,7 +3998,7 @@ void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry, T
     call_copy_background_tiles_sub_80478D4(0x1E - (cursor - 0xD), 2, 0, A_byte_8046B58, 7, 2);
 
     /* Remember which entry is selected, then render its text into VRAM. */
-    toolkit->Unk200a220_Ptr->Unk_08 = entry->unk_28;
+    eToolkit.Unk200a220_Ptr->Unk_08 = entry->unk_28;
     render_text_gfx(entry->unk_24,
                     (info_value == 1) ? 0xD : 0xE,
                     A_unk_2015A00,
@@ -4011,7 +4011,7 @@ void draw_highlighted_mail_entry(Rec_draw_highlighted_mail_entry_entry *entry, T
  * leave r10-r12 alone, so only the callee-clobbered r4-r7 need restoring. */
 Next mail_drawSelectedEntry_80478D4(void) {
     u32 keep_r4 = R4, keep_r5 = R5, keep_r6 = R6, keep_r7 = R7;
-    draw_highlighted_mail_entry(G(Rec_draw_highlighted_mail_entry_entry, R5), G(Toolkit, R10));
+    draw_highlighted_mail_entry(G(Rec_draw_highlighted_mail_entry_entry, R5));
     R4 = keep_r4;
     R5 = keep_r5;
     R6 = keep_r6;
@@ -4193,7 +4193,7 @@ static u32 move_selection(Rec_move_selection_menu *menu, u32 mode, u16 held, u32
     return r2;
 }
 
-u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3, Toolkit *toolkit) {
+u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3) {
     NavState s = {(u32)(uintptr_t)menu, r2};
     u32 mode;
     Joypad *joypad;
@@ -4205,7 +4205,7 @@ u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3, To
     menu->unk_16 = menu->unk_14;
 
     mode = *menu->unk_1C;
-    joypad = toolkit->JoypadPtr;
+    joypad = eToolkit.JoypadPtr;
     pressed = joypad->Pressed;
     count = menu->unk_12;
 
@@ -4240,7 +4240,7 @@ u32 battle_menu_navigate(Rec_battle_menu_navigate_menu *menu, u32 r2, u32 r3, To
 
 Next battleMenu_navigate_8047950(void) {
     /* Thin adapter: r5 is the menu pointer, r2 and r3 are inputs, r10 is the toolkit. */
-    R5 = battle_menu_navigate(G(Rec_battle_menu_navigate_menu, R5), R2, R3, G(Toolkit, R10));
+    R5 = battle_menu_navigate(G(Rec_battle_menu_navigate_menu, R5), R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -4509,10 +4509,10 @@ struct ShopBuildResult {
 };
 
 /* Regular shop path: scan inventory, deduplicate, filter, copy survivors. */
-static struct ShopBuildResult build_regular_shop_list(Rec_build_regular_shop_list_mode_data *mode_data, Toolkit *toolkit_ptr) {
+static struct ShopBuildResult build_regular_shop_list(Rec_build_regular_shop_list_mode_data *mode_data) {
     u32 item_count = mode_data->unk_0C;
     u32 src = mode_data->unk_08
-            + toolkit_ptr->ShopDataPtr;
+            + eToolkit.ShopDataPtr;
 
     u32 dest = BYTE_2019A00 - ITEM_ENTRY_SIZE;
     u32 last_type = 0, last_num = 0, last_category = 0;
@@ -4618,7 +4618,7 @@ static struct ShopBuildResult build_pet_navi_list(Rec_build_pet_navi_list_mode_d
 }
 
 /* Master entry: build a filtered shop item list into byte_2019A00. */
-u32 build_shop_list(u32 target, u32 state_ptr, Toolkit *toolkit_ptr) {
+u32 build_shop_list(u32 target, u32 state_ptr) {
     call_ZeroFillByWord_sub_8047B88(BYTE_2019A00, 0x80);
 
     u32 mode_data = LD32(state_ptr + 0x1C);
@@ -4626,12 +4626,12 @@ u32 build_shop_list(u32 target, u32 state_ptr, Toolkit *toolkit_ptr) {
     if (LD32(mode_data + oModeData_Mode) == 2)
         return build_pet_navi_list(G(Rec_build_pet_navi_list_mode_data, mode_data), target).count;
 
-    return build_regular_shop_list(G(Rec_build_regular_shop_list_mode_data, mode_data), toolkit_ptr).count;
+    return build_regular_shop_list(G(Rec_build_regular_shop_list_mode_data, mode_data)).count;
 }
 
 /* shop_buildFilteredList_8047B88(r0 = target item num, r5 = state ptr, r10 = toolkit ptr) → r0 = entry count */
 Next shop_buildFilteredList_8047B88(void) {
-    R0 = build_shop_list(R0, R5, G(Toolkit, R10));
+    R0 = build_shop_list(R0, R5);
     RETURN_TO_CALLER();
 }
 
@@ -4856,7 +4856,7 @@ static inline u32 call_GetCurPETNavi_sub_8048C24(void) {
 #define SHOP_KIND_UNIQUE    1
 #define SHOP_PRICE_SENTINEL 0x70
 
-ShopCheckResult check_shop_entry(u32 shop_index, Toolkit *toolkit) {
+ShopCheckResult check_shop_entry(u32 shop_index) {
     /* Locate the per-shop descriptor in the global table at dword_8046B98. */
     Rec_dword_8046B98 *table_base   = (Rec_dword_8046B98 *)dword_8046B98;
     Rec_dword_8046B98 *descriptor   = G(Rec_dword_8046B98, (u32)(uintptr_t)table_base + shop_index * SHOP_TABLE_STRIDE);
@@ -4864,7 +4864,7 @@ ShopCheckResult check_shop_entry(u32 shop_index, Toolkit *toolkit) {
     u32 data_offset  = descriptor->unk_08;
 
     /* Shop data lives at a toolkit-relative pointer + an offset from the descriptor. */
-    u32 shop_ptr     = toolkit->ShopDataPtr;
+    u32 shop_ptr     = eToolkit.ShopDataPtr;
     u32 cur          = data_offset + shop_ptr;
     u32 counter      = 0;
     u32 flag;
@@ -4912,7 +4912,7 @@ ShopCheckResult check_shop_entry(u32 shop_index, Toolkit *toolkit) {
 }
 
 Next shop_checkUniqueItemLocked_8048C24(void) {
-    ShopCheckResult res = check_shop_entry(R0, G(Toolkit, R10));
+    ShopCheckResult res = check_shop_entry(R0);
     R0 = res.r0;
     R2 = res.r2;
     R3 = res.r3;
@@ -4940,13 +4940,13 @@ static inline void call_CopyBytes_shop_resetStockTable_8048C68(u8 *src, u8 *dst,
 
 /* Clear the shop's stock table, then copy each entry whose flag byte is set
  * from the ROM template. */
-void shop_reset_stock_table(Toolkit *toolkit) {
-    u32 stock = toolkit->ShopDataPtr;
+void shop_reset_stock_table(void) {
+    u32 stock = eToolkit.ShopDataPtr;
     call_ZeroFillByWord_shop_resetStockTable_8048C68(stock, SHOP_STOCK_TABLE_SIZE);
 
     /* Reload the table pointer after the clear, as the original does. */
     const Rec_byte_8047DA0 *src = byte_8047DA0;
-    u32 dest = toolkit->ShopDataPtr;
+    u32 dest = eToolkit.ShopDataPtr;
 
     for (s32 remaining = SHOP_STOCK_TABLE_SIZE;
          remaining >= SHOP_STOCK_ENTRY_SIZE;
@@ -4960,7 +4960,7 @@ void shop_reset_stock_table(Toolkit *toolkit) {
 
 /* shop_resetStockTable_8048C68(r10 = toolkit) -> - */
 Next shop_resetStockTable_8048C68(void) {
-    shop_reset_stock_table(G(Toolkit, R10));
+    shop_reset_stock_table();
     RETURN_TO_CALLER();
 }
 
@@ -4978,9 +4978,9 @@ static void copy_shop_item_entry(Rec_copy_shop_item_entry_src *src, Rec_copy_sho
 
 /* Walk all 0xE80 bytes of the item table in 8-byte entries (462 slots) and
  * copy each in-use entry into the toolkit's shop data buffer. */
-void shop_copyItemTableToShopData(Toolkit *toolkit) {
+void shop_copyItemTableToShopData(void) {
     u32 src = A_byte_8047DA0;
-    u32 dst = toolkit->ShopDataPtr;
+    u32 dst = eToolkit.ShopDataPtr;
 
     for (s32 remaining = 0xE80; remaining >= 8; remaining -= 8) {
         copy_shop_item_entry(G(Rec_copy_shop_item_entry_src, src), G(Rec_copy_shop_item_entry_dst, dst));
@@ -4991,7 +4991,7 @@ void shop_copyItemTableToShopData(Toolkit *toolkit) {
 
 /* shop_copyItemTableToShopData_8048C98: inputs r10 (toolkit), lr; no outputs */
 Next shop_copyItemTableToShopData_8048C98(void) {
-    shop_copyItemTableToShopData(G(Toolkit, R10));
+    shop_copyItemTableToShopData();
     RETURN_TO_CALLER();
 }
 
@@ -5020,8 +5020,7 @@ static inline call_CopyBytes_result call_CopyBytes(u8 *src, u8 *dst, u32 count) 
 #define STOCK_FLAG_OFF          4
 #define STOCK_QTY_MAX           255
 
-StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
-                                          Toolkit *toolkit, u32 initR2) {
+StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList, u32 initR2) {
     StockAddResult res;
     u32 r0, r1, r2, r3;
     u32 slotCount; u8 *stockBase; u32 source, slot;
@@ -5032,7 +5031,7 @@ StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
     r0 = tableIndex * STOCK_TABLE_ENTRY_SIZE;
     slotCount = tableEntry->unk_0C;
     stockBase = G(u8, tableEntry->unk_08
-              + toolkit->ShopDataPtr);
+              + eToolkit.ShopDataPtr);
 
     source = (u32)(uintptr_t)sourceList;
     r1 = STOCK_TABLE_ENTRY_SIZE;
@@ -5123,7 +5122,7 @@ StockAddResult addItemStockEntries(u32 tableIndex, u8 *sourceList,
 /* shop_addItemStockEntry(tableIndex = r0, sourceList = r1) Uses toolkit from r10; preserves r4-r7, r8,
  * r9, r12 via callee-saved. */
 Next shop_addItemStockEntry(void) {
-    StockAddResult out = addItemStockEntries(R0, G(u8, R1), G(Toolkit, R10), R2);
+    StockAddResult out = addItemStockEntries(R0, G(u8, R1), R2);
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
@@ -5222,10 +5221,10 @@ static bool entry_matches_and_consume(Rec_entry_matches_and_consume_entry *entry
 /* Scans the entries of one record and consumes the first match. Returns 1 if
  * a match was found, else 0. The original checks the first entry before it
  * tests the count, so one entry is always examined. */
-u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub, Toolkit *toolkit) {
+u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_sub) {
     const Rec_dword_8046B98 *record = &dword_8046B98[record_index];
     s32 entry_count = record->unk_0C;
-    u32 entry = toolkit->ShopDataPtr + record->unk_08;
+    u32 entry = eToolkit.ShopDataPtr + record->unk_08;
     s32 i = 0;
     do {
         if (entry_matches_and_consume(G(Rec_entry_matches_and_consume_entry, entry), want_tag, want_key, want_sub))
@@ -5238,7 +5237,7 @@ u32 find_matching_entry(u32 record_index, u32 want_tag, u32 want_key, u32 want_s
 
 Next shop_consumeMatchingEntry_8048DAE(void) {
     /* r5 is restored by the original's pop, so it is left untouched. */
-    find_matching_entry(R0, R1, R2, R3, G(Toolkit, R10));
+    find_matching_entry(R0, R1, R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -5332,13 +5331,13 @@ static void compact_chip_list(Rec_byte_2019A00 *list, u32 list_end) {
     }
 }
 
-void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2, Toolkit *toolkit) {
+void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2) {
     u32 entry_ptr = SHOP_TABLE_BASE + shop_index * SHOP_ENTRY_SIZE_packShopChipLists_8048DF8;
 
     u32 shop_type      = LD32(entry_ptr);
     u32 chip_count     = LD32(entry_ptr + 0xC);
     u32 chip_data_off  = LD32(entry_ptr + 8);
-    u32 shop_data_base = toolkit->ShopDataPtr;
+    u32 shop_data_base = eToolkit.ShopDataPtr;
 
     /* Only type-2 (event-gated) shops are packed. */
     if (shop_type != 2)
@@ -5400,7 +5399,7 @@ void pack_shop_chip_lists(u32 shop_index, Rec_byte_2019A00 *dest1, u32 dest2, To
 
 /* packShopChipLists_8048DF8(r0 = shop_index, r1 = dest1, r2 = dest2, r10 = toolkit) */
 Next packShopChipLists_8048DF8(void) {
-    pack_shop_chip_lists(R0, G(Rec_byte_2019A00, R1), R2, G(Toolkit, R10));
+    pack_shop_chip_lists(R0, G(Rec_byte_2019A00, R1), R2);
     RETURN_TO_CALLER();
 }
 
@@ -5473,12 +5472,12 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
  * of the block. */
 
 
-InitSaveStateResult init_save_state_block(u32 entry_value, Toolkit *toolkit) {
+InitSaveStateResult init_save_state_block(u32 entry_value) {
     /* Zero the whole save-state block. */
     call_ZeroFillByWord(A_eS200A290, ZERO_FILL_SAVE_STATE_BLOCK);
 
     /* Point the main state machine at the start-of-save state (0x30). */
-    u8 *index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     ST8((u32)(uintptr_t)index_ptr, 0x30);
 
     /* Fill the three save-state header fields. */
@@ -5491,7 +5490,7 @@ InitSaveStateResult init_save_state_block(u32 entry_value, Toolkit *toolkit) {
 }
 
 Next initSaveStateBlock_8048F9C(void) {
-    InitSaveStateResult result = init_save_state_block(R0, G(Toolkit, R10));
+    InitSaveStateResult result = init_save_state_block(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5597,10 +5596,10 @@ static inline void call_renderInfo_8001788_sub_804900C(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_sub_804900C(void) {
-    clear_render_mosaic_size(&eToolkit);
+    clear_render_mosaic_size();
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_sub_804900C;
@@ -5692,10 +5691,10 @@ static inline void call_zeroFillVRAM_battle_resetVideoAndScene(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_battle_resetVideoAndScene(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -5817,10 +5816,10 @@ static inline void call_renderInfo_8001788_initPostBattleScene(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_initPostBattleScene(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result_initPostBattleScene;
@@ -8792,10 +8791,10 @@ static inline void call_renderInfo_8001788(void) {
     clear_render_info(A_eToolkit);
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(&eToolkit);
+    clear_render_mosaic_size();
 }
 
 typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
@@ -8814,10 +8813,10 @@ static inline call_battle_resetEStructRecords_8046664_result call_battle_resetES
 }
 
 typedef struct { u32 r5; } call_copyData_8049A18_result;
-u32 copy_init_data(Toolkit *toolkit, u32 saved_r5);
+u32 copy_init_data(u32 saved_r5);
 /* register form: generated wrapper: copyData_8049A18 runs its typed function copy_init_data directly (the adapter's statements, no GUEST_CALL) */
 static inline call_copyData_8049A18_result call_copyData_8049A18(void) {
-    R5 = copy_init_data(G(Toolkit, R10), R5);
+    R5 = copy_init_data(R5);
     return (call_copyData_8049A18_result){ R5 };
 }
 
@@ -9728,10 +9727,10 @@ static inline void call_zeroFillVRAM_chatbox_closeFadeHandler_80499CE(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_chatbox_closeFadeHandler_80499CE(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -9830,10 +9829,10 @@ static inline void call_zeroFillVRAM(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -9878,7 +9877,7 @@ static void shrink_render_info(RenderInfo *render_info_addr) {
 }
 
 /* Returns saved_r5 unchanged (the original restores it with pop). */
-u32 copy_init_data(Toolkit *toolkit, u32 saved_r5) {
+u32 copy_init_data(u32 saved_r5) {
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
     call_copyMemory_8001850();
@@ -9886,7 +9885,7 @@ u32 copy_init_data(Toolkit *toolkit, u32 saved_r5) {
     /* Decompress and copy the init-ref table into VRAM, palette and buffers. */
     call_decompAndCopyData(A_initRefs_8049A54);
 
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     shrink_render_info(render_info);
 
     call_sub_803B91C(3);
@@ -9895,7 +9894,7 @@ u32 copy_init_data(Toolkit *toolkit, u32 saved_r5) {
 
 /* copyData_8049A18: r10 = toolkit, r5 preserved -> r5 */
 Next copyData_8049A18(void) {
-    R5 = copy_init_data(G(Toolkit, R10), R5);
+    R5 = copy_init_data(R5);
     RETURN_TO_CALLER();
 }
 
@@ -9907,10 +9906,10 @@ static inline void call_zeroFillVRAM_copyData_8049AAC(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_8049AAC(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -10478,10 +10477,10 @@ Next cb_8049E04(void) {
 
 /* ── chatbox_initNewScreen_8049E28 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_chatbox_initNewScreen_8049E28(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -10496,10 +10495,10 @@ static inline void call_renderInfo_8001788_chatbox_initNewScreen_8049E28(void) {
     reset_frame_render_info();
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0_chatbox_initNewScreen_8049E28(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -10581,10 +10580,10 @@ static inline void call_zeroFillVRAM_submenu_resetVideoDuringFade(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_submenu_resetVideoDuringFade(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -10593,10 +10592,10 @@ static inline void call_copyMemory_8001850_submenu_resetVideoDuringFade(void) {
     copy_init_data_blocks();
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_submenu_resetVideoDuringFade(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -11278,10 +11277,10 @@ static inline void call_zeroFillVRAM_sceneUpdate_804A078(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_sceneUpdate_804A078(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -11296,10 +11295,10 @@ static inline void call_SetRenderInfoLCDControl_sceneUpdate_804A078(u32 lcd_cont
     set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818_sceneUpdate_804A078(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 bool restore_submenu_snapshot(void);
@@ -11354,10 +11353,10 @@ static inline void call_zeroFillVRAM_copyData_804A0AC(void) {
     zero_fill_vram_zeroFillVRAM();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_copyData_804A0AC(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 void copy_init_data_blocks(void);
@@ -11647,10 +11646,10 @@ Next chatbox_getTextScriptPointerByIndex_804A24C(void) {
 
 /* ── submenu_initSceneChipTrader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void clear_trader_state(Toolkit *toolkit);
+void clear_trader_state(void);
 /* generated wrapper: submenu_clearTraderState calls its typed function clear_trader_state directly (C values, no guest registers) */
 static inline void call_submenu_clearTraderState(void) {
-    clear_trader_state(G(Toolkit, A_eToolkit));
+    clear_trader_state();
 }
 
 typedef struct { u32 r2, r4, r6, r7; } call_battle_resetEStructRecords_8046664_result_submenu_initSceneChipTrader;
@@ -11662,14 +11661,14 @@ static inline call_battle_resetEStructRecords_8046664_result_submenu_initSceneCh
 
 /* Set up the chip trader scene: clear the trader's state, keep the scene argument,
  * remember the current map as the last one and reset the battle EStruct records. */
-void init_scene_chip_trader(u32 trader_arg, Toolkit *toolkit) {
+void init_scene_chip_trader(u32 trader_arg) {
     call_submenu_clearTraderState();
 
     /* eS200AC80 + 0x30; written after the clear so that it survives it */
     dword_200ACB0 = trader_arg;
 
     /* the halfword covers both the map group and the map number that follows it */
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u16 current_map = game_state->MapId;
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, current_map);
 
@@ -11679,7 +11678,7 @@ void init_scene_chip_trader(u32 trader_arg, Toolkit *toolkit) {
 
 /* submenu_initSceneChipTrader(r0 = trader argument, r10 = toolkit) */
 Next submenu_initSceneChipTrader(void) {
-    init_scene_chip_trader(R0, G(Toolkit, R10));
+    init_scene_chip_trader(R0);
     RETURN_TO_CALLER();
 }
 
@@ -11697,14 +11696,14 @@ static inline void call_ZeroFillByWord_submenu_clearTraderState(u32 dest, u32 si
 
 /* Reset the trader's state before use: zero its own state block and the
  * submenu work area that the toolkit points to. */
-void clear_trader_state(Toolkit *toolkit) {
+void clear_trader_state(void) {
     call_ZeroFillByWord_submenu_clearTraderState(A_eS200AC80, TRADER_STATE_SIZE);
-    call_ZeroFillByWord_submenu_clearTraderState((uintptr_t)toolkit->SubmenuPtr, SUBMENU_WORK_SIZE);
+    call_ZeroFillByWord_submenu_clearTraderState((uintptr_t)eToolkit.SubmenuPtr, SUBMENU_WORK_SIZE);
 }
 
 /* submenu_clearTraderState(r10 = toolkit); r5 is left unchanged. */
 Next submenu_clearTraderState(void) {
-    clear_trader_state(G(Toolkit, R10));
+    clear_trader_state();
     RETURN_TO_CALLER();
 }
 
@@ -11811,10 +11810,10 @@ static inline void call_ZeroFill_byte_3001960(void) {
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_sub_804A360(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -12078,14 +12077,14 @@ static bool menu_handleButtons(u32 *menu, u32 r2) {
 
 /* Per-frame input handling and redraw of the menu. Input is ignored while a
  * screen fade is running, but the cursor and the graphics are still updated. */
-static void menu_updateInputAndDraw(u32 r2, u32 menu, Toolkit *toolkit) {
+static void menu_updateInputAndDraw(u32 r2, u32 menu) {
     bool moveCursor = true;
 
     if (!call_IsScreenFadeActive_menu_processFrameInput())
         moveCursor = menu_handleButtons(&menu, r2);
 
     if (moveCursor && LD16(menu + MENU_CURSOR_FLAG) != 0) {
-        Joypad *joypad = toolkit->JoypadPtr;
+        Joypad *joypad = eToolkit.JoypadPtr;
         u32 heldKeys = joypad->LowSensitivityHeld;
         call_menu_adjustCursorOrValue_811F7F8(heldKeys, 7, 0, 0xA, menu);
     }
@@ -12098,7 +12097,7 @@ static void menu_updateInputAndDraw(u32 r2, u32 menu, Toolkit *toolkit) {
 
 /* menu_processFrameInput(r2, r5 = menu state, r10 = toolkit) */
 Next menu_processFrameInput(void) {
-    menu_updateInputAndDraw(R2, R5, G(Toolkit, R10));
+    menu_updateInputAndDraw(R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -12147,10 +12146,10 @@ static inline void call_owPlayer_unlockPlayerAfterNonNPCDialogue_809E122(void) {
     unlock_player_after_nonnpc_dialogue();
 }
 
-void exit_to_map(Toolkit *toolkit);
+void exit_to_map(void);
 /* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
 static inline void call_next_exitToMap_811F728(void) {
-    exit_to_map(&eToolkit);
+    exit_to_map();
 }
 
 pack_all_folder_result add_all_folder_chips_to_pack(void);
@@ -13573,10 +13572,10 @@ static inline call_stampRecordCounts_result call_stampRecordCounts(u32 r0) {
     return (call_stampRecordCounts_result){ R0, R2, R5, R7 };
 }
 
-void reset_s2001c04_slots(Toolkit *toolkit_addr);
+void reset_s2001c04_slots(void);
 /* generated wrapper: submenu_resetS2001c04Slots_804ADD0 calls its typed function reset_s2001c04_slots directly (C values, no guest registers) */
 static inline void call_sub_804ADD0(void) {
-    reset_s2001c04_slots(G(Toolkit, A_eToolkit));
+    reset_s2001c04_slots();
 }
 
 void step_two_phase_countdown(SubMenu *obj);
@@ -13930,8 +13929,8 @@ Next submenu_clampListScrollWindow_804ADB0(void) {
 /* ── submenu_resetS2001c04Slots_804ADD0 ── */
 /* Reset bytes 0 and 2 of the toolkit's S2001c04 struct to 0xFF
  * (presumably the "empty / none" value). */
-void reset_s2001c04_slots(Toolkit *toolkit) {
-    S2001c04 *state = toolkit->S2001c04_Ptr;
+void reset_s2001c04_slots(void) {
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
 
     ST8(state + 0, 0xFF);
     ST8((uintptr_t)state + 2, 0xFF);
@@ -13939,7 +13938,7 @@ void reset_s2001c04_slots(Toolkit *toolkit) {
 
 /* submenu_resetS2001c04Slots_804ADD0(r10 = toolkit) */
 Next submenu_resetS2001c04Slots_804ADD0(void) {
-    reset_s2001c04_slots(G(Toolkit, R10));
+    reset_s2001c04_slots();
     RETURN_TO_CALLER();
 }
 
@@ -14252,10 +14251,10 @@ Next ow_handleJackInDenied(void) {
 
 /* ── chipTrader_runTextScript_804AF10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx, Toolkit *toolkit);
+void chatbox_run_and_queue_next(u32 archive, u32 scriptIdx);
 /* generated wrapper: chatbox_runScript_803FD78 calls its typed function chatbox_run_and_queue_next directly (C values, no guest registers) */
 static inline void call_chatbox_runScript_803FD78(u32 archive, u32 scriptIdx) {
-    chatbox_run_and_queue_next(archive, scriptIdx, G(Toolkit, A_eToolkit));
+    chatbox_run_and_queue_next(archive, scriptIdx);
 }
 
 /* Open the chatbox on the given script of the Chip Trader's text archive.
@@ -14497,11 +14496,11 @@ Next chipTrader_setupSubmenuSprites_804AFE4(void) {
 
 /* ── chipTraderRollReward ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ChipTraderRewardLists select_chip_trader_reward_lists(Toolkit *toolkit);
+ChipTraderRewardLists select_chip_trader_reward_lists(void);
 typedef struct { u32 first; u32 second; } call_selectChipTraderRewardList_804BFF0_result;
 /* generated wrapper: selectChipTraderRewardList_804BFF0 calls its typed function select_chip_trader_reward_lists directly (C values, no guest registers) */
 static inline call_selectChipTraderRewardList_804BFF0_result call_selectChipTraderRewardList_804BFF0(void) {
-    ChipTraderRewardLists result = select_chip_trader_reward_lists(&eToolkit);
+    ChipTraderRewardLists result = select_chip_trader_reward_lists();
     return (call_selectChipTraderRewardList_804BFF0_result){ result.first, result.second };
 }
 
@@ -14956,10 +14955,10 @@ Next chipTrader_pickRandomGroupEntry_804BE88(void) {
 
 /* ── chipTraderRedrawChance_804BEEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit);
+ChipSum compute_chip_count(u32 chip_id);
 /* generated wrapper: GetTotalChipCount calls its typed function compute_chip_count directly (C values, no guest registers) */
 static inline u32 call_GetTotalChipCount(u32 chip_id) {
-    return compute_chip_count(chip_id, &eToolkit).count;
+    return compute_chip_count(chip_id).count;
 }
 
 typedef struct { u32 slot, scratch; } call_chipTraderWeightedRandomMaybe_804BD7C_result_chipTraderRedrawChance_804BEEC;
@@ -15172,8 +15171,8 @@ Next chipTraderGetRewardFromRedraw_804BF94(void) {
 
 /* Look up the chip trader reward lists for the current map.
  * Table entries are { (map group << 8) | map number, list pointer, list pointer }. */
-ChipTraderRewardLists select_chip_trader_reward_lists(Toolkit *toolkit) {
-    GameState *game_state = toolkit->GameStatePtr;
+ChipTraderRewardLists select_chip_trader_reward_lists(void) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
     u32 map_id = (map_group << 8) | map_number;
@@ -15198,7 +15197,7 @@ ChipTraderRewardLists select_chip_trader_reward_lists(Toolkit *toolkit) {
 
 /* selectChipTraderRewardList_804BFF0(r10 = toolkit) -> r0, r1 = reward lists */
 Next selectChipTraderRewardList_804BFF0(void) {
-    ChipTraderRewardLists lists = select_chip_trader_reward_lists(G(Toolkit, R10));
+    ChipTraderRewardLists lists = select_chip_trader_reward_lists();
     R0 = lists.first;
     R1 = lists.second;
     RETURN_TO_CALLER();
@@ -15271,10 +15270,10 @@ static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
     return (result.value & result.mask) == 0;
 }
 
-void restore_saved_settings(Rec_chatbox_setup_chatbox *object, Toolkit *toolkit_addr);
+void restore_saved_settings(Rec_chatbox_setup_chatbox *object);
 /* generated wrapper: battleToolkit_restoreSavedSettings_804C2D0 calls its typed function restore_saved_settings directly (C values, no guest registers) */
 static inline void call_sub_804C2D0(Rec_chatbox_setup_chatbox *object) {
-    restore_saved_settings(object, G(Toolkit, A_eToolkit));
+    restore_saved_settings(object);
 }
 
 typedef struct { u32 r5; } call_sub_804C144_result_sub_804C08C;
@@ -15304,19 +15303,19 @@ static bool chatbox_event_flag_set(u32 flag) {
 
 /* Sets up the chatbox object (chatbox = r5) using the toolkit (toolkit = r10).
  * Returns the value the chatbox step leaves in r2. */
-u32 chatbox_setup(Rec_chatbox_setup_chatbox *chatbox, Toolkit *toolkit) {
+u32 chatbox_setup(Rec_chatbox_setup_chatbox *chatbox) {
     /* Queue the two graphics transfers. */
     call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_byte_869D76C, 0x600CC00, 0xC0);
     call_QueueEightWordAlignedGFXTransfer_sub_804C08C(A_battleToolkitPalette_869D74C, A_byte_3001B00, 0x20);
 
     /* Render info: set +0x08 to 0x1E09, clear +0x16 and +0x14. */
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     ST16((uintptr_t)render_info + 0x08, 0x1E09);
     render_info->BGScrollY2 = 0;
     render_info->BG1ScrollXAlt = 0;
 
     /* Four setup bytes in the auxiliary buffer. */
-    S2009740 *aux = toolkit->Unk2009740_Ptr;
+    S2009740 *aux = eToolkit.Unk2009740_Ptr;
     aux->Unk_00 = 0x44;
     aux->Unk_01 = 0x3B;
     aux->Unk_02 = 0x00;
@@ -15342,7 +15341,7 @@ u32 chatbox_setup(Rec_chatbox_setup_chatbox *chatbox, Toolkit *toolkit) {
 }
 
 Next battleToolkit_initHud_804C08C(void) {
-    R2 = chatbox_setup(G(Rec_chatbox_setup_chatbox, R5), G(Toolkit, R10));
+    R2 = chatbox_setup(G(Rec_chatbox_setup_chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15364,11 +15363,11 @@ static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result call_c
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F40_result){ result, result == 0 };
 }
 
-u32 cutscene_checkOriginalCutsceneScriptPos(Toolkit *toolkit_addr);
+u32 cutscene_checkOriginalCutsceneScriptPos(void);
 typedef struct { u32 scriptPos; bool z; } call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result;
 /* generated wrapper: cutscene_checkOriginalCutsceneScriptPos_8036F58 calls its typed function cutscene_checkOriginalCutsceneScriptPos directly (C values, no guest registers) */
 static inline call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result call_cutscene_checkOriginalCutsceneScriptPos_8036F58(void) {
-    u32 result = cutscene_checkOriginalCutsceneScriptPos(&eToolkit);
+    u32 result = cutscene_checkOriginalCutsceneScriptPos();
     return (call_cutscene_checkOriginalCutsceneScriptPos_8036F58_result){ result, result == 0 };
 }
 
@@ -15387,10 +15386,10 @@ static inline call_sub_804C144_result call_sub_804C144(u32 naviArg) {
     return (call_sub_804C144_result){ G(Rec_chatbox_setup_chatbox, R5) };
 }
 
-u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi, Toolkit *toolkit_addr);
+u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi);
 /* generated wrapper: chatbox_copyNaviSpriteState_804C298 calls its typed function copy_navi_sprite_state directly (C values, no guest registers) */
 static inline u32 call_chatbox_copyNaviSpriteState_804C298(Rec_copy_navi_sprite_state_navi *navi) {
-    return copy_navi_sprite_state(navi, &eToolkit);
+    return copy_navi_sprite_state(navi);
 }
 
 /* Gate flags for the chatbox step. */
@@ -15443,23 +15442,23 @@ Next chatbox_stepIfGatesOpen_804C11C(void) {
 
 /* ── battle_runScreenFlashEffect_804C144 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr, Toolkit *toolkit);
+void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr);
 /* generated wrapper: tickActionTimer_804C214 calls its typed function tick_action_timer_tickActionTimer_804C214 directly (C values, no guest registers) */
 static inline void call_tickActionTimer_804C214(Rec_chatbox_setup_chatbox *r5) {
-    tick_action_timer_tickActionTimer_804C214(G(u8, (u32)(uintptr_t)r5 + 0x18), &eToolkit);
+    tick_action_timer_tickActionTimer_804C214(G(u8, (u32)(uintptr_t)r5 + 0x18));
 }
 
-void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj, Toolkit *toolkit_addr);
+void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj);
 /* generated wrapper: battle_flashTickFrames calls its typed function flash_tick_frames directly (C values, no guest registers) */
 static inline Rec_flash_tick_frames_state_obj *call_battle_flashTickFrames(Rec_flash_tick_frames_state_obj *state_obj) {
-    flash_tick_frames(state_obj, G(Toolkit, A_eToolkit));
+    flash_tick_frames(state_obj);
     return state_obj;
 }
 
-Rec_apply_scroll_offset_obj *apply_scroll_offset(Rec_apply_scroll_offset_obj *obj, Toolkit *toolkit);
+Rec_apply_scroll_offset_obj *apply_scroll_offset(Rec_apply_scroll_offset_obj *obj);
 /* generated wrapper: applyScrollOffset_804C1D4 calls its typed function apply_scroll_offset directly (C values, no guest registers) */
 static inline Rec_apply_scroll_offset_obj *call_applyScrollOffset_804C1D4(Rec_apply_scroll_offset_obj *obj) {
-    return apply_scroll_offset(obj, G(Toolkit, A_eToolkit));
+    return apply_scroll_offset(obj);
 }
 
 CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
@@ -15481,8 +15480,8 @@ static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 bl
 #define FRAME_LAST         7       /* frame wraps to 0 after this one */
 #define TIMER_HIGH         0x24    /* timer above this triggers the tick helper */
 
-static Rec_chatbox_setup_chatbox *tick_background_animation(Rec_chatbox_setup_chatbox *object, Toolkit *toolkit) {
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+static Rec_chatbox_setup_chatbox *tick_background_animation(Rec_chatbox_setup_chatbox *object) {
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     Rec_chatbox_setup_chatbox *current = object;
     u32 timer;
     u32 frame;
@@ -15535,7 +15534,7 @@ Next battle_runScreenFlashEffect_804C144(void) {
      * Only the adapter can read and write the guest register, so it saves r4
      * on entry and restores it here. */
     u32 saved_r4 = R4;
-    R5 = (u32)(uintptr_t)tick_background_animation(G(Rec_chatbox_setup_chatbox, R5), G(Toolkit, R10));
+    R5 = (u32)(uintptr_t)tick_background_animation(G(Rec_chatbox_setup_chatbox, R5));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -15545,12 +15544,12 @@ Next battle_runScreenFlashEffect_804C144(void) {
  * each table. dword_804C208 gives the x step, byte_804C20C the y step.
  * The offsets kept in the object (+0x15, +0x16) are 8-bit and wrap on store,
  * but the full unwrapped sum is added to the BG scroll registers. */
-Rec_apply_scroll_offset_obj *apply_scroll_offset(Rec_apply_scroll_offset_obj *obj, Toolkit *toolkit) {
+Rec_apply_scroll_offset_obj *apply_scroll_offset(Rec_apply_scroll_offset_obj *obj) {
     u32 step_index = byte_2013965;
     u32 step_x = dword_804C208[step_index];
     u32 step_y = byte_804C20C[step_index];
 
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     /* X: accumulate the object's offset, then scroll BG x by the new total. */
     u32 bg_x = render_info->BG1ScrollXAlt;
@@ -15569,7 +15568,7 @@ Rec_apply_scroll_offset_obj *apply_scroll_offset(Rec_apply_scroll_offset_obj *ob
 
 /* applyScrollOffset_804C1D4(r5 = object, r10 = toolkit); r5 is returned unchanged. */
 Next applyScrollOffset_804C1D4(void) {
-    R5 = (u32)(uintptr_t)apply_scroll_offset(G(Rec_apply_scroll_offset_obj, R5), G(Toolkit, R10));
+    R5 = (u32)(uintptr_t)apply_scroll_offset(G(Rec_apply_scroll_offset_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15586,7 +15585,7 @@ Next applyScrollOffset_804C1D4(void) {
  * the phase counter reaches 0x10 the sub-state moves to state 4. Otherwise the
  * phase counter goes up by one and a pending wait counter goes down by one, if
  * it is non-zero. */
-void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr, Toolkit *toolkit) {
+void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr) {
     u8 remaining = (u32)*timer_addr - 1;
     *timer_addr = remaining;
     if (remaining != 0)
@@ -15594,7 +15593,7 @@ void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr, Toolkit *toolkit)
 
     *timer_addr = 2;
 
-    S2009740 *substate = toolkit->Unk2009740_Ptr;
+    S2009740 *substate = eToolkit.Unk2009740_Ptr;
     u8 phase = substate->Unk_02;
     if (phase >= 0x10) {
         substate->Unk_00 = 4;
@@ -15609,7 +15608,7 @@ void tick_action_timer_tickActionTimer_804C214(u8 *timer_addr, Toolkit *toolkit)
 
 /* Thin adapter: r5 is the timer owner, r10 the toolkit base. */
 Next tickActionTimer_804C214(void) {
-    tick_action_timer_tickActionTimer_804C214(G(u8, R5 + 0x18), G(Toolkit, R10));
+    tick_action_timer_tickActionTimer_804C214(G(u8, R5 + 0x18));
     RETURN_TO_CALLER();
 }
 
@@ -15622,15 +15621,15 @@ Next tickActionTimer_804C214(void) {
  * is reset to 2, the palette's colour index is advanced (if < 0x10), and the
  * ramp byte is decremented (if non-zero). */
 
-void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj, Toolkit *toolkit) {
+void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj) {
     /* --- Priming path: step counter at state+0x11 is zero --- */
     u8 step = state_obj->unk_11;
     if (step == 0) {
-        u8 counter = LD8((u32)(uintptr_t)toolkit + 3);
+        u8 counter = LD8((u32)(uintptr_t)&eToolkit + 3);
         if (counter >= 0x10)
             return;                         /* fade complete – skip timer tick */
 
-        S2009740 *palette = toolkit->Unk2009740_Ptr;
+        S2009740 *palette = eToolkit.Unk2009740_Ptr;
         palette->Unk_00 = 0x44;             /* blue   */
         palette->Unk_01 = 0x3B;             /* green  */
         palette->Unk_02 = 0x10;             /* ramp   */
@@ -15648,7 +15647,7 @@ void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj, Toolkit *tool
 
     /* --- Timer expired: advance fade parameters --- */
     state_obj->unk_18 = 2;               /* re-arm timer */
-    S2009740 *palette = toolkit->Unk2009740_Ptr;
+    S2009740 *palette = eToolkit.Unk2009740_Ptr;
     u8 col_index = palette->Unk_03;
     if (col_index >= 0x10)
         return;
@@ -15664,7 +15663,7 @@ void flash_tick_frames(Rec_flash_tick_frames_state_obj *state_obj, Toolkit *tool
 
 /* battle_flashTickFrames(r5 = state, r10 = toolkit) -> r5 preserved */
 Next battle_flashTickFrames(void) {
-    flash_tick_frames(G(Rec_flash_tick_frames_state_obj, R5), G(Toolkit, R10));
+    flash_tick_frames(G(Rec_flash_tick_frames_state_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15673,7 +15672,7 @@ Next battle_flashTickFrames(void) {
  * chatbox sprite-state block, using the render info and the unk2009740
  * pointer reached through the toolkit. Returns the unk2009740 pointer,
  * which the original leaves in r2. */
-u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi, Toolkit *toolkit) {
+u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi) {
     S2000AC0 *dst;
     RenderInfo *renderInfo;
     S2009740 *unk;
@@ -15689,12 +15688,12 @@ u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi, Toolkit *toolk
     dst->Unk_17 = navi->unk_18;
 
     /* Halfwords from the render info. */
-    renderInfo = toolkit->RenderInfoPtr;
+    renderInfo = eToolkit.RenderInfoPtr;
     dst->Unk_1a = renderInfo->BG1ScrollXAlt;
     dst->Unk_1c = renderInfo->BGScrollY2;
 
     /* Bytes from the unk2009740 block. */
-    unk = toolkit->Unk2009740_Ptr;
+    unk = eToolkit.Unk2009740_Ptr;
     dst->Unk_18 = unk->Unk_02;
     dst->Unk_19 = unk->Unk_03;
 
@@ -15703,7 +15702,7 @@ u32 copy_navi_sprite_state(Rec_copy_navi_sprite_state_navi *navi, Toolkit *toolk
 
 /* chatbox_copyNaviSpriteState_804C298(r5 = navi record, r10 = toolkit) -> r2 */
 Next chatbox_copyNaviSpriteState_804C298(void) {
-    R2 = copy_navi_sprite_state(G(Rec_copy_navi_sprite_state_navi, R5), G(Toolkit, R10));
+    R2 = copy_navi_sprite_state(G(Rec_copy_navi_sprite_state_navi, R5));
     RETURN_TO_CALLER();
 }
 
@@ -15711,7 +15710,7 @@ Next chatbox_copyNaviSpriteState_804C298(void) {
 /* Restore settings saved in the buffer at 0x2000AC0 into the object, the
  * render info and the toolkit's Unk2009740 struct. The copies keep the
  * original order. */
-void restore_saved_settings(Rec_chatbox_setup_chatbox *object, Toolkit *toolkit) {
+void restore_saved_settings(Rec_chatbox_setup_chatbox *object) {
     object->unk_10 = byte_2000ACF;
     object->unk_11 = byte_2000AD1;
     object->unk_13 = byte_2000AD3;
@@ -15719,18 +15718,18 @@ void restore_saved_settings(Rec_chatbox_setup_chatbox *object, Toolkit *toolkit)
     object->unk_17 = byte_2000AD6;
     object->unk_18 = byte_2000AD7;
 
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->BG1ScrollXAlt = word_2000ADA;
     render_info->BGScrollY2 = word_2000ADC;
 
-    S2009740 *unk_struct = toolkit->Unk2009740_Ptr;
+    S2009740 *unk_struct = eToolkit.Unk2009740_Ptr;
     unk_struct->Unk_02 = byte_2000AD8;
     unk_struct->Unk_03 = byte_2000AD9;
 }
 
 /* battleToolkit_restoreSavedSettings_804C2D0(r5 = object, r10 = toolkit); r5 is left unchanged */
 Next battleToolkit_restoreSavedSettings_804C2D0(void) {
-    restore_saved_settings(G(Rec_chatbox_setup_chatbox, R5), G(Toolkit, R10));
+    restore_saved_settings(G(Rec_chatbox_setup_chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -16076,7 +16075,7 @@ static inline call_battle_render_setBlurAndAnimUpdate_804C478_result call_battle
 /* Does all of the work; r10 (toolkit pointer) is the only input the original
  * actually reads -- r5/r7 are only pushed/popped, never used before being
  * overwritten by the GFX queuer's results. */
-static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(Toolkit *toolkit)
+static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(void)
 {
     /* Queue an 8-word-aligned tile transfer: the effect's GFX at BlurEffectGFX
      * is sent to VRAM at 0x600CB00, 0x4C0 bytes. The queuer leaves the affected
@@ -16085,11 +16084,11 @@ static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(
         call_QueueEightWordAlignedGFXTransfer(A_BlurEffectGFX, 0x600CB00, 0x4C0);
 
     /* Reset the render info fade counter to its initial value. */
-    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->DisplayControlBits = 0x1F82;
 
     /* Reset the blur state block: blend amount 0x3F, frame timer 0x17. */
-    S200F3A0 *blurState = toolkit->Unk200f3a0_Ptr;
+    S200F3A0 *blurState = eToolkit.Unk200f3a0_Ptr;
     blurState->Unk_09 = 0x3F;
     blurState->Unk_0a = 0x17;
 
@@ -16104,7 +16103,7 @@ static call_battle_render_setBlurAndAnimUpdate_804C478_result setup_battle_blur(
 /* battle_render_startBlurEffect_804C43C(r5, r7, r10 = toolkit, lr) -> r2 r8 r9 (left by the anim update) */
 Next battle_render_startBlurEffect_804C43C(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;  /* push {r4-r7} */
-    call_battle_render_setBlurAndAnimUpdate_804C478_result res = setup_battle_blur(G(Toolkit, R10));
+    call_battle_render_setBlurAndAnimUpdate_804C478_result res = setup_battle_blur();
     R4 = savedR4, R5 = savedR5, R6 = savedR6, R7 = savedR7;      /* pop {r4-r7} */
     R2 = res.r2, R8 = res.r8, R9 = res.r9;
     RETURN_TO_CALLER();
@@ -16141,14 +16140,14 @@ static void draw_sprite_packet(u32 packet, u32 palette, u32 layer, u32 priority)
  * sprite   (r7)  – x/y/z at +0/+4/+8, palette at +0xC, layer +0x10, priority +0x11
  * toolkit  (r10) – toolkit, render-info pointer at oToolkit_RenderInfoPtr
  */
-static void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite, Toolkit *toolkit)
+static void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_setBlurAndAnimUpdate_sprite *sprite)
 {
     u16 *render_info;
     u32 x, y, z;
     u32 palette, layer, priority;
 
     /* Enable the blur + animation-update path in the render info. */
-    render_info = G(u16, LD32((u32)(uintptr_t)toolkit + oToolkit_RenderInfoPtr));
+    render_info = G(u16, LD32((u32)(uintptr_t)&eToolkit + oToolkit_RenderInfoPtr));
     ST16((u32)(uintptr_t)render_info, LD16((u32)(uintptr_t)render_info) | RENDER_INFO_BLUR_FLAG);
 
     /* Gather the draw position; the blur byte subtracts from the high
@@ -16176,7 +16175,7 @@ static void battle_render_setBlurAndAnimUpdate(u32 blur_obj, Rec_battle_render_s
  * -> r2, r8, r9 are simply what the draw callee left behind. */
 Next battle_render_setBlurAndAnimUpdate_804C478(void)
 {
-    battle_render_setBlurAndAnimUpdate(R5, G(Rec_battle_render_setBlurAndAnimUpdate_sprite, R7), G(Toolkit, R10));
+    battle_render_setBlurAndAnimUpdate(R5, G(Rec_battle_render_setBlurAndAnimUpdate_sprite, R7));
     RETURN_TO_CALLER();
 }
 
@@ -17183,7 +17182,7 @@ static void init_chatbox_window(u32 request) { /* register form: calls through a
  *   state:       the screen's state block (+0xD palette number, +0x10 next step)
  *   chatbox_arg: passed on to the chatbox window request
  *   toolkit:     the game's toolkit pointer table */
-static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state, u32 chatbox_arg, Toolkit *toolkit) {
+static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_background_state *state, u32 chatbox_arg) {
     call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_byte_86A34C0, 0x600CFE0, 0x20);
 
     /* one 32-byte palette per background variant */
@@ -17191,7 +17190,7 @@ static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_bac
     call_QueueEightWordAlignedGFXTransfer_t3_setupFullScreenBattleBackground(A_fullScreenBattleBgPalette_86A3480 + (palette_index << 5),
                                           A_byte_3001B00, 0x20);
 
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->DisplayControlBits = 0x1F09;   /* background control value */
     render_info->BG3ScrollY = 0;       /* reset the layer's scroll position */
     render_info->BG2ScrollX = 0;
@@ -17205,7 +17204,7 @@ static void setup_full_screen_battle_background(Rec_setup_full_screen_battle_bac
 /* t3_setupFullScreenBattleBackground(r5 = state, r7 = chatbox argument, r10 = toolkit).
  * The output registers and flags are those left by t3_showFullScreenBackground. */
 Next t3_setupFullScreenBattleBackground(void) {
-    setup_full_screen_battle_background(G(Rec_setup_full_screen_battle_background_state, R5), R7, G(Toolkit, R10));
+    setup_full_screen_battle_background(G(Rec_setup_full_screen_battle_background_state, R5), R7);
     RETURN_TO_CALLER();
 }
 
@@ -17251,8 +17250,8 @@ static MarkerProjResult update_marker_projection(u32 address, u32 object) { /* r
 
 /* Turn on the full-screen background layer and draw its 30x20 tilemap, then update the marker
  * projection. If that reports a non-zero result, advance the object to state 8. */
-static FullScreenBgResult show_full_screen_background(Toolkit *toolkit, Rec_setup_full_screen_battle_background_state *object) {
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+static FullScreenBgResult show_full_screen_background(Rec_setup_full_screen_battle_background_state *object) {
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = render_info->LCDControl | DISPCNT_SHOW_BG3_AND_WIN0;
 
     /* x 0, y 0, screen block 3, 30x20 tiles (one full screen) */
@@ -17269,7 +17268,7 @@ static FullScreenBgResult show_full_screen_background(Toolkit *toolkit, Rec_setu
 /* t3_showFullScreenBackground(r5 = object, r10 = toolkit) -> r0, flags */
 Next t3_showFullScreenBackground(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    FullScreenBgResult result = show_full_screen_background(G(Toolkit, R10), G(Rec_setup_full_screen_battle_background_state, R5));
+    FullScreenBgResult result = show_full_screen_background(G(Rec_setup_full_screen_battle_background_state, R5));
     R0 = result.r0;
     R4 = saved_r4;
     R6 = saved_r6;
@@ -17312,10 +17311,10 @@ Next battleObject_dispatchBeastOutAction_804CBA4(void) {
 
 /* ── clear_renderBlendEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 zero_fill_toolkit_buffer(Toolkit *toolkit_addr);
+u32 zero_fill_toolkit_buffer(void);
 /* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
 static inline u32 call_zeroFill_e2009740(void) {
-    return zero_fill_toolkit_buffer(&eToolkit);
+    return zero_fill_toolkit_buffer();
 }
 
 /* LCDControl bit of the render effect flag that this function clears. */
@@ -17390,16 +17389,16 @@ static void call_state_handler_beastSp_startTransformSequence(u32 handler, u32 t
     GUEST_CALL_ADDR(handler);
 }
 
-static void start_transform_sequence(u32 object, Toolkit *toolkit) {
+static void start_transform_sequence(u32 object) {
     /* Queue the two transform tile blocks into VRAM and OBJ tile memory. */
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpSolidTile_86A39B0, 0x600CFE0, 0x20);
     call_QueueEightWordAlignedGFXTransfer_beastSp_startTransformSequence(A_beastSpTransformTiles, A_byte_3001B00, 0x20);
 
     /* Set the render-info word and the two Unk2009740 state bytes. */
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->DisplayControlBits = 0x1F09;
 
-    S2009740 *unk_state = toolkit->Unk2009740_Ptr;
+    S2009740 *unk_state = eToolkit.Unk2009740_Ptr;
     unk_state->Unk_00 = 0x48;
     unk_state->Unk_01 = 0x37;
 
@@ -17419,7 +17418,7 @@ static void start_transform_sequence(u32 object, Toolkit *toolkit) {
 
 /* Thin adapter: r5 = object, r10 = toolkit. */
 Next beastSp_startTransformSequence(void) {
-    start_transform_sequence(R5, G(Toolkit, R10));
+    start_transform_sequence(R5);
     RETURN_TO_CALLER();
 }
 
@@ -17433,37 +17432,37 @@ static inline void call_TerminateGFXAnim(u32 anim_index) {
 
 /* Stop the GFX animation in slot 3, then set two state bytes in the object
  * that the toolkit pointer refers to. */
-static void end_gfx_anim_and_set_state(Toolkit *toolkit) {
+static void end_gfx_anim_and_set_state(void) {
     call_TerminateGFXAnim(3);
-    S2009740 *state = toolkit->Unk2009740_Ptr;
+    S2009740 *state = eToolkit.Unk2009740_Ptr;
     state->Unk_02 = 0x0C;
     state->Unk_03 = 0x10;
 }
 
 /* beastSp_stopGfxAnimAndSetState_804CC58(r10 = toolkit) -> r5 unchanged; no flags. */
 Next beastSp_stopGfxAnimAndSetState_804CC58(void) {
-    end_gfx_anim_and_set_state(G(Toolkit, R10));
+    end_gfx_anim_and_set_state();
     RETURN_TO_CALLER();
 }
 
 /* ── toolkit_setUnk2009740StateBytes_804CC6E ── */
 /* Writes 0x0C and 0x10 into bytes 2 and 3 of the struct pointed to by the toolkit's Unk2009740 pointer
  * (some two-byte state/counters). Nothing else happens. */
-static void set_unk2009740_state_bytes(Toolkit *toolkit_reg) {
-    S2009740 *ptr = toolkit_reg->Unk2009740_Ptr;
+static void set_unk2009740_state_bytes(void) {
+    S2009740 *ptr = eToolkit.Unk2009740_Ptr;
     ptr->Unk_02 = 0x0C;
     ptr->Unk_03 = 0x10;
 }
 
 Next toolkit_setUnk2009740StateBytes_804CC6E(void) {
-    set_unk2009740_state_bytes(G(Toolkit, R10));
+    set_unk2009740_state_bytes();
     RETURN_TO_CALLER();
 }
 
 /* ── sub_804CC7E ── */
 /* Store 8 and 0x10 into bytes +2 and +3 of the toolkit's 2009740 object. */
-static void set_mode_bytes(Toolkit *toolkit_base, u32 *out) {
-    S2009740 *obj = toolkit_base->Unk2009740_Ptr;
+static void set_mode_bytes(u32 *out) {
+    S2009740 *obj = eToolkit.Unk2009740_Ptr;
 
     obj->Unk_02 = 8;
     obj->Unk_03 = 0x10;
@@ -17472,14 +17471,14 @@ static void set_mode_bytes(Toolkit *toolkit_base, u32 *out) {
 
 /* sub_804CC7E(r10 = toolkit, lr = return address) -> r5 unchanged */
 Next sub_804CC7E(void) {
-    set_mode_bytes(G(Toolkit, R10), &R5);
+    set_mode_bytes(&R5);
     RETURN_TO_CALLER();
 }
 
 /* ── beastSp_spawnIndexDispatcher_804CC8E ── */
 /* the handlers of off_804CCA4 (typed functions, called directly) */
 void battle_dispatchBeastOutUpdateOrAnim(void);
-void set_cycle_frame_index(Toolkit *toolkit_addr);
+void set_cycle_frame_index(void);
 /* Selectors of off_804CCA4 (an index; the ROM words, in order: 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccbd, 0x0804ccc1, 0x0804ccc1). */
 enum {
     RUN_BATTLE_DISPATCH_BEAST_OUT_UPDATE_OR_ANIM_804CCBC = 0,
@@ -17503,7 +17502,7 @@ static void beast_spawn_dispatch(AIState *beast) {
         break;
     case RUN_T4_SET_CYCLE_FRAME_INDEX:
     case RUN_T4_SET_CYCLE_FRAME_INDEX_AT_5:
-        set_cycle_frame_index(&eToolkit);
+        set_cycle_frame_index();
         break;
     default:   /* out of domain: index 6 or more would jump through the code that follows the table (ROM word 0xbdf0b5f0) */
         break;
@@ -17536,9 +17535,9 @@ Next battle_dispatchBeastOutUpdateOrAnim_804CCBC(void) {
 /* Set the cycling animation state for the current battle effect:
  * look up a frame index from the low 4 bits of the global frame counter
  * and write it, plus the fixed sub-counter 0x10, into the state struct. */
-void set_cycle_frame_index(Toolkit *toolkit) {
-    u32 frame_counter = LD16(toolkit->CurFramePtr);
-    S2009740 *state = toolkit->Unk2009740_Ptr;
+void set_cycle_frame_index(void) {
+    u32 frame_counter = LD16(eToolkit.CurFramePtr);
+    S2009740 *state = eToolkit.Unk2009740_Ptr;
 
     u8 index = byte_804CCE0[(frame_counter & 0xF)];
     state->Unk_02 = index;
@@ -17547,7 +17546,7 @@ void set_cycle_frame_index(Toolkit *toolkit) {
 
 /* t4_setCycleFrameIndex(r10 = toolkit) -> no outputs */
 Next t4_setCycleFrameIndex(void) {
-    set_cycle_frame_index(G(Toolkit, R10));
+    set_cycle_frame_index();
     RETURN_TO_CALLER();
 }
 
@@ -17569,8 +17568,8 @@ static inline call_CopyBackgroundTiles_result_t4_loadScreenBackgroundTiles call_
 /* Enable the 0x800 bit in the render-info control word, clear the two
  * scroll registers at +0x18 and +0x1A, then fill the 30x20 tile block of
  * background layer 3 from beastSpBackgroundTilemap_86A39D0. Returns saved_r5 unchanged. */
-static u32 load_screen_background_tiles(Toolkit *toolkit, u32 saved_r5) {
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+static u32 load_screen_background_tiles(u32 saved_r5) {
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     u16 control = render_info->LCDControl;
 
     render_info->LCDControl = control | 0x800;
@@ -17586,7 +17585,7 @@ static u32 load_screen_background_tiles(Toolkit *toolkit, u32 saved_r5) {
 Next t4_loadScreenBackgroundTiles(void) {
     /* register form: the CopyBackgroundTiles wrapper overwrites r4 with its j_size argument, so keep the caller's r4 and restore it afterwards */
     u32 caller_r4 = R4;
-    R5 = load_screen_background_tiles(G(Toolkit, R10), R5);
+    R5 = load_screen_background_tiles(R5);
     R4 = caller_r4;
     RETURN_TO_CALLER();
 }
@@ -17802,10 +17801,10 @@ static inline call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesA
     return (call_TestEventFlagFromImmediate_result_battle_renderBgLayer3TilesAndHandleEvent_804CDD4){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object, Toolkit *toolkit);
+void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object);
 /* generated wrapper: battle_stepBgBlendCounters_804CE3C calls its typed function step_unk2009740_counters directly (C values, no guest registers) */
 static inline Rec_step_unk2009740_counters_object *call_battle_stepBgBlendCounters_804CE3C(Rec_step_unk2009740_counters_object *object) {
-    step_unk2009740_counters(object, G(Toolkit, A_eToolkit));
+    step_unk2009740_counters(object);
     return object;
 }
 
@@ -17906,12 +17905,12 @@ Next battle_addDriftToBg3Scroll_804CE0C(void) {
 /* Count down the object's step timer (+0x15). Each time it runs out, restart it
  * and step the counters in the Unk2009740 block: +3 goes up toward 0x10, and
  * while it does, +2 goes down toward 0. */
-void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object, Toolkit *toolkit) {
+void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object) {
     if (--object->unk_15 != 0)
         return;
     object->unk_15 = STEP_PERIOD;
 
-    S2009740 *counters = toolkit->Unk2009740_Ptr;
+    S2009740 *counters = eToolkit.Unk2009740_Ptr;
 
     u8 rising = counters->Unk_03;
     if (rising >= RISING_COUNTER_MAX)
@@ -17925,6 +17924,6 @@ void step_unk2009740_counters(Rec_step_unk2009740_counters_object *object, Toolk
 
 /* battle_stepBgBlendCounters_804CE3C(r5 = object, r10 = toolkit) */
 Next battle_stepBgBlendCounters_804CE3C(void) {
-    step_unk2009740_counters(G(Rec_step_unk2009740_counters_object, R5), G(Toolkit, R10));
+    step_unk2009740_counters(G(Rec_step_unk2009740_counters_object, R5));
     RETURN_TO_CALLER();
 }

@@ -8579,10 +8579,10 @@ static inline void call_battle_resetEStructRecords_8046664(void) {
  * raises the menu-data flag, sets up the menu's animation table and resets
  * the E-structure records. Input: toolkit (r10). No outputs of its own; r5 is
  * left as battle_resetEStructRecords_8046664 leaves it. */
-void init_pet_menu_pet_initMenu_811EC10(Toolkit *toolkit) {
+void init_pet_menu_pet_initMenu_811EC10(void) {
     u32 menu = A_ePETMenuData;
 
-    call_ZeroFillByWord_pet_initMenu_811EC10((uintptr_t)toolkit->SubmenuPtr, 0x80);
+    call_ZeroFillByWord_pet_initMenu_811EC10((uintptr_t)eToolkit.SubmenuPtr, 0x80);
     call_ZeroFillByWord_pet_initMenu_811EC10(menu, 0x18);
     call_SetPETMenuDataFlag(1);
 
@@ -8598,7 +8598,7 @@ void init_pet_menu_pet_initMenu_811EC10(Toolkit *toolkit) {
 
 /* pet_initMenu_811EC10 (r10 = toolkit) */
 Next pet_initMenu_811EC10(void) {
-    init_pet_menu_pet_initMenu_811EC10(G(Toolkit, R10));
+    init_pet_menu_pet_initMenu_811EC10();
     RETURN_TO_CALLER();
 }
 
@@ -9525,10 +9525,10 @@ Next sub_811EF8C(void) {
 
 /* ── ow_renderMapNameHudGfx ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-bool pet_navi_active(Toolkit *toolkit);
+bool pet_navi_active(void);
 /* generated wrapper: isPetNaviPresent_8123360 calls its typed function pet_navi_active directly (C values, no guest registers) */
 static inline u32 call_sub_8123360(void) {
-    return pet_navi_active(G(Toolkit, A_eToolkit));
+    return pet_navi_active();
 }
 
 CurPETNaviInfo read_cur_pet_navi(void);
@@ -9676,14 +9676,13 @@ static inline void call_sprite_repackAndQueueTiles_811F5DC_updateMapNameDisplay_
 
 
 /* toolkit is r10 on entry. Returns r4-r7 exactly as they were passed in. */
-MapNameDisplayRegs update_map_name_display(Toolkit *toolkit,
-                                                  u32 entry_r4, u32 entry_r5,
+MapNameDisplayRegs update_map_name_display(u32 entry_r4, u32 entry_r5,
                                                   u32 entry_r6, u32 entry_r7) {
     MapNameDisplayRegs kept = { entry_r4, entry_r5, entry_r6, entry_r7 };
 
     /* Store the current Zenny value in the toolkit's display slot (+8). */
     u32 zenny = call_protectedZennyOrZero_803D06C().r0;
-    S200A220 *display = toolkit->Unk200a220_Ptr;
+    S200A220 *display = eToolkit.Unk200a220_Ptr;
     display->Unk_08 = zenny;
 
     /* Render the map name text into the tile buffer. */
@@ -9699,7 +9698,7 @@ MapNameDisplayRegs update_map_name_display(Toolkit *toolkit,
 
 /* Thin adapter: the callee clobbers r4-r7, so restore them from the typed result. */
 Next updateMapNameDisplay_811F014(void) {
-    MapNameDisplayRegs kept = update_map_name_display(G(Toolkit, R10), R4, R5, R6, R7);
+    MapNameDisplayRegs kept = update_map_name_display(R4, R5, R6, R7);
     R4 = kept.r4;
     R5 = kept.r5;
     R6 = kept.r6;
@@ -9716,7 +9715,7 @@ static inline call_gameState_getProtectedBugfrags_803D0F4_result call_gameState_
     return (call_gameState_getProtectedBugfrags_803D0F4_result){ R0 };
 }
 
-u32 render_text_entry(u16 *text_base, u32 entry_index, Toolkit *toolkit);
+u32 render_text_entry(u16 *text_base, u32 entry_index);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -9744,7 +9743,7 @@ static void render_map_names_text(void) {
     R5 = MAP_NAMES_TEXT_PALETTE;
     R6 = A_textFontGlyphTiles_86A5D60;
     R7 = 0;
-    R0 = render_text_entry(G(u16, R0), R1, G(Toolkit, A_eToolkit));
+    R0 = render_text_entry(G(u16, R0), R1);
 }
 
 /* drawMapNamesScreen_811F050 (0811F050-0811F08C THUMB).
@@ -9784,7 +9783,7 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-u32 render_text_entry(u16 *text_base, u32 entry_index, Toolkit *toolkit);
+u32 render_text_entry(u16 *text_base, u32 entry_index);
 
 void transfer_tiles(u32 src, u32 dst, u32 width, u32 height);
 /* generated wrapper: sprite_repackAndQueueTiles_811F5DC calls its typed function transfer_tiles directly (C values, no guest registers) */
@@ -9808,7 +9807,7 @@ static void render_map_name_text(u32 mapBgm) {
     R5 = 1;
     R6 = A_textFontGlyphTiles_86A5D60;
     R7 = 0;
-    render_text_entry(G(u16, A_TextScriptMapNames), mapBgm, G(Toolkit, A_eToolkit));
+    render_text_entry(G(u16, A_TextScriptMapNames), mapBgm);
 }
 
 /* Values the original restores from the stack on return; the callees clobber them. */
@@ -10311,22 +10310,22 @@ static inline void call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0(u32 dest,
 /* Clear the submenu buffer, store the menu state (shifted left 2) in its first byte,
  * and copy the map group into the game state's last-map-group field.
  * The original saves and restores r4 and r5 with push/pop, so they are not written here. */
-void prepare_menu_on_return(Toolkit *toolkit) {
-    SubMenu *submenu = toolkit->SubmenuPtr;
+void prepare_menu_on_return(void) {
+    SubMenu *submenu = eToolkit.SubmenuPtr;
     call_ZeroFillByWord_pet_prepareMenuOnReturn_811F6C0((uintptr_t)submenu, 0x80);
 
     u8 *menu_data = ePETMenuData;
     u8 menu_state = menu_data[4];
     submenu->idx_00 = menu_state << 2;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, game_state->MapId);
 }
 
 /* pet_prepareMenuOnReturn_811F6C0(r10 = toolkit). r2 is left by ZeroFillByWord,
  * and r4 and r5 are restored to their entry values, so nothing else is written. */
 Next pet_prepareMenuOnReturn_811F6C0(void) {
-    prepare_menu_on_return(G(Toolkit, R10));
+    prepare_menu_on_return();
     RETURN_TO_CALLER();
 }
 
@@ -10343,39 +10342,39 @@ static inline void call_ZeroFillByWord_sub_811F6E0(u32 dest, u32 size) {
  * toolkit: the battle toolkit pointer (r10).
  * The original saves r4/r5 on entry and restores them before returning, so they are
  * left unchanged; the adapter therefore does not write R4 or R5. */
-void init_pet_menu(Toolkit *toolkit) {
-    SubMenu *submenu = toolkit->SubmenuPtr;
+void init_pet_menu(void) {
+    SubMenu *submenu = eToolkit.SubmenuPtr;
     call_ZeroFillByWord_sub_811F6E0((uintptr_t)submenu, 0x80);
 
     submenu->idx_00 = 0x10;
     submenu->YesNoCursor = 1;
 
-    GameState *game_state = toolkit->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     ST16((uintptr_t)game_state + oGameState_LastMapGroup, game_state->MapId);
 }
 
 /* petMenu_openSubmenuAndSaveMapGroup_811F6E0(r10 = toolkit) -> nothing; r4 and r5 are restored to their entry values */
 Next petMenu_openSubmenuAndSaveMapGroup_811F6E0(void) {
-    init_pet_menu(G(Toolkit, R10));
+    init_pet_menu();
     RETURN_TO_CALLER();
 }
 
 /* ── pet_menuExitToMap_811F708 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void exit_to_map(Toolkit *toolkit);
+void exit_to_map(void);
 /* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
 static inline void call_next_exitToMap_811F728(void) {
-    exit_to_map(&eToolkit);
+    exit_to_map();
 }
 
 /* pet_menuExitToMap_811F708: 0811F708-0811F726 THUMB. Runs the exit-to-map sequence, sets the map-fade
  * parameter, and sets the pet menu's exit state. The callee's r2, r3, r5, c and v are left in place by
  * the wrapper call. */
-u32 pet_menuExitToMap(Toolkit *toolkit) {
+u32 pet_menuExitToMap(void) {
     call_next_exitToMap_811F728();
 
     /* Map transition: fade parameter 8 in the game state. */
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     gameState->EnterMapFadeParam1 = 8;
 
     /* Pet menu state: exit flag 0x14, two cleared bytes, and 3 at the last offset. */
@@ -10389,7 +10388,7 @@ u32 pet_menuExitToMap(Toolkit *toolkit) {
 }
 
 Next pet_menuExitToMap_811F708(void) {
-    pet_menuExitToMap(G(Toolkit, R10));
+    pet_menuExitToMap();
     RETURN_TO_CALLER();
 }
 
@@ -10408,10 +10407,10 @@ static inline call_npc_clearAllBusyFlags_809F68C_result call_npc_clearAllBusyFla
     return (call_npc_clearAllBusyFlags_809F68C_result){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_8040818(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 u32 clear_eflags_bits(u32 mask);
@@ -10422,17 +10421,17 @@ static inline void call_chatbox_clear_eFlags2009F38(u32 mask) {
 
 /* Leave the current map and return to the overworld: request the map-enter
  * game state, reset the render mode, and clear the overlay and chatbox state. */
-void exit_to_map(Toolkit *toolkit) {
+void exit_to_map(void) {
     /* Main loop jumps to the game-state handler (index 4). */
-    u8 *mainJumpIndex = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *mainJumpIndex = G(u8, eToolkit.MainJumptableIndexPtr);
     *mainJumpIndex = 4;
 
     /* The game-state handler then enters the map (subsystem 0). */
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     gameState->SubsystemIndex = 0;
 
     /* Set the render info mode to 0x40. */
-    RenderInfo *renderInfo = toolkit->RenderInfoPtr;
+    RenderInfo *renderInfo = eToolkit.RenderInfoPtr;
     renderInfo->LCDControl = 0x40;
 
     /* Apply overlay palette 6, clear NPC busy flags, and reset the chatbox. */
@@ -10444,7 +10443,7 @@ void exit_to_map(Toolkit *toolkit) {
 
 /* Entry point: r10 holds the toolkit pointer. */
 Next next_exitToMap_811F728(void) {
-    exit_to_map(G(Toolkit, R10));
+    exit_to_map();
     RETURN_TO_CALLER();
 }
 
@@ -10580,8 +10579,8 @@ static void run_screen_handler(u8 screen, u32 submenu, u32 handler_arg2, u32 han
  * stream alone. handler_arg2/3 are the words the screen handlers read from
  * r2/r3; they come straight from SubMenuControl's caller and are handed
  * through untouched. */
-static void update_submenu(Toolkit *toolkit, u32 handler_arg2, u32 handler_arg3) {
-    SubMenu *submenu = toolkit->SubmenuPtr; /* submenu state */
+static void update_submenu(u32 handler_arg2, u32 handler_arg3) {
+    SubMenu *submenu = eToolkit.SubmenuPtr; /* submenu state */
 
     run_screen_handler(submenu->idx_00, (uintptr_t)submenu, handler_arg2, handler_arg3);
 
@@ -10598,7 +10597,7 @@ static void update_submenu(Toolkit *toolkit, u32 handler_arg2, u32 handler_arg3)
 /* SubMenuControl(r10 = toolkit); r8-r12 pass through the screen handler,
  * r4-r7 are returned to the caller unchanged. */
 Next SubMenuControl(void) {
-    update_submenu(G(Toolkit, R10), R2, R3);
+    update_submenu(R2, R3);
     RETURN_TO_CALLER();
 }
 
@@ -11123,7 +11122,7 @@ static u32 queue_oam_keeping_row(u32 attr01, u32 attr2, u32 layer, u32 position,
  * original leaves in r1. If the sprite is queued, *leftover_r1 is not written, so r1 stays
  * as the queueing routine left it. */
 static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
-                                    u32 extra_attr, Toolkit *toolkit, u32 *leftover_r1) {
+                                    u32 extra_attr, u32 *leftover_r1) {
     u32 palette = packed >> 16;
     u32 layer = (packed & 0xFFFF) >> 8;
     u32 position = packed & 0xFF;
@@ -11136,7 +11135,7 @@ static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
     }
 
     if (row & ROW_BLINK_FLAG) {
-        u32 frame = LD16(toolkit->CurFramePtr);
+        u32 frame = LD16(eToolkit.CurFramePtr);
         if ((frame & 3) == 0) {
             *leftover_r1 = 3;
             return current_row;
@@ -11162,7 +11161,7 @@ static u32 queue_oam_from_table_row(u32 coords, u32 packed, u32 row, u32 table,
 /* battleObject_queueOamFromTableRow_811FAF4(r0 = coords, r1 = packed attributes, r2 = row,
  * r3 = tile table, r4 = extra attributes) -> r0 = next row */
 Next battleObject_queueOamFromTableRow_811FAF4(void) {
-    R0 = queue_oam_from_table_row(R0, R1, R2, R3, R4, G(Toolkit, R10), &R1);
+    R0 = queue_oam_from_table_row(R0, R1, R2, R3, R4, &R1);
     SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
@@ -11228,7 +11227,7 @@ Next clearS2001c04Byte6_811FB78(void) {
  * r2/r3 end on whatever the scan last left there; r4-r7 are only pushed
  * and popped by the original, so they pass through unchanged. */
 
-KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7, Toolkit *toolkit) {
+KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, u32 inR7) {
     KeyLookup out;
     out.r4 = inR4;
     out.r5 = inR5;
@@ -11246,7 +11245,7 @@ KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, 
         if (entry == key) {
             /* Matched: use the slot chosen by the S2001c04 byte. */
             u32 slotList = LD32(slotListTable + offset);
-            u32 slot = LD8((uintptr_t)toolkit->S2001c04_Ptr + 6) << 2;
+            u32 slot = LD8((uintptr_t)eToolkit.S2001c04_Ptr + 6) << 2;
             out.value = LD32(slotList + slot);
             out.lastKey = entry;
             out.slotList = slotList;
@@ -11265,7 +11264,7 @@ KeyLookup find_key_entry(u32 key, u32 tableIndex, u32 inR4, u32 inR5, u32 inR6, 
 }
 
 Next getKeyedTableEntry_811FB84(void) {
-    KeyLookup out = find_key_entry(R0, R1, R4, R5, R6, R7, G(Toolkit, R10));
+    KeyLookup out = find_key_entry(R0, R1, R4, R5, R6, R7);
     R0 = out.value;
     R2 = out.lastKey, R3 = out.slotList;
     R4 = out.r4, R5 = out.r5, R6 = out.r6, R7 = out.r7;
@@ -13309,8 +13308,8 @@ static inline void call_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chip_idx, u32
  * the library). If the byte at params+2 is zero, the list is also written into
  * the chip folder numbered folderIndex. Entries with chip ID 0 are skipped, and
  * their folder slot is left as it was. */
-void install_chip_folder(u32 chipList, u32 folderIndex, SubMenu *params, Toolkit *toolkit) {
-    u32 folderSlot = toolkit->S_Chip_2002178_Ptr
+void install_chip_folder(u32 chipList, u32 folderIndex, SubMenu *params) {
+    u32 folderSlot = eToolkit.S_Chip_2002178_Ptr
                      + folderIndex * FOLDER_SIZE_BYTES;
     u32 entry = chipList;
 
@@ -13334,7 +13333,7 @@ void install_chip_folder(u32 chipList, u32 folderIndex, SubMenu *params, Toolkit
 
 /* pack_installChipFolderFromChipList(r0 = chip list, r1 = folder index, r5 = params, r10 = toolkit) */
 Next pack_installChipFolderFromChipList(void) {
-    install_chip_folder(R0, R1, G(SubMenu, R5), G(Toolkit, R10));
+    install_chip_folder(R0, R1, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -13825,10 +13824,10 @@ static inline u32 call_getOwnedChipCountOfLibraryCategory(u32 category) {
     return count_owned_in_category(category);
 }
 
-ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit);
+ChipSum compute_chip_count(u32 chip_id);
 /* generated wrapper: GetTotalChipCount calls its typed function compute_chip_count directly (C values, no guest registers) */
 static inline void call_GetTotalChipCount(u32 chip_id) {
-    compute_chip_count(chip_id, &eToolkit);
+    compute_chip_count(chip_id);
 }
 
 pack_all_folder_result add_all_folder_chips_to_pack(void);
@@ -14019,12 +14018,12 @@ static inline call_getChip8021DA8_result_countNaviFolderChipsWithElement_8120AE8
 
 /* Counts the chips in the current Navi's folder block whose element matches.
  * Returns the count. */
-u32 count_navi_folder_chips_with_element(u32 element, Toolkit *toolkit) {
+u32 count_navi_folder_chips_with_element(u32 element) {
     u32 navi = call_GetCurPETNavi_countNaviFolderChipsWithElement_8120AE8().r0;
     u32 navi_stat = call_GetCurPETNaviStatsByte_countNaviFolderChipsWithElement_8120AE8(navi, 0x2D).r0;
 
     /* The folder pointer is read after the calls above, as the original does. */
-    u32 folder_base = toolkit->S_Chip_2002178_Ptr;
+    u32 folder_base = eToolkit.S_Chip_2002178_Ptr;
     u32 block = folder_base + navi_stat * NAVI_FOLDER_BLOCK_BYTES;
 
     u32 count = 0;
@@ -14042,7 +14041,7 @@ u32 count_navi_folder_chips_with_element(u32 element, Toolkit *toolkit) {
 /* countNaviFolderChipsWithElement_8120AE8(r0 = element, r10 = toolkit) -> r0 = count.
  * r4-r7 are restored by the original's pop, so they are left untouched here. */
 Next countNaviFolderChipsWithElement_8120AE8(void) {
-    R0 = count_navi_folder_chips_with_element(R0, G(Toolkit, R10));
+    R0 = count_navi_folder_chips_with_element(R0);
     RETURN_TO_CALLER();
 }
 
@@ -14106,10 +14105,10 @@ static inline u32 call_sub_803F674(void) {
     return count_players_by_status().count_status1;
 }
 
-u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+u32 get_battle_effects_GetBattleEffects(void);
 /* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects(void) {
-    return get_battle_effects_GetBattleEffects(&eToolkit);
+    return get_battle_effects_GetBattleEffects();
 }
 
 u32 enable_timer5(void);
@@ -14434,14 +14433,14 @@ static bool exceeds_element_limit(u32 navi, u32 limit_stat, u32 element) {
     return count > limit;
 }
 
-static u32 folder_count(Toolkit *toolkit) {
-    return LD8((u32)(uintptr_t)toolkit->S2001c04_Ptr + S2001C04_FOLDER_COUNT);
+static u32 folder_count(void) {
+    return LD8((u32)(uintptr_t)eToolkit.S2001c04_Ptr + S2001C04_FOLDER_COUNT);
 }
 
 /* Hand out the element folder and return the slot it went into (the newest one). */
-static u32 give_element_folder(Toolkit *toolkit) {
+static u32 give_element_folder(void) {
     call_GiveFolder(ELEMENT_FOLDER_ID);
-    return folder_count(toolkit) - 1;
+    return folder_count() - 1;
 }
 
 /* True if the folder in this slot fails the element chip limit check (Z clear). */
@@ -14454,7 +14453,7 @@ static bool held_folder_fails_check(u32 slot) {
 /* If the current PET navi's folder is over either element chip limit, make sure
  * it has the element folder and record which slot that folder is in.
  * A nonzero skip_check keeps an already held folder without checking its chips. */
-u32 try_give_element_folder(u32 skip_check, Toolkit *toolkit) {
+u32 try_give_element_folder(u32 skip_check) {
     u32 navi = call_GetCurPETNavi_petNaviTryGiveElementFolder_8120D10().r0;
     u32 result;
     u32 slot;
@@ -14464,18 +14463,18 @@ u32 try_give_element_folder(u32 skip_check, Toolkit *toolkit) {
         return ELEMENT_FOLDER_NOT_NEEDED;
 
     result = ELEMENT_FOLDER_KEPT;
-    if (folder_count(toolkit) == 1) {
+    if (folder_count() == 1) {
         result = ELEMENT_FOLDER_GIVEN;
-        slot = give_element_folder(toolkit);
+        slot = give_element_folder();
     } else {
         /* slot of the element folder if it is already held */
         slot = call_isFolderSlotInUse_81377EC(ELEMENT_FOLDER_ID).r0;
         if ((s32)slot >= FOLDER_SLOT_COUNT) {
             result = ELEMENT_FOLDER_GIVEN;
-            slot = give_element_folder(toolkit);
+            slot = give_element_folder();
         } else if (skip_check == 0 && held_folder_fails_check(slot)) {
             result = ELEMENT_FOLDER_REGIVEN;
-            slot = give_element_folder(toolkit);
+            slot = give_element_folder();
         }
     }
 
@@ -14485,7 +14484,7 @@ u32 try_give_element_folder(u32 skip_check, Toolkit *toolkit) {
 
 /* petNaviTryGiveElementFolder_8120D10(r0 = skip chip check) -> r1 = result code, flags */
 Next petNaviTryGiveElementFolder_8120D10(void) {
-    R1 = try_give_element_folder(R0, G(Toolkit, R10));
+    R1 = try_give_element_folder(R0);
     SET_FLAGS_ADD(R1, 0);  /* N/Z from the result, C and V clear */
     RETURN_TO_CALLER();
 }

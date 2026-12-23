@@ -42,9 +42,9 @@ typedef struct {
  *   +6      previous frame's pressed mask
  *   +8..+17 per-button hold counters (10 buttons)
  *   +0x13   low-sensitivity timer */
-static JoypadStateOutputs update_joypad_state(Toolkit *toolkit) {
+static JoypadStateOutputs update_joypad_state(void) {
     JoypadStateOutputs out;
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
 
     /* Low-sensitivity timer counts 0..4 and wraps back to 0. */
     u32 timer = (u32)joypad->LowSensitivityTimer + 1;
@@ -103,7 +103,7 @@ static JoypadStateOutputs update_joypad_state(Toolkit *toolkit) {
 
 /* main_updateJoypad_80003E4: r10 = toolkit; outputs r2 r4 r5 r6 r7 */
 Next main_updateJoypad_80003E4(void) {
-    JoypadStateOutputs out = update_joypad_state(G(Toolkit, R10));
+    JoypadStateOutputs out = update_joypad_state();
     R2 = out.last_counter;
     R4 = out.just_pressed;
     R5 = out.not_pressed_before;
@@ -163,17 +163,17 @@ static inline void call_clear_e200AD04(void) {
  * soft-reset cooldown (byte 4 after the main jump table index). Once it has run out,
  * holding A+B+Select+Start with at least one of them newly pressed reinitialises the
  * game and restarts the cooldown. */
-static void check_soft_reset(Toolkit *toolkit, u32 r8, u32 r9, u32 r11) {
+static void check_soft_reset(u32 r8, u32 r9, u32 r11) {
     if (call_IsScreenFadeActive())
         return;
     if (!call_test0x200bc50_0x5_813D60C())
         return;
 
-    u8 *main_index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *main_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     if (*main_index_ptr == MAIN_STATE_NO_RESET)
         return;
 
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
     u32 held = joypad->Held;
 
@@ -197,7 +197,7 @@ static void check_soft_reset(Toolkit *toolkit, u32 r8, u32 r9, u32 r11) {
 
 /* main_static_screen_fade_8000454(r10 = toolkit; r8, r9, r11 passed to the reinit) */
 Next main_static_screen_fade_8000454(void) {
-    check_soft_reset(G(Toolkit, R10), R8, R9, R11);
+    check_soft_reset(R8, R9, R11);
     RETURN_TO_CALLER();
 }
 
@@ -340,10 +340,10 @@ static inline call_initNewGameData_8004DF0_result call_initNewGameData_8004DF0(u
     return (call_initNewGameData_8004DF0_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-void reset_state_for_new_location(Toolkit *toolkit);
+void reset_state_for_new_location(void);
 /* generated wrapper: scenario_prepareEnterMap_8004D48 calls its typed function reset_state_for_new_location directly (C values, no guest registers) */
 static inline void call_scenario_prepareEnterMap_8004D48(void) {
-    reset_state_for_new_location(&eToolkit);
+    reset_state_for_new_location();
 }
 
 typedef struct { u32 r3, r4, r5, r6, r7; } call_cutscene_end_8036ED4_result;
@@ -371,16 +371,16 @@ static inline void call_zeroFill_e20097A0(void) {
     zero_fill_palette_buffer();
 }
 
-u32 zero_fill_toolkit_buffer(Toolkit *toolkit);
+u32 zero_fill_toolkit_buffer(void);
 /* generated wrapper: zeroFill_e2009740 calls its typed function zero_fill_toolkit_buffer directly (C values, no guest registers) */
 static inline void call_zeroFill_e2009740(void) {
-    zero_fill_toolkit_buffer(G(Toolkit, A_eToolkit));
+    zero_fill_toolkit_buffer();
 }
 
-void zero_fill_unk200f3a0_block(Toolkit *toolkit);
+void zero_fill_unk200f3a0_block(void);
 /* generated wrapper: zeroFill_e200F3A0 calls its typed function zero_fill_unk200f3a0_block directly (C values, no guest registers) */
 static inline void call_zeroFill_e200F3A0(void) {
-    zero_fill_unk200f3a0_block(G(Toolkit, A_eToolkit));
+    zero_fill_unk200f3a0_block();
 }
 
 sub_80062EC_result run_sub_80062EC(u32 slot);

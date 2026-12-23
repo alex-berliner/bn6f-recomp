@@ -20437,9 +20437,9 @@ static inline call_sub_80EFD8C_result call_sub_80EFD8C(u32 r0, u32 r5) {
 /* Run `callback` over the battle objects, one list of oBattleState_BattleObjectList at a time. */
 /* register form: sub_80EFD8C takes the callback in r7 and carries the loop counter through r3,
  * neither of which its generated wrapper sets. */
-static void for_each_battle_object(u32 callback, u32 r5, Toolkit *toolkit) {
+static void for_each_battle_object(u32 callback, u32 r5) {
     u32 saved_r7 = R7;
-    u32 list = LD32((u32)(uintptr_t)toolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
+    u32 list = LD32((u32)(uintptr_t)&eToolkit + oToolkit_BattleStatePtr) + oBattleState_BattleObjectList;
     u32 remaining = BATTLE_OBJECT_LIST_COUNT;
 
     R7 = callback;
@@ -20457,7 +20457,7 @@ static void for_each_battle_object(u32 callback, u32 r5, Toolkit *toolkit) {
 
 /* battle_forEachBattleObject(r2 = callback, r5, r10 = toolkit) */
 Next battle_forEachBattleObject(void) {
-    for_each_battle_object(R2, R5, G(Toolkit, R10));
+    for_each_battle_object(R2, R5);
     SET_FLAGS_CMP(1, 1);            /* flags of the final counter decrement */
     RETURN_TO_CALLER();
 }
@@ -52103,10 +52103,10 @@ static inline u32 call_battle_getAiAttackDuration(u32 battle_object) {
     return get_ai_attack_duration(battle_object);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_aiAttack_initTurnVarsAndTarget_80F65EE(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_aiAttack_initTurnVarsAndTarget_80F65EE;
@@ -57114,10 +57114,10 @@ static inline u32 call_getFlaggedSubId(u32 object) {
     return get_flagged_sub_id(G(BattleObject, object)).sub_id;
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80F7856(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_80F7856;
@@ -57294,10 +57294,10 @@ static inline u32 call_sub_80F77D4(u32 tier_index) {
     return sub_80F77D4_impl(tier_index);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80F78C4(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_object_setAttack0_result_sub_80F78C4;
@@ -60157,10 +60157,10 @@ Next sub_80F85FC(void) {
 
 /* ── battle_getSignedDistanceToOpposingBattler_80F8610 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80F8610(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r2, r3, r4, r5; } call_object_getClosestPanelMatchingRowFiltered_result_sub_80F8610;
@@ -63344,10 +63344,10 @@ static inline u32 call_sub_80F9140(u32 object) {
     return lookup_with_table_80F9150(object);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_tenguSetupAttackAndTarget_80F91F6(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_ai_tenguSetupAttackAndTarget_80F91F6;
@@ -66575,10 +66575,10 @@ static inline u32 call_sub_80FA01A(u32 row, u32 battleObject) {
     return get_versioned_ai_params(row, G(BattleObject, battleObject));
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80F9FA6(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_80F9FA6;
@@ -69897,10 +69897,10 @@ static inline call_ai_getAttackBoostAndCycleDefaults_result call_ai_getAttackBoo
     return (call_ai_getAttackBoostAndCycleDefaults_result){ result.attack_boost_default, result.cycles_default };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_aiAttack_initEnemyPanelChooseAttack_80FAFB4(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_initEnemyPanelChooseAttack_80FAFB4;
@@ -73358,7 +73358,7 @@ Next ai_rollAttackTimerCycles(void) {
 }
 
 /* ── ai_protoCheckOpponentOnMarkedPanels ── */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 
 enum {
     MARKED_PANELS_PER_ALLIANCE = 3,
@@ -73367,7 +73367,7 @@ enum {
 /* ai_protoCheckOpponentOnMarkedPanels: returns 1 if the opponent of the given
  * battle object stands on one of the marked panels for its alliance, else 0. */
 u32 check_opponent_on_marked_panels(BattleObject *battle_obj) {
-    BattleObject *opponent = find_player_actor(battle_obj->Alliance ^ 1, &eToolkit).actor;
+    BattleObject *opponent = find_player_actor(battle_obj->Alliance ^ 1).actor;
 
     u32 opponent_panel_x = opponent->PanelX;
     u32 opponent_panel_y = opponent->PanelY;
@@ -73455,10 +73455,10 @@ static inline u32 call_sub_80FBD18(u32 object) {
     return lookup_from_table_80FBD28(object);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_initProtoManAttack0A(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_ai_initProtoManAttack0A;
@@ -73542,10 +73542,10 @@ static inline u32 call_battle_rollAiAttackRandomDuration(u32 table_index) {
     return roll_ai_attack_random_duration(table_index);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_initProtoManPanelAttack(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_ai_initProtoManPanelAttack;
@@ -73630,10 +73630,10 @@ static inline u32 call_sub_80FBD7C(u32 object) {
     return read_difficulty_param_c(object);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_protoManInitAttack(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_ai_protoManInitAttack;
@@ -73787,10 +73787,10 @@ static inline u32 call_ai_rollAttackTimerCycles(u32 obj) {
     return roll_attack_timer_cycles(obj);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_aiAttack_initVarsAndTarget_80FBF54(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_aiAttack_initVarsAndTarget_80FBF54;
@@ -79264,10 +79264,10 @@ Next ai_blastManAttackInterval(void) {
 
 /* ── battle_isPlayerThreatenedByEnemyAttack_80FD31C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 DirectionResult get_alliance_direction_object_getEnemyDirection(BattleObject *object);
@@ -79283,7 +79283,7 @@ static inline u32 call_object_getEnemyDirection(BattleObject *object) {
  * player_obj: the local player's BattleObject* (entry r5)
  * toolkit:    the Toolkit*          (entry r10)
  * Returns 1 if such a threat is found, 0 otherwise. */
-u32 detect_enemy_attack(BattleObject *player_obj, Toolkit *toolkit) {
+u32 detect_enemy_attack(BattleObject *player_obj) {
     /* battle_findPlayer returns the BattleObject of the opposing alliance. */
     u32 opp_alliance = player_obj->Alliance ^ 1u;
     BattleObject *enemy_obj = call_battle_findPlayer(opp_alliance);
@@ -79292,7 +79292,7 @@ u32 detect_enemy_attack(BattleObject *player_obj, Toolkit *toolkit) {
     u32 enemy_panel_y = enemy_obj->PanelY;
 
     /* Base of the 7-slot (step 4, up to 0x1C) Unk_a0 array in BattleState. */
-    u32 slot_base = (uintptr_t)toolkit->BattleStatePtr + oBattleState_BattleObjectList;
+    u32 slot_base = (uintptr_t)eToolkit.BattleStatePtr + oBattleState_BattleObjectList;
 
     for (s32 idx = 0; idx <= 0x1C; idx += 4) {
         Rec_detect_enemy_attack_obj *obj = G(Rec_detect_enemy_attack_obj, LD32(slot_base + idx));
@@ -79323,7 +79323,7 @@ u32 detect_enemy_attack(BattleObject *player_obj, Toolkit *toolkit) {
 
 /* battle_isPlayerThreatenedByEnemyAttack_80FD31C(r5 = player BattleObject*, r10 = Toolkit*) -> r0 = threat flag; r5, r6 preserved */
 Next battle_isPlayerThreatenedByEnemyAttack_80FD31C(void) {
-    R0 = detect_enemy_attack(G(BattleObject, R5), G(Toolkit, R10));
+    R0 = detect_enemy_attack(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -81862,10 +81862,10 @@ static inline u32 call_sub_80FDF84(u32 r5) {
     return call_sub_800FE28_with_const_ptr(r5);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80FDE04(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 u32 select_tier_value(BattleObject *object, u32 *object_out);
@@ -88183,10 +88183,10 @@ Next aiAttack_runStepTwice_80FF680(void) {
 
 /* ── battle_findForwardUsableAttackPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_findForwardUsableAttackPanel(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_object_getClosestPanelMatchingRowFiltered_result;
@@ -88461,10 +88461,10 @@ static inline u32 call_sub_80FFAC4(u32 tier_index) {
     return sub_80FFAC4_body(tier_index);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_sub_80FF904(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_sub_80FF904;
@@ -96128,10 +96128,10 @@ static inline u32 call_ai_colonelPanelAttackSetTimers(u32 actor) {
     return colonel_panel_attack_set_timers(actor);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_colonelInitPanelAttack(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_ai_colonelInitPanelAttack;
@@ -96205,10 +96205,10 @@ static inline u32 call_sub_81014D4(u32 object) {
     return lookup_with_uniform_0x18_table(object);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_aiInitAttackPanelSelect(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r2; bool c, v; } call_object_setAttack0_result_battle_aiInitAttackPanelSelect;
@@ -101618,10 +101618,10 @@ Next ai_attackBattlesweepHitPanels(void) {
 
 /* ── battle_highlightPanelList ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_highlightPanelList(void) {
-    return battle_get_chip_use_frame_counter(G(Toolkit, A_eToolkit));
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 r1, r2, r3; } call_object_highlightPanel_result_battle_highlightPanelList;
@@ -115003,10 +115003,10 @@ static inline call_sub_810565C_result call_sub_810565C(u32 r5) {
     return (call_sub_810565C_result){ R0, R1, R2, R3 };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_falzarInitAttack0A(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_battle_falzarInitAttack0A;
@@ -115237,10 +115237,10 @@ static inline call_battle_aiGetAttackTimings_result call_battle_aiGetAttackTimin
     return (call_battle_aiGetAttackTimings_result){ R0, R1, R2 };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_aiAttack_startTimingAttack_8105828(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r0, r1, r2; bool z, n, c, v; } call_object_setAttack0_result_aiAttack_startTimingAttack_8105828;
@@ -119953,10 +119953,10 @@ Next sub_8106A22(void) {
 
 /* ── battle_checkOpponentPlayerFlagSet_8106A60 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_checkOpponentPlayerFlagSet_8106A60(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 u32 object_read_flags(BattleObject *object);
@@ -127267,10 +127267,10 @@ static inline u32 call_ai_pickAttackValue(u32 object) {
     return pick_attack_value(G(BattleObject, object));
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_attackRandomFreePanel(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack4_result_ai_attackRandomFreePanel;
@@ -127334,10 +127334,10 @@ static inline u32 call_battle_aiLoadAttack0Data(u32 battleObject) {
     return load_attack0_data(battleObject);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_battle_aiInitAttack0(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_battle_aiInitAttack0;
@@ -127472,10 +127472,10 @@ static inline call_sub_8107F5C_result call_sub_8107F5C(u32 battleObject) {
     return (call_sub_8107F5C_result){ result.first, result.second };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_initAttackState(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_ai_initAttackState;
@@ -127557,10 +127557,10 @@ static inline call_sub_8107F94_result call_sub_8107F94(u32 object) {
     return (call_sub_8107F94_result){ result, second };
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline BattleObject *call_battle_findPlayer_ai_initTargetedPanelAttack_81080A6(u32 alliance) {
-    return find_player_actor(alliance, &eToolkit).actor;
+    return find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_ai_initTargetedPanelAttack_81080A6;
@@ -127643,10 +127643,10 @@ static inline u32 call_ai_rollAttackTimer(u32 r5) {
     return roll_attack_timer(r5);
 }
 
-FindPlayerResult find_player_actor(u32 alliance, Toolkit *toolkit);
+FindPlayerResult find_player_actor(u32 alliance);
 /* generated wrapper: battle_findPlayer calls its typed function find_player_actor directly (C values, no guest registers) */
 static inline u32 call_battle_findPlayer_sub_81080E6(u32 alliance) {
-    return (u32)(uintptr_t)find_player_actor(alliance, &eToolkit).actor;
+    return (u32)(uintptr_t)find_player_actor(alliance).actor;
 }
 
 typedef struct { u32 r2; } call_object_setAttack0_result_sub_81080E6;
@@ -134651,10 +134651,10 @@ static inline void call_battleObject_decrementChipHeldAndClearChip_800F322_battl
     GUEST_CALL(battleObject_decrementChipHeldAndClearChip_800F322);
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit_addr);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_aiSelectAndUseChip_810A126(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 /* Chip-id and AI constants for battle_aiSelectAndUseChip_810A126 */
@@ -135920,10 +135920,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_useSelecte
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_useSelectedChipIfReady_810A6F4){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_useSelectedChipIfReady_810A6F4(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 chip_action, unused_3, unused_4; BattleObject *object_addr; u32 unused_6, unused_7, unused_8, unused_9, unused_10, unused_11, unused_12; } call_somethingWriteChipParams_80126E4_result_battle_useSelectedChipIfReady_810A6F4;
@@ -140225,10 +140225,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSele
     return (call_battle_getSelectedChipForUse_800ED90_result_battle_tryUseSelectedChip){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battle_tryUseSelectedChip(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 gate_value, status; } call_sub_810B584_result;
@@ -142224,10 +142224,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result call_battle_getSe
     return (call_battle_getSelectedChipForUse_800ED90_result){ R0, R1, R2, R3, R5, R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 attack_desc, aux_a, aux_b; BattleObject *chip_owner; u32 aux_c, aux_d, aux_e, aux_f, aux_g, aux_h, aux_i; } call_somethingWriteChipParams_80126E4_result;
@@ -143305,10 +143305,10 @@ static inline call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryB
     return (call_battle_getSelectedChipForUse_800ED90_result_battleObject_tryBeastOutChipAttack_810C282){ R0, R1, R2, R3, G(Struct2035280, R5), R6, R7 };
 }
 
-u32 battle_get_chip_use_frame_counter(Toolkit *toolkit);
+u32 battle_get_chip_use_frame_counter(void);
 /* generated wrapper: battle_getStateUnk40_800A704 calls its typed function battle_get_chip_use_frame_counter directly (C values, no guest registers) */
 static inline u32 call_battle_getStateUnk40_800A704_battleObject_tryBeastOutChipAttack_810C282(void) {
-    return battle_get_chip_use_frame_counter(&eToolkit);
+    return battle_get_chip_use_frame_counter();
 }
 
 typedef struct { u32 attackState, scratch3, scratch4, actorObject, scratch6, scratch7, scratch8, scratch9, scratch10, scratch11, scratch12; } call_somethingWriteChipParams_80126E4_result_battleObject_tryBeastOutChipAttack_810C282;

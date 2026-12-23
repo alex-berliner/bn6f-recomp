@@ -274,10 +274,10 @@ Next mysteryData_rollPlacementAndContents_809FA68(void) {
 
 /* ── mysteryData_writeFlagPairAtOffset_809FACE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline Rec_set_record_byte_pair_record *call_sub_809FADE_sub_809FACE(u32 index) {
-    return table_entry_address(index, G(Toolkit, A_eToolkit));
+    return table_entry_address(index);
 }
 
 /* Look up the record that mysteryData_getFlagEntryAddr_809FADE selects for `key` (it also reads r10,
@@ -304,15 +304,15 @@ Next mysteryData_writeFlagPairAtOffset_809FACE(void) {
 /* ── mysteryData_getFlagEntryAddr_809FADE ── */
 /* Address of the entry for index (index - 0x1400, 2 bytes each) in the table
  * whose pointer is stored at toolkit + oToolkit_Unk2004348_Ptr. */
-Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit) {
-    u32 table_base = toolkit->Unk2004348_Ptr;
+Rec_set_record_byte_pair_record *table_entry_address(u32 index) {
+    u32 table_base = eToolkit.Unk2004348_Ptr;
     u32 entry_offset = (index - 0x1400) * 2;
     return G(Rec_set_record_byte_pair_record, table_base + entry_offset);
 }
 
 /* mysteryData_getFlagEntryAddr_809FADE(r0 = index, r10 = toolkit) -> r0 */
 Next mysteryData_getFlagEntryAddr_809FADE(void) {
-    R0 = (u32)(uintptr_t)table_entry_address(R0, G(Toolkit, R10));
+    R0 = (u32)(uintptr_t)table_entry_address(R0);
     RETURN_TO_CALLER();
 }
 
@@ -428,10 +428,10 @@ static inline bool call_TestEventFlag_getMysteryDataRewards(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline Rec_set_record_byte_pair_record *call_sub_809FADE(u32 index) {
-    return table_entry_address(index, G(Toolkit, A_eToolkit));
+    return table_entry_address(index);
 }
 
 /* Count entries in a reward list (8 bytes each, terminated by a zero first byte). */
@@ -519,10 +519,10 @@ Next mysteryData_resolveMapGroupEntry_809FBF2(void) {
 
 /* ── mysteryData_registerNpcVisit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline Rec_set_record_byte_pair_record *call_sub_809FADE_mysteryData_registerNpcVisit(u32 index) {
-    return table_entry_address(index, G(Toolkit, A_eToolkit));
+    return table_entry_address(index);
 }
 
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
@@ -544,9 +544,9 @@ static inline u32 call_sub_809FE36(u32 count, u32 id) {
 
 /* Look up the mystery data entry for npcId on the current map and, if there
  * is one, hand it to the visit registration routine. */
-NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
+NpcVisitResult register_npc_visit(u32 npcId) {
     NpcVisitResult res;
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     u32 mapGroup = gameState->MapGroup;
     u32 mapNumber = gameState->MapNumber;
     Rec_RealWorldMysteryDataMapGroupEntries *groupTable;
@@ -593,7 +593,7 @@ NpcVisitResult register_npc_visit(u32 npcId, Toolkit *toolkit) {
 /* mysteryData_registerNpcVisit(r0 = npc id) -> r0, r1, r2 */
 Next mysteryData_registerNpcVisit(void) {
     u32 savedR4 = R4;   /* the original pushes/pops r4; bumpCounterIfMatchesWord2000210_6_809FE36 takes it as an argument */
-    NpcVisitResult res = register_npc_visit(R0, G(Toolkit, R10));
+    NpcVisitResult res = register_npc_visit(R0);
     R4 = savedR4;
     R0 = res.result;
     R1 = res.entryByte1;
@@ -629,10 +629,10 @@ static inline u32 call_get_navi_stats_byte(u32 pet_id, u32 byte_index) {
 }
 
 /* register form: calls mysteryData_getFlagEntryAddr_809FADE outside this file, which has no typed C interface yet */
-Rec_set_record_byte_pair_record *table_entry_address(u32 index, Toolkit *toolkit);
+Rec_set_record_byte_pair_record *table_entry_address(u32 index);
 /* generated wrapper: mysteryData_getFlagEntryAddr_809FADE calls its typed function table_entry_address directly (C values, no guest registers) */
 static inline Rec_set_record_byte_pair_record *call_pet_resolve_lookup(u32 navi_id) {
-    Rec_set_record_byte_pair_record *outcome = table_entry_address(navi_id, &eToolkit);
+    Rec_set_record_byte_pair_record *outcome = table_entry_address(navi_id);
     Rec_set_record_byte_pair_record *result = outcome;
     return result;
 }
@@ -691,13 +691,13 @@ static Rec_extract_gold_output_entry_addr *scan_gold_cyclic(Rec_extract_gold_out
 /* Look up mystery-data output for the given Navi ID.
  * toolkit_ptr is the caller's r10 (game toolkit struct).
  * Returns four 0xFF values with C=1 if the ID is absent. */
-MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id, Toolkit *toolkit_ptr) {
+MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryData_lookupForNavi_809FC96(u32 navi_id) {
     /* Check whether the current PET Navi has stat byte 0x33 == 1 ("special"). */
     u32 pet_id = call_get_cur_pet_navi();
     u32 special = (call_get_navi_stats_byte(pet_id, 0x33) == 1) ? 1 : 0;
 
     /* Resolve current map location to the appropriate mystery-data table. */
-    GameState *game_state = toolkit_ptr->GameStatePtr;
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 map_group  = game_state->MapGroup;
     u32 map_number = game_state->MapNumber;
 
@@ -752,7 +752,7 @@ MysteryDataResult_mysteryData_lookupForNavi_809FC96 lookup_mystery_data_mysteryD
 
 /* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
 Next mysteryData_lookupForNavi_809FC96(void) {
-    MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(R0, G(Toolkit, R10));
+    MysteryDataResult_mysteryData_lookupForNavi_809FC96 res = lookup_mystery_data_mysteryData_lookupForNavi_809FC96(R0);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;

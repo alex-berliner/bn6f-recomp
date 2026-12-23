@@ -467,14 +467,14 @@ Next sub_8098024(void) {
 }
 
 /* ── cutscene_runObjectTextScript_8098370 ── */
-void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+void chatbox_runScript_impl(u16 *archive, u32 script_idx);
 
 /* Start the text script whose index is the object's cutscene parameter, from the
  * given text script archive. Returns 0, which callers see as the Z flag set. */
 static u32 run_object_text_script(CutsceneState *object, u16 *archive) {
     u32 scriptIndex = object->CutsceneParam32;
 
-    chatbox_runScript_impl(&eToolkit, archive, scriptIndex);
+    chatbox_runScript_impl(archive, scriptIndex);
     return 0;
 }
 
@@ -610,8 +610,8 @@ static inline call_SetOWPlayerFacingDirection_result call_SetOWPlayerFacingDirec
 
 /* Place the overworld player at the selected spawn entry and turn them to
  * face the direction that entry specifies. */
-static void place_player_at_spawn(Toolkit *toolkit) {
-    Warp2011bb0 *state = toolkit->Warp2011bb0_Ptr;
+static void place_player_at_spawn(void) {
+    Warp2011bb0 *state = eToolkit.Warp2011bb0_Ptr;
 
     state->WarpState = 0;
 
@@ -629,7 +629,7 @@ static void place_player_at_spawn(Toolkit *toolkit) {
 
 /* ow_setPlayerPosAndFacing(r10 = toolkit); returns with Z set */
 Next ow_setPlayerPosAndFacing(void) {
-    place_player_at_spawn(G(Toolkit, R10));
+    place_player_at_spawn();
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }

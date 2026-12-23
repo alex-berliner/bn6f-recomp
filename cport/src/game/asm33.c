@@ -386,10 +386,10 @@ Next pet_applyNaviStatUpdates(void) {
 
 /* ── battle_loadTileGridByNavi_8123300 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-bool pet_navi_active(Toolkit *toolkit);
+bool pet_navi_active(void);
 /* generated wrapper: isPetNaviPresent_8123360 calls its typed function pet_navi_active directly (C values, no guest registers) */
 static inline u32 call_sub_8123360(void) {
-    return pet_navi_active(G(Toolkit, A_eToolkit));
+    return pet_navi_active();
 }
 
 CurPETNaviInfo read_cur_pet_navi(void);
@@ -512,13 +512,13 @@ static inline bool call_TestEventFlagFromImmediate(u32 high, u32 low) {
  * EVENT_172A set (with no current PET navi) suppresses it.
  * Map groups 0x80 and up always count as active.
  * Otherwise it depends on EVENT_PET_NAVI_ACTIVE. */
-bool pet_navi_active(Toolkit *toolkit) {
+bool pet_navi_active(void) {
     if (call_GetCurPETNavi_sub_8123360() == 0) {
         if (!call_TestEventFlagFromImmediate(EVENT_172A_GROUP, EVENT_172A_INDEX))
             return false;
     }
 
-    GameState *gameState = toolkit->GameStatePtr;
+    GameState *gameState = eToolkit.GameStatePtr;
     if (gameState->MapGroup >= MAP_GROUP_REAL_WORLD_START)
         return true;
 
@@ -529,7 +529,7 @@ bool pet_navi_active(Toolkit *toolkit) {
 /* isPetNaviPresent_8123360(r10 = toolkit) -> r0 (bool).
  * r4 is saved and restored by the original's push/pop, so it is not written here. */
 Next isPetNaviPresent_8123360(void) {
-    R0 = pet_navi_active(G(Toolkit, R10));
+    R0 = pet_navi_active();
     RETURN_TO_CALLER();
 }
 
@@ -1187,14 +1187,14 @@ static inline call_battleObject_runAITurnPhase_8123C00_result call_battleObject_
 
 /* Runs when A is not pressed: moves the grid cursor, then the left/right list cursor.
  * Returns the menu pointer (r5) as the original leaves it. */
-static u32 handle_chip_use_cursor(u32 menu, Toolkit *toolkit) {
+static u32 handle_chip_use_cursor(u32 menu) {
     /* Three timer fields are set to 0x1A. */
     ST16(menu + 0x1E, 0x1A);
     ST16(menu + 0x28, 0x1A);
     ST16(menu + 0x32, 0x1A);
 
     /* Grid cursor, moved with the held D-pad state. */
-    u32 held = toolkit->JoypadPtr->LowSensitivityHeld;
+    u32 held = eToolkit.JoypadPtr->LowSensitivityHeld;
     u32 cursorRow = LD8(menu + 0xC);
     u32 gridStep = dword_8123640[cursorRow];
     call_submenu_moveGridCursor_result grid =
@@ -1208,8 +1208,8 @@ static u32 handle_chip_use_cursor(u32 menu, Toolkit *toolkit) {
     u32 aux6 = grid.r6;
     u32 aux7 = grid.r7;
 
-    u32 heldNow = toolkit->JoypadPtr->LowSensitivityHeld;
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    u32 heldNow = eToolkit.JoypadPtr->LowSensitivityHeld;
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     u32 listParam = LD8((uintptr_t)s2001c04 + 5);
     call_menu_moveCursorLeftRight_811FA0C_result move =
         call_menu_moveCursorLeftRight_811FA0C(heldNow, listParam, 0, LD8(menu + 0xC),
@@ -1238,7 +1238,7 @@ static u32 finish_submenu_frame(u32 menu) {
 
 /* Chip-use submenu input: START+B leaves with the exit fade, A confirms the chip,
  * otherwise the cursors move. Returns the menu pointer (r5). */
-static u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2, Toolkit *toolkit) {
+static u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2) {
     /* START+B: fade out and play the exit sound. */
     if (!call_IsButtonPressed(JOYPAD_START | JOYPAD_B)) {
         call_submenu_ConfirmExitAndFade_811FB64_result fade =
@@ -1249,7 +1249,7 @@ static u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2, Toolkit *to
 
     /* No A press: move the cursors. */
     if (call_IsButtonPressed(JOYPAD_A))
-        return finish_submenu_frame(handle_chip_use_cursor((u32)(uintptr_t)menu, toolkit));
+        return finish_submenu_frame(handle_chip_use_cursor((u32)(uintptr_t)menu));
 
     /* A: confirm the selection and reset the menu state. */
     u32 e08 = call_sub_8123E08(G(BattleObject, menu));
@@ -1265,7 +1265,7 @@ static u32 handle_chip_use_submenu_input(SubMenu *menu, u32 entryR2, Toolkit *to
 
 /* sub_81235A4(r2 = entry r2, r5 = menu, r10 = toolkit) -> r5 */
 Next battle_handleChipUseSubmenuInput_81235A4(void) {
-    R5 = handle_chip_use_submenu_input(G(SubMenu, R5), R2, G(Toolkit, R10));
+    R5 = handle_chip_use_submenu_input(G(SubMenu, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -1278,10 +1278,10 @@ static inline bool call_query_screen_fade(u32 *out_r0) {
     return ((u32)result == (u32)1);
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline void call_chatbox_reset(void) {
-    hide_chatbox_visible(&eToolkit);
+    hide_chatbox_visible();
 }
 
 enum {
@@ -1591,11 +1591,11 @@ static inline call_chatbox_mask_eFlags2009F38_result_chatbox_hideWhenEventFlag8S
     return (call_chatbox_mask_eFlags2009F38_result_chatbox_hideWhenEventFlag8Set_812377C){ result == 0, (s32)result < 0 };
 }
 
-u32 hide_chatbox_visible(Toolkit *toolkit);
+u32 hide_chatbox_visible(void);
 typedef struct { bool z; bool n; } call_chatbox_8040818_result_chatbox_hideWhenEventFlag8Set_812377C;
 /* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
 static inline call_chatbox_8040818_result_chatbox_hideWhenEventFlag8Set_812377C call_chatbox_8040818_chatbox_hideWhenEventFlag8Set_812377C(void) {
-    u32 result = hide_chatbox_visible(&eToolkit);
+    u32 result = hide_chatbox_visible();
     return (call_chatbox_8040818_result_chatbox_hideWhenEventFlag8Set_812377C){ result == 0, (s32)result < 0 };
 }
 
@@ -1771,10 +1771,10 @@ static inline u32 call_GetCurPETNaviStatsByte(u32 pet_navi, u32 byte_offset) {
     return find_curpet_navi_stats_byte(pet_navi, byte_offset).value;
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -1796,7 +1796,7 @@ static inline call_SetScreenFade_result call_SetScreenFade_sub_81237E0(u32 r0, u
  * (first entry into the battle), the video memory, the 0x3001960 byte
  * buffer and the navi HP snapshot are also wiped. */
 void init_battle_object_chipFolder_initVramAndState_81237E0(u32 flag, u32 battle_state_ptr,
-                               SubMenu *obj, Toolkit *toolkit) {
+                               SubMenu *obj) {
     bool clear_mem = flag != 0;
 
     /* Zero every timer / sub-state halfword in the object. */
@@ -1841,7 +1841,7 @@ void init_battle_object_chipFolder_initVramAndState_81237E0(u32 flag, u32 battle
     call_toolkit_applyOverlayPalette_80015FC(0x10);
 
     /* Configure the render-info block: BG mode and zero the scanline fields. */
-    RenderInfo *render = toolkit->RenderInfoPtr;
+    RenderInfo *render = eToolkit.RenderInfoPtr;
     render->LCDControl = 0x1F40;
     render->BGScrollXOffset = 0;
     render->BGScrollY = 0;
@@ -1860,7 +1860,7 @@ void init_battle_object_chipFolder_initVramAndState_81237E0(u32 flag, u32 battle
  * r0 = first-init flag, r1 = battle-state ptr, r5 = object, r10 = toolkit.
  * Preserves r4, r5; sets r7 = toolkit. */
 Next chipFolder_initVramAndState_81237E0(void) {
-    init_battle_object_chipFolder_initVramAndState_81237E0(R0, R1, G(SubMenu, R5), G(Toolkit, R10));
+    init_battle_object_chipFolder_initVramAndState_81237E0(R0, R1, G(SubMenu, R5));
     R7 = R10;
     RETURN_TO_CALLER();
 }
@@ -2973,10 +2973,10 @@ static inline void call_ZeroFill_byte_3001960_submenu_subchip_init_8123F7C(void)
     zero_fill_palette_3001960();
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit_addr);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0_submenu_subchip_init_8123F7C(void) {
-    zero_fill_bg_tile_id_blocks(&eToolkit);
+    zero_fill_bg_tile_id_blocks();
 }
 
 u32 apply_overlay_palette(u32 entry_index);
@@ -3087,8 +3087,8 @@ static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_submenu_su
 /* Submenu subchip screen setup: clears render info, starts the fade, resets battle
  * objects, fills the tilemaps, and shows the navi HP. Returns the submenu state
  * pointer, which callees can change (their r5 results are threaded through). */
-static void set_render_info_defaults(Toolkit *toolkit) {
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+static void set_render_info_defaults(void) {
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     render_info->LCDControl = 0x1F40;
     render_info->BGScrollXOffset = 0;
@@ -3109,13 +3109,13 @@ static void store_navi_hp(Rec_store_navi_hp_state *state) {
     state->unk_1A = max_hp;
 }
 
-static u32 submenu_subchip_init(SubMenu *state, Toolkit *toolkit) {
+static u32 submenu_subchip_init(SubMenu *state) {
     call_zeroFillVRAM_submenu_subchip_init_8123F7C();
     call_ZeroFill_byte_3001960_submenu_subchip_init_8123F7C();
     call_ZeroFillGFX30025c0_submenu_subchip_init_8123F7C();
 
     call_toolkit_applyOverlayPalette_80015FC_submenu_subchip_init_8123F7C(0x10);
-    set_render_info_defaults(toolkit);
+    set_render_info_defaults();
 
     state->JumpOffset01 = 4;
     state->JumpOffset02 = 0;
@@ -3159,7 +3159,7 @@ static u32 submenu_subchip_init(SubMenu *state, Toolkit *toolkit) {
 }
 
 Next submenu_subchip_init_8123F7C(void) {
-    R5 = submenu_subchip_init(G(SubMenu, R5), G(Toolkit, R10));
+    R5 = submenu_subchip_init(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -3320,7 +3320,7 @@ static inline call_sub_81244EC_result call_sub_81244EC(SubMenu *r5) {
  *
  * Handles Start/B (exit), A (jack-in), and Up/Down (cursor movement). */
 static void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in,
-                                   u32 r6_in, u32 r7_in, Toolkit *toolkit) {
+                                   u32 r6_in, u32 r7_in) {
     /* Start or B → confirm exit and fade out */
     if (!call_IsButtonPressed_submenu_subchip_81240D0(JOYPAD_START | JOYPAD_B)) {
         call_submenu_ConfirmExitAndFade_811FB64_result_submenu_subchip_81240D0 fade =
@@ -3349,7 +3349,7 @@ static void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in,
     }
 
     /* Up/Down cursor movement: needs joypad state and more than 1 option */
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
     u16 held   = joypad->LowSensitivityHeld;
     u32 count  = state->SubStateOffset;
 
@@ -3368,7 +3368,7 @@ static void submenu_subchip_handle(SubMenu *state, u32 r2_in, u32 r4_in,
 
 /* submenu_subchip_81240D0(r2, r4, r5, r6, r7, r10) → r5 r8 r9 r10 r11 r12 */
 Next submenu_subchip_81240D0(void) {
-    submenu_subchip_handle(G(SubMenu, R5), R2, R4, R6, R7, G(Toolkit, R10));
+    submenu_subchip_handle(G(SubMenu, R5), R2, R4, R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -3530,9 +3530,9 @@ static inline void call_SetCurPETNaviStatsHword(u32 navi, u32 field_offset, u32 
 /* One frame of a SubChip's HP recovery: move HP from the remaining heal amount
  * to the navi (1 per frame, or all of it when B is pressed), redraw the HP
  * counter and save the new HP to the current navi's stats. */
-static void update_subchip_heal(SubMenu *menu, Toolkit *toolkit, u32 sound_r2) {
+static void update_subchip_heal(SubMenu *menu, u32 sound_r2) {
     u32 step = 1;
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
 
     if (joypad->Pressed & JOYPAD_B)
         step = menu->HealAmountLeft;
@@ -3581,7 +3581,7 @@ static void update_subchip_heal(SubMenu *menu, Toolkit *toolkit, u32 sound_r2) {
  * and callees overwrite them, so they are saved and restored around the call. */
 Next submenu_subchip_81241A0(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    update_subchip_heal(G(SubMenu, R5), G(Toolkit, R10), R2);
+    update_subchip_heal(G(SubMenu, R5), R2);
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -3606,15 +3606,15 @@ static inline u32 call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(
 /* Sets EVENT_170A, points the toolkit's S2001c04 slot at 0x1770, marks the subchip
  * state (+2 = 0x10), then runs chatbox script 10 with the state's halfword at +0x10
  * stored into the chatbox. Returns the script call's r5 unchanged. */
-static u32 submenu_subchip_core(u32 state, Toolkit *toolkit) {
+static u32 submenu_subchip_core(u32 state) {
     call_SetEventFlagFromImmediate(0x17, 0xA);            /* EVENT_170A: r0 = 0x17, r1 = 10 */
 
-    S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
+    S2001c04 *s2001c04 = eToolkit.S2001c04_Ptr;
     s2001c04->EncounterGate = 0x1770;
 
     ST8(state + 2, 0x10);
 
-    Chatbox *chatbox = toolkit->ChatboxPtr;
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
     chatbox->TextParam1 = LD16(state + 0x10);
 
     return call_chatbox_runScript201C100_812474C_submenu_subchip_8124230(0xA, (uintptr_t)chatbox, state);
@@ -3623,7 +3623,7 @@ static u32 submenu_subchip_core(u32 state, Toolkit *toolkit) {
 /* submenu_subchip_8124230(r5 = state, r10 = toolkit) -> r5 */
 Next submenu_subchip_8124230(void) {
     u32 entry_r4 = R4;
-    R5 = submenu_subchip_core(R5, G(Toolkit, R10));
+    R5 = submenu_subchip_core(R5);
     /* register form: the chatbox wrapper leaves R4 = chatbox pointer, but the original
      * pops its saved r4 on return, so restore the entry value. */
     R4 = entry_r4;
@@ -3978,16 +3978,16 @@ static inline void call_ClearPETMenuDataFlag(u32 clear_mask) {
     clear_pet_menu_data_flag(clear_mask);
 }
 
-void exit_to_map(Toolkit *toolkit_addr);
+void exit_to_map(void);
 /* generated wrapper: next_exitToMap_811F728 calls its typed function exit_to_map directly (C values, no guest registers) */
 static inline void call_next_exitToMap_811F728(void) {
-    exit_to_map(&eToolkit);
+    exit_to_map();
 }
 
-u32 pet_menuExitToMap(Toolkit *toolkit_addr);
+u32 pet_menuExitToMap(void);
 /* generated wrapper: pet_menuExitToMap_811F708 calls its typed function pet_menuExitToMap directly (C values, no guest registers) */
 static inline void call_pet_menuExitToMap_811F708(void) {
-    pet_menuExitToMap(&eToolkit);
+    pet_menuExitToMap();
 }
 
 /* Exit bits in the submenu state: the byte at +0x11 picks which exit path runs. */
@@ -4034,10 +4034,10 @@ static inline void call_zero_fill_by_byte(u8 *addr, u32 num_bytes) {
     zero_fill_bytes_ZeroFillByByte(addr, num_bytes);
 }
 
-CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex, Toolkit *toolkit);
+CheckKeyItemResult check_key_item_CheckKeyItem(u32 keyIndex);
 /* generated wrapper: CheckKeyItem calls its typed function check_key_item_CheckKeyItem directly (C values, no guest registers) */
 static inline u32 call_check_key_item(u32 item_id) {
-    return check_key_item_CheckKeyItem(item_id, &eToolkit).r0;
+    return check_key_item_CheckKeyItem(item_id).r0;
 }
 
 enum {
@@ -4378,8 +4378,8 @@ static void call_dialog_handler(u32 handler_address, u32 table_entry, u32 table_
     GUEST_CALL_ADDR(handler_address);
 }
 
-static void run_map_group_dialog(Toolkit *toolkit, u32 context, SubMenu *actor) {
-    u8 map_group = toolkit->GameStatePtr->MapGroup;
+static void run_map_group_dialog(u32 context, SubMenu *actor) {
+    u8 map_group = eToolkit.GameStatePtr->MapGroup;
 
     if (map_group < FIRST_DIALOG_MAP_GROUP) {
         actor->JumpOffset02 = DIALOG_STATE_DEFAULT;
@@ -4398,7 +4398,7 @@ static void run_map_group_dialog(Toolkit *toolkit, u32 context, SubMenu *actor) 
 
 /* mapObj_interactDispatch_81245D4: r4 = context, r5 = actor, r10 = toolkit. No results; returns to caller. */
 Next mapObj_interactDispatch_81245D4(void) {
-    run_map_group_dialog(G(Toolkit, R10), R4, G(SubMenu, R5));
+    run_map_group_dialog(R4, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4434,7 +4434,7 @@ static inline call_chatbox_runScript201C100_812474C_result_chatbox_textShowNextP
  * If the current page (+0x18) differs from the page target (+0x1A), the chatbox
  * enters the "next page" state and runs script 7; otherwise it enters the
  * "last page" state and runs script 6. */
-void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4, Toolkit *toolkit) {
+void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4) {
     chatbox->TextParam = page_mode;
 
     u16 current_page = (u16)chatbox->ScrollX;
@@ -4450,7 +4450,7 @@ void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4, Tool
     chatbox->JumpOffset02 = CHATBOX_STATE_WAIT_NEXT_PAGE;
     chatbox->JumpOffset03 = 0;
 
-    Chatbox *chatbox_data = toolkit->ChatboxPtr;
+    Chatbox *chatbox_data = eToolkit.ChatboxPtr;
     u8 mode = chatbox->TextParam;
 
     /* Fixed mode stores a constant; otherwise remember the page target. */
@@ -4466,7 +4466,7 @@ void chatbox_show_next_page(SubMenu *chatbox, u32 page_mode, u32 caller_r4, Tool
  * as the original's push/pop does. */
 Next chatbox_textShowNextPage(void) {
     u32 saved_r4 = R4;
-    chatbox_show_next_page(G(SubMenu, R5), R0, R4, G(Toolkit, R10));
+    chatbox_show_next_page(G(SubMenu, R5), R0, R4);
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -4797,8 +4797,8 @@ static inline u32 call_test_event_flag_from_immediate(u16 flag) {
 }
 
 /* Redraw the three background strips for the scene described by *state. */
-static void update_background_strips(Toolkit *toolkit_r10) {
-    S2001c04 *state = toolkit_r10->S2001c04_Ptr;
+static void update_background_strips(void) {
+    S2001c04 *state = eToolkit.S2001c04_Ptr;
 
     /* Strip at i=8: real tiles when state+0x24 is set, cleared otherwise. */
     if (state->EncounterGate != 0)
@@ -4824,7 +4824,7 @@ static void update_background_strips(Toolkit *toolkit_r10) {
  * push/pop; r0-r3 and the flags are left as the last callee left them. */
 Next background_updateSceneStrips_812475C(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-    update_background_strips(G(Toolkit, R10));
+    update_background_strips();
     R4 = r4;
     R5 = r5;
     R6 = r6;
@@ -5055,7 +5055,7 @@ static void call_SetScreenFade(int level, int speed) {
 
 /* Initialize VRAM, GFX, render-info header, battle-state table, and trigger a screen fade.
  * battle_data (r5) is the main battle-state struct; toolkit (r10) provides RenderInfoPtr. */
-static u32 init_battle_data(SubMenu *battle_data, Toolkit *toolkit) {
+static u32 init_battle_data(SubMenu *battle_data) {
     /* Clear VRAM, byte table at 0x3001960, and GFX data at 0x30025C0 */
     call_zeroFillVRAM();
     call_zeroFillByteTable();
@@ -5064,7 +5064,7 @@ static u32 init_battle_data(SubMenu *battle_data, Toolkit *toolkit) {
     call_sub_80015FC(0x10);
 
     /* Reset render-info header: first u16 to 0x7F40, six following u16s to 0 */
-    RenderInfo *render_info = toolkit->RenderInfoPtr;
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     render_info->LCDControl = 0x7F40;
     render_info->BGScrollXOffset = 0;
     render_info->BGScrollY = 0;
@@ -5124,7 +5124,7 @@ static u32 init_battle_data(SubMenu *battle_data, Toolkit *toolkit) {
 
 /* battle_init_8124B5C(r5 = battle_data, r10 = toolkit) -> r0=0 */
 Next battle_init_8124B5C(void) {
-    R0 = init_battle_data(G(SubMenu, R5), G(Toolkit, R10));
+    R0 = init_battle_data(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -7586,8 +7586,8 @@ static inline call_submenu_moveListCursor_result call_submenu_moveListCursor(u32
 /* Menu input: START/B confirms exit, bit 4 of the repeat/held word plays a
  * sound and sets state 4, otherwise the D-pad moves the list cursor.
  * Returns the incoming r0 unchanged; the caller needs it in r8. */
-u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5, Toolkit *r10) {
-    Joypad *joypad = r10->JoypadPtr;
+u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5) {
+    Joypad *joypad = eToolkit.JoypadPtr;
     u32 pressed = joypad->Pressed;
 
     /* START or B: confirm exit and fade */
@@ -7629,7 +7629,7 @@ u32 menu_handle_start_and_dpad(u32 r0, u32 r2, SubMenu *r5, Toolkit *r10) {
  * (the callee wrappers leave them changed). */
 Next menu_handleStartAndDpad_8125594(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    R8 = menu_handle_start_and_dpad(R0, R2, G(SubMenu, R5), G(Toolkit, R10));
+    R8 = menu_handle_start_and_dpad(R0, R2, G(SubMenu, R5));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -7687,10 +7687,10 @@ static inline call_sub_8125820_result_sub_81255F8 call_sub_8125820_sub_81255F8(u
 /* Menu exit confirmation kind value. */
 #define CONFIRM_KIND_START_B  0x38
 
-static u32 tick_menu_input(u32 r0_in, u32 r2_in, SubMenu *state, Toolkit *toolkit) {
+static u32 tick_menu_input(u32 r0_in, u32 r2_in, SubMenu *state) {
     /* r8 = r0_in — set once in the prologue and preserved throughout. */
 
-    Joypad *joypad = toolkit->JoypadPtr;
+    Joypad *joypad = eToolkit.JoypadPtr;
 
     /* Start or B freshly pressed → open the "confirm exit and fade" menu. */
     u32 pressed = joypad->Pressed;
@@ -7758,7 +7758,7 @@ static u32 tick_menu_input(u32 r0_in, u32 r2_in, SubMenu *state, Toolkit *toolki
  */
 Next menu_tickInput_81255F8(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* register form: original's push {r4-r7,lr} */
-    R8 = tick_menu_input(R0, R2, G(SubMenu, R5), G(Toolkit, R10));
+    R8 = tick_menu_input(R0, R2, G(SubMenu, R5));
     R4 = saved_r4; R6 = saved_r6; R7 = saved_r7;       /* register form: original's pop {r4-r7,pc} */
     RETURN_TO_CALLER();
 }
@@ -7818,8 +7818,8 @@ static SubMenu *move_list_cursor(u32 keys, u32 param, SubMenu *menu) {
 
 /* Handle one frame of joypad input for the submenu:
  * Start/B leaves, Right/Left switch state, L/R or Up/Down move through the list. */
-void handle_submenu_input(u32 param, u32 r2, SubMenu *menu, Toolkit *toolkit) {
-    Joypad *joypad = toolkit->JoypadPtr;
+void handle_submenu_input(u32 param, u32 r2, SubMenu *menu) {
+    Joypad *joypad = eToolkit.JoypadPtr;
 
     if (joypad->Pressed & (JOYPAD_START | JOYPAD_B)) {
         call_menu_confirmExitAndFade_812580C_sprite_stage2SubmenuHandleInput(0x3C, r2, menu);
@@ -7867,7 +7867,7 @@ void handle_submenu_input(u32 param, u32 r2, SubMenu *menu, Toolkit *toolkit) {
  * r4-r7 are preserved: the cursor code may change them, so they are restored here. */
 Next sprite_stage2SubmenuHandleInput(void) {
     u32 param = R0, menu = R5, saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    handle_submenu_input(param, R2, G(SubMenu, menu), G(Toolkit, R10));
+    handle_submenu_input(param, R2, G(SubMenu, menu));
     R8 = param;
     R4 = saved_r4;
     R5 = menu;
@@ -9900,10 +9900,10 @@ Next bg_drawTileStrip3Wide(void) {
 
 /* ── submenu_drawChipNameTiles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10);
+Encryption80070eResult encryption_80070e6_compare(u32 index);
 /* generated wrapper: encryption_80070e6 calls its typed function encryption_80070e6_compare directly (C values, no guest registers) */
 static inline bool call_encryption_80070e6(u32 index) {
-    Encryption80070eResult result = encryption_80070e6_compare(index, &eToolkit);
+    Encryption80070eResult result = encryption_80070e6_compare(index);
     return result.flags == 0;
 }
 
@@ -9937,8 +9937,8 @@ static void clear_tile_row(Rec_clear_tile_row_dest *dest) {
 }
 
 /* A chip id failed the check: flag it in the submenu state and wipe some of its fields */
-static void reset_submenu_on_bad_chip(Toolkit *toolkit) {
-    SubMenu *submenu = toolkit->SubmenuPtr;
+static void reset_submenu_on_bad_chip(void) {
+    SubMenu *submenu = eToolkit.SubmenuPtr;
 
     submenu->TileFlags = submenu->TileFlags | 1;
 
@@ -9958,8 +9958,7 @@ static void reset_submenu_on_bad_chip(Toolkit *toolkit) {
 /* Draw the names of a run of chips in a submenu list as 8-pixel text tiles.
  * layout: low 4 bits = leave empty entries blank, the rest = number of rows. */
 void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
-                                 u32 normal_color, u32 alt_color, u32 layout,
-                                 Toolkit *toolkit) {
+                                 u32 normal_color, u32 alt_color, u32 layout) {
     s32 row_count = layout >> 4;
     u32 blank_empty_rows = layout & 0xF;
     u32 normal_style = (normal_color << 12) | CHIP_NAME_STYLE_BASE;
@@ -9986,7 +9985,7 @@ void draw_chip_name_tiles(u32 first_index, u32 chip_list, u32 tiles,
             if (name_id != 0) {
                 /* Z clear means the chip id did not pass the check */
                 if (!call_encryption_80070e6(name_id)) {
-                    reset_submenu_on_bad_chip(toolkit);
+                    reset_submenu_on_bad_chip();
                 } else {
                     use_placeholder = false;
                     if (LD8(entry + CHIP_ENTRY_STATE) > 1)
@@ -10023,7 +10022,7 @@ Next submenu_drawChipNameTiles(void) {
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
     u32 saved_r6 = R6;
-    draw_chip_name_tiles(R0, R1, R2, R3, R4, R5, G(Toolkit, R10));
+    draw_chip_name_tiles(R0, R1, R2, R3, R4, R5);
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

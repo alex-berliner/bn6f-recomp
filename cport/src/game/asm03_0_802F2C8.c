@@ -43,18 +43,18 @@ static inline void call_ZeroFillByWord(u32 dest, u32 size) {
 /* Clears the start screen's state block and resets the toolkit's main jump-table
  * index to 0, which makes the game run startscreen_render_802F544 next.
  * The wrapper call leaves r2/r3/c/v as ZeroFillByWord set them. */
-void startScreen_clear_and_reset_index(Toolkit *toolkit) {
+void startScreen_clear_and_reset_index(void) {
     /* eStartScreen is 0x20 bytes, zero-filled by words */
     call_ZeroFillByWord(A_eStartScreen, ZERO_FILL_SMALL_BUFFER);
 
     /* Write 0 to the main jump-table index byte, selecting the render step */
-    u8 *index_ptr = G(u8, toolkit->MainJumptableIndexPtr);
+    u8 *index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     ST8((u32)(uintptr_t)index_ptr, 0);
 }
 
 /* startScreen_init_802F530(r10 = toolkit) -> nz = Z (result 0) */
 Next startScreen_init_802F530(void) {
-    startScreen_clear_and_reset_index(G(Toolkit, R10));
+    startScreen_clear_and_reset_index();
     RETURN_TO_CALLER();
 }
 
@@ -78,10 +78,10 @@ static inline void call_renderInfo_8001788(void) {
     reset_frame_render_info();
 }
 
-void clear_render_mosaic_size(Toolkit *toolkit);
+void clear_render_mosaic_size(void);
 /* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
 static inline void call_renderInfo_80017A0(void) {
-    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+    clear_render_mosaic_size();
 }
 
 void init_start_screen_gfx_startScreen_initGfx_802FCC0(void);
@@ -99,10 +99,10 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
     return (call_SetScreenFade_result){ R0, R2, R5 };
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result;
@@ -506,10 +506,10 @@ static inline call_IsScreenFadeActive_result_sub_802F81C call_IsScreenFadeActive
     return (call_IsScreenFadeActive_result_sub_802F81C){ result, (u32)result == (u32)1 };
 }
 
-u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+u32 music_game_state_tick(u32 r0_in, u32 r2_in);
 /* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
 static inline void call_musicGameState_8000784_sub_802F81C(u32 r0_in, u32 r2_in) {
-    music_game_state_tick(r0_in, r2_in, &eToolkit);
+    music_game_state_tick(r0_in, r2_in);
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1086,10 +1086,10 @@ static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
     return (call_decompAndCopyData_result){ R2, R3, R4, R5, R6, R7 };
 }
 
-void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+void zero_fill_bg_tile_id_blocks(void);
 /* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
 static inline void call_ZeroFillGFX30025c0(void) {
-    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+    zero_fill_bg_tile_id_blocks();
 }
 
 /* Clear VRAM, load the start screen graphics and palettes, then reset the graphics buffer. */
@@ -1485,10 +1485,9 @@ static void camera_save_position(void) {
  * move it to the player, pick the shake setting for the map group, and run
  * the camera update chain. Returns the saved high registers unchanged, since
  * the original pops them back before returning. */
-static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number,
-                                        Toolkit *toolkit, CameraSavedRegisters saved)
+static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 map_number, CameraSavedRegisters saved)
 {
-    Camera *camera = toolkit->CameraPtr;
+    Camera *camera = eToolkit.CameraPtr;
 
     /* Clear the camera block, preserving Unk_03 and Unk_14 across the fill. */
     u32 mode = camera->ShakeEffectIndex;
@@ -1548,7 +1547,7 @@ static CameraSavedRegisters camera_init(u32 x, u32 y, u32 z, u32 map_group, u32 
  * Leaves c/v and r1/r3/r4 as camera_SavePosition_803011A left them, and
  * restores r5-r9/r12 exactly as the original's epilogue does. */
 Next camera_init_802FF4C(void) {
-    CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4, G(Toolkit, R10),
+    CameraSavedRegisters saved = camera_init(R0, R1, R2, R3, R4,
         (CameraSavedRegisters){ G(GameState, R5), R6, R7, R8, R9, R12 });
     R5 = (u32)(uintptr_t)saved.r5; R6 = saved.r6; R7 = saved.r7;
     R8 = saved.r8; R9 = saved.r9; R12 = saved.r12;
@@ -2730,7 +2729,7 @@ static void set_carry_overflow(BGAnimLoadResult *result, bool carry, bool overfl
 /* Load one background animation frame: queue its palette, then decompress its
  * tile graphics and tilemap and copy them into place. Both parts are optional.
  * r1, r2 and r3 are passed in because they stay unchanged if there is nothing to load. */
-BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, Toolkit *toolkit, u32 r1, u32 r2, u32 r3) {
+BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *anim, u32 r1, u32 r2, u32 r3) {
     BGAnimLoadResult result;
     bool carry = false;
     bool overflow = false;
@@ -2769,7 +2768,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
     call_SWI_LZ77UnCompReadNormalWrite8bit_LoadBGAnimData((u32)(uintptr_t)anim->TilemapSrc + 0xC,
                                            A_eDecompressionBuf2034A00);
     u32 dest_offset = anim->TilemapDestOffset;
-    u32 tilemap_base = toolkit->iBGTileIdBlocks_Ptr;
+    u32 tilemap_base = eToolkit.iBGTileIdBlocks_Ptr;
     u32 tilemap_dest = dest_offset + tilemap_base;
     Rec_load_bg_anim_data_tilemap *tilemap = anim->TilemapSrc;
     u32 width = tilemap->unk_00;
@@ -2790,7 +2789,7 @@ BGAnimLoadResult load_bg_anim_data_LoadBGAnimData(Rec_load_bg_anim_data_anim *an
 
 /* LoadBGAnimData(r0 = BGAnimData pointer, r10 = toolkit) */
 Next LoadBGAnimData(void) {
-    BGAnimLoadResult result = load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, R0), G(Toolkit, R10), R1, R2, R3);
+    BGAnimLoadResult result = load_bg_anim_data_LoadBGAnimData(G(Rec_load_bg_anim_data_anim, R0), R1, R2, R3);
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.r2;
@@ -3127,8 +3126,8 @@ static inline call_redrawBGTileMapWholeWindow_803086C_result call_redrawBGTileMa
 
 /* Redraw the overworld BG tilemap for the whole window, centered on the camera.
  * The camera's X/Y (signed 16-bit pixels at +4/+6) are converted to tile units. */
-static void redraw_tilemap_at_camera(Toolkit *toolkit) {
-    Camera *camera = toolkit->CameraPtr;
+static void redraw_tilemap_at_camera(void) {
+    Camera *camera = eToolkit.CameraPtr;
     s32 camera_x = (s16)camera->ScrollX;
     s32 camera_y = (s16)camera->CameraYInt;
 
@@ -3149,7 +3148,7 @@ void redraw_tilemap_at_camera_preserving(void) {
     u32 saved_r9 = R9;
     u32 saved_r12 = R12;
 
-    redraw_tilemap_at_camera(G(Toolkit, R10));
+    redraw_tilemap_at_camera();
 
     R4 = saved_r4;
     R5 = saved_r5;
