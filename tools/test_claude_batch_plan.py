@@ -83,3 +83,8 @@ def test_a_run_is_split_without_losing_a_function():
     parts = cb.split_run(names)
     assert len(parts) == cb.RUN_PROCESSES and sorted(sum(parts, [])) == sorted(names)
     assert cb.split_run(["one"]) == [["one"]]
+
+
+def test_the_owner_of_a_parts_other_entry(tmp_path):
+    (tmp_path / "a.c").write_text("/* ── A ── */\nNext A(void) {}\nNext loc_1(void) {}\n\n/* ── B ── */\nNext B(void) {}\n")
+    assert cb.part_owners({"loc_1", "B", "elsewhere"}, tmp_path) == {"A", "B", "elsewhere"}

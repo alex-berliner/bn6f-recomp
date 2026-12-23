@@ -1050,12 +1050,14 @@ def tree_preserves(codes: dict[str, str]) -> dict[str, str]:
         new.write_text("\n\n".join(f"/* ── {n} ── */\n{farm.finished(n, c)}" for n, c in codes.items()) + "\n")
         an = preserves.Analyzer(preserves.Source([*sorted(map(str, GAME.glob("*.c"))), str(new)]),
                                 preserves.Originals(farm.leftover_contracts(), leftovers.DEFAULT_GRAPH))
-        violations, stale = preserves.scan_both(an, set(codes))
+        # a part's other entry points too: loc_80126EA of somethingWriteChipParams_80126E4 (2026-12-23)
+        owner = {e: n for n, c in codes.items() for e in [n, *re.findall(r"^Next (\w+)\(void\)", c, re.M)]}
+        violations, stale = preserves.scan_both(an, set(owner))
     out: dict[str, list[str]] = {}
     for v in violations:
-        out.setdefault(v.function, []).append(f"- {v.reg} may be left changed ({v.why})")
+        out.setdefault(owner[v.function], []).append(f"- {v.reg} may be left changed ({v.why})")
     for s in stale:
-        out.setdefault(s.function, []).append(f"- {s.reg} {preserves.stale_regs.message(s)}")
+        out.setdefault(owner[s.function], []).append(f"- {s.reg} {preserves.stale_regs.message(s)}")
     return {n: "\n".join(sorted(set(lines))) for n, lines in out.items()}
 
 

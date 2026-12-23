@@ -1656,8 +1656,9 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
 
 def leaving_calls(names: set[str], direct: dict[str, dict[str, str]], game: Path = GAME) -> dict[str, list[str]]:
     """Of the parts NAMES, those that may now leave a register changed that their original gives back (the gate's
-    tools/abi/preserves.py), with the direct calls it comes from: DIRECT[part] is callee -> typed function. The callee's
-    adapter puts r4-r11 back as the original's push and pop do; its typed function, called directly, does not."""
+    tools/abi/preserves.py), or read one nothing has set, with the direct calls it comes from: DIRECT[part] is callee ->
+    typed function. The callee's adapter puts r4-r11 back as the original's push and pop do; its typed function, called
+    directly, does not."""
     sys.path[:0] = [str(ROOT / "tools/abi"), str(ROOT / "tools/convert")]
     import farm
     import leftovers
@@ -1665,9 +1666,15 @@ def leaving_calls(names: set[str], direct: dict[str, dict[str, str]], game: Path
     an = preserves.Analyzer(preserves.Source(sorted(map(str, game.glob("*.c")))),
                             preserves.Originals(farm.leftover_contracts(), leftovers.DEFAULT_GRAPH))
     out: dict[str, set[str]] = {}
-    for v in preserves.scan(an, names):
-        guilty = {c for c, typed in direct.get(v.function, {}).items() if v.reg in (an.changed(typed) or {})}
-        out.setdefault(v.function, set()).update(guilty)
+    owner = {e: p.owner for _, ps in parts_by_file(game).values() for p in ps if p.owner in names
+             for e in [p.owner, *re.findall(r"^Next (\w+)\(void\)", p.text, re.M)]}        # a part's other entry points
+    violations, stale = preserves.scan_both(an, set(owner))
+    for v in violations:
+        n = owner[v.function]
+        out.setdefault(n, set()).update(c for c, typed in direct.get(n, {}).items() if v.reg in (an.changed(typed) or {}))
+    for s in stale:             # a register the callee's adapter was handed, read inside its typed function (sub_812D668)
+        n = owner[s.function]
+        out.setdefault(n, set()).update(c for c, typed in direct.get(n, {}).items() if an.changed(typed))
     return {n: sorted(calls) for n, calls in out.items() if calls}
 
 

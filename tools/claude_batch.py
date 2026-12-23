@@ -629,6 +629,17 @@ def reinstall(names: list[str], blocked: str) -> None:
 GATE_FAIL = re.compile(r"FAIL (?:symbols/db/(\w+)\.yaml:|\S+?:\d+ (\w+)[: ])")
 
 
+def part_owners(names: set[str], game: Path | None = None) -> set[str]:
+    """NAMES, each other entry point replaced by the function whose part it is in: the gate names loc_80126EA, the batch
+    knows somethingWriteChipParams_80126E4 (2026-12-23: the batch would have stopped there)."""
+    owner = {}
+    for f in (game or GAME_DIR).glob("*.c"):
+        for part in re.split(r"^(?=/\* ── \w+ ── \*/$)", f.read_text(), flags=re.M)[1:]:
+            head = re.match(r"/\* ── (\w+)", part)[1]
+            owner |= {e: head for e in re.findall(r"^Next (\w+)\(void\)", part, re.M)}
+    return {owner.get(n, n) for n in names}
+
+
 def reached(name: str, depth: int) -> set[str]:
     """The functions NAME's readable C calls by GUEST_CALL, and theirs, DEPTH calls deep."""
     bodies: dict[str, str] = {}
@@ -721,7 +732,7 @@ def gate_fix(batch: list[str], blocked: str) -> None:
                 raise Stop(f"the game files do not compile, and no batch function is named: {str(errors)[:1200]}")
             take_out(bad, {n: "compile: " + errors[n][:110] for n in bad}, batch, blocked)
             continue
-        names = {a or b for a, b in GATE_FAIL.findall(g)}
+        names = part_owners({a or b for a, b in GATE_FAIL.findall(g)})
         bad = names & set(batch)
         if not bad:
             # A preserves failure in a function outside the batch: a batch function it calls (directly or a
