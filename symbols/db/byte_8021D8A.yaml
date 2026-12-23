@@ -2,7 +2,7 @@ name: byte_8021D8A
 address: '0x08021D8A'
 kind: data
 status: probable
-summary: 'Proposed name: copiedData_8021D8A. 0x8 bytes that sub_8021D36 copies to byte_20007D6 with CopyWords.'
+summary: 'Proposed name: copiedData_8021D8A. Source address (not word aligned) that sub_8021D36 passes to CopyWords for 8 bytes; the BIOS copy drops the low two bits, so the bytes come from 0x08021D88 and go to 0x020007D4.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -26,7 +26,20 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8021D8A
   result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'Refutes the earlier meaning (8 bytes from the label to byte_20007D6): in the replay of the original game the
+    copy reads the two words at 0x08021D88 and 0x08021D8C and writes them from 0x020007D4 on.'
+  refs:
+  - tools/data_flow.py
+  - tools/confirm_data.py
+  reproduce: python3 tools/data_flow.py run battles1 && python3 tools/data_flow.py show byte_8021D8A
+  result: "battles1: 6 of the 8 bytes from the label on are read, by the BIOS copy"
 changes:
+- date: '2026-12-23'
+  what: 'summary corrected after a refuted runtime check; stays probable'
+  where: recomp (the commit of tools/confirm_data.py)
+  tool: by hand
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
