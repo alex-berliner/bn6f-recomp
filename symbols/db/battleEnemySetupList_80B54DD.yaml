@@ -1,31 +1,45 @@
 name: battleEnemySetupList_80B54DD
 address: '0x080B54DC'
 kind: data
-status: probable
-summary: 'Proposed name: battleEnemySetupList_80B54DD. Enemy setup record list referenced by a word pointer in the
+previous_names:
+- byte_80B54DD
+status: confirmed
+summary: 'Battle object setup list of record 3 of the random encounter list of map 0x90:0x02: 3 entries
+  of 4 bytes (spawnMegaMan x1, spawnEnemy x2), ended by a 0xF0 kind.'
+details: 'Earlier reading, before the runs: Enemy setup record list referenced by a word pointer in the
   battle table at byte_80B4D50.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_80B4D50 uses .word byte_80B54DD as an entry pointer, and the entry that follows has a different leading
-    byte (0x1B), so this is one of several per-battle entries.
+  detail: byte_80B4D50 uses .word byte_80B54DD as an entry pointer, and the entry that follows has a different
+    leading byte (0x1B), so this is one of several per-battle entries.
   refs:
   - bn6f/data/dat30.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B54DD|battleEnemySetupList_80B54DD' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_80B54DD|battleEnemySetupList_80B54DD'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat30.s; referenced from byte_80B4D50; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes use the same 0x11 record and 0xF0 terminator layout as the neighbouring enemy setup arrays.
+  detail: The bytes use the same 0x11 record and 0xF0 terminator layout as the neighbouring enemy setup
+    arrays.
   refs:
   - bn6f/data/dat30.s
   reproduce: grep -n -A8 -E '^(byte_80B54DD|battleEnemySetupList_80B54DD)::' bn6f/data/dat30.s
-  result: 'definition and first lines: byte_80B54DD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0, 0x11,
-    0x15 / .byte 0x0, 0xF0 / byte_80B54EA:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x34, 0x1, 0x0, 0x11, 0x26,'
-open_questions:
-- The reason the following table entry differs from the others is not known.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_80B54DD:: / .byte 0x0, 0x22, 0x0, 0x0, 0x11, 0x34, 0x2B, 0x0,
+    0x11, 0x15 / .byte 0x0, 0xF0 / byte_80B54EA:: / .byte 0x0, 0x21, 0x0, 0x0, 0x11, 0x34, 0x1, 0x0, 0x11,
+    0x26,'
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story9 replayed with every value traced back to the ROM byte it came
+    from: battle settings 0x080B4D80 set, map 90:02: SpawnBattleObjectUsingBattleEntityConfig_8007368
+    picks a spawn routine for each of the 3 entries (2 kinds) and the end mark.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story9 && python3 tools/confirm_data.py check --route story9
+    battleEnemySetupList_80B54DD
+  result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -39,5 +53,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
-previous_names:
-- byte_80B54DD
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

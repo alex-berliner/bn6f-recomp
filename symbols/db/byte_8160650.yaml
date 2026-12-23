@@ -1,39 +1,55 @@
 name: byte_8160650
 address: '0x08160650'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xCF8). What points at it is the voice
-  group pointer of unused song 206 left in the ROM (header at 0x081C5454, nothing points at it).'
-details: 'Earlier reading by a model, not checked: Short data chunk read as a source block by a graphics load record,
-  paired with a destination pointer.'
+status: confirmed
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0xCF8).'
+details: 'Earlier reading by a model, not checked: Short data chunk read as a source block by a graphics
+  load record, paired with a destination pointer.
+
+  Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958 (at
+  +0xCF8). What points at it is the voice group pointer of unused song 206 left in the ROM (header at
+  0x081C5454, nothing points at it).'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81C5444 holds the word byte_8160650 followed by byte_81C5444 and a 0x80 0x0 tail, which looks like
-    a source/destination record for a load step. The bytes themselves do not show their format.
+  detail: byte_81C5444 holds the word byte_8160650 followed by byte_81C5444 and a 0x80 0x0 tail, which
+    looks like a source/destination record for a load step. The bytes themselves do not show their format.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160650|gfxLoadSourceChunk_8160650' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8160650|gfxLoadSourceChunk_8160650' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81C5444; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: About 12 bytes of high-entropy values with no visible structure, consistent with compressed or encoded
-    graphics data.
+  detail: About 12 bytes of high-entropy values with no visible structure, consistent with compressed
+    or encoded graphics data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8160650|gfxLoadSourceChunk_8160650)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160650:: / .byte 0xE8, 0xEB, 0xF4, 0xED, 0x8, 0x3, 0xFD, 0x18, 0xE0,
-    0x / .byte 0x21, 0xEC / byte_816065C:: / .byte 0x21, 0xC0, 0xC2, 0xB4, 0xDC, 0x1F, 0x20, 0x33, 0x15'
+  result: 'definition and first lines: byte_8160650:: / .byte 0xE8, 0xEB, 0xF4, 0xED, 0x8, 0x3, 0xFD,
+    0x18, 0xE0, 0x / .byte 0x21, 0xEC / byte_816065C:: / .byte 0x21, 0xC0, 0xC2, 0xB4, 0xDC, 0x1F, 0x20,
+    0x33, 0x15'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C5458
-    in byte_81C5444. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C5458 in byte_81C5444. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8160650
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: read as the bytes at +0xCF8 of byte_815F958 (confirmed by its own rule); no route follows the
+    words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_8160650
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -47,7 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether the bytes are compressed graphics, a tile map, or another format, and what the destination is.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,19 +1,22 @@
 name: byte_815FF6C
 address: '0x0815FF6C'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x614). What points at it is the voice
-  group pointer of unused song 92 left in the ROM (header at 0x081C3A84, nothing points at it).'
+status: confirmed
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x614).'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958
+  (at +0x614). What points at it is the voice group pointer of unused song 92 left in the ROM (header
+  at 0x081C3A84, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FF6C sits at 0x0815FF6C in bn6f/data/dat37.s, 12 bytes up to byte_815FF78; 2 x .byte. Neighbours:
-    byte_815FF54 before, byte_815FF78 after.'
+  detail: 'byte_815FF6C sits at 0x0815FF6C in bn6f/data/dat37.s, 12 bytes up to byte_815FF78; 2 x .byte.
+    Neighbours: byte_815FF54 before, byte_815FF78 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FF6C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FF6C:: / .byte 0xEA, 0x1E, 0x17, 0xA, 0xFD, 0x2E, 0xE2, 0xD6, 0x3F
-    / .byte 0xF4, 0xE9, 0x2 / byte_815FF78:: / .byte 0xB, 0x23, 0xEF, 0xC, 0x5, 0x34, 0x6, 0xEA, 0x2C, 0x24'
+  result: 'definition and first lines: byte_815FF6C:: / .byte 0xEA, 0x1E, 0x17, 0xA, 0xFD, 0x2E, 0xE2,
+    0xD6, 0x3F / .byte 0xF4, 0xE9, 0x2 / byte_815FF78:: / .byte 0xB, 0x23, 0xEF, 0xC, 0x5, 0x34, 0x6,
+    0xEA, 0x2C, 0x24'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C3A48.
@@ -27,19 +30,31 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are irregular binary values with no readable text or clear pattern, so the content cannot
-    be identified from this context.
+  detail: The 12 bytes are irregular binary values with no readable text or clear pattern, so the content
+    cannot be identified from this context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C3A88
-    in byte_81C3A48. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C3A88 in byte_81C3A48. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_815FF6C
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: read as the bytes at +0x614 of byte_815F958 (confirmed by its own rule); no route follows the
+    words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_815FF6C
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -53,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,10 +1,11 @@
 name: enemySetup_map85_01_80B3421
 address: '0x080B3420'
 kind: data
-status: probable
-summary: 'Proposed name: enemySetup_map85_01_80B3421. Battle object setup list of record 8 of the random
-  encounter list of map 0x85:0x01: 4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0
-  kind.'
+previous_names:
+- byte_80B3421
+status: confirmed
+summary: 'Battle object setup list of record 8 of the random encounter list of map 0x85:0x01: 4 entries
+  of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
 details: 'Earlier reading by a model, not checked: Short scripted list of tile write commands, probably
   for a menu or screen layout, picked from a table by pointer.'
 evidence:
@@ -35,6 +36,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_80B3421
   result: explained by the encounters walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: battle settings 0x080B3060 set, map 85:01: SpawnBattleObjectUsingBattleEntityConfig_8007368
+    picks a spawn routine for each of the 4 entries (2 kinds) and the end mark.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b enemySetup_map85_01_80B3421
+  result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -52,9 +65,10 @@ changes:
   what: rename byte_80B3421 -> enemySetup_map85_01_80B3421
   where: bn6f e5620a2e
   tool: tools/rename_symbol.py
-open_questions:
-- The exact command meaning and which screen uses it are not visible in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
-previous_names:
-- byte_80B3421

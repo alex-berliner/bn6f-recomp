@@ -1,9 +1,11 @@
 name: enemySetup_list0_9B_80B061B
 address: '0x080B061A'
 kind: data
-status: probable
-summary: 'Proposed name: enemySetup_list0_9B_80B061B. Battle object setup list of record 0x9B of battleSettingsList0:
-  4 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3), ended by a 0xF0 kind.'
+previous_names:
+- byte_80B061B
+status: confirmed
+summary: 'Battle object setup list of record 0x9B of battleSettingsList0: 4 entries of 4 bytes (spawnMegaMan
+  x1, spawnEnemy x3), ended by a 0xF0 kind.'
 details: 'Earlier reading by a model, not checked: Fourth 17-byte setup block referenced by the battle
   settings table.'
 evidence:
@@ -36,6 +38,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_80B061B
   result: explained by the battle_lists walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles1_virus3 replayed with every value traced back to the ROM
+    byte it came from: battle settings 0x080AF820 set, map 90:00: SpawnBattleObjectUsingBattleEntityConfig_8007368
+    picks a spawn routine for each of the 4 entries (2 kinds) and the end mark.'
+  refs:
+  - bn6f/data/BattleSettings.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles1_virus3 && python3 tools/confirm_data.py check
+    --route scn_battles1_virus3 enemySetup_list0_9B_80B061B
+  result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -53,9 +67,10 @@ changes:
   what: rename byte_80B061B -> enemySetup_list0_9B_80B061B
   where: bn6f 837a7c63
   tool: tools/rename_symbol.py
-open_questions:
-- The meaning of each byte value is not shown in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
-previous_names:
-- byte_80B061B

@@ -1,9 +1,11 @@
 name: encounterList_shared_80B5A8C
 address: '0x080B5A8C'
 kind: data
-status: probable
-summary: 'Proposed name: encounterList_shared_80B5A8C. Random encounter list of 14 map slots (first 0x91:0x00,
-  0x91:0x06, 0x91:0x07): 15 battle settings records of 0x10 bytes, ended by 0xFF.'
+previous_names:
+- byte_80B5A8C
+status: confirmed
+summary: 'Random encounter list of 14 map slots (first 0x91:0x00, 0x91:0x06, 0x91:0x07): 15 battle settings
+  records of 0x10 bytes, ended by 0xFF.'
 details: 'Earlier reading by a model, not checked: Repeating 12-byte-plus-pointer records describing object
   entries, grouped in tables.'
 evidence:
@@ -37,6 +39,17 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_80B5A8C
   result: explained by the encounters walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: on map 91:00 pickBattleSettingsEntry_80AA5F4 goes through all 15 records to the 0xFF.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a encounterList_shared_80B5A8C
+  result: 'confirmed by the rule for: encounter list'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -54,9 +67,10 @@ changes:
   what: rename byte_80B5A8C -> encounterList_shared_80B5A8C
   where: bn6f c53d2912
   tool: tools/rename_symbol.py
-open_questions:
-- What the header bytes mean and what the object or state these records describe is.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
-previous_names:
-- byte_80B5A8C

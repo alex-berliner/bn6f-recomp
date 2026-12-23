@@ -1,39 +1,55 @@
 name: byte_8158069
 address: '0x08158068'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the voice group byte_8158068 (at +0x1). What points at it is a pointer
-  table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: Likely a small record pairing a pointer to tile data with a magenta
-  color key (0xFF00FF), used as one entry of a graphics table.'
+status: confirmed
+summary: 'Not a real label: an address inside the voice group byte_8158068 (at +0x1).'
+details: 'Earlier reading by a model, not checked: Likely a small record pairing a pointer to tile data
+  with a magenta color key (0xFF00FF), used as one entry of a graphics table.
+
+  Earlier reading, before the runs: Not a real label: an address inside the voice group byte_8158068 (at
+  +0x1). What points at it is a pointer table among the unused sound data left in the ROM (nothing points
+  at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record holds a 0x3C byte, two zero bytes, a word pointer to byte_815D6DC, and the word 0xFF00FF, which
-    is a 24-bit magenta value often used as a transparent color key on GBA.
+  detail: The record holds a 0x3C byte, two zero bytes, a word pointer to byte_815D6DC, and the word 0xFF00FF,
+    which is a 24-bit magenta value often used as a transparent color key on GBA.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8158069|paletteTileSetRecord_8158069)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8158069:: / .byte 0x3C, 0x0, 0x0 / .word byte_815D6DC / .word 0xFF00FF
-    / byte_8158074::'
+  result: 'definition and first lines: byte_8158069:: / .byte 0x3C, 0x0, 0x0 / .word byte_815D6DC / .word
+    0xFF00FF / byte_8158074::'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_81CA450 lists this label as a word entry followed by byte runs of sequential IDs (0xE0 to 0xEB, 0xD0
-    to 0xD5), so it sits in a table of graphics or sprite setup records, but the game-level purpose is not shown.
+  detail: off_81CA450 lists this label as a word entry followed by byte runs of sequential IDs (0xE0 to
+    0xEB, 0xD0 to 0xD5), so it sits in a table of graphics or sprite setup records, but the game-level
+    purpose is not shown.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158069|paletteTileSetRecord_8158069' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158069|paletteTileSetRecord_8158069'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from off_81CA450; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081CA4EC
-    in off_81CA450. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081CA4EC in off_81CA450. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8158069
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_bx_tom replayed with every value traced back to the ROM byte it
+    came from: read as the bytes at +0x1 of byte_8158068 (confirmed by its own rule); no route follows
+    the words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_bx_tom && python3 tools/confirm_data.py check --route
+    scn_bx_tom byte_8158069
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -47,8 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- What byte_815D6DC points to, and what the 0x3C byte selects, are not in the context. The actual game-level meaning
-  of the table is unknown.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

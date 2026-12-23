@@ -1,19 +1,22 @@
 name: byte_815FE4C
 address: '0x0815FE4C'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x4F4). What points at it is the voice
-  group pointer of unused song 75 left in the ROM (header at 0x081C3518, nothing points at it).'
+status: confirmed
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x4F4).'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958
+  (at +0x4F4). What points at it is the voice group pointer of unused song 75 left in the ROM (header
+  at 0x081C3518, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_815FE4C sits at 0x0815FE4C in bn6f/data/dat37.s, 24 bytes up to byte_815FE64; 3 x .byte. Neighbours:
-    byte_815FE40 before, byte_815FE64 after.'
+  detail: 'byte_815FE4C sits at 0x0815FE4C in bn6f/data/dat37.s, 24 bytes up to byte_815FE64; 3 x .byte.
+    Neighbours: byte_815FE40 before, byte_815FE64 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_815FE4C::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FE4C:: / .byte 0x28, 0xFA, 0xD0, 0x22, 0x36, 0xCF, 0x6, 0x1E, 0xDB
-    / .byte 0xD4, 0x24, 0xF8, 0x82, 0x0, 0xF, 0xCA, 0xDB, 0xFE / .byte 0xDE, 0xD6, 0x2A, 0x5, 0xBC, 0x6 / byte_815FE64::'
+  result: 'definition and first lines: byte_815FE4C:: / .byte 0x28, 0xFA, 0xD0, 0x22, 0x36, 0xCF, 0x6,
+    0x1E, 0xDB / .byte 0xD4, 0x24, 0xF8, 0x82, 0x0, 0xF, 0xCA, 0xDB, 0xFE / .byte 0xDE, 0xD6, 0x2A, 0x5,
+    0xBC, 0x6 / byte_815FE64::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C34EC.
@@ -21,25 +24,38 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes have no clear structure or text, so they look like compressed or encoded data, possibly a
-    larger payload than the two neighbours.
+  detail: The 24 bytes have no clear structure or text, so they look like compressed or encoded data,
+    possibly a larger payload than the two neighbours.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The one reference is a .word pointer in byte_81C34EC, followed by the 0xB1 header pattern, so it is an
-    entry in the same kind of record list as its neighbours. No consuming function appears in the context.
+  detail: The one reference is a .word pointer in byte_81C34EC, followed by the 0xB1 header pattern, so
+    it is an entry in the same kind of record list as its neighbours. No consuming function appears in
+    the context.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C351C
-    in byte_81C34EC. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C351C in byte_81C34EC. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_815FE4C
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: read as the bytes at +0x4F4 of byte_815F958 (confirmed by its own rule); no route follows the
+    words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_815FE4C
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -53,6 +69,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

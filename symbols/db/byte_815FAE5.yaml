@@ -1,39 +1,53 @@
 name: byte_815FAE5
 address: '0x0815FAE4'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x18D). What points at it is bytes
-  of the wave data byte_817980C.'
-details: 'Earlier reading by a model, not checked: Seven-byte opaque block, probably compressed tile graphics, referenced
-  as a data pointer by a descriptor entry.'
+status: confirmed
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x18D).'
+details: 'Earlier reading by a model, not checked: Seven-byte opaque block, probably compressed tile graphics,
+  referenced as a data pointer by a descriptor entry.
+
+  Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958 (at
+  +0x18D). What points at it is bytes of the wave data byte_817980C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only reference is a .word pointer inside the entry at byte_817980C, which sits among other data pointers
-    in a descriptor-like layout.
+  detail: Its only reference is a .word pointer inside the entry at byte_817980C, which sits among other
+    data pointers in a descriptor-like layout.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FAE5|compressedTileGfx_815FAE5' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815FAE5|compressedTileGfx_815FAE5' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_817980C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Its bytes look random with no readable structure, which is consistent with compressed tile data, though
-    the earlier proposed name for the referencing block is not confirmed by any header here.
+  detail: Its bytes look random with no readable structure, which is consistent with compressed tile data,
+    though the earlier proposed name for the referencing block is not confirmed by any header here.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815FAE5|compressedTileGfx_815FAE5)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815FAE5:: / .byte 0x3D, 0xF1, 0xF3, 0xD6, 0x9, 0xD1, 0xC4 / byte_815FAEC::
-    / .byte 0xC5, 0xAA, 0xEF, 0xAF, 0xEF, 0xB8, 0xA8, 0xE3, 0xCF / .byte 0x6, 0xF2, 0xD8'
+  result: 'definition and first lines: byte_815FAE5:: / .byte 0x3D, 0xF1, 0xF3, 0xD6, 0x9, 0xD1, 0xC4
+    / byte_815FAEC:: / .byte 0xC5, 0xAA, 0xEF, 0xAF, 0xEF, 0xB8, 0xA8, 0xE3, 0xCF / .byte 0x6, 0xF2, 0xD8'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x08179AA4
-    in byte_817980C. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x08179AA4 in byte_817980C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_815FAE5
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: read as the bytes at +0x18D of byte_815F958 (confirmed by its own rule); no route follows the
+    words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_815FAE5
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -47,7 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether this block is tile graphics at all, and which decompression routine reads it.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

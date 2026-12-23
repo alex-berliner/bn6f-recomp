@@ -1,19 +1,22 @@
 name: byte_8160284
 address: '0x08160284'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x92C). What points at it is the voice
-  group pointer of unused song 137 left in the ROM (header at 0x081C44D8, nothing points at it).'
+status: confirmed
+summary: 'Not a real label: an address inside the wave data byte_815F958 (at +0x92C).'
+details: 'Earlier reading, before the runs: Not a real label: an address inside the wave data byte_815F958
+  (at +0x92C). What points at it is the voice group pointer of unused song 137 left in the ROM (header
+  at 0x081C44D8, nothing points at it).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8160284 sits at 0x08160284 in bn6f/data/dat37.s, 12 bytes up to byte_8160290; 2 x .byte. Neighbours:
-    byte_8160278 before, byte_8160290 after.'
+  detail: 'byte_8160284 sits at 0x08160284 in bn6f/data/dat37.s, 12 bytes up to byte_8160290; 2 x .byte.
+    Neighbours: byte_8160278 before, byte_8160290 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_8160284::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8160284:: / .byte 0xAE, 0x2, 0x30, 0x1F, 0x3E, 0xD0, 0x0, 0x4, 0x14,
-    0x2 / .byte 0xD6, 0xB6 / byte_8160290:: / .byte 0x41, 0x4D, 0xDC, 0xFA, 0x29, 0x1C, 0xFE, 0x21, 0xDA'
+  result: 'definition and first lines: byte_8160284:: / .byte 0xAE, 0x2, 0x30, 0x1F, 0x3E, 0xD0, 0x0,
+    0x4, 0x14, 0x2 / .byte 0xD6, 0xB6 / byte_8160290:: / .byte 0x41, 0x4D, 0xDC, 0xFA, 0x29, 0x1C, 0xFE,
+    0x21, 0xDA'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from byte_81C44C8.
@@ -21,9 +24,9 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is a .word pointer inside the record at byte_81C44C8, which is followed by the same
-    0x0 0x1 0x0 0x80 0x0 header pattern and a .word back to the record start, so it is a data field in the same
-    record table as byte_8160278.
+  detail: Its only reference is a .word pointer inside the record at byte_81C44C8, which is followed by
+    the same 0x0 0x1 0x0 0x80 0x0 header pattern and a .word back to the record start, so it is a data
+    field in the same record table as byte_8160278.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
@@ -33,13 +36,25 @@ evidence:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C44DC
-    in byte_81C44C8. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C44DC in byte_81C44C8. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8160284
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: read as the bytes at +0x92C of byte_815F958 (confirmed by its own rule); no route follows the
+    words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_8160284
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -53,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

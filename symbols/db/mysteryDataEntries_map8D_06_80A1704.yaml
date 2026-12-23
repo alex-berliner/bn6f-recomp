@@ -1,9 +1,11 @@
 name: mysteryDataEntries_map8D_06_80A1704
 address: '0x080A1704'
 kind: data
-status: probable
-summary: 'Proposed name: mysteryDataEntries_map8D_06_80A1704. Mystery data entries of map 0x8D:0x06: 1
-  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+previous_names:
+- dword_80A1704
+status: confirmed
+summary: 'Mystery data entries of map 0x8D:0x06: 1 records of 12 bytes (type, event flag, placement list,
+  contents list), ended by a 0 type.'
 details: 'Earlier reading by a model, not checked: Second overlay object header record: ID word 0x162C0001
   followed by pointers to two 12-byte parameter blocks and a zero terminator.'
 evidence:
@@ -35,6 +37,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why dword_80A1704
   result: explained by the mystery walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r6 replayed with every value traced back to the ROM byte it
+    came from: on map 8D:06 the game sets up its mystery data from these records; the roll walks all 1
+    to the 0 type.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r6 && python3 tools/confirm_data.py check --route
+    beastsp_r6 mysteryDataEntries_map8D_06_80A1704
+  result: 'confirmed by the rule for: mystery data entries'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -52,9 +66,10 @@ changes:
   what: rename dword_80A1704 -> mysteryDataEntries_map8D_06_80A1704
   where: bn6f 3a5e4fcf
   tool: tools/rename_symbol.py
-open_questions:
-- What the ID words signify and how the game selects between entries.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
-previous_names:
-- dword_80A1704

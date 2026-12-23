@@ -1,9 +1,11 @@
 name: mysteryDataEntries_map90_01_80A1AE8
 address: '0x080A1AE8'
 kind: data
-status: probable
-summary: 'Proposed name: mysteryDataEntries_map90_01_80A1AE8. Mystery data entries of map 0x90:0x01: 4
-  records of 12 bytes (type, event flag, placement list, contents list), ended by a 0 type.'
+previous_names:
+- dword_80A1AE8
+status: confirmed
+summary: 'Mystery data entries of map 0x90:0x01: 4 records of 12 bytes (type, event flag, placement list,
+  contents list), ended by a 0 type.'
 details: 'Earlier reading by a model, not checked: A word table of sequence headers and pointer pairs,
   the second of three tables listed in off_80A1990.'
 evidence:
@@ -35,6 +37,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why dword_80A1AE8
   result: explained by the mystery walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
+    from: on map 90:01 the game sets up its mystery data from these records; the roll walks all 4 to the
+    0 type.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
+    mysteryDataEntries_map90_01_80A1AE8
+  result: 'confirmed by the rule for: mystery data entries'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -52,10 +66,10 @@ changes:
   what: rename dword_80A1AE8 -> mysteryDataEntries_map90_01_80A1AE8
   where: bn6f 3a5e4fcf
   tool: tools/rename_symbol.py
-open_questions:
-- What the 0x14xx headers index, and what off_80A1990 selects these tables for. No function is shown reading
-  the array.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
-previous_names:
-- dword_80A1AE8

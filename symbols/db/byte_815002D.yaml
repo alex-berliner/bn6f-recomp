@@ -1,11 +1,14 @@
 name: byte_815002D
 address: '0x0815002C'
 kind: data
-status: probable
-summary: 'Not a real label: an address inside the wave data byte_814FE98 (at +0x195). What points at it is a pointer
-  table among the unused sound data left in the ROM (nothing points at it).'
-details: 'Earlier reading by a model, not checked: A block of binary data referenced from the SRAM library info
-  text table.'
+status: confirmed
+summary: 'Not a real label: an address inside the wave data byte_814FE98 (at +0x195).'
+details: 'Earlier reading by a model, not checked: A block of binary data referenced from the SRAM library
+  info text table.
+
+  Earlier reading, before the runs: Not a real label: an address inside the wave data byte_814FE98 (at
+  +0x195). What points at it is a pointer table among the unused sound data left in the ROM (nothing points
+  at it).'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -13,28 +16,41 @@ evidence:
     blocks, so it is one of several data blocks tied to the SRAM library text.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815002D|sramLibDataBlock_815002D' bn6f | grep -v
-    '// symdb:'
-  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_0; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815002D|sramLibDataBlock_815002D' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from LibInfoText_aSramV113_0; line 1 is the
+    definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 636 bytes are signed-looking values that stay close to zero and change smoothly (for example 0xF0,
-    0x3C, 0x55, 0xFE, 0xF5), which could be sample or table data, but this is not confirmed.
+  detail: The 636 bytes are signed-looking values that stay close to zero and change smoothly (for example
+    0xF0, 0x3C, 0x55, 0xFE, 0xF5), which could be sample or table data, but this is not confirmed.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_815002D|sramLibDataBlock_815002D)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_815002D:: / .byte 0xF0, 0x3C, 0x55, 0x31, 0xA, 0xFE, 0xF5, 0xF8, 0xFC
-    / .byte 0x15, 0xB, 0x5, 0xE1, 0xDA, 0xEB, 0xF9, 0xEC, 0xB / .byte 0x22, 0x22, 0xD5, 0xD1, 0xF1, 0xFB, 0xFB,
-    0xEF, 0xE2 / .byte 0xED, 0x2D, 0x58, 0x41, 0x18, 0x2, 0xF4, 0xEE, 0xEB'
+  result: 'definition and first lines: byte_815002D:: / .byte 0xF0, 0x3C, 0x55, 0x31, 0xA, 0xFE, 0xF5,
+    0xF8, 0xFC / .byte 0x15, 0xB, 0x5, 0xE1, 0xDA, 0xEB, 0xF9, 0xEC, 0xB / .byte 0x22, 0x22, 0xD5, 0xD1,
+    0xF1, 0xFB, 0xFB, 0xEF, 0xE2 / .byte 0xED, 0x2D, 0x58, 0x41, 0x18, 0x2, 0xF4, 0xEE, 0xEB'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer at 0x081C1FE4
-    in LibInfoText_aSramV113_0. It is the only pointer to it in the ROM.'
+  detail: 'No code reads it. Role: no label. The walk of the chance format gets here from the pointer
+    at 0x081C1FE4 in LibInfoText_aSramV113_0. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_815002D
   result: explained by the chance walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: read as the bytes at +0x195 of byte_814FE98 (confirmed by its own rule); no route follows the
+    words that look like pointers to it.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    byte_815002D
+  result: 'confirmed by the rule for: no label'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -48,8 +64,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The actual format and purpose of the 636 bytes are not shown. The name only reflects the grouping with the SRAM
-  library text.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

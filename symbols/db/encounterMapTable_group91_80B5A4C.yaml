@@ -1,9 +1,11 @@
 name: encounterMapTable_group91_80B5A4C
 address: '0x080B5A4C'
 kind: data
-status: probable
-summary: 'Proposed name: encounterMapTable_group91_80B5A4C. Random encounter tables of map group 0x91:
-  one pointer per map number, each to that map''s list of 0x10-byte battle settings records.'
+previous_names:
+- off_80B5A4C
+status: confirmed
+summary: 'Random encounter tables of map group 0x91: one pointer per map number, each to that map''s list
+  of 0x10-byte battle settings records.'
 details: 'Earlier reading by a model, not checked: Second 16-entry pointer table of Central Area data
   blocks, with most entries pointing to the same default block.'
 evidence:
@@ -36,6 +38,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why off_80B5A4C
   result: explained by the encounters walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: on maps of group 0x91 pickBattleSettingsEntry_80AA5F4 reads it and follows the pointers
+    of map numbers 0, where the routes stand.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 encounterMapTable_group91_80B5A4C
+  result: 'confirmed by the rule for: encounter map table'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -53,9 +67,10 @@ changes:
   what: rename off_80B5A4C -> encounterMapTable_group91_80B5A4C
   where: bn6f c53d2912
   tool: tools/rename_symbol.py
-open_questions:
-- Why the BattleTerminate01 reader points at this table, and what index selects an entry, is unknown.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
-previous_names:
-- off_80B5A4C

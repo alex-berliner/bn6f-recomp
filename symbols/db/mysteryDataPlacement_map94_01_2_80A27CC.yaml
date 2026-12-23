@@ -1,10 +1,11 @@
 name: mysteryDataPlacement_map94_01_2_80A27CC
 address: '0x080A27CC'
 kind: data
-status: probable
-summary: 'Proposed name: mysteryDataPlacement_map94_01_2_80A27CC. Weighted placement list of entry 2 (type
-  5, flag 0x148A) of map 0x94:0x01''s mystery data: 2 rows, 8 bytes each: id, weight, three halfwords,
-  ended by 0.'
+previous_names:
+- byte_80A27CC
+status: confirmed
+summary: 'Weighted placement list of entry 2 (type 5, flag 0x148A) of map 0x94:0x01''s mystery data: 2
+  rows, 8 bytes each: id, weight, three halfwords, ended by 0.'
 details: 'Earlier reading by a model, not checked: Small fixed-size data block that one entry of a tagged
   pointer pair table points to. Its contents are not identified yet.'
 evidence:
@@ -38,6 +39,19 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_80A27CC
   result: explained by the mystery walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: mysteryData_rollPlacementAndContents_809FA68 follows the entry''s pointer at 0x080A2790
+    and reads all 2 weights and the 0; the map: on map 94:01 the game sets up its mystery data from these
+    records; the roll walks all 5 to the 0 type.'
+  refs:
+  - bn6f/data/dat28.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 mysteryDataPlacement_map94_01_2_80A27CC
+  result: 'confirmed by the rule for: mystery data placements'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -55,10 +69,10 @@ changes:
   what: rename byte_80A27CC -> mysteryDataPlacement_map94_01_2_80A27CC
   where: bn6f 837a7c63
   tool: tools/rename_symbol.py
-open_questions:
-- What the tag word and the two pointers select in game, and what the bytes encode (commands, parameters,
-  or graphics data).
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
-previous_names:
-- byte_80A27CC

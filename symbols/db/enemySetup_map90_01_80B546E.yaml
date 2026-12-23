@@ -1,10 +1,11 @@
 name: enemySetup_map90_01_80B546E
 address: '0x080B546E'
 kind: data
-status: probable
-summary: 'Proposed name: enemySetup_map90_01_80B546E. Battle object setup list of record 11 of the random
-  encounter list of map 0x90:0x01: 5 entries of 4 bytes (spawnMegaMan x1, spawnEnemy x3, spawnMysteryData
-  x1), ended by a 0xF0 kind.'
+previous_names:
+- byte_80B546E
+status: confirmed
+summary: 'Battle object setup list of record 11 of the random encounter list of map 0x90:0x01: 5 entries
+  of 4 bytes (spawnMegaMan x1, spawnEnemy x3, spawnMysteryData x1), ended by a 0xF0 kind.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
@@ -32,6 +33,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_80B546E
   result: explained by the encounters walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
+    from: battle settings 0x080B4D0C set, map 90:01: SpawnBattleObjectUsingBattleEntityConfig_8007368
+    picks a spawn routine for each of the 5 entries (3 kinds) and the end mark.'
+  refs:
+  - bn6f/data/dat30.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
+    enemySetup_map90_01_80B546E
+  result: 'confirmed by the rule for: enemy setup'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -49,8 +62,10 @@ changes:
   what: rename byte_80B546E -> enemySetup_map90_01_80B546E
   where: bn6f e5620a2e
   tool: tools/rename_symbol.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
-previous_names:
-- byte_80B546E
