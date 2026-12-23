@@ -1,41 +1,55 @@
 name: byte_8157BC4
 address: '0x08157BC4'
 kind: data
-status: probable
-summary: 'Proposed name: musicVoiceGroup_8157BC4. m4a voice group of song 0x176: 12-byte instrument records by voice
-  number.'
-details: 'Earlier reading by a model, not checked: A 24-byte info record of the same 0x3C0C layout, used as the
-  third word of the pointer table at pt_8156514. It is also an entry tagged 0x800001 in dword_81BB9D0.'
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_8157BC4. m4a voice group of song 0x176: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: A 24-byte info record of the same 0x3C0C layout, used
+  as the third word of the pointer table at pt_8156514. It is also an entry tagged 0x800001 in dword_81BB9D0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: pt_8156514 holds this label as a word pointer alongside byte_8157BA0 and byte_8157BB8, so it is one of
-    a small set of record pointers. dword_81BB9D0 references it as the second word after a 0x800001 header, the
-    same tagged pattern as dword_81BB14C.
+  detail: pt_8156514 holds this label as a word pointer alongside byte_8157BA0 and byte_8157BB8, so it
+    is one of a small set of record pointers. dword_81BB9D0 references it as the second word after a 0x800001
+    header, the same tagged pattern as dword_81BB14C.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157BC4|libInfoEntryRecordB_8157BC4' bn6f | grep
-    -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB9D0, pt_8156514; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157BC4|libInfoEntryRecordB_8157BC4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BB9D0, pt_8156514; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record starts with 0xC, 0x3C and contains 0xF, 0x0 near the end, matching the layout of byte_81579D8.
-    The last word differs (0x1 instead of 0x0), so the records are similar but not identical.
+  detail: The record starts with 0xC, 0x3C and contains 0xF, 0x0 near the end, matching the layout of
+    byte_81579D8. The last word differs (0x1 instead of 0x0), so the records are similar but not identical.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157BC4|libInfoEntryRecordB_8157BC4)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157BC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0 / // symdb: Proposed name: spriteLayoutRecordA_8157BDC.
-    12-byt / // symdb: hypothesis; evidence and how to reproduce it: reco'
+  result: 'definition and first lines: byte_8157BC4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0 / // symdb: Proposed name:
+    spriteLayoutRecordA_8157BDC. 12-byt / // symdb: hypothesis; evidence and how to reproduce it: reco'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
-    at 0x081BB9D4 in dword_81BB9D0. 2 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BB9D4 in dword_81BB9D0. 2 pointers lead to it; every one is followed and gives
+    it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8157BC4
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story3 replayed with every value traced back to the ROM byte it came
+    from: song 0x176 plays: the player reads the records of voices 0, 1 (all its tracks name) through
+    the header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story3 && python3 tools/confirm_data.py check --route story3
+    byte_8157BC4
+  result: 'confirmed by the rule for: voice group'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -49,7 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- What the individual bytes control is not known. It is unclear what pt_8156514 indexes.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)

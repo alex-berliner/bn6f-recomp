@@ -1,41 +1,55 @@
 name: byte_819036C
 address: '0x0819036C'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong04Track1_819036C. Track 1 of 6 of song 0x04: an m4a command stream (waits, notes,
-  voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Sound driver music track data for the lead melody channel of
-  a background song, with note pitches and velocity or duration bytes.'
+status: confirmed
+summary: 'Proposed name: musicSong04Track1_819036C. Track 1 of 6 of song 0x04: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Sound driver music track data for the lead melody channel
+  of a background song, with note pitches and velocity or duration bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Listed as the first entry after a header word in the pointer table dword_81909A8, alongside the other
-    track blocks, which suggests one song split into several channel tracks.
+  detail: Listed as the first entry after a header word in the pointer table dword_81909A8, alongside
+    the other track blocks, which suggests one song split into several channel tracks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819036C|bgmTrackLeadMelody_819036C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819036C|bgmTrackLeadMelody_819036C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81909A8; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes contain 0xBB/0xBD/0xBE/0xCD style track commands (tempo, volume, pan, program change), and the
-    note-like values 0x39 to 0x41 read as pitches around middle C. This matches a Sappy/M4A-style GBA sound driver,
-    which is my inference from the command bytes, not something the context states.
+  detail: The bytes contain 0xBB/0xBD/0xBE/0xCD style track commands (tempo, volume, pan, program change),
+    and the note-like values 0x39 to 0x41 read as pitches around middle C. This matches a Sappy/M4A-style
+    GBA sound driver, which is my inference from the command bytes, not something the context states.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819036C|bgmTrackLeadMelody_819036C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819036C:: / .byte 0xBC, 0x0, 0xBB, 0x3E, 0x81, 0xBD, 0x2, 0x81, 0xBE,
-    0x / .byte 0x81, 0xBF, 0x0, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0 / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81,
-    0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81, 0xD3, 0x35, 0x70, 0x88, 0'
+  result: 'definition and first lines: byte_819036C:: / .byte 0xBC, 0x0, 0xBB, 0x3E, 0x81, 0xBD, 0x2,
+    0x81, 0xBE, 0x / .byte 0x81, 0xBF, 0x0, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0 / .byte 0xC3, 0xE, 0x81,
+    0xC5, 0x0, 0x81, 0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81, 0xD3, 0x35, 0x70, 0x88,
+    0'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081909B0 in musicSongTrackPointerTable_81909A8. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081909B0 in musicSongTrackPointerTable_81909A8. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_819036C
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: while song 0x4 plays, MPlayMain reads its commands here (slot 1 of the header at 0x081909A8
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    byte_819036C
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -49,7 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Which song this belongs to and which instrument the program change selects are not shown in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

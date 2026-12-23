@@ -1,40 +1,58 @@
 name: byte_81B3824
 address: '0x081B3824'
 kind: data
-status: probable
-summary: 'Proposed name: musicWave_81B3824. m4a wave data (DirectSound sample) of voice 48 of dword_81568BC and
+status: confirmed
+summary: 'Proposed name: musicWave_81B3824. m4a wave data (DirectSound sample) of voice 52 of dword_81568BC
+  and 2 more voices: 4280 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Graphics or animation data block used by battle effect
+  entries in two different tables.
+
+  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 48 of dword_81568BC and
   2 more voices: 4280 samples, 10512 Hz, looped.'
-details: 'Earlier reading by a model, not checked: Graphics or animation data block used by battle effect entries
-  in two different tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81569A5 and byte_8156CA9 both point to this label inside entries with a fixed parameter block. The
-    same pattern in two tables suggests a shared effect asset.
+  detail: byte_81569A5 and byte_8156CA9 both point to this label inside entries with a fixed parameter
+    block. The same pattern in two tables suggests a shared effect asset.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B3824|battleEffectGraphicsSet_81B3824' bn6f |
-    grep -v '// symdb:'
-  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156CA9; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81B3824|battleEffectGraphicsSet_81B3824'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81569A5, byte_8156CA9; line 1 is
+    the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is dense binary with no readable structure, similar to the other effect blobs in the same table,
-    so it is probably graphics or animation data.
+  detail: The data is dense binary with no readable structure, similar to the other effect blobs in the
+    same table, so it is probably graphics or animation data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81B3824|battleEffectGraphicsSet_81B3824)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81B3824:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x48, 0x0,  /
-    .byte 0x10, 0x0, 0x0, 0x0, 0x5, 0xE, 0xE, 0x2, 0xF4, 0xEE, 0 / .byte 0xFC, 0x0, 0xF8, 0xF7, 0x3, 0x13, 0x23,
-    0x2B, 0x31, 0x / .byte 0xE3, 0xE8, 0xE2, 0xD8, 0xE6, 0xD, 0x21, 0x7, 0xD3, 0x'
+  result: 'definition and first lines: byte_81B3824:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0x48, 0x0,  / .byte 0x10, 0x0, 0x0, 0x0, 0x5, 0xE, 0xE, 0x2, 0xF4, 0xEE, 0 / .byte 0xFC, 0x0, 0xF8,
+    0xF7, 0x3, 0x13, 0x23, 0x2B, 0x31, 0x / .byte 0xE3, 0xE8, 0xE2, 0xD8, 0xE6, 0xD, 0x21, 0x7, 0xD3,
+    0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
-    at 0x08156B00 in byte_81569A5. 3 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08156B00 in byte_81569A5. 3 pointers lead to it; every one is followed and gives it this
+    role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81B3824
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM
+    byte it came from: the mixer reads the header and 4280 of its 4280 samples, reached through the pointer
+    at 0x08156B30.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check
+    --route scn_battles2_virus1 byte_81B3824
+  result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -48,7 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Exact asset type and which effect it belongs to are not shown by the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

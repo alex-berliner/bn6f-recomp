@@ -1,9 +1,12 @@
 name: musicTrackSequenceData_819F787
 address: '0x0819F786'
 kind: data
-status: probable
-summary: 'Proposed name: musicTrackSequenceData_819F787. Note and command stream for one music track of
-  a song, pointed to from the song''s track pointer table.'
+previous_names:
+- byte_819F787
+status: confirmed
+summary: 'Track 4 of 6 of song 0x17: an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading, before the runs: Note and command stream for one music track of a song, pointed
+  to from the song''s track pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -25,10 +28,18 @@ evidence:
     0x81, 0xBF, 0x / .byte 0x81, 0xC0, 0x40, 0x88, 0xDB, 0x25, 0x3C, 0xE5, 0x31,  / .byte 0x98, 0xD2,
     0x2A, 0x3C, 0x86, 0x2A, 0x28, 0x86, 0xDB,  / .byte 0x3C, 0xE5, 0x31, 0x48, 0x98, 0xD2, 0x2A, 0x3C,
     0x86, '
-open_questions:
-- Which song and which instrument channel this track belongs to is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_bx_dust replayed with every value traced back to the ROM byte
+    it came from: while song 0x17 plays, MPlayMain reads its commands here (slot 4 of the header at 0x081A0280
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_bx_dust && python3 tools/confirm_data.py check --route
+    scn_bx_dust musicTrackSequenceData_819F787
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +49,10 @@ changes:
   what: rename byte_819F787 -> musicTrackSequenceData_819F787
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-previous_names:
-- byte_819F787
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,13 @@
 name: soundMusicSongHeader_8195B40
 address: '0x08195B40'
 kind: data
-status: probable
-summary: 'Proposed name: soundMusicSongHeader_8195B40. Song entry for the music table: a header word followed
-  by pointers to the song''s track data.'
+previous_names:
+- dword_8195B40
+status: confirmed
+summary: 'm4a song header of song 0x0B: 5 tracks, priority 20, reverb 168, then the voice group and the
+  track pointers.'
+details: 'Earlier reading, before the runs: Song entry for the music table: a header word followed by
+  pointers to the song''s track data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -23,10 +27,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_8195B40|soundMusicSongHeader_8195B40)::' bn6f/data/dat37.s
   result: 'definition and first lines: dword_8195B40:: / .word 0xA8140005 / .word dword_81568BC / .word
     byte_819566C / .word byte_819580C'
-open_questions:
-- The meaning of the 0x001F001F pair and of the header word's fields is not shown in the context.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: m4a_SongNumStart(0xB) makes the player read its 28 bytes, and the player goes through all
+    5 track pointers.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 soundMusicSongHeader_8195B40
+  result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -36,5 +48,10 @@ changes:
   what: rename dword_8195B40 -> soundMusicSongHeader_8195B40
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-previous_names:
-- dword_8195B40
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,35 +1,52 @@
 name: byte_817AC7C
 address: '0x0817AC7C'
 kind: data
-status: hypothesis
-summary: 'Proposed name: battleSpriteGfxSetC_817AC7C. Third battle sprite graphics block, pointed to by a 0x3C00
+status: confirmed
+summary: 'Proposed name: musicWave_817AC7C. m4a wave data (DirectSound sample) of voice 0 of dword_8157B88:
+  3652 samples, 10512 Hz.'
+details: 'Earlier reading, before the runs: Third battle sprite graphics block, pointed to by a 0x3C00
   descriptor word group.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8157B88 holds a 0x3C00 word, a pointer to this block and a 0xFF00FF key colour, so it is one graphics
-    block in the sprite descriptor list.
+  detail: dword_8157B88 holds a 0x3C00 word, a pointer to this block and a 0xFF00FF key colour, so it
+    is one graphics block in the sprite descriptor list.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817AC7C|battleSpriteGfxSetC_817AC7C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817AC7C|battleSpriteGfxSetC_817AC7C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157B88; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The start has the same 0x40 and 0xA4 header bytes as the neighbouring blocks, then high-entropy data that
-    looks like compressed sprite pixels.
+  detail: The start has the same 0x40 and 0xA4 header bytes as the neighbouring blocks, then high-entropy
+    data that looks like compressed sprite pixels.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817AC7C|battleSpriteGfxSetC_817AC7C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817AC7C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0xC7, 0x8,  /
-    .byte 0xE, 0x0, 0x0, 0xCB, 0x1B, 0x5E, 0xE1, 0x39, 0x64, 0xD / .byte 0xB0, 0x2C, 0xEB, 0xD8, 0x11, 0x36, 0x0,
-    0x9F, 0x0, 0x / .byte 0x17, 0x0, 0x53, 0x6A, 0xA, 0xFF, 0x2E, 0xD4, 0x99, 0x'
-open_questions:
-- Difference between the 0x3C00 flag used here and the 0x3C08 flag used by its neighbours.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_817AC7C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0xC7, 0x8,  / .byte 0xE, 0x0, 0x0, 0xCB, 0x1B, 0x5E, 0xE1, 0x39, 0x64, 0xD / .byte 0xB0, 0x2C, 0xEB,
+    0xD8, 0x11, 0x36, 0x0, 0x9F, 0x0, 0x / .byte 0x17, 0x0, 0x53, 0x6A, 0xA, 0xFF, 0x2E, 0xD4, 0x99, 0x'
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: the mixer reads the header and 3652 of its 3652 samples, reached through the pointer
+    at 0x08157B8C.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_817AC7C
+  result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status hypothesis -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,39 +1,52 @@
 name: byte_81698C8
 address: '0x081698C8'
 kind: data
-status: probable
-summary: 'Proposed name: musicWave_81698C8. m4a wave data (DirectSound sample) of voice 0 of dword_815709C: 671
-  samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Sound sample data block that a sound script parameter record
-  points to, most likely PCM or waveform samples.'
+status: confirmed
+summary: 'Proposed name: musicWave_81698C8. m4a wave data (DirectSound sample) of voice 0 of dword_815709C:
+  671 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Sound sample data block that a sound script parameter
+  record points to, most likely PCM or waveform samples.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_815709C references this block through the same three-word record (0x3C08, this label, 0xFF00FF).
+  detail: dword_815709C references this block through the same three-word record (0x3C08, this label,
+    0xFF00FF).
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81698C8|soundPcmSampleBlock_81698C8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81698C8|soundPcmSampleBlock_81698C8' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_815709C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The contents are a short run of signed-looking sample values with the common 0x40 0xA4 header, similar
-    to the other blocks in the sequence.
+  detail: The contents are a short run of signed-looking sample values with the common 0x40 0xA4 header,
+    similar to the other blocks in the sequence.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81698C8|soundPcmSampleBlock_81698C8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81698C8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0xFE, 0x14, 0x51, 0x1A, 0xF5, 0x94, 0xB1, 0x / .byte 0x4A, 0x1A, 0x2D, 0x6E, 0xD4, 0xA7,
-    0xDD, 0x79, 0x1D,  / .byte 0x5, 0xD0, 0x14, 0xFC, 0xF, 0xB, 0xC, 0xD, 0x35, 0x72,'
+  result: 'definition and first lines: byte_81698C8:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFE, 0x14, 0x51, 0x1A, 0xF5, 0x94, 0xB1, 0x / .byte 0x4A, 0x1A, 0x2D,
+    0x6E, 0xD4, 0xA7, 0xDD, 0x79, 0x1D,  / .byte 0x5, 0xD0, 0x14, 0xFC, 0xF, 0xB, 0xC, 0xD, 0x35, 0x72,'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
-    at 0x081570A0 in dword_815709C. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x081570A0 in dword_815709C. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81698C8
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_n_r4_ai18 replayed with every value traced back to the ROM byte
+    it came from: the mixer reads the header and 671 of its 671 samples, reached through the pointer at
+    0x081570A0.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_n_r4_ai18 && python3 tools/confirm_data.py check --route
+    scn_n_r4_ai18 byte_81698C8
+  result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -47,7 +60,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Sample format and playback details are unknown, and the block is shorter than the others, so its role may differ.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

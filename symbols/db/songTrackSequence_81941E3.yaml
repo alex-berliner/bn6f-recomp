@@ -1,9 +1,12 @@
 name: songTrackSequence_81941E3
 address: '0x081941E2'
 kind: data
-status: probable
-summary: 'Proposed name: songTrackSequence_81941E3. Music track command stream, one of the parallel track
-  data blocks listed in the song table soundMusicSongHeader_819463C.'
+previous_names:
+- byte_81941E3
+status: confirmed
+summary: 'Track 3 of 6 of song 0x09: an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading, before the runs: Music track command stream, one of the parallel track data
+  blocks listed in the song table soundMusicSongHeader_819463C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -32,10 +35,18 @@ evidence:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81941E3' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
-open_questions:
-- Which song this belongs to and which instrument or channel this track drives are not shown in the context.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: while song 0x9 plays, MPlayMain reads its commands here (slot 3 of the header at 0x0819463C
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 songTrackSequence_81941E3
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -58,5 +69,10 @@ changes:
   what: rename byte_81941E3 -> songTrackSequence_81941E3
   where: bn6f ee0d79fa
   tool: tools/rename_symbol.py
-previous_names:
-- byte_81941E3
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

@@ -1,10 +1,13 @@
 name: musicSongHeader_81BCEAC
 address: '0x081BCEAC'
 kind: data
-status: probable
-summary: 'Proposed name: musicSongHeader_81BCEAC. Song header record of 12 bytes in the music table. The
-  first word packs track count and reverb, then a pointer to the voice table and a pointer to the track
-  data.'
+previous_names:
+- dword_81BCEAC
+status: confirmed
+summary: 'm4a song header of song 0x1D0: 1 tracks, priority 64, reverb 0, then the voice group and the
+  track pointers.'
+details: 'Earlier reading, before the runs: Song header record of 12 bytes in the music table. The first
+  word packs track count and reverb, then a pointer to the voice table and a pointer to the track data.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,11 +27,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_81BCEAC|musicSongHeader_81BCEAC)::' bn6f/data/dat37.s
   result: 'definition and first lines: dword_81BCEAC:: / .word 0x400001 / .word byte_8158134 / .word byte_81BCE94
     / byte_81BCEB8::'
-open_questions:
-- Exact meaning of the 0x40 byte in the first word (reverb or priority) and the role of byte_8158134 are
-  not confirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_n_r4_ai18 replayed with every value traced back to the ROM byte
+    it came from: m4a_SongNumStart(0x1D0) makes the player read its 12 bytes, and the player goes through
+    all 1 track pointers.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_n_r4_ai18 && python3 tools/confirm_data.py check --route
+    scn_n_r4_ai18 musicSongHeader_81BCEAC
+  result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename dword_81BCEAC -> musicSongHeader_81BCEAC
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- dword_81BCEAC
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,13 @@
 name: musicSongHeader_81B8A5C
 address: '0x081B8A5C'
 kind: data
-status: probable
-summary: 'Proposed name: musicSongHeader_81B8A5C. Song header for music track 0x99, holding a track count,
-  a voice group pointer and a track sequence pointer.'
+previous_names:
+- dword_81B8A5C
+status: confirmed
+summary: 'm4a song header of song 0x98: 1 tracks, priority 128, reverb 0, then the voice group and the
+  track pointers.'
+details: 'Earlier reading, before the runs: Song header for music track 0x99, holding a track count, a
+  voice group pointer and a track sequence pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -22,10 +26,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_81B8A5C|musicSongHeader_81B8A5C)::' bn6f/data/dat37.s
   result: 'definition and first lines: dword_81B8A5C:: / .word 0x800001 / .word dword_8156FDC / .word
     byte_81B8A4C / byte_81B8A68::'
-open_questions:
-- Which area or event plays this song, and what dword_8156FDC holds.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: m4a_SongNumStart(0x98) makes the player read its 12 bytes, and the player goes through
+    all 1 track pointers.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 musicSongHeader_81B8A5C
+  result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -35,5 +47,10 @@ changes:
   what: rename dword_81B8A5C -> musicSongHeader_81B8A5C
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
-previous_names:
-- dword_81B8A5C
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

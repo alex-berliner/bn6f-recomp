@@ -1,38 +1,53 @@
 name: byte_81574E0
 address: '0x081574E0'
 kind: data
-status: probable
-summary: 'Proposed name: musicVoiceGroup_81574E0. m4a voice group of song 0xF7: 12-byte instrument records by voice
-  number.'
-details: 'Earlier reading by a model, not checked: One 12-byte record in a run of similar records, referenced from
-  a table and from a wrapper object. Probably a per-object spawn or effect setup entry.'
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_81574E0. m4a voice group of song 0xF7: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: One 12-byte record in a run of similar records, referenced
+  from a table and from a wrapper object. Probably a per-object spawn or effect setup entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Sixth entry of byte_8155E8D and wrapped by dword_81B9B60 with the 0x800001 header, consistent with the
-    rest of the series.
+  detail: Sixth entry of byte_8155E8D and wrapped by dword_81B9B60 with the 0x800001 header, consistent
+    with the rest of the series.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81574E0|battleSpawnRecord_81574E0' bn6f | grep -v
-    '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9B60; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81574E0|battleSpawnRecord_81574E0' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9B60; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Starts with 0x0C and 0x3C, has a 0x01 at byte 4 and a 0x0F near the end. Same record shape as its neighbours.
+  detail: Starts with 0x0C and 0x3C, has a 0x01 at byte 4 and a 0x0F near the end. Same record shape as
+    its neighbours.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81574E0|battleSpawnRecord_81574E0)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81574E0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / dword_81574EC:: / .word 0x3C08 / .word byte_81782BC'
+  result: 'definition and first lines: byte_81574E0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_81574EC:: / .word 0x3C08 / .word byte_81782BC'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
-    at 0x081B9B64 in musicSongHeader_81B9B60. 2 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B9B64 in musicSongHeader_81B9B60. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81574E0
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story4 replayed with every value traced back to the ROM byte it came
+    from: song 0xF7 plays: the player reads the records of voices 0 (all its tracks name) through the
+    header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story4 && python3 tools/confirm_data.py check --route story4
+    byte_81574E0
+  result: 'confirmed by the rule for: voice group'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -46,7 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Which object this record configures and what the byte 4 and byte 10 values select.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

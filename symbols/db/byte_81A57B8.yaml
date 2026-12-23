@@ -1,41 +1,53 @@
 name: byte_81A57B8
 address: '0x081A57B8'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong1ETrack2Pattern_81A57B8. A pattern that the track plays with PATT, ended by PEND:
-  track 2 of song 0x1E, inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Second music sequence pattern, called by a track through a pointer,
-  with note and control bytes.'
+status: confirmed
+summary: 'Proposed name: musicSong1ETrack2Pattern_81A57B8. A pattern that the track plays with PATT, ended
+  by PEND: track 2 of song 0x1E, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Second music sequence pattern, called by a track through
+  a pointer, with note and control bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81A5872 calls this data through a .word pointer after 0xB3 bytes, the same reuse pattern as the other
-    sequence blocks in this area.
+  detail: byte_81A5872 calls this data through a .word pointer after 0xB3 bytes, the same reuse pattern
+    as the other sequence blocks in this area.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A57B8|musicTrackPatternB_81A57B8' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A57B8|musicTrackPatternB_81A57B8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81A5872; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The contents are a repeated run of note-duration pairs and control bytes ending in 0x7F-style markers,
-    similar in shape to byte_81A51CE.
+  detail: The contents are a repeated run of note-duration pairs and control bytes ending in 0x7F-style
+    markers, similar in shape to byte_81A51CE.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A57B8|musicTrackPatternB_81A57B8)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A57B8:: / .byte 0x83, 0xD5, 0x54, 0x28, 0x89, 0xBD, 0x7, 0xD5, 0x37
-    / .byte 0x64, 0x86, 0x37, 0x28, 0x86, 0x3A, 0x64, 0x86, 0x3A / .byte 0x28, 0x86, 0x3E, 0x64, 0x86, 0x3E, 0x28,
-    0x86, 0x41 / .byte 0x64, 0x86, 0x41, 0x28, 0x86, 0x43, 0x64, 0x86, 0x43'
+  result: 'definition and first lines: byte_81A57B8:: / .byte 0x83, 0xD5, 0x54, 0x28, 0x89, 0xBD, 0x7,
+    0xD5, 0x37 / .byte 0x64, 0x86, 0x37, 0x28, 0x86, 0x3A, 0x64, 0x86, 0x3A / .byte 0x28, 0x86, 0x3E,
+    0x64, 0x86, 0x3E, 0x28, 0x86, 0x41 / .byte 0x64, 0x86, 0x41, 0x28, 0x86, 0x43, 0x64, 0x86, 0x43'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081A5842 in byte_81A5746. 3 pointers lead to it; every one is followed and gives it this
-    role. The 186 bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081A5842 in byte_81A5746. 3 pointers lead to it; every one is followed
+    and gives it this role. The 186 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81A57B8
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: while song 0x1E plays, MPlayMain reads its commands here (the player reads the jump at
+    0x081A5842 and goes on here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_81A57B8
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -49,7 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The exact track or song this belongs to is unknown from the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

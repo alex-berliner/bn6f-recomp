@@ -1,41 +1,54 @@
 name: byte_81AAD13
 address: '0x081AAD12'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong25Track2Loop_81AAD13. The point where the track loops: track 2 of song 0x25 (SONG_EXPO),
-  inside its m4a command stream.'
-details: 'Earlier reading by a model, not checked: Long note sequence for a sound track: pitch bytes in the 0x34
-  to 0x55 range, each followed by duration bytes such as 0x3C, 0x70 and 0x86.'
+status: confirmed
+summary: 'Proposed name: musicSong25Track2Loop_81AAD13. The point where the track loops: track 2 of song
+  0x25, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Long note sequence for a sound track: pitch bytes in
+  the 0x34 to 0x55 range, each followed by duration bytes such as 0x3C, 0x70 and 0x86.'
 evidence:
 - method: data-inspection
   date: '2026-12-09'
-  detail: The 191 bytes repeat the pattern of a note byte followed by a length byte (0x3C, 0x70, 0x86, 0x8C, 0x20),
-    which is typical of music note data, and it begins right after the 0xBD header bytes of the track.
+  detail: The 191 bytes repeat the pattern of a note byte followed by a length byte (0x3C, 0x70, 0x86,
+    0x8C, 0x20), which is typical of music note data, and it begins right after the 0xBD header bytes
+    of the track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81AAD13|soundTrackSeqMelodyA_81AAD13)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81AAD13:: / .byte 0xBD, 0x7, 0xDB, 0x45, 0x70, 0x8C, 0xD5, 0x45, 0x3C
-    / .byte 0x8C, 0x51, 0x70, 0x86, 0x51, 0x3C, 0x86, 0x50, 0x70 / .byte 0x86, 0x50, 0x3C, 0x86, 0x4F, 0x70, 0x86,
-    0x4F, 0x3C / .byte 0x86, 0x4E, 0x70, 0x86, 0x4E, 0x3C, 0x86, 0x4C, 0x70'
+  result: 'definition and first lines: byte_81AAD13:: / .byte 0xBD, 0x7, 0xDB, 0x45, 0x70, 0x8C, 0xD5,
+    0x45, 0x3C / .byte 0x8C, 0x51, 0x70, 0x86, 0x51, 0x3C, 0x86, 0x50, 0x70 / .byte 0x86, 0x50, 0x3C,
+    0x86, 0x4F, 0x70, 0x86, 0x4F, 0x3C / .byte 0x86, 0x4E, 0x70, 0x86, 0x4E, 0x3C, 0x86, 0x4C, 0x70'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Referenced from inside byte_81AAD13 itself with a .word self-pointer, which fits a sequence that loops
-    back to a point in its own data.
+  detail: Referenced from inside byte_81AAD13 itself with a .word self-pointer, which fits a sequence
+    that loops back to a point in its own data.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AAD13|soundTrackSeqMelodyA_81AAD13' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81AAD13|soundTrackSeqMelodyA_81AAD13'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81AAD13; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081AAD98 in byte_81AACF2. It is the only pointer to it in the ROM. The 191 bytes after
-    it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081AAD98 in byte_81AACF2. It is the only pointer to it in the ROM.
+    The 191 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81AAD13
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: while song 0x25 plays, MPlayMain reads its commands here (the player reads the jump
+    at 0x081AAD98 and goes on here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b byte_81AAD13
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -49,7 +62,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether this is background music or a sound effect, and which track header points to it.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

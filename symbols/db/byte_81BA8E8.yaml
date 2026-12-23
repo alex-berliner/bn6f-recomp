@@ -1,20 +1,21 @@
 name: byte_81BA8E8
 address: '0x081BA8E8'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong134Track1_81BA8E8. Track 1 of 1 of song 0x134: an m4a command stream (waits, notes,
-  voice, volume, pan).'
+status: confirmed
+summary: 'Proposed name: musicSong134Track1_81BA8E8. Track 1 of 1 of song 0x134: an m4a command stream
+  (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BA8E8 sits at 0x081BA8E8 in bn6f/data/dat37.s, 92 bytes up to dword_81BA944; 10 x .byte. Neighbours:
-    dword_81BA8D8 before, dword_81BA944 after.'
+  detail: 'byte_81BA8E8 sits at 0x081BA8E8 in bn6f/data/dat37.s, 92 bytes up to dword_81BA944; 10 x .byte.
+    Neighbours: dword_81BA8D8 before, dword_81BA944 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BA8E8::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BA8E8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xC1,
-    0x / .byte 0xBE, 0x7F, 0xC0, 0x40, 0xD0, 0x27, 0x7F, 0x81, 0xC0,  / .byte 0xD0, 0x81, 0xC0, 0x41, 0xD0, 0x81,
-    0xC0, 0x40, 0xD0,  / .byte 0xC0, 0x41, 0xD0, 0x81, 0xC0, 0x42, 0xD4, 0x81, 0xC0, '
+  result: 'definition and first lines: byte_81BA8E8:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xC1, 0x / .byte 0xBE, 0x7F, 0xC0, 0x40, 0xD0, 0x27, 0x7F, 0x81, 0xC0,  / .byte 0xD0, 0x81,
+    0xC0, 0x41, 0xD0, 0x81, 0xC0, 0x40, 0xD0,  / .byte 0xC0, 0x41, 0xD0, 0x81, 0xC0, 0x42, 0xD4, 0x81,
+    0xC0, '
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BA944.
@@ -22,13 +23,26 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081BA94C in musicSongHeader_81BA944. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BA94C in musicSongHeader_81BA944. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81BA8E8
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_c11_2 replayed with every value traced back to the ROM byte it
+    came from: while song 0x134 plays, MPlayMain reads its commands here (slot 1 of the header at 0x081BA944
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_c11_2 && python3 tools/confirm_data.py check --route scn_c11_2
+    byte_81BA8E8
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -46,6 +60,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

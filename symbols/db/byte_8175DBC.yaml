@@ -1,42 +1,55 @@
 name: byte_8175DBC
 address: '0x08175DBC'
 kind: data
-status: probable
-summary: 'Proposed name: musicWave_8175DBC. m4a wave data (DirectSound sample) of voice 0 of dword_8156F88 and 4
-  more voices: 3990 samples, 10512 Hz, not looped.'
-details: 'Earlier reading by a model, not checked: Large binary block with no readable structure, most likely compressed
-  tile graphics, referenced as a data pointer by descriptor entries.'
+status: confirmed
+summary: 'Proposed name: musicWave_8175DBC. m4a wave data (DirectSound sample) of voice 0 of dword_8156F88
+  and 4 more voices: 3990 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Large binary block with no readable structure, most
+  likely compressed tile graphics, referenced as a data pointer by descriptor entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Five descriptor tables (dword_8156F88, dword_81571BC, dword_8157348, dword_8157558, dword_815802C) each
-    hold this label as a pointer beside a 0x3C00 or 0x3C08 word and an 0xFF00FF word, the same layout as the other
-    graphics blocks.
+  detail: Five descriptor tables (dword_8156F88, dword_81571BC, dword_8157348, dword_8157558, dword_815802C)
+    each hold this label as a pointer beside a 0x3C00 or 0x3C08 word and an 0xFF00FF word, the same layout
+    as the other graphics blocks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8175DBC|compressedTileGfx_8175DBC' bn6f | grep -v
-    '// symdb:'
-  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F88, dword_81571BC, dword_8157348, dword_8157558,
-    dword_815802C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8175DBC|compressedTileGfx_8175DBC' bn6f
+    | grep -v '// symdb:'
+  result: '6 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8156F88, dword_81571BC, dword_8157348,
+    dword_8157558, dword_815802C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is about 4 KB of random-looking bytes with the same 0x40 0xA4 header pattern, which points to
-    packed graphics data rather than readable text.
+  detail: The block is about 4 KB of random-looking bytes with the same 0x40 0xA4 header pattern, which
+    points to packed graphics data rather than readable text.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8175DBC|compressedTileGfx_8175DBC)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8175DBC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0, 0x0, 0x0,
-    0x / .byte 0x0, 0x0, 0xFD, 0xF9, 0xFD, 0xA, 0x13, 0x19, 0x5, 0xFA / .byte 0x2F, 0x1C, 0xF9, 0xF, 0xD5, 0xE9,
-    0x4D, 0x4A, 0x49, 0 / .byte 0x7F, 0x1A, 0xF2, 0xBC, 0xBB, 0xFB, 0x3C, 0x79, 0x5B, '
+  result: 'definition and first lines: byte_8175DBC:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0xFD, 0xF9, 0xFD, 0xA, 0x13, 0x19, 0x5, 0xFA / .byte 0x2F, 0x1C, 0xF9,
+    0xF, 0xD5, 0xE9, 0x4D, 0x4A, 0x49, 0 / .byte 0x7F, 0x1A, 0xF2, 0xBC, 0xBB, 0xFB, 0x3C, 0x79, 0x5B, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
-    at 0x08156F8C in dword_8156F88. 5 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08156F8C in dword_8156F88. 5 pointers lead to it; every one is followed and gives it
+    this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8175DBC
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r3 replayed with every value traced back to the ROM byte it
+    came from: the mixer reads the header and 3990 of its 3990 samples, reached through the pointer at
+    0x08156F8C.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r3 && python3 tools/confirm_data.py check --route
+    beastsp_r3 byte_8175DBC
+  result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -50,7 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether this holds tiles, sprites, or another asset type, and how it is compressed, is not shown in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

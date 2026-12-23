@@ -1,40 +1,53 @@
 name: byte_819BBDB
 address: '0x0819BBDA'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong14Track3_819BBDB. Track 3 of 6 of song 0x14: an m4a command stream (waits, notes,
-  voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Music track sequence data: sets up a voice and volume, plays
-  notes, and ends with a 0xB4 return byte. It is one of the entries in the table dword_819C360.'
+status: confirmed
+summary: 'Proposed name: musicSong14Track3_819BBDB. Track 3 of 6 of song 0x14: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Music track sequence data: sets up a voice and volume,
+  plays notes, and ends with a 0xB4 return byte. It is one of the entries in the table dword_819C360.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_819C360 lists byte_819BBDB as one of five consecutive .word entries alongside other byte_819B and
-    byte_819C blobs, which suggests a table of sequence pointers.
+  detail: dword_819C360 lists byte_819BBDB as one of five consecutive .word entries alongside other byte_819B
+    and byte_819C blobs, which suggests a table of sequence pointers.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BBDB|songTrackSequenceA_819BBDB' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819BBDB|songTrackSequenceA_819BBDB' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_819C360; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes contain a run of note-like values, a 0xB3 call to a pattern and a closing 0xB4, which resembles
-    a GBA music sound driver command stream.
+  detail: The bytes contain a run of note-like values, a 0xB3 call to a pattern and a closing 0xB4, which
+    resembles a GBA music sound driver command stream.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819BBDB|songTrackSequenceA_819BBDB)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819BBDB:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE, 0x5A, 0x81
-    / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81, 0xC4,
-    0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xE1, 0x32, 0x78'
+  result: 'definition and first lines: byte_819BBDB:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x10, 0x81, 0xBE,
+    0x5A, 0x81 / .byte 0xBF, 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81 / .byte 0xC3, 0xE, 0x81, 0xC5,
+    0x0, 0x81, 0xC4, 0xA, 0x81 / .byte 0x81, 0xCD, 0x8, 0x1E, 0x81, 0x81, 0xE1, 0x32, 0x78'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x0819C370 in musicSongTrackPointers_819C360. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0819C370 in musicSongTrackPointers_819C360. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_819BBDB
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r5 replayed with every value traced back to the ROM byte it
+    came from: while song 0x14 plays, MPlayMain reads its commands here (slot 3 of the header at 0x0819C360
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r5 && python3 tools/confirm_data.py check --route
+    beastsp_r5 byte_819BBDB
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -52,7 +65,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The exact sound driver and the song this track belongs to are not shown in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

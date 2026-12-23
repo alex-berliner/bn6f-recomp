@@ -1,40 +1,54 @@
 name: byte_81A064C
 address: '0x081A064C'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong18Track2_81A064C. Track 2 of 5 of song 0x18: an m4a command stream (waits, notes,
-  voice, volume, pan).'
-details: 'Earlier reading by a model, not checked: Second track sequence of a song, with note and command opcodes.'
+status: confirmed
+summary: 'Proposed name: musicSong18Track2_81A064C. Track 2 of 5 of song 0x18: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Second track sequence of a song, with note and command
+  opcodes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_81A10FC lists byte_81A064C as its third pointer, right after byte_81A02A0, so it is another track
-    of the same song.
+  detail: dword_81A10FC lists byte_81A064C as its third pointer, right after byte_81A02A0, so it is another
+    track of the same song.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A064C|musicSongSequenceB_81A064C' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A064C|musicSongSequenceB_81A064C' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A10FC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The bytes are sound-driver style opcodes and note values in the same encoding as byte_81A02A0, with no
-    text or graphics content.
+  detail: The bytes are sound-driver style opcodes and note values in the same encoding as byte_81A02A0,
+    with no text or graphics content.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_81A064C|musicSongSequenceB_81A064C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81A064C:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE, 0x44, 0x81,
-    0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5, 0x0, 0x81, 0xC4, 0x5,
-    0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81, 0xAC, 0xAB, 0x83, 0xBF, 0x40, 0x81, '
+  result: 'definition and first lines: byte_81A064C:: / .byte 0xBC, 0x0, 0x81, 0xBD, 0x7, 0x81, 0xBE,
+    0x44, 0x81, 0x / .byte 0x40, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C, 0x81, 0xC3,  / .byte 0x81, 0xC5,
+    0x0, 0x81, 0xC4, 0x5, 0x81, 0x81, 0xCD, 0x / .byte 0x28, 0x81, 0x81, 0xAC, 0xAB, 0x83, 0xBF, 0x40,
+    0x81, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081A1108 in musicSongHeader_81A10FC. It is the only pointer to it in the ROM. The 166
-    bytes after it, up to the next symbol, are not covered.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081A1108 in musicSongHeader_81A10FC. It is the only pointer to it
+    in the ROM. The 166 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81A064C
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_w4m_mail replayed with every value traced back to the ROM byte
+    it came from: while song 0x18 plays, MPlayMain reads its commands here (slot 2 of the header at 0x081A10FC
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_w4m_mail && python3 tools/confirm_data.py check --route
+    scn_w4m_mail byte_81A064C
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -48,7 +62,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The track role and the song number are not in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

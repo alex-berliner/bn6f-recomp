@@ -1,19 +1,20 @@
 name: byte_81BCE94
 address: '0x081BCE94'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong1D0Track1_81BCE94. Track 1 of 1 of song 0x1D0: an m4a command stream (waits, notes,
-  voice, volume, pan).'
+status: confirmed
+summary: 'Proposed name: musicSong1D0Track1_81BCE94. Track 1 of 1 of song 0x1D0: an m4a command stream
+  (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BCE94 sits at 0x081BCE94 in bn6f/data/dat37.s, 24 bytes up to dword_81BCEAC; 3 x .byte. Neighbours:
-    dword_81BCE88 before, dword_81BCEAC after.'
+  detail: 'byte_81BCE94 sits at 0x081BCE94 in bn6f/data/dat37.s, 24 bytes up to dword_81BCEAC; 3 x .byte.
+    Neighbours: dword_81BCE88 before, dword_81BCEAC after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BCE94::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BCE94:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE, 0x70, 0xBF,
-    0x / .byte 0xD1, 0x3C, 0x7F, 0x82, 0xD5, 0x34, 0x86, 0xD4, 0x34,  / .byte 0x85, 0xB1, 0x0, 0x0 / dword_81BCEAC::'
+  result: 'definition and first lines: byte_81BCE94:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBE,
+    0x70, 0xBF, 0x / .byte 0xD1, 0x3C, 0x7F, 0x82, 0xD5, 0x34, 0x86, 0xD4, 0x34,  / .byte 0x85, 0xB1,
+    0x0, 0x0 / dword_81BCEAC::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BCEAC.
@@ -21,25 +22,38 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 24 bytes repeat the same opcode pattern as byte_81BCE78 (0xBB, 0xBD, 0xBE, 0xBF argument bytes) and
-    end with a 0xB1 terminator, so it is sequencer data.
+  detail: The 24 bytes repeat the same opcode pattern as byte_81BCE78 (0xBB, 0xBD, 0xBE, 0xBF argument
+    bytes) and end with a 0xB1 terminator, so it is sequencer data.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Its only reference is the pointer word inside dword_81BCEAC, a header-style record placed right after
-    it, so it is the track that record points to.
+  detail: Its only reference is the pointer word inside dword_81BCEAC, a header-style record placed right
+    after it, so it is the track that record points to.
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081BCEB4 in musicSongHeader_81BCEAC. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BCEB4 in musicSongHeader_81BCEAC. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81BCE94
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_n_r4_ai18 replayed with every value traced back to the ROM byte
+    it came from: while song 0x1D0 plays, MPlayMain reads its commands here (slot 1 of the header at 0x081BCEAC
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_n_r4_ai18 && python3 tools/confirm_data.py check --route
+    scn_n_r4_ai18 byte_81BCE94
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -57,6 +71,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

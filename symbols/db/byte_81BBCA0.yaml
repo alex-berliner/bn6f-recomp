@@ -1,19 +1,20 @@
 name: byte_81BBCA0
 address: '0x081BBCA0'
 kind: data
-status: probable
-summary: 'Proposed name: musicSong184Track1_81BBCA0. Track 1 of 2 of song 0x184: an m4a command stream (waits, notes,
-  voice, volume, pan).'
+status: confirmed
+summary: 'Proposed name: musicSong184Track1_81BBCA0. Track 1 of 2 of song 0x184: an m4a command stream
+  (waits, notes, voice, volume, pan).'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_81BBCA0 sits at 0x081BBCA0 in bn6f/data/dat37.s, 22 bytes up to byte_81BBCB7; 3 x .byte. Neighbours:
-    dword_81BBC94 before, byte_81BBCB7 after.'
+  detail: 'byte_81BBCA0 sits at 0x081BBCA0 in bn6f/data/dat37.s, 22 bytes up to byte_81BBCB7; 3 x .byte.
+    Neighbours: dword_81BBC94 before, byte_81BBCB7 after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^byte_81BBCA0::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_81BBCA0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF, 0x40, 0xBE,
-    0x / .byte 0xF3, 0x3C, 0x7F, 0xA2, 0xBE, 0x30, 0x82, 0x20, 0x82,  / .byte 0x82, 0x0, 0xB1 / byte_81BBCB7::'
+  result: 'definition and first lines: byte_81BBCA0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xF3, 0x3C, 0x7F, 0xA2, 0xBE, 0x30, 0x82, 0x20, 0x82,  / .byte 0x82, 0x0, 0xB1
+    / byte_81BBCB7::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from dword_81BBCC4.
@@ -21,19 +22,32 @@ evidence:
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes follow the same command pattern as byte_81BBC80 and end with 0xB1. It is pointed to by dword_81BBCC4,
-    which is a song header with 0x800002 (two tracks).
+  detail: The bytes follow the same command pattern as byte_81BBC80 and end with 0xB1. It is pointed to
+    by dword_81BBCC4, which is a song header with 0x800002 (two tracks).
   refs:
   - bn6f/data/dat37.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format gets here
-    from the pointer at 0x081BBCCC in soundMusicSongRecord_81BBCC4. It is the only pointer to it in the ROM.'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BBCCC in soundMusicSongRecord_81BBCC4. It is the only pointer to
+    it in the ROM.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_81BBCA0
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles1_virus2 replayed with every value traced back to the ROM
+    byte it came from: while song 0x184 plays, MPlayMain reads its commands here (slot 1 of the header
+    at 0x081BBCC4 points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles1_virus2 && python3 tools/confirm_data.py check
+    --route scn_battles1_virus2 byte_81BBCA0
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -47,6 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

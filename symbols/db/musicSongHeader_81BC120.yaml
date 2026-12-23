@@ -1,10 +1,14 @@
 name: musicSongHeader_81BC120
 address: '0x081BC120'
 kind: data
-status: probable
-summary: 'Proposed name: musicSongHeader_81BC120. Twelve-byte song header for a second background music
-  track. It holds the flag word 0x800001, a pointer to the shared table at dword_8157DEC, and a pointer
-  to the track data at byte_81BC0C8.'
+previous_names:
+- dword_81BC120
+status: confirmed
+summary: 'm4a song header of song 0x196: 1 tracks, priority 128, reverb 0, then the voice group and the
+  track pointers.'
+details: 'Earlier reading, before the runs: Twelve-byte song header for a second background music track.
+  It holds the flag word 0x800001, a pointer to the shared table at dword_8157DEC, and a pointer to the
+  track data at byte_81BC0C8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -24,10 +28,18 @@ evidence:
   reproduce: grep -n -A8 -E '^(dword_81BC120|musicSongHeader_81BC120)::' bn6f/data/dat37.s
   result: 'definition and first lines: dword_81BC120:: / .word 0x800001 / .word dword_8157DEC / .word
     byte_81BC0C8 / byte_81BC12C::'
-open_questions:
-- The meaning of dword_8157DEC is not in the context, and the exact song this header plays is not confirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r10 replayed with every value traced back to the ROM byte
+    it came from: m4a_SongNumStart(0x196) makes the player read its 12 bytes, and the player goes through
+    all 1 track pointers.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r10 && python3 tools/confirm_data.py check --route
+    beastsp_r10 musicSongHeader_81BC120
+  result: 'confirmed by the rule for: song header'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -37,5 +49,10 @@ changes:
   what: rename dword_81BC120 -> musicSongHeader_81BC120
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- dword_81BC120
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

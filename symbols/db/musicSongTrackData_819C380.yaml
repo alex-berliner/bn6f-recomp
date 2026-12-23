@@ -1,9 +1,12 @@
 name: musicSongTrackData_819C380
 address: '0x0819C380'
 kind: data
-status: probable
-summary: 'Proposed name: musicSongTrackData_819C380. One track stream of a background music song, referenced
-  from the song header that lists the track streams.'
+previous_names:
+- byte_819C380
+status: confirmed
+summary: 'Track 1 of 6 of song 0x15: an m4a command stream (waits, notes, voice, volume, pan).'
+details: 'Earlier reading, before the runs: One track stream of a background music song, referenced from
+  the song header that lists the track streams.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -39,10 +42,18 @@ evidence:
     is only probable and the context does not show the count of 6 being read from this label.
   refs:
   - bn6f/data/dat37.s
-open_questions:
-- Which instrument or channel this track drives, and the exact meaning of the setup bytes.
-sources:
-- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles2_virus1 replayed with every value traced back to the ROM
+    byte it came from: while song 0x15 plays, MPlayMain reads its commands here (slot 1 of the header
+    at 0x0819D59C points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles2_virus1 && python3 tools/confirm_data.py check
+    --route scn_battles2_virus1 musicSongTrackData_819C380
+  result: 'confirmed by the rule for: track'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -61,5 +72,10 @@ changes:
   what: rename byte_819C380 -> musicSongTrackData_819C380
   where: bn6f ee0d79fa
   tool: tools/rename_symbol.py
-previous_names:
-- byte_819C380
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)

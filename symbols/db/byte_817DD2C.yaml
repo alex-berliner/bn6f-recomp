@@ -1,41 +1,58 @@
 name: byte_817DD2C
 address: '0x0817DD2C'
 kind: data
-status: probable
-summary: 'Proposed name: musicWave_817DD2C. m4a wave data (DirectSound sample) of voice 0 of dword_8157420 and 7
-  more voices: 6725 samples, 10512 Hz, looped.'
-details: 'Earlier reading by a model, not checked: Third shared sprite data block in dat37, referenced by the same
-  kind of three-word table entries.'
+status: confirmed
+summary: 'Proposed name: musicWave_817DD2C. m4a wave data (DirectSound sample) of voice 0 of dword_8157D5C
+  and 7 more voices: 6725 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Third shared sprite data block in dat37, referenced
+  by the same kind of three-word table entries.
+
+  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 0 of dword_8157420 and
+  7 more voices: 6725 samples, 10512 Hz, looped.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Six entries use this block with the 0x3C00 and 0xFF00FF words, matching the pattern of the other shared
-    blocks.
+  detail: Six entries use this block with the 0x3C00 and 0xFF00FF words, matching the pattern of the other
+    shared blocks.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817DD2C|spriteSheetGFXBlockC_817DD2C' bn6f | grep
-    -v '// symdb:'
-  result: '7 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157420, dword_815745C, dword_8157D5C, dword_8157D68,
-    dword_8157FE4, dword_8157FFC; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817DD2C|spriteSheetGFXBlockC_817DD2C'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157420, dword_815745C, dword_8157D5C,
+    dword_8157D68, dword_8157FE4, dword_8157FFC; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The first bytes include a small header-like run before the sample data, similar in shape to the other
-    blocks.
+  detail: The first bytes include a small header-like run before the sample data, similar in shape to
+    the other blocks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_817DD2C|spriteSheetGFXBlockC_817DD2C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_817DD2C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0, 0x7D, 0x4,  /
-    .byte 0x1A, 0x0, 0x0, 0x1, 0x4, 0x0, 0x7, 0x13, 0x18, 0x0, 0 / .byte 0x3, 0xF, 0xB, 0xF4, 0xF6, 0x11, 0x22,
-    0x16, 0x0, 0xFC / .byte 0x7, 0xFB, 0xEC, 0xD6, 0xCD, 0xE2, 0xFF, 0xB, 0x17, 0x'
+  result: 'definition and first lines: byte_817DD2C:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0x7D, 0x4,  / .byte 0x1A, 0x0, 0x0, 0x1, 0x4, 0x0, 0x7, 0x13, 0x18, 0x0, 0 / .byte 0x3, 0xF, 0xB,
+    0xF4, 0xF6, 0x11, 0x22, 0x16, 0x0, 0xFC / .byte 0x7, 0xFB, 0xEC, 0xD6, 0xCD, 0xE2, 0xFF, 0xB, 0x17,
+    0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the pointer
-    at 0x08157424 in dword_8157420. 6 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157424 in dword_8157420. 6 pointers lead to it; every one is followed and gives it
+    this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_817DD2C
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
+    it came from: the mixer reads the header and 6725 of its 6725 samples, reached through the pointer
+    at 0x08157D60.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
+    beastsp_r11 byte_817DD2C
+  result: 'confirmed by the rule for: wave data'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -49,7 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The exact content of the block and which objects load it.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

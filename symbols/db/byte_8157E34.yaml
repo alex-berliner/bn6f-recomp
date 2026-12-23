@@ -1,39 +1,53 @@
 name: byte_8157E34
 address: '0x08157E34'
 kind: data
-status: probable
-summary: 'Proposed name: musicVoiceGroup_8157E34. m4a voice group of song 0x19B: 12-byte instrument records by voice
-  number.'
-details: 'Earlier reading by a model, not checked: Second 24-byte sprite descriptor record in the same group, ending
-  with a pointer to byte_817980C and the 0xFF00FF value.'
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_8157E34. m4a voice group of song 0x19B: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Second 24-byte sprite descriptor record in the same
+  group, ending with a pointer to byte_817980C and the 0xFF00FF value.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_81565A5 lists this record between byte_8157E1C and byte_8157E4C, so it belongs to the same set. dword_81BC26C
-    uses it as the first pointer after a 0x800002 header, matching the pattern in dword_81BC1C0.
+  detail: byte_81565A5 lists this record between byte_8157E1C and byte_8157E4C, so it belongs to the same
+    set. dword_81BC26C uses it as the first pointer after a 0x800002 header, matching the pattern in dword_81BC1C0.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157E34|objectSpriteDescriptorB_8157E34' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565A5, dword_81BC26C; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157E34|objectSpriteDescriptorB_8157E34'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_81565A5, dword_81BC26C; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The record ends with a pointer to byte_817980C and the value 0xFF00FF, which looks like a shared sub-table
-    reference and a colour key. This matches byte_8157E4C exactly.
+  detail: The record ends with a pointer to byte_817980C and the value 0xFF00FF, which looks like a shared
+    sub-table reference and a colour key. This matches byte_8157E4C exactly.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8157E34|objectSpriteDescriptorB_8157E34)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8157E34:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / .byte 0x0, 0x0 / .word byte_817980C / .word 0xFF00FF'
+  result: 'definition and first lines: byte_8157E34:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0 / .word byte_817980C / .word 0xFF00FF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
-    at 0x081BC270 in musicSongHeader_81BC26C. 2 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BC270 in musicSongHeader_81BC26C. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8157E34
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: song 0x19B plays: the player reads the records of voices 0, 1 (all its tracks name) through
+    the header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 byte_8157E34
+  result: 'confirmed by the rule for: voice group'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -47,7 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The meaning of 0xFF00FF as a colour key is an assumption. The role of byte_817980C is not shown in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)

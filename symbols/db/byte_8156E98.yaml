@@ -1,39 +1,53 @@
 name: byte_8156E98
 address: '0x08156E98'
 kind: data
-status: probable
-summary: 'Proposed name: musicVoiceGroup_8156E98. m4a voice group of song 0x80: 12-byte instrument records by voice
-  number.'
-details: 'Earlier reading by a model, not checked: Second 12-byte cursor-move animation step record for the sound
-  menu, in the same table as the other step records.'
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_8156E98. m4a voice group of song 0x80: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Second 12-byte cursor-move animation step record for
+  the sound menu, in the same table as the other step records.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: byte_8155E8D lists byte_8156E98 among its consecutive records. It is also paired with a 0x700001 header
-    and byte_81B86B0 in dword_81B86C4, which sits next to the cursor-move code.
+  detail: byte_8155E8D lists byte_8156E98 among its consecutive records. It is also paired with a 0x700001
+    header and byte_81B86B0 in dword_81B86C4, which sits next to the cursor-move code.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E98|soundMenuCurMoveAnimTwo_8156E98' bn6f |
-    grep -v '// symdb:'
-  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B86C4; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8156E98|soundMenuCurMoveAnimTwo_8156E98'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B86C4; line 1
+    is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: Its 12 bytes are identical to byte_8156E8C, so it is a repeated step entry rather than a different kind
-    of data.
+  detail: Its 12 bytes are identical to byte_8156E8C, so it is a repeated step entry rather than a different
+    kind of data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_8156E98|soundMenuCurMoveAnimTwo_8156E98)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_8156E98:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0xF / byte_8156EA4:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EB0::'
+  result: 'definition and first lines: byte_8156E98:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_8156EA4:: / .byte 0x1, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_8156EB0::'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from the pointer
-    at 0x081B86C8 in musicSongHeader_81B86C4. 2 pointers lead to it; every one is followed and gives it this role.'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B86C8 in musicSongHeader_81B86C4. 2 pointers lead to it; every one is followed
+    and gives it this role.'
   refs:
   - bn6f/data/dat37.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8156E98
   result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
+    from: song 0x80 plays: the player reads the records of voices 0 (all its tracks name) through the
+    header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
+    byte_8156E98
+  result: 'confirmed by the rule for: voice group'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -47,8 +61,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Why the same record is repeated in several slots, and whether each slot plays a different animation phase, is
-  not shown.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
