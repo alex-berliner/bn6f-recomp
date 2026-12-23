@@ -36,6 +36,11 @@ class TestUnsafeReads(unittest.TestCase):
         self.assertIn("saves r1 and restores it", farm.unsafe_reads(name, RESTORED % "applied.r1"))
         self.assertEqual("", farm.unsafe_reads(name, RESTORED % "start"))
 
+    def test_a_table_between_the_iwram_routines(self):
+        code = "static u32 f(u32 i) {\n    return LD32(%s + i);   /* A_iJumpTable3005D10 */\n}\n"
+        self.assertIn("line 2: A_iJumpTable3005D10", farm.unsafe_reads("t1_dispatchJumpTable", code % "A_iJumpTable3005D10"))
+        self.assertEqual("", farm.unsafe_reads("t1_dispatchJumpTable", code % "IWRAM_ROM(A_iJumpTable3005D10)"))
+
 
 if __name__ == "__main__":
     unittest.main()

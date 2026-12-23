@@ -788,6 +788,22 @@ def preserves_problems(name, code):
     return "\n".join(out + reads)
 
 
+IWRAM_TEXT = range(0x03005B00, 0x03005B00 + 0x1ED4)    # tools/lifter/emit.py: the routines the original copies to IWRAM
+_iwram_labels = {}
+
+
+def iwram_tables():
+    """Labels of the data between those routines (bn6f_syms.h's A_NAME in IWRAM_TEXT that is no function): the port never
+    copies them, so C reads them in the ROM image, IWRAM_ROM(A_NAME)."""
+    if not _iwram_labels:
+        functions = set(_units())
+        with open(os.path.join(ROOT, "cport", "include", "bn6f_syms.h")) as f:
+            for m in re.finditer(r"^#define A_(\w+) (0x[0-9A-Fa-f]+)u?\b", f.read(), re.M):
+                if int(m[2], 16) in IWRAM_TEXT and m[1] not in functions:
+                    _iwram_labels["A_" + m[1]] = int(m[2], 16)
+    return _iwram_labels
+
+
 BELOW_SP = re.compile(r"\b(?:SP|\w*sp|stack(?:_?ptr|_top)?)\s*-\s*\w+")
 BELOW_SP_REVIEWED = {"sub_80DCA38": "only reads a word its original reads uninitialized"}
 
@@ -797,9 +813,15 @@ def unsafe_reads(name, code):
     - memory below SP used without lowering SP: an interrupt handler pushes there (shellSortByKey: its scratch entry was
       overwritten now and then, 4 routes of the suite);
     - r0-r3 taken from the result of a callee that only saves and restores them: what comes back is whatever the caller had
-      left there (custMenu_matchChipComboPattern, batch 417). tools/abi/stale_regs.py has r4-r11."""
+      left there (custMenu_matchChipComboPattern, batch 417). tools/abi/stale_regs.py has r4-r11;
+    - a table among the IWRAM routines read at its IWRAM address: the test's memory comes from the original, which has
+      the table there; the port has its stack there (t1_dispatchJumpTable passed and broke all 123 routes)."""
     out = []
     bare = blank_comments(code)
+    for m in re.finditer(r"\bA_\w+", bare):
+        if m[0] in iwram_tables() and not re.search(r"\bIWRAM_ROM\s*\(\s*$", bare[:m.start()]):
+            out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: {m[0]} is a table between the routines the original copies "
+                       f"to IWRAM. The port does not copy them: read it as `IWRAM_ROM({m[0]})`, as the lifted C does")
     if name not in BELOW_SP_REVIEWED and not re.search(r"\bSP\s*(?:-=|=[^=])", bare):
         for m in list(BELOW_SP.finditer(bare))[:3]:
             out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: `{m[0]}` is below the stack pointer, where an interrupt "
