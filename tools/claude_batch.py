@@ -659,8 +659,8 @@ def take_out(bad: list[str], why: dict[str, str], batch: list[str], blocked: str
 COMPILE_LINE = re.compile(r"^src/game/([\w.]+\.c):(\d+):\d+: (error|note): (.*)$", re.M)
 
 
-def compile_errors() -> dict[str, str]:
-    """The parts of cport/src/game the compiler names in an error, and the first error of each. The function tests
+def compile_errors(cport: Path = ROOT / "cport") -> dict[str, str]:
+    """The parts of CPORT/src/game the compiler names in an error, and the first error of each. The function tests
     compile a part alone; only whole files show two parts that declare one function differently (batch 420 stopped at
     the suite's build). A clash is noted at both places, so the owner of the other declaration counts too."""
     import concurrent.futures as cf
@@ -670,21 +670,21 @@ def compile_errors() -> dict[str, str]:
     env = dict(os.environ, PATH=f"{Path.home()}/arm13/usr/bin:{os.environ['PATH']}")
 
     def one(f: Path) -> str:
-        r = subprocess.run(["arm-none-eabi-gcc", *flags, f"src/game/{f.name}"], cwd=ROOT / "cport", env=env,
+        r = subprocess.run(["arm-none-eabi-gcc", *flags, f"src/game/{f.name}"], cwd=cport, env=env,
                            capture_output=True, text=True, timeout=600)
         if r.returncode and not COMPILE_LINE.search(r.stderr):
             raise Stop(f"{f.name} does not compile: {r.stderr[-600:]}")
         return r.stderr if r.returncode else ""
 
     with cf.ThreadPoolExecutor(8) as ex:
-        text = "".join(ex.map(one, sorted((ROOT / GAME).glob("*.c"))))
+        text = "".join(ex.map(one, sorted((cport / "src/game").glob("*.c"))))
     out: dict[str, str] = {}
     error = ""
     for file, line, kind, msg in COMPILE_LINE.findall(text):
         error = msg if kind == "error" else error
         if kind == "note" and "declaration" not in msg and "definition" not in msg:
             continue
-        above = (ROOT / GAME / file).read_text().splitlines()[:int(line)]
+        above = (cport / "src/game" / file).read_text().splitlines()[:int(line)]
         owner = next((m[1] for l in reversed(above) if (m := layout.PART.match(l))), file)
         out.setdefault(owner, error)
     return out
@@ -850,6 +850,19 @@ def suite_routes() -> set[str]:
     """The routes tools/verify/suite.sh runs."""
     rows = (ROOT / "tools/traces/routes.tsv").read_text().splitlines()
     return {r.split("\t")[0] for r in rows if r and not r.startswith("#")}
+
+
+def part_bisect(batch: list[str], routes: list[str]) -> list[str]:
+    """tools/part_bisect.py over all ROUTES: every installed function of the batch without which they pass, four trees
+    at a time and no install in between (batch 420: 90 minutes for two culprits of 905 on three routes, two of them
+    beastsp sections). Empty when it cannot say (then bisect() runs)."""
+    r = sh([sys.executable, "tools/part_bisect.py", "--routes", ",".join(routes), "-w", "4"], 6 * 3600)
+    m = re.search(r"^LEAVE OUT (.+)$", r.stdout, re.M)
+    names = m[1].split() if r.returncode == 0 and m else []
+    if not names or any(n not in batch or not res(n)["installed"] for n in names):
+        say("part_bisect gave no usable answer:", names, (r.stdout[-300:] + r.stderr[-300:]).replace("\n", " | "))
+        return []
+    return names
 
 
 def bisect(st: dict[str, Any], batch: list[str], routes: list[str], blocked: str) -> str | None:
@@ -1638,11 +1651,14 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
             if ok:
                 break
             if not ok:
-                culprit = bisect(st, batch, failed, blocked)
-                say("culprit", culprit, "on", failed)
-                if culprit is None:
+                culprits = part_bisect(batch, failed)
+                if not culprits:
+                    one = bisect(st, batch, failed, blocked)
+                    culprits = [one] if one else []
+                say("culprits", *culprits, "on", failed)
+                if not culprits:
                     raise Stop("failing routes with nothing left to take out: " + ",".join(failed))
-                uninstall([culprit], "hangs or differs on routes " + ",".join(failed), blocked)
+                take_out(culprits, {n: "hangs or differs on routes " + ",".join(failed) for n in culprits}, batch, blocked)
         else:
             raise Stop("the batch did not pass in 8 full suites")
         if sum(1 for n in batch if res(n)["installed"]):
