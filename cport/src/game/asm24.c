@@ -92,7 +92,7 @@ static inline call_camera_initShakeEffect_80302a8_result call_camera_initShakeEf
 
 /* Spawn one map object above the player. Its low parameter byte is random, but
  * never falls in the same 32-wide sector as the previous one. */
-static void spawn_effect_object(u32 work) {
+static void spawn_effect_object(Rec_spawn_effect_object_work *work) {
     call_ReadOWPlayerObjectCoords_result_sub_808C378 player = call_ReadOWPlayerObjectCoords_sub_808C378();
     u32 roll;
     u32 sector;
@@ -100,8 +100,8 @@ static void spawn_effect_object(u32 work) {
     do {
         roll = call_GetRNG().r0 & 0xFF;
         sector = roll >> 5;
-    } while (sector == LD32(work + oEffectWork_LastSector));
-    ST32(work + oEffectWork_LastSector, sector);
+    } while (sector == work->unk_0C);
+    work->unk_0C = sector;
 
     call_SpawnOverworldMapObject_sub_808C378(SPAWNED_OBJECT_TYPE, player.r0, player.r1,
                                  player.r2 + SPAWN_Z_OFFSET,
@@ -110,11 +110,11 @@ static void spawn_effect_object(u32 work) {
 
 /* Run one frame of the effect: spawn objects, tick the crows and shake the camera.
  * Returns the remaining time. */
-static u32 update_effect(u32 object) {
-    u32 work = object + EFFECT_WORK;
+static u32 update_effect(Rec_update_effect_object *object) {
+    u32 work = (u32)(uintptr_t)object + EFFECT_WORK;
 
-    if (LD8(object + oEffect_Initialized) == 0) {
-        ST8(object + oEffect_Initialized, 1);
+    if (object->unk_04 == 0) {
+        object->unk_04 = 1;
         ST32(work + oEffectWork_SpawnTimer, 0);
         ST32(work + oEffectWork_LastSector, 0xFFFFFFFF);
         ST32(work + oEffectWork_TimeLeft, EFFECT_DURATION);
@@ -125,7 +125,7 @@ static u32 update_effect(u32 object) {
     ST32(work + oEffectWork_SpawnTimer, spawn_timer - 1);
     if (spawn_timer <= 1) {
         ST32(work + oEffectWork_SpawnTimer, 1);
-        spawn_effect_object(work);
+        spawn_effect_object(G(Rec_spawn_effect_object_work, work));
     }
 
     ST32(work + oEffectWork_TimeLeft, LD32(work + oEffectWork_TimeLeft) - 1);
@@ -144,7 +144,7 @@ static u32 update_effect(u32 object) {
 /* cutscene_runCrowPeckEffectFrame_808C378(r5 = effect object) -> nz = remaining time */
 Next cutscene_runCrowPeckEffectFrame_808C378(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    u32 time_left = update_effect(saved_r5);
+    u32 time_left = update_effect(G(Rec_update_effect_object, saved_r5));
     R4 = saved_r4;
     R5 = saved_r5;
     R7 = saved_r7;
@@ -177,14 +177,14 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_ow_tel
  * overworld player there. Map group 0x85 always uses entry 3; other groups read their
  * entry index from GameState+5. */
 static void teleport_player_to_map_entry_spot(void) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
+    GameState *gameState = eToolkit.GameStatePtr;
+    u32 mapGroup = gameState->MapGroup;
     u32 entryIndex;
 
     if (mapGroup == 0x85)
         entryIndex = 3;
     else
-        entryIndex = LD8(gameState + 5);
+        entryIndex = gameState->MapNumber;
 
     /* Each table entry is 16 bytes: +0 x, +2 y, +4 facing, +6 animation (halfwords). */
     u32 entry = A_byte_808C684 + (entryIndex << 4);
@@ -462,9 +462,9 @@ static inline call_ZeroFillByWord_result_init_beastSpScenario call_ZeroFillByWor
     return (call_ZeroFillByWord_result_init_beastSpScenario){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-void store_player_pos(u32 playerObj);
+void store_player_pos(Rec_store_player_pos_playerObj *playerObj);
 /* generated wrapper: ow_storePlayerPosDup calls its typed function store_player_pos directly (C values, no guest registers) */
-static inline void call_ow_storePlayerPosDup(u32 playerObj) {
+static inline void call_ow_storePlayerPosDup(Rec_store_player_pos_playerObj *playerObj) {
     store_player_pos(playerObj);
 }
 
@@ -561,7 +561,7 @@ static u32 init_beastSpScenario_impl(u32 saved_r5) {
     ST8(scenario_buf + 3, 0x20);
 
     /* Snapshot the player position into the duplicate slot. */
-    call_ow_storePlayerPosDup(scenario_buf);
+    call_ow_storePlayerPosDup(G(Rec_store_player_pos_playerObj, scenario_buf));
 
     /* Clear the two beast-sp encounter-start flags. */
     call_ClearEventFlagFromImmediate_init_beastSpScenario(EVT_GROUP, EVT_FLAG_9D8);
@@ -744,11 +744,11 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
     return (call_ReadOWPlayerObjectCoords_result){ R0, R1, R2, R3 };
 }
 
-void set_facing_adjusted_coords(u32 obj);
+void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj);
 /* generated wrapper: field_calcFacingTargetTile_808CCAC calls its typed function set_facing_adjusted_coords directly (C values, no guest registers) */
-static inline u32 call_sub_808CCAC(u32 obj) {
+static inline u32 call_sub_808CCAC(Rec_set_facing_adjusted_coords_obj *obj) {
     set_facing_adjusted_coords(obj);
-    return obj;
+    return (u32)(uintptr_t)obj;
 }
 
 typedef struct { u32 r2, r5, r9, r10, r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
@@ -907,7 +907,7 @@ static EncounterStepResult pet_tryStartRandomEncounterStep(u32 r10, u32 r11) {
         ST8(dataPtr + ENC_STEPS_OFFSET, steps);
 
         if (steps == 0) {
-            u32 reset = call_sub_808CCAC(dataPtr);
+            u32 reset = call_sub_808CCAC(G(Rec_set_facing_adjusted_coords_obj, dataPtr));
             dataPtr = reset;
             ST8(dataPtr + ENC_STEPS_OFFSET, ENC_STEP_RESET);
         }
@@ -1149,12 +1149,12 @@ typedef struct {
     bool flag_set;    /* true only on the turn where we set EVENT_9D8 */
 } story_flag_check;
 
-static story_flag_check check_player_actor_story_flag(u32 r4, u32 r5, u32 r6)
+static story_flag_check check_player_actor_story_flag(u32 r4, Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5, u32 r6)
 {
-    story_flag_check res = { r4, r5, r6, false };
+    story_flag_check res = { r4, (u32)(uintptr_t)r5, r6, false };
 
     /* Only the actor in story state 2 triggers the flag. */
-    if (LD8(r5 + ACTOR_STATE_BYTE) != 2)
+    if (r5->unk_04 != 2)
         return res;
 
     /* Already set? (TestEventFlagFromImmediate leaves Z clear when the flag is set.) */
@@ -1169,7 +1169,7 @@ static story_flag_check check_player_actor_story_flag(u32 r4, u32 r5, u32 r6)
 
 /* battle_checkPlayerActorStoryFlag_808CC10(r5 = player actor, r10 = flag context) -> nz r3 r4 r5 r6 */
 Next battle_checkPlayerActorStoryFlag_808CC10(void) {
-    story_flag_check res = check_player_actor_story_flag(R4, R5, R6);
+    story_flag_check res = check_player_actor_story_flag(R4, G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), R6);
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
@@ -1197,9 +1197,9 @@ static inline call_battle_checkPlayerActorStoryFlag_808CC10_result call_battle_c
     return (call_battle_checkPlayerActorStoryFlag_808CC10_result){ R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, Toolkit *toolkit);
+u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource, Toolkit *toolkit);
 /* generated wrapper: battle_chatbox_setCursorTextFromEventFlag_808CF8C calls its typed function battle_chatbox_setCursorTextFromEventFlag directly (C values, no guest registers) */
-static inline bool call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(u32 textSource) {
+static inline bool call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource) {
     u32 result = battle_chatbox_setCursorTextFromEventFlag(textSource, &eToolkit);
     return result == 0;
 }
@@ -1226,14 +1226,14 @@ typedef struct {
  * Checks, in order: event flag 0x9D4, player actor story flag, chatbox cursor
  * text flag (also fetches the AI mode of the map group), then the locked
  * event table (returns its r1 as the mode). If none apply, returns 0, 0. */
-static BattleStateInitPick pick_battle_state_init_ptr(u32 r5) {
+static BattleStateInitPick pick_battle_state_init_ptr(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *r5) {
     BattleStateInitPick pick;
     pick.init_ptr = 0;
     pick.ai_mode = 0;
 
     if (!call_TestEventFlagFromImmediate(9, 0xD4).z) {
         pick.init_ptr = A_byte_808C930;
-    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10(r5).z) {
+    } else if (!call_battle_checkPlayerActorStoryFlag_808CC10((u32)(uintptr_t)r5).z) {
         pick.init_ptr = A_byte_808CA48;
     } else if (!call_battle_chatbox_setCursorTextFromEventFlag_808CF8C(r5)) {
         pick.init_ptr = A_byte_808C428;
@@ -1251,7 +1251,7 @@ static BattleStateInitPick pick_battle_state_init_ptr(u32 r5) {
 
 /* battle_pickBattleStateInitPtr_808CC34(r5 = story state arg) -> r0 = init ptr, r1 = AI mode */
 Next battle_pickBattleStateInitPtr_808CC34(void) {
-    BattleStateInitPick pick = pick_battle_state_init_ptr(R5);
+    BattleStateInitPick pick = pick_battle_state_init_ptr(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5));
     R0 = pick.init_ptr;
     R1 = pick.ai_mode;
     RETURN_TO_CALLER();
@@ -1270,21 +1270,21 @@ static inline call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup call_Rea
 /* Copy the player's overworld position (fixed point, >>16 to get the integer
  * part) into both position pairs of the object at r5: fields 0x16/0x18 and
  * the duplicates at 0x1A/0x1C. */
-void store_player_pos(u32 playerObj) {
+void store_player_pos(Rec_store_player_pos_playerObj *playerObj) {
     call_ReadOWPlayerObjectCoords_result_ow_storePlayerPosDup coords = call_ReadOWPlayerObjectCoords_ow_storePlayerPosDup();
 
     s16 x = coords.x >> 16;
     s16 y = coords.y >> 16;
 
-    ST16(playerObj + 0x16, x);
-    ST16(playerObj + 0x18, y);
-    ST16(playerObj + 0x1A, x);
-    ST16(playerObj + 0x1C, y);
+    playerObj->unk_16 = x;
+    playerObj->unk_18 = y;
+    playerObj->unk_1A = x;
+    playerObj->unk_1C = y;
 }
 
 /* ow_storePlayerPosDup(r5 = player object, r10 = coords source) -> no outputs */
 Next ow_storePlayerPosDup(void) {
-    store_player_pos(R5);
+    store_player_pos(G(Rec_store_player_pos_playerObj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1301,20 +1301,20 @@ static inline call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer call_R
 /* Snap an object's position to the player's overworld coordinates.
  * ReadOWPlayerObjectCoords returns 16.16 fixed-point x (r0) and y (r1);
  * the object stores the integer part at +0x16/+0x18 and +0x1A/+0x1C. */
-static void snap_object_to_player_position(u32 object) {
+static void snap_object_to_player_position(Rec_snap_object_to_player_position_object *object) {
     call_ReadOWPlayerObjectCoords_result_object_snapPosToPlayer player = call_ReadOWPlayerObjectCoords_object_snapPosToPlayer();
     u16 x = (u16)((s32)player.x >> 16);
     u16 y = (u16)((s32)player.y >> 16);
 
-    ST16(object + 0x1A, x);
-    ST16(object + 0x1C, y);
-    ST16(object + 0x16, x);
-    ST16(object + 0x18, y);
+    object->unk_1A = x;
+    object->unk_1C = y;
+    object->unk_16 = x;
+    object->unk_18 = y;
 }
 
 /* object_snapPosToPlayer(r5 = object) */
 Next object_snapPosToPlayer(void) {
-    snap_object_to_player_position(R5);
+    snap_object_to_player_position(G(Rec_snap_object_to_player_position_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1340,7 +1340,7 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_808CCAC call_ReadOWPlayer
  * store the result (as signed halfwords) into the given object's fields
  * at +0x1A (x) and +0x1C (y).  Directions 0–7 map to the eight cardinal/
  * diagonal facing values; anything ≥ 7 falls into the default (−y) case. */
-void set_facing_adjusted_coords(u32 obj) {
+void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj) {
     s32 facing = call_GetOWPlayerFacingDirection();
 
     call_ReadOWPlayerObjectCoords_result_sub_808CCAC coords = call_ReadOWPlayerObjectCoords_sub_808CCAC();
@@ -1358,13 +1358,13 @@ void set_facing_adjusted_coords(u32 obj) {
     default: y -= FACING_TILE_OFFSET; break;
     }
 
-    ST16(obj + 0x1A, x);
-    ST16(obj + 0x1C, y);
+    obj->unk_1A = x;
+    obj->unk_1C = y;
 }
 
 /* field_calcFacingTargetTile_808CCAC(r5 = object pointer, r10 = player context) -> r5 (preserved) */
 Next field_calcFacingTargetTile_808CCAC(void) {
-    set_facing_adjusted_coords(R5);
+    set_facing_adjusted_coords(G(Rec_set_facing_adjusted_coords_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1834,14 +1834,14 @@ static inline call_PlaySoundEffect_result_battle_chatbox_setCursorTextFromEventF
  *    (and r3 on the early path whatever TestEventFlagFromImmediate leaves);
  *    the wrapper calls leave those guest registers in exactly that state,
  *    so nothing is passed through return values. */
-u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, Toolkit *toolkit) {
+u32 battle_chatbox_setCursorTextFromEventFlag(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource *textSource, Toolkit *toolkit) {
     /* movflag EVENT_9D9: the flag id travels as page in r0, index in r1.
      * TestEventFlagFromImmediate leaves Z set when the flag is clear. */
     if (call_TestEventFlagFromImmediate_battle_chatbox_setCursorTextFromEventFlag_808CF8C(EVENT_9D9 >> 8, EVENT_9D9 & 0xFF).z)
         return 0;
 
     Chatbox *chatbox = toolkit->ChatboxPtr;
-    chatbox->TextParam1 = LD16(textSource + 6);
+    chatbox->TextParam1 = textSource->unk_06;
 
     /* r2 still holds the 0x4C cursor-text offset here, as in the original. */
     call_PlaySoundEffect_battle_chatbox_setCursorTextFromEventFlag_808CF8C(0x122, 0x4C);
@@ -1849,7 +1849,7 @@ u32 battle_chatbox_setCursorTextFromEventFlag(u32 textSource, Toolkit *toolkit) 
 }
 
 Next battle_chatbox_setCursorTextFromEventFlag_808CF8C(void) {
-    u32 written = battle_chatbox_setCursorTextFromEventFlag(R5, G(Toolkit, R10));
+    u32 written = battle_chatbox_setCursorTextFromEventFlag(G(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(written);
     RETURN_TO_CALLER();
 }

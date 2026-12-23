@@ -504,40 +504,40 @@ enum {
 
 /* Advances one step of the Beast SP-evolve sequence on the object at obj (r5).
  * Returns one of the SPEVO_* exits above. */
-static s32 beast_sp_evolve_step(u32 obj) {
+static s32 beast_sp_evolve_step(Rec_beast_sp_evolve_step_obj *obj) {
     /* Paused while the lock byte is set. */
-    if (LD8(obj + SPEVO_OFS_LOCK) != 0)
+    if (obj->unk_0D != 0)
         return SPEVO_RETURN;
 
-    ST8(obj + SPEVO_OFS_MODE, 2);
+    obj->unk_0B = 2;
 
     /* Count the timer down; act only when it has run out. */
-    s32 timer = (s32)LD8(obj + SPEVO_OFS_TIMER) - 1;
-    ST8(obj + SPEVO_OFS_TIMER, timer);
+    s32 timer = (s32)obj->unk_0C - 1;
+    obj->unk_0C = timer;
     if (timer > 0)
         return SPEVO_RETURN;
-    ST8(obj + SPEVO_OFS_TIMER, 0);
+    obj->unk_0C = 0;
 
     /* Step the stage counter down and wait 30 frames before the next stage check. */
-    u8 stage = LD8(obj + SPEVO_OFS_STAGE);
+    u8 stage = obj->unk_10;
     if (stage != 0) {
         stage = stage - 1;
-        ST8(obj + SPEVO_OFS_STAGE, stage);
-        ST8(obj + SPEVO_OFS_TIMER, 30);
+        obj->unk_10 = stage;
+        obj->unk_0C = 30;
     }
 
     /* Pick the cutscene for the current stage. Each special stage plays once. */
-    stage = LD8(obj + SPEVO_OFS_STAGE);
+    stage = obj->unk_10;
     u32 cutscene;
     if (stage == 0x27) {
-        if (LD8(obj + SPEVO_OFS_DONE_27) != 0)
+        if (obj->unk_13 != 0)
             return SPEVO_RETURN;
-        ST8(obj + SPEVO_OFS_DONE_27, 1);
+        obj->unk_13 = 1;
         cutscene = 5;
     } else if (stage == 0x13) {
-        if (LD8(obj + SPEVO_OFS_DONE_13) != 0)
+        if (obj->unk_17 != 0)
             return SPEVO_RETURN;
-        ST8(obj + SPEVO_OFS_DONE_13, 1);
+        obj->unk_17 = 1;
         cutscene = 6;
     } else if (stage == 0) {
         cutscene = 7;
@@ -554,7 +554,7 @@ static s32 beast_sp_evolve_step(u32 obj) {
  * Caveat: the exit code is ignored, so the tail branches to loc_8141ABC and
  * loc_8141ACA are not performed yet (see the note at the top). */
 Next battle_beastSpEvolveStep_8141A10(void) {
-    (void)beast_sp_evolve_step(R5);
+    (void)beast_sp_evolve_step(G(Rec_beast_sp_evolve_step_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -632,8 +632,8 @@ static u32 search_map_group_list(u32 table, u32 offset, u32 map_group) {
 static u32 check_map_group_allowed(void) {
     if (!call_TestPETMenuDataFlag_pet_testIsMapGroupAllowed_8141AA8(1).z)
         return map_group_result(false);
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD16(game_state + oGameState_MapGroup);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 map_group = game_state->MapId;
     return search_map_group_list(A_byte_8141B08, 0, map_group);
 }
 
@@ -673,12 +673,12 @@ static inline bool call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(u3
 /* Returns 0 if Beast Out can be used now, 1 if it is blocked.
  * Allowed only when event flag 701 is set, byte 0x11 of the battle
  * object is zero, and the current map group is in the table above. */
-static u32 can_beast_out(u32 battle_object, Toolkit *toolkit) {
+static u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit *toolkit) {
     /* EVENT_701 (movflag: r0 = 7, r1 = 1); Z set means the flag is clear */
     if (call_TestEventFlagFromImmediate_battle_canBeastOut_8141AD2(7, 1))
         return 1;
 
-    if (LD8(battle_object + 0x11) != 0)
+    if (battle_object->unk_11 != 0)
         return 1;
 
     GameState *game_state = toolkit->GameStatePtr;
@@ -695,7 +695,7 @@ static u32 can_beast_out(u32 battle_object, Toolkit *toolkit) {
 
 /* battle_canBeastOut_8141AD2(r5 = battle object, r10 = toolkit) -> r0, flags NZ from r0 */
 Next battle_canBeastOut_8141AD2(void) {
-    u32 result = can_beast_out(R5, G(Toolkit, R10));
+    u32 result = can_beast_out(G(Rec_can_beast_out_battle_object, R5), G(Toolkit, R10));
     R0 = result;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
@@ -1258,14 +1258,14 @@ Next e_scenarioEffectDecrementCounter(void) {
 /* ── battle_checkScenarioEffectActive_8142190 ── */
 /* Reads the scenario effect state byte at the given address.
  * Returns the byte; the caller's flags come from it (Z set when it is zero). */
-u32 read_scenario_effect_byte(u32 effect_state_address) {
-    return LD8(effect_state_address);
+u32 read_scenario_effect_byte(u8 *effect_state_address) {
+    return *effect_state_address;
 }
 
 /* battle_checkScenarioEffectActive_8142190(r0 = offset) -> r0, flags NZ from r0.
  * The effect state slot sits at a fixed 0x10 displacement from the scenario effect state base. */
 Next battle_checkScenarioEffectActive_8142190(void) {
-    R0 = read_scenario_effect_byte(A_eScenarioEffectState2000780 + 0x10 + R0);
+    R0 = read_scenario_effect_byte(G(u8, A_eScenarioEffectState2000780 + 0x10 + R0));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2092,7 +2092,7 @@ static inline bool call_TestEventFlag_getSoulWeaponsUnlockedCount(u32 flag) {
  * The map index selects a base flag ID from a u16 table; entry i's flag is base + i. */
 static u32 count_soul_weapons_unlocked(void) {
     u32 map_index = call_GetSoulWeaponsMapIndex_getSoulWeaponsUnlockedCount();
-    u16 flag_base = LD16(A_byte_8142774 + (map_index << 1));
+    u16 flag_base = byte_8142774[map_index];
     s32 entry_count = (s32)call_getSoulWeaponsMapParam();
     u32 unlocked = 0;
 
@@ -2787,8 +2787,8 @@ static u32 scenario_is_active(void) {
     u32 active_id = call_getField0x18OfScenarioEffectState2000780_81421e0();
 
     for (u32 slot = 0; slot < SCENARIO_SLOT_COUNT; slot++) {
-        u32 entry = A_byte_2006670 + slot * SCENARIO_SLOT_SIZE;
-        u16 entry_id = LD16(entry + SCENARIO_ENTRY_ID_OFFSET);
+        Rec_byte_2006670 *entry = &byte_2006670[slot];
+        u16 entry_id = entry->unk_04;
         if (entry_id != 0 && entry_id == active_id)
             return 1;
     }
@@ -2875,8 +2875,8 @@ Next ow_countEntriesAdjacentToPlayer_8142ADA(void) {
 PanelChipLookup find_player_panel_chip(OverworldMapObject *obj);
 typedef struct { u32 panel_chip; bool z; } call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result;
 /* generated wrapper: battleObject_getPanelChipByIndexAtPlayerPos_8142B28 calls its typed function find_player_panel_chip directly (C values, no guest registers) */
-static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(u32 obj) {
-    PanelChipLookup result = find_player_panel_chip(G(OverworldMapObject, obj));
+static inline call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(OverworldMapObject *obj) {
+    PanelChipLookup result = find_player_panel_chip(obj);
     return (call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result){ result.chip, result.chip == 0 };
 }
 
@@ -2897,7 +2897,7 @@ static MapObjectChipCount count_map_objects_with_chip(u32 chip, u32 saved_first,
 
     for (s32 i = 0; i < OW_MAP_OBJECT_COUNT; i++) {
         call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28_result panel =
-            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(object);
+            call_battleObject_getPanelChipByIndexAtPlayerPos_8142B28(G(OverworldMapObject, object));
 
         /* Z set means this object has no chip to compare */
         if (!panel.z && panel.panel_chip == chip)
@@ -3014,21 +3014,21 @@ static u32 soul_effect_entry(u32 index) {
     return SOUL_EFFECT_TABLE + index * SOUL_EFFECT_ENTRY_SIZE;
 }
 
-static u32 soul_effect_tile(u32 entry) {
-    return (u32)LD16(entry + SOUL_EFFECT_TILE_OFFSET);
+static u32 soul_effect_tile(Rec_soul_effect_tile_entry *entry) {
+    return (u32)entry->unk_04;
 }
 
 /* Pass 1: an effect lying exactly on the tile the scenario reports. */
 static bool find_effect_on_scenario_tile(u32 *dir) {
     for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
         u32 entry = soul_effect_entry(i);
-        if (soul_effect_tile(entry) == 0)
+        if (soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)) == 0)
             continue;
-        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != soul_effect_tile(entry))
+        if (call_getField0x18OfScenarioEffectState2000780_81421e0_getSoulWeaponCursorDir8ByEffect() != soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)))
             continue;
         *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
                    call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
-                   soul_effect_tile(entry));
+                   soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)));
         return true;
     }
     return false;
@@ -3038,15 +3038,15 @@ static bool find_effect_on_scenario_tile(u32 *dir) {
 static bool find_effect_adjacent_to_player(u32 *dir) {
     for (u32 i = 0; i < SOUL_EFFECT_ENTRY_COUNT; i++) {
         u32 entry = soul_effect_entry(i);
-        if (soul_effect_tile(entry) == 0)
+        if (soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)) == 0)
             continue;
         u32 playerTile = call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect();
-        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, soul_effect_tile(entry));
+        bool adjacent = !call_get_isAdjacentPos_getSoulWeaponCursorDir8ByEffect(playerTile, soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)));
         if (!adjacent)
             continue;
         *dir = call_getSoulWeaponCursorDir8_getSoulWeaponCursorDir8ByEffect(
                    call_ow_getPlayerTileMapIndex_8142990_getSoulWeaponCursorDir8ByEffect(),
-                   soul_effect_tile(entry));
+                   soul_effect_tile(G(Rec_soul_effect_tile_entry, entry)));
         return true;
     }
     return false;
@@ -3592,9 +3592,9 @@ Next ow_calcMapTileOffset_8142D58(void) {
  * offset = ((delta * 2 * width + delta * 4) << 1)   [delta = |index - 0x80|]
  *
  * r5 (the tile-state pointer) is preserved for the caller. */
-static u32 resolve_map_tile_addr(u32 base_addr, MapTilesState200be70 *tile_state_ptr, u32 tile_data_ptr) {
+static u32 resolve_map_tile_addr(u32 base_addr, MapTilesState200be70 *tile_state_ptr, Rec_resolve_map_tile_addr_tile_data_ptr *tile_data_ptr) {
     u32 map_width = tile_state_ptr->MapWidth;
-    u32 tile_byte = LD8(tile_data_ptr + 9);
+    u32 tile_byte = tile_data_ptr->unk_09;
     u32 delta, offset;
 
     if (tile_byte >= 0x80) {
@@ -3610,7 +3610,7 @@ static u32 resolve_map_tile_addr(u32 base_addr, MapTilesState200be70 *tile_state
 
 /* map_resolveTileAddress_8142DA0(r0 = base address) -> r0 = adjusted tile address */
 Next map_resolveTileAddress_8142DA0(void) {
-    R0 = resolve_map_tile_addr(R0, G(MapTilesState200be70, A_eMapTilesState200be70), A_unk_2000B40);
+    R0 = resolve_map_tile_addr(R0, G(MapTilesState200be70, A_eMapTilesState200be70), G(Rec_resolve_map_tile_addr_tile_data_ptr, A_unk_2000B40));
     RETURN_TO_CALLER();
 }
 
@@ -3721,9 +3721,9 @@ static inline call_ClearEventFlagFromImmediate_result_sub_8142ECC call_ClearEven
 }
 
 /* Spawn the remaining Cybercrow objects and return the list terminator. */
-static u32 spawn_cybercrow_objects(u32 areaTable, bool secondList) {
+static u32 spawn_cybercrow_objects(u32 *areaTable, bool secondList) {
     u32 area = call_ow_crowLessonGetAreaIndex_8143088_sub_8142ECC();
-    u32 entry = LD32(areaTable + area * 4);
+    u32 entry = areaTable[area];
 
     for (u32 index = 0; LD8(entry) != 0xFF; ++index, entry += 8) {
         call_ow_getEventFlagIds_result_sub_8142ECC flags = call_ow_getEventFlagIds_sub_8142ECC(index);
@@ -3760,9 +3760,9 @@ static u32 setup_cybercrow_lesson(void) {
         call_clearCybercrowLesson();
     }
 
-    u32 terminator = spawn_cybercrow_objects(A_off_8142E14, false);
+    u32 terminator = spawn_cybercrow_objects(G(u32, A_off_8142E14), false);
     call_sub_81433C2(LD8(terminator + 1));
-    spawn_cybercrow_objects(A_off_8142E1C, true);
+    spawn_cybercrow_objects(G(u32, A_off_8142E1C), true);
 
     /* Restore an overworld object for each active lesson slot. */
     for (u32 slot = 0; slot < 8; ++slot) {
@@ -6471,7 +6471,7 @@ Next e_resetEffectStruct(void) {
 /* Shared body at 08143F3E: stores the cutscene-active byte at eStruct2001010 + 9
  * (byte_2001019). Returns 0, as the original leaves r0 = 0 on exit. */
 static u32 write_cutscene_active(u8 active) {
-    ST8(A_eStruct2001010 + 0x9, active);
+    eStruct2001010.Unk_09 = active;
     return 0;
 }
 
@@ -6504,7 +6504,7 @@ Next call_8143F3C(void) {
 /* Store the low byte of value into the 8-bit game variable byte_2001018
  * (eStruct2001010 + 0x8). */
 static void set_byte_2001018(u8 value) {
-    ST8(A_byte_2001018, value);
+    byte_2001018 = value;
 }
 
 /* sub_8143F48(r0 = value): store r0 (low byte) to byte_2001018. Registers are preserved. */

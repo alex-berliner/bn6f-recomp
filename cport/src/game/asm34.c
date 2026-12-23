@@ -93,9 +93,9 @@ static void init_battle_chip_search_list(u32 fieldLockArg) {
     call_battle_fieldLockDispatch_8120018_battle_initChipSearchList(A_battleChipSearchList, entryCount, 5, 4, fieldLockArg);
 
     /* Toolkit lock-state block: byte +2 = 5, byte +3 = 4. */
-    u32 lockState = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
-    ST8(lockState + 2, 5);
-    ST8(lockState + 3, 4);
+    S2001c04 *lockState = eToolkit.S2001c04_Ptr;
+    ST8((u32)(uintptr_t)lockState + 2, 5);
+    ST8((u32)(uintptr_t)lockState + 3, 4);
 }
 
 Next battle_initChipSearchList(void) {
@@ -445,8 +445,8 @@ static inline call_getStructFrom2008450_result call_getStructFrom2008450(u32 ind
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 /* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_setCoordinates(u32 x, u32 y, u32 sprite) {
-    set_sprite_coordinates(x, y, G(BattleObject, sprite));
+static inline void call_sprite_setCoordinates(u32 x, u32 y, BattleObject *sprite) {
+    set_sprite_coordinates(x, y, sprite);
 }
 
 #define ESTRUCT_GROUP_EXTRA    2     /* indices firstIndex .. firstIndex+2 are visited */
@@ -472,7 +472,7 @@ void spawn_estruct_group(u32 recordTable, s32 firstIndex, u32 x, u32 leader) {
             if (index == 0)
                 leader = estruct;
 
-            call_sprite_setCoordinates(x, ESTRUCT_SPRITE_Y, estruct);
+            call_sprite_setCoordinates(x, ESTRUCT_SPRITE_Y, G(BattleObject, estruct));
             ST32(estruct + ESTRUCT_LEADER_OFFSET, leader);
         }
         index++;
@@ -610,8 +610,8 @@ static inline call_battleObject_queueOamFromTableRow_811FAF4_result call_battleO
 anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
 typedef struct { u32 index; u32 byte; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result;
 /* generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 calls its typed function read_anim_table_byte directly (C values, no guest registers) */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 index, u32 table) {
-    anim_table_read_result result = read_anim_table_byte(index, G(u8, table));
+static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result call_battleObject_advanceAnimTableBy0xFF_8120CC8(u32 index, u8 *table) {
+    anim_table_read_result result = read_anim_table_byte(index, table);
     return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result){ result.index, result.byte };
 }
 
@@ -658,7 +658,7 @@ void queue_oam_frame_and_advance_anim(u32 attr01, u32 pos, u32 frame_index,
     if (anim_state == 1) {
         /* Step the animation table; it returns a new anim byte and a new state. */
         call_battleObject_advanceAnimTableBy0xFF_8120CC8_result adv =
-            call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, A_dword_8129180);
+            call_battleObject_advanceAnimTableBy0xFF_8120CC8(q.r0, G(u8, A_dword_8129180));
         ST8(base + anim_offset, adv.index);
         new_state = adv.byte;
     } else {
@@ -695,8 +695,8 @@ static inline u32 call_submenu_getWork_submenu_processConfirmCancelInput(void) {
 
 u32 submenu_toggle_nz(u32 aux, SubMenu *menu);
 /* generated wrapper: submenu_toggle calls its typed function submenu_toggle_nz directly (C values, no guest registers) */
-static inline bool call_submenu_toggle(u32 aux, u32 menu) {
-    u32 result = submenu_toggle_nz(aux, G(SubMenu, menu));
+static inline bool call_submenu_toggle(u32 aux, SubMenu *menu) {
+    u32 result = submenu_toggle_nz(aux, menu);
     return result == 0;
 }
 
@@ -738,21 +738,21 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
 #define SOUND_CANCEL           0x83
 
 /* Set bit 0 of the row's flag byte. */
-static void set_row_cancel_flag(u32 row) {
-    ST8(row + ROW_FLAGS_OFF, LD8(row + ROW_FLAGS_OFF) | 1);
+static void set_row_cancel_flag(SubMenu *row) {
+    row->MenuFlags = row->MenuFlags | 1;
 }
 
 /* Handle confirm (A) and cancel (B) for one submenu row.
  * row:    the row being processed
  * r2_in:  the caller's r2, passed to the toggle and used for the sound
  * The wrappers clobber R4-R7; the adapter restores them. */
-static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
+static void submenu_confirmOrCancel(SubMenu *row, u32 r2_in) {
     u32 work = call_submenu_getWork_submenu_processConfirmCancelInput();
     u32 sound_r2 = r2_in;
     u32 new_state;
 
     if (LD16(work + WORK_ACTIVE_OFF) != 0) {
-        u32 state = LD16(row + ROW_STATE_OFF);
+        u32 state = row->CursorBPrev;
         if (state == ROW_STATE_CONFIRMED || state == ROW_STATE_CANCELLED)
             return;
 
@@ -776,7 +776,7 @@ static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
         if (call_IsButtonPressed(JOYPAD_A))
             return;   /* neither button pressed */
 
-        if (LD8(row + ROW_CONFIRM_ROUTE_OFF) != 0) {
+        if (row->ExitFlags != 0) {
             set_row_cancel_flag(row);
             new_state = ROW_STATE_CANCELLED;
         } else {
@@ -784,7 +784,7 @@ static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
         }
     }
 
-    ST16(row + ROW_STATE_OFF, new_state);
+    row->CursorBPrev = new_state;
 
     if (new_state == ROW_STATE_CONFIRMED)
         call_PlaySoundEffect(SOUND_CONFIRM, sound_r2);
@@ -796,7 +796,7 @@ static void submenu_confirmOrCancel(u32 row, u32 r2_in) {
  * The original pushes and pops r4-r7, so they are restored on return. */
 Next submenu_processConfirmCancelInput(void) {
     u32 saved[4] = {R4, R5, R6, R7};
-    submenu_confirmOrCancel(saved[1], R2);
+    submenu_confirmOrCancel(G(SubMenu, saved[1]), R2);
     R4 = saved[0];
     R5 = saved[1];
     R6 = saved[2];
@@ -980,10 +980,10 @@ static ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 saved
 
     call_PlaySoundEffect_battle_confirmSelectionEntry(SOUND_MENU_SELECT, entryR2);
 
-    u32 toolkitState = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    S2001c04 *toolkitState = eToolkit.S2001c04_Ptr;
     u16 newSelection = LD16(work + 0x34);
-    u8 oldSelection = LD8(toolkitState + 2);
-    ST8(toolkitState + 2, newSelection);
+    u8 oldSelection = LD8((u32)(uintptr_t)toolkitState + 2);
+    ST8((u32)(uintptr_t)toolkitState + 2, newSelection);
 
     /* The flag byte at +3 is toggled with bit 2; if the selection changed it is
      * rebuilt from the lookup table first. */
@@ -991,8 +991,8 @@ static ConfirmResult confirm_selection_entry(u32 entryR2, u32 savedR4, u32 saved
     if (newSelection != oldSelection)
         newFlags = (u8)(LD8(A_byte_30069A0 + newSelection) ^ 4);
     else
-        newFlags = (u8)(LD8(toolkitState + 3) ^ 4);
-    ST8(toolkitState + 3, newFlags);
+        newFlags = (u8)(LD8((u32)(uintptr_t)toolkitState + 3) ^ 4);
+    ST8((u32)(uintptr_t)toolkitState + 3, newFlags);
 
     u16 chipCount = LD16(work + 0x28);
     if (chipCount != 1) {
@@ -1609,8 +1609,8 @@ static inline call_call_sub_3005EBA_result_battle_scrollChipPackScreen call_call
 /* Update the selected 8-by-2 region of the chip pack screen. */
 static void scroll_chip_pack_screen(u32 region) {
     u32 offset = region * 4;
-    u32 x = LD32(A_byte_812D9E0 + offset);
-    u32 y = LD32(A_byte_812D9E0 + 8 + offset);
+    u32 x = byte_812D9E0[offset / sizeof(*byte_812D9E0)];
+    u32 y = byte_812D9E0[offset / sizeof(*byte_812D9E0) + 2];
 
     /* The original computes a scroll adjustment but uses the base coordinates. */
     call_call_sub_3005EBA_battle_scrollChipPackScreen(x, y, 2, 0, 8, 2);
@@ -1821,7 +1821,7 @@ static inline call_pack_addAllFolderChipsToPack_result call_pack_addAllFolderChi
     return (call_pack_addAllFolderChipsToPack_result){ R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static void finish_comm_screen_step(u32 commScreen, u32 battle) {
+static void finish_comm_screen_step(Rec_finish_comm_screen_step_commScreen *commScreen, u32 battle) {
     if (call_screenFade_80062C8_rfu_finishCommScreenStep().r0 == 0xC)
         call_SetScreenFade(8, 0x10);
 
@@ -1831,16 +1831,16 @@ static void finish_comm_screen_step(u32 commScreen, u32 battle) {
         call_battle_initWaitTimer(battle);
 
     /* Advance the communication screen and clear its step state. */
-    ST8(commScreen + 2, 0x1C);
-    ST8(commScreen + 0xC, 0);
-    ST8(commScreen + 3, 0);
+    commScreen->unk_02 = 0x1C;
+    commScreen->unk_0C = 0;
+    commScreen->unk_03 = 0;
 
     call_pack_addAllFolderChipsToPack();
 }
 
 Next rfu_finishCommScreenStep(void) {
     u32 savedR0 = R0;
-    finish_comm_screen_step(R5, R7);
+    finish_comm_screen_step(G(Rec_finish_comm_screen_step_commScreen, R5), R7);
     R0 = savedR0;
     RETURN_TO_CALLER();
 }

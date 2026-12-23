@@ -920,16 +920,16 @@ Next sub_808FA84(void) {
  * table, anything else the second 6-byte-stride table. The row comes from the current map
  * group (0x85 uses row 3), and the column from the player's state byte at +0xE. */
 void load_player_frame_data(u32 table_select) {
-    u32 player = LD32(A_owPlayerStatePtr_808F5D4);
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
+    u32 player = owPlayerStatePtr_808F5D4;
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 map_group = game_state->MapGroup;
 
     /* Row index: special map group 0x85 always uses row 3, others read byte +5 of the game state. */
     u32 row;
     if (map_group == MAP_GROUP_OVERWORLD)
         row = 3;
     else
-        row = LD8(game_state + 5);
+        row = game_state->MapNumber;
 
     u32 frame = LD8(player + 0xe);     /* byte_200031E */
 
@@ -1017,7 +1017,7 @@ static u32 end_event_reset_player(void) {
     call_ow_seatPlayerForBusRide_ow_endEventResetPlayer();
     call_owPlayer_clearInteractionLocked_809e23c_ow_endEventResetPlayer();
 
-    u32 player_state = LD32(A_owPlayerStatePtr_808F5D4);
+    u32 player_state = owPlayerStatePtr_808F5D4;
     ST8(player_state + (A_byte_200032C - 0x2000310), 0);
     return player_state;
 }
@@ -1337,11 +1337,11 @@ static u32 load_map_camera_pos(u32 unk) {
 
     call_camera_writeUnk03_14_80301b2_camera_loadMapCameraPos(0, unk);
 
-    game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    if (LD8(game_state + oGameState_MapGroup) == FIXED_CAMERA_MAP_GROUP)
+    game_state = (u32)(uintptr_t)eToolkit.GameStatePtr;
+    if (G(GameState, game_state)->MapGroup == FIXED_CAMERA_MAP_GROUP)
         entry = FIXED_CAMERA_ENTRY;
     else
-        entry = LD8(game_state + oGameState_MapNumber);
+        entry = G(GameState, game_state)->MapNumber;
 
     /* the table's integer coordinates become 16.16 fixed point */
     pos = A_byte_808FC24 + entry * MAP_CAMERA_POS_SIZE;
@@ -1985,11 +1985,11 @@ static inline call_weatherComp_layOrbTrail_809005C_result call_weatherComp_layOr
     return (call_weatherComp_layOrbTrail_809005C_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void spawn_object_near_player(u32 weather);
+void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather);
 /* generated wrapper: weatherComp_spawnObject1DNearPlayer_80900C8 calls its typed function spawn_object_near_player directly (C values, no guest registers) */
-static inline u32 call_weatherComp_spawnObject1DNearPlayer_80900C8(u32 weather) {
+static inline u32 call_weatherComp_spawnObject1DNearPlayer_80900C8(Rec_spawn_object_near_player_weather *weather) {
     spawn_object_near_player(weather);
-    return weather;
+    return (u32)(uintptr_t)weather;
 }
 
 typedef struct { u32 script_id, script_param, script_extra_a, script_extra_b, state_a, state_b, state_c, state_d, state_e; } call_weatherComp_pickScript_8090104_result;
@@ -2028,7 +2028,7 @@ static void update_cutscene_weather(void) {
     if (capture.z) {
         /* No ring captured: lay the trail, then maybe spawn the object */
         if (!call_weatherComp_layOrbTrail_809005C(weather_component).z)
-            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(weather_component);
+            weather_component = call_weatherComp_spawnObject1DNearPlayer_80900C8(G(Rec_spawn_object_near_player_weather, weather_component));
     }
 
     call_weatherComp_pickScript_8090104_result pick =
@@ -2201,27 +2201,27 @@ static inline call_TestEventFlagFromImmediate_result_spawn_getEncounterTableByte
  * Map group 0x85 always uses row 3; other maps use their map number as the row.
  * The byte is stored at spawn+0xA. If the EVENT_BFB flag is not set, it is also
  * stored at spawn+0xB. Returns the byte. */
-static u32 spawn_encounter_table_byte(u32 spawn_ptr) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+static u32 spawn_encounter_table_byte(Rec_spawn_encounter_table_byte_spawn_ptr *spawn_ptr) {
+    GameState *game_state = eToolkit.GameStatePtr;
     u32 row;
-    if (LD8(game_state + oGameState_MapGroup) == MAP_GROUP_OVERWORLD)
+    if (game_state->MapGroup == MAP_GROUP_OVERWORLD)
         row = 3;
     else
-        row = LD8(game_state + oGameState_MapNumber);
+        row = game_state->MapNumber;
 
     u32 table_byte = LD8(A_dword_808FF2C + row);
-    ST8(spawn_ptr + 0xA, table_byte);
+    spawn_ptr->unk_0A = table_byte;
 
     /* TestEventFlagFromImmediate(EVENT_BFB): Z set means the flag is not set */
     if (call_TestEventFlagFromImmediate_spawn_getEncounterTableByte(0xB, 0xFB).z)
-        ST8(spawn_ptr + 0xB, table_byte);
+        spawn_ptr->unk_0B = table_byte;
     return table_byte;
 }
 
 /* Entry from the game's call: r5 = spawn entry. Returns the table byte in r0.
  * r4 is never written here, so it keeps its entry value as the original's pop does. */
 Next spawn_getEncounterTableByte(void) {
-    R0 = spawn_encounter_table_byte(R5);
+    R0 = spawn_encounter_table_byte(G(Rec_spawn_encounter_table_byte_spawn_ptr, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2467,7 +2467,7 @@ typedef struct {
     u32 byte1;   /* entry+6 */
 } MapEntryValues;
 
-static MapEntryValues read_map_entry(u32 objPtr, Toolkit *toolkit)
+static MapEntryValues read_map_entry(Rec_read_map_entry_objPtr *objPtr, Toolkit *toolkit)
 {
     GameState *gameState = toolkit->GameStatePtr;
     u32 index;
@@ -2478,7 +2478,7 @@ static MapEntryValues read_map_entry(u32 objPtr, Toolkit *toolkit)
         index = gameState->MapNumber;         /* otherwise the game state byte selects the table */
 
     u32 entry = off_808FFF4[index];
-    entry += LD8(objPtr + 0xE) * 8;         /* entries are 8 bytes apart */
+    entry += (u32)objPtr->unk_0E * 8;         /* entries are 8 bytes apart */
 
     MapEntryValues v;
     v.half0 = LD16(entry) << 16;
@@ -2489,7 +2489,7 @@ static MapEntryValues read_map_entry(u32 objPtr, Toolkit *toolkit)
 }
 
 Next getAreaTableEntry_808FFC0(void) {
-    MapEntryValues v = read_map_entry(R5, G(Toolkit, R10));
+    MapEntryValues v = read_map_entry(G(Rec_read_map_entry_objPtr, R5), G(Toolkit, R10));
     R0 = v.half0;
     R1 = v.half1;
     R2 = v.byte0;
@@ -2511,20 +2511,20 @@ static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004(void) {
  * r4-r9/r12 preserved). Request IDs 0x70..0x79 pick weather 0..9, which is
  * written to the object at [r5+0xE]; anything else selects nothing.
  * Returns whether a weather was selected (the caller tests the Z flag). */
-static bool weatherComp_checkTrigger70(u32 weatherObj)
+static bool weatherComp_checkTrigger70(Rec_weatherComp_checkTrigger70_weatherObj *weatherObj)
 {
     s32 requestId = call_reqBBS_81409E4_weatherComp_checkTrigger70_8090004();
 
     if (requestId < 0x70 || requestId > 0x79)
         return false;
 
-    ST8(weatherObj + 0xE, requestId - 0x70);
+    weatherObj->unk_0E = requestId - 0x70;
     return true;
 }
 
 Next weatherComp_checkTrigger70_8090004(void)
 {
-    bool triggered = weatherComp_checkTrigger70(R5);
+    bool triggered = weatherComp_checkTrigger70(G(Rec_weatherComp_checkTrigger70_weatherObj, R5));
     SET_FLAGS_NZ(triggered);
     RETURN_TO_CALLER();
 }
@@ -2545,11 +2545,11 @@ static inline u32 call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020(void) {
  * the result ("not triggered"). The original works on its own copy of r4 and
  * pops the caller's back, so the result goes out in r0 (`mov r0, r4`) and the
  * caller branches on its Z/N flags (`tst r0, r0`); r4 and r5 are preserved. */
-static u32 weatherComp_checkTrigger60_impl(u32 flag, u32 state_obj) {
+static u32 weatherComp_checkTrigger60_impl(u32 flag, Rec_weatherComp_checkTrigger60_impl_state_obj *state_obj) {
     u32 code = call_reqBBS_81409E4_weatherComp_checkTrigger60_8090020();
 
     if (code >= 0x60 && code <= 0x69) {
-        ST8(state_obj + 0xE, code - 0x60);
+        state_obj->unk_0E = code - 0x60;
         flag = 1;
     }
     return flag;
@@ -2558,7 +2558,7 @@ static u32 weatherComp_checkTrigger60_impl(u32 flag, u32 state_obj) {
 /* r4 = result flag seed, r5 = component state object -> r0 and nz = result, r4 preserved
  * (r1/r2/r3/r9/r10/r11/r12 pass through from reqBBS_81409E4's call) */
 Next weatherComp_checkTrigger60_8090020(void) {
-    R0 = weatherComp_checkTrigger60_impl(R4, R5);
+    R0 = weatherComp_checkTrigger60_impl(R4, G(Rec_weatherComp_checkTrigger60_impl_state_obj, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2635,8 +2635,8 @@ static inline bool call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_80900
 
 bool field_is_zero(BattleObject *object_ptr);
 /* generated wrapper: checkObjectField20Zero_808FF8C calls its typed function field_is_zero directly (C values, no guest registers) */
-static inline bool call_sub_808FF8C(u32 object_ptr) {
-    bool result = field_is_zero(G(BattleObject, object_ptr));
+static inline bool call_sub_808FF8C(BattleObject *object_ptr) {
+    bool result = field_is_zero(object_ptr);
     return result == 0;
 }
 
@@ -2676,7 +2676,7 @@ static inline bool call_sub_8090308(void) {
  *   1  = trail fully completed (all decrements used up)
  *   other = value returned by ow_checkPlayerPosChanged_8090308 on partial completion
  */
-static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
+static u32 orb_trail_logic(BattleObject *battle_ptr, Toolkit *toolkit) {
     /* Must have the BE4 "trail ready" event flag set */
     if (call_TestEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE4_BANK, EVENT_BE4_OFF))
         return 0;
@@ -2685,7 +2685,7 @@ static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
     if (call_sub_808FF8C(battle_ptr))
         return 0;
 
-    u16 timer = LD16(battle_ptr + 6);
+    u16 timer = LD16((u32)(uintptr_t)battle_ptr + 6);
 
     /*
      * If the timer has expired (>= 250) or the B/A button (bit 0) is not
@@ -2693,12 +2693,12 @@ static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
      */
     if (timer >= 0xFA ||
         !(toolkit->JoypadPtr->Held & 1)) {
-        ST8(battle_ptr + 8, 1);          /* trail active */
+        battle_ptr->CurState = 1;          /* trail active */
 
-        if (LD16(battle_ptr + 6) == 0)   /* nothing to reset */
+        if (LD16((u32)(uintptr_t)battle_ptr + 6) == 0)   /* nothing to reset */
             return 0;
 
-        ST16(battle_ptr + 6, 0);         /* clear the countdown timer */
+        ST16((u32)(uintptr_t)battle_ptr + 6, 0);         /* clear the countdown timer */
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_BE5_BANK, EVENT_BE5_OFF);
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_PET_DISABLED_BANK, EVENT_PET_DISABLED_OFF);
         call_ClearEventFlagFromImmediate_weatherComp_layOrbTrail_809005C(EVENT_1739_BANK, EVENT_1739_OFF);
@@ -2715,20 +2715,20 @@ static u32 orb_trail_logic(u32 battle_ptr, Toolkit *toolkit) {
      * ow_checkPlayerPosChanged_8090308 restores it, so sub_res.r4 would be the caller's stale R4. */
     u32 result = 0;
 
-    u32 decremented = LD8(battle_ptr + 8) - 1;
-    ST8(battle_ptr + 8, decremented);
+    u32 decremented = (u32)battle_ptr->CurState - 1;
+    battle_ptr->CurState = decremented;
 
     if (decremented != 0)
         return result;                   /* more trail frames remaining */
 
     /* All frames used up – reset counter and signal completion */
-    ST8(battle_ptr + 8, 5);
+    battle_ptr->CurState = 5;
     return 1;
 }
 
 /* weatherComp_layOrbTrail_809005C(r5 = battle ptr, r10 = toolkit) -> nz */
 Next weatherComp_layOrbTrail_809005C(void) {
-    R0 = orb_trail_logic(R5, G(Toolkit, R10));
+    R0 = orb_trail_logic(G(BattleObject, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2773,17 +2773,17 @@ static void set_event_flag(u32 flag) {
 
 /* Spawn one map object next to the player, count it in the weather component,
  * then set the three related event flags (including "PET disabled"). */
-void spawn_object_near_player(u32 weather) {
+void spawn_object_near_player(Rec_spawn_object_near_player_weather *weather) {
     call_ReadOWPlayerObjectCoords_result_weatherComp_spawnObject1DNearPlayer_80900C8 player = call_ReadOWPlayerObjectCoords_weatherComp_spawnObject1DNearPlayer_80900C8();
     u32 x = player.x + NEARBY_OBJECT_OFFSET;
     u32 y = player.y - NEARBY_OBJECT_OFFSET;
     u32 z = player.z - NEARBY_OBJECT_OFFSET;
-    u32 spawn_count = LD16(weather + OFFSET_SPAWN_COUNT);
+    u32 spawn_count = weather->unk_06;
 
     /* The count is passed in r4, and the increment applies to the r4 handed back. */
     call_SpawnOverworldMapObject_result_weatherComp_spawnObject1DNearPlayer_80900C8 spawned =
         call_SpawnOverworldMapObject_weatherComp_spawnObject1DNearPlayer_80900C8(NEARBY_OBJECT_TYPE, x, y, z, spawn_count);
-    ST16(weather + OFFSET_SPAWN_COUNT, spawned.r4 + 1);
+    weather->unk_06 = spawned.r4 + 1;
 
     set_event_flag(EVENT_BE5);
     set_event_flag(EVENT_PET_DISABLED);
@@ -2793,7 +2793,7 @@ void spawn_object_near_player(u32 weather) {
 /* weatherComp_spawnObject1DNearPlayer_80900C8(r5 = weather component) -> r5 (unchanged) */
 Next weatherComp_spawnObject1DNearPlayer_80900C8(void) {
     u32 weather = R5;
-    spawn_object_near_player(weather);
+    spawn_object_near_player(G(Rec_spawn_object_near_player_weather, weather));
     R5 = weather;
     RETURN_TO_CALLER();
 }
@@ -2826,8 +2826,8 @@ static inline call_checkCurrentMapEventFlag_80902DC_result call_checkCurrentMapE
 
 bool field_is_zero(BattleObject *object_ptr);
 /* generated wrapper: checkObjectField20Zero_808FF8C calls its typed function field_is_zero directly (C values, no guest registers) */
-static inline bool call_checkObjectField20Zero_808FF8C(u32 object_ptr) {
-    bool result = field_is_zero(G(BattleObject, object_ptr));
+static inline bool call_checkObjectField20Zero_808FF8C(BattleObject *object_ptr) {
+    bool result = field_is_zero(object_ptr);
     return result == 0;
 }
 
@@ -2883,7 +2883,7 @@ static u32 pick_script(u32 obj) {
         return r4;
 
     /* Object field 0x20 non-zero: EVENT_BF2 must be set, else use the BF2 script. */
-    bool field = call_checkObjectField20Zero_808FF8C(obj);
+    bool field = call_checkObjectField20Zero_808FF8C(G(BattleObject, obj));
     if (!field) {
         /* movflag EVENT_BF2 -> r0 = 0x0B, r1 = 0xF2 */
         call_TestEventFlagFromImmediate_result_weatherComp_pickScript_8090104 bf2 = call_TestEventFlagFromImmediate_weatherComp_pickScript_8090104(0x0B, 0xF2);
@@ -2985,13 +2985,13 @@ u32 check_ring_capture(u32 weather_comp_ptr, u32 event_flag_base) {
             continue;
 
         /* Skip rings whose "processed" event flag is already set. */
-        u32 processed_flag = LD16(A_byte_8090226 + ring * 2);
+        u32 processed_flag = byte_8090226[ring];
         bool pf = call_TestEventFlag_weatherComp_checkRingCapture_809019C(processed_flag);
         if (!pf)
             continue;
 
         /* Capture this ring: set its "captured" event flag. */
-        u32 captured_flag = LD16(A_byte_8090220 + ring * 2);
+        u32 captured_flag = byte_8090220[ring];
         call_SetEventFlag(captured_flag);
         found = 1;
 
@@ -3042,10 +3042,10 @@ typedef struct {
 
 #define RING_CAPTURE_FLAG_COUNT 3
 
-static find_ring_capture_result find_ring_capture(u32 state, u32 r4_in) {
+static find_ring_capture_result find_ring_capture(Rec_find_ring_capture_state *state, u32 r4_in) {
     find_ring_capture_result res;
 
-    ST8(state + 0xC, 0);
+    state->unk_0C = 0;
     res.found = 0;
     res.last_r1 = 0;
     res.last_r3 = 0;
@@ -3057,7 +3057,7 @@ static find_ring_capture_result find_ring_capture(u32 state, u32 r4_in) {
         res.last_r3 = f.address;
         if (!f.z) {                 /* Z clear: this flag is set */
             res.found = 1;
-            ST8(state + 0xC, i);
+            state->unk_0C = i;
             break;
         }
     }
@@ -3068,7 +3068,7 @@ static find_ring_capture_result find_ring_capture(u32 state, u32 r4_in) {
 
 /* inputs: r5 (state pointer) r10 lr; outputs: nz r1 r3 r4; r4/r6 preserved */
 Next weatherComp_findRingCapture_80901EC(void) {
-    find_ring_capture_result res = find_ring_capture(R5, R4);
+    find_ring_capture_result res = find_ring_capture(G(Rec_find_ring_capture_state, R5), R4);
     R4 = res.r4;
     R1 = res.last_r1;
     R3 = res.last_r3;

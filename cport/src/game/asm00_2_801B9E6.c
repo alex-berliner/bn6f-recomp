@@ -126,8 +126,8 @@ static inline u32 call_object_getFlag_applyDamageToPlayer_801ba12(BattleObject *
 
 HPSubtractResult subtract_object_hp(BattleObject *object, u32 damage);
 /* generated wrapper: object_subtractHP calls its typed function subtract_object_hp directly (C values, no guest registers) */
-static inline u32 call_object_subtractHP(u32 damage, u32 object) {
-    return subtract_object_hp(G(BattleObject, object), damage).new_hp;
+static inline u32 call_object_subtractHP(u32 damage, BattleObject *object) {
+    return subtract_object_hp(object, damage).new_hp;
 }
 
 typedef struct { u32 r0, r1, r2; } call_unpackVerActorTyAndAIIdx_800F29C_result;
@@ -171,8 +171,8 @@ static inline u32 call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A(u32 battle
 
 AIFlagsResult set_ai_data_flags(u32 flag_bits, BattleObject *battle_object);
 /* generated wrapper: SetAIData_Unk_44_Flag calls its typed function set_ai_data_flags directly (C values, no guest registers) */
-static inline void call_SetAIData_Unk_44_Flag(u32 flag_bits, u32 battle_object) {
-    set_ai_data_flags(flag_bits, G(BattleObject, battle_object));
+static inline void call_SetAIData_Unk_44_Flag(u32 flag_bits, BattleObject *battle_object) {
+    set_ai_data_flags(flag_bits, battle_object);
 }
 
 typedef struct { u32 r2; } call_object_setFlag2_result;
@@ -219,7 +219,7 @@ static void apply_damage_to_player(BattleObject *player, u32 collision, u32 r10_
 
         /* Subtract the (possibly clamped) damage from the player object. */
         u32 subtract_res =
-            call_object_subtractHP(damage, (u32)(uintptr_t)player);
+            call_object_subtractHP(damage, player);
         u32 hp_remaining = subtract_res;
 
         /* Pick the hurt sound: default 0x6D, or 0x6B for a dark-network navi. */
@@ -255,7 +255,7 @@ static void apply_damage_to_player(BattleObject *player, u32 collision, u32 r10_
              * collision-HP-bar subtraction. */
             call_sprite_forceWhitePalette((u32)(uintptr_t)player);
             u16 col_val = LD16(collision + 0x8C);
-            call_object_subtractHP(col_val, (u32)(uintptr_t)player);
+            call_object_subtractHP(col_val, player);
 
             if (LD16((u32)(uintptr_t)player + oBattleObject_HP) != 0) {
                 call_sub_801A200((u32)(uintptr_t)player);
@@ -272,7 +272,7 @@ static void apply_damage_to_player(BattleObject *player, u32 collision, u32 r10_
                 call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A((u32)(uintptr_t)player);
             if (ai_res != 0) {
                 /* AI side active: flag 0x8000000 in AI data. */
-                call_SetAIData_Unk_44_Flag(A__text, (u32)(uintptr_t)player);
+                call_SetAIData_Unk_44_Flag(A__text, player);
             } else {
                 /* Normal object: set death flag. */
                 call_object_setFlag2(1, (u32)(uintptr_t)player);
@@ -286,7 +286,7 @@ static void apply_damage_to_player(BattleObject *player, u32 collision, u32 r10_
     /* damage == 0: skip directly to the collision HP-bar subtraction. */
     {
         u16 col_val = LD16(collision + 0x8C);
-        call_object_subtractHP(col_val, (u32)(uintptr_t)player);
+        call_object_subtractHP(col_val, player);
 
         if (LD16((u32)(uintptr_t)player + oBattleObject_HP) != 0) {
             call_sub_801A200((u32)(uintptr_t)player);
@@ -296,7 +296,7 @@ static void apply_damage_to_player(BattleObject *player, u32 collision, u32 r10_
         u32 ai_res =
             call_battle_isAllianceActiveAndAiFlag0x4000_802DD2A((u32)(uintptr_t)player);
         if (ai_res != 0) {
-            call_SetAIData_Unk_44_Flag(A__text, (u32)(uintptr_t)player);
+            call_SetAIData_Unk_44_Flag(A__text, player);
         } else {
             call_object_setFlag2(1, (u32)(uintptr_t)player);
         }
@@ -865,8 +865,8 @@ static inline call_battle_isPaused_result_object_updateSpriteTimestop call_battl
 
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_object_updateSpriteTimestop(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+static inline void call_sprite_setAnimation_object_updateSpriteTimestop(u32 animationIndex, ObjectHeader *object) {
+    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
 typedef struct { u32 animData, object; } call_sprite_loadAnimationData_result_object_updateSpriteTimestop;
@@ -903,7 +903,7 @@ static u32 nz_source(bool isZero, bool isNegative) {
 }
 
 
-TimestopResult update_sprite_timestop_object_updateSpriteTimestop(u32 objectAddr, const ObjectHeader *header, BattleObject *obj) {
+TimestopResult update_sprite_timestop_object_updateSpriteTimestop(ObjectHeader *objectAddr, const ObjectHeader *header, BattleObject *obj) {
     /* Battle paused: return the pause check's values and flags.
      * The adapter cannot tell the paths apart, so callee results are carried through here. */
     call_battle_isPaused_result_object_updateSpriteTimestop paused = call_battle_isPaused_object_updateSpriteTimestop();
@@ -922,18 +922,18 @@ TimestopResult update_sprite_timestop_object_updateSpriteTimestop(u32 objectAddr
     u32 animCopy = obj->CurAnimCopy;
     if (anim != animCopy) {
         call_sprite_setAnimation_object_updateSpriteTimestop(anim, objectAddr);
-        call_sprite_loadAnimationData_object_updateSpriteTimestop(objectAddr);
+        call_sprite_loadAnimationData_object_updateSpriteTimestop((u32)(uintptr_t)objectAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
     /* Advance the sprite. Its values and flags are the result of this path. */
-    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop(objectAddr);
+    call_sprite_update_result_object_updateSpriteTimestop updated = call_sprite_update_object_updateSpriteTimestop((u32)(uintptr_t)objectAddr);
     return (TimestopResult){ updated.status, updated.detail, nz_source(updated.z, updated.n) };
 }
 
 /* object_updateSpriteTimestop(r5 = obj) -> r0 r1 nz (r2-r5 and c/v come from the callees) */
 Next object_updateSpriteTimestop(void) {
-    TimestopResult result = update_sprite_timestop_object_updateSpriteTimestop(R5, G(ObjectHeader, R5), G(BattleObject, R5));
+    TimestopResult result = update_sprite_timestop_object_updateSpriteTimestop(G(ObjectHeader, R5), G(ObjectHeader, R5), G(BattleObject, R5));
     R0 = result.status;
     R1 = result.detail;
     SET_FLAGS_NZ(result.nz_source);
@@ -1236,8 +1236,8 @@ Next object_updateSpritePaused(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
 /* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+static inline void call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(u32 animationIndex, ObjectHeader *object) {
+    set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
 typedef struct { u32 spriteDataPtr, objAddr; } call_sprite_loadAnimationData_result_battleObject_updateSpriteAnimIfChanged_801BCD0;
@@ -1272,7 +1272,7 @@ static inline call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_8
 
 
 /* obj and objAddr are the same object: obj for its fields, objAddr for the sprite calls */
-AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, u32 objAddr) {
+AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, ObjectHeader *objAddr) {
     AnimUpdateResult res;
     u8 objFlags = obj->Flags;
 
@@ -1289,11 +1289,11 @@ AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, u32 o
     u8 curAnimCopy = obj->CurAnimCopy;
     if (curAnim != curAnimCopy) {
         call_sprite_setAnimation_battleObject_updateSpriteAnimIfChanged_801BCD0(curAnim, objAddr);
-        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0(objAddr);
+        call_sprite_loadAnimationData_battleObject_updateSpriteAnimIfChanged_801BCD0((u32)(uintptr_t)objAddr);
         obj->CurAnimCopy = obj->CurAnim;
     }
 
-    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0(objAddr);
+    call_sprite_update_result_battleObject_updateSpriteAnimIfChanged_801BCD0 upd = call_sprite_update_battleObject_updateSpriteAnimIfChanged_801BCD0((u32)(uintptr_t)objAddr);
     res.firstValue = upd.value0;
     res.secondValue = upd.value1;
     /* Encode N and Z of the sprite_update result so SET_FLAGS_NZ reproduces them:
@@ -1309,7 +1309,7 @@ AnimUpdateResult battleObject_updateSpriteAnimIfChanged(BattleObject *obj, u32 o
 
 /* battleObject_updateSpriteAnimIfChanged_801BCD0(r5 = object) -> r0 r1 nz c v */
 Next battleObject_updateSpriteAnimIfChanged_801BCD0(void) {
-    AnimUpdateResult res = battleObject_updateSpriteAnimIfChanged(G(BattleObject, R5), R5);
+    AnimUpdateResult res = battleObject_updateSpriteAnimIfChanged(G(BattleObject, R5), G(ObjectHeader, R5));
     R0 = res.firstValue;
     R1 = res.secondValue;
     SET_FLAGS_NZ(res.flagResult);
@@ -2378,16 +2378,16 @@ static inline call_renderHpDigits_801C296_result call_renderHpDigits_801C296(u32
     return (call_renderHpDigits_801C296_result){ R3, R4, R6, R7 };
 }
 
-void decompress_portrait_tiles(u32 r4, u32 r5, u32 r7);
+void decompress_portrait_tiles(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7);
 /* generated wrapper: chatbox_uploadFrameTileGFX_801C304 calls its typed function decompress_portrait_tiles directly (C values, no guest registers) */
-static inline void call_chatbox_uploadFrameTileGFX_801C304(u32 r4, u32 r5, u32 r7) {
+static inline void call_chatbox_uploadFrameTileGFX_801C304(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7) {
     decompress_portrait_tiles(r4, r5, r7);
 }
 
-ScreenProjection project_object_to_screen(u32 object, Toolkit *toolkit);
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object, Toolkit *toolkit);
 typedef struct { u32 x; u32 y; u32 visible; } call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202;
 /* generated wrapper: projectObjectToScreen_800362C calls its typed function project_object_to_screen directly (C values, no guest registers) */
-static inline call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(u32 object) {
+static inline call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(Rec_draw_and_refresh_hp_gauges_position *object) {
     ScreenProjection result = project_object_to_screen(object, &eToolkit);
     return (call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202){ result.x, result.y, result.visible };
 }
@@ -2411,26 +2411,26 @@ enum {
     HP_OVERLAY_SIZE = 0x14
 };
 
-static void queue_hp_overlay(u32 overlay, u32 digits, u32 tileOffset) {
+static void queue_hp_overlay(Rec_queue_hp_overlay_overlay *overlay, Rec_queue_hp_overlay_digits *digits, u32 tileOffset) {
     u32 x, y;
 
-    if (LD8(overlay) & HP_OVERLAY_FIXED_POSITION) {
+    if (overlay->unk_00 & HP_OVERLAY_FIXED_POSITION) {
         Camera *camera = eToolkit.CameraPtr;
         s32 cameraY = (s32)camera->Y >> 16;
 
-        x = LD8(overlay + 4) + LD32(digits + 4);
-        y = LD8(overlay + 5) - cameraY;
+        x = (u32)overlay->unk_04 + digits->unk_04;
+        y = (u32)overlay->unk_05 - cameraY;
     } else {
         /* Follow the battle object using signed pixel offsets. */
-        u32 object = LD32(overlay + 0x0C);
+        u32 object = overlay->unk_0C;
         call_projectObjectToScreen_800362C_result_battle_renderHpOverlays_801C202 position =
-            call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(object + 0x34);
+            call_projectObjectToScreen_800362C_battle_renderHpOverlays_801C202(G(Rec_draw_and_refresh_hp_gauges_position, object + 0x34));
 
         if (!position.visible)
             return;
 
-        x = position.x + LDS8(overlay + 4) + LD32(digits + 4);
-        y = position.y + LDS8(overlay + 5);
+        x = position.x + (u32)(s8)overlay->unk_04 + digits->unk_04;
+        y = position.y + (u32)(s8)overlay->unk_05;
     }
 
     u32 attr01 = (((x << 16) | y) & 0x01FF00FF) | 0x80004000;
@@ -2452,14 +2452,14 @@ static u32 render_hp_overlays(void) {
     for (u32 i = 0; i < HP_OVERLAY_COUNT; i++) {
         if (LD8(overlay) & HP_OVERLAY_ACTIVE) {
             call_renderHpDigits_801C296(overlay, digits);
-            call_chatbox_uploadFrameTileGFX_801C304(overlay, tileVram, digits);
+            call_chatbox_uploadFrameTileGFX_801C304(G(Rec_decompress_portrait_tiles_r4, overlay), tileVram, G(u8, digits));
 
             if (LD8(overlay) & HP_OVERLAY_NO_X_ADJUSTMENT)
                 ST32(digits + 4, 0);
 
             SP -= 4;
             ST32(SP, tileOffset);
-            queue_hp_overlay(overlay, digits, tileOffset);
+            queue_hp_overlay(G(Rec_queue_hp_overlay_overlay, overlay), G(Rec_queue_hp_overlay_digits, digits), tileOffset);
             tileOffset = LD32(SP);
             SP += 4;
         }
@@ -2513,14 +2513,14 @@ static inline u32 call_count_hex_digits(u32 value) {
  * Destination readout (r7):
  *   +0..+3  four nibble bytes (one 4-bit glyph each)
  *   +4      s32 pre-blit x-pixel offset from the digit count */
-static u32 render_hp_digits(u32 r3_in, u32 r4, u32 r6, u32 r7) {
+static u32 render_hp_digits(u32 r3_in, Rec_render_hp_digits_r4 *r4, u32 r6, u32 r7) {
     (void)r6;
-    u32 flags = LD8(r4);
-    u32 hp    = LD16(r4 + 2);
+    u32 flags = r4->unk_00;
+    u32 hp    = r4->unk_02;
 
     u32 bcd_in = hp;
     if (flags & 0x10) {
-        u32 ref = LD32(r4 + 0xC);
+        u32 ref = r4->unk_0C;
         u32 max_hp = LD16(ref + 0x26);
         bcd_in = max_hp - hp;
     }
@@ -2542,9 +2542,9 @@ static u32 render_hp_digits(u32 r3_in, u32 r4, u32 r6, u32 r7) {
     }
 
     /* Snapshot the previous value first, store the new value, then diff. */
-    u32 prev = LD32(r4 + 0x10);
+    u32 prev = r4->unk_10;
     u32 cur  = LD32(r7);
-    ST32(r4 + 0x10, cur);
+    r4->unk_10 = cur;
 
     for (u32 i = 0; i < 4; i++) {
         u32 cur_nib = cur  & 0xF;
@@ -2560,7 +2560,7 @@ static u32 render_hp_digits(u32 r3_in, u32 r4, u32 r6, u32 r7) {
 
 /* renderHpDigits_801C296(r3, r4=source object, r6, r7=destination readout) -> r3 r4 r6 r7 */
 Next renderHpDigits_801C296(void) {
-    R3 = render_hp_digits(R3, R4, R6, R7);
+    R3 = render_hp_digits(R3, G(Rec_render_hp_digits_r4, R4), R6, R7);
     RETURN_TO_CALLER();
 }
 
@@ -2583,12 +2583,12 @@ static void queue_two_tiles(u32 src, u32 dst) {
  * source pointer and queue two 0x20-byte DMA copies (the first to the
  * current dst, the next to dst + 0x80). After each iteration (skip or not),
  * dst advances by 0x20. */
-void decompress_portrait_tiles(u32 r4, u32 r5, u32 r7) {
-    u8 effect = LD8(r4 + 8);
+void decompress_portrait_tiles(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7) {
+    u8 effect = r4->unk_08;
     u32 src_table = off_801C34C[effect];
     u32 dst = r5;
     for (s32 i = 3; i >= 0; i--) {
-        u8 tile_index = LD8(r7 + i);
+        u8 tile_index = r7[i];
         if (tile_index != 0xB) {
             u32 base_src = LD32(src_table + (tile_index << 2));
             queue_two_tiles(base_src, dst);
@@ -2602,7 +2602,7 @@ Next chatbox_uploadFrameTileGFX_801C304(void) {
      * restores them). R4, R5, R6, R7 are written by the function body, so we
      * write them back explicitly; R3 is never modified and must be preserved. */
     u32 r3 = R3;
-    decompress_portrait_tiles(R4, R5, R7);
+    decompress_portrait_tiles(G(Rec_decompress_portrait_tiles_r4, R4), R5, G(u8, R7));
     R3 = r3;
     RETURN_TO_CALLER();
 }
@@ -3173,11 +3173,11 @@ static u32 bios_div(u32 numerator, u32 denominator) { /* register form: a BIOS c
 
 /* Full gauge: cycle its colour every 7 frames and switch the 4-tile
  * label in the middle every 8 frames. */
-static void draw_full_gauge(u32 gauge) {
-    u32 frame = LD8(gauge) + 1;
+static void draw_full_gauge(Rec_draw_full_gauge_gauge *gauge) {
+    u32 frame = (u32)gauge->unk_00 + 1;
     if (frame >= FULL_ANIM_FRAMES)
         frame = 0;
-    ST8(gauge, frame);
+    gauge->unk_00 = frame;
 
     u32 colour = bios_div(frame, 7) & 3;
     call_call_sub_3005EBA_battle_drawTimerTiles_801C4E4(GAUGE_X, GAUGE_Y, GAUGE_BG, GAUGE_TILE_FLASH + colour,
@@ -3205,11 +3205,11 @@ static void draw_filling_gauge(u32 value) {
 
 /* Draw the battle's timer gauge, unless the battle is ending.
  * gauge: byte 0 = full-gauge animation frame, halfword 0x20 = gauge value. */
-static void draw_timer_tiles(u32 gauge) {
+static void draw_timer_tiles(Rec_draw_full_gauge_gauge *gauge) {
     if (call_battle_IsBattleEnding_800A97A_battle_drawTimerTiles_801C4E4().r0 != 0)
         return;
 
-    u32 value = LD16(gauge + 0x20);
+    u32 value = gauge->unk_20;
     if (value >= GAUGE_FULL)
         draw_full_gauge(gauge);
     else
@@ -3219,7 +3219,7 @@ static void draw_timer_tiles(u32 gauge) {
 /* battle_drawTimerTiles_801C4E4(r5 = gauge state); r4-r6 are preserved */
 Next battle_drawTimerTiles_801C4E4(void) {
     u32 saved_r4 = R4, gauge = R5, saved_r6 = R6;
-    draw_timer_tiles(gauge);
+    draw_timer_tiles(G(Rec_draw_full_gauge_gauge, gauge));
     R4 = saved_r4;
     R5 = gauge;
     R6 = saved_r6;
@@ -3259,18 +3259,18 @@ static inline void call_PlaySoundEffect_battle_playCounterHitSound_801C5F4(u32 s
  * object; a sound ID is selected from a u16 table only when the level
  * actually increased and the active-counter flag is set.
  */
-static void playCounterHitSound(u32 battleObj, Toolkit *toolkit) {
+static void playCounterHitSound(Rec_playCounterHitSound_battleObj *battleObj, Toolkit *toolkit) {
     /* Bail out if the game isn't in the counter-hit phase. */
     u32 indexPtr = toolkit->MainJumptableIndexPtr;
     if (LD8(indexPtr) == JUMP_INDEX_COUNTER)
         return;
 
     /* Shift current level → previous level slot. */
-    u32 prevLevel = LD8(battleObj + oBattleObj_HitSfxLevel);
-    ST8(battleObj + oBattleObj_PrevSfxLevel, prevLevel);
+    u32 prevLevel = battleObj->unk_18;
+    battleObj->unk_19 = prevLevel;
 
     /* Map the 16-bit hit counter to a new level 0–3. */
-    u32 counter = LD16(battleObj + oBattleObj_HitCounter);
+    u32 counter = battleObj->unk_20;
     u32 level = 0;
     if (counter >= HIT_COUNTER_LV1) {
         level = 1;
@@ -3280,15 +3280,15 @@ static void playCounterHitSound(u32 battleObj, Toolkit *toolkit) {
                 level = 3;
         }
     }
-    ST8(battleObj + oBattleObj_HitSfxLevel, level);
+    battleObj->unk_18 = level;
 
     /* Proceed only when the "active counter" flag reads back as 1. */
     if (call_battle_testFlag0x40_800A8F8() != 1)
         return;
 
     /* Play a sound only when the level went up compared to the saved previous. */
-    u32 newLevel  = LD8(battleObj + oBattleObj_HitSfxLevel);
-    u32 oldLevel  = LD8(battleObj + oBattleObj_PrevSfxLevel);
+    u32 newLevel  = battleObj->unk_18;
+    u32 oldLevel  = battleObj->unk_19;
     if (newLevel <= oldLevel)
         return;
 
@@ -3299,7 +3299,7 @@ static void playCounterHitSound(u32 battleObj, Toolkit *toolkit) {
 
 /* battle_playCounterHitSound_801C5F4(r5 = battleObj, r10 = toolkit) */
 Next battle_playCounterHitSound_801C5F4(void) {
-    playCounterHitSound(R5, G(Toolkit, R10));
+    playCounterHitSound(G(Rec_playCounterHitSound_battleObj, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3656,8 +3656,8 @@ static inline void call_PlaySoundEffect_battle_tickLowHpWarning_801C840(u32 soun
     play_sound_effect(sound_id, sound_param);
 }
 
-static void tick_low_hp_warning(u32 hpDisplay) {
-    u32 actor = LD32(hpDisplay + 0x48);
+static void tick_low_hp_warning(Rec_tick_low_hp_warning_hpDisplay *hpDisplay) {
+    u32 actor = hpDisplay->unk_48;
 
     if (call_GetBattleMode_battle_tickLowHpWarning_801C840() == 6) {
         BattleState *battleState = eToolkit.BattleStatePtr;
@@ -3672,70 +3672,70 @@ static void tick_low_hp_warning(u32 hpDisplay) {
         u32 lowHpThreshold = LD16(actor + 0x26) >> 2;
 
         if (hp <= lowHpThreshold) {
-            u32 warningTimer = LD8(hpDisplay + 6) + 1;
-            ST8(hpDisplay + 6, warningTimer);
+            u32 warningTimer = (u32)hpDisplay->unk_06 + 1;
+            hpDisplay->unk_06 = warningTimer;
             if (warningTimer >= 45) {
-                ST8(hpDisplay + 6, 0);
+                hpDisplay->unk_06 = 0;
                 call_PlaySoundEffect_battle_tickLowHpWarning_801C840(SOUND_LOW_HP, lowHpThreshold);
             }
         }
     }
 
     /* Snap to the actor's HP when requested. */
-    if (LD8(hpDisplay + 0x1C)) {
-        ST16(hpDisplay + 0x24, LD16(actor + 0x24));
+    if (hpDisplay->unk_1C) {
+        hpDisplay->unk_24 = LD16(actor + 0x24);
     }
 
     /* An explicit HP override bypasses the counting animation. */
-    s32 targetHp = LD16(hpDisplay + 0x26);
+    s32 targetHp = hpDisplay->unk_26;
     s32 displayedHp;
     if (targetHp != 0xFFFF) {
-        displayedHp = LD16(hpDisplay + 0x26);
-        ST16(hpDisplay + 0x24, displayedHp);
+        displayedHp = hpDisplay->unk_26;
+        hpDisplay->unk_24 = displayedHp;
     } else {
         targetHp = LD16(actor + 0x24);
-        displayedHp = LD16(hpDisplay + 0x24);
+        displayedHp = hpDisplay->unk_24;
     }
 
     /* Count toward the target faster when the HP difference is larger. */
     if (targetHp != displayedHp) {
         if (targetHp < displayedHp) {
-            ST8(hpDisplay + 3, 2);
+            hpDisplay->unk_03 = 2;
             displayedHp -= ((displayedHp - targetHp) >> 3) + 4;
             if (displayedHp < targetHp)
                 displayedHp = targetHp;
         } else {
-            ST8(hpDisplay + 3, 1);
+            hpDisplay->unk_03 = 1;
             displayedHp += ((targetHp - displayedHp) >> 3) + 4;
             if (displayedHp > targetHp)
                 displayedHp = targetHp;
         }
 
-        ST16(hpDisplay + 0x24, displayedHp);
-        ST8(hpDisplay + 5, 15);
+        hpDisplay->unk_24 = displayedHp;
+        hpDisplay->unk_05 = 15;
         return;
     }
 
     /* Keep the HP change indicator for 15 ticks after counting stops. */
-    u32 changeTimer = LD8(hpDisplay + 5);
+    u32 changeTimer = hpDisplay->unk_05;
     if (changeTimer) {
         --changeTimer;
-        ST8(hpDisplay + 5, changeTimer);
+        hpDisplay->unk_05 = changeTimer;
         if (changeTimer)
             return;
     }
 
     /* Keep the low-HP indicator active unless HP is overridden. */
-    if (LD16(hpDisplay + 0x26) == 0xFFFF &&
+    if (hpDisplay->unk_26 == 0xFFFF &&
         targetHp <= (s32)(LD16(actor + 0x26) >> 2)) {
-        ST8(hpDisplay + 3, 2);
+        hpDisplay->unk_03 = 2;
     } else {
-        ST8(hpDisplay + 3, 0);
+        hpDisplay->unk_03 = 0;
     }
 }
 
 Next battle_tickLowHpWarning_801C840(void) {
-    tick_low_hp_warning(R5);
+    tick_low_hp_warning(G(Rec_tick_low_hp_warning_hpDisplay, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4140,17 +4140,17 @@ static u32 nz_value_from_flags(bool z, bool n) {
     return 1;
 }
 
-static TilePatchResult draw_tile_patch(u32 obj, u32 entry_r4, u32 entry_r6) {
-    u8 state = LD8(obj);
+static TilePatchResult draw_tile_patch(Rec_draw_tile_patch_obj *obj, u32 entry_r4, u32 entry_r6) {
+    u8 state = obj->unk_00;
     /* Table at dword_801CA7C indexed by the byte at obj+0xB. */
-    u8 tile_group = dword_801CA7C[LD8(obj + 0xB)];
+    u8 tile_group = dword_801CA7C[obj->unk_0B];
     u32 j = 0x16 - tile_group;
     u32 j_size = 8 + tile_group;
     TilePatchResult res;
 
     /* The original restores r4, r5 and r6 on every path. */
     res.r4 = entry_r4;
-    res.r5 = obj;
+    res.r5 = (u32)(uintptr_t)obj;
     res.r6 = entry_r6;
 
     if ((state & 0x1F) != 0) {
@@ -4179,7 +4179,7 @@ static TilePatchResult draw_tile_patch(u32 obj, u32 entry_r4, u32 entry_r6) {
 }
 
 Next ow_drawTilePatchByState(void) {
-    TilePatchResult res = draw_tile_patch(R5, R4, R6);
+    TilePatchResult res = draw_tile_patch(G(Rec_draw_tile_patch_obj, R5), R4, R6);
     R0 = res.r0;
     R1 = res.r1;
     R4 = res.r4;
@@ -4557,12 +4557,12 @@ static inline call_battleObject_resolveEmotionPalette_801E6A8_result call_battle
  * object struct (fields: 0x10 anim-refresh flag, 0x15 current form, 0x17 emotion-pending).
  * The original saves the object_id on the stack and restores it via pop, so
  * the return value is always the input object_id unchanged. */
-static u32 load_beast_outform_gfx(u32 object_id, u32 r4, u32 r5, u32 r6) {
+static u32 load_beast_outform_gfx(u32 object_id, u32 r4, Rec_load_beast_outform_gfx_r5 *r5, u32 r6) {
     /* Look up palette index from the per-object table (byte_801CDDC) */
     u32 palette_idx = byte_801CDDC[(object_id - 1)];
 
     /* Queue tile and palette GFX only if the form index differs from object_id */
-    u32 current_form = LD8(r5 + 0x15);
+    u32 current_form = r5->unk_15;
     if (object_id != current_form) {
         u32 tile_src = A_beastOutFormTiles_872D094 + palette_idx * 0x100;
         /* 0x100 bytes of tile data -> VRAM 0x6017680 */
@@ -4570,12 +4570,12 @@ static u32 load_beast_outform_gfx(u32 object_id, u32 r4, u32 r5, u32 r6) {
         /* 0x80 bytes of sprite palette -> VRAM just past the tile block */
         (void)call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(A_byte_872D014, 0x6017780, 0x80);
         /* Mark the object's GFX as needing a refresh */
-        ST8(r5 + 0x10, 0xFF);
+        r5->unk_10 = 0xFF;
     }
 
     /* Resolve the emotion palette (updates r5, r6 in place) */
     call_battleObject_resolveEmotionPalette_801E6A8_result emo =
-        call_battleObject_resolveEmotionPalette_801E6A8(r4, r5, r6);
+        call_battleObject_resolveEmotionPalette_801E6A8(r4, (u32)(uintptr_t)r5, r6);
     u32 new_r5 = emo.r5;
     u32 emotion_state = emo.r0;
 
@@ -4600,7 +4600,7 @@ static u32 load_beast_outform_gfx(u32 object_id, u32 r4, u32 r5, u32 r6) {
 /* battleObject_loadBeastOutFormGfx_801CC34:
  *   in: r0 r4 r5 r6 r10   out: r0 r4 r5 r6 r7 */
 Next battleObject_loadBeastOutFormGfx_801CC34(void) {
-    R0 = load_beast_outform_gfx(R0, R4, R5, R6);
+    R0 = load_beast_outform_gfx(R0, R4, G(Rec_load_beast_outform_gfx_r5, R5), R6);
     RETURN_TO_CALLER();
 }
 
@@ -4612,9 +4612,9 @@ static inline u32 call_battle_preUpdateAndGetPlayerObject_80103EC(void) {
     return find_player_object().object;
 }
 
-u32 count_active_navi_bonuses(u32 r5_in);
+u32 count_active_navi_bonuses(BattleObject *r5_in);
 /* generated wrapper: countActiveNaviBonuses_800FE52 calls its typed function count_active_navi_bonuses directly (C values, no guest registers) */
-static inline u32 call_countActiveNaviBonuses_800FE52(u32 r5_in) {
+static inline u32 call_countActiveNaviBonuses_800FE52(BattleObject *r5_in) {
     return count_active_navi_bonuses(r5_in);
 }
 
@@ -4643,49 +4643,49 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_battle_ai_tickPwrAtkP
  * 1 or 2 presses at random. While pressing, count down each press and flash
  * a palette slot via a blank GFX transfer.
  * Returns the value r5 must hold afterwards (the object, or what the transfer left). */
-static u32 tick_pwr_atk_presses(u32 obj) {
-    u8 pressesLeft = LD8(obj + 0x1D);
+static u32 tick_pwr_atk_presses(Rec_tick_pwr_atk_presses_obj *obj) {
+    u8 pressesLeft = obj->unk_1D;
 
     if (pressesLeft == 0) {
-        u32 timer = (u16)(LD16(obj + 0x38) - 1);
+        u32 timer = (u16)((u32)obj->unk_38 - 1);
         if (timer == 0) {
             bool startPressing;
-            if (LD8(obj + 0x15) != 0) {
-                startPressing = (LD8(obj + 0x17) == 0xFF)
+            if (obj->unk_15 != 0) {
+                startPressing = (obj->unk_17 == 0xFF)
                     && call_countActiveNaviBonuses_800FE52(
-                           call_battle_preUpdateAndGetPlayerObject_80103EC()) != 0;
-            } else if (LD8(obj + 0x1E) != 0) {
+                           G(BattleObject, call_battle_preUpdateAndGetPlayerObject_80103EC())) != 0;
+            } else if (obj->unk_1E != 0) {
                 startPressing = true;
             } else {
                 startPressing = call_countActiveNaviBonuses_800FE52(
-                                    call_battle_preUpdateAndGetPlayerObject_80103EC()) != 0;
+                                    G(BattleObject, call_battle_preUpdateAndGetPlayerObject_80103EC())) != 0;
             }
             if (startPressing) {
                 u32 rng = call_GetPositiveSignedRNGSecondary();
-                ST8(obj + 0x1D, (rng & 1) + 1);
-                ST8(obj + 0x0F, PWRATK_PRESS_FRAMES);
+                obj->unk_1D = (rng & 1) + 1;
+                obj->unk_0F = PWRATK_PRESS_FRAMES;
             }
             timer = PWRATK_CHECK_INTERVAL;
         }
-        ST16(obj + 0x38, timer);
-        return obj;
+        obj->unk_38 = timer;
+        return (u32)(uintptr_t)obj;
     }
 
     /* Currently pressing: count down this press */
-    u8 pressTimer = LD8(obj + 0x0F);
-    ST8(obj + 0x0F, pressTimer - 1);
+    u8 pressTimer = obj->unk_0F;
+    obj->unk_0F = pressTimer - 1;
     if ((pressTimer - 1) == 0) {
-        ST8(obj + 0x1D, pressesLeft - 1);
-        ST8(obj + 0x0F, PWRATK_PRESS_FRAMES);
+        obj->unk_1D = pressesLeft - 1;
+        obj->unk_0F = PWRATK_PRESS_FRAMES;
     }
     if (pressTimer & 2)
         return call_QueueEightWordAlignedGFXTransfer_battle_ai_tickPwrAtkPresses_801CC94(A_byte_801CDA4, A_byte_30016D0, 0x20).r5;
-    return obj;
+    return (u32)(uintptr_t)obj;
 }
 
 /* battle_ai_tickPwrAtkPresses_801CC94(r5 = battle object) */
 Next battle_ai_tickPwrAtkPresses_801CC94(void) {
-    R5 = tick_pwr_atk_presses(R5);
+    R5 = tick_pwr_atk_presses(G(Rec_tick_pwr_atk_presses_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4783,24 +4783,24 @@ static inline void call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_
  * `fade` is the fade object: byte +7 is the step counter, byte +6 is a
  * parameter passed to the affine setup. The callee's register results are
  * left in the guest registers by the wrapper, so nothing is returned here. */
-static void screen_fade_out_step_tick(u32 fade) {
-    u32 step = LD8(fade + 7);
+static void screen_fade_out_step_tick(Rec_screen_fade_out_step_tick_fade *fade) {
+    u32 step = fade->unk_07;
     u32 scroll = 0xE0 - step * 0x20;     /* vertical position shrinks with each step */
-    u32 param = LD8(fade + 6);
+    u32 param = fade->unk_06;
 
     call_sprite_setAffineTransform_802FE7A_screenFadeOutStepTick_801CE6C(0, 0x40, scroll, param);
 
     /* Re-read the step counter: the call may have changed memory. */
-    if (LD8(fade + 7) < 5)
+    if ((u32)fade->unk_07 < 5)
         return;
 
     /* Fade finished: move to state 4 and restart the step counter. */
-    ST8(fade, 4);
-    ST8(fade + 7, 0);
+    fade->unk_00 = 4;
+    fade->unk_07 = 0;
 }
 
 Next screenFadeOutStepTick_801CE6C(void) {
-    screen_fade_out_step_tick(R5);
+    screen_fade_out_step_tick(G(Rec_screen_fade_out_step_tick_fade, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4833,22 +4833,22 @@ static u32 printer_sprite_size(u8 printer_state) {
 /* One step of the chatbox text printer. Refreshes the cursor's affine sprite for
  * the current printer state; once the state reaches 0x30 or above, the printer
  * finishes and the chatbox returns to idle (state 8). */
-static void chatbox_step_text_printer(u32 chatbox) {
-    u32 sprite_size = printer_sprite_size(LD8(chatbox + 7));
+static void chatbox_step_text_printer(Rec_chatbox_step_text_printer_chatbox *chatbox) {
+    u32 sprite_size = printer_sprite_size(chatbox->unk_07);
 
     if (sprite_size != 0)
-        call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinter_801CE92(0, 0x40, sprite_size, LD8(chatbox + 6));
+        call_sprite_setAffineTransform_802FE7A_chatbox_stepTextPrinter_801CE92(0, 0x40, sprite_size, chatbox->unk_06);
 
     /* Re-read the state: the sprite call may have changed it. */
-    if (LD8(chatbox + 7) >= 0x30) {
-        ST8(chatbox, 8);
-        ST8(chatbox + 7, 0);
+    if ((u32)chatbox->unk_07 >= 0x30) {
+        chatbox->unk_00 = 8;
+        chatbox->unk_07 = 0;
     }
 }
 
 /* Entry point. r4, r6 and r7 are left as the sprite call leaves them. */
 Next chatbox_stepTextPrinter_801CE92(void) {
-    chatbox_step_text_printer(R5);
+    chatbox_step_text_printer(G(Rec_chatbox_step_text_printer_chatbox, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4871,23 +4871,23 @@ static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWor
 /* Clear one word-slice row of the task's affine transform, and once the row index
  * reaches 5, clear the matching flag word bit and mark the task as finished (0x0C).
  * The original's push/pop of lr is replaced by RETURN_TO_CALLER in the adapter. */
-static void clear_word_slices_step(u32 task) {
-    u32 row = LD8(task + 7);
-    u32 slot = LD8(task + 6);
+static void clear_word_slices_step(Rec_clear_word_slices_step_task *task) {
+    u32 row = task->unk_07;
+    u32 slot = task->unk_06;
 
     /* Affine transform at (0, 0x40) with destination offset 0x40 + row * 0x20. */
     call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesTaskStep_801CED2(0, 0x40, 0x40 + row * 0x20, slot);
 
     /* Re-read both bytes: the call above may have changed memory. */
-    if (LD8(task + 7) >= 5) {
-        call_flags_clearFlagWordBit_802FE6A(LD8(task + 6));
-        ST8(task, 0x0C);
+    if ((u32)task->unk_07 >= 5) {
+        call_flags_clearFlagWordBit_802FE6A(task->unk_06);
+        task->unk_00 = 0x0C;
     }
 }
 
 /* flags_clearWordSlicesTaskStep_801CED2(r5 = task). No results; r4, r6, r7 are left as the callee leaves them. */
 Next flags_clearWordSlicesTaskStep_801CED2(void) {
-    clear_word_slices_step(R5);
+    clear_word_slices_step(G(Rec_clear_word_slices_step_task, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4989,17 +4989,18 @@ static inline call_sub_802FE28_result_sub_801CF3C call_sub_802FE28_sub_801CF3C(u
 #define BGMAP_FILL        0xB570B398u
 
 /* Compose fill source address: base | (hi_byte << 16) | lo_byte | (control << 25) */
-static u32 build_fill_src(u32 r7, u32 base, u32 hi_off, u32 lo_off) {
+static u32 build_fill_src(u8 *r7, u32 base, u32 hi_off, u32 lo_off) {
     return base
-         | (LD8(r7 + hi_off) << 16)
-         |  LD8(r7 + lo_off)
-         | (LD8(r7 + 6) << 25);
+         | ((u32)r7[hi_off] << 16)
+         |  r7[lo_off]
+         | ((u32)r7[6] << 25);
 }
 
 /* Run the five tile fills and optionally the BG-map fill.
  * Returns the final r1 (fill count) left at function exit. */
-static u32 queue_map_fills(u32 r7) {
-    u32 addr  = build_fill_src(r7, TILE_SRC_BASE, 2, 3);
+static u32 queue_map_fills(u32 r7_addr) {
+    Rec_queue_map_fills_r7 *r7 = G(Rec_queue_map_fills_r7, r7_addr);
+    u32 addr  = build_fill_src(G(u8, r7_addr), TILE_SRC_BASE, 2, 3);
     u32 count = TILE_FILL_FIRST;
 
     for (int i = 0; i < TILE_FILL_ITERS; i++) {
@@ -5008,11 +5009,11 @@ static u32 queue_map_fills(u32 r7) {
         count += TILE_FILL_STEP;
     }
 
-    if (LD8(r7 + 8) != 1)
+    if (r7->unk_08 != 1)
         return count;  /* 0xB398 after five +8 increments */
 
     /* Conditional BG-map fill */
-    u32 bg_addr = build_fill_src(r7, BGMAP_SRC_BASE, 4, 5);
+    u32 bg_addr = build_fill_src(G(u8, r7_addr), BGMAP_SRC_BASE, 4, 5);
     call_sub_802FE28_sub_801CF3C(bg_addr, BGMAP_FILL, 0, 0);
     return BGMAP_FILL;  /* r1 = 0xB570B398, preserved across the call */
 }
@@ -5045,12 +5046,12 @@ typedef struct { u32 r4, r5, r6; } queue_regs;
  * parts stepping the position by 0x80000, then up to three extra parts chosen
  * by the bytes at +0xA, +0xB and +0xC. The queue thunk preserves r4-r7 and
  * r3, so r4-r6 come back as they went in. */
-static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
+static queue_regs queue_object_sprites(Rec_queue_object_sprites_obj *obj, u32 entry_r4, u32 entry_r5, u32 entry_r6) {
     queue_regs out = { entry_r4, entry_r5, entry_r6 };
-    u32 attr = (0x8100u + (LD8(obj + 2) << 16) + LD8(obj + 3))
-             | (LD8(obj + 6) << 25);
+    u32 attr = (0x8100u + ((u32)obj->unk_02 << 16) + (u32)obj->unk_03)
+             | ((u32)obj->unk_06 << 25);
     u32 tile = 0xB370u;
-    u32 parts = LD8(obj + 9);
+    u32 parts = obj->unk_09;
     u32 extra;
 
     /* Base run: one entry per part, stepping the position by 0x80000. */
@@ -5061,14 +5062,14 @@ static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 
     } while (--parts != 0);
 
     /* Extra part 1: placed from the count at +0xA (4 - n, in 0x80000 steps). */
-    extra = LD8(obj + 0xA);
+    extra = obj->unk_0A;
     if (extra != 0) {
         attr = attr - 0x8100u - ((4u - extra) << 19) + 0x80004100u;
         call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB380u, 0, 6);
         attr += 0x00200000u;
 
         /* Extra part 2: same placement rule, keyed by +0xB. */
-        extra = LD8(obj + 0xB);
+        extra = obj->unk_0B;
         if (extra != 0) {
             attr -= (4u - extra) << 19;
             call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB388u, 0, 6);
@@ -5076,7 +5077,7 @@ static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 
         }
 
         /* Extra part 3: attribute bits 14-15 and bit 8 are replaced, keyed by +0xC. */
-        if (LD8(obj + 0xC) != 0) {
+        if (obj->unk_0C != 0) {
             attr = (attr & ~0xC000C000u) | 0x40000100u;
             call_sprite_queueOamEntryThunk_802FE28_sub_801CF9E(attr, 0xB390u, 0, 6);
         }
@@ -5087,7 +5088,7 @@ static queue_regs queue_object_sprites(u32 obj, u32 entry_r4, u32 entry_r5, u32 
 /* sprite_queueObjectOamParts_801CF9E: inputs r7 lr; outputs r3 r4 r5 r6; r3 is left by the queue thunk
  * (always 6), r7 is unchanged, and the adapter restores r4-r6 to their entry values. */
 Next sprite_queueObjectOamParts_801CF9E(void) {
-    queue_regs regs = queue_object_sprites(R7, R4, R5, R6);
+    queue_regs regs = queue_object_sprites(G(Rec_queue_object_sprites_obj, R7), R4, R5, R6);
     R4 = regs.r4;
     R5 = regs.r5;
     R6 = regs.r6;
@@ -5956,7 +5957,7 @@ typedef struct {
 } AnimCounterResult;
 
 /* Advance the six-frame animation cycle every six active battle ticks. */
-static AnimCounterResult advance_anim_counters(u32 battle) {
+static AnimCounterResult advance_anim_counters(Rec_advance_anim_counters_battle *battle) {
     call_battle_isPaused_result_battle_advanceAnimCounters paused = call_battle_isPaused_battle_advanceAnimCounters();
     if (paused.paused != 0)
         return (AnimCounterResult){ paused.paused, paused.value, paused.paused, false, 0 };
@@ -5967,26 +5968,26 @@ static AnimCounterResult advance_anim_counters(u32 battle) {
         return (AnimCounterResult){ timeStop.result, timeStop.value, nz_value, false, 0 };
     }
 
-    u32 ticks = LD16(battle + 0x34) + 1;
+    u32 ticks = (u32)battle->unk_34 + 1;
     if (ticks < 6) {
-        ST16(battle + 0x34, ticks);
+        battle->unk_34 = ticks;
         return (AnimCounterResult){ ticks, timeStop.value, ticks - 6, true, ticks };
     }
 
-    u32 next_frame = LD16(battle + 0x36) + 1;
+    u32 next_frame = (u32)battle->unk_36 + 1;
     u32 frame = next_frame;
     if (frame >= 6)
         frame = 0;
 
-    ST16(battle + 0x36, frame);
-    ST16(battle + 0x34, 0);
+    battle->unk_36 = frame;
+    battle->unk_34 = 0;
     return (AnimCounterResult){ 0, frame, 0, true, next_frame };
 }
 
 /* register form: C and V must stay untouched on the paused and time-stop paths
  * and come from the last counter comparison otherwise, which needs a branch. */
 Next battle_advanceAnimCounters(void) {
-    AnimCounterResult result = advance_anim_counters(R5);
+    AnimCounterResult result = advance_anim_counters(G(Rec_advance_anim_counters_battle, R5));
     R0 = result.r0;
     R1 = result.r1;
     if (result.compared)
@@ -6024,19 +6025,19 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSid
     return (call_sprite_queueOamEntryThunk_802FE28_result_battle_drawPlayerSideSpriteSet){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-static void draw_player_side_sprite_set(u32 spriteSet) {
+static void draw_player_side_sprite_set(Rec_draw_player_side_sprite_set_spriteSet *spriteSet) {
     /* Alternate between the two tile frames. */
-    u32 frame = LD16(spriteSet + 0x36) & 1u;
+    u32 frame = spriteSet->unk_36 & 1u;
     call_QueueEightWordAlignedGFXTransfer_battle_drawPlayerSideSpriteSet(
         A_playerSideSpriteTiles + frame * 0x40, 0x06017900, 0x40);
 
-    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
-    u32 playerSide = LD8(battleState + oBattleState_PlayerSide);
+    BattleState *battleState = eToolkit.BattleStatePtr;
+    u32 playerSide = battleState->PlayerSide;
     u32 entry = call_getEntryPtr_2036120_1D0_802E070(playerSide);
     u32 xOffset = (0x50u * LD16(entry + 0x3E)) << 16;
 
     /* Both halves of the animation share the same vertical offsets. */
-    u32 phase = LD16(spriteSet + 0x36);
+    u32 phase = spriteSet->unk_36;
     if (phase >= 3)
         phase -= 3;
 
@@ -6052,7 +6053,7 @@ static void draw_player_side_sprite_set(u32 spriteSet) {
 }
 
 Next battle_drawPlayerSideSpriteSet(void) {
-    draw_player_side_sprite_set(R5);
+    draw_player_side_sprite_set(G(Rec_draw_player_side_sprite_set_spriteSet, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6148,11 +6149,11 @@ static void set_countdown_flags(u32 timer) {
 
 /* Clear and dispatch the countdown flag when the object's timer expires.
  * Returns the decremented timer while it is running, else dispatch_801DACC's r0. */
-static u32 tick_object_countdown(u32 object) {
+static u32 tick_object_countdown(Rec_tick_object_countdown_object *object) {
     const u32 countdown_flag = 1u << 21;
-    u32 timer = LD8(object + 0x1B);
+    u32 timer = object->unk_1B;
     u32 remaining = timer - 1;
-    ST8(object + 0x1B, remaining);
+    object->unk_1B = remaining;
     set_countdown_flags(timer);
 
     if (remaining != 0)
@@ -6163,7 +6164,7 @@ static u32 tick_object_countdown(u32 object) {
 }
 
 Next object_countdownDispatch(void) {
-    R0 = tick_object_countdown(R5);
+    R0 = tick_object_countdown(G(Rec_tick_object_countdown_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6718,7 +6719,7 @@ typedef struct {
 
 /* Roll the displayed HP of the first living opponent toward its real HP, and
  * pick the colour of the number. r1-r3 are returned unchanged where unused. */
-static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
+static HpReadoutResult update_opponent_hp_readout(Rec_update_opponent_hp_readout_readout *readout, Toolkit *toolkit,
                                                   u32 r1, u32 r2, u32 r3) {
     HpReadoutResult res;
     BattleState *battleState = toolkit->BattleStatePtr;
@@ -6737,7 +6738,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
     }
 
     u32 hp = opponent->HP;
-    u32 shown = LD16(readout + HP_READOUT_SHOWN);
+    u32 shown = readout->unk_50;
     res.r1 = hp;
     res.r3 = shown;
 
@@ -6746,12 +6747,12 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
         bool overshot;
 
         if (hp < shown) {
-            ST8(readout + HP_READOUT_COLOR, HP_COLOR_FALLING);
+            readout->unk_52 = HP_COLOR_FALLING;
             step = ((s32)(shown - hp) >> 3) + 4;
             next = shown - step;
             overshot = (s32)next < (s32)hp;
         } else {
-            ST8(readout + HP_READOUT_COLOR, HP_COLOR_RISING);
+            readout->unk_52 = HP_COLOR_RISING;
             step = ((s32)(hp - shown) >> 3) + 4;
             next = shown + step;
             overshot = (s32)next > (s32)hp;
@@ -6766,8 +6767,8 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
             res.compareRight = 1;
         }
 
-        ST16(readout + HP_READOUT_SHOWN, next);
-        ST8(readout + HP_READOUT_HOLD, HP_HOLD_FRAMES);
+        readout->unk_50 = next;
+        readout->unk_54 = HP_HOLD_FRAMES;
         res.r0 = HP_HOLD_FRAMES;
         res.r2 = step;
         res.r3 = next;
@@ -6775,10 +6776,10 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
         return res;
     }
 
-    u32 hold = LD8(readout + HP_READOUT_HOLD);
+    u32 hold = readout->unk_54;
     if (hold != 0) {
         /* Only count down; the colour settles on a later frame. */
-        ST8(readout + HP_READOUT_HOLD, hold - 1);
+        readout->unk_54 = hold - 1;
         res.r0 = hold - 1;
         res.flagValue = HP_READOUT_HOLD;
         res.compareLeft = hold;
@@ -6788,7 +6789,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
 
     u32 lowHp = opponent->MaxHP >> 2;
     u32 color = hp <= lowHp ? HP_COLOR_FALLING : HP_COLOR_NORMAL;
-    ST8(readout + HP_READOUT_COLOR, color);
+    readout->unk_52 = color;
 
     res.r0 = color;
     res.r2 = lowHp;
@@ -6800,7 +6801,7 @@ static HpReadoutResult update_opponent_hp_readout(u32 readout, Toolkit *toolkit,
 
 /* battle_stepOpponentHpReadout_801D71A(r5 = HP readout object, r10 = toolkit) -> r0-r3, flags */
 Next battle_stepOpponentHpReadout_801D71A(void) {
-    HpReadoutResult res = update_opponent_hp_readout(R5, G(Toolkit, R10), R1, R2, R3);
+    HpReadoutResult res = update_opponent_hp_readout(G(Rec_update_opponent_hp_readout_readout, R5), G(Toolkit, R10), R1, R2, R3);
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -8262,8 +8263,8 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_sub_801DE82 call_fl
 
 /* Load background tileset graphics into VRAM and mark the page as loaded.
  * The tileset page is selected by the byte at offset 0x18 of the scene struct (r5). */
-static void load_background_tileset(u32 scene) {
-    u32 page = LD8(scene + 0x18);
+static void load_background_tileset(Rec_load_background_tileset_scene *scene) {
+    u32 page = scene->unk_18;
 
     /* Page 0 is invalid; subtract 2 so the later (page-1)*32 yields a wrapped
        negative offset into the tileset table. */
@@ -8284,7 +8285,7 @@ static void load_background_tileset(u32 scene) {
 /* battle_loadBgTileset_801DE82(r5 = scene struct pointer) -> preserves r4, r5; sets r0-r3, r6, r7 via callees */
 Next battle_loadBgTileset_801DE82(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    load_background_tileset(R5);
+    load_background_tileset(G(Rec_load_background_tileset_scene, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     RETURN_TO_CALLER();
@@ -8843,23 +8844,23 @@ typedef struct {
     u32 r5;
 } SpawnObjectRestore;
 
-static SpawnObjectRestore spawn_object_from_record(u32 record, u32 saved_r4) {
+static SpawnObjectRestore spawn_object_from_record(Rec_spawn_object_from_record_record *record, u32 saved_r4) {
     /* Spawn parameters taken from the record. */
-    u32 first_byte = LD8(record + 1);
-    u32 second_byte = LD8(record + 2);
+    u32 first_byte = record->unk_01;
+    u32 second_byte = record->unk_02;
 
     call_call_sub_3005EBA_battle_spawnObjectFromRecord_801E022(first_byte, second_byte, 3, 0, 6, 2);
 
     /* Clear flag bit 0x80 (mov #1 / lsl #7). */
     call_flags_clearBits_20352C4_801BEC2_battle_spawnObjectFromRecord_801E022(0x80);
 
-    SpawnObjectRestore restored = { saved_r4, record };
+    SpawnObjectRestore restored = { saved_r4, (u32)(uintptr_t)record };
     return restored;
 }
 
 /* Thin adapter: the entry registers r4 and r5 are read up front and restored after the calls. */
 Next battle_spawnObjectFromRecord_801E022(void) {
-    SpawnObjectRestore restored = spawn_object_from_record(R5, R4);
+    SpawnObjectRestore restored = spawn_object_from_record(G(Rec_spawn_object_from_record_record, R5), R4);
     R4 = restored.r4;
     R5 = restored.r5;
     RETURN_TO_CALLER();
@@ -9465,8 +9466,8 @@ static inline call_dispatch_801DA48_result_battle_redrawCommandMenuWindow_801E1A
 
 /* Redraw the area of the battle command menu window. In menu state 2 the area
  * is 6 tiles narrower and starts 3 tiles further right. */
-static void redraw_command_menu_window(u32 menu) {
-    u32 trim = (LD8(menu + MENU_STATE_OFFSET) == MENU_STATE_NARROW) ? NARROW_COLUMN_SHIFT : 0;
+static void redraw_command_menu_window(Rec_redraw_command_menu_window_menu *menu) {
+    u32 trim = (menu->unk_0C == MENU_STATE_NARROW) ? NARROW_COLUMN_SHIFT : 0;
 
     call_call_sub_3005EBA(7 + (trim >> 1), 2, 3, 0, 0x11 - trim, 2);
     call_flags_clearBits_20352C4_801BEC2(COMMAND_WINDOW_CLEARED_FLAG);
@@ -9480,7 +9481,7 @@ static void redraw_command_menu_window(u32 menu) {
 Next battle_redrawCommandMenuWindow_801E1A4(void) {
     u32 saved_r4 = R4;
     u32 menu = R5;
-    redraw_command_menu_window(menu);
+    redraw_command_menu_window(G(Rec_redraw_command_menu_window_menu, menu));
     R4 = saved_r4;
     R5 = menu;
     RETURN_TO_CALLER();
@@ -9540,11 +9541,11 @@ static void set_flag_bits_sub_801E1E4(u32 bits) {
  * to dispatch_801DACC, then draws the full 17-tile strip from column 7 with
  * tile table windowBackdropFullTileIds_801EE14. Either way, finish by setting bit 0x100 in the
  * flag word of the struct at 0x2035280. */
-static void draw_window_backdrop(u32 self) {
+static void draw_window_backdrop(Rec_draw_window_backdrop_self *self) {
     const u16 *tile_ids;
     u32 tiles_cut = 9;               /* narrow layout drops 9 of the 17 tiles */
 
-    if (LD8(self + 0xC) != 2) {
+    if (self->unk_0C != 2) {
         tiles_cut = 0;               /* full-width layout */
         dispatch_notify(1u << 10);   /* flag 0x400 */
         tile_ids = (const u16 *)A_windowBackdropFullTileIds_801EE14;
@@ -9565,7 +9566,7 @@ static void draw_window_backdrop(u32 self) {
 /* drawWindowBackdrop_801E1E4(r5 = window object) -> r0-r3 and lr carry the last callee's
  * leftovers; r4-r12 are returned unchanged. */
 Next drawWindowBackdrop_801E1E4(void) {
-    draw_window_backdrop(R5);
+    draw_window_backdrop(G(Rec_draw_window_backdrop_self, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9786,8 +9787,8 @@ static void show_timed_message(u32 value) {
     ST8(state + 0xB, 60);
     ST8(state + 0xC, 2);
 
-    u32 messageData = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
-    ST32(messageData + 8, value);
+    S200A220 *messageData = eToolkit.Unk200a220_Ptr;
+    messageData->Unk_08 = value;
 
     u32 script = value != 0 ? 0xF : 0x10;
     call_renderTextGfx_8045F8C_sub_801E2BA(A_TextScript86F0374, script,
@@ -10706,12 +10707,12 @@ typedef struct {
     u32 r1;
 } emotion_bonus_result;
 
-static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
+static emotion_bonus_result emotion_bonus(u32 slot, Rec_emotion_bonus_object *object) {
     /* Base value for this slot, taken from the lookup table. */
     u32 value = byte_801E700[slot];
 
     /* Look up the alliance from the object and query its emotion state. */
-    u32 alliance = LD8(LD32(object + 0x48) + 0x16);
+    u32 alliance = LD8(object->unk_48 + 0x16);
     call_callPossiblyGetBattleEmotion_8015B54_result emotion =
         call_callPossiblyGetBattleEmotion_8015B54(alliance);
 
@@ -10730,7 +10731,7 @@ static emotion_bonus_result emotion_bonus(u32 slot, u32 object) {
 
 /* battle_getEmotionAdjustedBaseValue_801E660(r0 = slot, r5 = object) -> r0 = adjusted value, r1 = callee r3 */
 Next battle_getEmotionAdjustedBaseValue_801E660(void) {
-    emotion_bonus_result out = emotion_bonus(R0, R5);
+    emotion_bonus_result out = emotion_bonus(R0, G(Rec_emotion_bonus_object, R5));
     R0 = out.value;
     R1 = out.r1;
     RETURN_TO_CALLER();
@@ -10785,7 +10786,7 @@ typedef struct {
 
 /* Palette for a base emotion result, from the ROM table byte_801E6F4. */
 static u32 palette_for_result(u32 result) {
-    return LD8(A_byte_801E6F4 + result);
+    return byte_801E6F4[result];
 }
 
 /* Shared tail of battleObject_resolveEmotionPalette_801E6A8 (entered at loc_801E6B2).
@@ -10803,7 +10804,7 @@ static EmotionPaletteResult resolve_emotion_palette(u32 result, u32 transformati
     }
 
     /* Transformed: start from the per-transformation palette, then adjust it. */
-    u32 palette = LD8(A_byte_801E700 + transformation);
+    u32 palette = byte_801E700[transformation];
     if (transformation == 0xB || transformation == 0xC) {
         if (palette_for_result(result) == 3)
             palette += 1;
@@ -10817,8 +10818,8 @@ static EmotionPaletteResult resolve_emotion_palette(u32 result, u32 transformati
 
 /* Head of battleObject_resolveEmotionPalette_801E6A8: look up the battle object's
  * alliance, ask for its current emotion, then resolve the palette. */
-static EmotionPaletteResult resolve_emotion_palette_for_object(u32 battleObject) {
-    u32 alliance = LD8(LD32(battleObject + 0x48) + oBattleObject_Alliance);
+static EmotionPaletteResult resolve_emotion_palette_for_object(Rec_load_beast_outform_gfx_r5 *battleObject) {
+    u32 alliance = G(BattleObject, battleObject->unk_48)->Alliance;
     call_callPossiblyGetBattleEmotion_8015B54_result_battleObject_resolveEmotionPalette_801E6A8 emotion =
         call_callPossiblyGetBattleEmotion_8015B54_battleObject_resolveEmotionPalette_801E6A8(alliance);
     return resolve_emotion_palette(emotion.r0, emotion.r1, emotion.r3);
@@ -10827,7 +10828,7 @@ static EmotionPaletteResult resolve_emotion_palette_for_object(u32 battleObject)
 /* battleObject_resolveEmotionPalette_801E6A8 entry: r5 = battle object.
  * Returns r0 = palette, r1 = mood. */
 Next battleObject_resolveEmotionPalette_801E6A8(void) {
-    EmotionPaletteResult out = resolve_emotion_palette_for_object(R5);
+    EmotionPaletteResult out = resolve_emotion_palette_for_object(G(Rec_load_beast_outform_gfx_r5, R5));
     R0 = out.palette;
     R1 = out.mood;
     RETURN_TO_CALLER();
@@ -10989,18 +10990,18 @@ Next comm_checkCrossNetBattleReady_801E754(void) {
 /* ── object_readStateSetMarker_801E780 ── */
 /* If the state byte of the block at byte_2036840 is 2 or 4, set the byte just
  * before it (+7) to 0x2D. Returns the state byte that was read. */
-static u8 set_byte_2036847_for_state(u32 block) {
-    u8 state = LD8(block + (A_byte_2036848 - A_byte_2036840));
+static u8 set_byte_2036847_for_state(Rec_set_byte_2036847_for_state_block *block) {
+    u8 state = block->unk_08;
 
     if (state == 4 || state == 2)
-        ST8(block + (A_byte_2036847 - A_byte_2036840), 0x2D);
+        block->unk_07 = 0x2D;
 
     return state;
 }
 
 /* object_readStateSetMarker_801E780() -> r1 = state byte, r2 = address of the block */
 Next object_readStateSetMarker_801E780(void) {
-    R1 = set_byte_2036847_for_state(A_byte_2036840);
+    R1 = set_byte_2036847_for_state(G(Rec_set_byte_2036847_for_state_block, A_byte_2036840));
     R2 = A_byte_2036840;
     RETURN_TO_CALLER();
 }
@@ -11155,26 +11156,26 @@ Next battle_dispatchKindEffect_801E792(void) {
 
 /* ── setByteFieldCapped99_801E828 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void queue_tile_and_score(u32 tile_list, u32 battle_state);
+void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
 /* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
-static inline void call_battle_queueScoreAndTiles_801E838(u32 tile_list, u32 battle_state) {
+static inline void call_battle_queueScoreAndTiles_801E838(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
     queue_tile_and_score(tile_list, battle_state);
 }
 
 /* setByteFieldCapped99_801E828: store value into object+9, capped at 99 (signed
  * compare), then call battle_queueScoreAndTiles with (r4, object). The callee's
  * outputs (r3, r5) are left in the registers by its wrapper call. */
-static void set_byte_field_capped99(u32 value, u32 object, u32 arg_r4) {
+static void set_byte_field_capped99(u32 value, Rec_prepare_and_queue_score_tiles_entry *object, u32 arg_r4) {
     s32 capped = value;
     if (capped > 0x63)
         capped = 0x63;
-    ST8(object + 9, capped);
+    object->unk_09 = capped;
     call_battle_queueScoreAndTiles_801E838(arg_r4, object);
 }
 
 /* setByteFieldCapped99_801E828(r1 = value, r4 = arg, r5 = object) -> r3 r5 (left by the callee) */
 Next setByteFieldCapped99_801E828(void) {
-    set_byte_field_capped99(R1, R5, R4);
+    set_byte_field_capped99(R1, G(Rec_prepare_and_queue_score_tiles_entry, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -11220,7 +11221,7 @@ static u32 bcd_to_binary(u8 bcd) {
  *
  * Registers r0-r3 and NZCV flags on return are whatever the final
  * QueueEightWordAlignedGFXTransfer call leaves behind. */
-void queue_tile_and_score(u32 tile_list, u32 battle_state) {
+void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
     /* --- 5 groups × 4 tiles = 20 tile-pair transfers ---------------- */
     u32 list_cursor = tile_list + 4;          /* r7: next entry in source list */
     s32 groups_remaining = 5;                  /* r4 */
@@ -11255,7 +11256,7 @@ void queue_tile_and_score(u32 tile_list, u32 battle_state) {
     }
 
     /* --- Optional 2-digit score display (mode == 1) ------------------ */
-    if (LD8(battle_state + BS_DISPLAY_MODE) == 1) {
+    if (battle_state->unk_08 == 1) {
         u32 entry = LD32(list_cursor);
 
         /* Skip the null marker if the tile list ended here */
@@ -11263,18 +11264,18 @@ void queue_tile_and_score(u32 tile_list, u32 battle_state) {
             list_cursor += 4;
 
         /* Store a 16-bit score-data word into the battle state */
-        ST16(battle_state + BS_SCORE_DATA, LD16(list_cursor));
+        battle_state->unk_04 = LD16(list_cursor);
 
         /* Convert the BCD score byte to binary, split into decimal digits */
-        u32 binary_score = bcd_to_binary(LD8(battle_state + BS_BCD_SCORE));
+        u32 binary_score = bcd_to_binary(battle_state->unk_09);
         u32 ones  = binary_score & 0xF;
         u32 tens  = binary_score >> 4;
 
         if (tens == 0) {
             /* Single-digit score: show "0" for tens, shift graphic left by 4 px */
             tens = 10;                         /* digit table index 10 → blank/zero tile */
-            u8 lo = LD8(battle_state + BS_SCORE_DATA);
-            ST8(battle_state + BS_SCORE_DATA, lo - 4);
+            u8 lo = battle_state->unk_04_u8;
+            battle_state->unk_04_u8 = lo - 4;
         }
 
         /* Look up tile-source pointers from the digit table (u32 array) */
@@ -11299,7 +11300,7 @@ void queue_tile_and_score(u32 tile_list, u32 battle_state) {
 /* battle_queueScoreAndTiles_801E838(r4 = tile_list, r5 = battle_state)
  * Preserves r4–r7; outputs r0–r3 and flags from the last GFX transfer call. */
 Next battle_queueScoreAndTiles_801E838(void) {
-    queue_tile_and_score(R4, R5);
+    queue_tile_and_score(R4, G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11355,22 +11356,22 @@ static inline call_sub_801E8FA_result call_sub_801E8FA(u32 r1, u32 r2, u32 r5) {
     return (call_sub_801E8FA_result){ R4, R7 };
 }
 
-void queue_tile_and_score(u32 tile_list, u32 battle_state);
+void queue_tile_and_score(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state);
 /* generated wrapper: battle_queueScoreAndTiles_801E838 calls its typed function queue_tile_and_score directly (C values, no guest registers) */
-static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(u32 tile_list, u32 battle_state) {
+static inline void call_battle_queueScoreAndTiles_801E838_sub_801E8EA(u32 tile_list, Rec_prepare_and_queue_score_tiles_entry *battle_state) {
     queue_tile_and_score(tile_list, battle_state);
 }
 
 /* Reset the entry before preparing and queuing its score and tiles. */
-static void prepare_and_queue_score_tiles(u32 x, u32 y, u32 entry) {
-    ST8(entry + 0xE, 0);
+static void prepare_and_queue_score_tiles(u32 x, u32 y, Rec_prepare_and_queue_score_tiles_entry *entry) {
+    entry->unk_0E = 0;
 
-    call_sub_801E8FA_result prepared = call_sub_801E8FA(x, y, entry);
+    call_sub_801E8FA_result prepared = call_sub_801E8FA(x, y, (u32)(uintptr_t)entry);
     call_battle_queueScoreAndTiles_801E838_sub_801E8EA(prepared.r4, entry);
 }
 
 Next sub_801E8EA(void) {
-    prepare_and_queue_score_tiles(R1, R2, R5);
+    prepare_and_queue_score_tiles(R1, R2, G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11394,18 +11395,18 @@ static inline call_memory_bcdConvert_result_sub_801E8FA call_memory_bcdConvert_s
 }
 
 /* Convert the two values to BCD and store their display fields. */
-static void store_bcd_fields(u32 first, u32 second, u32 display) {
+static void store_bcd_fields(u32 first, u32 second, Rec_prepare_and_queue_score_tiles_entry *display) {
     call_sub_801EAEC_result values = call_sub_801EAEC(first, second);
 
     call_memory_bcdConvert_result_sub_801E8FA first_bcd = call_memory_bcdConvert_sub_801E8FA(values.r1);
-    ST16(display + 0xA, first_bcd.r0);
+    display->unk_0A = first_bcd.r0;
 
     call_memory_bcdConvert_result_sub_801E8FA second_bcd = call_memory_bcdConvert_sub_801E8FA(values.r2);
-    ST16(display + 0xC, second_bcd.r2);
+    display->unk_0C = second_bcd.r2;
 }
 
 Next sub_801E8FA(void) {
-    store_bcd_fields(R1, R2, R5);
+    store_bcd_fields(R1, R2, G(Rec_prepare_and_queue_score_tiles_entry, R5));
     RETURN_TO_CALLER();
 }
 
@@ -11546,36 +11547,36 @@ static u32 rle_glyph_word(u32 bcd, u32 digits, u32 pattern) {
 }
 
 static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipId,
-                                             u32 listPos, u32 chip,
+                                             u32 listPos, Rec_render_list_entry_chip *chip,
                                              u32 entryR6, u32 entryR7) {
     /* Table index for the glyph tables. */
     u32 tableOffset = listPos << 2;
 
     /* Reset the entry and store the chip id. */
-    ST8(chip + RLE_OFF_CLEAR_A, 0);
-    ST8(chip + RLE_OFF_CLEAR_B, 0);
-    ST8(chip + RLE_OFF_CLEAR_C, 0);
-    ST16(chip + RLE_OFF_DIGITS_A, 0);
-    ST8(chip + RLE_OFF_MARK, 0);
-    ST16(chip + RLE_OFF_ID, chipId);
+    chip->unk_00 = 0;
+    chip->unk_01 = 0;
+    chip->unk_07 = 0;
+    chip->unk_0A = 0;
+    chip->unk_0C = 0;
+    chip->unk_04 = chipId;
 
     /* Draw the chip name and keep its result byte. */
-    u32 id = LD16(chip + RLE_OFF_ID);
+    u32 id = chip->unk_04;
     call_chip_SelectNameTextTable_8027D10_result_chip_renderListEntry nameTable =
         call_chip_SelectNameTextTable_8027D10_chip_renderListEntry(id);
     call_selectPlayerSide_801EA5A_result side = call_selectPlayerSide_801EA5A();
     u32 renderResult = call_renderTextGfx_8045F8C_chip_renderListEntry(nameTable.text_table, nameTable.index,
                                                   side.r2, side.r3,
                                                   8, 1, A_dword_86B7AE0, 0).r0;
-    ST8(chip + RLE_OFF_RESULT, renderResult);
+    chip->unk_09 = renderResult;
 
     /* Numbers are drawn only when the chip's data enables them. */
-    u32 chipData = call_getChip8021DA8_chip_renderListEntry(LD16(chip + RLE_OFF_ID));
+    u32 chipData = call_getChip8021DA8_chip_renderListEntry(chip->unk_04);
     if (LD8(chipData + RLE_CHIP_FLAGS_OFF) & RLE_FLAG_NUMBERS) {
         /* Bit 15 marks the entry and is then removed from the value. */
         if (value & RLE_BIT_MARK) {
             value &= ~RLE_BIT_MARK;
-            ST8(chip + RLE_OFF_MARK, 1);
+            chip->unk_0C = 1;
         }
         value &= ~RLE_MASK_DIGITS;
 
@@ -11583,7 +11584,7 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
             /* First number, glyph pattern 0xAAAA. */
             u32 bcdA = call_memory_bcdConvert_chip_renderListEntry(value).r0;
             u32 digitsA = call_countHexDigits_8000C5C_chip_renderListEntry(bcdA);
-            ST8(chip + RLE_OFF_DIGITS_A, digitsA);
+            chip->unk_0A_u8 = digitsA;
             call_sub_801EA34(dword_801EA7C[tableOffset / sizeof(*dword_801EA7C)],
                              rle_glyph_word(bcdA, digitsA, 0xAAAA));
 
@@ -11592,7 +11593,7 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
             if (secondValue != 0) {
                 u32 bcdB = call_memory_bcdConvert_chip_renderListEntry(secondValue).r0;
                 u32 digitsB = call_countHexDigits_8000C5C_chip_renderListEntry(bcdB);
-                ST8(chip + RLE_OFF_DIGITS_B, digitsB + 1);
+                chip->unk_0B = digitsB + 1;
                 call_sub_801EA34(dword_801EA88[tableOffset / sizeof(*dword_801EA88)],
                                  rle_glyph_word(bcdB, digitsB, 0xAAAB));
             }
@@ -11600,25 +11601,25 @@ static RenderListEntryRegs render_list_entry(u32 value, u32 tailValue, u32 chipI
     }
 
     /* Layout offset from the total digit width and the mark. */
-    u32 digitTotal = LD8(chip + RLE_OFF_RESULT)
-                   + LD8(chip + RLE_OFF_DIGITS_A)
-                   + LD8(chip + RLE_OFF_DIGITS_B);
+    u32 digitTotal = chip->unk_09
+                   + (u32)chip->unk_0A_u8
+                   + (u32)chip->unk_0B;
     u32 layout = ((0xF - digitTotal) << 2)
-               - ((LD8(chip + RLE_OFF_MARK) << 4) * listPos)
-               + LD8(chip + RLE_OFF_LAYOUT);
-    ST8(chip + RLE_OFF_LAYOUT, layout);
+               - (((u32)chip->unk_0C << 4) * listPos)
+               + (u32)chip->unk_02;
+    chip->unk_02 = layout;
 
     /* Queue the glyph graphics. */
     call_QueueEightWordAlignedGFXTransfer_chip_renderListEntry(A_dword_86E1C78, A_gfxIWRAMTransferBuffer, 0x20);
     call_QueueGFXTransfersInList_chip_renderListEntry(A_off_801EAB0);
 
     /* Restore the registers the original pops back. */
-    RenderListEntryRegs out = { listPos, chip, entryR6, entryR7 };
+    RenderListEntryRegs out = { listPos, (u32)(uintptr_t)chip, entryR6, entryR7 };
     return out;
 }
 
 Next chip_renderListEntry(void) {
-    RenderListEntryRegs out = render_list_entry(R1, R2, R3, R4, R5, R6, R7);
+    RenderListEntryRegs out = render_list_entry(R1, R2, R3, R4, G(Rec_render_list_entry_chip, R5), R6, R7);
     R4 = out.r4;
     R5 = out.r5;
     R6 = out.r6;

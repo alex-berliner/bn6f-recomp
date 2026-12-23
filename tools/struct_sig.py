@@ -172,7 +172,7 @@ def pointer_vars(t: str, b: str, fn: Fn) -> dict[str, str]:
     out = {}
     lo, hi = fn.start, fn.body[1]
     for x in PTR_DECL.finditer(b, lo, hi):
-        if m.struct(x[1]) and not b[max(0, x.start() - 1):x.start()].isalnum():
+        if (m.struct(x[1]) or x[1] in sp.SCALAR) and not b[max(0, x.start() - 1):x.start()].isalnum():
             out[x[2]] = m.canon(x[1])
     return out
 
@@ -233,21 +233,21 @@ def analyse(tree: Tree, fn: Fn, index: int) -> Param:
     if len(types) != 1:
         raise Left("two struct types")
     T = next(iter(types))
-    if not sp.model().struct(T):
+    if not sp.model().struct(T) and T not in sp.SCALAR:
         raise Left("not a known struct")
     gwraps = [(a, c) for a, c, _ in wraps if not (decl and decl[0] <= a < decl[1])]
     inside = [(a, c) for a, c in gwraps] + ([(decl[0], decl[1])] if decl else [])
     plain = [(a, c) for a, c in uses if not any(x <= a and c <= y for x, y in inside)]
     if decl:
         rest = body.replace(b[decl[0]:decl[1]], "", 1)
-        if re.search(rf"(?<![\w.>]){decl[2]}\s*(?:=(?!=)|[-+*/|&^]=|\+\+|--)|(?:\+\+|--)\s*{decl[2]}(?!\w)", rest):
-            raise Left("the pointer is assigned")
+        if re.search(rf"(?<![\w.>]){decl[2]}\s*(?:=(?!=)|[-+*/|&^]=|\+\+|--)|(?:\+\+|--)\s*{decl[2]}(?!\w)", rest) and plain:
+            raise Left("the pointer is assigned")            # the parameter itself can move, but not a number it is also read as
     return Param(fn, index, w, T, decl, gwraps, plain)
 
 
 # ── call sites ──────────────────────────────────────────────────────────────────────────────────────────
 
-CALL_KIND = ("typed pointer passed", "register (R<n>)", "u32 variable", "expression", "ObjectHeader cast")
+CALL_KIND = ("typed pointer passed", "register (R<n>)", "u32 variable", "expression", "ObjectHeader cast", "byte view cast")
 
 
 def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Counter) -> tuple[str, str]:
@@ -283,6 +283,8 @@ def wrap_arg(tree: Tree, owner: str, at: Fn | None, arg: str, T: str, kinds: Cou
             return "typed pointer passed", ident
         if m.compatible(T, have):
             return "ObjectHeader cast", f"({T} *){ident}"
+        if T in sp.SCALAR and have not in sp.SCALAR:       # a copy or a fill takes the object as bytes
+            return "byte view cast", f"({T} *){ident}"
         raise Left(f"caller holds a {have} *, the parameter is {T} *")
     if q:
         raise Left("pointer cast of an unknown variable")
@@ -319,10 +321,27 @@ def call_sites(tree: Tree, name: str, scope: set[str] | None = None):
     return out
 
 
+_HEADERS: set[str] | None = None
+
+
+def header_names() -> set[str]:
+    """Every name a hand-written header declares or defines as a function (bios.h, game.h ...): the part is not the
+    only place its signature stands. The generated headers of the lifter and tools/abi declare entries, not typed bodies."""
+    global _HEADERS
+    if _HEADERS is None:
+        _HEADERS = set()
+        for h in sorted((ROOT / "cport" / "include").glob("*.h")):
+            if h.name not in ("lifted.h", "lifted_originals.h", "difftest_pairs.h", "bn6f_syms.h", "bn6f_equates.h"):
+                _HEADERS |= set(re.findall(r"^[A-Za-z_][\w \t*]*?\b(\w+)[ \t]*\([^;{}#]*\)[ \t]*[;{]", h.read_text(errors="replace"), re.M))
+    return _HEADERS
+
+
 def retype(tree: Tree, fn: Fn, index: int) -> dict:
     """Retype parameter INDEX of FN to `T *` and update every use site; Left (and no change) when impossible."""
     param = analyse(tree, fn, index)
     name, T = fn.name, param.struct
+    if name in header_names() and not fn.static:
+        raise Left("declared in a header")
     scope = tree.scope(fn)
     if scope is None:
         raise Left("the name is defined more than once")

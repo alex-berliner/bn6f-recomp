@@ -260,11 +260,11 @@ typedef struct {
     u32 sprite;  /* r3: address of the sprite structure */
 } SpriteFlagsResult_sprite_setField0x3Bit5;
 
-static SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(u32 object) {
+static SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(Rec_set_sprite_flags2_bit5_object *object) {
     SpriteFlagsResult_sprite_setField0x3Bit5 result;
-    u32 spriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+    u32 spriteOffset = object->TypeAndSpriteOffset & 0xF0;
 
-    result.sprite = object + spriteOffset;
+    result.sprite = (u32)(uintptr_t)object + spriteOffset;
     result.mask = 0x20;
     result.flags = LD8(result.sprite + oObjectSprite_SpriteFlags2) | result.mask;
     ST8(result.sprite + oObjectSprite_SpriteFlags2, result.flags);
@@ -273,7 +273,7 @@ static SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(u32 objec
 
 /* sprite_setField0x3Bit5(r5 = object) -> r0 = flags, r1 = 0x20, r3 = sprite */
 Next sprite_setField0x3Bit5(void) {
-    SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(R5);
+    SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(G(Rec_set_sprite_flags2_bit5_object, R5));
     R0 = result.flags;
     R1 = result.mask;
     R3 = result.sprite;
@@ -284,43 +284,43 @@ Next sprite_setField0x3Bit5(void) {
 /* Clears bit 0x20 of the flags byte (+3) in the 16-byte sub-record of the
  * object at `object`. The sub-record is selected by the high nibble of
  * byte +2 of the object, scaled by 16. */
-static void clear_subrecord_flag_20(u32 object) {
-    u32 slot = LD8(object + 2) >> 4;
-    u32 subrecord = object + slot * 16;
-    u32 flags = LD8(subrecord + 3);
-    ST8(subrecord + 3, flags & ~0x20);
+static void clear_subrecord_flag_20(Rec_clear_subrecord_flag_20_object *object) {
+    u32 slot = object->unk_02 >> 4;
+    Rec_clear_subrecord_flag_20_object *subrecord = object + slot;
+    u32 flags = subrecord->unk_03;
+    subrecord->unk_03 = flags & ~0x20;
 }
 
 /* sub_8003018(r5 = object) -> no results */
 Next sub_8003018(void) {
-    clear_subrecord_flag_20(R5);
+    clear_subrecord_flag_20(G(Rec_clear_subrecord_flag_20_object, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_800302A ── */
 /* Sprite block of an object: the header's high nibble of the type/sprite byte
  * gives its offset from the object base, in 16-byte steps. */
-static u32 object_sprite_block(u32 object) {
-    u32 type_and_sprite = LD8(object + oObjectHeader_TypeAndSpriteOffset);
-    return object + (type_and_sprite & 0xF0);
+static u32 object_sprite_block(Rec_object_sprite_block_object *object) {
+    u32 type_and_sprite = object->TypeAndSpriteOffset;
+    return (u32)(uintptr_t)object + (type_and_sprite & 0xF0);
 }
 
 /* Sets the 2-bit field (bits 2-3) of CurFrame from the low bits of field,
  * then sets bit 6 of SpriteFlags2. Only the low byte of each result is stored. */
-static void set_object_sprite_state(u32 field, u32 object) {
-    u32 sprite = object_sprite_block(object);
+static void set_object_sprite_state(u32 field, Rec_object_sprite_block_object *object) {
+    ObjectSprite *sprite = G(ObjectSprite, object_sprite_block(object));
 
-    u32 cur_frame = LD8(sprite + oObjectSprite_CurFrame);
+    u32 cur_frame = LD8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame);
     cur_frame = (cur_frame & ~0xCu) | (field << 2);
-    ST8(sprite + oObjectSprite_CurFrame, cur_frame);
+    ST8((u32)(uintptr_t)sprite + oObjectSprite_CurFrame, cur_frame);
 
-    u32 flags2 = LD8(sprite + oObjectSprite_SpriteFlags2);
-    ST8(sprite + oObjectSprite_SpriteFlags2, flags2 | 0x40);
+    u32 flags2 = sprite->SpriteFlags2;
+    sprite->SpriteFlags2 = flags2 | 0x40;
 }
 
 /* sub_800302A(r0 = field, r5 = object) -> nothing (r0-r3 clobbered) */
 Next sub_800302A(void) {
-    set_object_sprite_state(R0, R5);
+    set_object_sprite_state(R0, G(Rec_object_sprite_block_object, R5));
     RETURN_TO_CALLER();
 }
 

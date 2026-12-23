@@ -3940,3 +3940,10773 @@ typedef struct Rec_byte_86ACD60 {
 _Static_assert(sizeof(Rec_byte_86ACD60) == 8, "Rec_byte_86ACD60");
 _Static_assert(offsetof(Rec_byte_86ACD60, unk_00) == 0x0, "Rec_byte_86ACD60.unk_00");
 _Static_assert(offsetof(Rec_byte_86ACD60, unk_04) == 0x4, "Rec_byte_86ACD60.unk_04");
+
+/* 0x00000000 Rec_uncomp_sprite_list_sprite_load: a table of records, stride 2, 2 bytes, what these parameters point to: ACDCTown_EnterMapGroup:call_uncompSprite_8002906(sprite_load), ow_scriptOpSpawnNpcGroup:call_uncompSprite_8002906(r0), uncomp_sprite_list(sprite_load); field names are offsets, not meanings (python3 tools/param_types.py show ACDCTown_EnterMapGroup:call_uncompSprite_8002906) */
+typedef struct Rec_uncomp_sprite_list_sprite_load {
+    u8 SpriteTypeOffset;   /* 0x00 */
+    u8 SpriteIndex;   /* 0x01 */
+} Rec_uncomp_sprite_list_sprite_load;
+_Static_assert(sizeof(Rec_uncomp_sprite_list_sprite_load) == 2, "Rec_uncomp_sprite_list_sprite_load");
+
+/* 0x00000000 Rec_load_bg_anim_data_anim: one record, 28 bytes, what these parameters point to: AquariumComp_LoadBGAnim:call_LoadBGAnimData(r0), AquariumComp_LoadBGAnim:load_bg_anim_data(anim_data), LoadBGAnimData:load_bg_anim_data(anim), battle_initBGScrollAndAnimForPuzzleField_8080DA0:call_LoadBGAnimData(r0), load_bg_anim_data_GraveyardImmortalArea_LoadBGAnim(anim_data), load_bg_anim_data_Ho; field names are offsets, not meanings (python3 tools/param_types.py show AquariumComp_LoadBGAnim:call_LoadBGAnimData) */
+typedef struct Rec_load_bg_anim_data_anim {
+    u32 GFXSrc;   /* 0x00 */
+    u32 GFXDest;   /* 0x04 */
+    u32 TilemapSrc;   /* 0x08 */
+    u32 TilemapDestOffset;   /* 0x0C */
+    u32 PaletteSrc;   /* 0x10 */
+    u32 PaletteDest;   /* 0x14 */
+    u32 PaletteSize;   /* 0x18 */
+} Rec_load_bg_anim_data_anim;
+_Static_assert(sizeof(Rec_load_bg_anim_data_anim) == 28, "Rec_load_bg_anim_data_anim");
+
+/* 0x00000000 Rec_copy_pet_background_tiles_pet_state: one record, 18 bytes, what these parameters point to: copy_pet_background_tiles(pet_state); field names are offsets, not meanings (python3 tools/param_types.py show CopyBackgroundTiles_PET_811EF70) */
+typedef struct Rec_copy_pet_background_tiles_pet_state {
+    u8 pad_00[16];   /* 0x00 */
+    s16 unk_10;   /* 0x10 */
+} Rec_copy_pet_background_tiles_pet_state;
+_Static_assert(sizeof(Rec_copy_pet_background_tiles_pet_state) == 18, "Rec_copy_pet_background_tiles_pet_state");
+
+/* 0x00000000 Rec_navi_select_scroll_background_work: one record, 18 bytes, what these parameters point to: copy_background_tiles_block(keepR5), navi_select_scroll_background(work); field names are offsets, not meanings (python3 tools/param_types.py show CopyBackgroundTiles_onNaviSelect_811F54C) */
+typedef struct Rec_navi_select_scroll_background_work {
+    u8 pad_00[13];   /* 0x00 */
+    u8 unk_0D;   /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
+    u8 pad_0F[1];   /* 0x0F */
+    s16 unk_10;   /* 0x10 */
+} Rec_navi_select_scroll_background_work;
+_Static_assert(sizeof(Rec_navi_select_scroll_background_work) == 18, "Rec_navi_select_scroll_background_work");
+
+/* 0x00000000 Rec_refresh_link_slots_zero_halfword_addr: one record, 20 bytes, what these parameters point to: CopyHalfwords:call_SWI_CpuSet(r0), battle_loadTileGridByNavi_8123300:call_CopyHalfwords(src), copy_halfwords_CopyHalfwords(src), link_resetHardwareAndClearLinkBuffers_81440D8:call_SWI_CpuSet(r0), refresh_link_slots(zero_halfword_addr), refresh_rfu_link_state(scratch), send_data_tx_and_change(data), ; field names are offsets, not meanings (python3 tools/param_types.py show CopyHalfwords:call_SWI_CpuSet) */
+typedef struct Rec_refresh_link_slots_zero_halfword_addr {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_refresh_link_slots_zero_halfword_addr;
+_Static_assert(sizeof(Rec_refresh_link_slots_zero_halfword_addr) == 20, "Rec_refresh_link_slots_zero_halfword_addr");
+
+/* 0x00000000 Rec_run_auto_scroll_to_player_cmd_state: one record, 8 bytes, what these parameters point to: run_auto_scroll_to_player(cmd_state); field names are offsets, not meanings (python3 tools/param_types.py show CutsceneCameraCmd_auto_scroll_to_player) */
+typedef struct Rec_run_auto_scroll_to_player_cmd_state {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+} Rec_run_auto_scroll_to_player_cmd_state;
+_Static_assert(sizeof(Rec_run_auto_scroll_to_player_cmd_state) == 8, "Rec_run_auto_scroll_to_player_cmd_state");
+
+/* 0x00000000 Rec_finish_scroll_camera: one record, 36 bytes, what these parameters point to: finish_from_pushed_frame(camera), finish_scroll(camera), initialize_from_pushed_frame(camera), initialize_scroll(camera), smooth_auto_scroll(camera), update_scroll(camera); field names are offsets, not meanings (python3 tools/param_types.py show CutsceneCameraCmd_smooth_auto_scroll_to_pos) */
+typedef struct Rec_finish_scroll_camera {
+    u8 pad_00[4];   /* 0x00 */
+    u16 Timer;   /* 0x04 */
+    u8 CommandInitialized;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u32 OldX;   /* 0x08 */
+    u32 OldY;   /* 0x0C */
+    u32 OldZ;   /* 0x10 */
+    u32 NewX;   /* 0x14 */
+    u32 NewY;   /* 0x18 */
+    u32 NewZ;   /* 0x1C */
+    u32 SmoothAutoScrollDelta;   /* 0x20 */
+} Rec_finish_scroll_camera;
+_Static_assert(sizeof(Rec_finish_scroll_camera) == 36, "Rec_finish_scroll_camera");
+
+/* 0x00000000 Rec_get_battle_effects_from_settings_settings: one record, 12 bytes, what these parameters point to: CutsceneCmd_start_fixed_battle:start_battle(settings), CutsceneCmd_start_random_battle:call_StartBattle(r0), GetBattleEffects:call_GetBattleEffectsFromBattleSettings(settings), StartBattle:call_GetBattleEffectsFromBattleSettings(settings), chatbox_804247C:call_StartBattle(r0), get_battle_effects_fro; field names are offsets, not meanings (python3 tools/param_types.py show CutsceneCmd_start_fixed_battle:start_battle) */
+typedef struct Rec_get_battle_effects_from_settings_settings {
+    u8 pad_00[8];   /* 0x00 */
+    u32 UnkOptSettings;   /* 0x08 */
+} Rec_get_battle_effects_from_settings_settings;
+_Static_assert(sizeof(Rec_get_battle_effects_from_settings_settings) == 12, "Rec_get_battle_effects_from_settings_settings");
+
+/* 0x00000000 Rec_clear_type25_and_advance_controller: one record, 2 bytes, what these parameters point to: battle_resetAndInitScene:call_mainState_resetGameAndGoto28_8005524(r5), battle_subphaseFadeOut:call_FreeAllObjectsOfSpecifiedTypes(r5), clear_gameStateForNewScene:call_FreeAllObjectsOfSpecifiedTypes(game_state_addr), clear_type25_and_advance(controller), free_all_objects_of_type_25(forwarded_b), fre; field names are offsets, not meanings (python3 tools/param_types.py show FreeAllObjectsOfSpecifiedTypes) */
+typedef struct Rec_clear_type25_and_advance_controller {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_clear_type25_and_advance_controller;
+_Static_assert(sizeof(Rec_clear_type25_and_advance_controller) == 2, "Rec_clear_type25_and_advance_controller");
+
+/* 0x00000000 Rec_get_battle_mode_from_settings_settings: one record, 4 bytes, what these parameters point to: get_battle_mode_from_settings(settings); field names are offsets, not meanings (python3 tools/param_types.py show GetBattleModeFromBattleSettings) */
+typedef struct Rec_get_battle_mode_from_settings_settings {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_get_battle_mode_from_settings_settings;
+_Static_assert(sizeof(Rec_get_battle_mode_from_settings_settings) == 4, "Rec_get_battle_mode_from_settings_settings");
+
+/* 0x00000000 Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings: one record, 7 bytes, what these parameters point to: get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings(battle_settings); field names are offsets, not meanings (python3 tools/param_types.py show GetBattlePanelColumnPatternFromBattleSettings) */
+typedef struct Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+} Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings;
+_Static_assert(sizeof(Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings) == 7, "Rec_get_battle_panel_column_pattern_GetBattlePanelColumnPatternFromBattleSettings_battle_settings");
+
+/* 0x00000000 Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings: one record, 2 bytes, what these parameters point to: GetBattleSettingsUnk01:call_GetBattleSettingsUnk01FromBattleSettings(battle_settings), battle_tryEncounter_80AA4C0:call_GetBattleSettingsUnk01FromBattleSettings(battle_settings), get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings(battle_settings); field names are offsets, not meanings (python3 tools/param_types.py show GetBattleSettingsUnk01:call_GetBattleSettingsUnk01FromBattleSettings) */
+typedef struct Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings;
+_Static_assert(sizeof(Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings) == 2, "Rec_get_battle_settings_unk01_GetBattleSettingsUnk01FromBattleSettings_battle_settings");
+
+/* 0x00000000 Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox: one record, 40 bytes, what these parameters point to: battleObject_submenuLoopStep_8133944:call_menu_moveCursorUpDown_811FA22(r7), battle_submenuTickInput_8129B34:call_menu_moveCursorUpDown_811FA22(r7), battle_submenu_frame(r7), chatbox_threeChoiceMenuUpdate_impl(chatbox), get_navi_mode(r7), get_navi_status(r7), get_pet_stat(r7), menu_cursor_handler(wo; field names are offsets, not meanings (python3 tools/param_types.py show GetCurPETNaviStatsByte) */
+typedef struct Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox {
+    u8 pad_00[17];   /* 0x00 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[9];   /* 0x12 */
+    u8 unk_1B;   /* 0x1B */
+    u8 pad_1C[10];   /* 0x1C */
+    u16 unk_26;   /* 0x26 */
+} Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox;
+_Static_assert(sizeof(Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox) == 40, "Rec_chatbox_threeChoiceMenuUpdate_impl_chatbox");
+
+/* 0x00000000 Rec_load_gfx_anim_script: one record, 20 bytes, what these parameters point to: LoadGFXAnims:call_LoadGFXAnim(r0), MapScriptCutsceneCmd_load_gfx_anim:call_LoadGFXAnim(r0), homePages_loadGfxAnimAndSetFlag16F1_806C4F8:call_LoadGFXAnim(r0), load_gfx_anim(script), load_gfx_anim_8083FC0:call_LoadGFXAnim(r0); field names are offsets, not meanings (python3 tools/param_types.py show LoadGFXAnim) */
+typedef struct Rec_load_gfx_anim_script {
+    u32 Param0;   /* 0x00 */
+    u32 Param1;   /* 0x04 */
+    union {
+        u32 Command;   /* 0x08 */
+        struct {
+            u8 pad_08_1[1];   /* 0x08 */
+            u8 Index;   /* 0x09 */
+        };
+    };
+    u8 pad_0C[4];   /* 0x0C */
+    u32 Delay;   /* 0x10 */
+} Rec_load_gfx_anim_script;
+_Static_assert(sizeof(Rec_load_gfx_anim_script) == 20, "Rec_load_gfx_anim_script");
+
+/* 0x00000000 Rec_check_player_interaction_coords: one record, 12 bytes, what these parameters point to: MapScriptCutsceneCmd_coordinate_trigger_equals_cmd_8035afa:call_checkCoordinateTrigger_8031a7a(r0), MapScriptCutsceneCmd_coordinate_trigger_not_equal_cmd_8035b44:check_coordinate_trigger(coords_addr), battleObject_initFromParams_80A49B0:call_checkZCoordModifiers_8031612(r0), check_coordinate_trigger; field names are offsets, not meanings (python3 tools/param_types.py show MapScriptCutsceneCmd_coordinate_trigger_equals_cmd_8035afa:call_checkCoordinateTrigger_8031a7a) */
+typedef struct Rec_check_player_interaction_coords {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    union {
+        u32 unk_08;   /* 0x08 */
+        struct {
+            u8 pad_08_1[2];   /* 0x08 */
+            s16 unk_0A;   /* 0x0A */
+        };
+    };
+} Rec_check_player_interaction_coords;
+_Static_assert(sizeof(Rec_check_player_interaction_coords) == 12, "Rec_check_player_interaction_coords");
+
+/* 0x00000000 Rec_clear_individual_hidden_oam_piece_npc: one record, 108 bytes, what these parameters point to: clear_individual_hidden_oam_piece(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_clear_individual_hidden_oam_piece) */
+typedef struct Rec_clear_individual_hidden_oam_piece_npc {
+    u8 pad_00[104];   /* 0x00 */
+    u32 HiddenOAMPieces;   /* 0x68 */
+} Rec_clear_individual_hidden_oam_piece_npc;
+_Static_assert(sizeof(Rec_clear_individual_hidden_oam_piece_npc) == 108, "Rec_clear_individual_hidden_oam_piece_npc");
+
+/* 0x00000000 Rec_disable_layer_priority_override_npc: one record, 104 bytes, what these parameters point to: disable_layer_priority_override(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_disable_layer_priority_override) */
+typedef struct Rec_disable_layer_priority_override_npc {
+    u8 pad_00[100];   /* 0x00 */
+    u32 LayerPriorityOverride;   /* 0x64 */
+} Rec_disable_layer_priority_override_npc;
+_Static_assert(sizeof(Rec_disable_layer_priority_override_npc) == 104, "Rec_disable_layer_priority_override_npc");
+
+/* 0x00000000 Rec_npc_disable_collision_NPCCommand_enable_collision_npc: one record, 100 bytes, what these parameters point to: npc_disable_collision_NPCCommand_enable_collision(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_enable_collision) */
+typedef struct Rec_npc_disable_collision_NPCCommand_enable_collision_npc {
+    u8 pad_00[96];   /* 0x00 */
+    u32 UnkFlags_60;   /* 0x60 */
+} Rec_npc_disable_collision_NPCCommand_enable_collision_npc;
+_Static_assert(sizeof(Rec_npc_disable_collision_NPCCommand_enable_collision_npc) == 100, "Rec_npc_disable_collision_NPCCommand_enable_collision_npc");
+
+/* 0x00000000 Rec_enable_npc_interaction_npc: one record, 100 bytes, what these parameters point to: enable_npc_interaction(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_enable_npc_interaction) */
+typedef struct Rec_enable_npc_interaction_npc {
+    u8 pad_00[96];   /* 0x00 */
+    u32 UnkFlags_60;   /* 0x60 */
+} Rec_enable_npc_interaction_npc;
+_Static_assert(sizeof(Rec_enable_npc_interaction_npc) == 100, "Rec_enable_npc_interaction_npc");
+
+/* 0x00000000 Rec_npc_init_leap_from_script_script: one record, 5 bytes, what these parameters point to: npc_init_leap_from_script(script); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_init_leap) */
+typedef struct Rec_npc_init_leap_from_script_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+} Rec_npc_init_leap_from_script_script;
+_Static_assert(sizeof(Rec_npc_init_leap_from_script_script) == 5, "Rec_npc_init_leap_from_script_script");
+
+/* 0x00000000 Rec_init_native_callback_command_script: one record, 5 bytes, what these parameters point to: init_native_callback_command(script); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_init_native_callback_with_args) */
+typedef struct Rec_init_native_callback_command_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+} Rec_init_native_callback_command_script;
+_Static_assert(sizeof(Rec_init_native_callback_command_script) == 5, "Rec_init_native_callback_command_script");
+
+/* 0x00000000 Rec_init_vertical_movement_command: one record, 4 bytes, what these parameters point to: init_vertical_movement(command); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_init_vertical_movement) */
+typedef struct Rec_init_vertical_movement_command {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_init_vertical_movement_command;
+_Static_assert(sizeof(Rec_init_vertical_movement_command) == 4, "Rec_init_vertical_movement_command");
+
+/* 0x00000000 Rec_jump_if_anim_not_equal_npc: one record, 21 bytes, what these parameters point to: jump_if_anim_not_equal(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_jump_if_anim_not_equal) */
+typedef struct Rec_jump_if_anim_not_equal_npc {
+    u8 pad_00[20];   /* 0x00 */
+    u8 AnimationSelect;   /* 0x14 */
+} Rec_jump_if_anim_not_equal_npc;
+_Static_assert(sizeof(Rec_jump_if_anim_not_equal_npc) == 21, "Rec_jump_if_anim_not_equal_npc");
+
+/* 0x00000000 Rec_jump_if_anim_not_equal_script: one record, 2 bytes, what these parameters point to: jump_if_anim_not_equal(script); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_jump_if_anim_not_equal) */
+typedef struct Rec_jump_if_anim_not_equal_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_jump_if_anim_not_equal_script;
+_Static_assert(sizeof(Rec_jump_if_anim_not_equal_script) == 2, "Rec_jump_if_anim_not_equal_script");
+
+/* 0x00000000 Rec_npc_jump_if_progress_in_range_r6_in: one record, 3 bytes, what these parameters point to: npc_jump_if_progress_in_range(r6_in); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_jump_if_progress_in_range) */
+typedef struct Rec_npc_jump_if_progress_in_range_r6_in {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_npc_jump_if_progress_in_range_r6_in;
+_Static_assert(sizeof(Rec_npc_jump_if_progress_in_range_r6_in) == 3, "Rec_npc_jump_if_progress_in_range_r6_in");
+
+/* 0x00000000 Rec_read_npc_link_register_npc_object: one record, 144 bytes, what these parameters point to: read_npc_link_register(npc_object); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_return_to_link) */
+typedef struct Rec_read_npc_link_register_npc_object {
+    u8 pad_00[140];   /* 0x00 */
+    u32 LinkRegister;   /* 0x8C */
+} Rec_read_npc_link_register_npc_object;
+_Static_assert(sizeof(Rec_read_npc_link_register_npc_object) == 144, "Rec_read_npc_link_register_npc_object");
+
+/* 0x00000000 Rec_set_npc_hidden_oam_piece_npc: one record, 108 bytes, what these parameters point to: set_npc_hidden_oam_piece(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_individual_hidden_oam_piece) */
+typedef struct Rec_set_npc_hidden_oam_piece_npc {
+    u8 pad_00[104];   /* 0x00 */
+    u32 HiddenOAMPieces;   /* 0x68 */
+} Rec_set_npc_hidden_oam_piece_npc;
+_Static_assert(sizeof(Rec_set_npc_hidden_oam_piece_npc) == 108, "Rec_set_npc_hidden_oam_piece_npc");
+
+/* 0x00000000 Rec_set_npc_hidden_oam_piece_script_ptr: one record, 2 bytes, what these parameters point to: set_npc_hidden_oam_piece(script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_individual_hidden_oam_piece) */
+typedef struct Rec_set_npc_hidden_oam_piece_script_ptr {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_set_npc_hidden_oam_piece_script_ptr;
+_Static_assert(sizeof(Rec_set_npc_hidden_oam_piece_script_ptr) == 2, "Rec_set_npc_hidden_oam_piece_script_ptr");
+
+/* 0x00000000 Rec_set_npc_mosaic_script: one record, 3 bytes, what these parameters point to: set_npc_mosaic(script); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_mosaic) */
+typedef struct Rec_set_npc_mosaic_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_set_npc_mosaic_script;
+_Static_assert(sizeof(Rec_set_npc_mosaic_script) == 3, "Rec_set_npc_mosaic_script");
+
+/* 0x00000000 Rec_npc_set_sprite_script: one record, 2 bytes, what these parameters point to: npc_set_sprite(script); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_sprite) */
+typedef struct Rec_npc_set_sprite_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_npc_set_sprite_script;
+_Static_assert(sizeof(Rec_npc_set_sprite_script) == 2, "Rec_npc_set_sprite_script");
+
+/* 0x00000000 Rec_set_sprite_flags2_bit5_object: one record, 3 bytes, what these parameters point to: npc_cmd_set_sprite_bit5_advance(sprite), set_sprite_flags2_bit5(object); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_sprite_0x3_bit5) */
+typedef struct Rec_set_sprite_flags2_bit5_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 TypeAndSpriteOffset;   /* 0x02 */
+} Rec_set_sprite_flags2_bit5_object;
+_Static_assert(sizeof(Rec_set_sprite_flags2_bit5_object) == 3, "Rec_set_sprite_flags2_bit5_object");
+
+/* 0x00000000 Rec_set_npc_text_script_npc: one record, 152 bytes, what these parameters point to: set_npc_text_script(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_text_script_index_and_ptr) */
+typedef struct Rec_set_npc_text_script_npc {
+    u8 pad_00[28];   /* 0x00 */
+    u8 TextScriptIndex;   /* 0x1C */
+    u8 pad_1D[67];   /* 0x1D */
+    u32 UnkFlags_60;   /* 0x60 */
+    u8 pad_64[48];   /* 0x64 */
+    u32 TextScriptPtr;   /* 0x94 */
+} Rec_set_npc_text_script_npc;
+_Static_assert(sizeof(Rec_set_npc_text_script_npc) == 152, "Rec_set_npc_text_script_npc");
+
+/* 0x00000000 Rec_set_npc_text_script_script_pos: one record, 2 bytes, what these parameters point to: set_npc_text_script(script_pos); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_text_script_index_and_ptr) */
+typedef struct Rec_set_npc_text_script_script_pos {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_set_npc_text_script_script_pos;
+_Static_assert(sizeof(Rec_set_npc_text_script_script_pos) == 2, "Rec_set_npc_text_script_script_pos");
+
+/* 0x00000000 Rec_npc_command_set_z_reach_npc: one record, 14 bytes, what these parameters point to: npc_command_set_z_reach(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_set_z_reach) */
+typedef struct Rec_npc_command_set_z_reach_npc {
+    u8 pad_00[13];   /* 0x00 */
+    u8 ZReach;   /* 0x0D */
+} Rec_npc_command_set_z_reach_npc;
+_Static_assert(sizeof(Rec_npc_command_set_z_reach_npc) == 14, "Rec_npc_command_set_z_reach_npc");
+
+/* 0x00000000 Rec_toggle_npc_sprite_mirror_npc: one record, 100 bytes, what these parameters point to: toggle_npc_sprite_mirror(npc); field names are offsets, not meanings (python3 tools/param_types.py show NPCCommand_toggle_sprite_mirror) */
+typedef struct Rec_toggle_npc_sprite_mirror_npc {
+    u8 pad_00[96];   /* 0x00 */
+    u32 UnkFlags_60;   /* 0x60 */
+} Rec_toggle_npc_sprite_mirror_npc;
+_Static_assert(sizeof(Rec_toggle_npc_sprite_mirror_npc) == 100, "Rec_toggle_npc_sprite_mirror_npc");
+
+/* 0x00000000 Rec_spawn_emotion_records_record: a table of records, stride 4, 4 bytes, what these parameters point to: OpenReqBBSMenu813F474:call_battle_spawnEStructRecordsFromTable_80465A0(r0), apply_ai_attack_entry(spawnTable), battle_initNaviCustomizerScene_81356F4:call_battle_spawnEStructRecordsFromTable_80465A0(r0), battle_initScene:call_battle_spawnEStructRecordsFromTable_80465A0(record), battle_init_8124B5C:c; field names are offsets, not meanings (python3 tools/param_types.py show OpenReqBBSMenu813F474:call_battle_spawnEStructRecordsFromTable_80465A0) */
+typedef struct Rec_spawn_emotion_records_record {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+} Rec_spawn_emotion_records_record;
+_Static_assert(sizeof(Rec_spawn_emotion_records_record) == 4, "Rec_spawn_emotion_records_record");
+
+/* 0x00000000 Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr: one record, 2 bytes, what these parameters point to: read_npc_script_halfword(addr), read_npc_script_halfword_NPCCommand_init_mystery_data(script_arg), read_npc_script_halfword_ReadNPCScriptHalfword(addr); field names are offsets, not meanings (python3 tools/param_types.py show ReadNPCScriptHalfword) */
+typedef struct Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr;
+_Static_assert(sizeof(Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr) == 2, "Rec_read_npc_script_halfword_ReadNPCScriptHalfword_addr");
+
+/* 0x00000000 Rec_clear_chain_link_node: one record, 56 bytes, what these parameters point to: clear_chain_link(node); field names are offsets, not meanings (python3 tools/param_types.py show RealClearChain) */
+typedef struct Rec_clear_chain_link_node {
+    u8 pad_00[44];   /* 0x00 */
+    u32 unk_2C;   /* 0x2C */
+    u32 unk_30;   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_clear_chain_link_node;
+_Static_assert(sizeof(Rec_clear_chain_link_node) == 56, "Rec_clear_chain_link_node");
+
+/* 0x00000000 Rec_run_dust_man_undernet_tutorial_text_battle_state: one record, 148 bytes, what these parameters point to: run_dust_man_undernet_tutorial_text(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show RunTextScriptDustManUndernetTut_8009E2C) */
+typedef struct Rec_run_dust_man_undernet_tutorial_text_battle_state {
+    u8 pad_00[144];   /* 0x00 */
+    u32 unk_90;   /* 0x90 */
+} Rec_run_dust_man_undernet_tutorial_text_battle_state;
+_Static_assert(sizeof(Rec_run_dust_man_undernet_tutorial_text_battle_state) == 148, "Rec_run_dust_man_undernet_tutorial_text_battle_state");
+
+/* 0x00000000 Rec_spawn_battle_object_ctx_stack: one record, 20 bytes, what these parameters point to: SpawnBattleObjectCommon:spawn_battle_object(ctx_stack), spawn_battle_object_from_args(args), spawn_object_type1_body(spawn_args_addr); field names are offsets, not meanings (python3 tools/param_types.py show SpawnBattleObjectCommon) */
+typedef struct Rec_spawn_battle_object_ctx_stack {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_spawn_battle_object_ctx_stack;
+_Static_assert(sizeof(Rec_spawn_battle_object_ctx_stack) == 20, "Rec_spawn_battle_object_ctx_stack");
+
+/* 0x00000000 Rec_spawn_battle_objects_from_config_setup_list: a table of records, stride 4, 4 bytes, what these parameters point to: spawn_battle_objects_from_config(setup_list); field names are offsets, not meanings (python3 tools/param_types.py show SpawnBattleObjectUsingBattleEntityConfig_8007368) */
+typedef struct Rec_spawn_battle_objects_from_config_setup_list {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+} Rec_spawn_battle_objects_from_config_setup_list;
+_Static_assert(sizeof(Rec_spawn_battle_objects_from_config_setup_list) == 4, "Rec_spawn_battle_objects_from_config_setup_list");
+
+/* 0x00000000 Rec_load_chip_icon_slots_table: a table of records, stride 4, 4 bytes, what these parameters point to: ZeroFill_byte_3001960:call_ZeroFillByHalfword(dest), bass_chip_ev_anim_end_check(extra_vars_addr), battleObject_drawFolderEditScreenGfx_8134310:call_battle_loadChipIconSlots_8120458(r2), battle_ClearWorkBuffer_8021D08:call_ZeroFillByHalfword(r0), battle_bassChipEvAnimEndCheck:call_ZeroFillByHalfword; field names are offsets, not meanings (python3 tools/param_types.py show ZeroFillByHalfword) */
+typedef struct Rec_load_chip_icon_slots_table {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_load_chip_icon_slots_table;
+_Static_assert(sizeof(Rec_load_chip_icon_slots_table) == 4, "Rec_load_chip_icon_slots_table");
+
+/* 0x00000000 Rec_abort_drift_spawn_object: one record, 64 bytes, what these parameters point to: abort_drift_spawn(object); field names are offsets, not meanings (python3 tools/param_types.py show abort_drift_spawn) */
+typedef struct Rec_abort_drift_spawn_object {
+    u8 pad_00[52];   /* 0x00 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+} Rec_abort_drift_spawn_object;
+_Static_assert(sizeof(Rec_abort_drift_spawn_object) == 64, "Rec_abort_drift_spawn_object");
+
+/* 0x00000000 Rec_action_index_for_entity_entity: one record, 9 bytes, what these parameters point to: action_index_for_entity(entity); field names are offsets, not meanings (python3 tools/param_types.py show action_index_for_entity) */
+typedef struct Rec_action_index_for_entity_entity {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+} Rec_action_index_for_entity_entity;
+_Static_assert(sizeof(Rec_action_index_for_entity_entity) == 9, "Rec_action_index_for_entity_entity");
+
+/* 0x00000000 Rec_activate_cross_happens_here_slot_a: one record, 12 bytes, what these parameters point to: activate_cross_happens_here(slot_a); field names are offsets, not meanings (python3 tools/param_types.py show activateCrossHappensHere_8014944) */
+typedef struct Rec_activate_cross_happens_here_slot_a {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 unk_08;   /* 0x08 */
+} Rec_activate_cross_happens_here_slot_a;
+_Static_assert(sizeof(Rec_activate_cross_happens_here_slot_a) == 12, "Rec_activate_cross_happens_here_slot_a");
+
+/* 0x00000000 Rec_activate_cross_happens_here_slot_b: one record, 12 bytes, what these parameters point to: activate_cross_happens_here(slot_b); field names are offsets, not meanings (python3 tools/param_types.py show activateCrossHappensHere_8014944) */
+typedef struct Rec_activate_cross_happens_here_slot_b {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 unk_08;   /* 0x08 */
+} Rec_activate_cross_happens_here_slot_b;
+_Static_assert(sizeof(Rec_activate_cross_happens_here_slot_b) == 12, "Rec_activate_cross_happens_here_slot_b");
+
+/* 0x00000000 Rec_active_attack_target_byte_object: one record, 104 bytes, what these parameters point to: active_attack_target_byte(object); field names are offsets, not meanings (python3 tools/param_types.py show active_attack_target_byte) */
+typedef struct Rec_active_attack_target_byte_object {
+    u8 pad_00[100];   /* 0x00 */
+    u32 unk_64;   /* 0x64 */
+} Rec_active_attack_target_byte_object;
+_Static_assert(sizeof(Rec_active_attack_target_byte_object) == 104, "Rec_active_attack_target_byte_object");
+
+/* 0x00000000 Rec_active_slot_is_shuffled_chip: one record, 8 bytes, what these parameters point to: active_slot_is_shuffled(chip); field names are offsets, not meanings (python3 tools/param_types.py show active_slot_is_shuffled) */
+typedef struct Rec_active_slot_is_shuffled_chip {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[2];   /* 0x05 */
+    u8 unk_07;   /* 0x07 */
+} Rec_active_slot_is_shuffled_chip;
+_Static_assert(sizeof(Rec_active_slot_is_shuffled_chip) == 8, "Rec_active_slot_is_shuffled_chip");
+
+/* 0x00000000 Rec_addItemStockEntries_sourceList: a table of records, stride 8, 8 bytes, what these parameters point to: addItemStockEntries(sourceList); field names are offsets, not meanings (python3 tools/param_types.py show addItemStockEntries) */
+typedef struct Rec_addItemStockEntries_sourceList {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+} Rec_addItemStockEntries_sourceList;
+_Static_assert(sizeof(Rec_addItemStockEntries_sourceList) == 8, "Rec_addItemStockEntries_sourceList");
+
+/* 0x00000000 Rec_start_facing_step_object: one record, 40 bytes, what these parameters point to: add_to_byte(counter), start_facing_step(object); field names are offsets, not meanings (python3 tools/param_types.py show addToByteAtR6_80A7BA2) */
+typedef struct Rec_start_facing_step_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[3];   /* 0x03 */
+    u16 unk_06;   /* 0x06 */
+    u8 pad_08[12];   /* 0x08 */
+    u32 unk_14;   /* 0x14 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u32 unk_24;   /* 0x24 */
+} Rec_start_facing_step_object;
+_Static_assert(sizeof(Rec_start_facing_step_object) == 40, "Rec_start_facing_step_object");
+
+/* 0x00000000 Rec_add_drift_to_bg3_scroll_state: one record, 21 bytes, what these parameters point to: add_drift_to_bg3_scroll(state); field names are offsets, not meanings (python3 tools/param_types.py show add_drift_to_bg3_scroll) */
+typedef struct Rec_add_drift_to_bg3_scroll_state {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+    u8 unk_14;   /* 0x14 */
+} Rec_add_drift_to_bg3_scroll_state;
+_Static_assert(sizeof(Rec_add_drift_to_bg3_scroll_state) == 21, "Rec_add_drift_to_bg3_scroll_state");
+
+/* 0x00000000 Rec_add_navi_stat_and_spawn_arm_effect_battleObject: one record, 64 bytes, what these parameters point to: add_navi_stat_and_spawn_arm_effect(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show add_navi_stat_and_spawn_arm_effect) */
+typedef struct Rec_add_navi_stat_and_spawn_arm_effect_battleObject {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+    u8 DirectionFlip;   /* 0x17 */
+    u8 pad_18[16];   /* 0x18 */
+    u16 NameID;   /* 0x28 */
+    u8 pad_2A[10];   /* 0x2A */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+} Rec_add_navi_stat_and_spawn_arm_effect_battleObject;
+_Static_assert(sizeof(Rec_add_navi_stat_and_spawn_arm_effect_battleObject) == 64, "Rec_add_navi_stat_and_spawn_arm_effect_battleObject");
+
+/* 0x00000000 Rec_add_phase_table_step_obj: one record, 16 bytes, what these parameters point to: add_phase_table_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show add_phase_table_step) */
+typedef struct Rec_add_phase_table_step_obj {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_add_phase_table_step_obj;
+_Static_assert(sizeof(Rec_add_phase_table_step_obj) == 16, "Rec_add_phase_table_step_obj");
+
+/* 0x00000000 Rec_render_list_entry_chip: one record, 14 bytes, what these parameters point to: adjust_object_after_render(object), render_list_entry(chip); field names are offsets, not meanings (python3 tools/param_types.py show adjust_object_after_render) */
+typedef struct Rec_render_list_entry_chip {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 pad_06[1];   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    union {
+        u16 unk_0A;   /* 0x0A */
+        u8 unk_0A_u8;   /* 0x0A */
+        struct {
+            u8 pad_0A_2[1];   /* 0x0A */
+            u8 unk_0B;   /* 0x0B */
+        };
+    };
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[1];   /* 0x0D */
+} Rec_render_list_entry_chip;
+_Static_assert(sizeof(Rec_render_list_entry_chip) == 14, "Rec_render_list_entry_chip");
+
+/* 0x00000000 Rec_adjust_sub_record_field_c_record_b: one record, 5 bytes, what these parameters point to: adjust_sub_record_field_c(record_b); field names are offsets, not meanings (python3 tools/param_types.py show adjust_sub_record_field_c) */
+typedef struct Rec_adjust_sub_record_field_c_record_b {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_adjust_sub_record_field_c_record_b;
+_Static_assert(sizeof(Rec_adjust_sub_record_field_c_record_b) == 5, "Rec_adjust_sub_record_field_c_record_b");
+
+/* 0x00000000 Rec_advance_anim_counters_battle: one record, 56 bytes, what these parameters point to: advance_anim_counters(battle); field names are offsets, not meanings (python3 tools/param_types.py show advance_anim_counters) */
+typedef struct Rec_advance_anim_counters_battle {
+    u8 pad_00[52];   /* 0x00 */
+    u16 unk_34;   /* 0x34 */
+    u16 unk_36;   /* 0x36 */
+} Rec_advance_anim_counters_battle;
+_Static_assert(sizeof(Rec_advance_anim_counters_battle) == 56, "Rec_advance_anim_counters_battle");
+
+/* 0x00000000 Rec_advance_attack_pattern_ai: one record, 8 bytes, what these parameters point to: advance_attack_pattern(ai), check_low_hp(ai), cycle_attack_patterns(ai); field names are offsets, not meanings (python3 tools/param_types.py show advance_attack_pattern) */
+typedef struct Rec_advance_attack_pattern_ai {
+    u8 ScriptId;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    union {
+        u16 SubState;   /* 0x02 */
+        u8 SubState_u8;   /* 0x02 */
+        struct {
+            u8 pad_02_2[1];   /* 0x02 */
+            u8 AttackDecisionFlag;   /* 0x03 */
+        };
+    };
+    union {
+        u32 TurnCounter;   /* 0x04 */
+        u8 TurnCounter_u8;   /* 0x04 */
+        struct {
+            u8 pad_04_2[1];   /* 0x04 */
+            u8 AttackCounter;   /* 0x05 */
+        };
+        struct {
+            u8 pad_04_3[2];   /* 0x04 */
+            u8 StepCounter;   /* 0x06 */
+        };
+    };
+} Rec_advance_attack_pattern_ai;
+_Static_assert(sizeof(Rec_advance_attack_pattern_ai) == 8, "Rec_advance_attack_pattern_ai");
+
+/* 0x00000000 Rec_advance_attack_step_timer_attackVars: one record, 18 bytes, what these parameters point to: advance_attack_step_timer(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show advance_attack_step_timer) */
+typedef struct Rec_advance_attack_step_timer_attackVars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_advance_attack_step_timer_attackVars;
+_Static_assert(sizeof(Rec_advance_attack_step_timer_attackVars) == 18, "Rec_advance_attack_step_timer_attackVars");
+
+/* 0x00000000 Rec_advance_camera_shake_command_script_ptr: one record, 2 bytes, what these parameters point to: advance_camera_shake_command(script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show advance_camera_shake_command) */
+typedef struct Rec_advance_camera_shake_command_script_ptr {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_advance_camera_shake_command_script_ptr;
+_Static_assert(sizeof(Rec_advance_camera_shake_command_script_ptr) == 2, "Rec_advance_camera_shake_command_script_ptr");
+
+/* 0x00000000 Rec_advance_charge_cycle_attack_vars: one record, 20 bytes, what these parameters point to: advance_charge_cycle(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show advance_charge_cycle) */
+typedef struct Rec_advance_charge_cycle_attack_vars {
+    u8 pad_00[18];   /* 0x00 */
+    u16 ChargeCycles;   /* 0x12 */
+} Rec_advance_charge_cycle_attack_vars;
+_Static_assert(sizeof(Rec_advance_charge_cycle_attack_vars) == 20, "Rec_advance_charge_cycle_attack_vars");
+
+/* 0x00000000 Rec_advance_charge_shot_step_related: one record, 92 bytes, what these parameters point to: advance_charge_shot_step(related); field names are offsets, not meanings (python3 tools/param_types.py show advance_charge_shot_step) */
+typedef struct Rec_advance_charge_shot_step_related {
+    u8 pad_00[88];   /* 0x00 */
+    u32 AIDataPtr;   /* 0x58 */
+} Rec_advance_charge_shot_step_related;
+_Static_assert(sizeof(Rec_advance_charge_shot_step_related) == 92, "Rec_advance_charge_shot_step_related");
+
+/* 0x00000000 Rec_advance_chatbox_cursor_chatbox_80426A8_cursor: one record, 4 bytes, what these parameters point to: advance_chatbox_cursor_chatbox_80426A8(cursor); field names are offsets, not meanings (python3 tools/param_types.py show advance_chatbox_cursor_chatbox_80426A8) */
+typedef struct Rec_advance_chatbox_cursor_chatbox_80426A8_cursor {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_advance_chatbox_cursor_chatbox_80426A8_cursor;
+_Static_assert(sizeof(Rec_advance_chatbox_cursor_chatbox_80426A8_cursor) == 4, "Rec_advance_chatbox_cursor_chatbox_80426A8_cursor");
+
+/* 0x00000000 Rec_advance_cursor_obj: one record, 68 bytes, what these parameters point to: advance_cursor(obj); field names are offsets, not meanings (python3 tools/param_types.py show advance_cursor) */
+typedef struct Rec_advance_cursor_obj {
+    u8 pad_00[64];   /* 0x00 */
+    u32 unk_40;   /* 0x40 */
+} Rec_advance_cursor_obj;
+_Static_assert(sizeof(Rec_advance_cursor_obj) == 68, "Rec_advance_cursor_obj");
+
+/* 0x00000000 Rec_advance_cursor_anim_anim: one record, 60 bytes, what these parameters point to: advance_cursor_anim(anim); field names are offsets, not meanings (python3 tools/param_types.py show advance_cursor_anim) */
+typedef struct Rec_advance_cursor_anim_anim {
+    u8 pad_00[58];   /* 0x00 */
+    u16 CursorAnimPhase;   /* 0x3A */
+} Rec_advance_cursor_anim_anim;
+_Static_assert(sizeof(Rec_advance_cursor_anim_anim) == 60, "Rec_advance_cursor_anim_anim");
+
+/* 0x00000000 Rec_advance_cursor_anim_state: one record, 6 bytes, what these parameters point to: advance_cursor_anim(state); field names are offsets, not meanings (python3 tools/param_types.py show advance_cursor_anim) */
+typedef struct Rec_advance_cursor_anim_state {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_advance_cursor_anim_state;
+_Static_assert(sizeof(Rec_advance_cursor_anim_state) == 6, "Rec_advance_cursor_anim_state");
+
+/* 0x00000000 Rec_advance_entry_cursor_entry: one record, 6 bytes, what these parameters point to: advance_entry_cursor(entry); field names are offsets, not meanings (python3 tools/param_types.py show advance_entry_cursor) */
+typedef struct Rec_advance_entry_cursor_entry {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+} Rec_advance_entry_cursor_entry;
+_Static_assert(sizeof(Rec_advance_entry_cursor_entry) == 6, "Rec_advance_entry_cursor_entry");
+
+/* 0x00000000 Rec_advance_fade_sound_step_fadeState: one record, 20 bytes, what these parameters point to: advance_fade_sound_step(fadeState); field names are offsets, not meanings (python3 tools/param_types.py show advance_fade_sound_step) */
+typedef struct Rec_advance_fade_sound_step_fadeState {
+    u8 pad_00[18];   /* 0x00 */
+    u8 JumpOffset12;   /* 0x12 */
+    u8 FadeSeqIndex;   /* 0x13 */
+} Rec_advance_fade_sound_step_fadeState;
+_Static_assert(sizeof(Rec_advance_fade_sound_step_fadeState) == 20, "Rec_advance_fade_sound_step_fadeState");
+
+/* 0x00000000 Rec_advance_fade_step_fade_obj: one record, 68 bytes, what these parameters point to: advance_fade_step(fade_obj); field names are offsets, not meanings (python3 tools/param_types.py show advance_fade_step) */
+typedef struct Rec_advance_fade_step_fade_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[60];   /* 0x04 */
+    u32 unk_40;   /* 0x40 */
+} Rec_advance_fade_step_fade_obj;
+_Static_assert(sizeof(Rec_advance_fade_step_fade_obj) == 68, "Rec_advance_fade_step_fade_obj");
+
+/* 0x00000000 Rec_advance_group_step_clamped_sprite: one record, 26 bytes, what these parameters point to: advance_group_step_clamped(sprite); field names are offsets, not meanings (python3 tools/param_types.py show advance_group_step_clamped) */
+typedef struct Rec_advance_group_step_clamped_sprite {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[22];   /* 0x02 */
+    u16 unk_18;   /* 0x18 */
+} Rec_advance_group_step_clamped_sprite;
+_Static_assert(sizeof(Rec_advance_group_step_clamped_sprite) == 26, "Rec_advance_group_step_clamped_sprite");
+
+/* 0x00000000 Rec_advance_link_state_link: one record, 12 bytes, what these parameters point to: advance_link_state(link), get_rfu_link_state(link), maintain_link(link); field names are offsets, not meanings (python3 tools/param_types.py show advance_link_state) */
+typedef struct Rec_advance_link_state_link {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[3];   /* 0x07 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_advance_link_state_link;
+_Static_assert(sizeof(Rec_advance_link_state_link) == 12, "Rec_advance_link_state_link");
+
+/* 0x00000000 Rec_poll_link_step_and_store_value_r5: one record, 2 bytes, what these parameters point to: advance_net_dialogue_frame(in_r5), battleObject_checkTerminateFlagAndDispatch_8020140:call_dispatch_803C620(r5), battle_frame_with_fade_check_sub_804961C(r5), battle_link_tick(battle_obj), battle_runBattleBootState:call_dispatch_803C620(r5), battle_run_boot_state(r5), battle_startFadeAndSetState60(r; field names are offsets, not meanings (python3 tools/param_types.py show advance_net_dialogue_frame) */
+typedef struct Rec_poll_link_step_and_store_value_r5 {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_poll_link_step_and_store_value_r5;
+_Static_assert(sizeof(Rec_poll_link_step_and_store_value_r5) == 2, "Rec_poll_link_step_and_store_value_r5");
+
+/* 0x00000000 Rec_advance_object_frame_obj: one record, 12 bytes, what these parameters point to: advance_object_frame(obj); field names are offsets, not meanings (python3 tools/param_types.py show advance_object_frame) */
+typedef struct Rec_advance_object_frame_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 pad_06[2];   /* 0x06 */
+    u32 unk_08;   /* 0x08 */
+} Rec_advance_object_frame_obj;
+_Static_assert(sizeof(Rec_advance_object_frame_obj) == 12, "Rec_advance_object_frame_obj");
+
+/* 0x00000000 Rec_draw_object_tiles_sub_803A8E2_obj: one record, 32 bytes, what these parameters point to: advance_object_step(base), draw_object_tiles(object), draw_object_tiles_sub_803A8E2(obj); field names are offsets, not meanings (python3 tools/param_types.py show advance_object_step) */
+typedef struct Rec_draw_object_tiles_sub_803A8E2_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[27];   /* 0x03 */
+    u8 unk_1E;   /* 0x1E */
+    u8 unk_1F;   /* 0x1F */
+} Rec_draw_object_tiles_sub_803A8E2_obj;
+_Static_assert(sizeof(Rec_draw_object_tiles_sub_803A8E2_obj) == 32, "Rec_draw_object_tiles_sub_803A8E2_obj");
+
+/* 0x00000000 Rec_advance_phase_counter_obj: one record, 124 bytes, what these parameters point to: advance_phase_counter(obj); field names are offsets, not meanings (python3 tools/param_types.py show advance_phase_counter) */
+typedef struct Rec_advance_phase_counter_obj {
+    u8 pad_00[11];   /* 0x00 */
+    u8 PhaseInitialized;   /* 0x0B */
+    u8 pad_0C[100];   /* 0x0C */
+    u32 ExtraVars;   /* 0x70 */
+    u32 ExtraVars_u32;   /* 0x74 */
+    u32 ExtraVars_u32_;   /* 0x78 */
+} Rec_advance_phase_counter_obj;
+_Static_assert(sizeof(Rec_advance_phase_counter_obj) == 124, "Rec_advance_phase_counter_obj");
+
+/* 0x00000000 Rec_advance_post_move_phase_phaseState: one record, 8 bytes, what these parameters point to: advance_post_move_phase(phaseState); field names are offsets, not meanings (python3 tools/param_types.py show advance_post_move_phase) */
+typedef struct Rec_advance_post_move_phase_phaseState {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_advance_post_move_phase_phaseState;
+_Static_assert(sizeof(Rec_advance_post_move_phase_phaseState) == 8, "Rec_advance_post_move_phase_phaseState");
+
+/* 0x00000000 Rec_chatbox_wait_step_update_entities_chatbox: one record, 15 bytes, what these parameters point to: advance_screen_wipe_step(chatbox_in), chatbox_wait_step_update_entities(chatbox), chatbox_wait_then_setup_wipe(chatbox), queue_cursor_oam_and_advance(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show advance_screen_wipe_step) */
+typedef struct Rec_chatbox_wait_step_update_entities_chatbox {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[4];   /* 0x03 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[6];   /* 0x08 */
+    u8 unk_0E;   /* 0x0E */
+} Rec_chatbox_wait_step_update_entities_chatbox;
+_Static_assert(sizeof(Rec_chatbox_wait_step_update_entities_chatbox) == 15, "Rec_chatbox_wait_step_update_entities_chatbox");
+
+/* 0x00000000 Rec_offset_ow_player_coords_params: one record, 12 bytes, what these parameters point to: advance_state_after_countdown(r7), groundman_start_motion_to_tile_ahead(destinationTile), mark_countdown_if_running(r7_value), offset_ow_player_coords(params), owPlayer_countdownFreezeStep(arg), owPlayer_updateCountdownAndFacing(r7), setup_linear_motion(motion), update_groundman_minigame_move(work); field names are offsets, not meanings (python3 tools/param_types.py show advance_state_after_countdown) */
+typedef struct Rec_offset_ow_player_coords_params {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_offset_ow_player_coords_params;
+_Static_assert(sizeof(Rec_offset_ow_player_coords_params) == 12, "Rec_offset_ow_player_coords_params");
+
+/* 0x00000000 Rec_handle_confirm_cancel_input_state: one record, 26 bytes, what these parameters point to: advance_state_after_countdown(state), groundman_countdown_expired(object_addr), handle_confirm_cancel_input(state), setMinigameCountdown(state), setup_linear_motion(r5), start_facing_animation(state_addr), try_mark_countdown(object), update_groundman_minigame_move(state); field names are offsets, not meanings (python3 tools/param_types.py show advance_state_after_countdown) */
+typedef struct Rec_handle_confirm_cancel_input_state {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[14];   /* 0x0A */
+    u16 unk_18;   /* 0x18 */
+} Rec_handle_confirm_cancel_input_state;
+_Static_assert(sizeof(Rec_handle_confirm_cancel_input_state) == 26, "Rec_handle_confirm_cancel_input_state");
+
+/* 0x00000000 Rec_advance_state_when_fade_ends_state_addr: one record, 3 bytes, what these parameters point to: advance_state_when_fade_ends(state_addr); field names are offsets, not meanings (python3 tools/param_types.py show advance_state_when_fade_ends) */
+typedef struct Rec_advance_state_when_fade_ends_state_addr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_advance_state_when_fade_ends_state_addr;
+_Static_assert(sizeof(Rec_advance_state_when_fade_ends_state_addr) == 3, "Rec_advance_state_when_fade_ends_state_addr");
+
+/* 0x00000000 Rec_advance_timer_phase_obj: one record, 34 bytes, what these parameters point to: advance_timer_phase(obj); field names are offsets, not meanings (python3 tools/param_types.py show advance_timer_phase) */
+typedef struct Rec_advance_timer_phase_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    union {
+        u16 unk_0A;   /* 0x0A */
+        u8 unk_0A_u8;   /* 0x0A */
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 unk_20;   /* 0x20 */
+} Rec_advance_timer_phase_obj;
+_Static_assert(sizeof(Rec_advance_timer_phase_obj) == 34, "Rec_advance_timer_phase_obj");
+
+/* 0x00000000 Rec_choose_panel_or_reset_state_r6: one record, 4 bytes, what these parameters point to: choose_panel_or_reset_state(r6); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_choosePanelOrResetState_8101EE2) */
+typedef struct Rec_choose_panel_or_reset_state_r6 {
+    u8 ScriptId;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    union {
+        u16 SubState;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 AttackDecisionFlag;   /* 0x03 */
+        };
+    };
+} Rec_choose_panel_or_reset_state_r6;
+_Static_assert(sizeof(Rec_choose_panel_or_reset_state_r6) == 4, "Rec_choose_panel_or_reset_state_r6");
+
+/* 0x00000000 Rec_find_first_front_panel_search_params: one record, 20 bytes, what these parameters point to: find_first_front_panel(search_params); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_findFirstFrontPanel_8102FF4) */
+typedef struct Rec_find_first_front_panel_search_params {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_find_first_front_panel_search_params;
+_Static_assert(sizeof(Rec_find_first_front_panel_search_params) == 20, "Rec_find_first_front_panel_search_params");
+
+/* 0x00000000 Rec_init_bpwr_attack_step_c_attackVars: one record, 16 bytes, what these parameters point to: init_bpwr_attack_step_c(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_initBPwrAtkStepC_8012018) */
+typedef struct Rec_init_bpwr_attack_step_c_attackVars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 AiDifficultyTier;   /* 0x03 */
+    u8 ChargeReadyFlag;   /* 0x04 */
+    u8 ChipUseDelay;   /* 0x05 */
+    u16 AttackBoost;   /* 0x06 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+    u32 AttackBoost2;   /* 0x0C */
+} Rec_init_bpwr_attack_step_c_attackVars;
+_Static_assert(sizeof(Rec_init_bpwr_attack_step_c_attackVars) == 16, "Rec_init_bpwr_attack_step_c_attackVars");
+
+/* 0x00000000 Rec_issue_front_panel_attack_tick_attackVars: one record, 20 bytes, what these parameters point to: issue_front_panel_attack_tick(attackVars), set_attack_at_front_panel(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_issueFrontPanelAttackTick_8108BC2) */
+typedef struct Rec_issue_front_panel_attack_tick_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 Damage;   /* 0x08 */
+    u8 pad_0C[1];   /* 0x0C */
+    u8 TimerOrCycles;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[2];   /* 0x12 */
+} Rec_issue_front_panel_attack_tick_attackVars;
+_Static_assert(sizeof(Rec_issue_front_panel_attack_tick_attackVars) == 20, "Rec_issue_front_panel_attack_tick_attackVars");
+
+/* 0x00000000 Rec_pick_target_panel_sub_80C2C14_work: one record, 25 bytes, what these parameters point to: pick_target_panel_sub_80C2C14(work); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_pickFuturePanelInFront_80C2C14) */
+typedef struct Rec_pick_target_panel_sub_80C2C14_work {
+    u8 pad_00[20];   /* 0x00 */
+    u8 unk_14;   /* 0x14 */
+    u8 unk_15;   /* 0x15 */
+    u8 unk_16;   /* 0x16 */
+    u8 unk_17;   /* 0x17 */
+    u8 unk_18;   /* 0x18 */
+} Rec_pick_target_panel_sub_80C2C14_work;
+_Static_assert(sizeof(Rec_pick_target_panel_sub_80C2C14_work) == 25, "Rec_pick_target_panel_sub_80C2C14_work");
+
+/* 0x00000000 Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars: one record, 18 bytes, what these parameters point to: count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60(vars), strike_front_panels(vars), strike_front_panels_tick(vars); field names are offsets, not meanings (python3 tools/param_types.py show aiAttack_strikeFrontPanelsTick_80F1A60) */
+typedef struct Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars;
+_Static_assert(sizeof(Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars) == 18, "Rec_count_down_step_timer_aiAttack_strikeFrontPanelsTick_80F1A60_vars");
+
+/* 0x00000000 Rec_search_for_panels_owner: one record, 20 bytes, what these parameters point to: choose_reserved_panel(owner), search_for_panels(owner); field names are offsets, not meanings (python3 tools/param_types.py show aiSwordy_pickRandomFreePanel_810B65E) */
+typedef struct Rec_search_for_panels_owner {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_search_for_panels_owner;
+_Static_assert(sizeof(Rec_search_for_panels_owner) == 20, "Rec_search_for_panels_owner");
+
+/* 0x00000000 Rec_wood_attack_state_attackerObj: one record, 17 bytes, what these parameters point to: wood_attack_state(attackerObj); field names are offsets, not meanings (python3 tools/param_types.py show aiWoodAttackState) */
+typedef struct Rec_wood_attack_state_attackerObj {
+    u8 pad_00[16];   /* 0x00 */
+    u8 CurAnim;   /* 0x10 */
+} Rec_wood_attack_state_attackerObj;
+_Static_assert(sizeof(Rec_wood_attack_state_attackerObj) == 17, "Rec_wood_attack_state_attackerObj");
+
+/* 0x00000000 Rec_wood_attack_state_attackVars: one record, 18 bytes, what these parameters point to: wood_attack_state(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show aiWoodAttackState) */
+typedef struct Rec_wood_attack_state_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[4];   /* 0x02 */
+    u16 AttackBoost;   /* 0x06 */
+    u16 Damage;   /* 0x08 */
+    u8 pad_0A[2];   /* 0x0A */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u16 StepTimer;   /* 0x10 */
+} Rec_wood_attack_state_attackVars;
+_Static_assert(sizeof(Rec_wood_attack_state_attackVars) == 18, "Rec_wood_attack_state_attackVars");
+
+/* 0x00000000 Rec_calc_rel_pos_to_target_target: one record, 20 bytes, what these parameters point to: ai_actor_count_by_field_side(actor), ai_story_sub3_cursor_update(rel_arg), ai_target_in_range_actor_count(rel_pos_mode), battleObject_checkCollisionWithTarget(target), battleObject_checkInAttackRange(target), battle_aiUpdate(entityArg), battle_edgeTest_currentEntryAddends(relArg), calc_dist_panel_be; field names are offsets, not meanings (python3 tools/param_types.py show ai_actor_count_by_field_side) */
+typedef struct Rec_calc_rel_pos_to_target_target {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_calc_rel_pos_to_target_target;
+_Static_assert(sizeof(Rec_calc_rel_pos_to_target_target) == 20, "Rec_calc_rel_pos_to_target_target");
+
+/* 0x00000000 Rec_attack9_panel_choose_state_r6: one record, 4 bytes, what these parameters point to: attack9_panel_choose_state(r6); field names are offsets, not meanings (python3 tools/param_types.py show ai_attack9PanelChooseState) */
+typedef struct Rec_attack9_panel_choose_state_r6 {
+    u8 ScriptId;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    union {
+        u16 SubState;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 AttackDecisionFlag;   /* 0x03 */
+        };
+    };
+} Rec_attack9_panel_choose_state_r6;
+_Static_assert(sizeof(Rec_attack9_panel_choose_state_r6) == 4, "Rec_attack9_panel_choose_state_r6");
+
+/* 0x00000000 Rec_ai_attack_anim_cycle_ai_vars: one record, 2 bytes, what these parameters point to: ai_attack_anim_cycle(ai_vars), killr_eye_step(r7); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackAnimCycle) */
+typedef struct Rec_ai_attack_anim_cycle_ai_vars {
+    u8 pad_00[1];   /* 0x00 */
+    u8 AttackElement;   /* 0x01 */
+} Rec_ai_attack_anim_cycle_ai_vars;
+_Static_assert(sizeof(Rec_ai_attack_anim_cycle_ai_vars) == 2, "Rec_ai_attack_anim_cycle_ai_vars");
+
+/* 0x00000000 Rec_charge_front_panel_attackVars: one record, 64 bytes, what these parameters point to: charge_front_panel(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackChargeFrontPanel) */
+typedef struct Rec_charge_front_panel_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[10];   /* 0x02 */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+    u8 pad_14[40];   /* 0x14 */
+    u32 ScratchPointerOrPanel;   /* 0x3C */
+} Rec_charge_front_panel_attackVars;
+_Static_assert(sizeof(Rec_charge_front_panel_attackVars) == 64, "Rec_charge_front_panel_attackVars");
+
+/* 0x00000000 Rec_charge_then_hit_attackVars: one record, 26 bytes, what these parameters point to: charge_then_hit(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackChargeThenHit) */
+typedef struct Rec_charge_then_hit_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[6];   /* 0x12 */
+    u16 AttackDuration;   /* 0x18 */
+} Rec_charge_then_hit_attackVars;
+_Static_assert(sizeof(Rec_charge_then_hit_attackVars) == 26, "Rec_charge_then_hit_attackVars");
+
+/* 0x00000000 Rec_clear_ai_attack_invulnerables_attackVars: one record, 56 bytes, what these parameters point to: ai_attackCleanupPhase:call_battle_objectStatePendingCommit(r7), ai_attackInitClearHitAndAux:call_battle_hoverBobObjectUpdate(r7), battleObject_actionFlinch_80174FE:call_ai_dispatchByTypeAndIndex_800F3E8(r7), battleObject_actionParalyze_80175B8:call_battle_dispatchActorAIByTypeAndAIIdx_800F394(r7), b; field names are offsets, not meanings (python3 tools/param_types.py show ai_attackCleanupPhase:call_battle_objectStatePendingCommit) */
+typedef struct Rec_clear_ai_attack_invulnerables_attackVars {
+    u8 pad_00[52];   /* 0x00 */
+    u32 AiAttackParam;   /* 0x34 */
+} Rec_clear_ai_attack_invulnerables_attackVars;
+_Static_assert(sizeof(Rec_clear_ai_attack_invulnerables_attackVars) == 56, "Rec_clear_ai_attack_invulnerables_attackVars");
+
+/* 0x00000000 Rec_attack_front_column_step_battleObj: one record, 17 bytes, what these parameters point to: attackFrontColumn(object), attack_front_column_step(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackFrontColumn) */
+typedef struct Rec_attack_front_column_step_battleObj {
+    u8 pad_00[16];   /* 0x00 */
+    u8 CurAnim;   /* 0x10 */
+} Rec_attack_front_column_step_battleObj;
+_Static_assert(sizeof(Rec_attack_front_column_step_battleObj) == 17, "Rec_attack_front_column_step_battleObj");
+
+/* 0x00000000 Rec_attack_front_column_step_aiVars: one record, 18 bytes, what these parameters point to: attackFrontColumn(attackVars), attack_front_column_step(aiVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackFrontColumn) */
+typedef struct Rec_attack_front_column_step_aiVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_attack_front_column_step_aiVars;
+_Static_assert(sizeof(Rec_attack_front_column_step_aiVars) == 18, "Rec_attack_front_column_step_aiVars");
+
+/* 0x00000000 Rec_clear_attack_hit_state8_attack: one record, 100 bytes, what these parameters point to: ai_handleHitInterrupt:call_ai_attackHitClearState8(r0), battle_objectUpdateInitOnce:call_ai_attackHitClearState8(r0), clear_attack_hit_state8(attack); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackHitClearState8) */
+typedef struct Rec_clear_attack_hit_state8_attack {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+    u8 pad_0C[84];   /* 0x0C */
+    u32 unk_60;   /* 0x60 */
+} Rec_clear_attack_hit_state8_attack;
+_Static_assert(sizeof(Rec_clear_attack_hit_state8_attack) == 100, "Rec_clear_attack_hit_state8_attack");
+
+/* 0x00000000 Rec_attack_fail_vars: one record, 48 bytes, what these parameters point to: attack_fail(vars), attack_lift_into_air(vars), attack_lift_step(vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackLiftIntoAir) */
+typedef struct Rec_attack_fail_vars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[4];   /* 0x12 */
+    u8 TargetPanelX;   /* 0x16 */
+    u8 TargetPanelY;   /* 0x17 */
+    u8 pad_18[20];   /* 0x18 */
+    u32 TargetObjectPtr;   /* 0x2C */
+} Rec_attack_fail_vars;
+_Static_assert(sizeof(Rec_attack_fail_vars) == 48, "Rec_attack_fail_vars");
+
+/* 0x00000000 Rec_attack_random_panel_vars: one record, 20 bytes, what these parameters point to: attack_random_panel(vars), step_repeat_element_panel_attack(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackRandomPanel) */
+typedef struct Rec_attack_random_panel_vars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 Damage;   /* 0x08 */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[2];   /* 0x12 */
+} Rec_attack_random_panel_vars;
+_Static_assert(sizeof(Rec_attack_random_panel_vars) == 20, "Rec_attack_random_panel_vars");
+
+/* 0x00000000 Rec_ai_spawnPanelDamageRegion_panelObject: one record, 88 bytes, what these parameters point to: ai_spawnPanelDamageRegion(panelObject); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackSpawnPanelDamageRegion) */
+typedef struct Rec_ai_spawnPanelDamageRegion_panelObject {
+    u8 pad_00[18];   /* 0x00 */
+    u8 unk_12;   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[64];   /* 0x14 */
+    u32 unk_54;   /* 0x54 */
+} Rec_ai_spawnPanelDamageRegion_panelObject;
+_Static_assert(sizeof(Rec_ai_spawnPanelDamageRegion_panelObject) == 88, "Rec_ai_spawnPanelDamageRegion_panelObject");
+
+/* 0x00000000 Rec_ai_step_timer_hit_c_move_resume_attackVars: one record, 18 bytes, what these parameters point to: ai_step_timer_hit_c_move_resume(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackStepTimerHitCMoveResume) */
+typedef struct Rec_ai_step_timer_hit_c_move_resume_attackVars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_ai_step_timer_hit_c_move_resume_attackVars;
+_Static_assert(sizeof(Rec_ai_step_timer_hit_c_move_resume_attackVars) == 18, "Rec_ai_step_timer_hit_c_move_resume_attackVars");
+
+/* 0x00000000 Rec_attack_step_windup_fire_attackVars: one record, 18 bytes, what these parameters point to: attack_step_windup_fire(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackStepWindupFire) */
+typedef struct Rec_attack_step_windup_fire_attackVars {
+    u8 pad_00[1];   /* 0x00 */
+    u8 AttackElement;   /* 0x01 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_attack_step_windup_fire_attackVars;
+_Static_assert(sizeof(Rec_attack_step_windup_fire_attackVars) == 18, "Rec_attack_step_windup_fire_attackVars");
+
+/* 0x00000000 Rec_fire_charged_shot_aiData: one record, 23 bytes, what these parameters point to: fire_charged_shot(aiData), step_charge_and_shoot(aiData); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackVars_stepChargeAndShoot_810D808) */
+typedef struct Rec_fire_charged_shot_aiData {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Version_16;   /* 0x16 */
+} Rec_fire_charged_shot_aiData;
+_Static_assert(sizeof(Rec_fire_charged_shot_aiData) == 23, "Rec_fire_charged_shot_aiData");
+
+/* 0x00000000 Rec_begin_charge_attackVars: one record, 52 bytes, what these parameters point to: ai_attackVars_stepChargeAndShoot_810D808:begin_charge(attackVars), fire_charged_shot(attackVars), step_charge_and_shoot(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_attackVars_stepChargeAndShoot_810D808) */
+typedef struct Rec_begin_charge_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[6];   /* 0x02 */
+    u32 Damage;   /* 0x08 */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 TimerOrCycles;   /* 0x0D */
+    u8 SubStepIndex;   /* 0x0E */
+    u8 pad_0F[1];   /* 0x0F */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+    u8 pad_14[20];   /* 0x14 */
+    u32 PanelChooseCallback;   /* 0x28 */
+    u8 pad_2C[4];   /* 0x2C */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_begin_charge_attackVars;
+_Static_assert(sizeof(Rec_begin_charge_attackVars) == 52, "Rec_begin_charge_attackVars");
+
+/* 0x00000000 Rec_ai_attack_decision_step_ai: one record, 10 bytes, what these parameters point to: ai_attack_decision_step(ai); field names are offsets, not meanings (python3 tools/param_types.py show ai_attack_decision_step) */
+typedef struct Rec_ai_attack_decision_step_ai {
+    u8 ScriptId;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    union {
+        u16 SubState;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 AttackDecisionFlag;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 Timer;   /* 0x08 */
+} Rec_ai_attack_decision_step_ai;
+_Static_assert(sizeof(Rec_ai_attack_decision_step_ai) == 10, "Rec_ai_attack_decision_step_ai");
+
+/* 0x00000000 Rec_boss_advance_turn_aiState: one record, 8 bytes, what these parameters point to: boss_advance_turn(aiState); field names are offsets, not meanings (python3 tools/param_types.py show ai_bossTurnThink) */
+typedef struct Rec_boss_advance_turn_aiState {
+    u8 pad_00[4];   /* 0x00 */
+    u8 TurnCounter;   /* 0x04 */
+    u8 AttackCounter;   /* 0x05 */
+    u8 StepCounter;   /* 0x06 */
+    u8 AggressionFlag;   /* 0x07 */
+} Rec_boss_advance_turn_aiState;
+_Static_assert(sizeof(Rec_boss_advance_turn_aiState) == 8, "Rec_boss_advance_turn_aiState");
+
+/* 0x00000000 Rec_choose_pattern_exit_ai_state: one record, 13 bytes, what these parameters point to: choose_pattern_exit(ai_state), decide_pattern_action(ai_state); field names are offsets, not meanings (python3 tools/param_types.py show ai_decidePatternAction) */
+typedef struct Rec_choose_pattern_exit_ai_state {
+    u8 pad_00[4];   /* 0x00 */
+    u8 TurnCounter;   /* 0x04 */
+    u8 AttackCounter;   /* 0x05 */
+    u8 StepCounter;   /* 0x06 */
+    u8 pad_07[5];   /* 0x07 */
+    u8 Unk_0c;   /* 0x0C */
+} Rec_choose_pattern_exit_ai_state;
+_Static_assert(sizeof(Rec_choose_pattern_exit_ai_state) == 13, "Rec_choose_pattern_exit_ai_state");
+
+/* 0x00000000 Rec_ai_decide_chip_attack_ai_state: one record, 10 bytes, what these parameters point to: ai_decide_chip_attack(ai_state), set_up_random_chip(ai_state), wait_before_attacking(ai_state); field names are offsets, not meanings (python3 tools/param_types.py show ai_decide_chip_attack) */
+typedef struct Rec_ai_decide_chip_attack_ai_state {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+} Rec_ai_decide_chip_attack_ai_state;
+_Static_assert(sizeof(Rec_ai_decide_chip_attack_ai_state) == 10, "Rec_ai_decide_chip_attack_ai_state");
+
+/* 0x00000000 Rec_set_up_random_chip_attack_vars: one record, 32 bytes, what these parameters point to: ai_decide_chip_attack(attack_vars), set_up_random_chip(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_decide_chip_attack) */
+typedef struct Rec_set_up_random_chip_attack_vars {
+    u8 pad_00[3];   /* 0x00 */
+    u8 AiDifficultyTier;   /* 0x03 */
+    u8 pad_04[4];   /* 0x04 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+    u32 AttackBoost2;   /* 0x0C */
+    u8 pad_10[4];   /* 0x10 */
+    u16 ChipID;   /* 0x14 */
+    u8 pad_16[7];   /* 0x16 */
+    u8 PwrAtkState;   /* 0x1D */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_set_up_random_chip_attack_vars;
+_Static_assert(sizeof(Rec_set_up_random_chip_attack_vars) == 32, "Rec_set_up_random_chip_attack_vars");
+
+/* 0x00000000 Rec_dispatch_move_substate_ai_dispatchMoveSubState_object: one record, 14 bytes, what these parameters point to: dispatch_move_substate_ai_dispatchMoveSubState(object); field names are offsets, not meanings (python3 tools/param_types.py show ai_dispatchMoveSubState) */
+typedef struct Rec_dispatch_move_substate_ai_dispatchMoveSubState_object {
+    u8 pad_00[13];   /* 0x00 */
+    u8 MoveSubState;   /* 0x0D */
+} Rec_dispatch_move_substate_ai_dispatchMoveSubState_object;
+_Static_assert(sizeof(Rec_dispatch_move_substate_ai_dispatchMoveSubState_object) == 14, "Rec_dispatch_move_substate_ai_dispatchMoveSubState_object");
+
+/* 0x00000000 Rec_tick_ai_substate_object: one record, 97 bytes, what these parameters point to: tick_ai_substate(object); field names are offsets, not meanings (python3 tools/param_types.py show ai_dispatchSubStateTick_8115E6C) */
+typedef struct Rec_tick_ai_substate_object {
+    u8 pad_00[96];   /* 0x00 */
+    u8 unk_60;   /* 0x60 */
+} Rec_tick_ai_substate_object;
+_Static_assert(sizeof(Rec_tick_ai_substate_object) == 97, "Rec_tick_ai_substate_object");
+
+/* 0x00000000 Rec_find_target_row_filtered_by_panel_battleObject: one record, 23 bytes, what these parameters point to: find_target_row_filtered_by_panel(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show ai_findTargetRowFilteredByPanel) */
+typedef struct Rec_find_target_row_filtered_by_panel_battleObject {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+} Rec_find_target_row_filtered_by_panel_battleObject;
+_Static_assert(sizeof(Rec_find_target_row_filtered_by_panel_battleObject) == 23, "Rec_find_target_row_filtered_by_panel_battleObject");
+
+/* 0x00000000 Rec_front_attack_step_battleObject: one record, 17 bytes, what these parameters point to: front_attack_step(battleObject), spawn_front_attack_regions(object); field names are offsets, not meanings (python3 tools/param_types.py show ai_frontAttackStep) */
+typedef struct Rec_front_attack_step_battleObject {
+    u8 pad_00[16];   /* 0x00 */
+    u8 CurAnim;   /* 0x10 */
+} Rec_front_attack_step_battleObject;
+_Static_assert(sizeof(Rec_front_attack_step_battleObject) == 17, "Rec_front_attack_step_battleObject");
+
+/* 0x00000000 Rec_front_attack_step_attackVars: one record, 20 bytes, what these parameters point to: front_attack_step(attackVars), spawn_front_attack_regions(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_frontAttackStep) */
+typedef struct Rec_front_attack_step_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 Damage;   /* 0x08 */
+    u8 pad_0C[4];   /* 0x0C */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[2];   /* 0x12 */
+} Rec_front_attack_step_attackVars;
+_Static_assert(sizeof(Rec_front_attack_step_attackVars) == 20, "Rec_front_attack_step_attackVars");
+
+/* 0x00000000 Rec_ai_frontPanelAttackStep_typed_attackVars: one record, 20 bytes, what these parameters point to: ai_frontPanelAttackStep_typed(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_frontPanelAttackStep_typed) */
+typedef struct Rec_ai_frontPanelAttackStep_typed_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 Damage;   /* 0x08 */
+    u8 pad_0C[4];   /* 0x0C */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[2];   /* 0x12 */
+} Rec_ai_frontPanelAttackStep_typed_attackVars;
+_Static_assert(sizeof(Rec_ai_frontPanelAttackStep_typed_attackVars) == 20, "Rec_ai_frontPanelAttackStep_typed_attackVars");
+
+/* 0x00000000 Rec_ai_init_from_table_row_row: one record, 6 bytes, what these parameters point to: ai_init_from_table_row(row); field names are offsets, not meanings (python3 tools/param_types.py show ai_init_from_table_row) */
+typedef struct Rec_ai_init_from_table_row_row {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+} Rec_ai_init_from_table_row_row;
+_Static_assert(sizeof(Rec_ai_init_from_table_row_row) == 6, "Rec_ai_init_from_table_row_row");
+
+/* 0x00000000 Rec_land_throw_vars: one record, 18 bytes, what these parameters point to: land_throw(vars), object_throw_step(vars), start_throw_ai_objectThrowStep(vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_objectThrowStep) */
+typedef struct Rec_land_throw_vars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_land_throw_vars;
+_Static_assert(sizeof(Rec_land_throw_vars) == 18, "Rec_land_throw_vars");
+
+/* 0x00000000 Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_avoidObject: one record, 20 bytes, what these parameters point to: pick_random_adjacent_panel_ai_pickRandomAdjacentPanel(avoidObject); field names are offsets, not meanings (python3 tools/param_types.py show ai_pickRandomAdjacentPanel) */
+typedef struct Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_avoidObject {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_avoidObject;
+_Static_assert(sizeof(Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_avoidObject) == 20, "Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_avoidObject");
+
+/* 0x00000000 Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_object: one record, 20 bytes, what these parameters point to: pick_random_adjacent_panel_ai_pickRandomAdjacentPanel(object); field names are offsets, not meanings (python3 tools/param_types.py show ai_pickRandomAdjacentPanel) */
+typedef struct Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_object {
+    u8 pad_00[18];   /* 0x00 */
+    u8 unk_12;   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+} Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_object;
+_Static_assert(sizeof(Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_object) == 20, "Rec_pick_random_adjacent_panel_ai_pickRandomAdjacentPanel_object");
+
+/* 0x00000000 Rec_ai_pick_random_row_object_ai_state: one record, 6 bytes, what these parameters point to: ai_pick_random_row_object(ai_state); field names are offsets, not meanings (python3 tools/param_types.py show ai_pick_random_row_object) */
+typedef struct Rec_ai_pick_random_row_object_ai_state {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+} Rec_ai_pick_random_row_object_ai_state;
+_Static_assert(sizeof(Rec_ai_pick_random_row_object_ai_state) == 6, "Rec_ai_pick_random_row_object_ai_state");
+
+/* 0x00000000 Rec_tick_script_timer_ai_object: one record, 110 bytes, what these parameters point to: tick_script_timer(ai_object); field names are offsets, not meanings (python3 tools/param_types.py show ai_scriptResetTimerTick) */
+typedef struct Rec_tick_script_timer_ai_object {
+    u8 pad_00[108];   /* 0x00 */
+    u16 unk_6C;   /* 0x6C */
+} Rec_tick_script_timer_ai_object;
+_Static_assert(sizeof(Rec_tick_script_timer_ai_object) == 110, "Rec_tick_script_timer_ai_object");
+
+/* 0x00000000 Rec_step_attack9_script_attackVars: one record, 18 bytes, what these parameters point to: step_attack9_script(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show ai_scriptStepAttack9) */
+typedef struct Rec_step_attack9_script_attackVars {
+    u8 pad_00[16];   /* 0x00 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_step_attack9_script_attackVars;
+_Static_assert(sizeof(Rec_step_attack9_script_attackVars) == 18, "Rec_step_attack9_script_attackVars");
+
+/* 0x00000000 Rec_setup_dash_attack_vars: one record, 18 bytes, what these parameters point to: setup_dash(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_setupDash) */
+typedef struct Rec_setup_dash_attack_vars {
+    u8 pad_00[16];   /* 0x00 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_setup_dash_attack_vars;
+_Static_assert(sizeof(Rec_setup_dash_attack_vars) == 18, "Rec_setup_dash_attack_vars");
+
+/* 0x00000000 Rec_spawn_column_attack_object_parent: one record, 24 bytes, what these parameters point to: spawn_column_attack_object(parent); field names are offsets, not meanings (python3 tools/param_types.py show ai_spawnColumnAttackObject) */
+typedef struct Rec_spawn_column_attack_object_parent {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_column_attack_object_parent;
+_Static_assert(sizeof(Rec_spawn_column_attack_object_parent) == 24, "Rec_spawn_column_attack_object_parent");
+
+/* 0x00000000 Rec_spawn_panel_damage_object_sourceObj: one record, 24 bytes, what these parameters point to: spawn_panel_damage_object(sourceObj); field names are offsets, not meanings (python3 tools/param_types.py show ai_spawnPanelDamageObject) */
+typedef struct Rec_spawn_panel_damage_object_sourceObj {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_panel_damage_object_sourceObj;
+_Static_assert(sizeof(Rec_spawn_panel_damage_object_sourceObj) == 24, "Rec_spawn_panel_damage_object_sourceObj");
+
+/* 0x00000000 Rec_begin_jump_attack_step: one record, 18 bytes, what these parameters point to: begin_jump_attack(step), jump_attack_step(step); field names are offsets, not meanings (python3 tools/param_types.py show ai_stepJumpAttack) */
+typedef struct Rec_begin_jump_attack_step {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_begin_jump_attack_step;
+_Static_assert(sizeof(Rec_begin_jump_attack_step) == 18, "Rec_begin_jump_attack_step");
+
+/* 0x00000000 Rec_step_target_panel_choose_attack_vars: one record, 48 bytes, what these parameters point to: step_target_panel_choose(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show ai_stepTargetPanelChoose) */
+typedef struct Rec_step_target_panel_choose_attack_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[4];   /* 0x12 */
+    u8 TargetPanelX;   /* 0x16 */
+    u8 TargetPanelY;   /* 0x17 */
+    u8 pad_18[16];   /* 0x18 */
+    u32 PanelChooseCallback;   /* 0x28 */
+    u32 TargetObjectPtr;   /* 0x2C */
+} Rec_step_target_panel_choose_attack_vars;
+_Static_assert(sizeof(Rec_step_target_panel_choose_attack_vars) == 48, "Rec_step_target_panel_choose_attack_vars");
+
+/* 0x00000000 Rec_get_throw_speeds_start_ptr: one record, 12 bytes, what these parameters point to: ai_throwObjectStep:call_math_getThrowSpeeds(r0), battleObject_moveAlongThrow_80FF0DC:call_math_getThrowSpeeds(r0), battleObject_throwAndLandAction_80C58E0:call_math_getThrowSpeeds(r0), battle_initSpawnMotion:call_math_getThrowSpeeds(r0), get_throw_speeds(start_ptr); field names are offsets, not meanings (python3 tools/param_types.py show ai_throwObjectStep:call_math_getThrowSpeeds) */
+typedef struct Rec_get_throw_speeds_start_ptr {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_get_throw_speeds_start_ptr;
+_Static_assert(sizeof(Rec_get_throw_speeds_start_ptr) == 12, "Rec_get_throw_speeds_start_ptr");
+
+/* 0x00000000 Rec_try_pick_row_object_pick_state: one record, 8 bytes, what these parameters point to: try_pick_row_object(pick_state); field names are offsets, not meanings (python3 tools/param_types.py show ai_tryPickRowObject) */
+typedef struct Rec_try_pick_row_object_pick_state {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[4];   /* 0x02 */
+    u16 unk_06;   /* 0x06 */
+} Rec_try_pick_row_object_pick_state;
+_Static_assert(sizeof(Rec_try_pick_row_object_pick_state) == 8, "Rec_try_pick_row_object_pick_state");
+
+/* 0x00000000 Rec_wait_then_reset_script_battleObj: one record, 112 bytes, what these parameters point to: wait_then_reset_script(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show ai_waitThenResetScript) */
+typedef struct Rec_wait_then_reset_script_battleObj {
+    u8 pad_00[100];   /* 0x00 */
+    u32 ExtraVars;   /* 0x64 */
+    u8 pad_68[4];   /* 0x68 */
+    u16 unk_6C;   /* 0x6C */
+    u8 pad_6E[2];   /* 0x6E */
+} Rec_wait_then_reset_script_battleObj;
+_Static_assert(sizeof(Rec_wait_then_reset_script_battleObj) == 112, "Rec_wait_then_reset_script_battleObj");
+
+/* 0x00000000 Rec_aim_step_ref_pos: one record, 8 bytes, what these parameters point to: aim_step(ref_pos); field names are offsets, not meanings (python3 tools/param_types.py show aim_step) */
+typedef struct Rec_aim_step_ref_pos {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_aim_step_ref_pos;
+_Static_assert(sizeof(Rec_aim_step_ref_pos) == 8, "Rec_aim_step_ref_pos");
+
+/* 0x00000000 Rec_align_counter_digits_tiles: a table of records, stride 8, 8 bytes, what these parameters point to: align_counter_digits(tiles); field names are offsets, not meanings (python3 tools/param_types.py show align_counter_digits) */
+typedef struct Rec_align_counter_digits_tiles {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_align_counter_digits_tiles;
+_Static_assert(sizeof(Rec_align_counter_digits_tiles) == 8, "Rec_align_counter_digits_tiles");
+
+/* 0x00000000 Rec_anim_step_has_room_object: one record, 38 bytes, what these parameters point to: anim_step_has_room(object), anim_step_head(r5), battleObject_animateStepQueueOam_impl(obj), queue_anim_step(r5); field names are offsets, not meanings (python3 tools/param_types.py show anim_step_has_room) */
+typedef struct Rec_anim_step_has_room_object {
+    u8 pad_00[30];   /* 0x00 */
+    u16 unk_1E;   /* 0x1E */
+    u8 pad_20[4];   /* 0x20 */
+    u16 unk_24;   /* 0x24 */
+} Rec_anim_step_has_room_object;
+_Static_assert(sizeof(Rec_anim_step_has_room_object) == 38, "Rec_anim_step_has_room_object");
+
+/* 0x00000000 Rec_animate_link_intro_link: one record, 12 bytes, what these parameters point to: animate_link_intro(link); field names are offsets, not meanings (python3 tools/param_types.py show animate_link_intro) */
+typedef struct Rec_animate_link_intro_link {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_animate_link_intro_link;
+_Static_assert(sizeof(Rec_animate_link_intro_link) == 12, "Rec_animate_link_intro_link");
+
+/* 0x00000000 Rec_battle_waitLink_step_state: one record, 116 bytes, what these parameters point to: animate_press_start_startScreen_AnimatePressStart_803E938(screen), battle_checkLinkPartnerCamera:call_battle_getLinkStateCode_803F560(r5), battle_waitLink_step(state), check_link_partner_camera(camera), run_pending_work_if_flagged(input_b), startScreen_AnimatePressStart_803E978:call_battle_getLinkSt; field names are offsets, not meanings (python3 tools/param_types.py show animate_press_start_startScreen_AnimatePressStart_803E938) */
+typedef struct Rec_battle_waitLink_step_state {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[103];   /* 0x09 */
+    u32 unk_70;   /* 0x70 */
+} Rec_battle_waitLink_step_state;
+_Static_assert(sizeof(Rec_battle_waitLink_step_state) == 116, "Rec_battle_waitLink_step_state");
+
+/* 0x00000000 Rec_animate_scramble_panel_state_ptr: one record, 44 bytes, what these parameters point to: animate_scramble_panel(state_ptr); field names are offsets, not meanings (python3 tools/param_types.py show animate_scramble_panel) */
+typedef struct Rec_animate_scramble_panel_state_ptr {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 pad_0B[29];   /* 0x0B */
+    u32 unk_28;   /* 0x28 */
+} Rec_animate_scramble_panel_state_ptr;
+_Static_assert(sizeof(Rec_animate_scramble_panel_state_ptr) == 44, "Rec_animate_scramble_panel_state_ptr");
+
+/* 0x00000000 Rec_appear_wait_state_source: one record, 18 bytes, what these parameters point to: appear_wait_state(source); field names are offsets, not meanings (python3 tools/param_types.py show appear_wait_state) */
+typedef struct Rec_appear_wait_state_source {
+    u8 pad_00[16];   /* 0x00 */
+    u16 unk_10;   /* 0x10 */
+} Rec_appear_wait_state_source;
+_Static_assert(sizeof(Rec_appear_wait_state_source) == 18, "Rec_appear_wait_state_source");
+
+/* 0x00000000 Rec_apply_scroll_offset_obj: one record, 23 bytes, what these parameters point to: apply_scroll_offset(obj); field names are offsets, not meanings (python3 tools/param_types.py show applyScrollOffset_804C1D4) */
+typedef struct Rec_apply_scroll_offset_obj {
+    u8 pad_00[21];   /* 0x00 */
+    u8 unk_15;   /* 0x15 */
+    u8 unk_16;   /* 0x16 */
+} Rec_apply_scroll_offset_obj;
+_Static_assert(sizeof(Rec_apply_scroll_offset_obj) == 23, "Rec_apply_scroll_offset_obj");
+
+/* 0x00000000 Rec_sprite_worldToScreenPos_owner: one record, 20 bytes, what these parameters point to: applyShakeOffsetAndProject(battleObject), apply_fullscreen_shake_and_camera_bump(object), battle_runTextboxUpdateAndSetStateBit1(object), battle_scroll_step(entry_r5), camera_follow_scroll_step(r5_in), camera_nudge(scroll_object), reset_and_project_sprite(aux), run_textbox_and_camera_step(entryR5), ; field names are offsets, not meanings (python3 tools/param_types.py show applyShakeOffsetAndProject) */
+typedef struct Rec_sprite_worldToScreenPos_owner {
+    u8 pad_00[16];   /* 0x00 */
+    u32 unk_10;   /* 0x10 */
+} Rec_sprite_worldToScreenPos_owner;
+_Static_assert(sizeof(Rec_sprite_worldToScreenPos_owner) == 20, "Rec_sprite_worldToScreenPos_owner");
+
+/* 0x00000000 Rec_scroll_accumulate_step_srcBlock: one record, 20 bytes, what these parameters point to: applyShakeOffsetAndProject(coords), applyShakeOffsetAndProject(position), apply_fullscreen_shake_and_camera_bump(shakeOffset), battle_runTextboxUpdateAndSetStateBit1(projectionInput), battle_scroll_step(entry_r0), camera_follow_scroll_step(r0_in), camera_nudge(lookup_key), reset_and_project_sprite(o; field names are offsets, not meanings (python3 tools/param_types.py show applyShakeOffsetAndProject) */
+typedef struct Rec_scroll_accumulate_step_srcBlock {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_scroll_accumulate_step_srcBlock;
+_Static_assert(sizeof(Rec_scroll_accumulate_step_srcBlock) == 20, "Rec_scroll_accumulate_step_srcBlock");
+
+/* 0x00000000 Rec_apply_battle_link_entry_entry: one record, 16 bytes, what these parameters point to: apply_battle_link_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show apply_battle_link_entry) */
+typedef struct Rec_apply_battle_link_entry_entry {
+    u8 pad_00[4];   /* 0x00 */
+    s8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+    u16 unk_0C;   /* 0x0C */
+    u8 pad_0E[2];   /* 0x0E */
+} Rec_apply_battle_link_entry_entry;
+_Static_assert(sizeof(Rec_apply_battle_link_entry_entry) == 16, "Rec_apply_battle_link_entry_entry");
+
+/* 0x00000000 Rec_apply_battle_link_entry_playerState: one record, 46 bytes, what these parameters point to: apply_battle_link_entry(playerState); field names are offsets, not meanings (python3 tools/param_types.py show apply_battle_link_entry) */
+typedef struct Rec_apply_battle_link_entry_playerState {
+    u8 pad_00[44];   /* 0x00 */
+    u16 unk_2C;   /* 0x2C */
+} Rec_apply_battle_link_entry_playerState;
+_Static_assert(sizeof(Rec_apply_battle_link_entry_playerState) == 46, "Rec_apply_battle_link_entry_playerState");
+
+/* 0x00000000 Rec_apply_chip_slots_and_notify_obj: one record, 46 bytes, what these parameters point to: apply_chip_slots_and_notify(obj); field names are offsets, not meanings (python3 tools/param_types.py show apply_chip_slots_and_notify) */
+typedef struct Rec_apply_chip_slots_and_notify_obj {
+    u8 pad_00[42];   /* 0x00 */
+    u16 unk_2A;   /* 0x2A */
+    u16 unk_2C;   /* 0x2C */
+} Rec_apply_chip_slots_and_notify_obj;
+_Static_assert(sizeof(Rec_apply_chip_slots_and_notify_obj) == 46, "Rec_apply_chip_slots_and_notify_obj");
+
+/* 0x00000000 Rec_set_collision_status_effect_final_object: one record, 88 bytes, what these parameters point to: apply_collision_status_effect_22(object), apply_status_effect_50(object), set_collision_status_effect_final(object); field names are offsets, not meanings (python3 tools/param_types.py show apply_collision_status_effect_22) */
+typedef struct Rec_set_collision_status_effect_final_object {
+    u8 pad_00[84];   /* 0x00 */
+    u32 CollisionDataPtr;   /* 0x54 */
+} Rec_set_collision_status_effect_final_object;
+_Static_assert(sizeof(Rec_set_collision_status_effect_final_object) == 88, "Rec_set_collision_status_effect_final_object");
+
+/* 0x00000000 Rec_apply_cross_entry_settings_crossState: one record, 5 bytes, what these parameters point to: apply_cross_entry_settings(crossState); field names are offsets, not meanings (python3 tools/param_types.py show apply_cross_entry_settings) */
+typedef struct Rec_apply_cross_entry_settings_crossState {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_apply_cross_entry_settings_crossState;
+_Static_assert(sizeof(Rec_apply_cross_entry_settings_crossState) == 5, "Rec_apply_cross_entry_settings_crossState");
+
+/* 0x00000000 Rec_commit_network_chip_entry: one record, 82 bytes, what these parameters point to: apply_enemy_chip_deduction(r7_in), commit_network_chip(entry), compute_scaled_value(obj), enter_shared_body_with_flag_set(r7), select_chip(entry), select_network_chip(entry), select_standard_chip(entry); field names are offsets, not meanings (python3 tools/param_types.py show apply_enemy_chip_deduction) */
+typedef struct Rec_commit_network_chip_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[29];   /* 0x07 */
+    u16 unk_24;   /* 0x24 */
+    u16 unk_26;   /* 0x26 */
+    u16 unk_28;   /* 0x28 */
+    u16 unk_2A;   /* 0x2A */
+    u8 pad_2C[14];   /* 0x2C */
+    u16 unk_3A;   /* 0x3A */
+    u16 unk_3C;   /* 0x3C */
+    u8 pad_3E[18];   /* 0x3E */
+    u8 unk_50;   /* 0x50 */
+    u8 pad_51[1];   /* 0x51 */
+} Rec_commit_network_chip_entry;
+_Static_assert(sizeof(Rec_commit_network_chip_entry) == 82, "Rec_commit_network_chip_entry");
+
+/* 0x00000000 Rec_apply_entry_palette_entry: one record, 16 bytes, what these parameters point to: apply_entry_palette(entry), clear_entry_flags(entry), init_field_sprite(cfg), run_object_event(entry), set_entry_flags(entry); field names are offsets, not meanings (python3 tools/param_types.py show apply_entry_palette) */
+typedef struct Rec_apply_entry_palette_entry {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u32 unk_04;   /* 0x04 */
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u16 unk_0A;   /* 0x0A */
+    u16 unk_0C;   /* 0x0C */
+    u16 unk_0E;   /* 0x0E */
+} Rec_apply_entry_palette_entry;
+_Static_assert(sizeof(Rec_apply_entry_palette_entry) == 16, "Rec_apply_entry_palette_entry");
+
+/* 0x00000000 Rec_apply_form_palette_work: one record, 8 bytes, what these parameters point to: apply_form_palette(work), init_beast_sp(battler), update_beast_sp_battler(state); field names are offsets, not meanings (python3 tools/param_types.py show apply_form_palette) */
+typedef struct Rec_apply_form_palette_work {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+} Rec_apply_form_palette_work;
+_Static_assert(sizeof(Rec_apply_form_palette_work) == 8, "Rec_apply_form_palette_work");
+
+/* 0x00000000 Rec_slot_type_slot: one record, 10 bytes, what these parameters point to: apply_link_outcome(found), scan_slots_sub_81324A8(first), slot_type(slot); field names are offsets, not meanings (python3 tools/param_types.py show apply_link_outcome) */
+typedef struct Rec_slot_type_slot {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+} Rec_slot_type_slot;
+_Static_assert(sizeof(Rec_slot_type_slot) == 10, "Rec_slot_type_slot");
+
+/* 0x00000000 Rec_apply_navi_flags_navi: one record, 36 bytes, what these parameters point to: apply_navi_flags(navi), reset_object_from_stats(naviStats), run_shared_tail(naviStats); field names are offsets, not meanings (python3 tools/param_types.py show apply_navi_flags) */
+typedef struct Rec_apply_navi_flags_navi {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[1];   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[19];   /* 0x08 */
+    u8 unk_1B;   /* 0x1B */
+    u8 unk_1C;   /* 0x1C */
+    u8 unk_1D;   /* 0x1D */
+    u8 pad_1E[5];   /* 0x1E */
+    u8 unk_23;   /* 0x23 */
+} Rec_apply_navi_flags_navi;
+_Static_assert(sizeof(Rec_apply_navi_flags_navi) == 36, "Rec_apply_navi_flags_navi");
+
+/* 0x00000000 Rec_apply_next_pos_to_scroll_camera: one record, 68 bytes, what these parameters point to: apply_next_pos_to_scroll(camera); field names are offsets, not meanings (python3 tools/param_types.py show apply_next_pos_to_scroll) */
+typedef struct Rec_apply_next_pos_to_scroll_camera {
+    u8 pad_00[4];   /* 0x00 */
+    u16 ScrollX;   /* 0x04 */
+    u16 CameraYInt;   /* 0x06 */
+    u8 pad_08[52];   /* 0x08 */
+    u32 nextX_3c;   /* 0x3C */
+    u32 nextY_40;   /* 0x40 */
+} Rec_apply_next_pos_to_scroll_camera;
+_Static_assert(sizeof(Rec_apply_next_pos_to_scroll_camera) == 68, "Rec_apply_next_pos_to_scroll_camera");
+
+/* 0x00000000 Rec_apply_offset_and_tick_state_ptr: one record, 6 bytes, what these parameters point to: apply_offset_and_tick(state_ptr), battle_resetState(work_ptr), init_battle_start_overlay(state_ptr), queue_battle_intro_oam(r5), run_real_world_handler(self), run_start_anim_frame(anim_state), step_battle_start_overlay(overlay_state), update_real_world_battle_object(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show apply_offset_and_tick) */
+typedef struct Rec_apply_offset_and_tick_state_ptr {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_apply_offset_and_tick_state_ptr;
+_Static_assert(sizeof(Rec_apply_offset_and_tick_state_ptr) == 6, "Rec_apply_offset_and_tick_state_ptr");
+
+/* 0x00000000 Rec_apply_panel_flag_for_object_object: one record, 23 bytes, what these parameters point to: apply_panel_flag_for_object(object); field names are offsets, not meanings (python3 tools/param_types.py show apply_panel_flag_for_object) */
+typedef struct Rec_apply_panel_flag_for_object_object {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+} Rec_apply_panel_flag_for_object_object;
+_Static_assert(sizeof(Rec_apply_panel_flag_for_object_object) == 23, "Rec_apply_panel_flag_for_object_object");
+
+/* 0x00000000 Rec_apply_pitch_and_volume_track: one record, 25 bytes, what these parameters point to: apply_pitch_and_volume(track), note_pan(track), note_pitch(track), store_stereo_volume(track); field names are offsets, not meanings (python3 tools/param_types.py show apply_pitch_and_volume) */
+typedef struct Rec_apply_pitch_and_volume_track {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    s8 unk_0A;   /* 0x0A */
+    s8 unk_0B;   /* 0x0B */
+    s8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    s8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+    u8 unk_12;   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    s8 unk_14;   /* 0x14 */
+    s8 unk_15;   /* 0x15 */
+    s8 unk_16;   /* 0x16 */
+    u8 pad_17[1];   /* 0x17 */
+    u8 unk_18;   /* 0x18 */
+} Rec_apply_pitch_and_volume_track;
+_Static_assert(sizeof(Rec_apply_pitch_and_volume_track) == 25, "Rec_apply_pitch_and_volume_track");
+
+/* 0x00000000 Rec_apply_row_offsets_header: one record, 4 bytes, what these parameters point to: apply_row_offsets(header); field names are offsets, not meanings (python3 tools/param_types.py show apply_row_offsets) */
+typedef struct Rec_apply_row_offsets_header {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_apply_row_offsets_header;
+_Static_assert(sizeof(Rec_apply_row_offsets_header) == 4, "Rec_apply_row_offsets_header");
+
+/* 0x00000000 Rec_apply_scroll_delta_to_bg_scroll_camera: one record, 12 bytes, what these parameters point to: apply_scroll_delta_to_bg_scroll(camera); field names are offsets, not meanings (python3 tools/param_types.py show apply_scroll_delta_to_bg_scroll) */
+typedef struct Rec_apply_scroll_delta_to_bg_scroll_camera {
+    u8 pad_00[4];   /* 0x00 */
+    u16 ScrollX;   /* 0x04 */
+    u16 CameraYInt;   /* 0x06 */
+    u16 SavedScrollX;   /* 0x08 */
+    u16 SavedCameraYInt;   /* 0x0A */
+} Rec_apply_scroll_delta_to_bg_scroll_camera;
+_Static_assert(sizeof(Rec_apply_scroll_delta_to_bg_scroll_camera) == 12, "Rec_apply_scroll_delta_to_bg_scroll_camera");
+
+/* 0x00000000 Rec_apply_value_to_masked_entries_obj: one record, 56 bytes, what these parameters point to: apply_value_to_masked_entries(obj); field names are offsets, not meanings (python3 tools/param_types.py show apply_value_to_masked_entries) */
+typedef struct Rec_apply_value_to_masked_entries_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_apply_value_to_masked_entries_obj;
+_Static_assert(sizeof(Rec_apply_value_to_masked_entries_obj) == 56, "Rec_apply_value_to_masked_entries_obj");
+
+/* 0x00000000 Rec_arm_chatbox_if_flag_clear_object: one record, 9 bytes, what these parameters point to: arm_chatbox_if_flag_clear(object); field names are offsets, not meanings (python3 tools/param_types.py show arm_chatbox_if_flag_clear) */
+typedef struct Rec_arm_chatbox_if_flag_clear_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_arm_chatbox_if_flag_clear_object;
+_Static_assert(sizeof(Rec_arm_chatbox_if_flag_clear_object) == 9, "Rec_arm_chatbox_if_flag_clear_object");
+
+/* 0x00000000 Rec_arm_object_if_ready_obj: one record, 6 bytes, what these parameters point to: arm_object_if_ready(obj); field names are offsets, not meanings (python3 tools/param_types.py show arm_object_if_ready) */
+typedef struct Rec_arm_object_if_ready_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+} Rec_arm_object_if_ready_obj;
+_Static_assert(sizeof(Rec_arm_object_if_ready_obj) == 6, "Rec_arm_object_if_ready_obj");
+
+/* 0x00000000 Rec_arm_recv_buffers_ctx: one record, 24 bytes, what these parameters point to: arm_recv_buffers(ctx); field names are offsets, not meanings (python3 tools/param_types.py show arm_recv_buffers) */
+typedef struct Rec_arm_recv_buffers_ctx {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+} Rec_arm_recv_buffers_ctx;
+_Static_assert(sizeof(Rec_arm_recv_buffers_ctx) == 24, "Rec_arm_recv_buffers_ctx");
+
+/* 0x00000000 Rec_attack_delayed_element_init_attackVars: one record, 52 bytes, what these parameters point to: attack_delayed_element_init(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show attack_delayed_element_init) */
+typedef struct Rec_attack_delayed_element_init_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[30];   /* 0x12 */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_attack_delayed_element_init_attackVars;
+_Static_assert(sizeof(Rec_attack_delayed_element_init_attackVars) == 52, "Rec_attack_delayed_element_init_attackVars");
+
+/* 0x00000000 Rec_attack_move_step_sub_81007E4_attackVars: one record, 18 bytes, what these parameters point to: attack_move_step_sub_81007E4(attackVars), count_down_attack_step_sub_81007E4(attackVars), start_attack_move_sub_81007E4(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show attack_move_step_sub_81007E4) */
+typedef struct Rec_attack_move_step_sub_81007E4_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_attack_move_step_sub_81007E4_attackVars;
+_Static_assert(sizeof(Rec_attack_move_step_sub_81007E4_attackVars) == 18, "Rec_attack_move_step_sub_81007E4_attackVars");
+
+/* 0x00000000 Rec_attack_step_check_attackVars: one record, 18 bytes, what these parameters point to: attack_step_check(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show attack_step_check) */
+typedef struct Rec_attack_step_check_attackVars {
+    u8 pad_00[1];   /* 0x00 */
+    u8 AttackElement;   /* 0x01 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_attack_step_check_attackVars;
+_Static_assert(sizeof(Rec_attack_step_check_attackVars) == 18, "Rec_attack_step_check_attackVars");
+
+/* 0x00000000 Rec_attack_step_sub_80F4ECC_attack_vars: one record, 20 bytes, what these parameters point to: attack_step_sub_80F4ECC(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show attack_step_sub_80F4ECC) */
+typedef struct Rec_attack_step_sub_80F4ECC_attack_vars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[11];   /* 0x02 */
+    u8 TimerOrCycles;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+} Rec_attack_step_sub_80F4ECC_attack_vars;
+_Static_assert(sizeof(Rec_attack_step_sub_80F4ECC_attack_vars) == 20, "Rec_attack_step_sub_80F4ECC_attack_vars");
+
+/* 0x00000000 Rec_segment_line_hit_matrix: one record, 20 bytes, what these parameters point to: axis_divide(matrix), segment_line_hit(matrix); field names are offsets, not meanings (python3 tools/param_types.py show axis_divide) */
+typedef struct Rec_segment_line_hit_matrix {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_segment_line_hit_matrix;
+_Static_assert(sizeof(Rec_segment_line_hit_matrix) == 20, "Rec_segment_line_hit_matrix");
+
+/* 0x00000000 Rec_tick_ai_attack_object: one record, 17 bytes, what these parameters point to: tick_ai_attack(object); field names are offsets, not meanings (python3 tools/param_types.py show battleAiAttackTick) */
+typedef struct Rec_tick_ai_attack_object {
+    u8 pad_00[16];   /* 0x00 */
+    u8 CurAnim;   /* 0x10 */
+} Rec_tick_ai_attack_object;
+_Static_assert(sizeof(Rec_tick_ai_attack_object) == 17, "Rec_tick_ai_attack_object");
+
+/* 0x00000000 Rec_tick_ai_attack_vars: one record, 52 bytes, what these parameters point to: tick_ai_attack(vars); field names are offsets, not meanings (python3 tools/param_types.py show battleAiAttackTick) */
+typedef struct Rec_tick_ai_attack_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[12];   /* 0x02 */
+    u8 SubStepIndex;   /* 0x0E */
+    u8 pad_0F[1];   /* 0x0F */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+    u8 pad_14[4];   /* 0x14 */
+    u16 AttackDuration;   /* 0x18 */
+    u8 pad_1A[22];   /* 0x1A */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_tick_ai_attack_vars;
+_Static_assert(sizeof(Rec_tick_ai_attack_vars) == 52, "Rec_tick_ai_attack_vars");
+
+/* 0x00000000 Rec_choose_ai_script_object: one record, 104 bytes, what these parameters point to: choose_ai_script(object); field names are offsets, not meanings (python3 tools/param_types.py show battleAiChooseScript) */
+typedef struct Rec_choose_ai_script_object {
+    u8 pad_00[103];   /* 0x00 */
+    u8 unk_67;   /* 0x67 */
+} Rec_choose_ai_script_object;
+_Static_assert(sizeof(Rec_choose_ai_script_object) == 104, "Rec_choose_ai_script_object");
+
+/* 0x00000000 Rec_bounce_object_step_obj: one record, 76 bytes, what these parameters point to: bounce_object_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show battleBounceObject) */
+typedef struct Rec_bounce_object_step_obj {
+    u8 pad_00[10];   /* 0x00 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[15];   /* 0x11 */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[18];   /* 0x22 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+    u32 unk_40;   /* 0x40 */
+    u32 unk_44;   /* 0x44 */
+    u32 ZVelocity;   /* 0x48 */
+} Rec_bounce_object_step_obj;
+_Static_assert(sizeof(Rec_bounce_object_step_obj) == 76, "Rec_bounce_object_step_obj");
+
+/* 0x00000000 Rec_battle_menu_navigate_menu: one record, 32 bytes, what these parameters point to: battle_menu_navigate(menu), battle_menu_then_shop_frame(cursor); field names are offsets, not meanings (python3 tools/param_types.py show battleMenu_navigate_8047950) */
+typedef struct Rec_battle_menu_navigate_menu {
+    u8 pad_00[18];   /* 0x00 */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+    u16 unk_16;   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+    u32 unk_1C;   /* 0x1C */
+} Rec_battle_menu_navigate_menu;
+_Static_assert(sizeof(Rec_battle_menu_navigate_menu) == 32, "Rec_battle_menu_navigate_menu");
+
+/* 0x00000000 Rec_run_chip_script_silently_menu: one record, 40 bytes, what these parameters point to: run_chip_script_silently(menu), run_chip_script_with_sound(menu), scale_value_unless_state1(object), show_chip_info_battleMenu_showChipInfo(menu); field names are offsets, not meanings (python3 tools/param_types.py show battleMenu_showChipInfo) */
+typedef struct Rec_run_chip_script_silently_menu {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[4];   /* 0x02 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[12];   /* 0x08 */
+    u16 unk_14;   /* 0x14 */
+    u8 pad_16[2];   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+    u8 pad_1A[2];   /* 0x1A */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u32 unk_24;   /* 0x24 */
+} Rec_run_chip_script_silently_menu;
+_Static_assert(sizeof(Rec_run_chip_script_silently_menu) == 40, "Rec_run_chip_script_silently_menu");
+
+/* 0x00000000 Rec_dispatch_substate_battle_obj: one record, 9 bytes, what these parameters point to: dispatch_substate(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show battleObj_dispatchSubstate_803AA40) */
+typedef struct Rec_dispatch_substate_battle_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_substate_battle_obj;
+_Static_assert(sizeof(Rec_dispatch_substate_battle_obj) == 9, "Rec_dispatch_substate_battle_obj");
+
+/* 0x00000000 Rec_battle_ai_action_step_aiData: one record, 23 bytes, what these parameters point to: battle_ai_action_step(aiData), battle_ai_setup_attack_params(aiData); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_aiActionStep_810CE1A) */
+typedef struct Rec_battle_ai_action_step_aiData {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Version_16;   /* 0x16 */
+} Rec_battle_ai_action_step_aiData;
+_Static_assert(sizeof(Rec_battle_ai_action_step_aiData) == 23, "Rec_battle_ai_action_step_aiData");
+
+/* 0x00000000 Rec_battle_ai_setup_attack_params_aiState: one record, 7 bytes, what these parameters point to: battle_ai_action_step(aiState), battle_ai_setup_attack_params(aiState); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_aiActionStep_810CE1A) */
+typedef struct Rec_battle_ai_setup_attack_params_aiState {
+    u8 pad_00[6];   /* 0x00 */
+    u8 StepCounter;   /* 0x06 */
+} Rec_battle_ai_setup_attack_params_aiState;
+_Static_assert(sizeof(Rec_battle_ai_setup_attack_params_aiState) == 7, "Rec_battle_ai_setup_attack_params_aiState");
+
+/* 0x00000000 Rec_battle_ai_action_step_attackVars: one record, 60 bytes, what these parameters point to: battle_ai_action_step(attackVars), battle_ai_setup_attack_params(attackVars), check_panel_for_target(ai_vars); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_aiActionStep_810CE1A) */
+typedef struct Rec_battle_ai_action_step_attackVars {
+    u8 pad_00[3];   /* 0x00 */
+    u8 AiDifficultyTier;   /* 0x03 */
+    u8 pad_04[4];   /* 0x04 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 TimerOrCycles;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[6];   /* 0x12 */
+    u16 AttackDuration;   /* 0x18 */
+    u8 pad_1A[14];   /* 0x1A */
+    u32 PanelChooseCallback;   /* 0x28 */
+    u32 TargetObjectPtr;   /* 0x2C */
+    u32 ScratchVar;   /* 0x30 */
+    u32 AiAttackParam;   /* 0x34 */
+    u32 PanelParamFlags2;   /* 0x38 */
+} Rec_battle_ai_action_step_attackVars;
+_Static_assert(sizeof(Rec_battle_ai_action_step_attackVars) == 60, "Rec_battle_ai_action_step_attackVars");
+
+/* 0x00000000 Rec_tick_beast_sp_obj_addr: one record, 16 bytes, what these parameters point to: check_or_init_beast_out(mapObjectTrio), free_map_object_trio(objects), init_beast_mode_ai_phase(context), start_cutscene_script(mapObjectTrio), tick_beast_sp(obj_addr); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_beastModeAiPhaseInit_80898B2) */
+typedef struct Rec_tick_beast_sp_obj_addr {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_tick_beast_sp_obj_addr;
+_Static_assert(sizeof(Rec_tick_beast_sp_obj_addr) == 16, "Rec_tick_beast_sp_obj_addr");
+
+/* 0x00000000 Rec_beginBeastSpTargetAnim_src: one record, 3 bytes, what these parameters point to: beginBeastSpTargetAnim(src); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_beastSpBeginTargetAnim_80A7F78) */
+typedef struct Rec_beginBeastSpTargetAnim_src {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_beginBeastSpTargetAnim_src;
+_Static_assert(sizeof(Rec_beginBeastSpTargetAnim_src) == 3, "Rec_beginBeastSpTargetAnim_src");
+
+/* 0x00000000 Rec_beast_sp_update_owner: one record, 14 bytes, what these parameters point to: beast_sp_update(owner), init_beastSp(owner); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_beastSp_init_811E26C) */
+typedef struct Rec_beast_sp_update_owner {
+    u8 pad_00[13];   /* 0x00 */
+    u8 unk_0D;   /* 0x0D */
+} Rec_beast_sp_update_owner;
+_Static_assert(sizeof(Rec_beast_sp_update_owner) == 14, "Rec_beast_sp_update_owner");
+
+/* 0x00000000 Rec_free_collision_data_collisionData: one record, 72 bytes, what these parameters point to: battleObject_destroy_8016C4E:call_object_freeCollisionData(r0), battle_object_stepLifetimeDestroyOnHit_80C532E:call_object_freeCollisionData(r0), free_collision_data(collisionData), object_explodeAndFree:call_object_freeCollisionData(r0); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_destroy_8016C4E:call_object_freeCollisionData) */
+typedef struct Rec_free_collision_data_collisionData {
+    u8 Enabled;   /* 0x00 */
+    u8 pad_01[67];   /* 0x01 */
+    u32 CollisionIndexBit;   /* 0x44 */
+} Rec_free_collision_data_collisionData;
+_Static_assert(sizeof(Rec_free_collision_data_collisionData) == 72, "Rec_free_collision_data_collisionData");
+
+/* 0x00000000 Rec_battleObject_dispatchBeastOutAction_battleObj: one record, 17 bytes, what these parameters point to: battleObject_dispatchBeastOutAction(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchBeastOutAction) */
+typedef struct Rec_battleObject_dispatchBeastOutAction_battleObj {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+} Rec_battleObject_dispatchBeastOutAction_battleObj;
+_Static_assert(sizeof(Rec_battleObject_dispatchBeastOutAction_battleObj) == 17, "Rec_battleObject_dispatchBeastOutAction_battleObj");
+
+/* 0x00000000 Rec_dispatch_cur_phase_handler_object: one record, 11 bytes, what these parameters point to: battleObject_dispatchCurPhaseHandler_80C3322:dispatch_cur_phase_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchCurPhaseHandler_80C3322) */
+typedef struct Rec_dispatch_cur_phase_handler_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_dispatch_cur_phase_handler_object;
+_Static_assert(sizeof(Rec_dispatch_cur_phase_handler_object) == 11, "Rec_dispatch_cur_phase_handler_object");
+
+/* 0x00000000 Rec_dispatch_current_phase_object: one record, 11 bytes, what these parameters point to: dispatch_current_phase(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchCurPhaseHandler_80E9024) */
+typedef struct Rec_dispatch_current_phase_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_dispatch_current_phase_object;
+_Static_assert(sizeof(Rec_dispatch_current_phase_object) == 11, "Rec_dispatch_current_phase_object");
+
+/* 0x00000000 Rec_dispatch_cur_state_action_battleObject: one record, 9 bytes, what these parameters point to: dispatch_cur_state_action(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchCurStateAction_811E360) */
+typedef struct Rec_dispatch_cur_state_action_battleObject {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_cur_state_action_battleObject;
+_Static_assert(sizeof(Rec_dispatch_cur_state_action_battleObject) == 9, "Rec_dispatch_cur_state_action_battleObject");
+
+/* 0x00000000 Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject: one record, 10 bytes, what these parameters point to: dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchFreezeAction_80E9000) */
+typedef struct Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+} Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject;
+_Static_assert(sizeof(Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject) == 10, "Rec_dispatch_freeze_action_battleObject_dispatchFreezeAction_80E9000_battleObject");
+
+/* 0x00000000 Rec_run_object_handler_object: one record, 9 bytes, what these parameters point to: battleObject_dispatchSpriteInitByMode_811E61C:run_object_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchSpriteInitByMode_811E61C) */
+typedef struct Rec_run_object_handler_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_handler_object;
+_Static_assert(sizeof(Rec_run_object_handler_object) == 9, "Rec_run_object_handler_object");
+
+/* 0x00000000 Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object: one record, 10 bytes, what these parameters point to: dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchTimeFreezeAction_80E3748) */
+typedef struct Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+} Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object;
+_Static_assert(sizeof(Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object) == 10, "Rec_dispatch_time_freeze_action_battleObject_dispatchTimeFreezeAction_80E3748_battle_object");
+
+/* 0x00000000 Rec_dispatch_time_freeze_phase_battle_object: one record, 10 bytes, what these parameters point to: dispatch_time_freeze_phase(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_dispatchTimeFreezePhase_80E5FDC) */
+typedef struct Rec_dispatch_time_freeze_phase_battle_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+} Rec_dispatch_time_freeze_phase_battle_object;
+_Static_assert(sizeof(Rec_dispatch_time_freeze_phase_battle_object) == 10, "Rec_dispatch_time_freeze_phase_battle_object");
+
+/* 0x00000000 Rec_draw_and_animate_811F508_object: one record, 18 bytes, what these parameters point to: draw_and_animate_811F508(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawAndAdvanceAnimRow_811F508) */
+typedef struct Rec_draw_and_animate_811F508_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 pad_0C[4];   /* 0x0C */
+    u16 unk_10;   /* 0x10 */
+} Rec_draw_and_animate_811F508_object;
+_Static_assert(sizeof(Rec_draw_and_animate_811F508_object) == 18, "Rec_draw_and_animate_811F508_object");
+
+/* 0x00000000 Rec_build_chip_slot_list_entry_base: a table of records, stride 32, 32 bytes, what these parameters point to: battleObject_drawFolderEditScreenGfx_8134310:call_battle_buildChipFolderOamPack_81203E4(entry_base), battle_renderChipPackScreenTilemap:call_battle_buildChipFolderOamPack_81203E4(entry_base), build_chip_slot_list(entry_base), menuCopyBackgroundTiles_804A7C0:call_battle_buildChipFolderOamPack_81203E4; field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawFolderEditScreenGfx_8134310:call_battle_buildChipFolderOamPack_81203E4) */
+typedef struct Rec_build_chip_slot_list_entry_base {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_build_chip_slot_list_entry_base;
+_Static_assert(sizeof(Rec_build_chip_slot_list_entry_base) == 32, "Rec_build_chip_slot_list_entry_base");
+
+/* 0x00000000 Rec_draw_chip_select_names_list: a table of records, stride 32, 32 bytes, what these parameters point to: battleObject_drawFolderEditScreenGfx_8134310:call_battle_drawChipSelectFighterNames_81200EC(r1), battle_drawChipSelectNameAndIconRows:call_battle_drawChipSelectFighterNames_81200EC(r1), draw_chip_select_names(list); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawFolderEditScreenGfx_8134310:call_battle_drawChipSelectFighterNames_81200EC) */
+typedef struct Rec_draw_chip_select_names_list {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_draw_chip_select_names_list;
+_Static_assert(sizeof(Rec_draw_chip_select_names_list) == 32, "Rec_draw_chip_select_names_list");
+
+/* 0x00000000 Rec_fill_chip_pack_entries_entries: a table of records, stride 8, 8 bytes, what these parameters point to: battleObject_drawFolderEditScreenGfx_8134310:call_battle_fillChipPackEntries_81204C4(entries), battle_renderChipPackScreenTilemap:call_battle_fillChipPackEntries_81204C4(entries), fill_chip_pack_entries(entries), menuCopyBackgroundTiles_804A7C0:call_battle_fillChipPackEntries_81204C4(r2); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawFolderEditScreenGfx_8134310:call_battle_fillChipPackEntries_81204C4) */
+typedef struct Rec_fill_chip_pack_entries_entries {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_fill_chip_pack_entries_entries;
+_Static_assert(sizeof(Rec_fill_chip_pack_entries_entries) == 8, "Rec_fill_chip_pack_entries_entries");
+
+/* 0x00000000 Rec_fill_chip_pack_entries_records: a table of records, stride 32, 32 bytes, what these parameters point to: battleObject_drawFolderEditScreenGfx_8134310:call_battle_fillChipPackEntries_81204C4(records), battle_renderChipPackScreenTilemap:call_battle_fillChipPackEntries_81204C4(records), fill_chip_pack_entries(records), menuCopyBackgroundTiles_804A7C0:call_battle_fillChipPackEntries_81204C4(r1); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawFolderEditScreenGfx_8134310:call_battle_fillChipPackEntries_81204C4) */
+typedef struct Rec_fill_chip_pack_entries_records {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_fill_chip_pack_entries_records;
+_Static_assert(sizeof(Rec_fill_chip_pack_entries_records) == 32, "Rec_fill_chip_pack_entries_records");
+
+/* 0x00000000 Rec_load_chip_icon_slots_slot_base: a table of records, stride 32, 32 bytes, what these parameters point to: battleObject_drawFolderEditScreenGfx_8134310:call_battle_loadChipIconSlots_8120458(r1), battle_drawChipSelectNameAndIconRows:call_battle_loadChipIconSlots_8120458(r1), battle_renderChipPackScreenTilemap:call_battle_loadChipIconSlots_8120458(r1), load_chip_icon_slots(slot_base); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawFolderEditScreenGfx_8134310:call_battle_loadChipIconSlots_8120458) */
+typedef struct Rec_load_chip_icon_slots_slot_base {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_load_chip_icon_slots_slot_base;
+_Static_assert(sizeof(Rec_load_chip_icon_slots_slot_base) == 32, "Rec_load_chip_icon_slots_slot_base");
+
+/* 0x00000000 Rec_load_folder_chip_gfx_entry_array: a table of records, stride 32, 32 bytes, what these parameters point to: battleObject_drawFolderEditScreenGfx_8134310:call_battle_loadFolderChipGfx_8120390(entry_array), battle_renderChipPackScreenTilemap:call_battle_loadFolderChipGfx_8120390(entry_array), load_folder_chip_gfx(entry_array), menuCopyBackgroundTiles_804A7C0:call_battle_loadFolderChipGfx_8120390(r1); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawFolderEditScreenGfx_8134310:call_battle_loadFolderChipGfx_8120390) */
+typedef struct Rec_load_folder_chip_gfx_entry_array {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_load_folder_chip_gfx_entry_array;
+_Static_assert(sizeof(Rec_load_folder_chip_gfx_entry_array) == 32, "Rec_load_folder_chip_gfx_entry_array");
+
+/* 0x00000000 Rec_show_icon_sprites_state: one record, 38 bytes, what these parameters point to: show_icon_sprites(state); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_drawIconSprites_81281E0) */
+typedef struct Rec_show_icon_sprites_state {
+    u8 pad_00[30];   /* 0x00 */
+    u16 unk_1E;   /* 0x1E */
+    u8 pad_20[4];   /* 0x20 */
+    u16 unk_24;   /* 0x24 */
+} Rec_show_icon_sprites_state;
+_Static_assert(sizeof(Rec_show_icon_sprites_state) == 38, "Rec_show_icon_sprites_state");
+
+/* 0x00000000 Rec_drift_z_or_spawn_effect_obj: one record, 64 bytes, what these parameters point to: drift_z_or_spawn_effect(obj); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_driftZTimerThenSpawnEffect_80C38DA) */
+typedef struct Rec_drift_z_or_spawn_effect_obj {
+    u8 pad_00[32];   /* 0x00 */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[18];   /* 0x22 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 Z;   /* 0x3C */
+} Rec_drift_z_or_spawn_effect_obj;
+_Static_assert(sizeof(Rec_drift_z_or_spawn_effect_obj) == 64, "Rec_drift_z_or_spawn_effect_obj");
+
+/* 0x00000000 Rec_handle_move_alignment_moveTable: a table of records, stride 32, 32 bytes, what these parameters point to: handle_move_alignment(moveTable); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_handleMoveAlignment_81352A0) */
+typedef struct Rec_handle_move_alignment_moveTable {
+    u8 pad_00[24];   /* 0x00 */
+    u32 unk_18;   /* 0x18 */
+    u8 pad_1C[4];   /* 0x1C */
+} Rec_handle_move_alignment_moveTable;
+_Static_assert(sizeof(Rec_handle_move_alignment_moveTable) == 32, "Rec_handle_move_alignment_moveTable");
+
+/* 0x00000000 Rec_timer_tick_obj: one record, 24 bytes, what these parameters point to: dispatch_field_layout(battle_obj), init_battle_field_tiles(battle_obj), timer_tick(obj); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_initBattleFieldTilesAndSfxTimer_804C770) */
+typedef struct Rec_timer_tick_obj {
+    u8 pad_00[14];   /* 0x00 */
+    u8 unk_0E;   /* 0x0E */
+    u8 pad_0F[5];   /* 0x0F */
+    u32 unk_14;   /* 0x14 */
+} Rec_timer_tick_obj;
+_Static_assert(sizeof(Rec_timer_tick_obj) == 24, "Rec_timer_tick_obj");
+
+/* 0x00000000 Rec_init_panel_object_spawnData: one record, 18 bytes, what these parameters point to: battleObject_initSpriteAndPlaceOnPanel_80C2A9C:init_panel_object(spawnData); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_initSpriteAndPlaceOnPanel_80C2A9C) */
+typedef struct Rec_init_panel_object_spawnData {
+    u8 pad_00[16];   /* 0x00 */
+    u16 unk_10;   /* 0x10 */
+} Rec_init_panel_object_spawnData;
+_Static_assert(sizeof(Rec_init_panel_object_spawnData) == 18, "Rec_init_panel_object_spawnData");
+
+/* 0x00000000 Rec_battleObject_panelHitHead_obj: one record, 8 bytes, what these parameters point to: battleObject_panelHitHead(obj); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_isHitByPanelRectangle_8031570) */
+typedef struct Rec_battleObject_panelHitHead_obj {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_battleObject_panelHitHead_obj;
+_Static_assert(sizeof(Rec_battleObject_panelHitHead_obj) == 8, "Rec_battleObject_panelHitHead_obj");
+
+/* 0x00000000 Rec_load_ai_data_entry_aiData: one record, 148 bytes, what these parameters point to: load_ai_data_entry(aiData); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_loadAIDataEntry_80A6014) */
+typedef struct Rec_load_ai_data_entry_aiData {
+    u8 pad_00[136];   /* 0x00 */
+    u32 unk_88;   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+    u32 unk_90;   /* 0x90 */
+} Rec_load_ai_data_entry_aiData;
+_Static_assert(sizeof(Rec_load_ai_data_entry_aiData) == 148, "Rec_load_ai_data_entry_aiData");
+
+/* 0x00000000 Rec_load_beast_outform_gfx_r5: one record, 76 bytes, what these parameters point to: load_beast_outform_gfx(r5), resolve_emotion_palette_for_object(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_loadBeastOutFormGfx_801CC34) */
+typedef struct Rec_load_beast_outform_gfx_r5 {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+    u8 pad_11[4];   /* 0x11 */
+    u8 unk_15;   /* 0x15 */
+    u8 pad_16[50];   /* 0x16 */
+    u32 unk_48;   /* 0x48 */
+} Rec_load_beast_outform_gfx_r5;
+_Static_assert(sizeof(Rec_load_beast_outform_gfx_r5) == 76, "Rec_load_beast_outform_gfx_r5");
+
+/* 0x00000000 Rec_step_gfx_anim_load_gfx_anim_8083FFC_state: one record, 24 bytes, what these parameters point to: load_object_table_values(object), step_gfx_anim_load_gfx_anim_8083FFC(state), step_intro(scene), step_staged_gfx_anim(obj), store_value_div5(object), update_chatbox_runner(state); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_loadKindTableValues_80842D8) */
+typedef struct Rec_step_gfx_anim_load_gfx_anim_8083FFC_state {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[2];   /* 0x05 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[2];   /* 0x09 */
+    u8 unk_0B;   /* 0x0B */
+    u8 pad_0C[1];   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u8 unk_10;   /* 0x10 */
+    u8 pad_11[1];   /* 0x11 */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+    u16 unk_16;   /* 0x16 */
+} Rec_step_gfx_anim_load_gfx_anim_8083FFC_state;
+_Static_assert(sizeof(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state) == 24, "Rec_step_gfx_anim_load_gfx_anim_8083FFC_state");
+
+/* 0x00000000 Rec_init_sprite_variant_player_slot: one record, 5 bytes, what these parameters point to: battleObject_navigationArrowInit_8116B00:init_sprite_variant(player_slot); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_navigationArrowInit_8116B00) */
+typedef struct Rec_init_sprite_variant_player_slot {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_init_sprite_variant_player_slot;
+_Static_assert(sizeof(Rec_init_sprite_variant_player_slot) == 5, "Rec_init_sprite_variant_player_slot");
+
+/* 0x00000000 Rec_camera_stepShared_obj: one record, 48 bytes, what these parameters point to: camera_stepShared(obj), pan_camera_to_beast_out_target(pan_state); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_panCameraToBeastOutTarget_80A58AC) */
+typedef struct Rec_camera_stepShared_obj {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[5];   /* 0x07 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[8];   /* 0x18 */
+    u32 unk_20;   /* 0x20 */
+    u32 unk_24;   /* 0x24 */
+    u32 unk_28;   /* 0x28 */
+    u32 unk_2C;   /* 0x2C */
+} Rec_camera_stepShared_obj;
+_Static_assert(sizeof(Rec_camera_stepShared_obj) == 48, "Rec_camera_stepShared_obj");
+
+/* 0x00000000 Rec_copy_position_offset_player: one record, 148 bytes, what these parameters point to: copy_position_offset(player), pan_camera_to_beast_out_target(beast_obj), run_setup_and_enter(r6), set_player_direction_and_anim_from_ai_state(ai_state), updateBeastOutPwrAtk(owner); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_panCameraToBeastOutTarget_80A58AC) */
+typedef struct Rec_copy_position_offset_player {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[116];   /* 0x08 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+    u32 unk_88;   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+    u32 unk_90;   /* 0x90 */
+} Rec_copy_position_offset_player;
+_Static_assert(sizeof(Rec_copy_position_offset_player) == 148, "Rec_copy_position_offset_player");
+
+/* 0x00000000 Rec_queue_anim_frame_battle_object: one record, 54 bytes, what these parameters point to: queue_anim_frame(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_queueAnimFrame) */
+typedef struct Rec_queue_anim_frame_battle_object {
+    u8 pad_00[21];   /* 0x00 */
+    u8 unk_15;   /* 0x15 */
+    u8 pad_16[30];   /* 0x16 */
+    u16 unk_34;   /* 0x34 */
+} Rec_queue_anim_frame_battle_object;
+_Static_assert(sizeof(Rec_queue_anim_frame_battle_object) == 54, "Rec_queue_anim_frame_battle_object");
+
+/* 0x00000000 Rec_run_cur_anim_handler_object: one record, 17 bytes, what these parameters point to: run_cur_anim_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_runCurAnimHandler_804CD20) */
+typedef struct Rec_run_cur_anim_handler_object {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+} Rec_run_cur_anim_handler_object;
+_Static_assert(sizeof(Rec_run_cur_anim_handler_object) == 17, "Rec_run_cur_anim_handler_object");
+
+/* 0x00000000 Rec_run_battle_object_phase_battleObject_runPhase_object: one record, 11 bytes, what these parameters point to: run_battle_object_phase_battleObject_runPhase(object), run_current_battle_object_phase(r5); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_runCurrentPhase) */
+typedef struct Rec_run_battle_object_phase_battleObject_runPhase_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_run_battle_object_phase_battleObject_runPhase_object;
+_Static_assert(sizeof(Rec_run_battle_object_phase_battleObject_runPhase_object) == 11, "Rec_run_battle_object_phase_battleObject_runPhase_object");
+
+/* 0x00000000 Rec_consume_chip_chipInfo: one record, 12 bytes, what these parameters point to: consume_chip(chipInfo); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_runCustomScreenChipPickerEffect_8028476) */
+typedef struct Rec_consume_chip_chipInfo {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u32 unk_08;   /* 0x08 */
+} Rec_consume_chip_chipInfo;
+_Static_assert(sizeof(Rec_consume_chip_chipInfo) == 12, "Rec_consume_chip_chipInfo");
+
+/* 0x00000000 Rec_update_panel_reserve_and_dispatch_attack: one record, 24 bytes, what these parameters point to: battleObject_runPhaseUpdateWithTimerReset_810D970:update_battle_object_phase(r7), battle_objectCleanupAndDispatch(r7), battle_objectRunPhaseHandlerTable:call_battle_defeatPhaseDispatch(r7), battle_objectTickExtraVarsThenDispatch_811363C:call_battle_objectUpdateDispatchPhase_80165C2(r7), battle_objec; field names are offsets, not meanings (python3 tools/param_types.py show battleObject_runPhaseUpdateWithTimerReset_810D970) */
+typedef struct Rec_update_panel_reserve_and_dispatch_attack {
+    u8 pad_00[22];   /* 0x00 */
+    u8 TargetPanelX;   /* 0x16 */
+    u8 TargetPanelY;   /* 0x17 */
+} Rec_update_panel_reserve_and_dispatch_attack;
+_Static_assert(sizeof(Rec_update_panel_reserve_and_dispatch_attack) == 24, "Rec_update_panel_reserve_and_dispatch_attack");
+
+/* 0x00000000 Rec_scan_hitboxes_obj: one record, 44 bytes, what these parameters point to: scan_hitboxes(obj); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_scanHitboxesAndSetFlags_80466D8) */
+typedef struct Rec_scan_hitboxes_obj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[8];   /* 0x04 */
+    s16 unk_0C;   /* 0x0C */
+    s16 unk_0E;   /* 0x0E */
+    u8 pad_10[3];   /* 0x10 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[4];   /* 0x14 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u8 pad_24[4];   /* 0x24 */
+    u32 unk_28;   /* 0x28 */
+} Rec_scan_hitboxes_obj;
+_Static_assert(sizeof(Rec_scan_hitboxes_obj) == 44, "Rec_scan_hitboxes_obj");
+
+/* 0x00000000 Rec_set_object_coords_from_cutscene_owner: one record, 14 bytes, what these parameters point to: set_object_coords_from_cutscene(owner); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_setCoordsFromCutsceneScript_811E3CC) */
+typedef struct Rec_set_object_coords_from_cutscene_owner {
+    u8 pad_00[13];   /* 0x00 */
+    u8 unk_0D;   /* 0x0D */
+} Rec_set_object_coords_from_cutscene_owner;
+_Static_assert(sizeof(Rec_set_object_coords_from_cutscene_owner) == 14, "Rec_set_object_coords_from_cutscene_owner");
+
+/* 0x00000000 Rec_set_object_field_60_object: one record, 100 bytes, what these parameters point to: battleObject_setField60IfNonNull_80C0136:set_object_field_60(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_setField60IfNonNull_80C0136) */
+typedef struct Rec_set_object_field_60_object {
+    u8 pad_00[96];   /* 0x00 */
+    u32 unk_60;   /* 0x60 */
+} Rec_set_object_field_60_object;
+_Static_assert(sizeof(Rec_set_object_field_60_object) == 100, "Rec_set_object_field_60_object");
+
+/* 0x00000000 Rec_set_object_field_60_object_2: one record, 100 bytes, what these parameters point to: battleObject_setOwnerFieldTwoIfPresent_80DFE28:set_object_field_60(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_setOwnerFieldTwoIfPresent_80DFE28) */
+typedef struct Rec_set_object_field_60_object_2 {
+    u8 pad_00[96];   /* 0x00 */
+    u32 unk_60;   /* 0x60 */
+} Rec_set_object_field_60_object_2;
+_Static_assert(sizeof(Rec_set_object_field_60_object_2) == 100, "Rec_set_object_field_60_object_2");
+
+/* 0x00000000 Rec_set_target_field_to_8_target: one record, 12 bytes, what these parameters point to: battle_updateProjectileObject:call_battleObject_setStateIfPresent_80E0DC0(r0), set_target_field_to_8(target), sub_80E3AFC:call_battleObject_setStateIfPresent_80E0DC0(r0), sub_810AA90:call_battleObject_setStateIfPresent_80E0DC0(r0); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_setStateIfPresent_80E0DC0) */
+typedef struct Rec_set_target_field_to_8_target {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_set_target_field_to_8_target;
+_Static_assert(sizeof(Rec_set_target_field_to_8_target) == 12, "Rec_set_target_field_to_8_target");
+
+/* 0x00000000 Rec_slash_wave_update_state: one record, 10 bytes, what these parameters point to: slash_wave_update(state); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_slashBeastWaveUpdate_80EAE28) */
+typedef struct Rec_slash_wave_update_state {
+    union {
+        u16 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 unk_01;   /* 0x01 */
+        };
+    };
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_slash_wave_update_state;
+_Static_assert(sizeof(Rec_slash_wave_update_state) == 10, "Rec_slash_wave_update_state");
+
+/* 0x00000000 Rec_future_panel_step_phase_state: one record, 26 bytes, what these parameters point to: future_panel_step_phase(state), step_future_panel(scratch); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_stepFuturePanel_80C2EC4) */
+typedef struct Rec_future_panel_step_phase_state {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[12];   /* 0x0D */
+    u8 unk_19;   /* 0x19 */
+} Rec_future_panel_step_phase_state;
+_Static_assert(sizeof(Rec_future_panel_step_phase_state) == 26, "Rec_future_panel_step_phase_state");
+
+/* 0x00000000 Rec_detach_battle_object_battleObject: one record, 92 bytes, what these parameters point to: battleObject_timedTeardownState_80C0EE2:call_sub_80E146C(r0), detach_battle_object(battleObject), sub_80E12BA:call_sub_80E146C(r0); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_timedTeardownState_80C0EE2:call_sub_80E146C) */
+typedef struct Rec_detach_battle_object_battleObject {
+    u8 pad_00[84];   /* 0x00 */
+    u32 CollisionDataPtr;   /* 0x54 */
+    u32 AIDataPtr;   /* 0x58 */
+} Rec_detach_battle_object_battleObject;
+_Static_assert(sizeof(Rec_detach_battle_object_battleObject) == 92, "Rec_detach_battle_object_battleObject");
+
+/* 0x00000000 Rec_battleObject_togglePlayerAllyLockout_object: one record, 6 bytes, what these parameters point to: battleObject_togglePlayerAllyLockout(object); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_togglePlayerAllyLockout) */
+typedef struct Rec_battleObject_togglePlayerAllyLockout_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_battleObject_togglePlayerAllyLockout_object;
+_Static_assert(sizeof(Rec_battleObject_togglePlayerAllyLockout_object) == 6, "Rec_battleObject_togglePlayerAllyLockout_object");
+
+/* 0x00000000 Rec_battleObject_updateAnimationBody_record: one record, 136 bytes, what these parameters point to: battleObject_updateAnimationBody(record), sub_80A7160:battle_object_step(owner); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_updateAnimationBody) */
+typedef struct Rec_battleObject_updateAnimationBody_record {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[1];   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[114];   /* 0x0A */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+} Rec_battleObject_updateAnimationBody_record;
+_Static_assert(sizeof(Rec_battleObject_updateAnimationBody_record) == 136, "Rec_battleObject_updateAnimationBody_record");
+
+/* 0x00000000 Rec_update_hitbox_panel_overlap_obj: one record, 44 bytes, what these parameters point to: update_hitbox_panel_overlap(obj); field names are offsets, not meanings (python3 tools/param_types.py show battleObject_updateHitboxPanelOverlap_804692C) */
+typedef struct Rec_update_hitbox_panel_overlap_obj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[8];   /* 0x04 */
+    s16 unk_0C;   /* 0x0C */
+    s16 unk_0E;   /* 0x0E */
+    u8 pad_10[3];   /* 0x10 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[4];   /* 0x14 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u8 pad_24[4];   /* 0x24 */
+    u32 unk_28;   /* 0x28 */
+} Rec_update_hitbox_panel_overlap_obj;
+_Static_assert(sizeof(Rec_update_hitbox_panel_overlap_obj) == 44, "Rec_update_hitbox_panel_overlap_obj");
+
+/* 0x00000000 Rec_chatbox_setup_chatbox: one record, 25 bytes, what these parameters point to: chatbox_setup(chatbox), chatbox_stepIfGatesOpen(naviArg), restore_saved_settings(object), tick_background_animation(object); field names are offsets, not meanings (python3 tools/param_types.py show battleToolkit_initHud_804C08C) */
+typedef struct Rec_chatbox_setup_chatbox {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[1];   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 unk_14;   /* 0x14 */
+    u8 unk_15;   /* 0x15 */
+    u8 unk_16;   /* 0x16 */
+    u8 unk_17;   /* 0x17 */
+    u8 unk_18;   /* 0x18 */
+} Rec_chatbox_setup_chatbox;
+_Static_assert(sizeof(Rec_chatbox_setup_chatbox) == 25, "Rec_chatbox_setup_chatbox");
+
+/* 0x00000000 Rec_tutorial_check_custom_screen_battle_obj: one record, 74 bytes, what these parameters point to: tutorial_check_custom_screen(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show battleTutorialCheckCustomScreen) */
+typedef struct Rec_tutorial_check_custom_screen_battle_obj {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[63];   /* 0x09 */
+    u8 unk_48;   /* 0x48 */
+    u8 unk_49;   /* 0x49 */
+} Rec_tutorial_check_custom_screen_battle_obj;
+_Static_assert(sizeof(Rec_tutorial_check_custom_screen_battle_obj) == 74, "Rec_tutorial_check_custom_screen_battle_obj");
+
+/* 0x00000000 Rec_first_check_text_trigger_object: one record, 26 bytes, what these parameters point to: first_check_text_trigger(object); field names are offsets, not meanings (python3 tools/param_types.py show battleTutorial_firstCheckTextTrigger) */
+typedef struct Rec_first_check_text_trigger_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[6];   /* 0x02 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[16];   /* 0x09 */
+    u8 unk_19;   /* 0x19 */
+} Rec_first_check_text_trigger_object;
+_Static_assert(sizeof(Rec_first_check_text_trigger_object) == 26, "Rec_first_check_text_trigger_object");
+
+/* 0x00000000 Rec_first_get_step_script_id_object: one record, 9 bytes, what these parameters point to: first_get_step_script_id(object); field names are offsets, not meanings (python3 tools/param_types.py show battleTutorial_firstGetStepScriptId) */
+typedef struct Rec_first_get_step_script_id_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_first_get_step_script_id_object;
+_Static_assert(sizeof(Rec_first_get_step_script_id_object) == 9, "Rec_first_get_step_script_id_object");
+
+/* 0x00000000 Rec_build_folder_entry_records_records: a table of records, stride 12, 12 bytes, what these parameters point to: build_folder_entry_records(records); field names are offsets, not meanings (python3 tools/param_types.py show battle_BuildFolderEntryRecords_8027EE8) */
+typedef struct Rec_build_folder_entry_records_records {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 unk_08;   /* 0x08 */
+} Rec_build_folder_entry_records_records;
+_Static_assert(sizeof(Rec_build_folder_entry_records_records) == 12, "Rec_build_folder_entry_records_records");
+
+/* 0x00000000 Rec_play_anim_then_next_object: one record, 34 bytes, what these parameters point to: play_anim_then_next(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_actionPlayAnimThenNext) */
+typedef struct Rec_play_anim_then_next_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        u8 CurPhase;   /* 0x0A */
+    };
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[15];   /* 0x11 */
+    u16 Timer;   /* 0x20 */
+} Rec_play_anim_then_next_object;
+_Static_assert(sizeof(Rec_play_anim_then_next_object) == 34, "Rec_play_anim_then_next_object");
+
+/* 0x00000000 Rec_setup_ai_attack_damage_vars_attack_vars: one record, 12 bytes, what these parameters point to: setup_ai_attack_damage_vars(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_aiAtkESetupDamageVars) */
+typedef struct Rec_setup_ai_attack_damage_vars_attack_vars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+} Rec_setup_ai_attack_damage_vars_attack_vars;
+_Static_assert(sizeof(Rec_setup_ai_attack_damage_vars_attack_vars) == 12, "Rec_setup_ai_attack_damage_vars_attack_vars");
+
+/* 0x00000000 Rec_set_beast_power_damage_attack_vars: one record, 12 bytes, what these parameters point to: set_beast_power_damage(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_aiAttackSetBeastPwrDamage) */
+typedef struct Rec_set_beast_power_damage_attack_vars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+} Rec_set_beast_power_damage_attack_vars;
+_Static_assert(sizeof(Rec_set_beast_power_damage_attack_vars) == 12, "Rec_set_beast_power_damage_attack_vars");
+
+/* 0x00000000 Rec_mettaur_begin_panel_choose_aiData: one record, 23 bytes, what these parameters point to: mettaur_begin_panel_choose(aiData); field names are offsets, not meanings (python3 tools/param_types.py show battle_aiMettaurBeginPanelChoose_810A0D4) */
+typedef struct Rec_mettaur_begin_panel_choose_aiData {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Version_16;   /* 0x16 */
+} Rec_mettaur_begin_panel_choose_aiData;
+_Static_assert(sizeof(Rec_mettaur_begin_panel_choose_aiData) == 23, "Rec_mettaur_begin_panel_choose_aiData");
+
+/* 0x00000000 Rec_mettaur_begin_panel_choose_aiState: one record, 4 bytes, what these parameters point to: mettaur_begin_panel_choose(aiState); field names are offsets, not meanings (python3 tools/param_types.py show battle_aiMettaurBeginPanelChoose_810A0D4) */
+typedef struct Rec_mettaur_begin_panel_choose_aiState {
+    u8 pad_00[2];   /* 0x00 */
+    u16 SubState;   /* 0x02 */
+} Rec_mettaur_begin_panel_choose_aiState;
+_Static_assert(sizeof(Rec_mettaur_begin_panel_choose_aiState) == 4, "Rec_mettaur_begin_panel_choose_aiState");
+
+/* 0x00000000 Rec_mettaur_begin_panel_choose_attackVars: one record, 44 bytes, what these parameters point to: mettaur_begin_panel_choose(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show battle_aiMettaurBeginPanelChoose_810A0D4) */
+typedef struct Rec_mettaur_begin_panel_choose_attackVars {
+    u8 pad_00[24];   /* 0x00 */
+    u16 AttackDuration;   /* 0x18 */
+    u8 pad_1A[14];   /* 0x1A */
+    u32 PanelChooseCallback;   /* 0x28 */
+} Rec_mettaur_begin_panel_choose_attackVars;
+_Static_assert(sizeof(Rec_mettaur_begin_panel_choose_attackVars) == 44, "Rec_mettaur_begin_panel_choose_attackVars");
+
+/* 0x00000000 Rec_dispatch_ai_state_obj: one record, 9 bytes, what these parameters point to: battle_aiState_dispatchStateMachine_811E168:dispatch_ai_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_aiState_dispatchStateMachine_811E168) */
+typedef struct Rec_dispatch_ai_state_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_ai_state_obj;
+_Static_assert(sizeof(Rec_dispatch_ai_state_obj) == 9, "Rec_dispatch_ai_state_obj");
+
+/* 0x00000000 Rec_update_attack_sub_80C2D8C_vars: one record, 28 bytes, what these parameters point to: battle_ai_attackVars_step3_8014E08:call_battle_spawnExtraVarsObject(r7), battle_frontPanelAttackPhase:call_battle_spawnExtraVarsObject(r7), spawn_dimming_region_battle_dimmingRegionAttackPhaseTick(extraVarsParam), strike_panel_ahead(vars), update_attack_sub_80C2D8C(vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_ai_attackVars_step3_8014E08:call_battle_spawnExtraVarsObject) */
+typedef struct Rec_update_attack_sub_80C2D8C_vars {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+    u8 pad_10[9];   /* 0x10 */
+    u8 unk_19;   /* 0x19 */
+    u8 pad_1A[2];   /* 0x1A */
+} Rec_update_attack_sub_80C2D8C_vars;
+_Static_assert(sizeof(Rec_update_attack_sub_80C2D8C_vars) == 28, "Rec_update_attack_sub_80C2D8C_vars");
+
+/* 0x00000000 Rec_tick_pwr_atk_presses_obj: one record, 58 bytes, what these parameters point to: tick_pwr_atk_presses(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_ai_tickPwrAtkPresses_801CC94) */
+typedef struct Rec_tick_pwr_atk_presses_obj {
+    u8 pad_00[15];   /* 0x00 */
+    u8 unk_0F;   /* 0x0F */
+    u8 pad_10[5];   /* 0x10 */
+    u8 unk_15;   /* 0x15 */
+    u8 pad_16[1];   /* 0x16 */
+    u8 unk_17;   /* 0x17 */
+    u8 pad_18[5];   /* 0x18 */
+    u8 unk_1D;   /* 0x1D */
+    u8 unk_1E;   /* 0x1E */
+    u8 pad_1F[25];   /* 0x1F */
+    u16 unk_38;   /* 0x38 */
+} Rec_tick_pwr_atk_presses_obj;
+_Static_assert(sizeof(Rec_tick_pwr_atk_presses_obj) == 58, "Rec_tick_pwr_atk_presses_obj");
+
+/* 0x00000000 Rec_tick_and_spawn_alliance_effects_battle_object: one record, 23 bytes, what these parameters point to: tick_and_spawn_alliance_effects(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_allianceTickAndSpawnEffects_801050C) */
+typedef struct Rec_tick_and_spawn_alliance_effects_battle_object {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_tick_and_spawn_alliance_effects_battle_object;
+_Static_assert(sizeof(Rec_tick_and_spawn_alliance_effects_battle_object) == 23, "Rec_tick_and_spawn_alliance_effects_battle_object");
+
+/* 0x00000000 Rec_battle_animateIntroOverlayFrame_overlay: one record, 7 bytes, what these parameters point to: battle_animateIntroOverlayFrame(overlay); field names are offsets, not meanings (python3 tools/param_types.py show battle_animateIntroOverlayFrame) */
+typedef struct Rec_battle_animateIntroOverlayFrame_overlay {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+} Rec_battle_animateIntroOverlayFrame_overlay;
+_Static_assert(sizeof(Rec_battle_animateIntroOverlayFrame_overlay) == 7, "Rec_battle_animateIntroOverlayFrame_overlay");
+
+/* 0x00000000 Rec_battle_end_countdown_tick_state: one record, 10 bytes, what these parameters point to: battle_end_countdown_tick(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_battleEndCountdownTick) */
+typedef struct Rec_battle_end_countdown_tick_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_battle_end_countdown_tick_state;
+_Static_assert(sizeof(Rec_battle_end_countdown_tick_state) == 10, "Rec_battle_end_countdown_tick_state");
+
+/* 0x00000000 Rec_battle_battleEndDelayStep_impl_battleObj: one record, 10 bytes, what these parameters point to: battle_battleEndDelayStep_impl(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show battle_battleEndDelayStep) */
+typedef struct Rec_battle_battleEndDelayStep_impl_battleObj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_battle_battleEndDelayStep_impl_battleObj;
+_Static_assert(sizeof(Rec_battle_battleEndDelayStep_impl_battleObj) == 10, "Rec_battle_battleEndDelayStep_impl_battleObj");
+
+/* 0x00000000 Rec_beast_out_tick_settle_and_emote_obj: one record, 12 bytes, what these parameters point to: beast_out_tick_settle_and_emote(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_beastOutTickSettleAndEmote_8038C78) */
+typedef struct Rec_beast_out_tick_settle_and_emote_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_beast_out_tick_settle_and_emote_obj;
+_Static_assert(sizeof(Rec_beast_out_tick_settle_and_emote_obj) == 12, "Rec_beast_out_tick_settle_and_emote_obj");
+
+/* 0x00000000 Rec_check_player_in_box_trigger_state: one record, 136 bytes, what these parameters point to: check_player_in_box_trigger(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_beastOut_checkPlayerInBoxTrigger_80A70FC) */
+typedef struct Rec_check_player_in_box_trigger_state {
+    u8 pad_00[124];   /* 0x00 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+} Rec_check_player_in_box_trigger_state;
+_Static_assert(sizeof(Rec_check_player_in_box_trigger_state) == 136, "Rec_check_player_in_box_trigger_state");
+
+/* 0x00000000 Rec_beast_sp_evolve_step_obj: one record, 24 bytes, what these parameters point to: beast_sp_evolve_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_beastSpEvolveStep_8141A10) */
+typedef struct Rec_beast_sp_evolve_step_obj {
+    u8 pad_00[11];   /* 0x00 */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u8 unk_10;   /* 0x10 */
+    u8 pad_11[2];   /* 0x11 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[3];   /* 0x14 */
+    u8 unk_17;   /* 0x17 */
+} Rec_beast_sp_evolve_step_obj;
+_Static_assert(sizeof(Rec_beast_sp_evolve_step_obj) == 24, "Rec_beast_sp_evolve_step_obj");
+
+/* 0x00000000 Rec_battle_beast_sp_start_cutscene_obj: one record, 13 bytes, what these parameters point to: battle_beast_sp_start_cutscene(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_beastSpStartCutscene) */
+typedef struct Rec_battle_beast_sp_start_cutscene_obj {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[5];   /* 0x07 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_battle_beast_sp_start_cutscene_obj;
+_Static_assert(sizeof(Rec_battle_beast_sp_start_cutscene_obj) == 13, "Rec_battle_beast_sp_start_cutscene_obj");
+
+/* 0x00000000 Rec_build_pack_from_folder_pack_base: a table of records, stride 32, 32 bytes, what these parameters point to: build_chip_pack_alt_entry(folderEntries), build_pack_for_slot(pack), build_pack_from_folder(pack_base), build_pack_from_folder(pack_cursor), build_pack_from_frame(pack_cursor); field names are offsets, not meanings (python3 tools/param_types.py show battle_buildChipPackFromFolderEntriesAltEntry) */
+typedef struct Rec_build_pack_from_folder_pack_base {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[4];   /* 0x18 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_build_pack_from_folder_pack_base;
+_Static_assert(sizeof(Rec_build_pack_from_folder_pack_base) == 32, "Rec_build_pack_from_folder_pack_base");
+
+/* 0x00000000 Rec_calc_target_approach_position: one record, 12 bytes, what these parameters point to: calc_target_approach(position), calc_vertical_approach(position); field names are offsets, not meanings (python3 tools/param_types.py show battle_calcTargetApproach) */
+typedef struct Rec_calc_target_approach_position {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_calc_target_approach_position;
+_Static_assert(sizeof(Rec_calc_target_approach_position) == 12, "Rec_calc_target_approach_position");
+
+/* 0x00000000 Rec_can_beast_out_battle_object: one record, 18 bytes, what these parameters point to: can_beast_out(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_canBeastOut_8141AD2) */
+typedef struct Rec_can_beast_out_battle_object {
+    u8 pad_00[17];   /* 0x00 */
+    u8 unk_11;   /* 0x11 */
+} Rec_can_beast_out_battle_object;
+_Static_assert(sizeof(Rec_can_beast_out_battle_object) == 18, "Rec_can_beast_out_battle_object");
+
+/* 0x00000000 Rec_battle_chatbox_setCursorTextFromEventFlag_textSource: one record, 8 bytes, what these parameters point to: battle_chatbox_setCursorTextFromEventFlag(textSource), check_player_actor_story_flag(r5), pick_battle_state_init_ptr(r5); field names are offsets, not meanings (python3 tools/param_types.py show battle_chatbox_setCursorTextFromEventFlag) */
+typedef struct Rec_battle_chatbox_setCursorTextFromEventFlag_textSource {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+} Rec_battle_chatbox_setCursorTextFromEventFlag_textSource;
+_Static_assert(sizeof(Rec_battle_chatbox_setCursorTextFromEventFlag_textSource) == 8, "Rec_battle_chatbox_setCursorTextFromEventFlag_textSource");
+
+/* 0x00000000 Rec_check_hp_digit4_state_obj_state_base: one record, 165 bytes, what these parameters point to: check_hp_digit4_state(obj_state_base); field names are offsets, not meanings (python3 tools/param_types.py show battle_checkHPDigit4State_801A6E8) */
+typedef struct Rec_check_hp_digit4_state_obj_state_base {
+    u8 pad_00[164];   /* 0x00 */
+    u8 unk_A4;   /* 0xA4 */
+} Rec_check_hp_digit4_state_obj_state_base;
+_Static_assert(sizeof(Rec_check_hp_digit4_state_obj_state_base) == 165, "Rec_check_hp_digit4_state_obj_state_base");
+
+/* 0x00000000 Rec_check_key_combo_buffer_buffer: a table of records, stride 2, 2 bytes, what these parameters point to: check_key_combo_buffer(buffer); field names are offsets, not meanings (python3 tools/param_types.py show battle_checkKeyComboBuffer) */
+typedef struct Rec_check_key_combo_buffer_buffer {
+    union {
+        u16 unk_00;   /* 0x00 */
+        u8 unk_00_u8;   /* 0x00 */
+        struct {
+            u8 pad_00_2[1];   /* 0x00 */
+            u8 unk_01;   /* 0x01 */
+        };
+    };
+} Rec_check_key_combo_buffer_buffer;
+_Static_assert(sizeof(Rec_check_key_combo_buffer_buffer) == 2, "Rec_check_key_combo_buffer_buffer");
+
+/* 0x00000000 Rec_close_navi_select_battle_obj: one record, 124 bytes, what these parameters point to: close_navi_select(battle_obj), confirm_navi_select(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_checkLinkPartnerCamera) */
+typedef struct Rec_close_navi_select_battle_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[107];   /* 0x09 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+} Rec_close_navi_select_battle_obj;
+_Static_assert(sizeof(Rec_close_navi_select_battle_obj) == 124, "Rec_close_navi_select_battle_obj");
+
+/* 0x00000000 Rec_check_version_boss_spawn_table: one record, 16 bytes, what these parameters point to: check_version_boss_spawn(table); field names are offsets, not meanings (python3 tools/param_types.py show battle_checkVersionBossSpawn) */
+typedef struct Rec_check_version_boss_spawn_table {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_check_version_boss_spawn_table;
+_Static_assert(sizeof(Rec_check_version_boss_spawn_table) == 16, "Rec_check_version_boss_spawn_table");
+
+/* 0x00000000 Rec_clamp_camera_to_bounds_camera: one record, 72 bytes, what these parameters point to: clamp_camera_to_bounds(camera); field names are offsets, not meanings (python3 tools/param_types.py show battle_clampCameraToBounds_80300AC) */
+typedef struct Rec_clamp_camera_to_bounds_camera {
+    u8 pad_00[4];   /* 0x00 */
+    u16 ScrollX;   /* 0x04 */
+    u16 CameraYInt;   /* 0x06 */
+    u8 pad_08[16];   /* 0x08 */
+    u32 MinX16_16;   /* 0x18 */
+    u32 MaxScrollX;   /* 0x1C */
+    u32 CameraMinZ;   /* 0x20 */
+    u32 MinY;   /* 0x24 */
+    u32 Unk_28;   /* 0x28 */
+    u32 Unk_2c;   /* 0x2C */
+    u8 pad_30[12];   /* 0x30 */
+    u32 nextX_3c;   /* 0x3C */
+    u32 nextY_40;   /* 0x40 */
+    u32 nextZ_44;   /* 0x44 */
+} Rec_clamp_camera_to_bounds_camera;
+_Static_assert(sizeof(Rec_clamp_camera_to_bounds_camera) == 72, "Rec_clamp_camera_to_bounds_camera");
+
+/* 0x00000000 Rec_clear_active_chip_if_mega_giga_object: one record, 2 bytes, what these parameters point to: clear_active_chip_if_mega_giga(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_clearActiveChipIfMegaGiga_8027F6A) */
+typedef struct Rec_clear_active_chip_if_mega_giga_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_clear_active_chip_if_mega_giga_object;
+_Static_assert(sizeof(Rec_clear_active_chip_if_mega_giga_object) == 2, "Rec_clear_active_chip_if_mega_giga_object");
+
+/* 0x00000000 Rec_clear_object_action_if_no_ai_flags_obj_a: one record, 12 bytes, what these parameters point to: clear_object_action_if_no_ai_flags(obj_a); field names are offsets, not meanings (python3 tools/param_types.py show battle_clearObjectActionIfNoAiFlags) */
+typedef struct Rec_clear_object_action_if_no_ai_flags_obj_a {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u32 unk_08;   /* 0x08 */
+} Rec_clear_object_action_if_no_ai_flags_obj_a;
+_Static_assert(sizeof(Rec_clear_object_action_if_no_ai_flags_obj_a) == 12, "Rec_clear_object_action_if_no_ai_flags_obj_a");
+
+/* 0x00000000 Rec_clear_phase_flag_byte4_base: one record, 5 bytes, what these parameters point to: clear_phase_flag_byte4(base); field names are offsets, not meanings (python3 tools/param_types.py show battle_clearPhaseFlagByte4_802CCAE) */
+typedef struct Rec_clear_phase_flag_byte4_base {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_clear_phase_flag_byte4_base;
+_Static_assert(sizeof(Rec_clear_phase_flag_byte4_base) == 5, "Rec_clear_phase_flag_byte4_base");
+
+/* 0x00000000 Rec_battle_commitPanelMove_run_moveState: one record, 6 bytes, what these parameters point to: battle_commitPanelMove_run(moveState); field names are offsets, not meanings (python3 tools/param_types.py show battle_commitPanelMove) */
+typedef struct Rec_battle_commitPanelMove_run_moveState {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+} Rec_battle_commitPanelMove_run_moveState;
+_Static_assert(sizeof(Rec_battle_commitPanelMove_run_moveState) == 6, "Rec_battle_commitPanelMove_run_moveState");
+
+/* 0x00000000 Rec_reset_object_state_sub_803A86A_object: one record, 32 bytes, what these parameters point to: battle_condInitModule:call_chatbox_reclaimFreeListTail_803C0BE(chatbox), battle_preInitSetupState:call_chatbox_reclaimFreeListTail_803C0BE(r5), chatbox_stack_pop(chatbox), exit_submenu_after_stack_pop(battler), reclaim_free_list_tail(chatbox), reset_object_state_sub_803A86A(object), submenu_move_cur; field names are offsets, not meanings (python3 tools/param_types.py show battle_condInitModule:call_chatbox_reclaimFreeListTail_803C0BE) */
+typedef struct Rec_reset_object_state_sub_803A86A_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[14];   /* 0x03 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[1];   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[9];   /* 0x14 */
+    u8 unk_1D;   /* 0x1D */
+    u8 pad_1E[1];   /* 0x1E */
+    u8 unk_1F;   /* 0x1F */
+} Rec_reset_object_state_sub_803A86A_object;
+_Static_assert(sizeof(Rec_reset_object_state_sub_803A86A_object) == 32, "Rec_reset_object_state_sub_803A86A_object");
+
+/* 0x00000000 Rec_cross_net_intro_step_state: one record, 10 bytes, what these parameters point to: cross_net_intro_step(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_crossNetIntroStep) */
+typedef struct Rec_cross_net_intro_step_state {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_cross_net_intro_step_state;
+_Static_assert(sizeof(Rec_cross_net_intro_step_state) == 10, "Rec_cross_net_intro_step_state");
+
+/* 0x00000000 Rec_dispatch_exit_transition_state_object: one record, 3 bytes, what these parameters point to: dispatch_exit_transition_state(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchExitTransitionState_8038B9C) */
+typedef struct Rec_dispatch_exit_transition_state_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_exit_transition_state_object;
+_Static_assert(sizeof(Rec_dispatch_exit_transition_state_object) == 3, "Rec_dispatch_exit_transition_state_object");
+
+/* 0x00000000 Rec_dispatch_actor_jump_actorPtr: one record, 17 bytes, what these parameters point to: battle_dispatchJumpByActorSlotAndAction_804C404:call_action_handler(actorPtr), dispatch_actor_jump(actorPtr); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchJumpByActorSlotAndAction_804C404) */
+typedef struct Rec_dispatch_actor_jump_actorPtr {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u8 unk_10;   /* 0x10 */
+} Rec_dispatch_actor_jump_actorPtr;
+_Static_assert(sizeof(Rec_dispatch_actor_jump_actorPtr) == 17, "Rec_dispatch_actor_jump_actorPtr");
+
+/* 0x00000000 Rec_dispatch_battle_main_state_battle_state: one record, 3 bytes, what these parameters point to: dispatch_battle_main_state(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchMainStateHandler_8009058) */
+typedef struct Rec_dispatch_battle_main_state_battle_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_battle_main_state_battle_state;
+_Static_assert(sizeof(Rec_dispatch_battle_main_state_battle_state) == 3, "Rec_dispatch_battle_main_state_battle_state");
+
+/* 0x00000000 Rec_run_battle_mode_and_updates_battle_state: one record, 2 bytes, what these parameters point to: run_battle_mode_and_updates(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchModeAndRunUpdates) */
+typedef struct Rec_run_battle_mode_and_updates_battle_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_run_battle_mode_and_updates_battle_state;
+_Static_assert(sizeof(Rec_run_battle_mode_and_updates_battle_state) == 2, "Rec_run_battle_mode_and_updates_battle_state");
+
+/* 0x00000000 Rec_dispatch_next_phase_flowState: one record, 8 bytes, what these parameters point to: dispatch_next_phase(flowState); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchNextPhase) */
+typedef struct Rec_dispatch_next_phase_flowState {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_dispatch_next_phase_flowState;
+_Static_assert(sizeof(Rec_dispatch_next_phase_flowState) == 8, "Rec_dispatch_next_phase_flowState");
+
+/* 0x00000000 Rec_dispatch_object_state_object: one record, 9 bytes, what these parameters point to: battle_dispatchObjectState_811E024:call_object_state_handler(object), battle_dispatchObjectState_811E024:dispatch_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchObjectState_811E024) */
+typedef struct Rec_dispatch_object_state_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_object_state_object;
+_Static_assert(sizeof(Rec_dispatch_object_state_object) == 9, "Rec_dispatch_object_state_object");
+
+/* 0x00000000 Rec_dispatch_object_sub_handler_object: one record, 11 bytes, what these parameters point to: dispatch_object_sub_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchObjectSubHandler) */
+typedef struct Rec_dispatch_object_sub_handler_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+} Rec_dispatch_object_sub_handler_object;
+_Static_assert(sizeof(Rec_dispatch_object_sub_handler_object) == 11, "Rec_dispatch_object_sub_handler_object");
+
+/* 0x00000000 Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state: one record, 3 bytes, what these parameters point to: dispatch_state_phase_battle_dispatchStatePhase(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchStatePhase) */
+typedef struct Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 StatePhase;   /* 0x02 */
+} Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state;
+_Static_assert(sizeof(Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state) == 3, "Rec_dispatch_state_phase_battle_dispatchStatePhase_battle_state");
+
+/* 0x00000000 Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state: one record, 3 bytes, what these parameters point to: dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchStatePhaseHandler_80098BC) */
+typedef struct Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 StatePhase;   /* 0x02 */
+} Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state;
+_Static_assert(sizeof(Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state) == 3, "Rec_dispatch_state_phase_battle_dispatchStatePhaseHandler_80098BC_battle_state");
+
+/* 0x00000000 Rec_battle_state_dispatch_state_ptr: one record, 3 bytes, what these parameters point to: battle_dispatchStateStep_8008A7C:battle_state_dispatch(state_ptr); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchStateStep_8008A7C) */
+typedef struct Rec_battle_state_dispatch_state_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_battle_state_dispatch_state_ptr;
+_Static_assert(sizeof(Rec_battle_state_dispatch_state_ptr) == 3, "Rec_battle_state_dispatch_state_ptr");
+
+/* 0x00000000 Rec_battle_step_dispatch_battleObj: one record, 17 bytes, what these parameters point to: battle_step_dispatch(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchStepHandler_804C700) */
+typedef struct Rec_battle_step_dispatch_battleObj {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+} Rec_battle_step_dispatch_battleObj;
+_Static_assert(sizeof(Rec_battle_step_dispatch_battleObj) == 17, "Rec_battle_step_dispatch_battleObj");
+
+/* 0x00000000 Rec_dispatch_transition_phase_state: one record, 3 bytes, what these parameters point to: dispatch_transition_phase(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_dispatchTransitionPhase_803A2A4) */
+typedef struct Rec_dispatch_transition_phase_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_transition_phase_state;
+_Static_assert(sizeof(Rec_dispatch_transition_phase_state) == 3, "Rec_dispatch_transition_phase_state");
+
+/* 0x00000000 Rec_refresh_rfu_and_submenu_if_flag_r5: one record, 2 bytes, what these parameters point to: battle_drawBattleBottomBar:call_rfu_drawConnectedPlayerEntries(r5), redraw_connected_players(r5), refresh_connected_player_display(arg5), refresh_rfu_and_submenu_if_flag(r5), rfu_linkMenuStateStep:call_rfu_drawConnectedPlayerEntries(r5), start_link_session_step(state), submenu_select_network_script_; field names are offsets, not meanings (python3 tools/param_types.py show battle_drawBattleBottomBar:call_rfu_drawConnectedPlayerEntries) */
+typedef struct Rec_refresh_rfu_and_submenu_if_flag_r5 {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_refresh_rfu_and_submenu_if_flag_r5;
+_Static_assert(sizeof(Rec_refresh_rfu_and_submenu_if_flag_r5) == 2, "Rec_refresh_rfu_and_submenu_if_flag_r5");
+
+/* 0x00000000 Rec_draw_and_refresh_hp_gauges_position: one record, 12 bytes, what these parameters point to: battle_drawChipCountsOAM_801C082:call_projectObjectToScreen_800362C(r0), battle_panelMarkerEffect:call_projectObjectToScreen_800362C(object), draw_and_refresh_hp_gauges(position), project_object_to_screen(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_drawChipCountsOAM_801C082:call_projectObjectToScreen_800362C) */
+typedef struct Rec_draw_and_refresh_hp_gauges_position {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[2];   /* 0x00 */
+            s16 unk_02;   /* 0x02 */
+        };
+    };
+    union {
+        u32 unk_04;   /* 0x04 */
+        struct {
+            u8 pad_04_1[2];   /* 0x04 */
+            s16 unk_06;   /* 0x06 */
+        };
+    };
+    union {
+        u32 unk_08;   /* 0x08 */
+        struct {
+            u8 pad_08_1[2];   /* 0x08 */
+            s16 unk_0A;   /* 0x0A */
+        };
+    };
+} Rec_draw_and_refresh_hp_gauges_position;
+_Static_assert(sizeof(Rec_draw_and_refresh_hp_gauges_position) == 12, "Rec_draw_and_refresh_hp_gauges_position");
+
+/* 0x00000000 Rec_draw_player_side_sprite_set_spriteSet: one record, 56 bytes, what these parameters point to: draw_player_side_sprite_set(spriteSet); field names are offsets, not meanings (python3 tools/param_types.py show battle_drawPlayerSideSpriteSet) */
+typedef struct Rec_draw_player_side_sprite_set_spriteSet {
+    u8 pad_00[54];   /* 0x00 */
+    u16 unk_36;   /* 0x36 */
+} Rec_draw_player_side_sprite_set_spriteSet;
+_Static_assert(sizeof(Rec_draw_player_side_sprite_set_spriteSet) == 56, "Rec_draw_player_side_sprite_set_spriteSet");
+
+/* 0x00000000 Rec_step_battle_effect_effect: one record, 3 bytes, what these parameters point to: step_battle_effect(effect); field names are offsets, not meanings (python3 tools/param_types.py show battle_effectStepByType) */
+typedef struct Rec_step_battle_effect_effect {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_step_battle_effect_effect;
+_Static_assert(sizeof(Rec_step_battle_effect_effect) == 3, "Rec_step_battle_effect_effect");
+
+/* 0x00000000 Rec_emotion_window_tick_window: one record, 6 bytes, what these parameters point to: emotion_window_tick(window); field names are offsets, not meanings (python3 tools/param_types.py show battle_emotionWindowSetupOnTimer_8038E5C) */
+typedef struct Rec_emotion_window_tick_window {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_emotion_window_tick_window;
+_Static_assert(sizeof(Rec_emotion_window_tick_window) == 6, "Rec_emotion_window_tick_window");
+
+/* 0x00000000 Rec_battle_end_loser_step_seq: one record, 10 bytes, what these parameters point to: battle_end_loser_step(seq); field names are offsets, not meanings (python3 tools/param_types.py show battle_endSequenceLoserStep_8008764) */
+typedef struct Rec_battle_end_loser_step_seq {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_battle_end_loser_step_seq;
+_Static_assert(sizeof(Rec_battle_end_loser_step_seq) == 10, "Rec_battle_end_loser_step_seq");
+
+/* 0x00000000 Rec_battle_end_countdown_obj: one record, 10 bytes, what these parameters point to: battle_end_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_end_countdown) */
+typedef struct Rec_battle_end_countdown_obj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_battle_end_countdown_obj;
+_Static_assert(sizeof(Rec_battle_end_countdown_obj) == 10, "Rec_battle_end_countdown_obj");
+
+/* 0x00000000 Rec_battle_end_countdown_sub_8008CEE_obj: one record, 10 bytes, what these parameters point to: battle_end_countdown_sub_8008CEE(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_end_countdown_sub_8008CEE) */
+typedef struct Rec_battle_end_countdown_sub_8008CEE_obj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_battle_end_countdown_sub_8008CEE_obj;
+_Static_assert(sizeof(Rec_battle_end_countdown_sub_8008CEE_obj) == 10, "Rec_battle_end_countdown_sub_8008CEE_obj");
+
+/* 0x00000000 Rec_battle_end_tick_obj: one record, 12 bytes, what these parameters point to: battle_end_tick(obj), enter_battle_end_substate(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_end_tick) */
+typedef struct Rec_battle_end_tick_obj {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[3];   /* 0x00 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[2];   /* 0x0A */
+} Rec_battle_end_tick_obj;
+_Static_assert(sizeof(Rec_battle_end_tick_obj) == 12, "Rec_battle_end_tick_obj");
+
+/* 0x00000000 Rec_fade_done_start_wait_timer_battle_obj: one record, 6 bytes, what these parameters point to: fade_done_start_wait_timer(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_fadeDoneStartWaitTimer_8038674) */
+typedef struct Rec_fade_done_start_wait_timer_battle_obj {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u16 unk_04;   /* 0x04 */
+} Rec_fade_done_start_wait_timer_battle_obj;
+_Static_assert(sizeof(Rec_fade_done_start_wait_timer_battle_obj) == 6, "Rec_fade_done_start_wait_timer_battle_obj");
+
+/* 0x00000000 Rec_busting_update_base: one record, 12 bytes, what these parameters point to: busting_update(base); field names are offsets, not meanings (python3 tools/param_types.py show battle_fillBattleResultRecord_802C8FA) */
+typedef struct Rec_busting_update_base {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[1];   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u32 unk_04;   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_busting_update_base;
+_Static_assert(sizeof(Rec_busting_update_base) == 12, "Rec_busting_update_base");
+
+/* 0x00000000 Rec_find_matching_panels_per_row_object: one record, 19 bytes, what these parameters point to: find_matching_panels_per_row(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_findMatchingPanelsPerRow) */
+typedef struct Rec_find_matching_panels_per_row_object {
+    u8 pad_00[18];   /* 0x00 */
+    u8 unk_12;   /* 0x12 */
+} Rec_find_matching_panels_per_row_object;
+_Static_assert(sizeof(Rec_find_matching_panels_per_row_object) == 19, "Rec_find_matching_panels_per_row_object");
+
+/* 0x00000000 Rec_flash_tick_frames_state_obj: one record, 25 bytes, what these parameters point to: flash_tick_frames(state_obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_flashTickFrames) */
+typedef struct Rec_flash_tick_frames_state_obj {
+    u8 pad_00[17];   /* 0x00 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[6];   /* 0x12 */
+    u8 unk_18;   /* 0x18 */
+} Rec_flash_tick_frames_state_obj;
+_Static_assert(sizeof(Rec_flash_tick_frames_state_obj) == 25, "Rec_flash_tick_frames_state_obj");
+
+/* 0x00000000 Rec_free_ai_data_bits_aiData: one record, 128 bytes, what these parameters point to: free_ai_data_bits(aiData), helper_teardown_aidata(ptr); field names are offsets, not meanings (python3 tools/param_types.py show battle_freeAIDataBits_800ED80) */
+typedef struct Rec_free_ai_data_bits_aiData {
+    u8 pad_00[124];   /* 0x00 */
+    u32 Unk_7c;   /* 0x7C */
+} Rec_free_ai_data_bits_aiData;
+_Static_assert(sizeof(Rec_free_ai_data_bits_aiData) == 128, "Rec_free_ai_data_bits_aiData");
+
+/* 0x00000000 Rec_emotion_bonus_object: one record, 76 bytes, what these parameters point to: emotion_bonus(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_getEmotionAdjustedBaseValue_801E660) */
+typedef struct Rec_emotion_bonus_object {
+    u8 pad_00[72];   /* 0x00 */
+    u32 unk_48;   /* 0x48 */
+} Rec_emotion_bonus_object;
+_Static_assert(sizeof(Rec_emotion_bonus_object) == 76, "Rec_emotion_bonus_object");
+
+/* 0x00000000 Rec_sub_80AA824_impl_obj: one record, 16 bytes, what these parameters point to: sub_80AA824_impl(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_getEnemyIconFlags_80AA824) */
+typedef struct Rec_sub_80AA824_impl_obj {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_sub_80AA824_impl_obj;
+_Static_assert(sizeof(Rec_sub_80AA824_impl_obj) == 16, "Rec_sub_80AA824_impl_obj");
+
+/* 0x00000000 Rec_beast_out_step_ai_ctx: one record, 20 bytes, what these parameters point to: beast_out_step(ai_ctx); field names are offsets, not meanings (python3 tools/param_types.py show battle_handleBeastOutStep_8089AE8) */
+typedef struct Rec_beast_out_step_ai_ctx {
+    u8 pad_00[16];   /* 0x00 */
+    u32 unk_10;   /* 0x10 */
+} Rec_beast_out_step_ai_ctx;
+_Static_assert(sizeof(Rec_beast_out_step_ai_ctx) == 20, "Rec_beast_out_step_ai_ctx");
+
+/* 0x00000000 Rec_sub_804C844_impl_obj: one record, 24 bytes, what these parameters point to: sub_804C844_impl(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_initBackgroundCountdown_804C844) */
+typedef struct Rec_sub_804C844_impl_obj {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+} Rec_sub_804C844_impl_obj;
+_Static_assert(sizeof(Rec_sub_804C844_impl_obj) == 24, "Rec_sub_804C844_impl_obj");
+
+/* 0x00000000 Rec_battle_initBeastOutAiTurn_aiStructAddr: one record, 16 bytes, what these parameters point to: battle_initBeastOutAiTurn(aiStructAddr); field names are offsets, not meanings (python3 tools/param_types.py show battle_initBeastOutAiTurn) */
+typedef struct Rec_battle_initBeastOutAiTurn_aiStructAddr {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_battle_initBeastOutAiTurn_aiStructAddr;
+_Static_assert(sizeof(Rec_battle_initBeastOutAiTurn_aiStructAddr) == 16, "Rec_battle_initBeastOutAiTurn_aiStructAddr");
+
+/* 0x00000000 Rec_init_beast_out_chip_entry_slot: one record, 15 bytes, what these parameters point to: init_beast_out_chip_entry(slot); field names are offsets, not meanings (python3 tools/param_types.py show battle_initBeastOutChipEntry) */
+typedef struct Rec_init_beast_out_chip_entry_slot {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[2];   /* 0x01 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[2];   /* 0x05 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[4];   /* 0x08 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[1];   /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
+} Rec_init_beast_out_chip_entry_slot;
+_Static_assert(sizeof(Rec_init_beast_out_chip_entry_slot) == 15, "Rec_init_beast_out_chip_entry_slot");
+
+/* 0x00000000 Rec_init_beast_out_chip_entry_entry: one record, 111 bytes, what these parameters point to: init_beast_out_chip_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show battle_initBeastOutChipEntry) */
+typedef struct Rec_init_beast_out_chip_entry_entry {
+    u8 pad_00[96];   /* 0x00 */
+    u8 unk_60;   /* 0x60 */
+    u8 pad_61[2];   /* 0x61 */
+    u8 unk_63;   /* 0x63 */
+    u8 unk_64;   /* 0x64 */
+    u8 pad_65[2];   /* 0x65 */
+    u8 unk_67;   /* 0x67 */
+    u8 pad_68[4];   /* 0x68 */
+    u8 unk_6C;   /* 0x6C */
+    u8 pad_6D[1];   /* 0x6D */
+    u8 unk_6E;   /* 0x6E */
+} Rec_init_beast_out_chip_entry_entry;
+_Static_assert(sizeof(Rec_init_beast_out_chip_entry_entry) == 111, "Rec_init_beast_out_chip_entry_entry");
+
+/* 0x00000000 Rec_init_beast_pwr_atk_vars_vars: one record, 12 bytes, what these parameters point to: init_beast_pwr_atk_vars(vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_initBeastPwrAtkVars) */
+typedef struct Rec_init_beast_pwr_atk_vars_vars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u8 ChargeReadyFlag;   /* 0x04 */
+    u8 ChipUseDelay;   /* 0x05 */
+    u16 AttackBoost;   /* 0x06 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+} Rec_init_beast_pwr_atk_vars_vars;
+_Static_assert(sizeof(Rec_init_beast_pwr_atk_vars_vars) == 12, "Rec_init_beast_pwr_atk_vars_vars");
+
+/* 0x00000000 Rec_init_beastsp_background_state: one record, 22 bytes, what these parameters point to: init_beastsp_background(state), init_beastsp_bg_layer3(context); field names are offsets, not meanings (python3 tools/param_types.py show battle_initBeastspBackground) */
+typedef struct Rec_init_beastsp_background_state {
+    u8 pad_00[17];   /* 0x00 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[1];   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 unk_14;   /* 0x14 */
+    u8 unk_15;   /* 0x15 */
+} Rec_init_beastsp_background_state;
+_Static_assert(sizeof(Rec_init_beastsp_background_state) == 22, "Rec_init_beastsp_background_state");
+
+/* 0x00000000 Rec_init_chip_pose_state_battleObject: one record, 64 bytes, what these parameters point to: init_chip_pose_state(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show battle_initChipPoseState) */
+typedef struct Rec_init_chip_pose_state_battleObject {
+    u8 pad_00[24];   /* 0x00 */
+    u8 PreventAnim;   /* 0x18 */
+    u8 WobbleOrEffectTimer;   /* 0x19 */
+    u8 pad_1A[4];   /* 0x1A */
+    u16 Unk_1e_Unk_1f;   /* 0x1E */
+    u8 pad_20[16];   /* 0x20 */
+    u16 ChipID;   /* 0x30 */
+    u16 Z16Save;   /* 0x32 */
+    u8 pad_34[2];   /* 0x34 */
+    u16 X16;   /* 0x36 */
+    u8 pad_38[6];   /* 0x38 */
+    u16 Z16;   /* 0x3E */
+} Rec_init_chip_pose_state_battleObject;
+_Static_assert(sizeof(Rec_init_chip_pose_state_battleObject) == 64, "Rec_init_chip_pose_state_battleObject");
+
+/* 0x00000000 Rec_build_chip_search_table_dest: a table of records, stride 32, 32 bytes, what these parameters point to: battle_initChipSearchList:call_buildChipSearchTable_811FE7C(r0), battle_initChipSelectFromOverlay_8133228:call_buildChipSearchTable_811FE7C(r0), build_chip_search_table(dest), chipTrader_initChipSelectScreen_804A360:call_buildChipSearchTable_811FE7C(r0), zero_fill_0xA000_words(dst), zero_fill_chip_t; field names are offsets, not meanings (python3 tools/param_types.py show battle_initChipSearchList:call_buildChipSearchTable_811FE7C) */
+typedef struct Rec_build_chip_search_table_dest {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_build_chip_search_table_dest;
+_Static_assert(sizeof(Rec_build_chip_search_table_dest) == 32, "Rec_build_chip_search_table_dest");
+
+/* 0x00000000 Rec_battle_init_next_state_battleState: one record, 4 bytes, what these parameters point to: battle_init_next_state(battleState); field names are offsets, not meanings (python3 tools/param_types.py show battle_initNextState) */
+typedef struct Rec_battle_init_next_state_battleState {
+    u8 Index_00;   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    u16 StatePhaseAndInitFlag;   /* 0x02 */
+} Rec_battle_init_next_state_battleState;
+_Static_assert(sizeof(Rec_battle_init_next_state_battleState) == 4, "Rec_battle_init_next_state_battleState");
+
+/* 0x00000000 Rec_init_battle_scene_sub_8129248_state_r5: one record, 28 bytes, what these parameters point to: battle_initScenarioScene:call_battle_initScene_8129248(r5), battle_resetAndInitScene:call_battle_initScene_8129248(r5), init_battle_scene_sub_8129248(state_r5), init_scene_when_menu_done(scene), ow_eventInitSceneOnMenuDone_812BFAC:call_battle_initScene_8129248(r5), sub_812CEA4:call_battle_initScene_; field names are offsets, not meanings (python3 tools/param_types.py show battle_initScenarioScene:call_battle_initScene_8129248) */
+typedef struct Rec_init_battle_scene_sub_8129248_state_r5 {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[20];   /* 0x03 */
+    u8 unk_17;   /* 0x17 */
+    u8 unk_18;   /* 0x18 */
+    u8 pad_19[2];   /* 0x19 */
+    u8 unk_1B;   /* 0x1B */
+} Rec_init_battle_scene_sub_8129248_state_r5;
+_Static_assert(sizeof(Rec_init_battle_scene_sub_8129248_state_r5) == 28, "Rec_init_battle_scene_sub_8129248_state_r5");
+
+/* 0x00000000 Rec_init_sweep_attack_params_dst: one record, 52 bytes, what these parameters point to: init_sweep_attack_params(dst); field names are offsets, not meanings (python3 tools/param_types.py show battle_initSweepAttackParams) */
+typedef struct Rec_init_sweep_attack_params_dst {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[1];   /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+    u8 pad_10[8];   /* 0x10 */
+    u8 unk_18;   /* 0x18 */
+    u8 pad_19[23];   /* 0x19 */
+    u32 unk_30;   /* 0x30 */
+} Rec_init_sweep_attack_params_dst;
+_Static_assert(sizeof(Rec_init_sweep_attack_params_dst) == 52, "Rec_init_sweep_attack_params_dst");
+
+/* 0x00000000 Rec_battle_introStepDispatch_typed_stepState: one record, 3 bytes, what these parameters point to: battle_introStepDispatch_typed(stepState); field names are offsets, not meanings (python3 tools/param_types.py show battle_introStepDispatch) */
+typedef struct Rec_battle_introStepDispatch_typed_stepState {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_battle_introStepDispatch_typed_stepState;
+_Static_assert(sizeof(Rec_battle_introStepDispatch_typed_stepState) == 3, "Rec_battle_introStepDispatch_typed_stepState");
+
+/* 0x00000000 Rec_launch_object_at_panel_object: one record, 76 bytes, what these parameters point to: launch_object_at_panel(object), wobble_then_launch_at_panel(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_launchObjectAtPanel) */
+typedef struct Rec_launch_object_at_panel_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 DirectionAngle;   /* 0x0C */
+    u8 pad_0D[7];   /* 0x0D */
+    u8 FuturePanelX;   /* 0x14 */
+    u8 FuturePanelY;   /* 0x15 */
+    u8 pad_16[2];   /* 0x16 */
+    u8 PreventAnim;   /* 0x18 */
+    u8 WobbleOrEffectTimer;   /* 0x19 */
+    u8 pad_1A[2];   /* 0x1A */
+    u8 ContactPanelOffsetX;   /* 0x1C */
+    u8 ContactOffsetY;   /* 0x1D */
+    u8 pad_1E[18];   /* 0x1E */
+    u16 ChipID;   /* 0x30 */
+    u16 Z16Save;   /* 0x32 */
+    union {
+        u32 unk_34;   /* 0x34 */
+        struct {
+            u8 pad_34_1[2];   /* 0x34 */
+            u16 X16;   /* 0x36 */
+        };
+    };
+    union {
+        u32 Y;   /* 0x38 */
+        struct {
+            u8 pad_38_1[2];   /* 0x38 */
+            u16 Y16;   /* 0x3A */
+        };
+    };
+    union {
+        u32 unk_3C;   /* 0x3C */
+        struct {
+            u8 pad_3C_1[2];   /* 0x3C */
+            u16 Z16;   /* 0x3E */
+        };
+    };
+    u32 XVelocity;   /* 0x40 */
+    u32 YVelocity;   /* 0x44 */
+    u32 ZVelocity;   /* 0x48 */
+} Rec_launch_object_at_panel_object;
+_Static_assert(sizeof(Rec_launch_object_at_panel_object) == 76, "Rec_launch_object_at_panel_object");
+
+/* 0x00000000 Rec_load_beast_out_form_params_dest: one record, 148 bytes, what these parameters point to: load_beast_out_form_params(dest); field names are offsets, not meanings (python3 tools/param_types.py show battle_loadBeastOutFormParams) */
+typedef struct Rec_load_beast_out_form_params_dest {
+    u8 pad_00[136];   /* 0x00 */
+    u32 unk_88;   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+    u32 unk_90;   /* 0x90 */
+} Rec_load_beast_out_form_params_dest;
+_Static_assert(sizeof(Rec_load_beast_out_form_params_dest) == 148, "Rec_load_beast_out_form_params_dest");
+
+/* 0x00000000 Rec_load_beast_sp_enemy_stats_obj: one record, 56 bytes, what these parameters point to: load_beast_sp_enemy_stats(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_loadBeastSpEnemyStats) */
+typedef struct Rec_load_beast_sp_enemy_stats_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[5];   /* 0x07 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u8 pad_14[32];   /* 0x14 */
+    u32 unk_34;   /* 0x34 */
+} Rec_load_beast_sp_enemy_stats_obj;
+_Static_assert(sizeof(Rec_load_beast_sp_enemy_stats_obj) == 56, "Rec_load_beast_sp_enemy_stats_obj");
+
+/* 0x00000000 Rec_load_background_tileset_scene: one record, 25 bytes, what these parameters point to: load_background_tileset(scene); field names are offsets, not meanings (python3 tools/param_types.py show battle_loadBgTileset_801DE82) */
+typedef struct Rec_load_background_tileset_scene {
+    u8 pad_00[24];   /* 0x00 */
+    u8 unk_18;   /* 0x18 */
+} Rec_load_background_tileset_scene;
+_Static_assert(sizeof(Rec_load_background_tileset_scene) == 25, "Rec_load_background_tileset_scene");
+
+/* 0x00000000 Rec_lottery_step_lottery: one record, 136 bytes, what these parameters point to: lottery_step(lottery); field names are offsets, not meanings (python3 tools/param_types.py show battle_lotteryStep_809AB20) */
+typedef struct Rec_lottery_step_lottery {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[107];   /* 0x09 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+} Rec_lottery_step_lottery;
+_Static_assert(sizeof(Rec_lottery_step_lottery) == 136, "Rec_lottery_step_lottery");
+
+/* 0x00000000 Rec_battle_startRandomTargetTimer_battleObj: one record, 100 bytes, what these parameters point to: battle_startRandomTargetTimer(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show battle_objPickRandomTargetAndStartTimer) */
+typedef struct Rec_battle_startRandomTargetTimer_battleObj {
+    u8 pad_00[5];   /* 0x00 */
+    u8 Param2;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u16 Timer2;   /* 0x22 */
+    u8 pad_24[60];   /* 0x24 */
+    u32 ExtraVars;   /* 0x60 */
+} Rec_battle_startRandomTargetTimer_battleObj;
+_Static_assert(sizeof(Rec_battle_startRandomTargetTimer_battleObj) == 100, "Rec_battle_startRandomTargetTimer_battleObj");
+
+/* 0x00000000 Rec_tick_blink_timer_obj: one record, 12 bytes, what these parameters point to: tick_blink_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectBlinkTimerTick) */
+typedef struct Rec_tick_blink_timer_obj {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[4];   /* 0x01 */
+    u8 Param2;   /* 0x05 */
+    u8 Param3;   /* 0x06 */
+    u8 pad_07[2];   /* 0x07 */
+    u8 CurAction;   /* 0x09 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+} Rec_tick_blink_timer_obj;
+_Static_assert(sizeof(Rec_tick_blink_timer_obj) == 12, "Rec_tick_blink_timer_obj");
+
+/* 0x00000000 Rec_dispatch_object_phase_battle_objectDispatchPhaseHandler_object: one record, 11 bytes, what these parameters point to: dispatch_object_phase_battle_objectDispatchPhaseHandler(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectDispatchPhaseHandler) */
+typedef struct Rec_dispatch_object_phase_battle_objectDispatchPhaseHandler_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_dispatch_object_phase_battle_objectDispatchPhaseHandler_object;
+_Static_assert(sizeof(Rec_dispatch_object_phase_battle_objectDispatchPhaseHandler_object) == 11, "Rec_dispatch_object_phase_battle_objectDispatchPhaseHandler_object");
+
+/* 0x00000000 Rec_check_off_stored_panel_object: one record, 98 bytes, what these parameters point to: check_off_stored_panel(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectIsOffStoredPanel) */
+typedef struct Rec_check_off_stored_panel_object {
+    u8 pad_00[18];   /* 0x00 */
+    u8 PanelX;   /* 0x12 */
+    u8 PanelY;   /* 0x13 */
+    u8 pad_14[76];   /* 0x14 */
+    u8 unk_60;   /* 0x60 */
+    u8 unk_61;   /* 0x61 */
+} Rec_check_off_stored_panel_object;
+_Static_assert(sizeof(Rec_check_off_stored_panel_object) == 98, "Rec_check_off_stored_panel_object");
+
+/* 0x00000000 Rec_linger_then_destroy_object: one record, 36 bytes, what these parameters point to: battle_objectLingerThenDestroy:linger_then_destroy(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectLingerThenDestroy) */
+typedef struct Rec_linger_then_destroy_object {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+} Rec_linger_then_destroy_object;
+_Static_assert(sizeof(Rec_linger_then_destroy_object) == 36, "Rec_linger_then_destroy_object");
+
+/* 0x00000000 Rec_run_current_phase_handler_battle_object: one record, 11 bytes, what these parameters point to: run_current_phase_handler(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectRunCurPhaseHandler) */
+typedef struct Rec_run_current_phase_handler_battle_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_run_current_phase_handler_battle_object;
+_Static_assert(sizeof(Rec_run_current_phase_handler_battle_object) == 11, "Rec_run_current_phase_handler_battle_object");
+
+/* 0x00000000 Rec_set_aux_field8_battle_object: one record, 12 bytes, what these parameters point to: set_aux_field8(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectSetAuxField8) */
+typedef struct Rec_set_aux_field8_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_set_aux_field8_battle_object;
+_Static_assert(sizeof(Rec_set_aux_field8_battle_object) == 12, "Rec_set_aux_field8_battle_object");
+
+/* 0x00000000 Rec_battle_objectTickWaitTimer_step_obj: one record, 34 bytes, what these parameters point to: battle_objectTickWaitTimer_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectTickWaitTimer) */
+typedef struct Rec_battle_objectTickWaitTimer_step_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_battle_objectTickWaitTimer_step_obj;
+_Static_assert(sizeof(Rec_battle_objectTickWaitTimer_step_obj) == 34, "Rec_battle_objectTickWaitTimer_step_obj");
+
+/* 0x00000000 Rec_tick_wait_timer_then_phase12_obj: one record, 34 bytes, what these parameters point to: tick_wait_timer_then_phase12(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectWait30FramesThenPhase12) */
+typedef struct Rec_tick_wait_timer_then_phase12_obj {
+    u8 pad_00[10];   /* 0x00 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_tick_wait_timer_then_phase12_obj;
+_Static_assert(sizeof(Rec_tick_wait_timer_then_phase12_obj) == 34, "Rec_tick_wait_timer_then_phase12_obj");
+
+/* 0x00000000 Rec_wait_timer_object: one record, 34 bytes, what these parameters point to: wait_timer(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_objectWaitTimer) */
+typedef struct Rec_wait_timer_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 Param2;   /* 0x05 */
+    u8 pad_06[3];   /* 0x06 */
+    u8 CurAction;   /* 0x09 */
+    u8 CurPhase;   /* 0x0A */
+    u8 pad_0B[21];   /* 0x0B */
+    u16 Timer;   /* 0x20 */
+} Rec_wait_timer_object;
+_Static_assert(sizeof(Rec_wait_timer_object) == 34, "Rec_wait_timer_object");
+
+/* 0x00000000 Rec_battle_object_phase_timer_step_object: one record, 34 bytes, what these parameters point to: battle_object_phase_timer_step(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_object_phase_timer_step) */
+typedef struct Rec_battle_object_phase_timer_step_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_battle_object_phase_timer_step_object;
+_Static_assert(sizeof(Rec_battle_object_phase_timer_step_object) == 34, "Rec_battle_object_phase_timer_step_object");
+
+/* 0x00000000 Rec_future_panel_effect_phase_state: one record, 26 bytes, what these parameters point to: future_panel_effect_phase(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_phaseHandleFuturePanelEffect) */
+typedef struct Rec_future_panel_effect_phase_state {
+    u8 pad_00[25];   /* 0x00 */
+    u8 unk_19;   /* 0x19 */
+} Rec_future_panel_effect_phase_state;
+_Static_assert(sizeof(Rec_future_panel_effect_phase_state) == 26, "Rec_future_panel_effect_phase_state");
+
+/* 0x00000000 Rec_battle_wait30Frames_step_obj: one record, 34 bytes, what these parameters point to: battle_wait30Frames_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_phaseWait30Frames) */
+typedef struct Rec_battle_wait30Frames_step_obj {
+    u8 pad_00[10];   /* 0x00 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_battle_wait30Frames_step_obj;
+_Static_assert(sizeof(Rec_battle_wait30Frames_step_obj) == 34, "Rec_battle_wait30Frames_step_obj");
+
+/* 0x00000000 Rec_wait_then_advance_action_obj: one record, 80 bytes, what these parameters point to: wait_then_advance_action(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_phaseWait30ThenAdvanceAction) */
+typedef struct Rec_wait_then_advance_action_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 Param1;   /* 0x04 */
+    u8 pad_05[4];   /* 0x05 */
+    u8 CurAction;   /* 0x09 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[42];   /* 0x22 */
+    u32 RelatedObject1Ptr;   /* 0x4C */
+} Rec_wait_then_advance_action_obj;
+_Static_assert(sizeof(Rec_wait_then_advance_action_obj) == 80, "Rec_wait_then_advance_action_obj");
+
+/* 0x00000000 Rec_pick_more_front_object_objectA: one record, 20 bytes, what these parameters point to: pick_more_front_object(objectA); field names are offsets, not meanings (python3 tools/param_types.py show battle_pickMoreFrontObject) */
+typedef struct Rec_pick_more_front_object_objectA {
+    u8 pad_00[18];   /* 0x00 */
+    u8 PanelX;   /* 0x12 */
+    u8 PanelY;   /* 0x13 */
+} Rec_pick_more_front_object_objectA;
+_Static_assert(sizeof(Rec_pick_more_front_object_objectA) == 20, "Rec_pick_more_front_object_objectA");
+
+/* 0x00000000 Rec_pick_more_front_object_objectB: one record, 20 bytes, what these parameters point to: pick_more_front_object(objectB); field names are offsets, not meanings (python3 tools/param_types.py show battle_pickMoreFrontObject) */
+typedef struct Rec_pick_more_front_object_objectB {
+    u8 pad_00[18];   /* 0x00 */
+    u8 PanelX;   /* 0x12 */
+    u8 PanelY;   /* 0x13 */
+} Rec_pick_more_front_object_objectB;
+_Static_assert(sizeof(Rec_pick_more_front_object_objectB) == 20, "Rec_pick_more_front_object_objectB");
+
+/* 0x00000000 Rec_pick_random_panel_object: one record, 20 bytes, what these parameters point to: battle_pickRandomPanelFromOffsetList:pick_random_panel(object), pick_random_panel_from_offset_list_by_index(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_pickRandomPanelFromOffsetList) */
+typedef struct Rec_pick_random_panel_object {
+    u8 pad_00[19];   /* 0x00 */
+    u8 PanelY;   /* 0x13 */
+} Rec_pick_random_panel_object;
+_Static_assert(sizeof(Rec_pick_random_panel_object) == 20, "Rec_pick_random_panel_object");
+
+/* 0x00000000 Rec_playCounterHitSound_battleObj: one record, 34 bytes, what these parameters point to: playCounterHitSound(battleObj); field names are offsets, not meanings (python3 tools/param_types.py show battle_playCounterHitSound_801C5F4) */
+typedef struct Rec_playCounterHitSound_battleObj {
+    u8 pad_00[24];   /* 0x00 */
+    u8 unk_18;   /* 0x18 */
+    u8 unk_19;   /* 0x19 */
+    u8 pad_1A[6];   /* 0x1A */
+    u16 unk_20;   /* 0x20 */
+} Rec_playCounterHitSound_battleObj;
+_Static_assert(sizeof(Rec_playCounterHitSound_battleObj) == 34, "Rec_playCounterHitSound_battleObj");
+
+/* 0x00000000 Rec_queue_active_chip_gfx_chip_state: one record, 72 bytes, what these parameters point to: queue_active_chip_gfx(chip_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_queueActiveChipGfx) */
+typedef struct Rec_queue_active_chip_gfx_chip_state {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[4];   /* 0x04 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[55];   /* 0x09 */
+    u32 unk_40;   /* 0x40 */
+    u32 unk_44;   /* 0x44 */
+} Rec_queue_active_chip_gfx_chip_state;
+_Static_assert(sizeof(Rec_queue_active_chip_gfx_chip_state) == 72, "Rec_queue_active_chip_gfx_chip_state");
+
+/* 0x00000000 Rec_queue_chip_icon_gfx_chip_slot: one record, 12 bytes, what these parameters point to: queue_chip_icon_gfx(chip_slot); field names are offsets, not meanings (python3 tools/param_types.py show battle_queueChipIconGfx) */
+typedef struct Rec_queue_chip_icon_gfx_chip_slot {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_queue_chip_icon_gfx_chip_slot;
+_Static_assert(sizeof(Rec_queue_chip_icon_gfx_chip_slot) == 12, "Rec_queue_chip_icon_gfx_chip_slot");
+
+/* 0x00000000 Rec_queue_indexed_gfx_chunk_record: one record, 8 bytes, what these parameters point to: queue_indexed_gfx_chunk(record); field names are offsets, not meanings (python3 tools/param_types.py show battle_queueIndexedGfxChunk) */
+typedef struct Rec_queue_indexed_gfx_chunk_record {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+} Rec_queue_indexed_gfx_chunk_record;
+_Static_assert(sizeof(Rec_queue_indexed_gfx_chunk_record) == 8, "Rec_queue_indexed_gfx_chunk_record");
+
+/* 0x00000000 Rec_prepare_and_queue_score_tiles_entry: one record, 16 bytes, what these parameters point to: prepare_and_queue_score_tiles(entry), queue_tile_and_score(battle_state), set_byte_field_capped99(object), store_bcd_fields(display); field names are offsets, not meanings (python3 tools/param_types.py show battle_queueScoreAndTiles_801E838) */
+typedef struct Rec_prepare_and_queue_score_tiles_entry {
+    u8 pad_00[4];   /* 0x00 */
+    union {
+        u16 unk_04;   /* 0x04 */
+        u8 unk_04_u8;   /* 0x04 */
+    };
+    u8 pad_06[2];   /* 0x06 */
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u16 unk_0A;   /* 0x0A */
+    u16 unk_0C;   /* 0x0C */
+    u8 unk_0E;   /* 0x0E */
+    u8 pad_0F[1];   /* 0x0F */
+} Rec_prepare_and_queue_score_tiles_entry;
+_Static_assert(sizeof(Rec_prepare_and_queue_score_tiles_entry) == 16, "Rec_prepare_and_queue_score_tiles_entry");
+
+/* 0x00000000 Rec_trigger_record_flag_redraw_record: one record, 8 bytes, what these parameters point to: trigger_record_flag_redraw(record); field names are offsets, not meanings (python3 tools/param_types.py show battle_recordFlagTriggerSoundAndRedraw_8009118) */
+typedef struct Rec_trigger_record_flag_redraw_record {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_trigger_record_flag_redraw_record;
+_Static_assert(sizeof(Rec_trigger_record_flag_redraw_record) == 8, "Rec_trigger_record_flag_redraw_record");
+
+/* 0x00000000 Rec_remove_object_tag_object: one record, 46 bytes, what these parameters point to: remove_object_tag(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_removeObjectTagFromList) */
+typedef struct Rec_remove_object_tag_object {
+    u8 pad_00[40];   /* 0x00 */
+    u16 unk_28;   /* 0x28 */
+    u8 pad_2A[2];   /* 0x2A */
+    u16 unk_2C;   /* 0x2C */
+} Rec_remove_object_tag_object;
+_Static_assert(sizeof(Rec_remove_object_tag_object) == 46, "Rec_remove_object_tag_object");
+
+/* 0x00000000 Rec_battle_request_state_transition_battleState: one record, 4 bytes, what these parameters point to: battle_request_state_transition(battleState); field names are offsets, not meanings (python3 tools/param_types.py show battle_requestStateTransition) */
+typedef struct Rec_battle_request_state_transition_battleState {
+    u8 Index_00;   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    u16 StatePhaseAndInitFlag;   /* 0x02 */
+} Rec_battle_request_state_transition_battleState;
+_Static_assert(sizeof(Rec_battle_request_state_transition_battleState) == 4, "Rec_battle_request_state_transition_battleState");
+
+/* 0x00000000 Rec_reset_object_and_place_sprite_object: one record, 132 bytes, what these parameters point to: reset_object_and_place_sprite(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_resetObjectAndPlaceSprite_809ACA4) */
+typedef struct Rec_reset_object_and_place_sprite_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[119];   /* 0x05 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+} Rec_reset_object_and_place_sprite_object;
+_Static_assert(sizeof(Rec_reset_object_and_place_sprite_object) == 132, "Rec_reset_object_and_place_sprite_object");
+
+/* 0x00000000 Rec_run_battle_intro_obj: one record, 4 bytes, what these parameters point to: battle_runBeastOutIntro_801498E:run_battle_intro(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_runBeastOutIntro_801498E) */
+typedef struct Rec_run_battle_intro_obj {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[3];   /* 0x00 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+} Rec_run_battle_intro_obj;
+_Static_assert(sizeof(Rec_run_battle_intro_obj) == 4, "Rec_run_battle_intro_obj");
+
+/* 0x00000000 Rec_run_battle_frame_state: one record, 2 bytes, what these parameters point to: battle_runFrame:run_battle_frame(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_runFrame) */
+typedef struct Rec_run_battle_frame_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+} Rec_run_battle_frame_state;
+_Static_assert(sizeof(Rec_run_battle_frame_state) == 2, "Rec_run_battle_frame_state");
+
+/* 0x00000000 Rec_update_battle_end_wait_controller: one record, 10 bytes, what these parameters point to: timer_signed(controller), update_battle_end_wait(controller); field names are offsets, not meanings (python3 tools/param_types.py show battle_runLoserSequence_800825A) */
+typedef struct Rec_update_battle_end_wait_controller {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_update_battle_end_wait_controller;
+_Static_assert(sizeof(Rec_update_battle_end_wait_controller) == 10, "Rec_update_battle_end_wait_controller");
+
+/* 0x00000000 Rec_run_move_substate_object: one record, 14 bytes, what these parameters point to: run_move_substate(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_runMoveSubState) */
+typedef struct Rec_run_move_substate_object {
+    u8 pad_00[13];   /* 0x00 */
+    u8 MoveSubState;   /* 0x0D */
+} Rec_run_move_substate_object;
+_Static_assert(sizeof(Rec_run_move_substate_object) == 14, "Rec_run_move_substate_object");
+
+/* 0x00000000 Rec_run_object_state_handler_object: one record, 9 bytes, what these parameters point to: battle_runObjectStateHandler_811B1EC:run_object_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_runObjectStateHandler_811B1EC) */
+typedef struct Rec_run_object_state_handler_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_state_handler_object;
+_Static_assert(sizeof(Rec_run_object_state_handler_object) == 9, "Rec_run_object_state_handler_object");
+
+/* 0x00000000 Rec_start_panel_attack_entry: one record, 2 bytes, what these parameters point to: battle_runPhasePanelAttackIfFoeAdjacent:start_panel_attack(entry); field names are offsets, not meanings (python3 tools/param_types.py show battle_runPhasePanelAttackIfFoeAdjacent:start_panel_attack) */
+typedef struct Rec_start_panel_attack_entry {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_start_panel_attack_entry;
+_Static_assert(sizeof(Rec_start_panel_attack_entry) == 2, "Rec_start_panel_attack_entry");
+
+/* 0x00000000 Rec_store_script_byte_arg_script: one record, 2 bytes, what these parameters point to: store_script_byte_arg(script); field names are offsets, not meanings (python3 tools/param_types.py show battle_scriptCmdSetStateByteField_81385AC) */
+typedef struct Rec_store_script_byte_arg_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_store_script_byte_arg_script;
+_Static_assert(sizeof(Rec_store_script_byte_arg_script) == 2, "Rec_store_script_byte_arg_script");
+
+/* 0x00000000 Rec_store_script_byte_arg_state: one record, 28 bytes, what these parameters point to: store_script_byte_arg(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_scriptCmdSetStateByteField_81385AC) */
+typedef struct Rec_store_script_byte_arg_state {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[14];   /* 0x0A */
+    u32 unk_18;   /* 0x18 */
+} Rec_store_script_byte_arg_state;
+_Static_assert(sizeof(Rec_store_script_byte_arg_state) == 28, "Rec_store_script_byte_arg_state");
+
+/* 0x00000000 Rec_step_slide_sprite_triple_step: one record, 8 bytes, what these parameters point to: step_slide_sprite_triple(step); field names are offsets, not meanings (python3 tools/param_types.py show battle_scriptStepSlideSpriteTriple) */
+typedef struct Rec_step_slide_sprite_triple_step {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+} Rec_step_slide_sprite_triple_step;
+_Static_assert(sizeof(Rec_step_slide_sprite_triple_step) == 8, "Rec_step_slide_sprite_triple_step");
+
+/* 0x00000000 Rec_seg_intersect_obj: one record, 20 bytes, what these parameters point to: seg_intersect(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_scrollHitTestLineVsWedge_8030F7C) */
+typedef struct Rec_seg_intersect_obj {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_seg_intersect_obj;
+_Static_assert(sizeof(Rec_seg_intersect_obj) == 20, "Rec_seg_intersect_obj");
+
+/* 0x00000000 Rec_scroll_layers_step_state: one record, 12 bytes, what these parameters point to: scroll_layers_step(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_scrollLayersTick) */
+typedef struct Rec_scroll_layers_step_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_scroll_layers_step_state;
+_Static_assert(sizeof(Rec_scroll_layers_step_state) == 12, "Rec_scroll_layers_step_state");
+
+/* 0x00000000 Rec_set_beast_out_attack_damage_attackVars: one record, 12 bytes, what these parameters point to: set_beast_out_attack_damage(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show battle_setBeastOutAttackDamage) */
+typedef struct Rec_set_beast_out_attack_damage_attackVars {
+    u8 pad_00[8];   /* 0x00 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+} Rec_set_beast_out_attack_damage_attackVars;
+_Static_assert(sizeof(Rec_set_beast_out_attack_damage_attackVars) == 12, "Rec_set_beast_out_attack_damage_attackVars");
+
+/* 0x00000000 Rec_set_battle_flag_67_battle_obj: one record, 104 bytes, what these parameters point to: set_battle_flag_67(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_setByte67ToOne) */
+typedef struct Rec_set_battle_flag_67_battle_obj {
+    u8 pad_00[103];   /* 0x00 */
+    u8 unk_67;   /* 0x67 */
+} Rec_set_battle_flag_67_battle_obj;
+_Static_assert(sizeof(Rec_set_battle_flag_67_battle_obj) == 104, "Rec_set_battle_flag_67_battle_obj");
+
+/* 0x00000000 Rec_set_damage_taken_comparison_recordAddr: one record, 17 bytes, what these parameters point to: set_damage_taken_comparison(recordAddr); field names are offsets, not meanings (python3 tools/param_types.py show battle_setDamageTakenComparison) */
+typedef struct Rec_set_damage_taken_comparison_recordAddr {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+} Rec_set_damage_taken_comparison_recordAddr;
+_Static_assert(sizeof(Rec_set_damage_taken_comparison_recordAddr) == 17, "Rec_set_damage_taken_comparison_recordAddr");
+
+/* 0x00000000 Rec_set_entry_field_b_and_timer_battle_object: one record, 23 bytes, what these parameters point to: set_entry_field_b_and_timer(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_setEntryFieldBAndTimer) */
+typedef struct Rec_set_entry_field_b_and_timer_battle_object {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_set_entry_field_b_and_timer_battle_object;
+_Static_assert(sizeof(Rec_set_entry_field_b_and_timer_battle_object) == 23, "Rec_set_entry_field_b_and_timer_battle_object");
+
+/* 0x00000000 Rec_settle_collision_counters_object: one record, 88 bytes, what these parameters point to: settle_collision_counters(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_settleCollisionCounters) */
+typedef struct Rec_settle_collision_counters_object {
+    u8 pad_00[84];   /* 0x00 */
+    u32 CollisionDataPtr;   /* 0x54 */
+} Rec_settle_collision_counters_object;
+_Static_assert(sizeof(Rec_settle_collision_counters_object) == 88, "Rec_settle_collision_counters_object");
+
+/* 0x00000000 Rec_setup_pet_navis_recordTable: a table of records, stride 32, 32 bytes, what these parameters point to: chipFolder_screenInit_812345C:call_sub_8135314(dst), registerBattleStartScript_81355EC:call_sub_8135314(arg0), setup_pet_navis(recordTable); field names are offsets, not meanings (python3 tools/param_types.py show battle_setupPETNavis_8135314) */
+typedef struct Rec_setup_pet_navis_recordTable {
+    u8 pad_00[24];   /* 0x00 */
+    u32 unk_18;   /* 0x18 */
+    u8 pad_1C[4];   /* 0x1C */
+} Rec_setup_pet_navis_recordTable;
+_Static_assert(sizeof(Rec_setup_pet_navis_recordTable) == 32, "Rec_setup_pet_navis_recordTable");
+
+/* 0x00000000 Rec_setup_scene_on_event_f5_object: one record, 132 bytes, what these parameters point to: setup_scene_on_event_f5(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_setupSceneOnEventF5_809A950) */
+typedef struct Rec_setup_scene_on_event_f5_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[119];   /* 0x05 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+} Rec_setup_scene_on_event_f5_object;
+_Static_assert(sizeof(Rec_setup_scene_on_event_f5_object) == 132, "Rec_setup_scene_on_event_f5_object");
+
+/* 0x00000000 Rec_show_damage_totals_prompt_obj: one record, 4 bytes, what these parameters point to: show_damage_totals_prompt(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_showDamageTotalsPrompt) */
+typedef struct Rec_show_damage_totals_prompt_obj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_show_damage_totals_prompt_obj;
+_Static_assert(sizeof(Rec_show_damage_totals_prompt_obj) == 4, "Rec_show_damage_totals_prompt_obj");
+
+/* 0x00000000 Rec_show_navi_message_step_msg: one record, 4 bytes, what these parameters point to: show_navi_message_step(msg); field names are offsets, not meanings (python3 tools/param_types.py show battle_showNaviMessageStep_8009966) */
+typedef struct Rec_show_navi_message_step_msg {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+} Rec_show_navi_message_step_msg;
+_Static_assert(sizeof(Rec_show_navi_message_step_msg) == 4, "Rec_show_navi_message_step_msg");
+
+/* 0x00000000 Rec_show_navi_text_script_then_advance_state: one record, 4 bytes, what these parameters point to: show_navi_text_script_then_advance(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_showNaviTextScriptThenAdvance_8009F8A) */
+typedef struct Rec_show_navi_text_script_then_advance_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+} Rec_show_navi_text_script_then_advance_state;
+_Static_assert(sizeof(Rec_show_navi_text_script_then_advance_state) == 4, "Rec_show_navi_text_script_then_advance_state");
+
+/* 0x00000000 Rec_smash_apply_state_ptr: one record, 56 bytes, what these parameters point to: smash_apply(state_ptr); field names are offsets, not meanings (python3 tools/param_types.py show battle_smashApplyState) */
+typedef struct Rec_smash_apply_state_ptr {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_smash_apply_state_ptr;
+_Static_assert(sizeof(Rec_smash_apply_state_ptr) == 56, "Rec_smash_apply_state_ptr");
+
+/* 0x00000000 Rec_spawn_anim_frame_effect_obj: one record, 64 bytes, what these parameters point to: spawn_anim_frame_effect(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawnAnimFrameEffect) */
+typedef struct Rec_spawn_anim_frame_effect_obj {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+    u8 pad_0B[41];   /* 0x0B */
+    u32 X;   /* 0x34 */
+    u32 Y;   /* 0x38 */
+    u32 Z;   /* 0x3C */
+} Rec_spawn_anim_frame_effect_obj;
+_Static_assert(sizeof(Rec_spawn_anim_frame_effect_obj) == 64, "Rec_spawn_anim_frame_effect_obj");
+
+/* 0x00000000 Rec_spawn_effect_advance_to_phase4_object: one record, 64 bytes, what these parameters point to: spawn_effect_advance_to_phase4(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawnEffectAdvanceToPhase4) */
+typedef struct Rec_spawn_effect_advance_to_phase4_object {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[9];   /* 0x01 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[18];   /* 0x22 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+} Rec_spawn_effect_advance_to_phase4_object;
+_Static_assert(sizeof(Rec_spawn_effect_advance_to_phase4_object) == 64, "Rec_spawn_effect_advance_to_phase4_object");
+
+/* 0x00000000 Rec_spawn_effect_wait_panel_check_work: one record, 13 bytes, what these parameters point to: spawn_effect_wait_panel_check(work); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawnEffectWaitPanelCheck) */
+typedef struct Rec_spawn_effect_wait_panel_check_work {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_spawn_effect_wait_panel_check_work;
+_Static_assert(sizeof(Rec_spawn_effect_wait_panel_check_work) == 13, "Rec_spawn_effect_wait_panel_check_work");
+
+/* 0x00000000 Rec_spawn_object_from_record_record: one record, 3 bytes, what these parameters point to: spawn_object_from_record(record); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawnObjectFromRecord_801E022) */
+typedef struct Rec_spawn_object_from_record_record {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_spawn_object_from_record_record;
+_Static_assert(sizeof(Rec_spawn_object_from_record_record) == 3, "Rec_spawn_object_from_record_record");
+
+/* 0x00000000 Rec_spawn_type46_linked_parent: one record, 24 bytes, what these parameters point to: spawn_type46_linked(parent); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawnType46LinkedObject) */
+typedef struct Rec_spawn_type46_linked_parent {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_type46_linked_parent;
+_Static_assert(sizeof(Rec_spawn_type46_linked_parent) == 24, "Rec_spawn_type46_linked_parent");
+
+/* 0x00000000 Rec_battle_spawn_step_obj: one record, 12 bytes, what these parameters point to: battle_spawn_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_spawn_step) */
+typedef struct Rec_battle_spawn_step_obj {
+    u8 pad_00[8];   /* 0x00 */
+    union {
+        u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+        struct {
+            u8 pad_08_1[1];   /* 0x08 */
+            u8 CurAction;   /* 0x09 */
+        };
+    };
+} Rec_battle_spawn_step_obj;
+_Static_assert(sizeof(Rec_battle_spawn_step_obj) == 12, "Rec_battle_spawn_step_obj");
+
+/* 0x00000000 Rec_init_battle_sprite_sub_8119384_obj: one record, 28 bytes, what these parameters point to: init_battle_sprite_sub_8119384(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_spriteInit_8119384) */
+typedef struct Rec_init_battle_sprite_sub_8119384_obj {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 pad_0B[2];   /* 0x0B */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u16 unk_10;   /* 0x10 */
+    u8 pad_12[1];   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[6];   /* 0x14 */
+    u16 unk_1A;   /* 0x1A */
+} Rec_init_battle_sprite_sub_8119384_obj;
+_Static_assert(sizeof(Rec_init_battle_sprite_sub_8119384_obj) == 28, "Rec_init_battle_sprite_sub_8119384_obj");
+
+/* 0x00000000 Rec_run_battle_intro_state: one record, 12 bytes, what these parameters point to: battle_startIntro:run_battle_intro(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_startIntro) */
+typedef struct Rec_run_battle_intro_state {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[3];   /* 0x00 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[2];   /* 0x0A */
+} Rec_run_battle_intro_state;
+_Static_assert(sizeof(Rec_run_battle_intro_state) == 12, "Rec_run_battle_intro_state");
+
+/* 0x00000000 Rec_chip_select_open_step_battleState: one record, 4 bytes, what these parameters point to: chip_select_open_step(battleState); field names are offsets, not meanings (python3 tools/param_types.py show battle_stateChipSelectOpen) */
+typedef struct Rec_chip_select_open_step_battleState {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    union {
+        u16 StatePhaseAndInitFlag;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+} Rec_chip_select_open_step_battleState;
+_Static_assert(sizeof(Rec_chip_select_open_step_battleState) == 4, "Rec_chip_select_open_step_battleState");
+
+/* 0x00000000 Rec_navi_comm_error_msg_battle_state: one record, 4 bytes, what these parameters point to: navi_comm_error_msg(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_stateNaviCommErrorMsg) */
+typedef struct Rec_navi_comm_error_msg_battle_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    union {
+        u16 StatePhaseAndInitFlag;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+} Rec_navi_comm_error_msg_battle_state;
+_Static_assert(sizeof(Rec_navi_comm_error_msg_battle_state) == 4, "Rec_navi_comm_error_msg_battle_state");
+
+/* 0x00000000 Rec_run_result_screen_state_state: one record, 4 bytes, what these parameters point to: run_result_screen_state(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_stateResultScreenHandler) */
+typedef struct Rec_run_result_screen_state_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    union {
+        u16 StatePhaseAndInitFlag;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+} Rec_run_result_screen_state_state;
+_Static_assert(sizeof(Rec_run_result_screen_state_state) == 4, "Rec_run_result_screen_state_state");
+
+/* 0x00000000 Rec_set_timer_from_param1_obj: one record, 36 bytes, what these parameters point to: set_timer_from_param1(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_stateSetTimerFromParam1) */
+typedef struct Rec_set_timer_from_param1_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 Param1;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u8 Param3;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u16 Timer2;   /* 0x22 */
+} Rec_set_timer_from_param1_obj;
+_Static_assert(sizeof(Rec_set_timer_from_param1_obj) == 36, "Rec_set_timer_from_param1_obj");
+
+/* 0x00000000 Rec_wait10_then_goto_phase_c_state: one record, 42 bytes, what these parameters point to: wait10_then_goto_phase_c(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_stateWait10FramesThenGotoPhaseC) */
+typedef struct Rec_wait10_then_goto_phase_c_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    union {
+        u16 StatePhaseAndInitFlag;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+    u8 pad_04[36];   /* 0x04 */
+    u16 CountdownTimer;   /* 0x28 */
+} Rec_wait10_then_goto_phase_c_state;
+_Static_assert(sizeof(Rec_wait10_then_goto_phase_c_state) == 42, "Rec_wait10_then_goto_phase_c_state");
+
+/* 0x00000000 Rec_process_battle_state_tick_state: one record, 18 bytes, what these parameters point to: process_battle_state_tick(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_state_tick_811EE98) */
+typedef struct Rec_process_battle_state_tick_state {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[15];   /* 0x01 */
+    u16 unk_10;   /* 0x10 */
+} Rec_process_battle_state_tick_state;
+_Static_assert(sizeof(Rec_process_battle_state_tick_state) == 18, "Rec_process_battle_state_tick_state");
+
+/* 0x00000000 Rec_step_appear_on_panel_params: one record, 13 bytes, what these parameters point to: step_appear_on_panel(params); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepAppearOnPanel) */
+typedef struct Rec_step_appear_on_panel_params {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_step_appear_on_panel_params;
+_Static_assert(sizeof(Rec_step_appear_on_panel_params) == 13, "Rec_step_appear_on_panel_params");
+
+/* 0x00000000 Rec_step_arc_motion_object: one record, 76 bytes, what these parameters point to: step_arc_motion(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepArcMotion) */
+typedef struct Rec_step_arc_motion_object {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[40];   /* 0x0C */
+    u32 X;   /* 0x34 */
+    u8 pad_38[4];   /* 0x38 */
+    u32 Z;   /* 0x3C */
+    u32 XVelocity;   /* 0x40 */
+    u8 pad_44[4];   /* 0x44 */
+    u32 ZVelocity;   /* 0x48 */
+} Rec_step_arc_motion_object;
+_Static_assert(sizeof(Rec_step_arc_motion_object) == 76, "Rec_step_arc_motion_object");
+
+/* 0x00000000 Rec_step_arc_motion_attackVars: one record, 18 bytes, what these parameters point to: step_arc_motion(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepArcMotion) */
+typedef struct Rec_step_arc_motion_attackVars {
+    u8 pad_00[16];   /* 0x00 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_step_arc_motion_attackVars;
+_Static_assert(sizeof(Rec_step_arc_motion_attackVars) == 18, "Rec_step_arc_motion_attackVars");
+
+/* 0x00000000 Rec_step_unk2009740_counters_object: one record, 22 bytes, what these parameters point to: step_unk2009740_counters(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepBgBlendCounters_804CE3C) */
+typedef struct Rec_step_unk2009740_counters_object {
+    u8 pad_00[21];   /* 0x00 */
+    u8 unk_15;   /* 0x15 */
+} Rec_step_unk2009740_counters_object;
+_Static_assert(sizeof(Rec_step_unk2009740_counters_object) == 22, "Rec_step_unk2009740_counters_object");
+
+/* 0x00000000 Rec_step_cycle_counter_object: one record, 106 bytes, what these parameters point to: step_cycle_counter(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepCycleCounter3) */
+typedef struct Rec_step_cycle_counter_object {
+    u8 pad_00[105];   /* 0x00 */
+    u8 unk_69;   /* 0x69 */
+} Rec_step_cycle_counter_object;
+_Static_assert(sizeof(Rec_step_cycle_counter_object) == 106, "Rec_step_cycle_counter_object");
+
+/* 0x00000000 Rec_dispatch_entity_step_entity: one record, 3 bytes, what these parameters point to: dispatch_entity_step(entity); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepDispatchByEntityArg2) */
+typedef struct Rec_dispatch_entity_step_entity {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_entity_step_entity;
+_Static_assert(sizeof(Rec_dispatch_entity_step_entity) == 3, "Rec_dispatch_entity_step_entity");
+
+/* 0x00000000 Rec_step_end_countdown_to_result_obj: one record, 12 bytes, what these parameters point to: step_end_countdown_to_result(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepEndCountdownToResult) */
+typedef struct Rec_step_end_countdown_to_result_obj {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[3];   /* 0x00 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[2];   /* 0x0A */
+} Rec_step_end_countdown_to_result_obj;
+_Static_assert(sizeof(Rec_step_end_countdown_to_result_obj) == 12, "Rec_step_end_countdown_to_result_obj");
+
+/* 0x00000000 Rec_step_main_state_running_state: one record, 8 bytes, what these parameters point to: step_main_state_running(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepMainStateRunning_8008DDC) */
+typedef struct Rec_step_main_state_running_state {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_step_main_state_running_state;
+_Static_assert(sizeof(Rec_step_main_state_running_state) == 8, "Rec_step_main_state_running_state");
+
+/* 0x00000000 Rec_step_navi_display_then_chip_select_battle_state: one record, 4 bytes, what these parameters point to: step_navi_display_then_chip_select(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepNaviDisplayThenChipSelect) */
+typedef struct Rec_step_navi_display_then_chip_select_battle_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    union {
+        u16 StatePhaseAndInitFlag;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+} Rec_step_navi_display_then_chip_select_battle_state;
+_Static_assert(sizeof(Rec_step_navi_display_then_chip_select_battle_state) == 4, "Rec_step_navi_display_then_chip_select_battle_state");
+
+/* 0x00000000 Rec_update_opponent_hp_readout_readout: one record, 86 bytes, what these parameters point to: update_opponent_hp_readout(readout); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepOpponentHpReadout_801D71A) */
+typedef struct Rec_update_opponent_hp_readout_readout {
+    u8 pad_00[80];   /* 0x00 */
+    u16 unk_50;   /* 0x50 */
+    u8 unk_52;   /* 0x52 */
+    u8 pad_53[1];   /* 0x53 */
+    u8 unk_54;   /* 0x54 */
+    u8 pad_55[1];   /* 0x55 */
+} Rec_update_opponent_hp_readout_readout;
+_Static_assert(sizeof(Rec_update_opponent_hp_readout_readout) == 86, "Rec_update_opponent_hp_readout_readout");
+
+/* 0x00000000 Rec_inspect_battle_slots_slot_a: one record, 12 bytes, what these parameters point to: inspect_battle_slots(slot_a); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepSlotsAndCheckBeastGate_801486C) */
+typedef struct Rec_inspect_battle_slots_slot_a {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u32 unk_08;   /* 0x08 */
+} Rec_inspect_battle_slots_slot_a;
+_Static_assert(sizeof(Rec_inspect_battle_slots_slot_a) == 12, "Rec_inspect_battle_slots_slot_a");
+
+/* 0x00000000 Rec_inspect_battle_slots_slot_b: one record, 12 bytes, what these parameters point to: inspect_battle_slots(slot_b); field names are offsets, not meanings (python3 tools/param_types.py show battle_stepSlotsAndCheckBeastGate_801486C) */
+typedef struct Rec_inspect_battle_slots_slot_b {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u32 unk_08;   /* 0x08 */
+} Rec_inspect_battle_slots_slot_b;
+_Static_assert(sizeof(Rec_inspect_battle_slots_slot_b) == 12, "Rec_inspect_battle_slots_slot_b");
+
+/* 0x00000000 Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr: one record, 11 bytes, what these parameters point to: battle_submenuWaitFadeSetMode4(submenu_state_ptr), battle_submenu_resetState(submenu), battle_submenu_waitFadeThenDraw(submenu), submenu_fade_wait_step(submenuState), submenu_update_fade_and_draw(submenu); field names are offsets, not meanings (python3 tools/param_types.py show battle_submenuWaitFadeSetMode0C_80397DC) */
+typedef struct Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[6];   /* 0x02 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+} Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr;
+_Static_assert(sizeof(Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr) == 11, "Rec_battle_submenuWaitFadeSetMode4_submenu_state_ptr");
+
+/* 0x00000000 Rec_throw_object_away_ai_vars: one record, 18 bytes, what these parameters point to: throw_object_away(ai_vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_throwObjectAway) */
+typedef struct Rec_throw_object_away_ai_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_throw_object_away_ai_vars;
+_Static_assert(sizeof(Rec_throw_object_away_ai_vars) == 18, "Rec_throw_object_away_ai_vars");
+
+/* 0x00000000 Rec_chip_lockout_lockout_and_attack_owner: one record, 20 bytes, what these parameters point to: chip_lockout_lockout_and_attack(owner); field names are offsets, not meanings (python3 tools/param_types.py show battle_tickChipLockoutLockoutAndAttack_8089B2E) */
+typedef struct Rec_chip_lockout_lockout_and_attack_owner {
+    u8 pad_00[16];   /* 0x00 */
+    u32 unk_10;   /* 0x10 */
+} Rec_chip_lockout_lockout_and_attack_owner;
+_Static_assert(sizeof(Rec_chip_lockout_lockout_and_attack_owner) == 20, "Rec_chip_lockout_lockout_and_attack_owner");
+
+/* 0x00000000 Rec_tick_low_hp_warning_hpDisplay: one record, 76 bytes, what these parameters point to: tick_low_hp_warning(hpDisplay); field names are offsets, not meanings (python3 tools/param_types.py show battle_tickLowHpWarning_801C840) */
+typedef struct Rec_tick_low_hp_warning_hpDisplay {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[21];   /* 0x07 */
+    u8 unk_1C;   /* 0x1C */
+    u8 pad_1D[7];   /* 0x1D */
+    u16 unk_24;   /* 0x24 */
+    u16 unk_26;   /* 0x26 */
+    u8 pad_28[32];   /* 0x28 */
+    u32 unk_48;   /* 0x48 */
+} Rec_tick_low_hp_warning_hpDisplay;
+_Static_assert(sizeof(Rec_tick_low_hp_warning_hpDisplay) == 76, "Rec_tick_low_hp_warning_hpDisplay");
+
+/* 0x00000000 Rec_battle_timer_tick_battle_object: one record, 34 bytes, what these parameters point to: battle_timerCountdownStateUpdate:battle_timer_tick(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show battle_timerCountdownStateUpdate) */
+typedef struct Rec_battle_timer_tick_battle_object {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[9];   /* 0x01 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[15];   /* 0x11 */
+    u16 Timer;   /* 0x20 */
+} Rec_battle_timer_tick_battle_object;
+_Static_assert(sizeof(Rec_battle_timer_tick_battle_object) == 34, "Rec_battle_timer_tick_battle_object");
+
+/* 0x00000000 Rec_battle_timer_tick_battle: one record, 10 bytes, what these parameters point to: battle_timerToEndBattle:battle_timer_tick(battle); field names are offsets, not meanings (python3 tools/param_types.py show battle_timerToEndBattle) */
+typedef struct Rec_battle_timer_tick_battle {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_battle_timer_tick_battle;
+_Static_assert(sizeof(Rec_battle_timer_tick_battle) == 10, "Rec_battle_timer_tick_battle");
+
+/* 0x00000000 Rec_tick_timer_then_set_anim2_phase_obj: one record, 34 bytes, what these parameters point to: tick_timer_then_set_anim2_phase(obj); field names are offsets, not meanings (python3 tools/param_types.py show battle_timerWaitThenSetAnim2PhaseC) */
+typedef struct Rec_tick_timer_then_set_anim2_phase_obj {
+    u8 pad_00[10];   /* 0x00 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[15];   /* 0x11 */
+    u16 Timer;   /* 0x20 */
+} Rec_tick_timer_then_set_anim2_phase_obj;
+_Static_assert(sizeof(Rec_tick_timer_then_set_anim2_phase_obj) == 34, "Rec_tick_timer_then_set_anim2_phase_obj");
+
+/* 0x00000000 Rec_update_battle_screen_fade_battle: one record, 4 bytes, what these parameters point to: update_battle_screen_fade(battle); field names are offsets, not meanings (python3 tools/param_types.py show battle_toggleBattleScreenFadeOrSomething_80148EC) */
+typedef struct Rec_update_battle_screen_fade_battle {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+} Rec_update_battle_screen_fade_battle;
+_Static_assert(sizeof(Rec_update_battle_screen_fade_battle) == 4, "Rec_update_battle_screen_fade_battle");
+
+/* 0x00000000 Rec_update_active_chip_slot_chip_ptr: one record, 3 bytes, what these parameters point to: update_active_chip_slot(chip_ptr); field names are offsets, not meanings (python3 tools/param_types.py show battle_updateActiveChipSlotId_8027F84) */
+typedef struct Rec_update_active_chip_slot_chip_ptr {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_update_active_chip_slot_chip_ptr;
+_Static_assert(sizeof(Rec_update_active_chip_slot_chip_ptr) == 3, "Rec_update_active_chip_slot_chip_ptr");
+
+/* 0x00000000 Rec_sub_811F0C8_impl_r5: one record, 8 bytes, what these parameters point to: sub_811F0C8_impl(r5); field names are offsets, not meanings (python3 tools/param_types.py show battle_updateCursorPulsate_811F0C8) */
+typedef struct Rec_sub_811F0C8_impl_r5 {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+} Rec_sub_811F0C8_impl_r5;
+_Static_assert(sizeof(Rec_sub_811F0C8_impl_r5) == 8, "Rec_sub_811F0C8_impl_r5");
+
+/* 0x00000000 Rec_update_battle_frame_object: one record, 28 bytes, what these parameters point to: battle_updateFrame:update_battle_frame(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_updateFrame) */
+typedef struct Rec_update_battle_frame_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[24];   /* 0x03 */
+    u8 unk_1B;   /* 0x1B */
+} Rec_update_battle_frame_object;
+_Static_assert(sizeof(Rec_update_battle_frame_object) == 28, "Rec_update_battle_frame_object");
+
+/* 0x00000000 Rec_update_main_flow_flow: one record, 8 bytes, what these parameters point to: update_main_flow(flow); field names are offsets, not meanings (python3 tools/param_types.py show battle_updateMainFlow_80080D2) */
+typedef struct Rec_update_main_flow_flow {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_update_main_flow_flow;
+_Static_assert(sizeof(Rec_update_main_flow_flow) == 8, "Rec_update_main_flow_flow");
+
+/* 0x00000000 Rec_update_wait_for_related_action_object: one record, 80 bytes, what these parameters point to: destroy_object_battle_updateWaitForRelatedAction(object), update_wait_for_related_action(object); field names are offsets, not meanings (python3 tools/param_types.py show battle_updateWaitForRelatedAction) */
+typedef struct Rec_update_wait_for_related_action_object {
+    u8 pad_00[6];   /* 0x00 */
+    u8 Param3;   /* 0x06 */
+    u8 pad_07[2];   /* 0x07 */
+    u8 CurAction;   /* 0x09 */
+    u8 pad_0A[66];   /* 0x0A */
+    u32 RelatedObject1Ptr;   /* 0x4C */
+} Rec_update_wait_for_related_action_object;
+_Static_assert(sizeof(Rec_update_wait_for_related_action_object) == 80, "Rec_update_wait_for_related_action_object");
+
+/* 0x00000000 Rec_setup_sniper_attack_attack_vars: one record, 52 bytes, what these parameters point to: setup_sniper_attack(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show battle_useSelectedChip) */
+typedef struct Rec_setup_sniper_attack_attack_vars {
+    u8 pad_00[40];   /* 0x00 */
+    u32 PanelChooseCallback;   /* 0x28 */
+    u8 pad_2C[4];   /* 0x2C */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_setup_sniper_attack_attack_vars;
+_Static_assert(sizeof(Rec_setup_sniper_attack_attack_vars) == 52, "Rec_setup_sniper_attack_attack_vars");
+
+/* 0x00000000 Rec_battle_waitForFadeTick_state: one record, 2 bytes, what these parameters point to: battle_waitForFadeTick(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_waitForFadeTick) */
+typedef struct Rec_battle_waitForFadeTick_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_battle_waitForFadeTick_state;
+_Static_assert(sizeof(Rec_battle_waitForFadeTick_state) == 2, "Rec_battle_waitForFadeTick_state");
+
+/* 0x00000000 Rec_wait_for_result_screen_sync_state: one record, 44 bytes, what these parameters point to: wait_for_result_screen_sync(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_waitForResultScreenSync) */
+typedef struct Rec_wait_for_result_screen_sync_state {
+    union {
+        u32 Index_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[2];   /* 0x00 */
+            u16 StatePhaseAndInitFlag;   /* 0x02 */
+        };
+        struct {
+            u8 pad_00_2[3];   /* 0x00 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+    u8 pad_04[36];   /* 0x04 */
+    u16 CountdownTimer;   /* 0x28 */
+    u8 pad_2A[2];   /* 0x2A */
+} Rec_wait_for_result_screen_sync_state;
+_Static_assert(sizeof(Rec_wait_for_result_screen_sync_state) == 44, "Rec_wait_for_result_screen_sync_state");
+
+/* 0x00000000 Rec_wait_then_end_battle_battle_state: one record, 10 bytes, what these parameters point to: wait_then_end_battle(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show battle_waitFramesThenEndBattle_8008F52) */
+typedef struct Rec_wait_then_end_battle_battle_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+} Rec_wait_then_end_battle_battle_state;
+_Static_assert(sizeof(Rec_wait_then_end_battle_battle_state) == 10, "Rec_wait_then_end_battle_battle_state");
+
+/* 0x00000000 Rec_battle_wait_link_sync_tick_battle: one record, 44 bytes, what these parameters point to: battle_wait_link_sync_tick(battle); field names are offsets, not meanings (python3 tools/param_types.py show battle_waitLinkResultSyncTick_8009BC8) */
+typedef struct Rec_battle_wait_link_sync_tick_battle {
+    union {
+        u32 Index_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[2];   /* 0x00 */
+            u16 StatePhaseAndInitFlag;   /* 0x02 */
+        };
+        struct {
+            u8 pad_00_2[3];   /* 0x00 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+    u8 pad_04[36];   /* 0x04 */
+    u16 CountdownTimer;   /* 0x28 */
+    u8 pad_2A[2];   /* 0x2A */
+} Rec_battle_wait_link_sync_tick_battle;
+_Static_assert(sizeof(Rec_battle_wait_link_sync_tick_battle) == 44, "Rec_battle_wait_link_sync_tick_battle");
+
+/* 0x00000000 Rec_battle_waitLinkResultsSyncPhaseStep_state: one record, 44 bytes, what these parameters point to: battle_waitLinkResultsSyncPhaseStep(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_waitLinkResultsSyncPhase) */
+typedef struct Rec_battle_waitLinkResultsSyncPhaseStep_state {
+    union {
+        u32 Index_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[2];   /* 0x00 */
+            u16 StatePhaseAndInitFlag;   /* 0x02 */
+        };
+        struct {
+            u8 pad_00_2[3];   /* 0x00 */
+            u8 SubPhaseInitFlag;   /* 0x03 */
+        };
+    };
+    u8 pad_04[36];   /* 0x04 */
+    u16 CountdownTimer;   /* 0x28 */
+    u8 pad_2A[2];   /* 0x2A */
+} Rec_battle_waitLinkResultsSyncPhaseStep_state;
+_Static_assert(sizeof(Rec_battle_waitLinkResultsSyncPhaseStep_state) == 44, "Rec_battle_waitLinkResultsSyncPhaseStep_state");
+
+/* 0x00000000 Rec_wait_timer_then_advance_state: one record, 6 bytes, what these parameters point to: wait_timer_then_advance(state); field names are offsets, not meanings (python3 tools/param_types.py show battle_waitTimerThenAdvanceState) */
+typedef struct Rec_wait_timer_then_advance_state {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+} Rec_wait_timer_then_advance_state;
+_Static_assert(sizeof(Rec_wait_timer_then_advance_state) == 6, "Rec_wait_timer_then_advance_state");
+
+/* 0x00000000 Rec_battler_finish_action_battler: one record, 31 bytes, what these parameters point to: battler_finish_action(battler); field names are offsets, not meanings (python3 tools/param_types.py show battlerFinishAction_803A84E) */
+typedef struct Rec_battler_finish_action_battler {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[25];   /* 0x03 */
+    u8 unk_1C;   /* 0x1C */
+    u8 pad_1D[1];   /* 0x1D */
+    u8 unk_1E;   /* 0x1E */
+} Rec_battler_finish_action_battler;
+_Static_assert(sizeof(Rec_battler_finish_action_battler) == 31, "Rec_battler_finish_action_battler");
+
+/* 0x00000000 Rec_bbs_request_pending_object: one record, 9 bytes, what these parameters point to: bbs_request_pending(object); field names are offsets, not meanings (python3 tools/param_types.py show bbs_request_pending) */
+typedef struct Rec_bbs_request_pending_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_bbs_request_pending_object;
+_Static_assert(sizeof(Rec_bbs_request_pending_object) == 9, "Rec_bbs_request_pending_object");
+
+/* 0x00000000 Rec_tick_beast_out_dialog_delay_state: one record, 16 bytes, what these parameters point to: tick_beast_out_dialog_delay(state); field names are offsets, not meanings (python3 tools/param_types.py show beastOutDialogDelayStep) */
+typedef struct Rec_tick_beast_out_dialog_delay_state {
+    u8 pad_00[14];   /* 0x00 */
+    u16 unk_0E;   /* 0x0E */
+} Rec_tick_beast_out_dialog_delay_state;
+_Static_assert(sizeof(Rec_tick_beast_out_dialog_delay_state) == 16, "Rec_tick_beast_out_dialog_delay_state");
+
+/* 0x00000000 Rec_beast_cutscene_transition_state: one record, 13 bytes, what these parameters point to: beast_cutscene_transition(state), check_state_event_flag(statePtr); field names are offsets, not meanings (python3 tools/param_types.py show beast_cutscene_transition) */
+typedef struct Rec_beast_cutscene_transition_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[3];   /* 0x02 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[1];   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[2];   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+} Rec_beast_cutscene_transition_state;
+_Static_assert(sizeof(Rec_beast_cutscene_transition_state) == 13, "Rec_beast_cutscene_transition_state");
+
+/* 0x00000000 Rec_beast_roar_cutscene_tick_params: one record, 4 bytes, what these parameters point to: beast_roar_cutscene_tick(params); field names are offsets, not meanings (python3 tools/param_types.py show beast_roar_cutscene_tick) */
+typedef struct Rec_beast_roar_cutscene_tick_params {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_beast_roar_cutscene_tick_params;
+_Static_assert(sizeof(Rec_beast_roar_cutscene_tick_params) == 4, "Rec_beast_roar_cutscene_tick_params");
+
+/* 0x00000000 Rec_dispatch_state_handler_object: one record, 3 bytes, what these parameters point to: beastsp_dispatchHandler_81357C4:dispatch_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show beastsp_dispatchHandler_81357C4) */
+typedef struct Rec_dispatch_state_handler_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_state_handler_object;
+_Static_assert(sizeof(Rec_dispatch_state_handler_object) == 3, "Rec_dispatch_state_handler_object");
+
+/* 0x00000000 Rec_begin_attack_attackVars: one record, 18 bytes, what these parameters point to: begin_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show begin_attack) */
+typedef struct Rec_begin_attack_attackVars {
+    u8 pad_00[1];   /* 0x00 */
+    u8 AttackElement;   /* 0x01 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_begin_attack_attackVars;
+_Static_assert(sizeof(Rec_begin_attack_attackVars) == 18, "Rec_begin_attack_attackVars");
+
+/* 0x00000000 Rec_begin_attack_battleObject: one record, 17 bytes, what these parameters point to: begin_attack(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show begin_attack) */
+typedef struct Rec_begin_attack_battleObject {
+    u8 pad_00[16];   /* 0x00 */
+    u8 CurAnim;   /* 0x10 */
+} Rec_begin_attack_battleObject;
+_Static_assert(sizeof(Rec_begin_attack_battleObject) == 17, "Rec_begin_attack_battleObject");
+
+/* 0x00000000 Rec_begin_fade_wait_state_obj: one record, 8 bytes, what these parameters point to: begin_fade_wait_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show begin_fade_wait_state) */
+typedef struct Rec_begin_fade_wait_state_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+} Rec_begin_fade_wait_state_obj;
+_Static_assert(sizeof(Rec_begin_fade_wait_state_obj) == 8, "Rec_begin_fade_wait_state_obj");
+
+/* 0x00000000 Rec_start_script_command_script: one record, 2 bytes, what these parameters point to: start_script_command(script); field names are offsets, not meanings (python3 tools/param_types.py show bgEffect_loadScriptParamStep_81384FC) */
+typedef struct Rec_start_script_command_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_start_script_command_script;
+_Static_assert(sizeof(Rec_start_script_command_script) == 2, "Rec_start_script_command_script");
+
+/* 0x00000000 Rec_bg_scroll_y_with_timer_obj: one record, 28 bytes, what these parameters point to: bg_scroll_y_with_timer(obj), start_bg_scroll_y_with_timer(scroll), start_script_command(obj), tick_scroll_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show bgEffect_loadScriptParamStep_81384FC) */
+typedef struct Rec_bg_scroll_y_with_timer_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 pad_06[2];   /* 0x06 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[3];   /* 0x09 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[11];   /* 0x0D */
+    u32 unk_18;   /* 0x18 */
+} Rec_bg_scroll_y_with_timer_obj;
+_Static_assert(sizeof(Rec_bg_scroll_y_with_timer_obj) == 28, "Rec_bg_scroll_y_with_timer_obj");
+
+/* 0x00000000 Rec_project_object_to_screen_sub_8003694_obj_ptr: one record, 12 bytes, what these parameters point to: draw_sprite_packet(packet), project_object_to_screen_sub_8003694(obj_ptr), scroll_to_projected_pos(object); field names are offsets, not meanings (python3 tools/param_types.py show bg_scrollToProjectedPos) */
+typedef struct Rec_project_object_to_screen_sub_8003694_obj_ptr {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_project_object_to_screen_sub_8003694_obj_ptr;
+_Static_assert(sizeof(Rec_project_object_to_screen_sub_8003694_obj_ptr) == 12, "Rec_project_object_to_screen_sub_8003694_obj_ptr");
+
+/* 0x00000000 Rec_bugfrag_trader_cost_object: one record, 140 bytes, what these parameters point to: bugfrag_trader_cost(object); field names are offsets, not meanings (python3 tools/param_types.py show bugfrag_trader_cost) */
+typedef struct Rec_bugfrag_trader_cost_object {
+    u8 pad_00[136];   /* 0x00 */
+    u32 unk_88;   /* 0x88 */
+} Rec_bugfrag_trader_cost_object;
+_Static_assert(sizeof(Rec_bugfrag_trader_cost_object) == 140, "Rec_bugfrag_trader_cost_object");
+
+/* 0x00000000 Rec_update_bugfrag_trader_screen_sub_809A1FC_trader: one record, 132 bytes, what these parameters point to: bugfrag_trader_step_countdown(work), draw_bugfrag_trader_screen(object), run_chip_trader_result_script(menu), update_bugfrag_trader(trader), update_bugfrag_trader_screen(work), update_bugfrag_trader_screen_sub_809A1FC(trader), update_bugfrag_trader_slide(trader); field names are offsets, not meanings (python3 tools/param_types.py show bugfrag_trader_step_countdown) */
+typedef struct Rec_update_bugfrag_trader_screen_sub_809A1FC_trader {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+    union {
+        u32 unk_08;   /* 0x08 */
+        struct {
+            u8 pad_08_1[1];   /* 0x08 */
+            u8 unk_09;   /* 0x09 */
+        };
+    };
+    u32 unk_0C;   /* 0x0C */
+    u8 pad_10[96];   /* 0x10 */
+    u32 unk_70;   /* 0x70 */
+    u32 unk_74;   /* 0x74 */
+    u8 pad_78[4];   /* 0x78 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+} Rec_update_bugfrag_trader_screen_sub_809A1FC_trader;
+_Static_assert(sizeof(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader) == 132, "Rec_update_bugfrag_trader_screen_sub_809A1FC_trader");
+
+/* 0x00000000 Rec_build_code_counter_tiles_entry: one record, 4 bytes, what these parameters point to: build_code_counter_tiles(entry); field names are offsets, not meanings (python3 tools/param_types.py show build_code_counter_tiles) */
+typedef struct Rec_build_code_counter_tiles_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_build_code_counter_tiles_entry;
+_Static_assert(sizeof(Rec_build_code_counter_tiles_entry) == 4, "Rec_build_code_counter_tiles_entry");
+
+/* 0x00000000 Rec_build_pack_from_frame_frame: one record, 24 bytes, what these parameters point to: build_pack_from_frame(frame); field names are offsets, not meanings (python3 tools/param_types.py show build_pack_from_frame) */
+typedef struct Rec_build_pack_from_frame_frame {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+} Rec_build_pack_from_frame_frame;
+_Static_assert(sizeof(Rec_build_pack_from_frame_frame) == 24, "Rec_build_pack_from_frame_frame");
+
+/* 0x00000000 Rec_build_pet_navi_list_mode_data: one record, 16 bytes, what these parameters point to: build_pet_navi_list(mode_data); field names are offsets, not meanings (python3 tools/param_types.py show build_pet_navi_list) */
+typedef struct Rec_build_pet_navi_list_mode_data {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_build_pet_navi_list_mode_data;
+_Static_assert(sizeof(Rec_build_pet_navi_list_mode_data) == 16, "Rec_build_pet_navi_list_mode_data");
+
+/* 0x00000000 Rec_build_regular_shop_list_mode_data: one record, 16 bytes, what these parameters point to: build_regular_shop_list(mode_data); field names are offsets, not meanings (python3 tools/param_types.py show build_regular_shop_list) */
+typedef struct Rec_build_regular_shop_list_mode_data {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_build_regular_shop_list_mode_data;
+_Static_assert(sizeof(Rec_build_regular_shop_list_mode_data) == 16, "Rec_build_regular_shop_list_mode_data");
+
+/* 0x00000000 Rec_calc_step_deltas_obj: one record, 8 bytes, what these parameters point to: calc_step_deltas(obj); field names are offsets, not meanings (python3 tools/param_types.py show calc_step_deltas) */
+typedef struct Rec_calc_step_deltas_obj {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_calc_step_deltas_obj;
+_Static_assert(sizeof(Rec_calc_step_deltas_obj) == 8, "Rec_calc_step_deltas_obj");
+
+/* 0x00000000 Rec_finish_panel_flags_panel: one record, 24 bytes, what these parameters point to: finish_panel_flags(panel); field names are offsets, not meanings (python3 tools/param_types.py show call_3007904) */
+typedef struct Rec_finish_panel_flags_panel {
+    u8 pad_00[20];   /* 0x00 */
+    u32 Flags;   /* 0x14 */
+} Rec_finish_panel_flags_panel;
+_Static_assert(sizeof(Rec_finish_panel_flags_panel) == 24, "Rec_finish_panel_flags_panel");
+
+/* 0x00000000 Rec_setup_ow_player_interaction_area_area_ptr: one record, 24 bytes, what these parameters point to: setup_ow_player_interaction_area(area_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_809DBC4) */
+typedef struct Rec_setup_ow_player_interaction_area_area_ptr {
+    u32 XOffset;   /* 0x00 */
+    u32 YOffset;   /* 0x04 */
+    u32 ZOffset;   /* 0x08 */
+    u32 Radius_ZReachAmount;   /* 0x0C */
+    u32 Flags_10;   /* 0x10 */
+    u32 Flags_14;   /* 0x14 */
+} Rec_setup_ow_player_interaction_area_area_ptr;
+_Static_assert(sizeof(Rec_setup_ow_player_interaction_area_area_ptr) == 24, "Rec_setup_ow_player_interaction_area_area_ptr");
+
+/* 0x00000000 Rec_run_battle_action_battle_object: one record, 10 bytes, what these parameters point to: run_battle_action(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show call_action_handler_object_runBattleAction) */
+typedef struct Rec_run_battle_action_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+    u8 CurAction;   /* 0x09 */
+} Rec_run_battle_action_battle_object;
+_Static_assert(sizeof(Rec_run_battle_action_battle_object) == 10, "Rec_run_battle_action_battle_object");
+
+/* 0x00000000 Rec_camera_scroll_delta_bounds: one record, 20 bytes, what these parameters point to: camera_scroll_delta(bounds); field names are offsets, not meanings (python3 tools/param_types.py show call_camera_computeScrollDelta_8030E8C) */
+typedef struct Rec_camera_scroll_delta_bounds {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_camera_scroll_delta_bounds;
+_Static_assert(sizeof(Rec_camera_scroll_delta_bounds) == 20, "Rec_camera_scroll_delta_bounds");
+
+/* 0x00000000 Rec_camera_doShakeEffect_cam: one record, 76 bytes, what these parameters point to: camera_doShakeEffect(cam), camera_do_shake_effect(camera), shake_camera_frame(cam); field names are offsets, not meanings (python3 tools/param_types.py show call_camera_doShakeEffect_80301e8) */
+typedef struct Rec_camera_doShakeEffect_cam {
+    u8 pad_00[12];   /* 0x00 */
+    u16 ShakeDuration;   /* 0x0C */
+    u16 ShakeMagnitude;   /* 0x0E */
+    u16 ShakeFrames;   /* 0x10 */
+    u16 ShakeIndex;   /* 0x12 */
+    u8 pad_14[28];   /* 0x14 */
+    u32 X;   /* 0x30 */
+    u32 Y;   /* 0x34 */
+    u32 Z;   /* 0x38 */
+    u32 nextX_3c;   /* 0x3C */
+    u32 nextY_40;   /* 0x40 */
+    u32 nextZ_44;   /* 0x44 */
+    u32 ShakeOffsetX;   /* 0x48 */
+} Rec_camera_doShakeEffect_cam;
+_Static_assert(sizeof(Rec_camera_doShakeEffect_cam) == 76, "Rec_camera_doShakeEffect_cam");
+
+/* 0x00000000 Rec_link_players_ready_records: a table of records, stride 16, 16 bytes, what these parameters point to: camera_checkLinkEndSync:call_camera_readLinkConnectionType(r0), camera_linkTypesMatch(entries), link_players_ready(records), read_link_connection_type(base), sub_812AD04:call_camera_readLinkConnectionType(base), sub_812CC44:call_camera_readLinkConnectionType(r0); field names are offsets, not meanings (python3 tools/param_types.py show call_camera_readLinkConnectionType_sub_812CFD4) */
+typedef struct Rec_link_players_ready_records {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[6];   /* 0x0A */
+} Rec_link_players_ready_records;
+_Static_assert(sizeof(Rec_link_players_ready_records) == 16, "Rec_link_players_ready_records");
+
+/* 0x00000000 Rec_read_script_chip_id_script: one record, 6 bytes, what these parameters point to: read_script_chip_id(script), run_chip_command(script); field names are offsets, not meanings (python3 tools/param_types.py show call_chatbox_8041DF4) */
+typedef struct Rec_read_script_chip_id_script {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+} Rec_read_script_chip_id_script;
+_Static_assert(sizeof(Rec_read_script_chip_id_script) == 6, "Rec_read_script_chip_id_script");
+
+/* 0x00000000 Rec_copy_navi_sprite_state_navi: one record, 25 bytes, what these parameters point to: copy_navi_sprite_state(navi); field names are offsets, not meanings (python3 tools/param_types.py show call_chatbox_copyNaviSpriteState_804C298) */
+typedef struct Rec_copy_navi_sprite_state_navi {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[1];   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[1];   /* 0x14 */
+    u8 unk_15;   /* 0x15 */
+    u8 pad_16[1];   /* 0x16 */
+    u8 unk_17;   /* 0x17 */
+    u8 unk_18;   /* 0x18 */
+} Rec_copy_navi_sprite_state_navi;
+_Static_assert(sizeof(Rec_copy_navi_sprite_state_navi) == 25, "Rec_copy_navi_sprite_state_navi");
+
+/* 0x00000000 Rec_refresh_text_box_box: one record, 22 bytes, what these parameters point to: refresh_text_box(box); field names are offsets, not meanings (python3 tools/param_types.py show call_chatbox_renderNextChar_812453C) */
+typedef struct Rec_refresh_text_box_box {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[1];   /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+    u8 pad_10[4];   /* 0x10 */
+    u16 unk_14;   /* 0x14 */
+} Rec_refresh_text_box_box;
+_Static_assert(sizeof(Rec_refresh_text_box_box) == 22, "Rec_refresh_text_box_box");
+
+/* 0x00000000 Rec_chip_trader_menu_step_traderObj: one record, 140 bytes, what these parameters point to: chip_trader_menu_step(traderObj), draw_trader_tiles_and_text(source_ptr), set_chatbox_var4c_from_table(base); field names are offsets, not meanings (python3 tools/param_types.py show call_chatbox_setVar4CFromTable) */
+typedef struct Rec_chip_trader_menu_step_traderObj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[102];   /* 0x0A */
+    u32 unk_70;   /* 0x70 */
+    u32 unk_74;   /* 0x74 */
+    u8 pad_78[12];   /* 0x78 */
+    u32 unk_84;   /* 0x84 */
+    u32 unk_88;   /* 0x88 */
+} Rec_chip_trader_menu_step_traderObj;
+_Static_assert(sizeof(Rec_chip_trader_menu_step_traderObj) == 140, "Rec_chip_trader_menu_step_traderObj");
+
+/* 0x00000000 Rec_decompress_portrait_tiles_r4: one record, 9 bytes, what these parameters point to: decompress_portrait_tiles(r4); field names are offsets, not meanings (python3 tools/param_types.py show call_chatbox_uploadFrameTileGFX_801C304) */
+typedef struct Rec_decompress_portrait_tiles_r4 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_decompress_portrait_tiles_r4;
+_Static_assert(sizeof(Rec_decompress_portrait_tiles_r4) == 9, "Rec_decompress_portrait_tiles_r4");
+
+/* 0x00000000 Rec_chatbox_upload_window_tile_gfx_chatbox: one record, 40 bytes, what these parameters point to: chatbox_upload_window_tile_gfx(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show call_chatbox_uploadWindowTileGfx_804754C) */
+typedef struct Rec_chatbox_upload_window_tile_gfx_chatbox {
+    u8 pad_00[36];   /* 0x00 */
+    u32 unk_24;   /* 0x24 */
+} Rec_chatbox_upload_window_tile_gfx_chatbox;
+_Static_assert(sizeof(Rec_chatbox_upload_window_tile_gfx_chatbox) == 40, "Rec_chatbox_upload_window_tile_gfx_chatbox");
+
+/* 0x00000000 Rec_gather_unowned_chips_chip_list: a table of records, stride 6, 6 bytes, what these parameters point to: gather_unowned_chips(chip_list); field names are offsets, not meanings (python3 tools/param_types.py show call_chipTraderGatherUnownedChips) */
+typedef struct Rec_gather_unowned_chips_chip_list {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[4];   /* 0x02 */
+} Rec_gather_unowned_chips_chip_list;
+_Static_assert(sizeof(Rec_gather_unowned_chips_chip_list) == 6, "Rec_gather_unowned_chips_chip_list");
+
+/* 0x00000000 Rec_gather_unowned_chips_trader: one record, 76 bytes, what these parameters point to: gather_unowned_chips(trader); field names are offsets, not meanings (python3 tools/param_types.py show call_chipTraderGatherUnownedChips) */
+typedef struct Rec_gather_unowned_chips_trader {
+    u8 pad_00[72];   /* 0x00 */
+    u32 unk_48;   /* 0x48 */
+} Rec_gather_unowned_chips_trader;
+_Static_assert(sizeof(Rec_gather_unowned_chips_trader) == 76, "Rec_gather_unowned_chips_trader");
+
+/* 0x00000000 Rec_draw_redraw_reward_trader: one record, 76 bytes, what these parameters point to: draw_redraw_reward(trader); field names are offsets, not meanings (python3 tools/param_types.py show call_chipTraderGetRewardFromRedraw_804BF94) */
+typedef struct Rec_draw_redraw_reward_trader {
+    u8 pad_00[72];   /* 0x00 */
+    u32 unk_48;   /* 0x48 */
+} Rec_draw_redraw_reward_trader;
+_Static_assert(sizeof(Rec_draw_redraw_reward_trader) == 76, "Rec_draw_redraw_reward_trader");
+
+/* 0x00000000 Rec_clear_flag_from_table_record: one record, 5 bytes, what these parameters point to: clear_flag_from_table(record); field names are offsets, not meanings (python3 tools/param_types.py show call_clearFlagFromTable) */
+typedef struct Rec_clear_flag_from_table_record {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_clear_flag_from_table_record;
+_Static_assert(sizeof(Rec_clear_flag_from_table_record) == 5, "Rec_clear_flag_from_table_record");
+
+/* 0x00000000 Rec_copy_advance_anim_tile_frame_state: one record, 10 bytes, what these parameters point to: copy_advance_anim_tile_frame(state); field names are offsets, not meanings (python3 tools/param_types.py show call_copyAdvanceAnimTileFrame) */
+typedef struct Rec_copy_advance_anim_tile_frame_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_copy_advance_anim_tile_frame_state;
+_Static_assert(sizeof(Rec_copy_advance_anim_tile_frame_state) == 10, "Rec_copy_advance_anim_tile_frame_state");
+
+/* 0x00000000 Rec_copy_bg_tile_band_record: one record, 28 bytes, what these parameters point to: copy_bg_tile_band(record), copy_tile_band_and_advance(work); field names are offsets, not meanings (python3 tools/param_types.py show call_copyBgTileBand) */
+typedef struct Rec_copy_bg_tile_band_record {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[3];   /* 0x09 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[11];   /* 0x0D */
+    u32 unk_18;   /* 0x18 */
+} Rec_copy_bg_tile_band_record;
+_Static_assert(sizeof(Rec_copy_bg_tile_band_record) == 28, "Rec_copy_bg_tile_band_record");
+
+/* 0x00000000 Rec_copy_table_entry_halfword_table_base: a table of records, stride 8, 8 bytes, what these parameters point to: copy_table_entry_halfword(table_base); field names are offsets, not meanings (python3 tools/param_types.py show call_copy_tableEntryHalfword) */
+typedef struct Rec_copy_table_entry_halfword_table_base {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[4];   /* 0x04 */
+} Rec_copy_table_entry_halfword_table_base;
+_Static_assert(sizeof(Rec_copy_table_entry_halfword_table_base) == 8, "Rec_copy_table_entry_halfword_table_base");
+
+/* 0x00000000 Rec_jack_in_animation_gfx_obj: one record, 8 bytes, what these parameters point to: jack_in_animation_gfx(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_decompJackInAnimationGfx_8034314) */
+typedef struct Rec_jack_in_animation_gfx_obj {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+} Rec_jack_in_animation_gfx_obj;
+_Static_assert(sizeof(Rec_jack_in_animation_gfx_obj) == 8, "Rec_jack_in_animation_gfx_obj");
+
+/* 0x00000000 Rec_dispatch_table_ops_op_list: a table of records, stride 2, 2 bytes, what these parameters point to: dispatch_table_ops(op_list); field names are offsets, not meanings (python3 tools/param_types.py show call_dispatchTableOp) */
+typedef struct Rec_dispatch_table_ops_op_list {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_table_ops_op_list;
+_Static_assert(sizeof(Rec_dispatch_table_ops_op_list) == 2, "Rec_dispatch_table_ops_op_list");
+
+/* 0x00000000 Rec_queue_map_fills_r7: one record, 9 bytes, what these parameters point to: queue_map_fills(r7); field names are offsets, not meanings (python3 tools/param_types.py show call_dmaFillMapTiles_801CF3C) */
+typedef struct Rec_queue_map_fills_r7 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_queue_map_fills_r7;
+_Static_assert(sizeof(Rec_queue_map_fills_r7) == 9, "Rec_queue_map_fills_r7");
+
+/* 0x00000000 Rec_draw_split_strip_scroll_obj: one record, 27 bytes, what these parameters point to: draw_split_strip_scroll(obj), draw_strip_rows(obj), step_split_strip_scroll(task), update_timer_transition(object); field names are offsets, not meanings (python3 tools/param_types.py show call_drawSplitStripScroll) */
+typedef struct Rec_draw_split_strip_scroll_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[22];   /* 0x03 */
+    u8 unk_19;   /* 0x19 */
+    u8 unk_1A;   /* 0x1A */
+} Rec_draw_split_strip_scroll_obj;
+_Static_assert(sizeof(Rec_draw_split_strip_scroll_obj) == 27, "Rec_draw_split_strip_scroll_obj");
+
+/* 0x00000000 Rec_ow_line_draw_obj: one record, 20 bytes, what these parameters point to: ow_line_draw(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_draw_tile) */
+typedef struct Rec_ow_line_draw_obj {
+    u8 pad_00[2];   /* 0x00 */
+    s16 unk_02;   /* 0x02 */
+    u8 pad_04[2];   /* 0x04 */
+    s16 unk_06;   /* 0x06 */
+    u8 pad_08[6];   /* 0x08 */
+    s16 NextX;   /* 0x0E */
+    u8 pad_10[2];   /* 0x10 */
+    s16 NextY;   /* 0x12 */
+} Rec_ow_line_draw_obj;
+_Static_assert(sizeof(Rec_ow_line_draw_obj) == 20, "Rec_ow_line_draw_obj");
+
+/* 0x00000000 Rec_set_wait_timeout_record: one record, 16 bytes, what these parameters point to: set_wait_timeout(record); field names are offsets, not meanings (python3 tools/param_types.py show call_eLinkState_setWaitTimeout) */
+typedef struct Rec_set_wait_timeout_record {
+    u8 pad_00[14];   /* 0x00 */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+} Rec_set_wait_timeout_record;
+_Static_assert(sizeof(Rec_set_wait_timeout_record) == 16, "Rec_set_wait_timeout_record");
+
+/* 0x00000000 Rec_exit_link_match_state_obj: one record, 44 bytes, what these parameters point to: exit_link_match_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_e_linkMatchObjectStateExit) */
+typedef struct Rec_exit_link_match_state_obj {
+    u8 pad_00[38];   /* 0x00 */
+    u16 unk_26;   /* 0x26 */
+    u8 pad_28[2];   /* 0x28 */
+    u16 unk_2A;   /* 0x2A */
+} Rec_exit_link_match_state_obj;
+_Static_assert(sizeof(Rec_exit_link_match_state_obj) == 44, "Rec_exit_link_match_state_obj");
+
+/* 0x00000000 Rec_queue_packet_entry_sender: one record, 28 bytes, what these parameters point to: queue_handshake_and_dispatch(r5), queue_packet_entry(sender), queue_packet_from_table(packet_arg), queue_packet_table_entry(r5_value), queue_packet_then_callback(r5); field names are offsets, not meanings (python3 tools/param_types.py show call_e_queuePacketEntry) */
+typedef struct Rec_queue_packet_entry_sender {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[10];   /* 0x0E */
+    u32 unk_18;   /* 0x18 */
+} Rec_queue_packet_entry_sender;
+_Static_assert(sizeof(Rec_queue_packet_entry_sender) == 28, "Rec_queue_packet_entry_sender");
+
+/* 0x00000000 Rec_copy_and_checksum_bytes_checksum_ptr: one record, 12 bytes, what these parameters point to: copy_and_checksum_bytes(checksum_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_e_updateChecksumCopy2) */
+typedef struct Rec_copy_and_checksum_bytes_checksum_ptr {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_copy_and_checksum_bytes_checksum_ptr;
+_Static_assert(sizeof(Rec_copy_and_checksum_bytes_checksum_ptr) == 12, "Rec_copy_and_checksum_bytes_checksum_ptr");
+
+/* 0x00000000 Rec_expire_battle_flag_battleObject: one record, 7 bytes, what these parameters point to: expire_battle_flag(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show call_expireBattleFlag_802A646) */
+typedef struct Rec_expire_battle_flag_battleObject {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+} Rec_expire_battle_flag_battleObject;
+_Static_assert(sizeof(Rec_expire_battle_flag_battleObject) == 7, "Rec_expire_battle_flag_battleObject");
+
+/* 0x00000000 Rec_find_record_with_halfword_at_offset2_first: a table of records, stride 8, 8 bytes, what these parameters point to: find_record_with_halfword_at_offset2(first); field names are offsets, not meanings (python3 tools/param_types.py show call_findRecordWithHalfwordAtOffset2_804743C) */
+typedef struct Rec_find_record_with_halfword_at_offset2_first {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[4];   /* 0x04 */
+} Rec_find_record_with_halfword_at_offset2_first;
+_Static_assert(sizeof(Rec_find_record_with_halfword_at_offset2_first) == 8, "Rec_find_record_with_halfword_at_offset2_first");
+
+/* 0x00000000 Rec_dispatch_ply_xcmd_object: one record, 68 bytes, what these parameters point to: dispatch_ply_xcmd(object), notify_request_end(error), rfu_default_callback(param); field names are offsets, not meanings (python3 tools/param_types.py show call_first_sound_driver_func) */
+typedef struct Rec_dispatch_ply_xcmd_object {
+    u8 pad_00[64];   /* 0x00 */
+    u32 unk_40;   /* 0x40 */
+} Rec_dispatch_ply_xcmd_object;
+_Static_assert(sizeof(Rec_dispatch_ply_xcmd_object) == 68, "Rec_dispatch_ply_xcmd_object");
+
+/* 0x00000000 Rec_find_first_chip_with_flag_folder_slots: a table of records, stride 12, 12 bytes, what these parameters point to: find_first_chip_with_flag(folder_slots); field names are offsets, not meanings (python3 tools/param_types.py show call_folder_findFirstChipWithFlag_802806C) */
+typedef struct Rec_find_first_chip_with_flag_folder_slots {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 unk_08;   /* 0x08 */
+} Rec_find_first_chip_with_flag_folder_slots;
+_Static_assert(sizeof(Rec_find_first_chip_with_flag_folder_slots) == 12, "Rec_find_first_chip_with_flag_folder_slots");
+
+/* 0x00000000 Rec_read_map_entry_objPtr: one record, 15 bytes, what these parameters point to: read_map_entry(objPtr), spawn_map_object_1b(entry); field names are offsets, not meanings (python3 tools/param_types.py show call_getAreaTableEntry_808FFC0) */
+typedef struct Rec_read_map_entry_objPtr {
+    u8 pad_00[14];   /* 0x00 */
+    u8 unk_0E;   /* 0x0E */
+} Rec_read_map_entry_objPtr;
+_Static_assert(sizeof(Rec_read_map_entry_objPtr) == 15, "Rec_read_map_entry_objPtr");
+
+/* 0x00000000 Rec_get_dir_scale_mover: one record, 32 bytes, what these parameters point to: get_dir_scale(mover), npc_stepTowardTarget(args), npc_update_guarded_body(r6), set_anim_toward_target(args); field names are offsets, not meanings (python3 tools/param_types.py show call_getDirScale) */
+typedef struct Rec_get_dir_scale_mover {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+    u8 pad_10[10];   /* 0x10 */
+    u16 unk_1A;   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_get_dir_scale_mover;
+_Static_assert(sizeof(Rec_get_dir_scale_mover) == 32, "Rec_get_dir_scale_mover");
+
+/* 0x00000000 Rec_find_table_entry_index_by_key_table: a table of records, stride 8, 8 bytes, what these parameters point to: find_table_entry_index_by_key(table); field names are offsets, not meanings (python3 tools/param_types.py show call_get_tableEntryIndexByKey) */
+typedef struct Rec_find_table_entry_index_by_key_table {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        u8 unk_02_u8;   /* 0x02 */
+    };
+    u8 pad_04[4];   /* 0x04 */
+} Rec_find_table_entry_index_by_key_table;
+_Static_assert(sizeof(Rec_find_table_entry_index_by_key_table) == 8, "Rec_find_table_entry_index_by_key_table");
+
+/* 0x00000000 Rec_finish_fade_into_fresh_save_state: one record, 36 bytes, what these parameters point to: finish_fade_into_fresh_save(state); field names are offsets, not meanings (python3 tools/param_types.py show call_init_saveFresh) */
+typedef struct Rec_finish_fade_into_fresh_save_state {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+    u8 pad_06[26];   /* 0x06 */
+    u32 unk_20;   /* 0x20 */
+} Rec_finish_fade_into_fresh_save_state;
+_Static_assert(sizeof(Rec_finish_fade_into_fresh_save_state) == 36, "Rec_finish_fade_into_fresh_save_state");
+
+/* 0x00000000 Rec_init_link_state_link_initState_obj: one record, 16 bytes, what these parameters point to: init_link_state_link_initState(obj), link_reset_state_and_init(linkState); field names are offsets, not meanings (python3 tools/param_types.py show call_link_initState) */
+typedef struct Rec_init_link_state_link_initState_obj {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[10];   /* 0x02 */
+    u16 unk_0C;   /* 0x0C */
+    u16 unk_0E;   /* 0x0E */
+} Rec_init_link_state_link_initState_obj;
+_Static_assert(sizeof(Rec_init_link_state_link_initState_obj) == 16, "Rec_init_link_state_link_initState_obj");
+
+/* 0x00000000 Rec_dispatch_link_scene_state_obj: one record, 38 bytes, what these parameters point to: dispatch_link_scene_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_link_scene_state_handler) */
+typedef struct Rec_dispatch_link_scene_state_obj {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+} Rec_dispatch_link_scene_state_obj;
+_Static_assert(sizeof(Rec_dispatch_link_scene_state_obj) == 38, "Rec_dispatch_link_scene_state_obj");
+
+/* 0x00000000 Rec_stop_track_channels_track: one record, 36 bytes, what these parameters point to: stop_slot(slot), stop_track_channels(track); field names are offsets, not meanings (python3 tools/param_types.py show call_m4a_mplay_trackEndJumpStub_814E4CC) */
+typedef struct Rec_stop_track_channels_track {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[31];   /* 0x01 */
+    u32 unk_20;   /* 0x20 */
+} Rec_stop_track_channels_track;
+_Static_assert(sizeof(Rec_stop_track_channels_track) == 36, "Rec_stop_track_channels_track");
+
+/* 0x00000000 Rec_clear_element_selection_menu: one record, 40 bytes, what these parameters point to: clear_element_selection(menu), menu_select_next_element(element); field names are offsets, not meanings (python3 tools/param_types.py show call_menuClearElementSelection) */
+typedef struct Rec_clear_element_selection_menu {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[8];   /* 0x09 */
+    u8 unk_11;   /* 0x11 */
+    u8 pad_12[1];   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[18];   /* 0x14 */
+    u16 unk_26;   /* 0x26 */
+} Rec_clear_element_selection_menu;
+_Static_assert(sizeof(Rec_clear_element_selection_menu) == 40, "Rec_clear_element_selection_menu");
+
+/* 0x00000000 Rec_menu_showDialogOnUnselect_menu: one record, 40 bytes, what these parameters point to: menu_showDialogOnUnselect(menu); field names are offsets, not meanings (python3 tools/param_types.py show call_menu_showDialogOnUnselect_8047A80) */
+typedef struct Rec_menu_showDialogOnUnselect_menu {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[35];   /* 0x01 */
+    u32 unk_24;   /* 0x24 */
+} Rec_menu_showDialogOnUnselect_menu;
+_Static_assert(sizeof(Rec_menu_showDialogOnUnselect_menu) == 40, "Rec_menu_showDialogOnUnselect_menu");
+
+/* 0x00000000 Rec_sync_screen_pos_to_camera_dst: one record, 26 bytes, what these parameters point to: sync_screen_pos_to_camera(dst); field names are offsets, not meanings (python3 tools/param_types.py show call_npc_syncScreenPosToCamera) */
+typedef struct Rec_sync_screen_pos_to_camera_dst {
+    u8 pad_00[22];   /* 0x00 */
+    u16 unk_16;   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+} Rec_sync_screen_pos_to_camera_dst;
+_Static_assert(sizeof(Rec_sync_screen_pos_to_camera_dst) == 26, "Rec_sync_screen_pos_to_camera_dst");
+
+/* 0x00000000 Rec_npc_verify_code_entry_entry: one record, 26 bytes, what these parameters point to: npc_verify_code_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show call_npc_verifyCodePuzzleEntry) */
+typedef struct Rec_npc_verify_code_entry_entry {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[14];   /* 0x0A */
+    u16 unk_18;   /* 0x18 */
+} Rec_npc_verify_code_entry_entry;
+_Static_assert(sizeof(Rec_npc_verify_code_entry_entry) == 26, "Rec_npc_verify_code_entry_entry");
+
+/* 0x00000000 Rec_read_object_status_flag_obj: one record, 16 bytes, what these parameters point to: read_object_status_flag(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_object_checkStatusFlag_811BE90) */
+typedef struct Rec_read_object_status_flag_obj {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_read_object_status_flag_obj;
+_Static_assert(sizeof(Rec_read_object_status_flag_obj) == 16, "Rec_read_object_status_flag_obj");
+
+/* 0x00000000 Rec_set_state_and_wait_frames_object: one record, 32 bytes, what these parameters point to: set_state_and_wait_frames(object); field names are offsets, not meanings (python3 tools/param_types.py show call_object_countdownTimer) */
+typedef struct Rec_set_state_and_wait_frames_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u8 pad_08[20];   /* 0x08 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_set_state_and_wait_frames_object;
+_Static_assert(sizeof(Rec_set_state_and_wait_frames_object) == 32, "Rec_set_state_and_wait_frames_object");
+
+/* 0x00000000 Rec_play_animation_frame_sfx_sprite: one record, 26 bytes, what these parameters point to: play_animation_frame_sfx(sprite), play_frame_sfx_and_check_object(spriteOwner), update_sprite_anim_state(object), update_sprite_grid_mask(sprite), update_sprite_palette(r6); field names are offsets, not meanings (python3 tools/param_types.py show call_object_isLinkedObjectActive_811788C) */
+typedef struct Rec_play_animation_frame_sfx_sprite {
+    u8 pad_00[20];   /* 0x00 */
+    u16 unk_14;   /* 0x14 */
+    u8 pad_16[2];   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+} Rec_play_animation_frame_sfx_sprite;
+_Static_assert(sizeof(Rec_play_animation_frame_sfx_sprite) == 26, "Rec_play_animation_frame_sfx_sprite");
+
+/* 0x00000000 Rec_mark_object_deleted_object: one record, 13 bytes, what these parameters point to: mark_object_deleted(object); field names are offsets, not meanings (python3 tools/param_types.py show call_object_markDeleted) */
+typedef struct Rec_mark_object_deleted_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_mark_object_deleted_object;
+_Static_assert(sizeof(Rec_mark_object_deleted_object) == 13, "Rec_mark_object_deleted_object");
+
+/* 0x00000000 Rec_mr_weather_proximity_trigger_menuState: one record, 5 bytes, what these parameters point to: mr_weather_proximity_trigger(menuState), weather_step(object_index); field names are offsets, not meanings (python3 tools/param_types.py show call_object_mrWeatherProximityTrigger_80A95A8) */
+typedef struct Rec_mr_weather_proximity_trigger_menuState {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_mr_weather_proximity_trigger_menuState;
+_Static_assert(sizeof(Rec_mr_weather_proximity_trigger_menuState) == 5, "Rec_mr_weather_proximity_trigger_menuState");
+
+/* 0x00000000 Rec_tick_delayed_sfx_object: one record, 56 bytes, what these parameters point to: tick_delayed_sfx(object); field names are offsets, not meanings (python3 tools/param_types.py show call_object_playDelayedSfx) */
+typedef struct Rec_tick_delayed_sfx_object {
+    u8 pad_00[52];   /* 0x00 */
+    u32 unk_34;   /* 0x34 */
+} Rec_tick_delayed_sfx_object;
+_Static_assert(sizeof(Rec_tick_delayed_sfx_object) == 56, "Rec_tick_delayed_sfx_object");
+
+/* 0x00000000 Rec_object_reset_anim_frame_obj: one record, 104 bytes, what these parameters point to: object_reset_anim_frame(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_object_resetAnimFrame) */
+typedef struct Rec_object_reset_anim_frame_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+    u8 pad_0C[88];   /* 0x0C */
+    u32 unk_64;   /* 0x64 */
+} Rec_object_reset_anim_frame_obj;
+_Static_assert(sizeof(Rec_object_reset_anim_frame_obj) == 104, "Rec_object_reset_anim_frame_obj");
+
+/* 0x00000000 Rec_object_setFlag_impl_battleObject: one record, 108 bytes, what these parameters point to: object_setFlag_impl(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show call_object_setFlag) */
+typedef struct Rec_object_setFlag_impl_battleObject {
+    u8 pad_00[104];   /* 0x00 */
+    u32 unk_68;   /* 0x68 */
+} Rec_object_setFlag_impl_battleObject;
+_Static_assert(sizeof(Rec_object_setFlag_impl_battleObject) == 108, "Rec_object_setFlag_impl_battleObject");
+
+/* 0x00000000 Rec_dispatch_object_anim_phase_object: one record, 11 bytes, what these parameters point to: dispatch_object_anim_phase(object); field names are offsets, not meanings (python3 tools/param_types.py show call_object_spawnAnimPhaseDispatch) */
+typedef struct Rec_dispatch_object_anim_phase_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_dispatch_object_anim_phase_object;
+_Static_assert(sizeof(Rec_dispatch_object_anim_phase_object) == 11, "Rec_dispatch_object_anim_phase_object");
+
+/* 0x00000000 Rec_timer_sfx_tick_obj: one record, 13 bytes, what these parameters point to: spawn_centered_sprite(objectRef), timer_sfx_tick(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_object_spawnCenteredSprite) */
+typedef struct Rec_timer_sfx_tick_obj {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[3];   /* 0x06 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[2];   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+} Rec_timer_sfx_tick_obj;
+_Static_assert(sizeof(Rec_timer_sfx_tick_obj) == 13, "Rec_timer_sfx_tick_obj");
+
+/* 0x00000000 Rec_spawn_object_with_source_link_source: one record, 24 bytes, what these parameters point to: spawn_object_with_source_link(source); field names are offsets, not meanings (python3 tools/param_types.py show call_object_spawnType30WithSourceLink) */
+typedef struct Rec_spawn_object_with_source_link_source {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_object_with_source_link_source;
+_Static_assert(sizeof(Rec_spawn_object_with_source_link_source) == 24, "Rec_spawn_object_with_source_link_source");
+
+/* 0x00000000 Rec_spawn_type3_panel_hit_relatedObj: one record, 23 bytes, what these parameters point to: spawn_type3_panel_hit(relatedObj); field names are offsets, not meanings (python3 tools/param_types.py show call_object_spawnType3PanelHit) */
+typedef struct Rec_spawn_type3_panel_hit_relatedObj {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_spawn_type3_panel_hit_relatedObj;
+_Static_assert(sizeof(Rec_spawn_type3_panel_hit_relatedObj) == 23, "Rec_spawn_type3_panel_hit_relatedObj");
+
+/* 0x00000000 Rec_finish_countdown_obj: one record, 28 bytes, what these parameters point to: finish_countdown(obj), panel_object_update(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_object_updatePanelParameters) */
+typedef struct Rec_finish_countdown_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[3];   /* 0x03 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[3];   /* 0x07 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 pad_0C[2];   /* 0x0C */
+    u16 unk_0E;   /* 0x0E */
+    u8 pad_10[2];   /* 0x10 */
+    u16 unk_12;   /* 0x12 */
+    u8 pad_14[4];   /* 0x14 */
+    u32 unk_18;   /* 0x18 */
+} Rec_finish_countdown_obj;
+_Static_assert(sizeof(Rec_finish_countdown_obj) == 28, "Rec_finish_countdown_obj");
+
+/* 0x00000000 Rec_counter_with_target_bonus_entity: one record, 64 bytes, what these parameters point to: counter_with_target_bonus(entity), update_object_sprite_object_updateStateAndSprite(sub_arg); field names are offsets, not meanings (python3 tools/param_types.py show call_object_updateStateAndSprite) */
+typedef struct Rec_counter_with_target_bonus_entity {
+    u8 pad_00[60];   /* 0x00 */
+    u16 unk_3C;   /* 0x3C */
+    u16 unk_3E;   /* 0x3E */
+} Rec_counter_with_target_bonus_entity;
+_Static_assert(sizeof(Rec_counter_with_target_bonus_entity) == 64, "Rec_counter_with_target_bonus_entity");
+
+/* 0x00000000 Rec_event_5F1_trigger_state: one record, 136 bytes, what these parameters point to: event_5F1_trigger(state); field names are offsets, not meanings (python3 tools/param_types.py show call_owMapObject_event5F1Trigger_80A75DC) */
+typedef struct Rec_event_5F1_trigger_state {
+    u8 pad_00[124];   /* 0x00 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+} Rec_event_5F1_trigger_state;
+_Static_assert(sizeof(Rec_event_5F1_trigger_state) == 136, "Rec_event_5F1_trigger_state");
+
+/* 0x00000000 Rec_check_ring_closed_state: one record, 7 bytes, what these parameters point to: check_ring_closed(state), weather_orb_step_fade_out_when_due(context); field names are offsets, not meanings (python3 tools/param_types.py show call_owMapObject_weatherOrb_checkRingClosed_80A979C) */
+typedef struct Rec_check_ring_closed_state {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+} Rec_check_ring_closed_state;
+_Static_assert(sizeof(Rec_check_ring_closed_state) == 7, "Rec_check_ring_closed_state");
+
+/* 0x00000000 Rec_weather_orb_is_due_to_fade_out_counterData: one record, 7 bytes, what these parameters point to: weather_orb_is_due_to_fade_out(counterData); field names are offsets, not meanings (python3 tools/param_types.py show call_owMapObject_weatherOrb_isDueToFadeOut_80A971C) */
+typedef struct Rec_weather_orb_is_due_to_fade_out_counterData {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+} Rec_weather_orb_is_due_to_fade_out_counterData;
+_Static_assert(sizeof(Rec_weather_orb_is_due_to_fade_out_counterData) == 7, "Rec_weather_orb_is_due_to_fade_out_counterData");
+
+/* 0x00000000 Rec_tornado_pause_due_obj: one record, 41 bytes, what these parameters point to: tornado_pause_due(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_owMapObject_weatherTornado_isPauseDue_80A9150) */
+typedef struct Rec_tornado_pause_due_obj {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[32];   /* 0x08 */
+    u8 unk_28;   /* 0x28 */
+} Rec_tornado_pause_due_obj;
+_Static_assert(sizeof(Rec_tornado_pause_due_obj) == 41, "Rec_tornado_pause_due_obj");
+
+/* 0x00000000 Rec_weather_tornado_pick_direction_obj: one record, 41 bytes, what these parameters point to: weather_tornado_pick_direction(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_owMapObject_weatherTornado_pickDirection_80A9004) */
+typedef struct Rec_weather_tornado_pick_direction_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[34];   /* 0x06 */
+    u8 unk_28;   /* 0x28 */
+} Rec_weather_tornado_pick_direction_obj;
+_Static_assert(sizeof(Rec_weather_tornado_pick_direction_obj) == 41, "Rec_weather_tornado_pick_direction_obj");
+
+/* 0x00000000 Rec_try_jack_in_sub_8039CB4_slot: one record, 38 bytes, what these parameters point to: convert_name_pair(name_block), try_jack_in_sub_8039CB4(slot); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_convertPairOfNameStrings_803C150) */
+typedef struct Rec_try_jack_in_sub_8039CB4_slot {
+    u8 pad_00[11];   /* 0x00 */
+    u8 unk_0B;   /* 0x0B */
+    u8 pad_0C[2];   /* 0x0C */
+    u8 unk_0E;   /* 0x0E */
+    u8 pad_0F[21];   /* 0x0F */
+    u16 unk_24;   /* 0x24 */
+} Rec_try_jack_in_sub_8039CB4_slot;
+_Static_assert(sizeof(Rec_try_jack_in_sub_8039CB4_slot) == 38, "Rec_try_jack_in_sub_8039CB4_slot");
+
+/* 0x00000000 Rec_cybercrow_countdown_near_player_crow: one record, 20 bytes, what these parameters point to: cybercrow_countdown_near_player(crow); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_cybercrowCountdownWhileNearPlayer_80A8D42) */
+typedef struct Rec_cybercrow_countdown_near_player_crow {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[7];   /* 0x05 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_cybercrow_countdown_near_player_crow;
+_Static_assert(sizeof(Rec_cybercrow_countdown_near_player_crow) == 20, "Rec_cybercrow_countdown_near_player_crow");
+
+/* 0x00000000 Rec_cybercrow_countdown_near_player_state: one record, 8 bytes, what these parameters point to: cybercrow_countdown_near_player(state); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_cybercrowCountdownWhileNearPlayer_80A8D42) */
+typedef struct Rec_cybercrow_countdown_near_player_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[4];   /* 0x02 */
+    u16 unk_06;   /* 0x06 */
+} Rec_cybercrow_countdown_near_player_state;
+_Static_assert(sizeof(Rec_cybercrow_countdown_near_player_state) == 8, "Rec_cybercrow_countdown_near_player_state");
+
+/* 0x00000000 Rec_enqueue_object_interaction_area_object: one record, 40 bytes, what these parameters point to: enqueue_object_interaction_area(object); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_enqueueObjectInteractionArea) */
+typedef struct Rec_enqueue_object_interaction_area_object {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[12];   /* 0x18 */
+    u32 unk_24;   /* 0x24 */
+} Rec_enqueue_object_interaction_area_object;
+_Static_assert(sizeof(Rec_enqueue_object_interaction_area_object) == 40, "Rec_enqueue_object_interaction_area_object");
+
+/* 0x00000000 Rec_spawn_logout_object_r5: one record, 24 bytes, what these parameters point to: spawn_logout_object(r5); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_spawnLogoutObject) */
+typedef struct Rec_spawn_logout_object_r5 {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+} Rec_spawn_logout_object_r5;
+_Static_assert(sizeof(Rec_spawn_logout_object_r5) == 24, "Rec_spawn_logout_object_r5");
+
+/* 0x00000000 Rec_step_angle_toward_target_mover: one record, 20 bytes, what these parameters point to: step_angle_toward_target(mover); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_stepAngleTowardTarget) */
+typedef struct Rec_step_angle_toward_target_mover {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_step_angle_toward_target_mover;
+_Static_assert(sizeof(Rec_step_angle_toward_target_mover) == 20, "Rec_step_angle_toward_target_mover");
+
+/* 0x00000000 Rec_step_angle_toward_target_state: one record, 6 bytes, what these parameters point to: step_angle_toward_target(state); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_stepAngleTowardTarget) */
+typedef struct Rec_step_angle_toward_target_state {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+} Rec_step_angle_toward_target_state;
+_Static_assert(sizeof(Rec_step_angle_toward_target_state) == 6, "Rec_step_angle_toward_target_state");
+
+/* 0x00000000 Rec_store_player_pos_playerObj: one record, 30 bytes, what these parameters point to: store_player_pos(playerObj); field names are offsets, not meanings (python3 tools/param_types.py show call_ow_storePlayerPosDup) */
+typedef struct Rec_store_player_pos_playerObj {
+    u8 pad_00[22];   /* 0x00 */
+    u16 unk_16;   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+} Rec_store_player_pos_playerObj;
+_Static_assert(sizeof(Rec_store_player_pos_playerObj) == 30, "Rec_store_player_pos_playerObj");
+
+/* 0x00000000 Rec_fill_chip_slots_baseAddr: a table of records, stride 4, 4 bytes, what these parameters point to: fill_chip_slots(baseAddr); field names are offsets, not meanings (python3 tools/param_types.py show call_packSelectionSlots_8126494) */
+typedef struct Rec_fill_chip_slots_baseAddr {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+} Rec_fill_chip_slots_baseAddr;
+_Static_assert(sizeof(Rec_fill_chip_slots_baseAddr) == 4, "Rec_fill_chip_slots_baseAddr");
+
+/* 0x00000000 Rec_fill_chip_slots_slotAddr: a table of records, stride 12, 12 bytes, what these parameters point to: fill_chip_slots(slotAddr); field names are offsets, not meanings (python3 tools/param_types.py show call_packSelectionSlots_8126494) */
+typedef struct Rec_fill_chip_slots_slotAddr {
+    union {
+        u32 unk_00;   /* 0x00 */
+        u16 unk_00_u16;   /* 0x00 */
+        struct {
+            u8 pad_00_2[2];   /* 0x00 */
+            u16 unk_02;   /* 0x02 */
+        };
+    };
+    union {
+        u32 unk_04;   /* 0x04 */
+        u16 unk_04_u16;   /* 0x04 */
+        struct {
+            u8 pad_04_2[2];   /* 0x04 */
+            u16 unk_06;   /* 0x06 */
+        };
+    };
+    union {
+        u32 unk_08;   /* 0x08 */
+        u16 unk_08_u16;   /* 0x08 */
+        struct {
+            u8 pad_08_2[2];   /* 0x08 */
+            u16 unk_0A;   /* 0x0A */
+        };
+    };
+} Rec_fill_chip_slots_slotAddr;
+_Static_assert(sizeof(Rec_fill_chip_slots_slotAddr) == 12, "Rec_fill_chip_slots_slotAddr");
+
+/* 0x00000000 Rec_pet_comm_save_init_state_addr: one record, 5 bytes, what these parameters point to: pet_comm_save_init(state_addr); field names are offsets, not meanings (python3 tools/param_types.py show call_petCommSaveInit_811F11C) */
+typedef struct Rec_pet_comm_save_init_state_addr {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_pet_comm_save_init_state_addr;
+_Static_assert(sizeof(Rec_pet_comm_save_init_state_addr) == 5, "Rec_pet_comm_save_init_state_addr");
+
+/* 0x00000000 Rec_draw_character_stat_block_menu: one record, 21 bytes, what these parameters point to: draw_character_stat_block(menu); field names are offsets, not meanings (python3 tools/param_types.py show call_pet_menu_drawCharacterStatBlock_8123C98) */
+typedef struct Rec_draw_character_stat_block_menu {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[7];   /* 0x0D */
+    u8 unk_14;   /* 0x14 */
+} Rec_draw_character_stat_block_menu;
+_Static_assert(sizeof(Rec_draw_character_stat_block_menu) == 21, "Rec_draw_character_stat_block_menu");
+
+/* 0x00000000 Rec_register_counter_hit_source: one record, 30 bytes, what these parameters point to: register_counter_hit(source); field names are offsets, not meanings (python3 tools/param_types.py show call_registerHitCounter_811FE48) */
+typedef struct Rec_register_counter_hit_source {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+} Rec_register_counter_hit_source;
+_Static_assert(sizeof(Rec_register_counter_hit_source) == 30, "Rec_register_counter_hit_source");
+
+/* 0x00000000 Rec_render_hp_digits_r4: one record, 20 bytes, what these parameters point to: render_hp_digits(r4); field names are offsets, not meanings (python3 tools/param_types.py show call_renderHpDigits_801C296) */
+typedef struct Rec_render_hp_digits_r4 {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[8];   /* 0x04 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_render_hp_digits_r4;
+_Static_assert(sizeof(Rec_render_hp_digits_r4) == 20, "Rec_render_hp_digits_r4");
+
+/* 0x00000000 Rec_draw_bbs_request_tiles_bbs_state: one record, 44 bytes, what these parameters point to: draw_bbs_request_tiles(bbs_state); field names are offsets, not meanings (python3 tools/param_types.py show call_reqBBS_anim_814004C) */
+typedef struct Rec_draw_bbs_request_tiles_bbs_state {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+    u8 pad_26[2];   /* 0x26 */
+    u32 unk_28;   /* 0x28 */
+} Rec_draw_bbs_request_tiles_bbs_state;
+_Static_assert(sizeof(Rec_draw_bbs_request_tiles_bbs_state) == 44, "Rec_draw_bbs_request_tiles_bbs_state");
+
+/* 0x00000000 Rec_copy_text_data_object: one record, 5 bytes, what these parameters point to: copy_text_data(object); field names are offsets, not meanings (python3 tools/param_types.py show call_reqBBS_copyTextDataToRAM) */
+typedef struct Rec_copy_text_data_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_copy_text_data_object;
+_Static_assert(sizeof(Rec_copy_text_data_object) == 5, "Rec_copy_text_data_object");
+
+/* 0x00000000 Rec_decompress_bbs_set_r5: one record, 5 bytes, what these parameters point to: decompress_bbs_set(r5); field names are offsets, not meanings (python3 tools/param_types.py show call_reqBBS_uncomp_813E5A0) */
+typedef struct Rec_decompress_bbs_set_r5 {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_decompress_bbs_set_r5;
+_Static_assert(sizeof(Rec_decompress_bbs_set_r5) == 5, "Rec_decompress_bbs_set_r5");
+
+/* 0x00000000 Rec_reset_battle_record_slot_array_ptr: a table of records, stride 12, 12 bytes, what these parameters point to: reset_battle_record(slot_array_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_resetBattleRecordSlots_8027E90) */
+typedef struct Rec_reset_battle_record_slot_array_ptr {
+    union {
+        u32 unk_00;   /* 0x00 */
+        u8 unk_00_u8;   /* 0x00 */
+    };
+    union {
+        u32 unk_04;   /* 0x04 */
+        struct {
+            u8 pad_04_1[3];   /* 0x04 */
+            u8 unk_07;   /* 0x07 */
+        };
+    };
+    u32 unk_08;   /* 0x08 */
+} Rec_reset_battle_record_slot_array_ptr;
+_Static_assert(sizeof(Rec_reset_battle_record_slot_array_ptr) == 12, "Rec_reset_battle_record_slot_array_ptr");
+
+/* 0x00000000 Rec_reset_link_state_sub_803CA64_state: one record, 4 bytes, what these parameters point to: end_link_connection(arg7), request_disconnect_mask(r7), request_send_data(r7), reset_link_state_sub_803CA64(state), rfu_ni_send_packet(r7), scan_rfu_slots_and_step(base), send_data(r7), send_data_in_frame(r7), send_link_state(r7), start_rfu_ni_send(r7), step_link_send(r7), sub_8146C20:link_state_ste; field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_NI_setSendData) */
+typedef struct Rec_reset_link_state_sub_803CA64_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_reset_link_state_sub_803CA64_state;
+_Static_assert(sizeof(Rec_reset_link_state_sub_803CA64_state) == 4, "Rec_reset_link_state_sub_803CA64_state");
+
+/* 0x00000000 Rec_init_recv_control_slot_entry: one record, 48 bytes, what these parameters point to: init_recv_control_slot(entry); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_STC_NI_initSlot_asRecvControllData) */
+typedef struct Rec_init_recv_control_slot_entry {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[12];   /* 0x08 */
+    u32 unk_14;   /* 0x14 */
+    u16 unk_18;   /* 0x18 */
+    u8 unk_1A;   /* 0x1A */
+    u8 pad_1B[4];   /* 0x1B */
+    u8 unk_1F;   /* 0x1F */
+    u8 pad_20[14];   /* 0x20 */
+    u16 unk_2E;   /* 0x2E */
+} Rec_init_recv_control_slot_entry;
+_Static_assert(sizeof(Rec_init_recv_control_slot_entry) == 48, "Rec_init_recv_control_slot_entry");
+
+/* 0x00000000 Rec_clear_disconnected_slots_record: one record, 24 bytes, what these parameters point to: clear_disconnected_slots(record), copy_recv_slot_data(slot); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_clearDisconnectedSlots) */
+typedef struct Rec_clear_disconnected_slots_record {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[10];   /* 0x02 */
+    u32 unk_0C;   /* 0x0C */
+    u8 pad_10[4];   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+} Rec_clear_disconnected_slots_record;
+_Static_assert(sizeof(Rec_clear_disconnected_slots_record) == 24, "Rec_clear_disconnected_slots_record");
+
+/* 0x00000000 Rec_draw_connected_player_row_player: one record, 40 bytes, what these parameters point to: draw_connected_player_row(player); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_drawConnectedPlayerRow_803A1D8_rfu_drawConnectedPlayerEntries) */
+typedef struct Rec_draw_connected_player_row_player {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+    u16 unk_26;   /* 0x26 */
+} Rec_draw_connected_player_row_player;
+_Static_assert(sizeof(Rec_draw_connected_player_row_player) == 40, "Rec_draw_connected_player_row_player");
+
+/* 0x00000000 Rec_draw_join_code_header_base: one record, 38 bytes, what these parameters point to: draw_join_code_header(base); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_drawJoinCodeHeader_rfu_drawConnectedPlayerEntries) */
+typedef struct Rec_draw_join_code_header_base {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+} Rec_draw_join_code_header_base;
+_Static_assert(sizeof(Rec_draw_join_code_header_base) == 38, "Rec_draw_join_code_header_base");
+
+/* 0x00000000 Rec_finish_comm_screen_step_commScreen: one record, 13 bytes, what these parameters point to: finish_comm_screen_step(commScreen); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_finishCommScreenStep) */
+typedef struct Rec_finish_comm_screen_step_commScreen {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[8];   /* 0x04 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_finish_comm_screen_step_commScreen;
+_Static_assert(sizeof(Rec_finish_comm_screen_step_commScreen) == 13, "Rec_finish_comm_screen_step_commScreen");
+
+/* 0x00000000 Rec_copy_words_from_request_request: one record, 20 bytes, what these parameters point to: copy_words_from_request(request), run_disconnect_handler(state_addr), start_rfu_ni_send(transfer), sub_8146C20:link_state_step(state_addr), sub_8146C20:run_state_step(state_addr); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_handleDisconnectMsg) */
+typedef struct Rec_copy_words_from_request_request {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 unk_08;   /* 0x08 */
+    u8 pad_0C[4];   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_copy_words_from_request_request;
+_Static_assert(sizeof(Rec_copy_words_from_request_request) == 20, "Rec_copy_words_from_request_request");
+
+/* 0x00000000 Rec_rfu_ni_send_packet_status: one record, 3 bytes, what these parameters point to: rfu_ni_send_packet(status), update_ni_send(transfer), update_rfu_slot_state(status_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_niSendPacket) */
+typedef struct Rec_rfu_ni_send_packet_status {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_rfu_ni_send_packet_status;
+_Static_assert(sizeof(Rec_rfu_ni_send_packet_status) == 3, "Rec_rfu_ni_send_packet_status");
+
+/* 0x00000000 Rec_poll_link_state_link: one record, 4 bytes, what these parameters point to: poll_link_state(link), step_link_setup_state(linkState); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_pollLinkState) */
+typedef struct Rec_poll_link_state_link {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_poll_link_state_link;
+_Static_assert(sizeof(Rec_poll_link_state_link) == 4, "Rec_poll_link_state_link");
+
+/* 0x00000000 Rec_process_link_close_statusOut: one record, 3 bytes, what these parameters point to: prepare_link_send(control), process_link_close(statusOut), step_link_send(control); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_processLinkClose) */
+typedef struct Rec_process_link_close_statusOut {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_process_link_close_statusOut;
+_Static_assert(sizeof(Rec_process_link_close_statusOut) == 3, "Rec_process_link_close_statusOut");
+
+/* 0x00000000 Rec_process_link_close_request: one record, 2 bytes, what these parameters point to: process_link_close(request), step_link_send(closeArg), sub_8148FC0:connection_state_step(r6), update_wireless_link(linkArg0); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_processLinkClose) */
+typedef struct Rec_process_link_close_request {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_process_link_close_request;
+_Static_assert(sizeof(Rec_process_link_close_request) == 2, "Rec_process_link_close_request");
+
+/* 0x00000000 Rec_request_send_data_report_addr: one record, 3 bytes, what these parameters point to: request_send_data(report_addr); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_requestSendData) */
+typedef struct Rec_request_send_data_report_addr {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_request_send_data_report_addr;
+_Static_assert(sizeof(Rec_request_send_data_report_addr) == 3, "Rec_request_send_data_report_addr");
+
+/* 0x00000000 Rec_set_rfu_link_state_rfu_block: one record, 6 bytes, what these parameters point to: set_rfu_link_state(rfu_block); field names are offsets, not meanings (python3 tools/param_types.py show call_rfu_setLinkState) */
+typedef struct Rec_set_rfu_link_state_rfu_block {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_set_rfu_link_state_rfu_block;
+_Static_assert(sizeof(Rec_set_rfu_link_state_rfu_block) == 6, "Rec_set_rfu_link_state_rfu_block");
+
+/* 0x00000000 Rec_step_gray_fade_fade: one record, 32 bytes, what these parameters point to: step_gray_fade(fade); field names are offsets, not meanings (python3 tools/param_types.py show call_screenFade_stepGrayTwoSlots_800647C) */
+typedef struct Rec_step_gray_fade_fade {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u16 unk_18;   /* 0x18 */
+    u8 pad_1A[2];   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_step_gray_fade_fade;
+_Static_assert(sizeof(Rec_step_gray_fade_fade) == 32, "Rec_step_gray_fade_fade");
+
+/* 0x00000000 Rec_set_entry_state_from_flag_entry: one record, 27 bytes, what these parameters point to: set_entry_state_from_flag(entry); field names are offsets, not meanings (python3 tools/param_types.py show call_setEntryStateFromFlag) */
+typedef struct Rec_set_entry_state_from_flag_entry {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[21];   /* 0x01 */
+    u8 unk_16;   /* 0x16 */
+    u8 pad_17[1];   /* 0x17 */
+    u8 unk_18;   /* 0x18 */
+    u8 pad_19[1];   /* 0x19 */
+    u8 unk_1A;   /* 0x1A */
+} Rec_set_entry_state_from_flag_entry;
+_Static_assert(sizeof(Rec_set_entry_state_from_flag_entry) == 27, "Rec_set_entry_state_from_flag_entry");
+
+/* 0x00000000 Rec_setup_navi_display_attr_base: a table of records, stride 12, 12 bytes, what these parameters point to: setup_navi_display(attr_base); field names are offsets, not meanings (python3 tools/param_types.py show call_setupNaviDisplay_802C34E) */
+typedef struct Rec_setup_navi_display_attr_base {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[1];   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_setup_navi_display_attr_base;
+_Static_assert(sizeof(Rec_setup_navi_display_attr_base) == 12, "Rec_setup_navi_display_attr_base");
+
+/* 0x00000000 Rec_sub_814F4A0_impl_channel: one record, 29 bytes, what these parameters point to: sub_814F4A0_impl(channel); field names are offsets, not meanings (python3 tools/param_types.py show call_soundChannel_tickPanVolume_814F4A0) */
+typedef struct Rec_sub_814F4A0_impl_channel {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[3];   /* 0x07 */
+    u8 unk_0A;   /* 0x0A */
+    u8 pad_0B[14];   /* 0x0B */
+    u8 unk_19;   /* 0x19 */
+    u8 pad_1A[1];   /* 0x1A */
+    u8 unk_1B;   /* 0x1B */
+    u8 unk_1C;   /* 0x1C */
+} Rec_sub_814F4A0_impl_channel;
+_Static_assert(sizeof(Rec_sub_814F4A0_impl_channel) == 29, "Rec_sub_814F4A0_impl_channel");
+
+/* 0x00000000 Rec_channel_is_busy_ch: one record, 56 bytes, what these parameters point to: channel_is_busy(ch), sound_814F104_body(ch), start_player(player); field names are offsets, not meanings (python3 tools/param_types.py show call_sound_814F104) */
+typedef struct Rec_channel_is_busy_ch {
+    u32 unk_00;   /* 0x00 */
+    union {
+        u32 unk_04;   /* 0x04 */
+        u16 unk_04_u16;   /* 0x04 */
+    };
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[1];   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u32 unk_0C;   /* 0x0C */
+    u8 pad_10[12];   /* 0x10 */
+    u16 unk_1C;   /* 0x1C */
+    u16 unk_1E;   /* 0x1E */
+    u16 unk_20;   /* 0x20 */
+    u16 unk_22;   /* 0x22 */
+    u16 unk_24;   /* 0x24 */
+    u8 pad_26[6];   /* 0x26 */
+    u32 unk_2C;   /* 0x2C */
+    u32 unk_30;   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_channel_is_busy_ch;
+_Static_assert(sizeof(Rec_channel_is_busy_ch) == 56, "Rec_channel_is_busy_ch");
+
+/* 0x00000000 Rec_mplay_continue_player: one record, 56 bytes, what these parameters point to: mplay_continue(player), resume_playback_and_get_return(sound_arg); field names are offsets, not meanings (python3 tools/param_types.py show call_sound_m4aMPlayContinue) */
+typedef struct Rec_mplay_continue_player {
+    u8 pad_00[4];   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[44];   /* 0x08 */
+    u32 unk_34;   /* 0x34 */
+} Rec_mplay_continue_player;
+_Static_assert(sizeof(Rec_mplay_continue_player) == 56, "Rec_mplay_continue_player");
+
+/* 0x00000000 Rec_stop_music_player_player: one record, 56 bytes, what these parameters point to: stop_music_player(player); field names are offsets, not meanings (python3 tools/param_types.py show call_sound_musicPlayerSetStopFlag_814F1E8) */
+typedef struct Rec_stop_music_player_player {
+    u8 pad_00[4];   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_stop_music_player_player;
+_Static_assert(sizeof(Rec_stop_music_player_player) == 56, "Rec_stop_music_player_player");
+
+/* 0x00000000 Rec_spawn_encounter_table_byte_spawn_ptr: one record, 12 bytes, what these parameters point to: spawn_encounter_table_byte(spawn_ptr), spawn_overworld_map_objects_1a(context); field names are offsets, not meanings (python3 tools/param_types.py show call_spawnOverworldMapObjects1aLoop) */
+typedef struct Rec_spawn_encounter_table_byte_spawn_ptr {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+} Rec_spawn_encounter_table_byte_spawn_ptr;
+_Static_assert(sizeof(Rec_spawn_encounter_table_byte_spawn_ptr) == 12, "Rec_spawn_encounter_table_byte_spawn_ptr");
+
+/* 0x00000000 Rec_sprite_advance_anim_frame_animEntry: one record, 2 bytes, what these parameters point to: publish_and_advance_anim(r3), publish_params_and_animate(r3), publish_value_and_advance_anim(r3), record_anim_and_advance_sprite(r3), restore_entry_regs(r3), sprite_advance_anim_frame(animEntry); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_advanceAnimFrame) */
+typedef struct Rec_sprite_advance_anim_frame_animEntry {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_sprite_advance_anim_frame_animEntry;
+_Static_assert(sizeof(Rec_sprite_advance_anim_frame_animEntry) == 2, "Rec_sprite_advance_anim_frame_animEntry");
+
+/* 0x00000000 Rec_publish_and_advance_anim_object: one record, 20 bytes, what these parameters point to: publish_and_advance_anim(object), publish_params_and_animate(object), publish_value_and_advance_anim(object), queue_sheet_gfx_upload(sheet), record_anim_and_advance_sprite(object), restore_entry_regs(r5), sprite_advance_anim_frame(sprite); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_advanceAnimFrame) */
+typedef struct Rec_publish_and_advance_anim_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 pad_0C[1];   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u16 unk_0E;   /* 0x0E */
+    u16 unk_10;   /* 0x10 */
+    u16 unk_12;   /* 0x12 */
+} Rec_publish_and_advance_anim_object;
+_Static_assert(sizeof(Rec_publish_and_advance_anim_object) == 20, "Rec_publish_and_advance_anim_object");
+
+/* 0x00000000 Rec_crossfade_color_channels_palette: one record, 18 bytes, what these parameters point to: crossfade_color_channels(palette); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_crossfadeColorChannels_814E528) */
+typedef struct Rec_crossfade_color_channels_palette {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+} Rec_crossfade_color_channels_palette;
+_Static_assert(sizeof(Rec_crossfade_color_channels_palette) == 18, "Rec_crossfade_color_channels_palette");
+
+/* 0x00000000 Rec_crossfade_color_channels_sprite: one record, 21 bytes, what these parameters point to: crossfade_color_channels(sprite); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_crossfadeColorChannels_814E528) */
+typedef struct Rec_crossfade_color_channels_sprite {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[14];   /* 0x04 */
+    u8 unk_12;   /* 0x12 */
+    u8 pad_13[1];   /* 0x13 */
+    s8 unk_14;   /* 0x14 */
+} Rec_crossfade_color_channels_sprite;
+_Static_assert(sizeof(Rec_crossfade_color_channels_sprite) == 21, "Rec_crossfade_color_channels_sprite");
+
+/* 0x00000000 Rec_draw_value_pair_and_queue_oam_object: one record, 38 bytes, what these parameters point to: draw_value_pair_and_queue_oam(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_drawValuePairAndQueueOam) */
+typedef struct Rec_draw_value_pair_and_queue_oam_object {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+} Rec_draw_value_pair_and_queue_oam_object;
+_Static_assert(sizeof(Rec_draw_value_pair_and_queue_oam_object) == 38, "Rec_draw_value_pair_and_queue_oam_object");
+
+/* 0x00000000 Rec_copy_anim_target_from_object_object: one record, 136 bytes, what these parameters point to: copy_anim_target_from_object(object), sprite_initFromObject_typed(objectIn), sync_object_angles(entry_r6); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_initFromObject) */
+typedef struct Rec_copy_anim_target_from_object_object {
+    u8 pad_00[124];   /* 0x00 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+} Rec_copy_anim_target_from_object_object;
+_Static_assert(sizeof(Rec_copy_anim_target_from_object_object) == 136, "Rec_copy_anim_target_from_object_object");
+
+/* 0x00000000 Rec_load_anim_frame_tiles_obj: one record, 40 bytes, what these parameters point to: loadSpriteAnimationData(spriteObj), load_anim_frame_tiles(obj), sprite_render_sequence(sprite_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_loadAnimFrameTiles_8002874) */
+typedef struct Rec_load_anim_frame_tiles_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[14];   /* 0x0A */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+    u8 pad_20[4];   /* 0x20 */
+    u32 unk_24;   /* 0x24 */
+} Rec_load_anim_frame_tiles_obj;
+_Static_assert(sizeof(Rec_load_anim_frame_tiles_obj) == 40, "Rec_load_anim_frame_tiles_obj");
+
+/* 0x00000000 Rec_queue_extra_summon_object: one record, 38 bytes, what these parameters point to: queue_extra_summon(object), queue_extra_summon_and_animate(r5); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_queueExtraSummon) */
+typedef struct Rec_queue_extra_summon_object {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+} Rec_queue_extra_summon_object;
+_Static_assert(sizeof(Rec_queue_extra_summon_object) == 38, "Rec_queue_extra_summon_object");
+
+/* 0x00000000 Rec_render_glyph_stack7_text_ptr: a table of records, stride 2, 2 bytes, what these parameters point to: render_glyph_stack7(text_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_renderGlyphStack7) */
+typedef struct Rec_render_glyph_stack7_text_ptr {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_render_glyph_stack7_text_ptr;
+_Static_assert(sizeof(Rec_render_glyph_stack7_text_ptr) == 2, "Rec_render_glyph_stack7_text_ptr");
+
+/* 0x00000000 Rec_copy_anim_target_from_object_sprite: one record, 52 bytes, what these parameters point to: copy_anim_target_from_object(sprite); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_setAnimTargetFromObject) */
+typedef struct Rec_copy_anim_target_from_object_sprite {
+    u8 pad_00[40];   /* 0x00 */
+    u32 unk_28;   /* 0x28 */
+    u32 unk_2C;   /* 0x2C */
+    u32 unk_30;   /* 0x30 */
+} Rec_copy_anim_target_from_object_sprite;
+_Static_assert(sizeof(Rec_copy_anim_target_from_object_sprite) == 52, "Rec_copy_anim_target_from_object_sprite");
+
+/* 0x00000000 Rec_clear_flagged_bits_object: one record, 64 bytes, what these parameters point to: clear_flagged_bits(object), setup_sprite_from_object(object), sprite_set_palette_from_object(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_setPaletteFromObject) */
+typedef struct Rec_clear_flagged_bits_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[17];   /* 0x0D */
+    u16 unk_1E;   /* 0x1E */
+    u16 unk_20;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+    u16 unk_24;   /* 0x24 */
+    u8 pad_26[22];   /* 0x26 */
+    u16 unk_3C;   /* 0x3C */
+    u16 unk_3E;   /* 0x3E */
+} Rec_clear_flagged_bits_object;
+_Static_assert(sizeof(Rec_clear_flagged_bits_object) == 64, "Rec_clear_flagged_bits_object");
+
+/* 0x00000000 Rec_sub_8116C78_impl_related_ptr: one record, 5 bytes, what these parameters point to: sub_8116C78_impl(related_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_tickMatchPaletteAnim_8116C78) */
+typedef struct Rec_sub_8116C78_impl_related_ptr {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_sub_8116C78_impl_related_ptr;
+_Static_assert(sizeof(Rec_sub_8116C78_impl_related_ptr) == 5, "Rec_sub_8116C78_impl_related_ptr");
+
+/* 0x00000000 Rec_sprite_worldToScreenPos_sprite: one record, 32 bytes, what these parameters point to: sprite_worldToScreenPos(sprite); field names are offsets, not meanings (python3 tools/param_types.py show call_sprite_worldToScreenPos_80310EC) */
+typedef struct Rec_sprite_worldToScreenPos_sprite {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u8 pad_14[4];   /* 0x14 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_sprite_worldToScreenPos_sprite;
+_Static_assert(sizeof(Rec_sprite_worldToScreenPos_sprite) == 32, "Rec_sprite_worldToScreenPos_sprite");
+
+/* 0x00000000 Rec_dispatch_state_draw_submenu: one record, 3 bytes, what these parameters point to: dispatch_state_draw(submenu); field names are offsets, not meanings (python3 tools/param_types.py show call_state_handler_submenu_dispatchStateDraw) */
+typedef struct Rec_dispatch_state_draw_submenu {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_state_draw_submenu;
+_Static_assert(sizeof(Rec_dispatch_state_draw_submenu) == 3, "Rec_dispatch_state_draw_submenu");
+
+/* 0x00000000 Rec_update_object_by_state_t3_0x30_80C9D00_object: one record, 9 bytes, what these parameters point to: update_object_by_state_t3_0x30_80C9D00(object); field names are offsets, not meanings (python3 tools/param_types.py show call_state_handler_t3_0x30_80C9D00) */
+typedef struct Rec_update_object_by_state_t3_0x30_80C9D00_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_update_object_by_state_t3_0x30_80C9D00_object;
+_Static_assert(sizeof(Rec_update_object_by_state_t3_0x30_80C9D00_object) == 9, "Rec_update_object_by_state_t3_0x30_80C9D00_object");
+
+/* 0x00000000 Rec_state_handler_address_object: one record, 9 bytes, what these parameters point to: t3_0x3f_80CC044:run_current_state_handler(object), t3_0x3f_80CC044:state_handler_address(object); field names are offsets, not meanings (python3 tools/param_types.py show call_state_handler_t3_0x3f_80CC044) */
+typedef struct Rec_state_handler_address_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_state_handler_address_object;
+_Static_assert(sizeof(Rec_state_handler_address_object) == 9, "Rec_state_handler_address_object");
+
+/* 0x00000000 Rec_update_battle_object_state_t3_0xa3_80D984C_object: one record, 9 bytes, what these parameters point to: update_battle_object_state_t3_0xa3_80D984C(object); field names are offsets, not meanings (python3 tools/param_types.py show call_state_handler_t3_0xa3_80D984C) */
+typedef struct Rec_update_battle_object_state_t3_0xa3_80D984C_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_update_battle_object_state_t3_0xa3_80D984C_object;
+_Static_assert(sizeof(Rec_update_battle_object_state_t3_0xa3_80D984C_object) == 9, "Rec_update_battle_object_state_t3_0xa3_80D984C_object");
+
+/* 0x00000000 Rec_run_state_handler_t4_0x46_80E59E8_obj: one record, 9 bytes, what these parameters point to: run_state_handler_t4_0x46_80E59E8(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_state_handler_t4_0x46_80E59E8) */
+typedef struct Rec_run_state_handler_t4_0x46_80E59E8_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_state_handler_t4_0x46_80E59E8_obj;
+_Static_assert(sizeof(Rec_run_state_handler_t4_0x46_80E59E8_obj) == 9, "Rec_run_state_handler_t4_0x46_80E59E8_obj");
+
+/* 0x00000000 Rec_update_regular_chip_slot_selection: one record, 4 bytes, what these parameters point to: update_regular_chip_slot(selection); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8027FDC) */
+typedef struct Rec_update_regular_chip_slot_selection {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[2];   /* 0x01 */
+    u8 unk_03;   /* 0x03 */
+} Rec_update_regular_chip_slot_selection;
+_Static_assert(sizeof(Rec_update_regular_chip_slot_selection) == 4, "Rec_update_regular_chip_slot_selection");
+
+/* 0x00000000 Rec_refill_battle_folder_hand: one record, 7 bytes, what these parameters point to: refill_battle_folder(hand); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_802983C) */
+typedef struct Rec_refill_battle_folder_hand {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+} Rec_refill_battle_folder_hand;
+_Static_assert(sizeof(Rec_refill_battle_folder_hand) == 7, "Rec_refill_battle_folder_hand");
+
+/* 0x00000000 Rec_queue_copy_for_state_object: one record, 20 bytes, what these parameters point to: chip_anim_folder_cycle(entry_r5), queue_copy_for_state(object), show_selected_chip(preview), update_and_wait(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_802B9E4) */
+typedef struct Rec_queue_copy_for_state_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[5];   /* 0x07 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_queue_copy_for_state_object;
+_Static_assert(sizeof(Rec_queue_copy_for_state_object) == 20, "Rec_queue_copy_for_state_object");
+
+/* 0x00000000 Rec_select_standard_chip_chip_ptr: one record, 10 bytes, what these parameters point to: select_standard_chip(chip_ptr); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_802E82A) */
+typedef struct Rec_select_standard_chip_chip_ptr {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+} Rec_select_standard_chip_chip_ptr;
+_Static_assert(sizeof(Rec_select_standard_chip_chip_ptr) == 10, "Rec_select_standard_chip_chip_ptr");
+
+/* 0x00000000 Rec_handle_menu_input_menu: one record, 7 bytes, what these parameters point to: sub_803995C:handle_menu_input(menu); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_803995C) */
+typedef struct Rec_handle_menu_input_menu {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+} Rec_handle_menu_input_menu;
+_Static_assert(sizeof(Rec_handle_menu_input_menu) == 7, "Rec_handle_menu_input_menu");
+
+/* 0x00000000 Rec_mark_object_flagged_clear_byte2_object: one record, 25 bytes, what these parameters point to: mark_object_flagged_clear_byte2(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_803A252) */
+typedef struct Rec_mark_object_flagged_clear_byte2_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[21];   /* 0x03 */
+    u8 unk_18;   /* 0x18 */
+} Rec_mark_object_flagged_clear_byte2_object;
+_Static_assert(sizeof(Rec_mark_object_flagged_clear_byte2_object) == 25, "Rec_mark_object_flagged_clear_byte2_object");
+
+/* 0x00000000 Rec_reset_render_and_reload_tiles_owner: one record, 25 bytes, what these parameters point to: reset_render_and_reload_tiles(owner); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_803A25C) */
+typedef struct Rec_reset_render_and_reload_tiles_owner {
+    u8 pad_00[24];   /* 0x00 */
+    u8 unk_18;   /* 0x18 */
+} Rec_reset_render_and_reload_tiles_owner;
+_Static_assert(sizeof(Rec_reset_render_and_reload_tiles_owner) == 25, "Rec_reset_render_and_reload_tiles_owner");
+
+/* 0x00000000 Rec_list_cursor_down_list: one record, 16 bytes, what these parameters point to: list_cursor_down(list), list_cursor_up(list), update_list_input(list); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_803A5F4) */
+typedef struct Rec_list_cursor_down_list {
+    u8 pad_00[11];   /* 0x00 */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+} Rec_list_cursor_down_list;
+_Static_assert(sizeof(Rec_list_cursor_down_list) == 16, "Rec_list_cursor_down_list");
+
+/* 0x00000000 Rec_draw_overlay_tiles_state: one record, 11 bytes, what these parameters point to: draw_overlay_tiles(state); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_803BC7C) */
+typedef struct Rec_draw_overlay_tiles_state {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+} Rec_draw_overlay_tiles_state;
+_Static_assert(sizeof(Rec_draw_overlay_tiles_state) == 11, "Rec_draw_overlay_tiles_state");
+
+/* 0x00000000 Rec_compare_record_bytes_recB: one record, 14 bytes, what these parameters point to: compare_record_bytes(recB); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_803F214) */
+typedef struct Rec_compare_record_bytes_recB {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[11];   /* 0x02 */
+    u8 unk_0D;   /* 0x0D */
+} Rec_compare_record_bytes_recB;
+_Static_assert(sizeof(Rec_compare_record_bytes_recB) == 14, "Rec_compare_record_bytes_recB");
+
+/* 0x00000000 Rec_collect_flagged_chips_chipList: a table of records, stride 6, 6 bytes, what these parameters point to: collect_flagged_chips(chipList); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_804BDB4) */
+typedef struct Rec_collect_flagged_chips_chipList {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[4];   /* 0x02 */
+} Rec_collect_flagged_chips_chipList;
+_Static_assert(sizeof(Rec_collect_flagged_chips_chipList) == 6, "Rec_collect_flagged_chips_chipList");
+
+/* 0x00000000 Rec_collect_flagged_chips_work: one record, 76 bytes, what these parameters point to: collect_flagged_chips(work); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_804BDB4) */
+typedef struct Rec_collect_flagged_chips_work {
+    u8 pad_00[72];   /* 0x00 */
+    u32 unk_48;   /* 0x48 */
+} Rec_collect_flagged_chips_work;
+_Static_assert(sizeof(Rec_collect_flagged_chips_work) == 76, "Rec_collect_flagged_chips_work");
+
+/* 0x00000000 Rec_pick_random_group_entry_obj: one record, 76 bytes, what these parameters point to: pick_random_group_entry(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_804BE88) */
+typedef struct Rec_pick_random_group_entry_obj {
+    u8 pad_00[72];   /* 0x00 */
+    u32 unk_48;   /* 0x48 */
+} Rec_pick_random_group_entry_obj;
+_Static_assert(sizeof(Rec_pick_random_group_entry_obj) == 76, "Rec_pick_random_group_entry_obj");
+
+/* 0x00000000 Rec_lookup_object_table_byte_object: one record, 6 bytes, what these parameters point to: lookup_object_table_byte(object), pick_bbs_choice(state); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80841B0) */
+typedef struct Rec_lookup_object_table_byte_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+} Rec_lookup_object_table_byte_object;
+_Static_assert(sizeof(Rec_lookup_object_table_byte_object) == 6, "Rec_lookup_object_table_byte_object");
+
+/* 0x00000000 Rec_object_offset_point_object: one record, 32 bytes, what these parameters point to: object_offset_point(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8084258) */
+typedef struct Rec_object_offset_point_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[18];   /* 0x06 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_object_offset_point_object;
+_Static_assert(sizeof(Rec_object_offset_point_object) == 32, "Rec_object_offset_point_object");
+
+/* 0x00000000 Rec_spin_player_around_center_spin: one record, 26 bytes, what these parameters point to: spin_player_around_center(spin); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8089F70) */
+typedef struct Rec_spin_player_around_center_spin {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[22];   /* 0x02 */
+    u16 unk_18;   /* 0x18 */
+} Rec_spin_player_around_center_spin;
+_Static_assert(sizeof(Rec_spin_player_around_center_spin) == 26, "Rec_spin_player_around_center_spin");
+
+/* 0x00000000 Rec_orbit_player_around_anchor_orbitObj: one record, 26 bytes, what these parameters point to: orbit_player_around_anchor(orbitObj), update_countdown_state(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_808A0BE) */
+typedef struct Rec_orbit_player_around_anchor_orbitObj {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[22];   /* 0x02 */
+    u16 unk_18;   /* 0x18 */
+} Rec_orbit_player_around_anchor_orbitObj;
+_Static_assert(sizeof(Rec_orbit_player_around_anchor_orbitObj) == 26, "Rec_orbit_player_around_anchor_orbitObj");
+
+/* 0x00000000 Rec_set_facing_adjusted_coords_obj: one record, 30 bytes, what these parameters point to: set_facing_adjusted_coords(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_808CCAC) */
+typedef struct Rec_set_facing_adjusted_coords_obj {
+    u8 pad_00[26];   /* 0x00 */
+    u16 unk_1A;   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+} Rec_set_facing_adjusted_coords_obj;
+_Static_assert(sizeof(Rec_set_facing_adjusted_coords_obj) == 30, "Rec_set_facing_adjusted_coords_obj");
+
+/* 0x00000000 Rec_update_jittering_effect_effect: one record, 6 bytes, what these parameters point to: update_jittering_effect(effect); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80A8CCC) */
+typedef struct Rec_update_jittering_effect_effect {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+} Rec_update_jittering_effect_effect;
+_Static_assert(sizeof(Rec_update_jittering_effect_effect) == 6, "Rec_update_jittering_effect_effect");
+
+/* 0x00000000 Rec_story_explosion_begin_phase4_object: one record, 44 bytes, what these parameters point to: story_explosion_begin_phase4(object), update_explosion_emitter(emitter); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80A9858) */
+typedef struct Rec_story_explosion_begin_phase4_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[5];   /* 0x09 */
+    s16 unk_0E;   /* 0x0E */
+    u8 pad_10[2];   /* 0x10 */
+    s16 unk_12;   /* 0x12 */
+    u8 pad_14[2];   /* 0x14 */
+    s16 unk_16;   /* 0x16 */
+    u8 pad_18[12];   /* 0x18 */
+    u32 unk_24;   /* 0x24 */
+    u32 unk_28;   /* 0x28 */
+} Rec_story_explosion_begin_phase4_object;
+_Static_assert(sizeof(Rec_story_explosion_begin_phase4_object) == 44, "Rec_story_explosion_begin_phase4_object");
+
+/* 0x00000000 Rec_set_object_state_if_present_object: one record, 12 bytes, what these parameters point to: sub_80BC3AE:set_object_state_if_present(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80BC3AE) */
+typedef struct Rec_set_object_state_if_present_object {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_set_object_state_if_present_object;
+_Static_assert(sizeof(Rec_set_object_state_if_present_object) == 12, "Rec_set_object_state_if_present_object");
+
+/* 0x00000000 Rec_phase_delay_then_next_action_obj: one record, 80 bytes, what these parameters point to: phase_delay_then_next_action(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80C2FBC) */
+typedef struct Rec_phase_delay_then_next_action_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[3];   /* 0x11 */
+    u8 FuturePanelX;   /* 0x14 */
+    u8 pad_15[1];   /* 0x15 */
+    u8 Alliance;   /* 0x16 */
+    u8 DirectionFlip;   /* 0x17 */
+    u8 pad_18[8];   /* 0x18 */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[42];   /* 0x22 */
+    u32 RelatedObject1Ptr;   /* 0x4C */
+} Rec_phase_delay_then_next_action_obj;
+_Static_assert(sizeof(Rec_phase_delay_then_next_action_obj) == 80, "Rec_phase_delay_then_next_action_obj");
+
+/* 0x00000000 Rec_move_object_by_panels_object: one record, 23 bytes, what these parameters point to: move_object_by_panels(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80C9A58) */
+typedef struct Rec_move_object_by_panels_object {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_move_object_by_panels_object;
+_Static_assert(sizeof(Rec_move_object_by_panels_object) == 23, "Rec_move_object_by_panels_object");
+
+/* 0x00000000 Rec_spawn_panel_object_sub_80DDDCC_source: one record, 24 bytes, what these parameters point to: spawn_panel_object_sub_80DDDCC(source); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80DDDCC) */
+typedef struct Rec_spawn_panel_object_sub_80DDDCC_source {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_panel_object_sub_80DDDCC_source;
+_Static_assert(sizeof(Rec_spawn_panel_object_sub_80DDDCC_source) == 24, "Rec_spawn_panel_object_sub_80DDDCC_source");
+
+/* 0x00000000 Rec_set_battle_object_extra_var_10_battle_object: one record, 116 bytes, what these parameters point to: set_battle_object_extra_var_10(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80E3428) */
+typedef struct Rec_set_battle_object_extra_var_10_battle_object {
+    u8 pad_00[112];   /* 0x00 */
+    u32 ExtraVars;   /* 0x70 */
+} Rec_set_battle_object_extra_var_10_battle_object;
+_Static_assert(sizeof(Rec_set_battle_object_extra_var_10_battle_object) == 116, "Rec_set_battle_object_extra_var_10_battle_object");
+
+/* 0x00000000 Rec_find_target_info_unit: one record, 23 bytes, what these parameters point to: find_target_info(unit); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80E4C78) */
+typedef struct Rec_find_target_info_unit {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+} Rec_find_target_info_unit;
+_Static_assert(sizeof(Rec_find_target_info_unit) == 23, "Rec_find_target_info_unit");
+
+/* 0x00000000 Rec_pick_present_type_slots: one record, 12 bytes, what these parameters point to: find_candidate(target), pick_present_type(slots); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_80F4728) */
+typedef struct Rec_pick_present_type_slots {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_pick_present_type_slots;
+_Static_assert(sizeof(Rec_pick_present_type_slots) == 12, "Rec_pick_present_type_slots");
+
+/* 0x00000000 Rec_find_front_match_table: a table of records, stride 2, 2 bytes, what these parameters point to: check_ai_table(table), find_front_match(table), target_matches(table); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_810222C) */
+typedef struct Rec_find_front_match_table {
+    s8 unk_00;   /* 0x00 */
+    s8 unk_01;   /* 0x01 */
+} Rec_find_front_match_table;
+_Static_assert(sizeof(Rec_find_front_match_table) == 2, "Rec_find_front_match_table");
+
+/* 0x00000000 Rec_check_panel_for_target_actor: one record, 19 bytes, what these parameters point to: check_panel_for_target(actor); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_810CEAE) */
+typedef struct Rec_check_panel_for_target_actor {
+    u8 pad_00[18];   /* 0x00 */
+    u8 PanelX;   /* 0x12 */
+} Rec_check_panel_for_target_actor;
+_Static_assert(sizeof(Rec_check_panel_for_target_actor) == 19, "Rec_check_panel_for_target_actor");
+
+/* 0x00000000 Rec_set_battle_object_extra_flag_battle_object: one record, 100 bytes, what these parameters point to: set_battle_object_extra_flag(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_811060A) */
+typedef struct Rec_set_battle_object_extra_flag_battle_object {
+    u8 pad_00[96];   /* 0x00 */
+    u32 ExtraVars;   /* 0x60 */
+} Rec_set_battle_object_extra_flag_battle_object;
+_Static_assert(sizeof(Rec_set_battle_object_extra_flag_battle_object) == 100, "Rec_set_battle_object_extra_flag_battle_object");
+
+/* 0x00000000 Rec_init_entry_pair_entries: one record, 8 bytes, what these parameters point to: init_entry_pair(entries); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8117B5C) */
+typedef struct Rec_init_entry_pair_entries {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+} Rec_init_entry_pair_entries;
+_Static_assert(sizeof(Rec_init_entry_pair_entries) == 8, "Rec_init_entry_pair_entries");
+
+/* 0x00000000 Rec_draw_chip_list_names_chipList: a table of records, stride 32, 32 bytes, what these parameters point to: draw_chip_list_names(chipList); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8120194) */
+typedef struct Rec_draw_chip_list_names_chipList {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_draw_chip_list_names_chipList;
+_Static_assert(sizeof(Rec_draw_chip_list_names_chipList) == 32, "Rec_draw_chip_list_names_chipList");
+
+/* 0x00000000 Rec_pack_row_entries_rows_base: a table of records, stride 32, 32 bytes, what these parameters point to: pack_row_entries(rows_base); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_81207C4) */
+typedef struct Rec_pack_row_entries_rows_base {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_pack_row_entries_rows_base;
+_Static_assert(sizeof(Rec_pack_row_entries_rows_base) == 32, "Rec_pack_row_entries_rows_base");
+
+/* 0x00000000 Rec_update_score_tilemap_scoreboard: one record, 28 bytes, what these parameters point to: update_score_tilemap(scoreboard); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8124870) */
+typedef struct Rec_update_score_tilemap_scoreboard {
+    u8 pad_00[24];   /* 0x00 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+} Rec_update_score_tilemap_scoreboard;
+_Static_assert(sizeof(Rec_update_score_tilemap_scoreboard) == 28, "Rec_update_score_tilemap_scoreboard");
+
+/* 0x00000000 Rec_initBattleEStruct_eStruct: one record, 13 bytes, what these parameters point to: initBattleEStruct(eStruct); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_812F014) */
+typedef struct Rec_initBattleEStruct_eStruct {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[8];   /* 0x04 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_initBattleEStruct_eStruct;
+_Static_assert(sizeof(Rec_initBattleEStruct_eStruct) == 13, "Rec_initBattleEStruct_eStruct");
+
+/* 0x00000000 Rec_write_sprite_fields_dst: one record, 12 bytes, what these parameters point to: write_sprite_fields(dst); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_81306F0) */
+typedef struct Rec_write_sprite_fields_dst {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_write_sprite_fields_dst;
+_Static_assert(sizeof(Rec_write_sprite_fields_dst) == 12, "Rec_write_sprite_fields_dst");
+
+/* 0x00000000 Rec_reset_and_snapshot_table_obj: one record, 68 bytes, what these parameters point to: reset_and_snapshot_table(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_81317A8) */
+typedef struct Rec_reset_and_snapshot_table_obj {
+    u8 pad_00[52];   /* 0x00 */
+    u32 unk_34;   /* 0x34 */
+    u8 pad_38[4];   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+    u32 unk_40;   /* 0x40 */
+} Rec_reset_and_snapshot_table_obj;
+_Static_assert(sizeof(Rec_reset_and_snapshot_table_obj) == 68, "Rec_reset_and_snapshot_table_obj");
+
+/* 0x00000000 Rec_write_sprite_fields_sub_81317F0_dest: one record, 12 bytes, what these parameters point to: write_sprite_fields_sub_81317F0(dest); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_81317F0) */
+typedef struct Rec_write_sprite_fields_sub_81317F0_dest {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_write_sprite_fields_sub_81317F0_dest;
+_Static_assert(sizeof(Rec_write_sprite_fields_sub_81317F0_dest) == 12, "Rec_write_sprite_fields_sub_81317F0_dest");
+
+/* 0x00000000 Rec_write_sprite_fields_sub_81317F0_obj: one record, 68 bytes, what these parameters point to: write_sprite_fields_sub_81317F0(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_81317F0) */
+typedef struct Rec_write_sprite_fields_sub_81317F0_obj {
+    u8 pad_00[46];   /* 0x00 */
+    u16 unk_2E;   /* 0x2E */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+    u8 pad_38[8];   /* 0x38 */
+    u32 unk_40;   /* 0x40 */
+} Rec_write_sprite_fields_sub_81317F0_obj;
+_Static_assert(sizeof(Rec_write_sprite_fields_sub_81317F0_obj) == 68, "Rec_write_sprite_fields_sub_81317F0_obj");
+
+/* 0x00000000 Rec_receive_transfer_halfword_packet: one record, 10 bytes, what these parameters point to: receive_transfer_halfword(packet); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8131824) */
+typedef struct Rec_receive_transfer_halfword_packet {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+} Rec_receive_transfer_halfword_packet;
+_Static_assert(sizeof(Rec_receive_transfer_halfword_packet) == 10, "Rec_receive_transfer_halfword_packet");
+
+/* 0x00000000 Rec_fill_record_record: one record, 24 bytes, what these parameters point to: fill_record(record); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_81465FC) */
+typedef struct Rec_fill_record_record {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+    u8 pad_16[2];   /* 0x16 */
+} Rec_fill_record_record;
+_Static_assert(sizeof(Rec_fill_record_record) == 24, "Rec_fill_record_record");
+
+/* 0x00000000 Rec_read_u16_le_at_offset_0B_base: one record, 13 bytes, what these parameters point to: read_u16_le_at_offset_0B(base); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8146728) */
+typedef struct Rec_read_u16_le_at_offset_0B_base {
+    u8 pad_00[11];   /* 0x00 */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+} Rec_read_u16_le_at_offset_0B_base;
+_Static_assert(sizeof(Rec_read_u16_le_at_offset_0B_base) == 13, "Rec_read_u16_le_at_offset_0B_base");
+
+/* 0x00000000 Rec_read_object_byte_0A_object: one record, 11 bytes, what these parameters point to: read_object_byte_0A(object); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_8146738) */
+typedef struct Rec_read_object_byte_0A_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+} Rec_read_object_byte_0A_object;
+_Static_assert(sizeof(Rec_read_object_byte_0A_object) == 11, "Rec_read_object_byte_0A_object");
+
+/* 0x00000000 Rec_scan_rfu_slots_and_step_conn: one record, 2 bytes, what these parameters point to: scan_rfu_slots_and_step(conn); field names are offsets, not meanings (python3 tools/param_types.py show call_sub_814713C) */
+typedef struct Rec_scan_rfu_slots_and_step_conn {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_scan_rfu_slots_and_step_conn;
+_Static_assert(sizeof(Rec_scan_rfu_slots_and_step_conn) == 2, "Rec_scan_rfu_slots_and_step_conn");
+
+/* 0x00000000 Rec_chip_select_cursor_move_menu: one record, 10 bytes, what these parameters point to: chip_select_cursor_exit(cursor_r5), chip_select_cursor_move(menu), chip_select_frame_update(cursor_r5), run_chip_select_menu(r5), sub_8049808:call_submenu_chipSelectCursorMove(r5), submenu_chipSelectFrameUpdate:call_submenu_chipSelectCursorMove(r5), update_guest_library_frame(r5); field names are offsets, not meanings (python3 tools/param_types.py show call_submenu_chipSelectCursorMove_sub_80498F8) */
+typedef struct Rec_chip_select_cursor_move_menu {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+} Rec_chip_select_cursor_move_menu;
+_Static_assert(sizeof(Rec_chip_select_cursor_move_menu) == 10, "Rec_chip_select_cursor_move_menu");
+
+/* 0x00000000 Rec_draw_animated_cursor_frame_cursor_addr: one record, 8 bytes, what these parameters point to: draw_animated_cursor_frame(cursor_addr); field names are offsets, not meanings (python3 tools/param_types.py show call_submenu_drawAnimatedCursorFrame_803BC02) */
+typedef struct Rec_draw_animated_cursor_frame_cursor_addr {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+} Rec_draw_animated_cursor_frame_cursor_addr;
+_Static_assert(sizeof(Rec_draw_animated_cursor_frame_cursor_addr) == 8, "Rec_draw_animated_cursor_frame_cursor_addr");
+
+/* 0x00000000 Rec_draw_chip_name_tiles_chip_list: a table of records, stride 4, 4 bytes, what these parameters point to: draw_chip_name_tiles(chip_list); field names are offsets, not meanings (python3 tools/param_types.py show call_submenu_drawChipNameTiles) */
+typedef struct Rec_draw_chip_name_tiles_chip_list {
+    u16 unk_00;   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+} Rec_draw_chip_name_tiles_chip_list;
+_Static_assert(sizeof(Rec_draw_chip_name_tiles_chip_list) == 4, "Rec_draw_chip_name_tiles_chip_list");
+
+/* 0x00000000 Rec_debounce_input_value_state: one record, 26 bytes, what these parameters point to: debounce_input_value(state); field names are offsets, not meanings (python3 tools/param_types.py show call_t3_debounceInputValue) */
+typedef struct Rec_debounce_input_value_state {
+    u8 pad_00[16];   /* 0x00 */
+    u16 unk_10;   /* 0x10 */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+    u16 unk_16;   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+} Rec_debounce_input_value_state;
+_Static_assert(sizeof(Rec_debounce_input_value_state) == 26, "Rec_debounce_input_value_state");
+
+/* 0x00000000 Rec_setup_full_screen_battle_background_state: one record, 17 bytes, what these parameters point to: setup_full_screen_battle_background(state), show_full_screen_background(object), update_marker_projection(object); field names are offsets, not meanings (python3 tools/param_types.py show call_t3_showFullScreenBackground) */
+typedef struct Rec_setup_full_screen_battle_background_state {
+    u8 pad_00[13];   /* 0x00 */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u8 unk_10;   /* 0x10 */
+} Rec_setup_full_screen_battle_background_state;
+_Static_assert(sizeof(Rec_setup_full_screen_battle_background_state) == 17, "Rec_setup_full_screen_battle_background_state");
+
+/* 0x00000000 Rec_draw_navi_chip_name_tiles_id_table: a table of records, stride 2, 2 bytes, what these parameters point to: draw_navi_chip_name_tiles(id_table); field names are offsets, not meanings (python3 tools/param_types.py show call_t4_drawNaviChipNameTiles) */
+typedef struct Rec_draw_navi_chip_name_tiles_id_table {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+} Rec_draw_navi_chip_name_tiles_id_table;
+_Static_assert(sizeof(Rec_draw_navi_chip_name_tiles_id_table) == 2, "Rec_draw_navi_chip_name_tiles_id_table");
+
+/* 0x00000000 Rec_dispatch_t4_subtype_and_update_oam_obj: one record, 74 bytes, what these parameters point to: dispatch_t4_subtype_and_update_oam(obj), update_choice_oam_and_player_box(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_t4_subtype_handler) */
+typedef struct Rec_dispatch_t4_subtype_and_update_oam_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[10];   /* 0x02 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[60];   /* 0x0D */
+    u8 unk_49;   /* 0x49 */
+} Rec_dispatch_t4_subtype_and_update_oam_obj;
+_Static_assert(sizeof(Rec_dispatch_t4_subtype_and_update_oam_obj) == 74, "Rec_dispatch_t4_subtype_and_update_oam_obj");
+
+/* 0x00000000 Rec_find_first_free_entry_table: a table of records, stride 12, 12 bytes, what these parameters point to: find_first_free_entry(table); field names are offsets, not meanings (python3 tools/param_types.py show call_table_findFirstOccupiedEntry_8028050) */
+typedef struct Rec_find_first_free_entry_table {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[11];   /* 0x01 */
+} Rec_find_first_free_entry_table;
+_Static_assert(sizeof(Rec_find_first_free_entry_table) == 12, "Rec_find_first_free_entry_table");
+
+/* 0x00000000 Rec_text_decompress_message_assets_object: one record, 32 bytes, what these parameters point to: text_decompress_message_assets(object); field names are offsets, not meanings (python3 tools/param_types.py show call_text_decompressMessageAssets_80471F8) */
+typedef struct Rec_text_decompress_message_assets_object {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_text_decompress_message_assets_object;
+_Static_assert(sizeof(Rec_text_decompress_message_assets_object) == 32, "Rec_text_decompress_message_assets_object");
+
+/* 0x00000000 Rec_cursor_blink_setup_cursor: one record, 8 bytes, what these parameters point to: cursor_blink_setup(cursor); field names are offsets, not meanings (python3 tools/param_types.py show call_textbox_computeCursorBlinkAdvance_80315B8) */
+typedef struct Rec_cursor_blink_setup_cursor {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_cursor_blink_setup_cursor;
+_Static_assert(sizeof(Rec_cursor_blink_setup_cursor) == 8, "Rec_cursor_blink_setup_cursor");
+
+/* 0x00000000 Rec_dispatch_time_freeze_state_t4_0x37_80E4634_obj: one record, 9 bytes, what these parameters point to: dispatch_time_freeze_state_t4_0x37_80E4634(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_time_freeze_handler_t4_0x37_80E4634) */
+typedef struct Rec_dispatch_time_freeze_state_t4_0x37_80E4634_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_dispatch_time_freeze_state_t4_0x37_80E4634_obj;
+_Static_assert(sizeof(Rec_dispatch_time_freeze_state_t4_0x37_80E4634_obj) == 9, "Rec_dispatch_time_freeze_state_t4_0x37_80E4634_obj");
+
+/* 0x00000000 Rec_update_chip_slot_gfx_obj: one record, 8 bytes, what these parameters point to: update_chip_slot_gfx(obj); field names are offsets, not meanings (python3 tools/param_types.py show call_updateChipSlotGfx_8033C68) */
+typedef struct Rec_update_chip_slot_gfx_obj {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+} Rec_update_chip_slot_gfx_obj;
+_Static_assert(sizeof(Rec_update_chip_slot_gfx_obj) == 8, "Rec_update_chip_slot_gfx_obj");
+
+/* 0x00000000 Rec_weatherComp_checkTrigger60_impl_state_obj: one record, 15 bytes, what these parameters point to: weatherComp_checkTrigger60_impl(state_obj); field names are offsets, not meanings (python3 tools/param_types.py show call_weatherComp_checkTrigger60_8090020) */
+typedef struct Rec_weatherComp_checkTrigger60_impl_state_obj {
+    u8 pad_00[14];   /* 0x00 */
+    u8 unk_0E;   /* 0x0E */
+} Rec_weatherComp_checkTrigger60_impl_state_obj;
+_Static_assert(sizeof(Rec_weatherComp_checkTrigger60_impl_state_obj) == 15, "Rec_weatherComp_checkTrigger60_impl_state_obj");
+
+/* 0x00000000 Rec_weatherComp_checkTrigger70_weatherObj: one record, 15 bytes, what these parameters point to: weatherComp_checkTrigger70(weatherObj); field names are offsets, not meanings (python3 tools/param_types.py show call_weatherComp_checkTrigger70_8090004) */
+typedef struct Rec_weatherComp_checkTrigger70_weatherObj {
+    u8 pad_00[14];   /* 0x00 */
+    u8 unk_0E;   /* 0x0E */
+} Rec_weatherComp_checkTrigger70_weatherObj;
+_Static_assert(sizeof(Rec_weatherComp_checkTrigger70_weatherObj) == 15, "Rec_weatherComp_checkTrigger70_weatherObj");
+
+/* 0x00000000 Rec_find_ring_capture_state: one record, 13 bytes, what these parameters point to: find_ring_capture(state); field names are offsets, not meanings (python3 tools/param_types.py show call_weatherComp_findRingCapture_80901EC) */
+typedef struct Rec_find_ring_capture_state {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_find_ring_capture_state;
+_Static_assert(sizeof(Rec_find_ring_capture_state) == 13, "Rec_find_ring_capture_state");
+
+/* 0x00000000 Rec_spawn_object_near_player_weather: one record, 8 bytes, what these parameters point to: spawn_object_near_player(weather); field names are offsets, not meanings (python3 tools/param_types.py show call_weatherComp_spawnObject1DNearPlayer_80900C8) */
+typedef struct Rec_spawn_object_near_player_weather {
+    u8 pad_00[6];   /* 0x00 */
+    u16 unk_06;   /* 0x06 */
+} Rec_spawn_object_near_player_weather;
+_Static_assert(sizeof(Rec_spawn_object_near_player_weather) == 8, "Rec_spawn_object_near_player_weather");
+
+/* 0x00000000 Rec_camera_linkEntriesMatch_entries: a table of records, stride 16, 16 bytes, what these parameters point to: camera_linkEntriesMatch(entries); field names are offsets, not meanings (python3 tools/param_types.py show camera_linkEntriesMatch) */
+typedef struct Rec_camera_linkEntriesMatch_entries {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[8];   /* 0x08 */
+} Rec_camera_linkEntriesMatch_entries;
+_Static_assert(sizeof(Rec_camera_linkEntriesMatch_entries) == 16, "Rec_camera_linkEntriesMatch_entries");
+
+/* 0x00000000 Rec_camera_linkEntriesMatch_linkState: one record, 32 bytes, what these parameters point to: camera_linkEntriesMatch(linkState); field names are offsets, not meanings (python3 tools/param_types.py show camera_linkEntriesMatch) */
+typedef struct Rec_camera_linkEntriesMatch_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_camera_linkEntriesMatch_linkState;
+_Static_assert(sizeof(Rec_camera_linkEntriesMatch_linkState) == 32, "Rec_camera_linkEntriesMatch_linkState");
+
+/* 0x00000000 Rec_camera_restart_with_script_head_camera: one record, 116 bytes, what these parameters point to: camera_restart_with_script_head(camera); field names are offsets, not meanings (python3 tools/param_types.py show camera_restartWithScriptHead) */
+typedef struct Rec_camera_restart_with_script_head_camera {
+    u8 pad_00[4];   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[11];   /* 0x08 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[40];   /* 0x14 */
+    u32 unk_3C;   /* 0x3C */
+    u8 pad_40[48];   /* 0x40 */
+    u32 unk_70;   /* 0x70 */
+} Rec_camera_restart_with_script_head_camera;
+_Static_assert(sizeof(Rec_camera_restart_with_script_head_camera) == 116, "Rec_camera_restart_with_script_head_camera");
+
+/* 0x00000000 Rec_position_outside_map_pos: one record, 12 bytes, what these parameters point to: camera_runScriptedMove:call_sub_80303FC(r0), position_outside_map(pos), sub_808917C:call_sub_80303FC(r0); field names are offsets, not meanings (python3 tools/param_types.py show camera_runScriptedMove:call_sub_80303FC) */
+typedef struct Rec_position_outside_map_pos {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_position_outside_map_pos;
+_Static_assert(sizeof(Rec_position_outside_map_pos) == 12, "Rec_position_outside_map_pos");
+
+/* 0x00000000 Rec_cancel_or_jack_in_start_menuState: one record, 14 bytes, what these parameters point to: cancel_or_jack_in_start(menuState); field names are offsets, not meanings (python3 tools/param_types.py show cancel_or_jack_in_start) */
+typedef struct Rec_cancel_or_jack_in_start_menuState {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+} Rec_cancel_or_jack_in_start_menuState;
+_Static_assert(sizeof(Rec_cancel_or_jack_in_start_menuState) == 14, "Rec_cancel_or_jack_in_start_menuState");
+
+/* 0x00000000 Rec_change_bg_music_structPtr: one record, 12 bytes, what these parameters point to: change_bg_music(structPtr); field names are offsets, not meanings (python3 tools/param_types.py show change_bg_music) */
+typedef struct Rec_change_bg_music_structPtr {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+} Rec_change_bg_music_structPtr;
+_Static_assert(sizeof(Rec_change_bg_music_structPtr) == 12, "Rec_change_bg_music_structPtr");
+
+/* 0x00000000 Rec_chatbox_queue_box_sprites_chatbox: one record, 26 bytes, what these parameters point to: chatbox_queue_box_sprites(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_804017C) */
+typedef struct Rec_chatbox_queue_box_sprites_chatbox {
+    u8 pad_00[24];   /* 0x00 */
+    u8 unk_18;   /* 0x18 */
+    u8 unk_19;   /* 0x19 */
+} Rec_chatbox_queue_box_sprites_chatbox;
+_Static_assert(sizeof(Rec_chatbox_queue_box_sprites_chatbox) == 26, "Rec_chatbox_queue_box_sprites_chatbox");
+
+/* 0x00000000 Rec_clear_flag_range_from_entry_entry: one record, 5 bytes, what these parameters point to: clear_flag_range_from_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8041200) */
+typedef struct Rec_clear_flag_range_from_entry_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+} Rec_clear_flag_range_from_entry_entry;
+_Static_assert(sizeof(Rec_clear_flag_range_from_entry_entry) == 5, "Rec_clear_flag_range_from_entry_entry");
+
+/* 0x00000000 Rec_run_chatbox_entry_chatbox_8041670_entry: one record, 3 bytes, what these parameters point to: run_chatbox_entry_chatbox_8041670(entry); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8041670) */
+typedef struct Rec_run_chatbox_entry_chatbox_8041670_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_run_chatbox_entry_chatbox_8041670_entry;
+_Static_assert(sizeof(Rec_run_chatbox_entry_chatbox_8041670_entry) == 3, "Rec_run_chatbox_entry_chatbox_8041670_entry");
+
+/* 0x00000000 Rec_chatbox_open_text_script_cmd: one record, 4 bytes, what these parameters point to: chatbox_open_text_script(cmd); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8041FB4) */
+typedef struct Rec_chatbox_open_text_script_cmd {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_open_text_script_cmd;
+_Static_assert(sizeof(Rec_chatbox_open_text_script_cmd) == 4, "Rec_chatbox_open_text_script_cmd");
+
+/* 0x00000000 Rec_chatbox_print_number_command: one record, 4 bytes, what these parameters point to: chatbox_8042184:chatbox_print_number(command); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8042184) */
+typedef struct Rec_chatbox_print_number_command {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_print_number_command;
+_Static_assert(sizeof(Rec_chatbox_print_number_command) == 4, "Rec_chatbox_print_number_command");
+
+/* 0x00000000 Rec_chatbox_advance_script_ptr: one record, 3 bytes, what these parameters point to: chatbox_advance(script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_804222C) */
+typedef struct Rec_chatbox_advance_script_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_advance_script_ptr;
+_Static_assert(sizeof(Rec_chatbox_advance_script_ptr) == 3, "Rec_chatbox_advance_script_ptr");
+
+/* 0x00000000 Rec_chatbox_play_bgm_cue_chatbox: one record, 4 bytes, what these parameters point to: chatbox_play_bgm_cue(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8042328) */
+typedef struct Rec_chatbox_play_bgm_cue_chatbox {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_play_bgm_cue_chatbox;
+_Static_assert(sizeof(Rec_chatbox_play_bgm_cue_chatbox) == 4, "Rec_chatbox_play_bgm_cue_chatbox");
+
+/* 0x00000000 Rec_chatbox_skip_record_record: one record, 4 bytes, what these parameters point to: chatbox_skip_record(record); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8042370) */
+typedef struct Rec_chatbox_skip_record_record {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_skip_record_record;
+_Static_assert(sizeof(Rec_chatbox_skip_record_record) == 4, "Rec_chatbox_skip_record_record");
+
+/* 0x00000000 Rec_chatbox_give_zenny_chatbox: one record, 80 bytes, what these parameters point to: chatbox_give_zenny(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_80423DC) */
+typedef struct Rec_chatbox_give_zenny_chatbox {
+    u8 pad_00[76];   /* 0x00 */
+    u32 TextParam1;   /* 0x4C */
+} Rec_chatbox_give_zenny_chatbox;
+_Static_assert(sizeof(Rec_chatbox_give_zenny_chatbox) == 80, "Rec_chatbox_give_zenny_chatbox");
+
+/* 0x00000000 Rec_chatbox_launch_bbs_command_command: one record, 3 bytes, what these parameters point to: chatbox_launch_bbs_command(command); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8042580) */
+typedef struct Rec_chatbox_launch_bbs_command_command {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_launch_bbs_command_command;
+_Static_assert(sizeof(Rec_chatbox_launch_bbs_command_command) == 3, "Rec_chatbox_launch_bbs_command_command");
+
+/* 0x00000000 Rec_chatbox_launch_once_request: one record, 3 bytes, what these parameters point to: chatbox_launch_once(request); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_80425C0) */
+typedef struct Rec_chatbox_launch_once_request {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_launch_once_request;
+_Static_assert(sizeof(Rec_chatbox_launch_once_request) == 3, "Rec_chatbox_launch_once_request");
+
+/* 0x00000000 Rec_queue_chatbox_slot_request_ptr: one record, 3 bytes, what these parameters point to: queue_chatbox_slot(request_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_804271C) */
+typedef struct Rec_queue_chatbox_slot_request_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_queue_chatbox_slot_request_ptr;
+_Static_assert(sizeof(Rec_queue_chatbox_slot_request_ptr) == 3, "Rec_queue_chatbox_slot_request_ptr");
+
+/* 0x00000000 Rec_chatbox_accumulate_text_params_chatbox: one record, 84 bytes, what these parameters point to: chatbox_accumulate_text_params(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8042EC8) */
+typedef struct Rec_chatbox_accumulate_text_params_chatbox {
+    u8 pad_00[76];   /* 0x00 */
+    u32 TextParam1;   /* 0x4C */
+    u32 TextParam2;   /* 0x50 */
+} Rec_chatbox_accumulate_text_params_chatbox;
+_Static_assert(sizeof(Rec_chatbox_accumulate_text_params_chatbox) == 84, "Rec_chatbox_accumulate_text_params_chatbox");
+
+/* 0x00000000 Rec_lookup_chatbox_text_id_chatbox: one record, 80 bytes, what these parameters point to: lookup_chatbox_text_id(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_8042F10) */
+typedef struct Rec_lookup_chatbox_text_id_chatbox {
+    u8 pad_00[76];   /* 0x00 */
+    u32 TextParam1;   /* 0x4C */
+} Rec_lookup_chatbox_text_id_chatbox;
+_Static_assert(sizeof(Rec_lookup_chatbox_text_id_chatbox) == 80, "Rec_lookup_chatbox_text_id_chatbox");
+
+/* 0x00000000 Rec_queue_chatbox_entry_chatbox_80432C8_entry: one record, 3 bytes, what these parameters point to: queue_chatbox_entry_chatbox_80432C8(entry); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_80432C8) */
+typedef struct Rec_queue_chatbox_entry_chatbox_80432C8_entry {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_queue_chatbox_entry_chatbox_80432C8_entry;
+_Static_assert(sizeof(Rec_queue_chatbox_entry_chatbox_80432C8_entry) == 3, "Rec_queue_chatbox_entry_chatbox_80432C8_entry");
+
+/* 0x00000000 Rec_chatbox_queue_tile_entry_cmd_ptr: one record, 3 bytes, what these parameters point to: chatbox_queue_tile_entry(cmd_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_80436B0) */
+typedef struct Rec_chatbox_queue_tile_entry_cmd_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_queue_tile_entry_cmd_ptr;
+_Static_assert(sizeof(Rec_chatbox_queue_tile_entry_cmd_ptr) == 3, "Rec_chatbox_queue_tile_entry_cmd_ptr");
+
+/* 0x00000000 Rec_queue_chatbox_record_cursor: one record, 3 bytes, what these parameters point to: queue_chatbox_record(cursor); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_80438B4) */
+typedef struct Rec_queue_chatbox_record_cursor {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_queue_chatbox_record_cursor;
+_Static_assert(sizeof(Rec_queue_chatbox_record_cursor) == 3, "Rec_queue_chatbox_record_cursor");
+
+/* 0x00000000 Rec_run_chatbox_entry_entry: one record, 4 bytes, what these parameters point to: run_chatbox_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_EA_flag) */
+typedef struct Rec_run_chatbox_entry_entry {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_run_chatbox_entry_entry;
+_Static_assert(sizeof(Rec_run_chatbox_entry_entry) == 4, "Rec_run_chatbox_entry_entry");
+
+/* 0x00000000 Rec_chatbox_eb_option_run_optionDef: one record, 4 bytes, what these parameters point to: chatbox_eb_option_run(optionDef); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_EB_option) */
+typedef struct Rec_chatbox_eb_option_run_optionDef {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_eb_option_run_optionDef;
+_Static_assert(sizeof(Rec_chatbox_eb_option_run_optionDef) == 4, "Rec_chatbox_eb_option_run_optionDef");
+
+/* 0x00000000 Rec_chatbox_pause_step_script: one record, 4 bytes, what these parameters point to: chatbox_pause_step(script), pause_countdown(script), pause_finish(script), pause_hold(script), pause_lock_eflags(script), pause_operand_u16(script), pause_wait_flag_clear(script), pause_wait_flag_set(script), pause_wait_script_var(script); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_EE_pause) */
+typedef struct Rec_chatbox_pause_step_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_pause_step_script;
+_Static_assert(sizeof(Rec_chatbox_pause_step_script) == 4, "Rec_chatbox_pause_step_script");
+
+/* 0x00000000 Rec_chatbox_apply_text_speed_script: one record, 3 bytes, what these parameters point to: chatbox_apply_text_speed(script); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_F1_textspeed) */
+typedef struct Rec_chatbox_apply_text_speed_script {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_apply_text_speed_script;
+_Static_assert(sizeof(Rec_chatbox_apply_text_speed_script) == 3, "Rec_chatbox_apply_text_speed_script");
+
+/* 0x00000000 Rec_chatbox_item_command_script: one record, 4 bytes, what these parameters point to: chatbox_item_command(script); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_F4_unk) */
+typedef struct Rec_chatbox_item_command_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_item_command_script;
+_Static_assert(sizeof(Rec_chatbox_item_command_script) == 4, "Rec_chatbox_item_command_script");
+
+/* 0x00000000 Rec_chatbox_textcolor_copy_entry: one record, 3 bytes, what these parameters point to: chatbox_textcolor_copy(entry); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_F6_textcolor) */
+typedef struct Rec_chatbox_textcolor_copy_entry {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_textcolor_copy_entry;
+_Static_assert(sizeof(Rec_chatbox_textcolor_copy_entry) == 3, "Rec_chatbox_textcolor_copy_entry");
+
+/* 0x00000000 Rec_dispatch_fa_print_param_block: one record, 2 bytes, what these parameters point to: dispatch_fa_print(param_block); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_FA_print) */
+typedef struct Rec_dispatch_fa_print_param_block {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_fa_print_param_block;
+_Static_assert(sizeof(Rec_dispatch_fa_print_param_block) == 2, "Rec_dispatch_fa_print_param_block");
+
+/* 0x00000000 Rec_run_chatbox_FB_special_script_ptr: one record, 2 bytes, what these parameters point to: run_chatbox_FB_special(script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_FB_special) */
+typedef struct Rec_run_chatbox_FB_special_script_ptr {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_run_chatbox_FB_special_script_ptr;
+_Static_assert(sizeof(Rec_run_chatbox_FB_special_script_ptr) == 2, "Rec_run_chatbox_FB_special_script_ptr");
+
+/* 0x00000000 Rec_chatbox_dispatch_step_obj: one record, 2 bytes, what these parameters point to: chatbox_dispatch_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_FC_interface) */
+typedef struct Rec_chatbox_dispatch_step_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_chatbox_dispatch_step_obj;
+_Static_assert(sizeof(Rec_chatbox_dispatch_step_obj) == 2, "Rec_chatbox_dispatch_step_obj");
+
+/* 0x00000000 Rec_play_sound_cue_script_ptr: one record, 2 bytes, what these parameters point to: play_sound_cue(script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_FD_sound) */
+typedef struct Rec_play_sound_cue_script_ptr {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_play_sound_cue_script_ptr;
+_Static_assert(sizeof(Rec_play_sound_cue_script_ptr) == 2, "Rec_play_sound_cue_script_ptr");
+
+/* 0x00000000 Rec_dispatch_numberinput_chatbox: one record, 2 bytes, what these parameters point to: dispatch_numberinput(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_FE_numberinput) */
+typedef struct Rec_dispatch_numberinput_chatbox {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_numberinput_chatbox;
+_Static_assert(sizeof(Rec_dispatch_numberinput_chatbox) == 2, "Rec_dispatch_numberinput_chatbox");
+
+/* 0x00000000 Rec_dispatch_chatbox_text_handler_text_state: one record, 2 bytes, what these parameters point to: dispatch_chatbox_text_handler(text_state); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_FF_copytext) */
+typedef struct Rec_dispatch_chatbox_text_handler_text_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_chatbox_text_handler_text_state;
+_Static_assert(sizeof(Rec_dispatch_chatbox_text_handler_text_state) == 2, "Rec_dispatch_chatbox_text_handler_text_state");
+
+/* 0x00000000 Rec_chatbox_stepOpenAnimation_chatbox: one record, 8 bytes, what these parameters point to: chatbox_stepOpenAnimation(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_animateWindowOpen) */
+typedef struct Rec_chatbox_stepOpenAnimation_chatbox {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+} Rec_chatbox_stepOpenAnimation_chatbox;
+_Static_assert(sizeof(Rec_chatbox_stepOpenAnimation_chatbox) == 8, "Rec_chatbox_stepOpenAnimation_chatbox");
+
+/* 0x00000000 Rec_chatbox_center_text_x_text_script_ptr: one record, 3 bytes, what these parameters point to: chatbox_center_text_x(text_script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_centerTextX) */
+typedef struct Rec_chatbox_center_text_x_text_script_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_center_text_x_text_script_ptr;
+_Static_assert(sizeof(Rec_chatbox_center_text_x_text_script_ptr) == 3, "Rec_chatbox_center_text_x_text_script_ptr");
+
+/* 0x00000000 Rec_cmd_player_fixed_anim_script: one record, 3 bytes, what these parameters point to: cmd_player_fixed_anim(script); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_cmd_playerFixedAnim_8041EE8) */
+typedef struct Rec_cmd_player_fixed_anim_script {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_cmd_player_fixed_anim_script;
+_Static_assert(sizeof(Rec_cmd_player_fixed_anim_script) == 3, "Rec_cmd_player_fixed_anim_script");
+
+/* 0x00000000 Rec_handle_item_selection_ctx: one record, 48 bytes, what these parameters point to: handle_item_selection(ctx); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_confirmShopPurchase_8046ED2) */
+typedef struct Rec_handle_item_selection_ctx {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[2];   /* 0x05 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[5];   /* 0x08 */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[4];   /* 0x0E */
+    u16 unk_12;   /* 0x12 */
+    u8 pad_14[8];   /* 0x14 */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u32 unk_24;   /* 0x24 */
+    u32 unk_28;   /* 0x28 */
+    u32 unk_2C;   /* 0x2C */
+} Rec_handle_item_selection_ctx;
+_Static_assert(sizeof(Rec_handle_item_selection_ctx) == 48, "Rec_handle_item_selection_ctx");
+
+/* 0x00000000 Rec_chatbox_dispatch_ctx: one record, 2 bytes, what these parameters point to: chatbox_dispatch(ctx); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_dispatch) */
+typedef struct Rec_chatbox_dispatch_ctx {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_chatbox_dispatch_ctx;
+_Static_assert(sizeof(Rec_chatbox_dispatch_ctx) == 2, "Rec_chatbox_dispatch_ctx");
+
+/* 0x00000000 Rec_hide_when_event_flag8_set_chatbox: one record, 3 bytes, what these parameters point to: hide_when_event_flag8_set(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_hideWhenEventFlag8Set_812377C) */
+typedef struct Rec_hide_when_event_flag8_set_chatbox {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_hide_when_event_flag8_set_chatbox;
+_Static_assert(sizeof(Rec_hide_when_event_flag8_set_chatbox) == 3, "Rec_hide_when_event_flag8_set_chatbox");
+
+/* 0x00000000 Rec_chatbox_launchMailOption_optionPtr: one record, 3 bytes, what these parameters point to: chatbox_launchMailOption(optionPtr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_launchMailOption) */
+typedef struct Rec_chatbox_launchMailOption_optionPtr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_launchMailOption_optionPtr;
+_Static_assert(sizeof(Rec_chatbox_launchMailOption_optionPtr) == 3, "Rec_chatbox_launchMailOption_optionPtr");
+
+/* 0x00000000 Rec_chatbox_load_text_scriptPtr: one record, 3 bytes, what these parameters point to: chatbox_load_text(scriptPtr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_loadNaviTextLine_80420BC) */
+typedef struct Rec_chatbox_load_text_scriptPtr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_load_text_scriptPtr;
+_Static_assert(sizeof(Rec_chatbox_load_text_scriptPtr) == 3, "Rec_chatbox_load_text_scriptPtr");
+
+/* 0x00000000 Rec_chatbox_open_shop_once_script_ctx: one record, 3 bytes, what these parameters point to: chatbox_open_shop_once(script_ctx); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_open_shop_once) */
+typedef struct Rec_chatbox_open_shop_once_script_ctx {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_open_shop_once_script_ctx;
+_Static_assert(sizeof(Rec_chatbox_open_shop_once_script_ctx) == 3, "Rec_chatbox_open_shop_once_script_ctx");
+
+/* 0x00000000 Rec_chatbox_print_number_descriptor: one record, 3 bytes, what these parameters point to: chatbox_printNumber:chatbox_print_number(descriptor); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_printNumber) */
+typedef struct Rec_chatbox_print_number_descriptor {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chatbox_print_number_descriptor;
+_Static_assert(sizeof(Rec_chatbox_print_number_descriptor) == 3, "Rec_chatbox_print_number_descriptor");
+
+/* 0x00000000 Rec_queue_chatbox_entry_record: one record, 3 bytes, what these parameters point to: queue_chatbox_entry(record); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_queueEntryToTable_804312C) */
+typedef struct Rec_queue_chatbox_entry_record {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_queue_chatbox_entry_record;
+_Static_assert(sizeof(Rec_queue_chatbox_entry_record) == 3, "Rec_queue_chatbox_entry_record");
+
+/* 0x00000000 Rec_chatbox_set_cutscene_state_byte_script_ptr: one record, 4 bytes, what these parameters point to: chatbox_set_cutscene_state_byte(script_ptr); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_setCutsceneStateByte_8042FF4) */
+typedef struct Rec_chatbox_set_cutscene_state_byte_script_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_set_cutscene_state_byte_script_ptr;
+_Static_assert(sizeof(Rec_chatbox_set_cutscene_state_byte_script_ptr) == 4, "Rec_chatbox_set_cutscene_state_byte_script_ptr");
+
+/* 0x00000000 Rec_chatbox_start_battle_command_script: one record, 4 bytes, what these parameters point to: chatbox_start_battle_command(script); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_start_battle_command) */
+typedef struct Rec_chatbox_start_battle_command_script {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_start_battle_command_script;
+_Static_assert(sizeof(Rec_chatbox_start_battle_command_script) == 4, "Rec_chatbox_start_battle_command_script");
+
+/* 0x00000000 Rec_chatbox_step_script_advance_chatbox: one record, 136 bytes, what these parameters point to: chatbox_step_script_advance(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_stepScriptAdvance) */
+typedef struct Rec_chatbox_step_script_advance_chatbox {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[123];   /* 0x09 */
+    u32 unk_84;   /* 0x84 */
+} Rec_chatbox_step_script_advance_chatbox;
+_Static_assert(sizeof(Rec_chatbox_step_script_advance_chatbox) == 136, "Rec_chatbox_step_script_advance_chatbox");
+
+/* 0x00000000 Rec_chatbox_step_text_printer_chatbox: one record, 8 bytes, what these parameters point to: chatbox_step_text_printer(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_stepTextPrinter_801CE92) */
+typedef struct Rec_chatbox_step_text_printer_chatbox {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[5];   /* 0x01 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+} Rec_chatbox_step_text_printer_chatbox;
+_Static_assert(sizeof(Rec_chatbox_step_text_printer_chatbox) == 8, "Rec_chatbox_step_text_printer_chatbox");
+
+/* 0x00000000 Rec_chatbox_step_chatbox_8043008_record: one record, 4 bytes, what these parameters point to: chatbox_step_chatbox_8043008(record); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_step_chatbox_8043008) */
+typedef struct Rec_chatbox_step_chatbox_8043008_record {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_chatbox_step_chatbox_8043008_record;
+_Static_assert(sizeof(Rec_chatbox_step_chatbox_8043008_record) == 4, "Rec_chatbox_step_chatbox_8043008_record");
+
+/* 0x00000000 Rec_chatbox_tick_cb: one record, 40 bytes, what these parameters point to: chatbox_tickBAndExit_8046E84:chatbox_tick(cb); field names are offsets, not meanings (python3 tools/param_types.py show chatbox_tickBAndExit_8046E84) */
+typedef struct Rec_chatbox_tick_cb {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[35];   /* 0x01 */
+    u32 unk_24;   /* 0x24 */
+} Rec_chatbox_tick_cb;
+_Static_assert(sizeof(Rec_chatbox_tick_cb) == 40, "Rec_chatbox_tick_cb");
+
+/* 0x00000000 Rec_check_link_entries_linkState: one record, 32 bytes, what these parameters point to: check_link_entries(linkState); field names are offsets, not meanings (python3 tools/param_types.py show check_link_entries) */
+typedef struct Rec_check_link_entries_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_check_link_entries_linkState;
+_Static_assert(sizeof(Rec_check_link_entries_linkState) == 32, "Rec_check_link_entries_linkState");
+
+/* 0x00000000 Rec_check_link_handshake_destination: one record, 6 bytes, what these parameters point to: check_link_handshake(destination); field names are offsets, not meanings (python3 tools/param_types.py show check_link_handshake) */
+typedef struct Rec_check_link_handshake_destination {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+} Rec_check_link_handshake_destination;
+_Static_assert(sizeof(Rec_check_link_handshake_destination) == 6, "Rec_check_link_handshake_destination");
+
+/* 0x00000000 Rec_check_link_handshake_linkState: one record, 32 bytes, what these parameters point to: check_link_handshake(linkState); field names are offsets, not meanings (python3 tools/param_types.py show check_link_handshake) */
+typedef struct Rec_check_link_handshake_linkState {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[13];   /* 0x01 */
+    u16 unk_0E;   /* 0x0E */
+    u8 pad_10[12];   /* 0x10 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_check_link_handshake_linkState;
+_Static_assert(sizeof(Rec_check_link_handshake_linkState) == 32, "Rec_check_link_handshake_linkState");
+
+/* 0x00000000 Rec_check_record_flag_finish_npc: one record, 8 bytes, what these parameters point to: check_record_flag_finish(npc); field names are offsets, not meanings (python3 tools/param_types.py show check_record_flag_finish) */
+typedef struct Rec_check_record_flag_finish_npc {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_check_record_flag_finish_npc;
+_Static_assert(sizeof(Rec_check_record_flag_finish_npc) == 8, "Rec_check_record_flag_finish_npc");
+
+/* 0x00000000 Rec_chipPackSectionStep_record: one record, 3 bytes, what these parameters point to: chipPackSectionStep(record); field names are offsets, not meanings (python3 tools/param_types.py show chipPackSectionStep) */
+typedef struct Rec_chipPackSectionStep_record {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_chipPackSectionStep_record;
+_Static_assert(sizeof(Rec_chipPackSectionStep_record) == 3, "Rec_chipPackSectionStep_record");
+
+/* 0x00000000 Rec_entry_chip_id_entry: one record, 12 bytes, what these parameters point to: entry_chip_id(entry), queue_entry_icon_gfx(entry); field names are offsets, not meanings (python3 tools/param_types.py show chipSelect_QueueEntryIconGfx_8028284) */
+typedef struct Rec_entry_chip_id_entry {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_entry_chip_id_entry;
+_Static_assert(sizeof(Rec_entry_chip_id_entry) == 12, "Rec_entry_chip_id_entry");
+
+/* 0x00000000 Rec_dispatch_chip_state_battle_object: one record, 9 bytes, what these parameters point to: dispatch_chip_state(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show chipSelect_dispatchState_803AD20) */
+typedef struct Rec_dispatch_chip_state_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_chip_state_battle_object;
+_Static_assert(sizeof(Rec_dispatch_chip_state_battle_object) == 9, "Rec_dispatch_chip_state_battle_object");
+
+/* 0x00000000 Rec_give_listed_chips_entries: a table of records, stride 32, 32 bytes, what these parameters point to: give_listed_chips(entries), sub_81206C4_call(addr); field names are offsets, not meanings (python3 tools/param_types.py show chip_giveRewardEntryList_81206C4) */
+typedef struct Rec_give_listed_chips_entries {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[4];   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_give_listed_chips_entries;
+_Static_assert(sizeof(Rec_give_listed_chips_entries) == 32, "Rec_give_listed_chips_entries");
+
+/* 0x00000000 Rec_chip_is_flagged_chip: one record, 10 bytes, what these parameters point to: chip_is_flagged(chip); field names are offsets, not meanings (python3 tools/param_types.py show chip_is_flagged) */
+typedef struct Rec_chip_is_flagged_chip {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_chip_is_flagged_chip;
+_Static_assert(sizeof(Rec_chip_is_flagged_chip) == 10, "Rec_chip_is_flagged_chip");
+
+/* 0x00000000 Rec_chip_matches_category_chip: one record, 23 bytes, what these parameters point to: chip_matches_category(chip); field names are offsets, not meanings (python3 tools/param_types.py show chip_matches_category) */
+typedef struct Rec_chip_matches_category_chip {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[12];   /* 0x0A */
+    u8 unk_16;   /* 0x16 */
+} Rec_chip_matches_category_chip;
+_Static_assert(sizeof(Rec_chip_matches_category_chip) == 23, "Rec_chip_matches_category_chip");
+
+/* 0x00000000 Rec_chip_pack_link_records_match_linkState: one record, 32 bytes, what these parameters point to: chip_pack_link_records_match(linkState); field names are offsets, not meanings (python3 tools/param_types.py show chip_pack_link_records_match) */
+typedef struct Rec_chip_pack_link_records_match_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_chip_pack_link_records_match_linkState;
+_Static_assert(sizeof(Rec_chip_pack_link_records_match_linkState) == 32, "Rec_chip_pack_link_records_match_linkState");
+
+/* 0x00000000 Rec_chip_pack_link_records_match_records: a table of records, stride 16, 16 bytes, what these parameters point to: chip_pack_link_records_match(records); field names are offsets, not meanings (python3 tools/param_types.py show chip_pack_link_records_match) */
+typedef struct Rec_chip_pack_link_records_match_records {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[8];   /* 0x08 */
+} Rec_chip_pack_link_records_match_records;
+_Static_assert(sizeof(Rec_chip_pack_link_records_match_records) == 16, "Rec_chip_pack_link_records_match_records");
+
+/* 0x00000000 Rec_chip_panel_row_chip: one record, 10 bytes, what these parameters point to: chip_panel_row(chip); field names are offsets, not meanings (python3 tools/param_types.py show chip_panel_row) */
+typedef struct Rec_chip_panel_row_chip {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+} Rec_chip_panel_row_chip;
+_Static_assert(sizeof(Rec_chip_panel_row_chip) == 10, "Rec_chip_panel_row_chip");
+
+/* 0x00000000 Rec_chip_preview_menu: one record, 24 bytes, what these parameters point to: chip_preview(menu); field names are offsets, not meanings (python3 tools/param_types.py show chip_preview) */
+typedef struct Rec_chip_preview_menu {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u16 unk_0E;   /* 0x0E */
+    u16 unk_10;   /* 0x10 */
+    u8 pad_12[2];   /* 0x12 */
+    u32 unk_14;   /* 0x14 */
+} Rec_chip_preview_menu;
+_Static_assert(sizeof(Rec_chip_preview_menu) == 24, "Rec_chip_preview_menu");
+
+/* 0x00000000 Rec_collect_offset_panels_object: one record, 20 bytes, what these parameters point to: choose_judgeman_panel(object), collect_offset_panels(object); field names are offsets, not meanings (python3 tools/param_types.py show choose_judgeman_panel) */
+typedef struct Rec_collect_offset_panels_object {
+    u8 pad_00[18];   /* 0x00 */
+    u8 unk_12;   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+} Rec_collect_offset_panels_object;
+_Static_assert(sizeof(Rec_collect_offset_panels_object) == 20, "Rec_collect_offset_panels_object");
+
+/* 0x00000000 Rec_search_panel_source: one record, 20 bytes, what these parameters point to: choose_panel_target(source), search_panel(source); field names are offsets, not meanings (python3 tools/param_types.py show choose_panel_target) */
+typedef struct Rec_search_panel_source {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_search_panel_source;
+_Static_assert(sizeof(Rec_search_panel_source) == 20, "Rec_search_panel_source");
+
+/* 0x00000000 Rec_clear_byte1_bits_object: one record, 2 bytes, what these parameters point to: clear_byte1_bits(object); field names are offsets, not meanings (python3 tools/param_types.py show clear_byte1_bits) */
+typedef struct Rec_clear_byte1_bits_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_clear_byte1_bits_object;
+_Static_assert(sizeof(Rec_clear_byte1_bits_object) == 2, "Rec_clear_byte1_bits_object");
+
+/* 0x00000000 Rec_clear_chatbox_entry_flag_entry: one record, 3 bytes, what these parameters point to: clear_chatbox_entry_flag(entry); field names are offsets, not meanings (python3 tools/param_types.py show clear_chatbox_entry_flag) */
+typedef struct Rec_clear_chatbox_entry_flag_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_clear_chatbox_entry_flag_entry;
+_Static_assert(sizeof(Rec_clear_chatbox_entry_flag_entry) == 3, "Rec_clear_chatbox_entry_flag_entry");
+
+/* 0x00000000 Rec_clear_individual_hidden_oam_piece_script: one record, 2 bytes, what these parameters point to: clear_individual_hidden_oam_piece(script); field names are offsets, not meanings (python3 tools/param_types.py show clear_individual_hidden_oam_piece) */
+typedef struct Rec_clear_individual_hidden_oam_piece_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_clear_individual_hidden_oam_piece_script;
+_Static_assert(sizeof(Rec_clear_individual_hidden_oam_piece_script) == 2, "Rec_clear_individual_hidden_oam_piece_script");
+
+/* 0x00000000 Rec_clear_obj_word_and_set_halfword_obj: one record, 68 bytes, what these parameters point to: clear_obj_word_and_set_halfword(obj); field names are offsets, not meanings (python3 tools/param_types.py show clear_obj_word_and_set_halfword) */
+typedef struct Rec_clear_obj_word_and_set_halfword_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[60];   /* 0x04 */
+    u32 unk_40;   /* 0x40 */
+} Rec_clear_obj_word_and_set_halfword_obj;
+_Static_assert(sizeof(Rec_clear_obj_word_and_set_halfword_obj) == 68, "Rec_clear_obj_word_and_set_halfword_obj");
+
+/* 0x00000000 Rec_clear_pending_entry_entry: one record, 38 bytes, what these parameters point to: clear_pending_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show clear_pending_entry) */
+typedef struct Rec_clear_pending_entry_entry {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+    u8 pad_17[13];   /* 0x17 */
+    u16 unk_24;   /* 0x24 */
+} Rec_clear_pending_entry_entry;
+_Static_assert(sizeof(Rec_clear_pending_entry_entry) == 38, "Rec_clear_pending_entry_entry");
+
+/* 0x00000000 Rec_clear_subrecord_flag_20_object: a table of records, stride 16, 16 bytes, what these parameters point to: clear_subrecord_flag_20(object); field names are offsets, not meanings (python3 tools/param_types.py show clear_subrecord_flag_20) */
+typedef struct Rec_clear_subrecord_flag_20_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[12];   /* 0x04 */
+} Rec_clear_subrecord_flag_20_object;
+_Static_assert(sizeof(Rec_clear_subrecord_flag_20_object) == 16, "Rec_clear_subrecord_flag_20_object");
+
+/* 0x00000000 Rec_clear_tile_row_dest: one record, 16 bytes, what these parameters point to: clear_tile_row(dest); field names are offsets, not meanings (python3 tools/param_types.py show clear_tile_row) */
+typedef struct Rec_clear_tile_row_dest {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_clear_tile_row_dest;
+_Static_assert(sizeof(Rec_clear_tile_row_dest) == 16, "Rec_clear_tile_row_dest");
+
+/* 0x00000000 Rec_clear_while_screen_fade_state: one record, 4 bytes, what these parameters point to: clear_while_screen_fade(state); field names are offsets, not meanings (python3 tools/param_types.py show clear_while_screen_fade) */
+typedef struct Rec_clear_while_screen_fade_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_clear_while_screen_fade_state;
+_Static_assert(sizeof(Rec_clear_while_screen_fade_state) == 4, "Rec_clear_while_screen_fade_state");
+
+/* 0x00000000 Rec_clear_word_slices_step_task: one record, 8 bytes, what these parameters point to: clear_word_slices_step(task); field names are offsets, not meanings (python3 tools/param_types.py show clear_word_slices_step) */
+typedef struct Rec_clear_word_slices_step_task {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[5];   /* 0x01 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+} Rec_clear_word_slices_step_task;
+_Static_assert(sizeof(Rec_clear_word_slices_step_task) == 8, "Rec_clear_word_slices_step_task");
+
+/* 0x00000000 Rec_colonel_ai_turn_ai: one record, 8 bytes, what these parameters point to: colonel_ai_turn(ai); field names are offsets, not meanings (python3 tools/param_types.py show colonel_ai_turn) */
+typedef struct Rec_colonel_ai_turn_ai {
+    u8 ScriptId;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 TurnCounter;   /* 0x04 */
+    u8 AttackCounter;   /* 0x05 */
+    u8 StepCounter;   /* 0x06 */
+    u8 AggressionFlag;   /* 0x07 */
+} Rec_colonel_ai_turn_ai;
+_Static_assert(sizeof(Rec_colonel_ai_turn_ai) == 8, "Rec_colonel_ai_turn_ai");
+
+/* 0x00000000 Rec_wait_cross_net_ready_comm: one record, 20 bytes, what these parameters point to: comm_waitCrossNetReady:wait_cross_net_ready(comm); field names are offsets, not meanings (python3 tools/param_types.py show comm_waitCrossNetReady) */
+typedef struct Rec_wait_cross_net_ready_comm {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        u8 unk_02_u8;   /* 0x02 */
+    };
+    u8 pad_04[8];   /* 0x04 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_wait_cross_net_ready_comm;
+_Static_assert(sizeof(Rec_wait_cross_net_ready_comm) == 20, "Rec_wait_cross_net_ready_comm");
+
+/* 0x00000000 Rec_wait_crossnet_ready_fallback_state: one record, 4 bytes, what these parameters point to: wait_crossnet_ready_fallback(state); field names are offsets, not meanings (python3 tools/param_types.py show comm_waitCrossNetReadyFallback) */
+typedef struct Rec_wait_crossnet_ready_fallback_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+} Rec_wait_crossnet_ready_fallback_state;
+_Static_assert(sizeof(Rec_wait_crossnet_ready_fallback_state) == 4, "Rec_wait_crossnet_ready_fallback_state");
+
+/* 0x00000000 Rec_confirm_chip_select_r4: one record, 12 bytes, what these parameters point to: confirm_chip_select(r4); field names are offsets, not meanings (python3 tools/param_types.py show confirm_chip_select) */
+typedef struct Rec_confirm_chip_select_r4 {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_confirm_chip_select_r4;
+_Static_assert(sizeof(Rec_confirm_chip_select_r4) == 12, "Rec_confirm_chip_select_r4");
+
+/* 0x00000000 Rec_confirm_place_chip_screen: one record, 12 bytes, what these parameters point to: confirm_place_chip(screen); field names are offsets, not meanings (python3 tools/param_types.py show confirm_place_chip) */
+typedef struct Rec_confirm_place_chip_screen {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_confirm_place_chip_screen;
+_Static_assert(sizeof(Rec_confirm_place_chip_screen) == 12, "Rec_confirm_place_chip_screen");
+
+/* 0x00000000 Rec_copy_cursor_byte_and_advance_obj: one record, 68 bytes, what these parameters point to: copy_cursor_byte_and_advance(obj); field names are offsets, not meanings (python3 tools/param_types.py show copy_cursor_byte_and_advance) */
+typedef struct Rec_copy_cursor_byte_and_advance_obj {
+    u8 pad_00[46];   /* 0x00 */
+    u8 unk_2E;   /* 0x2E */
+    u8 pad_2F[17];   /* 0x2F */
+    u32 unk_40;   /* 0x40 */
+} Rec_copy_cursor_byte_and_advance_obj;
+_Static_assert(sizeof(Rec_copy_cursor_byte_and_advance_obj) == 68, "Rec_copy_cursor_byte_and_advance_obj");
+
+/* 0x00000000 Rec_copy_enabled_link_slots_control: one record, 64 bytes, what these parameters point to: copy_enabled_link_slots(control); field names are offsets, not meanings (python3 tools/param_types.py show copy_enabled_link_slots) */
+typedef struct Rec_copy_enabled_link_slots_control {
+    u8 pad_00[32];   /* 0x00 */
+    u32 unk_20;   /* 0x20 */
+    u8 pad_24[20];   /* 0x24 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+} Rec_copy_enabled_link_slots_control;
+_Static_assert(sizeof(Rec_copy_enabled_link_slots_control) == 64, "Rec_copy_enabled_link_slots_control");
+
+/* 0x00000000 Rec_copy_entry_fields_dst: one record, 12 bytes, what these parameters point to: copy_entry_fields(dst); field names are offsets, not meanings (python3 tools/param_types.py show copy_entry_fields) */
+typedef struct Rec_copy_entry_fields_dst {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[2];   /* 0x0A */
+} Rec_copy_entry_fields_dst;
+_Static_assert(sizeof(Rec_copy_entry_fields_dst) == 12, "Rec_copy_entry_fields_dst");
+
+/* 0x00000000 Rec_copy_init_data_obj: one record, 25 bytes, what these parameters point to: copy_init_data(obj); field names are offsets, not meanings (python3 tools/param_types.py show copy_init_data) */
+typedef struct Rec_copy_init_data_obj {
+    u8 pad_00[24];   /* 0x00 */
+    u8 unk_18;   /* 0x18 */
+} Rec_copy_init_data_obj;
+_Static_assert(sizeof(Rec_copy_init_data_obj) == 25, "Rec_copy_init_data_obj");
+
+/* 0x00000000 Rec_copy_power_state_chip: one record, 16 bytes, what these parameters point to: copy_power_state(chip); field names are offsets, not meanings (python3 tools/param_types.py show copy_power_state) */
+typedef struct Rec_copy_power_state_chip {
+    u8 pad_00[15];   /* 0x00 */
+    u8 unk_0F;   /* 0x0F */
+} Rec_copy_power_state_chip;
+_Static_assert(sizeof(Rec_copy_power_state_chip) == 16, "Rec_copy_power_state_chip");
+
+/* 0x00000000 Rec_copy_record_fields_dst: one record, 16 bytes, what these parameters point to: copy_record_fields(dst); field names are offsets, not meanings (python3 tools/param_types.py show copy_record_fields) */
+typedef struct Rec_copy_record_fields_dst {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_copy_record_fields_dst;
+_Static_assert(sizeof(Rec_copy_record_fields_dst) == 16, "Rec_copy_record_fields_dst");
+
+/* 0x00000000 Rec_copy_record_fields_src: one record, 72 bytes, what these parameters point to: copy_record_fields(src); field names are offsets, not meanings (python3 tools/param_types.py show copy_record_fields) */
+typedef struct Rec_copy_record_fields_src {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u8 pad_24[32];   /* 0x24 */
+    u32 unk_44;   /* 0x44 */
+} Rec_copy_record_fields_src;
+_Static_assert(sizeof(Rec_copy_record_fields_src) == 72, "Rec_copy_record_fields_src");
+
+/* 0x00000000 Rec_copy_record_position_record: one record, 16 bytes, what these parameters point to: copy_record_position(record); field names are offsets, not meanings (python3 tools/param_types.py show copy_record_position) */
+typedef struct Rec_copy_record_position_record {
+    u8 pad_00[12];   /* 0x00 */
+    u16 unk_0C;   /* 0x0C */
+    s16 unk_0E;   /* 0x0E */
+} Rec_copy_record_position_record;
+_Static_assert(sizeof(Rec_copy_record_position_record) == 16, "Rec_copy_record_position_record");
+
+/* 0x00000000 Rec_copy_record_position_to_camera_rec: one record, 44 bytes, what these parameters point to: copy_record_position_to_camera(rec); field names are offsets, not meanings (python3 tools/param_types.py show copy_record_position_to_camera) */
+typedef struct Rec_copy_record_position_to_camera_rec {
+    u8 pad_00[38];   /* 0x00 */
+    u16 unk_26;   /* 0x26 */
+    u8 pad_28[2];   /* 0x28 */
+    u16 unk_2A;   /* 0x2A */
+} Rec_copy_record_position_to_camera_rec;
+_Static_assert(sizeof(Rec_copy_record_position_to_camera_rec) == 44, "Rec_copy_record_position_to_camera_rec");
+
+/* 0x00000000 Rec_copy_shop_item_entry_dst: one record, 8 bytes, what these parameters point to: copy_shop_item_entry(dst); field names are offsets, not meanings (python3 tools/param_types.py show copy_shop_item_entry) */
+typedef struct Rec_copy_shop_item_entry_dst {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+} Rec_copy_shop_item_entry_dst;
+_Static_assert(sizeof(Rec_copy_shop_item_entry_dst) == 8, "Rec_copy_shop_item_entry_dst");
+
+/* 0x00000000 Rec_copy_shop_item_entry_src: one record, 8 bytes, what these parameters point to: copy_shop_item_entry(src); field names are offsets, not meanings (python3 tools/param_types.py show copy_shop_item_entry) */
+typedef struct Rec_copy_shop_item_entry_src {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+} Rec_copy_shop_item_entry_src;
+_Static_assert(sizeof(Rec_copy_shop_item_entry_src) == 8, "Rec_copy_shop_item_entry_src");
+
+/* 0x00000000 Rec_copy_table_block_request: one record, 3 bytes, what these parameters point to: copy_table_block(request); field names are offsets, not meanings (python3 tools/param_types.py show copy_table_block) */
+typedef struct Rec_copy_table_block_request {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_copy_table_block_request;
+_Static_assert(sizeof(Rec_copy_table_block_request) == 3, "Rec_copy_table_block_request");
+
+/* 0x00000000 Rec_copy_tile_dest: a table of records, stride 8, 8 bytes, what these parameters point to: copy_tile(dest); field names are offsets, not meanings (python3 tools/param_types.py show copy_tile) */
+typedef struct Rec_copy_tile_dest {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_copy_tile_dest;
+_Static_assert(sizeof(Rec_copy_tile_dest) == 8, "Rec_copy_tile_dest");
+
+/* 0x00000000 Rec_copybot_toggle_sprite_toolkit: one record, 64 bytes, what these parameters point to: copybot_toggle_sprite(toolkit); field names are offsets, not meanings (python3 tools/param_types.py show copybot_toggle_sprite) */
+typedef struct Rec_copybot_toggle_sprite_toolkit {
+    u8 pad_00[60];   /* 0x00 */
+    u32 GameStatePtr;   /* 0x3C */
+} Rec_copybot_toggle_sprite_toolkit;
+_Static_assert(sizeof(Rec_copybot_toggle_sprite_toolkit) == 64, "Rec_copybot_toggle_sprite_toolkit");
+
+/* 0x00000000 Rec_count_animation_repeats_state: one record, 7 bytes, what these parameters point to: count_animation_repeats(state); field names are offsets, not meanings (python3 tools/param_types.py show count_animation_repeats) */
+typedef struct Rec_count_animation_repeats_state {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+} Rec_count_animation_repeats_state;
+_Static_assert(sizeof(Rec_count_animation_repeats_state) == 7, "Rec_count_animation_repeats_state");
+
+/* 0x00000000 Rec_countdown_object_obj: one record, 36 bytes, what these parameters point to: countdown_object(obj); field names are offsets, not meanings (python3 tools/param_types.py show countdown_object) */
+typedef struct Rec_countdown_object_obj {
+    u8 pad_00[8];   /* 0x00 */
+    union {
+        u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+        struct {
+            u8 pad_08_1[1];   /* 0x08 */
+            u8 CurAction;   /* 0x09 */
+        };
+    };
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[15];   /* 0x11 */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+} Rec_countdown_object_obj;
+_Static_assert(sizeof(Rec_countdown_object_obj) == 36, "Rec_countdown_object_obj");
+
+/* 0x00000000 Rec_countdown_state_obj: one record, 10 bytes, what these parameters point to: countdown_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show countdown_state) */
+typedef struct Rec_countdown_state_obj {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_countdown_state_obj;
+_Static_assert(sizeof(Rec_countdown_state_obj) == 10, "Rec_countdown_state_obj");
+
+/* 0x00000000 Rec_countdown_to_link_phase9_link: one record, 12 bytes, what these parameters point to: countdown_to_link_phase9(link); field names are offsets, not meanings (python3 tools/param_types.py show countdown_to_link_phase9) */
+typedef struct Rec_countdown_to_link_phase9_link {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[9];   /* 0x01 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_countdown_to_link_phase9_link;
+_Static_assert(sizeof(Rec_countdown_to_link_phase9_link) == 12, "Rec_countdown_to_link_phase9_link");
+
+/* 0x00000000 Rec_cursor_setup_if_state8_object: one record, 74 bytes, what these parameters point to: cursor_setup_if_state8(object); field names are offsets, not meanings (python3 tools/param_types.py show cursor_setup_if_state8) */
+typedef struct Rec_cursor_setup_if_state8_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[33];   /* 0x0D */
+    u16 unk_2E;   /* 0x2E */
+    u8 pad_30[24];   /* 0x30 */
+    u8 unk_48;   /* 0x48 */
+    u8 pad_49[1];   /* 0x49 */
+} Rec_cursor_setup_if_state8_object;
+_Static_assert(sizeof(Rec_cursor_setup_if_state8_object) == 74, "Rec_cursor_setup_if_state8_object");
+
+/* 0x00000000 Rec_step_phase_table_obj: one record, 56 bytes, what these parameters point to: step_phase_table(obj); field names are offsets, not meanings (python3 tools/param_types.py show cutscene_stepMoveByPhaseTableThenSound_809B890) */
+typedef struct Rec_step_phase_table_obj {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[28];   /* 0x18 */
+    u32 unk_34;   /* 0x34 */
+} Rec_step_phase_table_obj;
+_Static_assert(sizeof(Rec_step_phase_table_obj) == 56, "Rec_step_phase_table_obj");
+
+/* 0x00000000 Rec_step_phase_table_until_end_obj: one record, 144 bytes, what these parameters point to: step_phase_table_until_end(obj); field names are offsets, not meanings (python3 tools/param_types.py show cutscene_stepMoveByPhaseTableUntilEnd_809BEC0) */
+typedef struct Rec_step_phase_table_until_end_obj {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[108];   /* 0x18 */
+    u32 unk_84;   /* 0x84 */
+    u8 pad_88[4];   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+} Rec_step_phase_table_until_end_obj;
+_Static_assert(sizeof(Rec_step_phase_table_until_end_obj) == 144, "Rec_step_phase_table_until_end_obj");
+
+/* 0x00000000 Rec_cutscene_step_move_by_phase_table_obj: one record, 56 bytes, what these parameters point to: cutscene_step_move_by_phase_table(obj); field names are offsets, not meanings (python3 tools/param_types.py show cutscene_stepMoveByPhaseTable_809B974) */
+typedef struct Rec_cutscene_step_move_by_phase_table_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[10];   /* 0x0A */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[28];   /* 0x18 */
+    u32 unk_34;   /* 0x34 */
+} Rec_cutscene_step_move_by_phase_table_obj;
+_Static_assert(sizeof(Rec_cutscene_step_move_by_phase_table_obj) == 56, "Rec_cutscene_step_move_by_phase_table_obj");
+
+/* 0x00000000 Rec_enter_chatbox_text_script_command: one record, 3 bytes, what these parameters point to: enter_chatbox_text_script(command); field names are offsets, not meanings (python3 tools/param_types.py show dead_804303C) */
+typedef struct Rec_enter_chatbox_text_script_command {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_enter_chatbox_text_script_command;
+_Static_assert(sizeof(Rec_enter_chatbox_text_script_command) == 3, "Rec_enter_chatbox_text_script_command");
+
+/* 0x00000000 Rec_enter_chatbox_text_script_chatbox: one record, 104 bytes, what these parameters point to: enter_chatbox_text_script(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show dead_804303C) */
+typedef struct Rec_enter_chatbox_text_script_chatbox {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[38];   /* 0x06 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[20];   /* 0x30 */
+    u32 unk_44;   /* 0x44 */
+    u8 pad_48[28];   /* 0x48 */
+    u16 unk_64;   /* 0x64 */
+    u8 pad_66[2];   /* 0x66 */
+} Rec_enter_chatbox_text_script_chatbox;
+_Static_assert(sizeof(Rec_enter_chatbox_text_script_chatbox) == 104, "Rec_enter_chatbox_text_script_chatbox");
+
+/* 0x00000000 Rec_reset_camera_link_state_obj: one record, 44 bytes, what these parameters point to: reset_camera_link_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show dead_81311C8) */
+typedef struct Rec_reset_camera_link_state_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[35];   /* 0x03 */
+    u16 unk_26;   /* 0x26 */
+    u8 pad_28[2];   /* 0x28 */
+    u16 unk_2A;   /* 0x2A */
+} Rec_reset_camera_link_state_obj;
+_Static_assert(sizeof(Rec_reset_camera_link_state_obj) == 44, "Rec_reset_camera_link_state_obj");
+
+/* 0x00000000 Rec_destroy_battle_object_sub_80BBAB8_battleObject: one record, 88 bytes, what these parameters point to: destroy_battle_object_sub_80BBAB8(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show destroy_battle_object_sub_80BBAB8) */
+typedef struct Rec_destroy_battle_object_sub_80BBAB8_battleObject {
+    u8 pad_00[8];   /* 0x00 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[72];   /* 0x0C */
+    u32 CollisionDataPtr;   /* 0x54 */
+} Rec_destroy_battle_object_sub_80BBAB8_battleObject;
+_Static_assert(sizeof(Rec_destroy_battle_object_sub_80BBAB8_battleObject) == 88, "Rec_destroy_battle_object_sub_80BBAB8_battleObject");
+
+/* 0x00000000 Rec_update_panel_object_spawn_panelObjectInitAndDispatch_object: one record, 10 bytes, what these parameters point to: destroy_panel_object(object), update_panel_object_spawn_panelObjectInitAndDispatch(object); field names are offsets, not meanings (python3 tools/param_types.py show destroy_panel_object) */
+typedef struct Rec_update_panel_object_spawn_panelObjectInitAndDispatch_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+} Rec_update_panel_object_spawn_panelObjectInitAndDispatch_object;
+_Static_assert(sizeof(Rec_update_panel_object_spawn_panelObjectInitAndDispatch_object) == 10, "Rec_update_panel_object_spawn_panelObjectInitAndDispatch_object");
+
+/* 0x00000000 Rec_handle_dialogue_unlock_dialogue_ptr: one record, 44 bytes, what these parameters point to: handle_dialogue_unlock(dialogue_ptr); field names are offsets, not meanings (python3 tools/param_types.py show dialogueEnd_unlockPlayer_8046E48) */
+typedef struct Rec_handle_dialogue_unlock_dialogue_ptr {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+    u8 pad_20[8];   /* 0x20 */
+    u32 unk_28;   /* 0x28 */
+} Rec_handle_dialogue_unlock_dialogue_ptr;
+_Static_assert(sizeof(Rec_handle_dialogue_unlock_dialogue_ptr) == 44, "Rec_handle_dialogue_unlock_dialogue_ptr");
+
+/* 0x00000000 Rec_dispatch_object_state_object_2: one record, 9 bytes, what these parameters point to: dispatchTableCall:dispatch_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatchTableCall) */
+typedef struct Rec_dispatch_object_state_object_2 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_object_state_object_2;
+_Static_assert(sizeof(Rec_dispatch_object_state_object_2) == 9, "Rec_dispatch_object_state_object_2");
+
+/* 0x00000000 Rec_run_link_state_self: one record, 3 bytes, what these parameters point to: run_link_state(self); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_803C702) */
+typedef struct Rec_run_link_state_self {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_run_link_state_self;
+_Static_assert(sizeof(Rec_run_link_state_self) == 3, "Rec_run_link_state_self");
+
+/* 0x00000000 Rec_run_controller_state_controller: one record, 8 bytes, what these parameters point to: dispatch_8089E90:call_state_handler(controller), run_controller_state(controller); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_8089E90) */
+typedef struct Rec_run_controller_state_controller {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u32 unk_04;   /* 0x04 */
+} Rec_run_controller_state_controller;
+_Static_assert(sizeof(Rec_run_controller_state_controller) == 8, "Rec_run_controller_state_controller");
+
+/* 0x00000000 Rec_dispatch_object_state_object_3: one record, 8 bytes, what these parameters point to: dispatch_808A028:dispatch_object_state(object), dispatch_808A028:run_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_808A028) */
+typedef struct Rec_dispatch_object_state_object_3 {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u32 unk_04;   /* 0x04 */
+} Rec_dispatch_object_state_object_3;
+_Static_assert(sizeof(Rec_dispatch_object_state_object_3) == 8, "Rec_dispatch_object_state_object_3");
+
+/* 0x00000000 Rec_dispatch_anim_state_handler_object: one record, 9 bytes, what these parameters point to: dispatch_anim_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_anim_state_handler) */
+typedef struct Rec_dispatch_anim_state_handler_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_anim_state_handler_object;
+_Static_assert(sizeof(Rec_dispatch_anim_state_handler_object) == 9, "Rec_dispatch_anim_state_handler_object");
+
+/* 0x00000000 Rec_dispatch_battle_object_handler_battleObject: one record, 10 bytes, what these parameters point to: dispatch_battle_object_handler(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_battle_object_handler) */
+typedef struct Rec_dispatch_battle_object_handler_battleObject {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_dispatch_battle_object_handler_battleObject;
+_Static_assert(sizeof(Rec_dispatch_battle_object_handler_battleObject) == 10, "Rec_dispatch_battle_object_handler_battleObject");
+
+/* 0x00000000 Rec_dispatch_battle_object_state_t3_0xe_80C6280_object: one record, 9 bytes, what these parameters point to: dispatch_battle_object_state_t3_0xe_80C6280(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_battle_object_state_t3_0xe_80C6280) */
+typedef struct Rec_dispatch_battle_object_state_t3_0xe_80C6280_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_dispatch_battle_object_state_t3_0xe_80C6280_object;
+_Static_assert(sizeof(Rec_dispatch_battle_object_state_t3_0xe_80C6280_object) == 9, "Rec_dispatch_battle_object_state_t3_0xe_80C6280_object");
+
+/* 0x00000000 Rec_dispatch_battle_substate_object: one record, 4 bytes, what these parameters point to: dispatch_battle_substate(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_battle_substate) */
+typedef struct Rec_dispatch_battle_substate_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_dispatch_battle_substate_object;
+_Static_assert(sizeof(Rec_dispatch_battle_substate_object) == 4, "Rec_dispatch_battle_substate_object");
+
+/* 0x00000000 Rec_dispatch_behavior_object: one record, 10 bytes, what these parameters point to: dispatch_behavior(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_behavior) */
+typedef struct Rec_dispatch_behavior_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_dispatch_behavior_object;
+_Static_assert(sizeof(Rec_dispatch_behavior_object) == 10, "Rec_dispatch_behavior_object");
+
+/* 0x00000000 Rec_dispatch_by_index_record: one record, 3 bytes, what these parameters point to: dispatch_by_index(record); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_by_index) */
+typedef struct Rec_dispatch_by_index_record {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_by_index_record;
+_Static_assert(sizeof(Rec_dispatch_by_index_record) == 3, "Rec_dispatch_by_index_record");
+
+/* 0x00000000 Rec_dispatch_channel_note_chan: one record, 68 bytes, what these parameters point to: dispatch_channel_note(chan), read_target_key(chan); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_channel_note) */
+typedef struct Rec_dispatch_channel_note_chan {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[26];   /* 0x06 */
+    u32 unk_20;   /* 0x20 */
+    u8 pad_24[28];   /* 0x24 */
+    u32 unk_40;   /* 0x40 */
+} Rec_dispatch_channel_note_chan;
+_Static_assert(sizeof(Rec_dispatch_channel_note_chan) == 68, "Rec_dispatch_channel_note_chan");
+
+/* 0x00000000 Rec_dispatch_entity_and_update_entity: one record, 3 bytes, what these parameters point to: dispatch_entity_and_update(entity); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_entity_and_update) */
+typedef struct Rec_dispatch_entity_and_update_entity {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_entity_and_update_entity;
+_Static_assert(sizeof(Rec_dispatch_entity_and_update_entity) == 3, "Rec_dispatch_entity_and_update_entity");
+
+/* 0x00000000 Rec_dispatch_exit_state_state_ptr: one record, 2 bytes, what these parameters point to: dispatch_exit_state(state_ptr); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_exit_state) */
+typedef struct Rec_dispatch_exit_state_state_ptr {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_exit_state_state_ptr;
+_Static_assert(sizeof(Rec_dispatch_exit_state_state_ptr) == 2, "Rec_dispatch_exit_state_state_ptr");
+
+/* 0x00000000 Rec_dispatch_moving_object_state_object: one record, 9 bytes, what these parameters point to: dispatch_moving_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_moving_object_state) */
+typedef struct Rec_dispatch_moving_object_state_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_moving_object_state_object;
+_Static_assert(sizeof(Rec_dispatch_moving_object_state_object) == 9, "Rec_dispatch_moving_object_state_object");
+
+/* 0x00000000 Rec_dispatch_object_kind23_object: one record, 9 bytes, what these parameters point to: dispatch_object_kind23(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_object_kind23) */
+typedef struct Rec_dispatch_object_kind23_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_dispatch_object_kind23_object;
+_Static_assert(sizeof(Rec_dispatch_object_kind23_object) == 9, "Rec_dispatch_object_kind23_object");
+
+/* 0x00000000 Rec_dispatch_object_state_objectDispatch_object: one record, 10 bytes, what these parameters point to: dispatch_object_state_objectDispatch(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_object_state_objectDispatch) */
+typedef struct Rec_dispatch_object_state_objectDispatch_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_dispatch_object_state_objectDispatch_object;
+_Static_assert(sizeof(Rec_dispatch_object_state_objectDispatch_object) == 10, "Rec_dispatch_object_state_objectDispatch_object");
+
+/* 0x00000000 Rec_dispatch_object_state_t3_0x73_80D2EBC_object: one record, 9 bytes, what these parameters point to: dispatch_object_state_t3_0x73_80D2EBC(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_object_state_t3_0x73_80D2EBC) */
+typedef struct Rec_dispatch_object_state_t3_0x73_80D2EBC_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_dispatch_object_state_t3_0x73_80D2EBC_object;
+_Static_assert(sizeof(Rec_dispatch_object_state_t3_0x73_80D2EBC_object) == 9, "Rec_dispatch_object_state_t3_0x73_80D2EBC_object");
+
+/* 0x00000000 Rec_dispatch_scene_handler_state: one record, 2 bytes, what these parameters point to: dispatch_scene_handler(state); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_scene_handler) */
+typedef struct Rec_dispatch_scene_handler_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_scene_handler_state;
+_Static_assert(sizeof(Rec_dispatch_scene_handler_state) == 2, "Rec_dispatch_scene_handler_state");
+
+/* 0x00000000 Rec_dispatch_scene_init_state_scene: one record, 4 bytes, what these parameters point to: dispatch_scene_init_state(scene); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_scene_init_state) */
+typedef struct Rec_dispatch_scene_init_state_scene {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_dispatch_scene_init_state_scene;
+_Static_assert(sizeof(Rec_dispatch_scene_init_state_scene) == 4, "Rec_dispatch_scene_init_state_scene");
+
+/* 0x00000000 Rec_dispatch_sequence_opcodes_object: one record, 28 bytes, what these parameters point to: dispatch_sequence_opcodes(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_sequence_opcodes) */
+typedef struct Rec_dispatch_sequence_opcodes_object {
+    u8 pad_00[24];   /* 0x00 */
+    u32 unk_18;   /* 0x18 */
+} Rec_dispatch_sequence_opcodes_object;
+_Static_assert(sizeof(Rec_dispatch_sequence_opcodes_object) == 28, "Rec_dispatch_sequence_opcodes_object");
+
+/* 0x00000000 Rec_dispatch_sprite_anim_sprite: one record, 2 bytes, what these parameters point to: dispatch_sprite_anim(sprite), sprite_dispatchAnimHandler:call_anim_handler(sprite); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_sprite_anim) */
+typedef struct Rec_dispatch_sprite_anim_sprite {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_dispatch_sprite_anim_sprite;
+_Static_assert(sizeof(Rec_dispatch_sprite_anim_sprite) == 2, "Rec_dispatch_sprite_anim_sprite");
+
+/* 0x00000000 Rec_dispatch_submenu_by_id_submenu: one record, 13 bytes, what these parameters point to: dispatch_submenu_by_id(submenu); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_submenu_by_id) */
+typedef struct Rec_dispatch_submenu_by_id_submenu {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_dispatch_submenu_by_id_submenu;
+_Static_assert(sizeof(Rec_dispatch_submenu_by_id_submenu) == 13, "Rec_dispatch_submenu_by_id_submenu");
+
+/* 0x00000000 Rec_dispatch_submenu_state_object: one record, 4 bytes, what these parameters point to: dispatch_submenu_state(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_submenu_state) */
+typedef struct Rec_dispatch_submenu_state_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_dispatch_submenu_state_object;
+_Static_assert(sizeof(Rec_dispatch_submenu_state_object) == 4, "Rec_dispatch_submenu_state_object");
+
+/* 0x00000000 Rec_dispatch_time_freeze_state_t4_0x4d_80E5FBC_battle_object: one record, 9 bytes, what these parameters point to: dispatch_time_freeze_state_t4_0x4d_80E5FBC(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_time_freeze_state_t4_0x4d_80E5FBC) */
+typedef struct Rec_dispatch_time_freeze_state_t4_0x4d_80E5FBC_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_dispatch_time_freeze_state_t4_0x4d_80E5FBC_battle_object;
+_Static_assert(sizeof(Rec_dispatch_time_freeze_state_t4_0x4d_80E5FBC_battle_object) == 9, "Rec_dispatch_time_freeze_state_t4_0x4d_80E5FBC_battle_object");
+
+/* 0x00000000 Rec_dispatch_update_by_state_object: one record, 3 bytes, what these parameters point to: dispatch_update_by_state(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatch_update_by_state) */
+typedef struct Rec_dispatch_update_by_state_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_update_by_state_object;
+_Static_assert(sizeof(Rec_dispatch_update_by_state_object) == 3, "Rec_dispatch_update_by_state_object");
+
+/* 0x00000000 Rec_do_battle_event_script_object: one record, 10 bytes, what these parameters point to: do_battle_event_script(object); field names are offsets, not meanings (python3 tools/param_types.py show do_battle_event_script) */
+typedef struct Rec_do_battle_event_script_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[5];   /* 0x04 */
+    u8 unk_09;   /* 0x09 */
+} Rec_do_battle_event_script_object;
+_Static_assert(sizeof(Rec_do_battle_event_script_object) == 10, "Rec_do_battle_event_script_object");
+
+/* 0x00000000 Rec_draw_window_backdrop_self: one record, 13 bytes, what these parameters point to: draw_window_backdrop(self); field names are offsets, not meanings (python3 tools/param_types.py show drawWindowBackdrop_801E1E4) */
+typedef struct Rec_draw_window_backdrop_self {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_draw_window_backdrop_self;
+_Static_assert(sizeof(Rec_draw_window_backdrop_self) == 13, "Rec_draw_window_backdrop_self");
+
+/* 0x00000000 Rec_draw_chip_list_row_listState: one record, 40 bytes, what these parameters point to: draw_chip_list_row(listState); field names are offsets, not meanings (python3 tools/param_types.py show draw_chip_list_row) */
+typedef struct Rec_draw_chip_list_row_listState {
+    u8 pad_00[36];   /* 0x00 */
+    u32 unk_24;   /* 0x24 */
+} Rec_draw_chip_list_row_listState;
+_Static_assert(sizeof(Rec_draw_chip_list_row_listState) == 40, "Rec_draw_chip_list_row_listState");
+
+/* 0x00000000 Rec_draw_first_entry_8x2_state: one record, 50 bytes, what these parameters point to: draw_first_entry_8x2(state); field names are offsets, not meanings (python3 tools/param_types.py show draw_first_entry_8x2) */
+typedef struct Rec_draw_first_entry_8x2_state {
+    u8 pad_00[48];   /* 0x00 */
+    u16 unk_30;   /* 0x30 */
+} Rec_draw_first_entry_8x2_state;
+_Static_assert(sizeof(Rec_draw_first_entry_8x2_state) == 50, "Rec_draw_first_entry_8x2_state");
+
+/* 0x00000000 Rec_draw_full_gauge_gauge: one record, 34 bytes, what these parameters point to: draw_full_gauge(gauge), draw_timer_tiles(gauge); field names are offsets, not meanings (python3 tools/param_types.py show draw_full_gauge) */
+typedef struct Rec_draw_full_gauge_gauge {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[31];   /* 0x01 */
+    u16 unk_20;   /* 0x20 */
+} Rec_draw_full_gauge_gauge;
+_Static_assert(sizeof(Rec_draw_full_gauge_gauge) == 34, "Rec_draw_full_gauge_gauge");
+
+/* 0x00000000 Rec_draw_fullscreen_background_tiles_ctx: one record, 14 bytes, what these parameters point to: draw_fullscreen_background_tiles(ctx); field names are offsets, not meanings (python3 tools/param_types.py show draw_fullscreen_background_tiles) */
+typedef struct Rec_draw_fullscreen_background_tiles_ctx {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+} Rec_draw_fullscreen_background_tiles_ctx;
+_Static_assert(sizeof(Rec_draw_fullscreen_background_tiles_ctx) == 14, "Rec_draw_fullscreen_background_tiles_ctx");
+
+/* 0x00000000 Rec_draw_indexed_entry_8x2_state: one record, 50 bytes, what these parameters point to: draw_indexed_entry_8x2(state); field names are offsets, not meanings (python3 tools/param_types.py show draw_indexed_entry_8x2) */
+typedef struct Rec_draw_indexed_entry_8x2_state {
+    u8 pad_00[48];   /* 0x00 */
+    u16 unk_30;   /* 0x30 */
+} Rec_draw_indexed_entry_8x2_state;
+_Static_assert(sizeof(Rec_draw_indexed_entry_8x2_state) == 50, "Rec_draw_indexed_entry_8x2_state");
+
+/* 0x00000000 Rec_draw_submenu_box_battle_object: one record, 26 bytes, what these parameters point to: draw_submenu_box(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show draw_submenu_box) */
+typedef struct Rec_draw_submenu_box_battle_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[11];   /* 0x0D */
+    s16 unk_18;   /* 0x18 */
+} Rec_draw_submenu_box_battle_object;
+_Static_assert(sizeof(Rec_draw_submenu_box_battle_object) == 26, "Rec_draw_submenu_box_battle_object");
+
+/* 0x00000000 Rec_draw_tile_patch_obj: one record, 12 bytes, what these parameters point to: draw_tile_patch(obj); field names are offsets, not meanings (python3 tools/param_types.py show draw_tile_patch) */
+typedef struct Rec_draw_tile_patch_obj {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[10];   /* 0x01 */
+    u8 unk_0B;   /* 0x0B */
+} Rec_draw_tile_patch_obj;
+_Static_assert(sizeof(Rec_draw_tile_patch_obj) == 12, "Rec_draw_tile_patch_obj");
+
+/* 0x00000000 Rec_set_event_flag_from_struct_object: one record, 116 bytes, what these parameters point to: set_event_flag_from_struct(object); field names are offsets, not meanings (python3 tools/param_types.py show e_setEventFlagFromStruct) */
+typedef struct Rec_set_event_flag_from_struct_object {
+    u8 pad_00[112];   /* 0x00 */
+    u32 unk_70;   /* 0x70 */
+} Rec_set_event_flag_from_struct_object;
+_Static_assert(sizeof(Rec_set_event_flag_from_struct_object) == 116, "Rec_set_event_flag_from_struct_object");
+
+/* 0x00000000 Rec_step_color_cycle_object: one record, 24 bytes, what these parameters point to: step_color_cycle(object); field names are offsets, not meanings (python3 tools/param_types.py show e_stepColorCycle) */
+typedef struct Rec_step_color_cycle_object {
+    u8 pad_00[6];   /* 0x00 */
+    u16 unk_06;   /* 0x06 */
+    u8 pad_08[5];   /* 0x08 */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+} Rec_step_color_cycle_object;
+_Static_assert(sizeof(Rec_step_color_cycle_object) == 24, "Rec_step_color_cycle_object");
+
+/* 0x00000000 Rec_wait_fade_then_close_chat_state: one record, 4 bytes, what these parameters point to: wait_fade_then_close_chat(state); field names are offsets, not meanings (python3 tools/param_types.py show e_waitFadeThenCloseChat) */
+typedef struct Rec_wait_fade_then_close_chat_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_wait_fade_then_close_chat_state;
+_Static_assert(sizeof(Rec_wait_fade_then_close_chat_state) == 4, "Rec_wait_fade_then_close_chat_state");
+
+/* 0x00000000 Rec_ease_actor_toward_target_actor: one record, 24 bytes, what these parameters point to: ease_actor_toward_target(actor); field names are offsets, not meanings (python3 tools/param_types.py show ease_actor_toward_target) */
+typedef struct Rec_ease_actor_toward_target_actor {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+    u8 pad_0B[7];   /* 0x0B */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+    s16 unk_16;   /* 0x16 */
+} Rec_ease_actor_toward_target_actor;
+_Static_assert(sizeof(Rec_ease_actor_toward_target_actor) == 24, "Rec_ease_actor_toward_target_actor");
+
+/* 0x00000000 Rec_teardown_transform_effect_effect: one record, 14 bytes, what these parameters point to: teardown_transform_effect(effect); field names are offsets, not meanings (python3 tools/param_types.py show effectTransformTeardown_8006580) */
+typedef struct Rec_teardown_transform_effect_effect {
+    u8 pad_00[13];   /* 0x00 */
+    u8 unk_0D;   /* 0x0D */
+} Rec_teardown_transform_effect_effect;
+_Static_assert(sizeof(Rec_teardown_transform_effect_effect) == 14, "Rec_teardown_transform_effect_effect");
+
+/* 0x00000000 Rec_end_intro_scene: one record, 9 bytes, what these parameters point to: end_intro(scene); field names are offsets, not meanings (python3 tools/param_types.py show end_intro) */
+typedef struct Rec_end_intro_scene {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[3];   /* 0x04 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+} Rec_end_intro_scene;
+_Static_assert(sizeof(Rec_end_intro_scene) == 9, "Rec_end_intro_scene");
+
+/* 0x00000000 Rec_end_link_state_if_status_clear_object: one record, 2 bytes, what these parameters point to: end_link_state_if_status_clear(object); field names are offsets, not meanings (python3 tools/param_types.py show end_link_state_if_status_clear) */
+typedef struct Rec_end_link_state_if_status_clear_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_end_link_state_if_status_clear_object;
+_Static_assert(sizeof(Rec_end_link_state_if_status_clear_object) == 2, "Rec_end_link_state_if_status_clear_object");
+
+/* 0x00000000 Rec_enter_scene_state_34_scene: one record, 4 bytes, what these parameters point to: enter_scene_state_34(scene); field names are offsets, not meanings (python3 tools/param_types.py show enter_scene_state_34) */
+typedef struct Rec_enter_scene_state_34_scene {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_enter_scene_state_34_scene;
+_Static_assert(sizeof(Rec_enter_scene_state_34_scene) == 4, "Rec_enter_scene_state_34_scene");
+
+/* 0x00000000 Rec_entry_matches_and_consume_entry: one record, 6 bytes, what these parameters point to: entry_matches_and_consume(entry); field names are offsets, not meanings (python3 tools/param_types.py show entry_matches_and_consume) */
+typedef struct Rec_entry_matches_and_consume_entry {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+} Rec_entry_matches_and_consume_entry;
+_Static_assert(sizeof(Rec_entry_matches_and_consume_entry) == 6, "Rec_entry_matches_and_consume_entry");
+
+/* 0x00000000 Rec_entry_pair_matches_entry: a table of records, stride 16, 16 bytes, what these parameters point to: entry_pair_matches(entry); field names are offsets, not meanings (python3 tools/param_types.py show entry_pair_matches) */
+typedef struct Rec_entry_pair_matches_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[8];   /* 0x08 */
+} Rec_entry_pair_matches_entry;
+_Static_assert(sizeof(Rec_entry_pair_matches_entry) == 16, "Rec_entry_pair_matches_entry");
+
+/* 0x00000000 Rec_entry_pair_matches_linkState: one record, 32 bytes, what these parameters point to: entry_pair_matches(linkState); field names are offsets, not meanings (python3 tools/param_types.py show entry_pair_matches) */
+typedef struct Rec_entry_pair_matches_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_entry_pair_matches_linkState;
+_Static_assert(sizeof(Rec_entry_pair_matches_linkState) == 32, "Rec_entry_pair_matches_linkState");
+
+/* 0x00000000 Rec_update_event_flag_object_script: one record, 6 bytes, what these parameters point to: update_event_flag_object(script); field names are offsets, not meanings (python3 tools/param_types.py show eventFlagNpcUpdate_80A9C26) */
+typedef struct Rec_update_event_flag_object_script {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+} Rec_update_event_flag_object_script;
+_Static_assert(sizeof(Rec_update_event_flag_object_script) == 6, "Rec_update_event_flag_object_script");
+
+/* 0x00000000 Rec_expand_end_marker_addr: one record, 2 bytes, what these parameters point to: expand_end_marker(addr); field names are offsets, not meanings (python3 tools/param_types.py show expand_end_marker) */
+typedef struct Rec_expand_end_marker_addr {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_expand_end_marker_addr;
+_Static_assert(sizeof(Rec_expand_end_marker_addr) == 2, "Rec_expand_end_marker_addr");
+
+/* 0x00000000 Rec_extract_gold_output_entry_addr: one record, 8 bytes, what these parameters point to: extract_gold_output(entry_addr); field names are offsets, not meanings (python3 tools/param_types.py show extract_gold_output) */
+typedef struct Rec_extract_gold_output_entry_addr {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[2];   /* 0x01 */
+    u8 unk_03;   /* 0x03 */
+    u32 unk_04;   /* 0x04 */
+} Rec_extract_gold_output_entry_addr;
+_Static_assert(sizeof(Rec_extract_gold_output_entry_addr) == 8, "Rec_extract_gold_output_entry_addr");
+
+/* 0x00000000 Rec_fade_timer_tick_fade_state: one record, 6 bytes, what these parameters point to: fade_timer_tick(fade_state); field names are offsets, not meanings (python3 tools/param_types.py show fadeTimerTick_80342A4) */
+typedef struct Rec_fade_timer_tick_fade_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[2];   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+} Rec_fade_timer_tick_fade_state;
+_Static_assert(sizeof(Rec_fade_timer_tick_fade_state) == 6, "Rec_fade_timer_tick_fade_state");
+
+/* 0x00000000 Rec_fade_tick_state: one record, 32 bytes, what these parameters point to: fade_tick(state); field names are offsets, not meanings (python3 tools/param_types.py show fade_tick) */
+typedef struct Rec_fade_tick_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u16 unk_18;   /* 0x18 */
+    u8 pad_1A[2];   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_fade_tick_state;
+_Static_assert(sizeof(Rec_fade_tick_state) == 32, "Rec_fade_tick_state");
+
+/* 0x00000000 Rec_fill_dead_request_tiles_request: one record, 44 bytes, what these parameters point to: fill_dead_request_tiles(request); field names are offsets, not meanings (python3 tools/param_types.py show fill_dead_request_tiles) */
+typedef struct Rec_fill_dead_request_tiles_request {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+    u8 pad_26[2];   /* 0x26 */
+    u32 unk_28;   /* 0x28 */
+} Rec_fill_dead_request_tiles_request;
+_Static_assert(sizeof(Rec_fill_dead_request_tiles_request) == 44, "Rec_fill_dead_request_tiles_request");
+
+/* 0x00000000 Rec_find_cgb_channel_soundInfo: one record, 32 bytes, what these parameters point to: find_cgb_channel(soundInfo); field names are offsets, not meanings (python3 tools/param_types.py show find_cgb_channel) */
+typedef struct Rec_find_cgb_channel_soundInfo {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_find_cgb_channel_soundInfo;
+_Static_assert(sizeof(Rec_find_cgb_channel_soundInfo) == 32, "Rec_find_cgb_channel_soundInfo");
+
+/* 0x00000000 Rec_find_closest_checked_panel_object: one record, 20 bytes, what these parameters point to: find_closest_checked_panel(object); field names are offsets, not meanings (python3 tools/param_types.py show find_closest_checked_panel) */
+typedef struct Rec_find_closest_checked_panel_object {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_find_closest_checked_panel_object;
+_Static_assert(sizeof(Rec_find_closest_checked_panel_object) == 20, "Rec_find_closest_checked_panel_object");
+
+/* 0x00000000 Rec_find_matching_panels_ahead_object: one record, 19 bytes, what these parameters point to: find_matching_panels_ahead(object); field names are offsets, not meanings (python3 tools/param_types.py show find_matching_panels_ahead) */
+typedef struct Rec_find_matching_panels_ahead_object {
+    u8 pad_00[18];   /* 0x00 */
+    u8 unk_12;   /* 0x12 */
+} Rec_find_matching_panels_ahead_object;
+_Static_assert(sizeof(Rec_find_matching_panels_ahead_object) == 19, "Rec_find_matching_panels_ahead_object");
+
+/* 0x00000000 Rec_find_top_alive_actor_r5: one record, 23 bytes, what these parameters point to: find_top_alive_actor(r5); field names are offsets, not meanings (python3 tools/param_types.py show find_top_alive_actor) */
+typedef struct Rec_find_top_alive_actor_r5 {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+} Rec_find_top_alive_actor_r5;
+_Static_assert(sizeof(Rec_find_top_alive_actor_r5) == 23, "Rec_find_top_alive_actor_r5");
+
+/* 0x00000000 Rec_finish_object_event_and_free_slot: one record, 8 bytes, what these parameters point to: finish_object_event_and_free(slot); field names are offsets, not meanings (python3 tools/param_types.py show finish_object_event_and_free) */
+typedef struct Rec_finish_object_event_and_free_slot {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+} Rec_finish_object_event_and_free_slot;
+_Static_assert(sizeof(Rec_finish_object_event_and_free_slot) == 8, "Rec_finish_object_event_and_free_slot");
+
+/* 0x00000000 Rec_flag_target_for_alliance_caller_object: one record, 23 bytes, what these parameters point to: flag_target_for_alliance(caller_object); field names are offsets, not meanings (python3 tools/param_types.py show flag_target_for_alliance) */
+typedef struct Rec_flag_target_for_alliance_caller_object {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_flag_target_for_alliance_caller_object;
+_Static_assert(sizeof(Rec_flag_target_for_alliance_caller_object) == 23, "Rec_flag_target_for_alliance_caller_object");
+
+/* 0x00000000 Rec_follow_related_object_related: one record, 64 bytes, what these parameters point to: follow_related_object(related); field names are offsets, not meanings (python3 tools/param_types.py show follow_related_object) */
+typedef struct Rec_follow_related_object_related {
+    u8 pad_00[52];   /* 0x00 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+} Rec_follow_related_object_related;
+_Static_assert(sizeof(Rec_follow_related_object_related) == 64, "Rec_follow_related_object_related");
+
+/* 0x00000000 Rec_start_bg_scroll_y_with_timer_command: one record, 2 bytes, what these parameters point to: start_bg_scroll_y_with_timer(command); field names are offsets, not meanings (python3 tools/param_types.py show game_startBgScrollYFromScript_81384E0) */
+typedef struct Rec_start_bg_scroll_y_with_timer_command {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_start_bg_scroll_y_with_timer_command;
+_Static_assert(sizeof(Rec_start_bg_scroll_y_with_timer_command) == 2, "Rec_start_bg_scroll_y_with_timer_command");
+
+/* 0x00000000 Rec_gather_mystery_data_for_navi_object: one record, 5 bytes, what these parameters point to: gather_mystery_data_for_navi(object); field names are offsets, not meanings (python3 tools/param_types.py show gather_mystery_data_for_navi) */
+typedef struct Rec_gather_mystery_data_for_navi_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_gather_mystery_data_for_navi_object;
+_Static_assert(sizeof(Rec_gather_mystery_data_for_navi_object) == 5, "Rec_gather_mystery_data_for_navi_object");
+
+/* 0x00000000 Rec_gather_mystery_data_for_navi_toolkit: one record, 48 bytes, what these parameters point to: gather_mystery_data_for_navi(toolkit); field names are offsets, not meanings (python3 tools/param_types.py show gather_mystery_data_for_navi) */
+typedef struct Rec_gather_mystery_data_for_navi_toolkit {
+    u8 pad_00[44];   /* 0x00 */
+    u32 unk_2C;   /* 0x2C */
+} Rec_gather_mystery_data_for_navi_toolkit;
+_Static_assert(sizeof(Rec_gather_mystery_data_for_navi_toolkit) == 48, "Rec_gather_mystery_data_for_navi_toolkit");
+
+/* 0x00000000 Rec_getMinigameCountdown_state: one record, 26 bytes, what these parameters point to: getMinigameCountdown(state); field names are offsets, not meanings (python3 tools/param_types.py show getMinigameCountdown) */
+typedef struct Rec_getMinigameCountdown_state {
+    u8 pad_00[24];   /* 0x00 */
+    u16 unk_18;   /* 0x18 */
+} Rec_getMinigameCountdown_state;
+_Static_assert(sizeof(Rec_getMinigameCountdown_state) == 26, "Rec_getMinigameCountdown_state");
+
+/* 0x00000000 Rec_variant_offset_ptr_entry: one record, 2 bytes, what these parameters point to: variant_offset_ptr(entry); field names are offsets, not meanings (python3 tools/param_types.py show get_variantOffsetPtr) */
+typedef struct Rec_variant_offset_ptr_entry {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_variant_offset_ptr_entry;
+_Static_assert(sizeof(Rec_variant_offset_ptr_entry) == 2, "Rec_variant_offset_ptr_entry");
+
+/* 0x00000000 Rec_run_object_state_tick_obj: one record, 12 bytes, what these parameters point to: run_object_state_tick(obj); field names are offsets, not meanings (python3 tools/param_types.py show ho_8034218) */
+typedef struct Rec_run_object_state_tick_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[6];   /* 0x02 */
+    u32 unk_08;   /* 0x08 */
+} Rec_run_object_state_tick_obj;
+_Static_assert(sizeof(Rec_run_object_state_tick_obj) == 12, "Rec_run_object_state_tick_obj");
+
+/* 0x00000000 Rec_init_battle_field_table_work: one record, 56 bytes, what these parameters point to: init_battle_field_table(work); field names are offsets, not meanings (python3 tools/param_types.py show initBattleFieldTable) */
+typedef struct Rec_init_battle_field_table_work {
+    u8 pad_00[52];   /* 0x00 */
+    u32 unk_34;   /* 0x34 */
+} Rec_init_battle_field_table_work;
+_Static_assert(sizeof(Rec_init_battle_field_table_work) == 56, "Rec_init_battle_field_table_work");
+
+/* 0x00000000 Rec_init_ai_attack_vars_sub_80120A6_vars: one record, 16 bytes, what these parameters point to: init_ai_attack_vars_sub_80120A6(vars); field names are offsets, not meanings (python3 tools/param_types.py show init_ai_attack_vars_sub_80120A6) */
+typedef struct Rec_init_ai_attack_vars_sub_80120A6_vars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 AiDifficultyTier;   /* 0x03 */
+    u8 ChargeReadyFlag;   /* 0x04 */
+    u8 ChipUseDelay;   /* 0x05 */
+    u16 AttackBoost;   /* 0x06 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+    u32 AttackBoost2;   /* 0x0C */
+} Rec_init_ai_attack_vars_sub_80120A6_vars;
+_Static_assert(sizeof(Rec_init_ai_attack_vars_sub_80120A6_vars) == 16, "Rec_init_ai_attack_vars_sub_80120A6_vars");
+
+/* 0x00000000 Rec_init_attack_object_t3_spawnAttackObjectWithSource_obj: one record, 48 bytes, what these parameters point to: init_attack_object_t3_spawnAttackObjectWithSource(obj); field names are offsets, not meanings (python3 tools/param_types.py show init_attack_object_t3_spawnAttackObjectWithSource) */
+typedef struct Rec_init_attack_object_t3_spawnAttackObjectWithSource_obj {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[13];   /* 0x01 */
+    u8 Element;   /* 0x0E */
+    u8 pad_0F[3];   /* 0x0F */
+    u8 PanelX;   /* 0x12 */
+    u8 PanelY;   /* 0x13 */
+    u8 pad_14[2];   /* 0x14 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+    u8 pad_18[20];   /* 0x18 */
+    u32 DamageAndStaminaDamageCounterDisabler;   /* 0x2C */
+} Rec_init_attack_object_t3_spawnAttackObjectWithSource_obj;
+_Static_assert(sizeof(Rec_init_attack_object_t3_spawnAttackObjectWithSource_obj) == 48, "Rec_init_attack_object_t3_spawnAttackObjectWithSource_obj");
+
+/* 0x00000000 Rec_init_beast_out_sprite_owner: one record, 29 bytes, what these parameters point to: init_beast_out_sprite(owner); field names are offsets, not meanings (python3 tools/param_types.py show init_beast_out_sprite) */
+typedef struct Rec_init_beast_out_sprite_owner {
+    u8 pad_00[28];   /* 0x00 */
+    u8 unk_1C;   /* 0x1C */
+} Rec_init_beast_out_sprite_owner;
+_Static_assert(sizeof(Rec_init_beast_out_sprite_owner) == 29, "Rec_init_beast_out_sprite_owner");
+
+/* 0x00000000 Rec_init_chatbox_sprite_entry_ptr: one record, 3 bytes, what these parameters point to: init_chatbox_sprite(entry_ptr); field names are offsets, not meanings (python3 tools/param_types.py show init_chatbox_sprite) */
+typedef struct Rec_init_chatbox_sprite_entry_ptr {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_init_chatbox_sprite_entry_ptr;
+_Static_assert(sizeof(Rec_init_chatbox_sprite_entry_ptr) == 3, "Rec_init_chatbox_sprite_entry_ptr");
+
+/* 0x00000000 Rec_init_conn_state_conn: one record, 22 bytes, what these parameters point to: init_conn_state(conn); field names are offsets, not meanings (python3 tools/param_types.py show init_conn_state) */
+typedef struct Rec_init_conn_state_conn {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+} Rec_init_conn_state_conn;
+_Static_assert(sizeof(Rec_init_conn_state_conn) == 22, "Rec_init_conn_state_conn");
+
+/* 0x00000000 Rec_init_diagonal_leap_cmd: one record, 5 bytes, what these parameters point to: init_diagonal_leap(cmd); field names are offsets, not meanings (python3 tools/param_types.py show init_diagonal_leap) */
+typedef struct Rec_init_diagonal_leap_cmd {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+} Rec_init_diagonal_leap_cmd;
+_Static_assert(sizeof(Rec_init_diagonal_leap_cmd) == 5, "Rec_init_diagonal_leap_cmd");
+
+/* 0x00000000 Rec_init_entry_62_entry: one record, 8 bytes, what these parameters point to: init_entry_62(entry); field names are offsets, not meanings (python3 tools/param_types.py show init_entry_62) */
+typedef struct Rec_init_entry_62_entry {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+} Rec_init_entry_62_entry;
+_Static_assert(sizeof(Rec_init_entry_62_entry) == 8, "Rec_init_entry_62_entry");
+
+/* 0x00000000 Rec_init_entry_62_source: one record, 32 bytes, what these parameters point to: init_entry_62(source); field names are offsets, not meanings (python3 tools/param_types.py show init_entry_62) */
+typedef struct Rec_init_entry_62_source {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_init_entry_62_source;
+_Static_assert(sizeof(Rec_init_entry_62_source) == 32, "Rec_init_entry_62_source");
+
+/* 0x00000000 Rec_init_from_pending_request_state: one record, 132 bytes, what these parameters point to: init_from_pending_request(state); field names are offsets, not meanings (python3 tools/param_types.py show init_from_pending_request) */
+typedef struct Rec_init_from_pending_request_state {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u16 unk_06;   /* 0x06 */
+    u8 pad_08[116];   /* 0x08 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+} Rec_init_from_pending_request_state;
+_Static_assert(sizeof(Rec_init_from_pending_request_state) == 132, "Rec_init_from_pending_request_state");
+
+/* 0x00000000 Rec_init_leap_movement_npc: one record, 76 bytes, what these parameters point to: init_leap_movement(npc); field names are offsets, not meanings (python3 tools/param_types.py show init_leap_movement) */
+typedef struct Rec_init_leap_movement_npc {
+    u8 pad_00[4];   /* 0x00 */
+    u8 MovementSpeed;   /* 0x04 */
+    s8 MovementDistance;   /* 0x05 */
+    u8 pad_06[4];   /* 0x06 */
+    u8 MovementFlag_0a;   /* 0x0A */
+    u8 pad_0B[12];   /* 0x0B */
+    u8 InteractionLocked;   /* 0x17 */
+    u8 pad_18[44];   /* 0x18 */
+    u32 HopDelta;   /* 0x44 */
+    u32 HopDeltaCompounded;   /* 0x48 */
+} Rec_init_leap_movement_npc;
+_Static_assert(sizeof(Rec_init_leap_movement_npc) == 76, "Rec_init_leap_movement_npc");
+
+/* 0x00000000 Rec_init_linked_child_config: one record, 23 bytes, what these parameters point to: init_linked_child(config); field names are offsets, not meanings (python3 tools/param_types.py show init_linked_child) */
+typedef struct Rec_init_linked_child_config {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+} Rec_init_linked_child_config;
+_Static_assert(sizeof(Rec_init_linked_child_config) == 23, "Rec_init_linked_child_config");
+
+/* 0x00000000 Rec_init_linked_child_params: one record, 12 bytes, what these parameters point to: init_linked_child(params); field names are offsets, not meanings (python3 tools/param_types.py show init_linked_child) */
+typedef struct Rec_init_linked_child_params {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_init_linked_child_params;
+_Static_assert(sizeof(Rec_init_linked_child_params) == 12, "Rec_init_linked_child_params");
+
+/* 0x00000000 Rec_init_mugshot_sprite_sprite_obj: one record, 56 bytes, what these parameters point to: init_mugshot_sprite(sprite_obj); field names are offsets, not meanings (python3 tools/param_types.py show init_mugshot_sprite) */
+typedef struct Rec_init_mugshot_sprite_sprite_obj {
+    u8 pad_00[54];   /* 0x00 */
+    u16 unk_36;   /* 0x36 */
+} Rec_init_mugshot_sprite_sprite_obj;
+_Static_assert(sizeof(Rec_init_mugshot_sprite_sprite_obj) == 56, "Rec_init_mugshot_sprite_sprite_obj");
+
+/* 0x00000000 Rec_init_object_from_entry_self: one record, 144 bytes, what these parameters point to: init_object_from_entry(self); field names are offsets, not meanings (python3 tools/param_types.py show init_object_from_entry) */
+typedef struct Rec_init_object_from_entry_self {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[11];   /* 0x09 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[28];   /* 0x18 */
+    u32 unk_34;   /* 0x34 */
+    u8 pad_38[56];   /* 0x38 */
+    u32 unk_70;   /* 0x70 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+    u8 pad_88[4];   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+} Rec_init_object_from_entry_self;
+_Static_assert(sizeof(Rec_init_object_from_entry_self) == 144, "Rec_init_object_from_entry_self");
+
+/* 0x00000000 Rec_init_object_timer_object: one record, 36 bytes, what these parameters point to: init_object_timer(object); field names are offsets, not meanings (python3 tools/param_types.py show init_object_timer) */
+typedef struct Rec_init_object_timer_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 Param1;   /* 0x04 */
+    u8 pad_05[1];   /* 0x05 */
+    u16 Param3;   /* 0x06 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[22];   /* 0x0C */
+    u16 Timer2;   /* 0x22 */
+} Rec_init_object_timer_object;
+_Static_assert(sizeof(Rec_init_object_timer_object) == 36, "Rec_init_object_timer_object");
+
+/* 0x00000000 Rec_reset_gfx_and_branch_state_state: one record, 24 bytes, what these parameters point to: reset_gfx_and_branch_state(state); field names are offsets, not meanings (python3 tools/param_types.py show init_resetGfxAndBranchState) */
+typedef struct Rec_reset_gfx_and_branch_state_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[14];   /* 0x06 */
+    u8 unk_14;   /* 0x14 */
+    u8 pad_15[2];   /* 0x15 */
+    u8 unk_17;   /* 0x17 */
+} Rec_reset_gfx_and_branch_state_state;
+_Static_assert(sizeof(Rec_reset_gfx_and_branch_state_state) == 24, "Rec_reset_gfx_and_branch_state_state");
+
+/* 0x00000000 Rec_init_status_effect_timer_battleObject: one record, 88 bytes, what these parameters point to: init_status_effect_timer(battleObject); field names are offsets, not meanings (python3 tools/param_types.py show init_status_effect_timer) */
+typedef struct Rec_init_status_effect_timer_battleObject {
+    u8 pad_00[84];   /* 0x00 */
+    u32 CollisionDataPtr;   /* 0x54 */
+} Rec_init_status_effect_timer_battleObject;
+_Static_assert(sizeof(Rec_init_status_effect_timer_battleObject) == 88, "Rec_init_status_effect_timer_battleObject");
+
+/* 0x00000000 Rec_initialize_state_state: one record, 12 bytes, what these parameters point to: initialize_state(state); field names are offsets, not meanings (python3 tools/param_types.py show initialize_state) */
+typedef struct Rec_initialize_state_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[7];   /* 0x03 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_initialize_state_state;
+_Static_assert(sizeof(Rec_initialize_state_state) == 12, "Rec_initialize_state_state");
+
+/* 0x00000000 Rec_install_chip_folder_chipList: a table of records, stride 32, 32 bytes, what these parameters point to: install_chip_folder(chipList), sub_81206F8_call(addr); field names are offsets, not meanings (python3 tools/param_types.py show install_chip_folder) */
+typedef struct Rec_install_chip_folder_chipList {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_install_chip_folder_chipList;
+_Static_assert(sizeof(Rec_install_chip_folder_chipList) == 32, "Rec_install_chip_folder_chipList");
+
+/* 0x00000000 Rec_render_key_item_description_entry: one record, 4 bytes, what these parameters point to: render_key_item_description(entry); field names are offsets, not meanings (python3 tools/param_types.py show keyItemMenu_renderDescription_81179E4) */
+typedef struct Rec_render_key_item_description_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_render_key_item_description_entry;
+_Static_assert(sizeof(Rec_render_key_item_description_entry) == 4, "Rec_render_key_item_description_entry");
+
+/* 0x00000000 Rec_latch_stream_byte_obj: one record, 68 bytes, what these parameters point to: latch_stream_byte(obj); field names are offsets, not meanings (python3 tools/param_types.py show latch_stream_byte) */
+typedef struct Rec_latch_stream_byte_obj {
+    u8 pad_00[64];   /* 0x00 */
+    u32 unk_40;   /* 0x40 */
+} Rec_latch_stream_byte_obj;
+_Static_assert(sizeof(Rec_latch_stream_byte_obj) == 68, "Rec_latch_stream_byte_obj");
+
+/* 0x00000000 Rec_link_entries_match_linkState: one record, 32 bytes, what these parameters point to: link_entries_match(linkState); field names are offsets, not meanings (python3 tools/param_types.py show link_entries_match) */
+typedef struct Rec_link_entries_match_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_link_entries_match_linkState;
+_Static_assert(sizeof(Rec_link_entries_match_linkState) == 32, "Rec_link_entries_match_linkState");
+
+/* 0x00000000 Rec_link_entry_matches_entry: one record, 12 bytes, what these parameters point to: link_entry_matches(entry); field names are offsets, not meanings (python3 tools/param_types.py show link_entry_matches) */
+typedef struct Rec_link_entry_matches_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[2];   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_link_entry_matches_entry;
+_Static_assert(sizeof(Rec_link_entry_matches_entry) == 12, "Rec_link_entry_matches_entry");
+
+/* 0x00000000 Rec_link_entry_matches_link: one record, 32 bytes, what these parameters point to: link_entry_matches(link), link_table_has_entries(link); field names are offsets, not meanings (python3 tools/param_types.py show link_entry_matches) */
+typedef struct Rec_link_entry_matches_link {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_link_entry_matches_link;
+_Static_assert(sizeof(Rec_link_entry_matches_link) == 32, "Rec_link_entry_matches_link");
+
+/* 0x00000000 Rec_link_pair_matches_first: a table of records, stride 16, 16 bytes, what these parameters point to: link_pair_matches(first); field names are offsets, not meanings (python3 tools/param_types.py show link_pair_matches) */
+typedef struct Rec_link_pair_matches_first {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[8];   /* 0x08 */
+} Rec_link_pair_matches_first;
+_Static_assert(sizeof(Rec_link_pair_matches_first) == 16, "Rec_link_pair_matches_first");
+
+/* 0x00000000 Rec_link_pair_matches_link_state: one record, 32 bytes, what these parameters point to: link_pair_matches(link_state); field names are offsets, not meanings (python3 tools/param_types.py show link_pair_matches) */
+typedef struct Rec_link_pair_matches_link_state {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_link_pair_matches_link_state;
+_Static_assert(sizeof(Rec_link_pair_matches_link_state) == 32, "Rec_link_pair_matches_link_state");
+
+/* 0x00000000 Rec_link_players_ready_linkState: one record, 32 bytes, what these parameters point to: link_players_ready(linkState); field names are offsets, not meanings (python3 tools/param_types.py show link_players_ready) */
+typedef struct Rec_link_players_ready_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_link_players_ready_linkState;
+_Static_assert(sizeof(Rec_link_players_ready_linkState) == 32, "Rec_link_players_ready_linkState");
+
+/* 0x00000000 Rec_link_players_ready_state: one record, 40 bytes, what these parameters point to: link_players_ready(state); field names are offsets, not meanings (python3 tools/param_types.py show link_players_ready) */
+typedef struct Rec_link_players_ready_state {
+    u8 pad_00[38];   /* 0x00 */
+    u16 unk_26;   /* 0x26 */
+} Rec_link_players_ready_state;
+_Static_assert(sizeof(Rec_link_players_ready_state) == 40, "Rec_link_players_ready_state");
+
+/* 0x00000000 Rec_load_next_queued_params_source: one record, 52 bytes, what these parameters point to: load_next_queued_params(source); field names are offsets, not meanings (python3 tools/param_types.py show loadNextQueuedParams_814E190) */
+typedef struct Rec_load_next_queued_params_source {
+    u8 pad_00[48];   /* 0x00 */
+    u32 unk_30;   /* 0x30 */
+} Rec_load_next_queued_params_source;
+_Static_assert(sizeof(Rec_load_next_queued_params_source) == 52, "Rec_load_next_queued_params_source");
+
+/* 0x00000000 Rec_lookup_work_byte_obj: one record, 116 bytes, what these parameters point to: lookup_work_byte(obj); field names are offsets, not meanings (python3 tools/param_types.py show loadWorkByteFromStepTable_809C830) */
+typedef struct Rec_lookup_work_byte_obj {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[106];   /* 0x06 */
+    u32 unk_70;   /* 0x70 */
+} Rec_lookup_work_byte_obj;
+_Static_assert(sizeof(Rec_lookup_work_byte_obj) == 116, "Rec_lookup_work_byte_obj");
+
+/* 0x00000000 Rec_load_queued_text_glyph_glyphObj: one record, 15 bytes, what these parameters point to: load_queued_text_glyph(glyphObj); field names are offsets, not meanings (python3 tools/param_types.py show load_queued_text_glyph) */
+typedef struct Rec_load_queued_text_glyph_glyphObj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[9];   /* 0x05 */
+    u8 unk_0E;   /* 0x0E */
+} Rec_load_queued_text_glyph_glyphObj;
+_Static_assert(sizeof(Rec_load_queued_text_glyph_glyphObj) == 15, "Rec_load_queued_text_glyph_glyphObj");
+
+/* 0x00000000 Rec_load_version_setup_obj: one record, 136 bytes, what these parameters point to: load_version_setup(obj); field names are offsets, not meanings (python3 tools/param_types.py show load_version_setup) */
+typedef struct Rec_load_version_setup_obj {
+    u8 pad_00[112];   /* 0x00 */
+    u16 unk_70;   /* 0x70 */
+    u8 pad_72[18];   /* 0x72 */
+    u16 unk_84;   /* 0x84 */
+    u16 unk_86;   /* 0x86 */
+} Rec_load_version_setup_obj;
+_Static_assert(sizeof(Rec_load_version_setup_obj) == 136, "Rec_load_version_setup_obj");
+
+/* 0x00000000 Rec_store_game_time_frames_state: one record, 28 bytes, what these parameters point to: store_game_time_frames(state); field names are offsets, not meanings (python3 tools/param_types.py show loc_8000E20) */
+typedef struct Rec_store_game_time_frames_state {
+    u8 pad_00[24];   /* 0x00 */
+    u32 GameTimeFrames;   /* 0x18 */
+} Rec_store_game_time_frames_state;
+_Static_assert(sizeof(Rec_store_game_time_frames_state) == 28, "Rec_store_game_time_frames_state");
+
+/* 0x00000000 Rec_reset_object_from_stats_aiData: one record, 84 bytes, what these parameters point to: reset_object_from_stats(aiData), run_shared_tail(aiData); field names are offsets, not meanings (python3 tools/param_types.py show loc_8013918) */
+typedef struct Rec_reset_object_from_stats_aiData {
+    u8 pad_00[7];   /* 0x00 */
+    u8 BPwrAtk;   /* 0x07 */
+    u8 BLeftAbility;   /* 0x08 */
+    u8 pad_09[71];   /* 0x09 */
+    u32 SubordinateObjectUnk;   /* 0x50 */
+} Rec_reset_object_from_stats_aiData;
+_Static_assert(sizeof(Rec_reset_object_from_stats_aiData) == 84, "Rec_reset_object_from_stats_aiData");
+
+/* 0x00000000 Rec_tick_timer_object: one record, 6 bytes, what these parameters point to: sub_8038DB0:tick_timer(object), timer_head_step(object), timer_second_step(object); field names are offsets, not meanings (python3 tools/param_types.py show loc_8038DC8) */
+typedef struct Rec_tick_timer_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_timer_object;
+_Static_assert(sizeof(Rec_tick_timer_object) == 6, "Rec_tick_timer_object");
+
+/* 0x00000000 Rec_sync_from_related_and_dispatch_related: one record, 116 bytes, what these parameters point to: sync_from_related_and_dispatch(related); field names are offsets, not meanings (python3 tools/param_types.py show loc_80C1014) */
+typedef struct Rec_sync_from_related_and_dispatch_related {
+    u8 pad_00[112];   /* 0x00 */
+    u32 ExtraVars;   /* 0x70 */
+} Rec_sync_from_related_and_dispatch_related;
+_Static_assert(sizeof(Rec_sync_from_related_and_dispatch_related) == 116, "Rec_sync_from_related_and_dispatch_related");
+
+/* 0x00000000 Rec_object_phase_tick_object: one record, 11 bytes, what these parameters point to: sub_80D35E0:object_phase_tick(object); field names are offsets, not meanings (python3 tools/param_types.py show loc_80D35FE) */
+typedef struct Rec_object_phase_tick_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 CurPhase;   /* 0x0A */
+} Rec_object_phase_tick_object;
+_Static_assert(sizeof(Rec_object_phase_tick_object) == 11, "Rec_object_phase_tick_object");
+
+/* 0x00000000 Rec_set_step_timer_and_script_aiData: one record, 23 bytes, what these parameters point to: set_step_timer_and_script(aiData), set_step_timer_from_flags(aiData); field names are offsets, not meanings (python3 tools/param_types.py show loc_810C7F4) */
+typedef struct Rec_set_step_timer_and_script_aiData {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Version_16;   /* 0x16 */
+} Rec_set_step_timer_and_script_aiData;
+_Static_assert(sizeof(Rec_set_step_timer_and_script_aiData) == 23, "Rec_set_step_timer_and_script_aiData");
+
+/* 0x00000000 Rec_set_step_timer_and_script_attackVars: one record, 18 bytes, what these parameters point to: set_step_timer_and_script(attackVars), set_step_timer_from_flags(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show loc_810C7F4) */
+typedef struct Rec_set_step_timer_and_script_attackVars {
+    u8 pad_00[16];   /* 0x00 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_set_step_timer_and_script_attackVars;
+_Static_assert(sizeof(Rec_set_step_timer_and_script_attackVars) == 18, "Rec_set_step_timer_and_script_attackVars");
+
+/* 0x00000000 Rec_logo_fade_tick_state: one record, 5 bytes, what these parameters point to: logo_fade_tick(state); field names are offsets, not meanings (python3 tools/param_types.py show logo_fade_tick) */
+typedef struct Rec_logo_fade_tick_state {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+} Rec_logo_fade_tick_state;
+_Static_assert(sizeof(Rec_logo_fade_tick_state) == 5, "Rec_logo_fade_tick_state");
+
+/* 0x00000000 Rec_lookup_tile_step_record: one record, 2 bytes, what these parameters point to: lookup_tile_step(record); field names are offsets, not meanings (python3 tools/param_types.py show lookup_tile_step) */
+typedef struct Rec_lookup_tile_step_record {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_lookup_tile_step_record;
+_Static_assert(sizeof(Rec_lookup_tile_step_record) == 2, "Rec_lookup_tile_step_record");
+
+/* 0x00000000 Rec_lottery_clear_flag_and_run_script_lottery_state: one record, 124 bytes, what these parameters point to: lottery_clear_flag_and_run_script(lottery_state); field names are offsets, not meanings (python3 tools/param_types.py show lottery_clearFlagAndRunScript_809AC70) */
+typedef struct Rec_lottery_clear_flag_and_run_script_lottery_state {
+    u8 pad_00[116];   /* 0x00 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+} Rec_lottery_clear_flag_and_run_script_lottery_state;
+_Static_assert(sizeof(Rec_lottery_clear_flag_and_run_script_lottery_state) == 124, "Rec_lottery_clear_flag_and_run_script_lottery_state");
+
+/* 0x00000000 Rec_sub_80A5268_impl_r7: one record, 16 bytes, what these parameters point to: sub_80A5268_impl(r7); field names are offsets, not meanings (python3 tools/param_types.py show mapEntry_onUpdate_80A5268) */
+typedef struct Rec_sub_80A5268_impl_r7 {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+    u8 pad_06[1];   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[4];   /* 0x0A */
+    u16 unk_0E;   /* 0x0E */
+} Rec_sub_80A5268_impl_r7;
+_Static_assert(sizeof(Rec_sub_80A5268_impl_r7) == 16, "Rec_sub_80A5268_impl_r7");
+
+/* 0x00000000 Rec_update_entry_entry_addr: one record, 14 bytes, what these parameters point to: update_entry(entry_addr); field names are offsets, not meanings (python3 tools/param_types.py show mapEntry_update_80A51F8) */
+typedef struct Rec_update_entry_entry_addr {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[1];   /* 0x0D */
+} Rec_update_entry_entry_addr;
+_Static_assert(sizeof(Rec_update_entry_entry_addr) == 14, "Rec_update_entry_entry_addr");
+
+/* 0x00000000 Rec_mark_fade_pending_if_idle_object: one record, 73 bytes, what these parameters point to: mark_fade_pending_if_idle(object); field names are offsets, not meanings (python3 tools/param_types.py show mark_fade_pending_if_idle) */
+typedef struct Rec_mark_fade_pending_if_idle_object {
+    u8 pad_00[72];   /* 0x00 */
+    u8 unk_48;   /* 0x48 */
+} Rec_mark_fade_pending_if_idle_object;
+_Static_assert(sizeof(Rec_mark_fade_pending_if_idle_object) == 73, "Rec_mark_fade_pending_if_idle_object");
+
+/* 0x00000000 Rec_mark_layer_entries_obj: one record, 56 bytes, what these parameters point to: mark_layer_entries(obj); field names are offsets, not meanings (python3 tools/param_types.py show mark_layer_entries) */
+typedef struct Rec_mark_layer_entries_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_mark_layer_entries_obj;
+_Static_assert(sizeof(Rec_mark_layer_entries_obj) == 56, "Rec_mark_layer_entries_obj");
+
+/* 0x00000000 Rec_move_cursor_by_dpad_obj: one record, 38 bytes, what these parameters point to: move_cursor_by_dpad(obj); field names are offsets, not meanings (python3 tools/param_types.py show move_cursor_by_dpad) */
+typedef struct Rec_move_cursor_by_dpad_obj {
+    u8 pad_00[30];   /* 0x00 */
+    u16 unk_1E;   /* 0x1E */
+    u16 unk_20;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+    u16 unk_24;   /* 0x24 */
+} Rec_move_cursor_by_dpad_obj;
+_Static_assert(sizeof(Rec_move_cursor_by_dpad_obj) == 38, "Rec_move_cursor_by_dpad_obj");
+
+/* 0x00000000 Rec_move_selection_menu: one record, 26 bytes, what these parameters point to: move_selection(menu); field names are offsets, not meanings (python3 tools/param_types.py show move_selection) */
+typedef struct Rec_move_selection_menu {
+    u8 pad_00[18];   /* 0x00 */
+    u16 unk_12;   /* 0x12 */
+    u16 unk_14;   /* 0x14 */
+    u8 pad_16[2];   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+} Rec_move_selection_menu;
+_Static_assert(sizeof(Rec_move_selection_menu) == 26, "Rec_move_selection_menu");
+
+/* 0x00000000 Rec_mplay_stop_player: one record, 56 bytes, what these parameters point to: mplay_stop(player); field names are offsets, not meanings (python3 tools/param_types.py show mplay_stop) */
+typedef struct Rec_mplay_stop_player {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_mplay_stop_player;
+_Static_assert(sizeof(Rec_mplay_stop_player) == 56, "Rec_mplay_stop_player");
+
+/* 0x00000000 Rec_navi_select_open_menu: one record, 14 bytes, what these parameters point to: navi_select_open(menu); field names are offsets, not meanings (python3 tools/param_types.py show navi_select_open) */
+typedef struct Rec_navi_select_open_menu {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[12];   /* 0x01 */
+    u8 unk_0D;   /* 0x0D */
+} Rec_navi_select_open_menu;
+_Static_assert(sizeof(Rec_navi_select_open_menu) == 14, "Rec_navi_select_open_menu");
+
+/* 0x00000000 Rec_navicust_counter_then_show_dialog_obj: one record, 16 bytes, what these parameters point to: navicust_counter_then_show_dialog(obj); field names are offsets, not meanings (python3 tools/param_types.py show navicust_counterThenShowDialog) */
+typedef struct Rec_navicust_counter_then_show_dialog_obj {
+    u8 pad_00[14];   /* 0x00 */
+    u16 unk_0E;   /* 0x0E */
+} Rec_navicust_counter_then_show_dialog_obj;
+_Static_assert(sizeof(Rec_navicust_counter_then_show_dialog_obj) == 16, "Rec_navicust_counter_then_show_dialog_obj");
+
+/* 0x00000000 Rec_navicust_delayedDialogTimer_body_obj: one record, 16 bytes, what these parameters point to: navicust_delayedDialogTimer_body(obj); field names are offsets, not meanings (python3 tools/param_types.py show navicust_delayedDialogTimer) */
+typedef struct Rec_navicust_delayedDialogTimer_body_obj {
+    u8 pad_00[14];   /* 0x00 */
+    u16 unk_0E;   /* 0x0E */
+} Rec_navicust_delayedDialogTimer_body_obj;
+_Static_assert(sizeof(Rec_navicust_delayedDialogTimer_body_obj) == 16, "Rec_navicust_delayedDialogTimer_body_obj");
+
+/* 0x00000000 Rec_navicust_moveDirCode_obj: one record, 40 bytes, what these parameters point to: navicust_moveDirCode(obj); field names are offsets, not meanings (python3 tools/param_types.py show navicust_getMoveDir) */
+typedef struct Rec_navicust_moveDirCode_obj {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+    u16 unk_26;   /* 0x26 */
+} Rec_navicust_moveDirCode_obj;
+_Static_assert(sizeof(Rec_navicust_moveDirCode_obj) == 40, "Rec_navicust_moveDirCode_obj");
+
+/* 0x00000000 Rec_npc_command_set_z_reach_script: one record, 2 bytes, what these parameters point to: npc_command_set_z_reach(script); field names are offsets, not meanings (python3 tools/param_types.py show npc_command_set_z_reach) */
+typedef struct Rec_npc_command_set_z_reach_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_npc_command_set_z_reach_script;
+_Static_assert(sizeof(Rec_npc_command_set_z_reach_script) == 2, "Rec_npc_command_set_z_reach_script");
+
+/* 0x00000000 Rec_npc_dispatch_lifecycle_npc: one record, 9 bytes, what these parameters point to: npc_dispatch_lifecycle(npc), run_lifecycle_handler(npc); field names are offsets, not meanings (python3 tools/param_types.py show npc_dispatch_lifecycle) */
+typedef struct Rec_npc_dispatch_lifecycle_npc {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_npc_dispatch_lifecycle_npc;
+_Static_assert(sizeof(Rec_npc_dispatch_lifecycle_npc) == 9, "Rec_npc_dispatch_lifecycle_npc");
+
+/* 0x00000000 Rec_npc_hold_timer_during_chatbox_npc: one record, 5 bytes, what these parameters point to: npc_hold_timer_during_chatbox(npc); field names are offsets, not meanings (python3 tools/param_types.py show npc_holdTimerDuringChatbox) */
+typedef struct Rec_npc_hold_timer_during_chatbox_npc {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+} Rec_npc_hold_timer_during_chatbox_npc;
+_Static_assert(sizeof(Rec_npc_hold_timer_during_chatbox_npc) == 5, "Rec_npc_hold_timer_during_chatbox_npc");
+
+/* 0x00000000 Rec_npc_set_obj_window_mode_r6_in: one record, 2 bytes, what these parameters point to: npc_set_obj_window_mode(r6_in); field names are offsets, not meanings (python3 tools/param_types.py show npc_set_obj_window_mode) */
+typedef struct Rec_npc_set_obj_window_mode_r6_in {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_npc_set_obj_window_mode_r6_in;
+_Static_assert(sizeof(Rec_npc_set_obj_window_mode_r6_in) == 2, "Rec_npc_set_obj_window_mode_r6_in");
+
+/* 0x00000000 Rec_update_sprite_frame_record: one record, 4 bytes, what these parameters point to: update_sprite_frame(record); field names are offsets, not meanings (python3 tools/param_types.py show npc_signalEventAtAnimEnd_80A52E4) */
+typedef struct Rec_update_sprite_frame_record {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_update_sprite_frame_record;
+_Static_assert(sizeof(Rec_update_sprite_frame_record) == 4, "Rec_update_sprite_frame_record");
+
+/* 0x00000000 Rec_npc_tick_disappear_timer_ctrl: one record, 18 bytes, what these parameters point to: npc_tick_disappear_timer(ctrl); field names are offsets, not meanings (python3 tools/param_types.py show npc_tickDisappearTimer_81169D8) */
+typedef struct Rec_npc_tick_disappear_timer_ctrl {
+    u8 pad_00[16];   /* 0x00 */
+    s16 unk_10;   /* 0x10 */
+} Rec_npc_tick_disappear_timer_ctrl;
+_Static_assert(sizeof(Rec_npc_tick_disappear_timer_ctrl) == 18, "Rec_npc_tick_disappear_timer_ctrl");
+
+/* 0x00000000 Rec_run_object_state_handler_object_2: one record, 9 bytes, what these parameters point to: objectStateDispatcher_8117D2C:run_object_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show objectStateDispatcher_8117D2C) */
+typedef struct Rec_run_object_state_handler_object_2 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_state_handler_object_2;
+_Static_assert(sizeof(Rec_run_object_state_handler_object_2) == 9, "Rec_run_object_state_handler_object_2");
+
+/* 0x00000000 Rec_object_begin_turn_ai_state: one record, 7 bytes, what these parameters point to: object_begin_turn(ai_state); field names are offsets, not meanings (python3 tools/param_types.py show object_begin_turn) */
+typedef struct Rec_object_begin_turn_ai_state {
+    u8 pad_00[6];   /* 0x00 */
+    u8 StepCounter;   /* 0x06 */
+} Rec_object_begin_turn_ai_state;
+_Static_assert(sizeof(Rec_object_begin_turn_ai_state) == 7, "Rec_object_begin_turn_ai_state");
+
+/* 0x00000000 Rec_object_begin_turn_attack_vars: one record, 27 bytes, what these parameters point to: object_begin_turn(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show object_begin_turn) */
+typedef struct Rec_object_begin_turn_attack_vars {
+    u8 pad_00[26];   /* 0x00 */
+    u8 HasMoved;   /* 0x1A */
+} Rec_object_begin_turn_attack_vars;
+_Static_assert(sizeof(Rec_object_begin_turn_attack_vars) == 27, "Rec_object_begin_turn_attack_vars");
+
+/* 0x00000000 Rec_tick_timer_t3_timerElapsed_timer: one record, 48 bytes, what these parameters point to: object_chatboxStep:call_t3_timerElapsed(r5), object_netScriptTriggerStep:call_t3_timerElapsed(r5), tick_timer_t3_timerElapsed(timer); field names are offsets, not meanings (python3 tools/param_types.py show object_chatboxStep:call_t3_timerElapsed) */
+typedef struct Rec_tick_timer_t3_timerElapsed_timer {
+    u8 pad_00[44];   /* 0x00 */
+    u32 unk_2C;   /* 0x2C */
+} Rec_tick_timer_t3_timerElapsed_timer;
+_Static_assert(sizeof(Rec_tick_timer_t3_timerElapsed_timer) == 48, "Rec_tick_timer_t3_timerElapsed_timer");
+
+/* 0x00000000 Rec_tick_delayed_sound_and_anims_obj: one record, 6 bytes, what these parameters point to: tick_delayed_sound_and_anims(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_delayedSoundAndAnims) */
+typedef struct Rec_tick_delayed_sound_and_anims_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_delayed_sound_and_anims_obj;
+_Static_assert(sizeof(Rec_tick_delayed_sound_and_anims_obj) == 6, "Rec_tick_delayed_sound_and_anims_obj");
+
+/* 0x00000000 Rec_dispatch_object_state_object_4: one record, 3 bytes, what these parameters point to: object_dispatchByState:dispatch_object_state(object), object_dispatchByState:run_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show object_dispatchByState) */
+typedef struct Rec_dispatch_object_state_object_4 {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_object_state_object_4;
+_Static_assert(sizeof(Rec_dispatch_object_state_object_4) == 3, "Rec_dispatch_object_state_object_4");
+
+/* 0x00000000 Rec_update_sprite65_object: one record, 9 bytes, what these parameters point to: update_sprite65(object); field names are offsets, not meanings (python3 tools/param_types.py show object_dispatchKind23Sprite65_811E858) */
+typedef struct Rec_update_sprite65_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_update_sprite65_object;
+_Static_assert(sizeof(Rec_update_sprite65_object) == 9, "Rec_update_sprite65_object");
+
+/* 0x00000000 Rec_run_object_mode_handler_object: one record, 9 bytes, what these parameters point to: run_object_mode_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show object_dispatchModeHandler) */
+typedef struct Rec_run_object_mode_handler_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_mode_handler_object;
+_Static_assert(sizeof(Rec_run_object_mode_handler_object) == 9, "Rec_run_object_mode_handler_object");
+
+/* 0x00000000 Rec_run_object_state_handler_object_3: one record, 108 bytes, what these parameters point to: object_dispatchState:run_object_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show object_dispatchState) */
+typedef struct Rec_run_object_state_handler_object_3 {
+    u8 pad_00[104];   /* 0x00 */
+    u32 unk_68;   /* 0x68 */
+} Rec_run_object_state_handler_object_3;
+_Static_assert(sizeof(Rec_run_object_state_handler_object_3) == 108, "Rec_run_object_state_handler_object_3");
+
+/* 0x00000000 Rec_dispatch_state_step_object: one record, 11 bytes, what these parameters point to: object_dispatchStateStepHandler:dispatch_state_step(object); field names are offsets, not meanings (python3 tools/param_types.py show object_dispatchStateStepHandler) */
+typedef struct Rec_dispatch_state_step_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+} Rec_dispatch_state_step_object;
+_Static_assert(sizeof(Rec_dispatch_state_step_object) == 11, "Rec_dispatch_state_step_object");
+
+/* 0x00000000 Rec_object_enemy_player_panel_y_object: one record, 23 bytes, what these parameters point to: object_enemy_player_panel_y(object); field names are offsets, not meanings (python3 tools/param_types.py show object_enemy_player_panel_y) */
+typedef struct Rec_object_enemy_player_panel_y_object {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[2];   /* 0x14 */
+    u8 Alliance;   /* 0x16 */
+} Rec_object_enemy_player_panel_y_object;
+_Static_assert(sizeof(Rec_object_enemy_player_panel_y_object) == 23, "Rec_object_enemy_player_panel_y_object");
+
+/* 0x00000000 Rec_pick_random_panel_in_column_object: one record, 23 bytes, what these parameters point to: object_getRandomPanelFromCurrentColumn:pick_random_panel_in_column(object); field names are offsets, not meanings (python3 tools/param_types.py show object_getRandomPanelFromCurrentColumn) */
+typedef struct Rec_pick_random_panel_in_column_object {
+    u8 pad_00[22];   /* 0x00 */
+    u8 unk_16;   /* 0x16 */
+} Rec_pick_random_panel_in_column_object;
+_Static_assert(sizeof(Rec_pick_random_panel_in_column_object) == 23, "Rec_pick_random_panel_in_column_object");
+
+/* 0x00000000 Rec_step_move_by_velocity_then_destroy_obj: one record, 76 bytes, what these parameters point to: step_move_by_velocity_then_destroy(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_moveByVelocityThenDestroy) */
+typedef struct Rec_step_move_by_velocity_then_destroy_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[18];   /* 0x22 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+    u32 unk_40;   /* 0x40 */
+    u32 unk_44;   /* 0x44 */
+    u32 unk_48;   /* 0x48 */
+} Rec_step_move_by_velocity_then_destroy_obj;
+_Static_assert(sizeof(Rec_step_move_by_velocity_then_destroy_obj) == 76, "Rec_step_move_by_velocity_then_destroy_obj");
+
+/* 0x00000000 Rec_object_on_target_panel_vars: one record, 52 bytes, what these parameters point to: object_on_target_panel(vars), run_attack_panel_step(vars), sub_810CB78:pick_target_panel(vars); field names are offsets, not meanings (python3 tools/param_types.py show object_on_target_panel) */
+typedef struct Rec_object_on_target_panel_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[4];   /* 0x12 */
+    u8 TargetPanelX;   /* 0x16 */
+    u8 TargetPanelY;   /* 0x17 */
+    u8 pad_18[20];   /* 0x18 */
+    u32 TargetObjectPtr;   /* 0x2C */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_object_on_target_panel_vars;
+_Static_assert(sizeof(Rec_object_on_target_panel_vars) == 52, "Rec_object_on_target_panel_vars");
+
+/* 0x00000000 Rec_phase_wait_related_then_advance_obj: one record, 80 bytes, what these parameters point to: phase_wait_related_then_advance(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_phaseWaitRelatedThenAdvance) */
+typedef struct Rec_phase_wait_related_then_advance_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 Param1;   /* 0x04 */
+    u8 pad_05[5];   /* 0x05 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[42];   /* 0x22 */
+    u32 RelatedObject1Ptr;   /* 0x4C */
+} Rec_phase_wait_related_then_advance_obj;
+_Static_assert(sizeof(Rec_phase_wait_related_then_advance_obj) == 80, "Rec_phase_wait_related_then_advance_obj");
+
+/* 0x00000000 Rec_release_panel_and_effect_attack_vars: one record, 26 bytes, what these parameters point to: release_panel_and_effect(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show object_releasePanelAndEffect) */
+typedef struct Rec_release_panel_and_effect_attack_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[6];   /* 0x12 */
+    u16 AttackDuration;   /* 0x18 */
+} Rec_release_panel_and_effect_attack_vars;
+_Static_assert(sizeof(Rec_release_panel_and_effect_attack_vars) == 26, "Rec_release_panel_and_effect_attack_vars");
+
+/* 0x00000000 Rec_reset_action_and_phase_object: one record, 12 bytes, what these parameters point to: reset_action_and_phase(object); field names are offsets, not meanings (python3 tools/param_types.py show object_resetActionAndPhase) */
+typedef struct Rec_reset_action_and_phase_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+} Rec_reset_action_and_phase_object;
+_Static_assert(sizeof(Rec_reset_action_and_phase_object) == 12, "Rec_reset_action_and_phase_object");
+
+/* 0x00000000 Rec_object_riseOffscreenAndClear_body_object: one record, 26 bytes, what these parameters point to: object_riseOffscreenAndClear_body(object); field names are offsets, not meanings (python3 tools/param_types.py show object_riseOffscreenAndClear) */
+typedef struct Rec_object_riseOffscreenAndClear_body_object {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[23];   /* 0x01 */
+    u16 unk_18;   /* 0x18 */
+} Rec_object_riseOffscreenAndClear_body_object;
+_Static_assert(sizeof(Rec_object_riseOffscreenAndClear_body_object) == 26, "Rec_object_riseOffscreenAndClear_body_object");
+
+/* 0x00000000 Rec_set_event_flags_and_load_record_object: one record, 56 bytes, what these parameters point to: set_event_flags_and_load_record(object); field names are offsets, not meanings (python3 tools/param_types.py show object_setEventFlagsLoadRecord) */
+typedef struct Rec_set_event_flags_and_load_record_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[43];   /* 0x09 */
+    u32 unk_34;   /* 0x34 */
+} Rec_set_event_flags_and_load_record_object;
+_Static_assert(sizeof(Rec_set_event_flags_and_load_record_object) == 56, "Rec_set_event_flags_and_load_record_object");
+
+/* 0x00000000 Rec_object_setSmashFactor_typed_object: one record, 56 bytes, what these parameters point to: object_setSmashFactor_typed(object); field names are offsets, not meanings (python3 tools/param_types.py show object_setSmashFactor) */
+typedef struct Rec_object_setSmashFactor_typed_object {
+    u8 pad_00[28];   /* 0x00 */
+    u16 unk_1C;   /* 0x1C */
+    u16 unk_1E;   /* 0x1E */
+    u16 unk_20;   /* 0x20 */
+    u8 pad_22[18];   /* 0x22 */
+    u32 unk_34;   /* 0x34 */
+} Rec_object_setSmashFactor_typed_object;
+_Static_assert(sizeof(Rec_object_setSmashFactor_typed_object) == 56, "Rec_object_setSmashFactor_typed_object");
+
+/* 0x00000000 Rec_set_state_and_wait_frames_command: one record, 2 bytes, what these parameters point to: set_state_and_wait_frames(command); field names are offsets, not meanings (python3 tools/param_types.py show object_setStateAndWaitFrames) */
+typedef struct Rec_set_state_and_wait_frames_command {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_set_state_and_wait_frames_command;
+_Static_assert(sizeof(Rec_set_state_and_wait_frames_command) == 2, "Rec_set_state_and_wait_frames_command");
+
+/* 0x00000000 Rec_setup_triple_sprites_from_table_obj: one record, 48 bytes, what these parameters point to: setup_triple_sprites_from_table(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_setupTripleSpritesFromTable) */
+typedef struct Rec_setup_triple_sprites_from_table_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[22];   /* 0x02 */
+    u16 unk_18;   /* 0x18 */
+    u8 pad_1A[16];   /* 0x1A */
+    u16 unk_2A;   /* 0x2A */
+    u8 pad_2C[2];   /* 0x2C */
+    u16 unk_2E;   /* 0x2E */
+} Rec_setup_triple_sprites_from_table_obj;
+_Static_assert(sizeof(Rec_setup_triple_sprites_from_table_obj) == 48, "Rec_setup_triple_sprites_from_table_obj");
+
+/* 0x00000000 Rec_snap_object_to_player_position_object: one record, 30 bytes, what these parameters point to: snap_object_to_player_position(object); field names are offsets, not meanings (python3 tools/param_types.py show object_snapPosToPlayer) */
+typedef struct Rec_snap_object_to_player_position_object {
+    u8 pad_00[22];   /* 0x00 */
+    u16 unk_16;   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+} Rec_snap_object_to_player_position_object;
+_Static_assert(sizeof(Rec_snap_object_to_player_position_object) == 30, "Rec_snap_object_to_player_position_object");
+
+/* 0x00000000 Rec_spawn_type_e_from_source_sourceObject: one record, 24 bytes, what these parameters point to: spawn_type_e_from_source(sourceObject); field names are offsets, not meanings (python3 tools/param_types.py show object_spawnTypeEFromSourceObject) */
+typedef struct Rec_spawn_type_e_from_source_sourceObject {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_type_e_from_source_sourceObject;
+_Static_assert(sizeof(Rec_spawn_type_e_from_source_sourceObject) == 24, "Rec_spawn_type_e_from_source_sourceObject");
+
+/* 0x00000000 Rec_object_sprite_block_object: one record, 3 bytes, what these parameters point to: object_sprite_block(object), set_object_sprite_state(object); field names are offsets, not meanings (python3 tools/param_types.py show object_sprite_block) */
+typedef struct Rec_object_sprite_block_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 TypeAndSpriteOffset;   /* 0x02 */
+} Rec_object_sprite_block_object;
+_Static_assert(sizeof(Rec_object_sprite_block_object) == 3, "Rec_object_sprite_block_object");
+
+/* 0x00000000 Rec_start_facing_step_step: one record, 4 bytes, what these parameters point to: start_facing_step(step); field names are offsets, not meanings (python3 tools/param_types.py show object_startFacingStep) */
+typedef struct Rec_start_facing_step_step {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_start_facing_step_step;
+_Static_assert(sizeof(Rec_start_facing_step_step) == 4, "Rec_start_facing_step_step");
+
+/* 0x00000000 Rec_object_state_delay_tick_object: one record, 8 bytes, what these parameters point to: object_state_delay_tick(object); field names are offsets, not meanings (python3 tools/param_types.py show object_stateDelayTick) */
+typedef struct Rec_object_state_delay_tick_object {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[2];   /* 0x00 */
+            u8 unk_02;   /* 0x02 */
+        };
+    };
+    u8 pad_04[1];   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[2];   /* 0x06 */
+} Rec_object_state_delay_tick_object;
+_Static_assert(sizeof(Rec_object_state_delay_tick_object) == 8, "Rec_object_state_delay_tick_object");
+
+/* 0x00000000 Rec_tick_state_timer_object: one record, 6 bytes, what these parameters point to: object_stateTimerExpire:tick_state_timer(object); field names are offsets, not meanings (python3 tools/param_types.py show object_stateTimerExpire) */
+typedef struct Rec_tick_state_timer_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_state_timer_object;
+_Static_assert(sizeof(Rec_tick_state_timer_object) == 6, "Rec_tick_state_timer_object");
+
+/* 0x00000000 Rec_update_story_explosion_object: one record, 9 bytes, what these parameters point to: update_story_explosion(object); field names are offsets, not meanings (python3 tools/param_types.py show object_storyExplosionUpdate) */
+typedef struct Rec_update_story_explosion_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_update_story_explosion_object;
+_Static_assert(sizeof(Rec_update_story_explosion_object) == 9, "Rec_update_story_explosion_object");
+
+/* 0x00000000 Rec_timer_wait_step_countdown_obj: one record, 34 bytes, what these parameters point to: timer_wait_step_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_timerWaitStep) */
+typedef struct Rec_timer_wait_step_countdown_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_timer_wait_step_countdown_obj;
+_Static_assert(sizeof(Rec_timer_wait_step_countdown_obj) == 34, "Rec_timer_wait_step_countdown_obj");
+
+/* 0x00000000 Rec_update_attack_step_timer_attack_vars: one record, 52 bytes, what these parameters point to: object_updateAttackStepTimer:update_attack_step_timer(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show object_updateAttackStepTimer) */
+typedef struct Rec_update_attack_step_timer_attack_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+    u8 pad_14[4];   /* 0x14 */
+    u16 AttackDuration;   /* 0x18 */
+    u8 pad_1A[22];   /* 0x1A */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_update_attack_step_timer_attack_vars;
+_Static_assert(sizeof(Rec_update_attack_step_timer_attack_vars) == 52, "Rec_update_attack_step_timer_attack_vars");
+
+/* 0x00000000 Rec_wait_60_frames_then_dispatch_event_object: one record, 10 bytes, what these parameters point to: wait_60_frames_then_dispatch_event(object); field names are offsets, not meanings (python3 tools/param_types.py show object_wait60FramesThenDispatchEvent) */
+typedef struct Rec_wait_60_frames_then_dispatch_event_object {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_wait_60_frames_then_dispatch_event_object;
+_Static_assert(sizeof(Rec_wait_60_frames_then_dispatch_event_object) == 10, "Rec_wait_60_frames_then_dispatch_event_object");
+
+/* 0x00000000 Rec_wait_then_set_anim_anim_source: one record, 4 bytes, what these parameters point to: wait_then_set_anim(anim_source); field names are offsets, not meanings (python3 tools/param_types.py show object_waitThenSetAnim) */
+typedef struct Rec_wait_then_set_anim_anim_source {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_wait_then_set_anim_anim_source;
+_Static_assert(sizeof(Rec_wait_then_set_anim_anim_source) == 4, "Rec_wait_then_set_anim_anim_source");
+
+/* 0x00000000 Rec_ow_obj_spawn_setup_src_obj: one record, 6 bytes, what these parameters point to: ow_obj_spawn_setup(src_obj); field names are offsets, not meanings (python3 tools/param_types.py show owMapObject_bbsObjectInit_80A5514) */
+typedef struct Rec_ow_obj_spawn_setup_src_obj {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_ow_obj_spawn_setup_src_obj;
+_Static_assert(sizeof(Rec_ow_obj_spawn_setup_src_obj) == 6, "Rec_ow_obj_spawn_setup_src_obj");
+
+/* 0x00000000 Rec_tornado_save_state_map_obj: one record, 44 bytes, what these parameters point to: tornado_save_state(map_obj); field names are offsets, not meanings (python3 tools/param_types.py show owMapObject_weatherTornado_saveState_80A9218) */
+typedef struct Rec_tornado_save_state_map_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[3];   /* 0x06 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[2];   /* 0x0A */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u8 pad_14[16];   /* 0x14 */
+    u8 unk_24;   /* 0x24 */
+    u8 unk_25;   /* 0x25 */
+    u8 pad_26[2];   /* 0x26 */
+    u8 unk_28;   /* 0x28 */
+    u8 pad_29[3];   /* 0x29 */
+} Rec_tornado_save_state_map_obj;
+_Static_assert(sizeof(Rec_tornado_save_state_map_obj) == 44, "Rec_tornado_save_state_map_obj");
+
+/* 0x00000000 Rec_setFixedAnimationFromLookup_player: one record, 116 bytes, what these parameters point to: setFixedAnimationFromLookup(player); field names are offsets, not meanings (python3 tools/param_types.py show owPlayer_setFixedAnimationFromLookup) */
+typedef struct Rec_setFixedAnimationFromLookup_player {
+    u8 pad_00[112];   /* 0x00 */
+    u32 unk_70;   /* 0x70 */
+} Rec_setFixedAnimationFromLookup_player;
+_Static_assert(sizeof(Rec_setFixedAnimationFromLookup_player) == 116, "Rec_setFixedAnimationFromLookup_player");
+
+/* 0x00000000 Rec_ow_cutsceneLoadEntry_logic_context: one record, 52 bytes, what these parameters point to: ow_cutsceneLoadEntry_logic(context); field names are offsets, not meanings (python3 tools/param_types.py show ow_cutsceneLoadEntry) */
+typedef struct Rec_ow_cutsceneLoadEntry_logic_context {
+    u8 pad_00[6];   /* 0x00 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[39];   /* 0x09 */
+    u32 unk_30;   /* 0x30 */
+} Rec_ow_cutsceneLoadEntry_logic_context;
+_Static_assert(sizeof(Rec_ow_cutsceneLoadEntry_logic_context) == 52, "Rec_ow_cutsceneLoadEntry_logic_context");
+
+/* 0x00000000 Rec_start_bbs_encounter_object: one record, 26 bytes, what these parameters point to: start_bbs_encounter(object); field names are offsets, not meanings (python3 tools/param_types.py show ow_faceBbsEncounterStartBattle_8089EBC) */
+typedef struct Rec_start_bbs_encounter_object {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[22];   /* 0x02 */
+    u16 unk_18;   /* 0x18 */
+} Rec_start_bbs_encounter_object;
+_Static_assert(sizeof(Rec_start_bbs_encounter_object) == 26, "Rec_start_bbs_encounter_object");
+
+/* 0x00000000 Rec_refresh_camera_focus_obj: one record, 144 bytes, what these parameters point to: refresh_camera_focus(obj); field names are offsets, not meanings (python3 tools/param_types.py show ow_mapObject_refreshCameraFocus_809B910) */
+typedef struct Rec_refresh_camera_focus_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[10];   /* 0x0A */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[28];   /* 0x18 */
+    u32 unk_34;   /* 0x34 */
+    u8 pad_38[56];   /* 0x38 */
+    u32 unk_70;   /* 0x70 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+    u32 unk_7C;   /* 0x7C */
+    u8 pad_80[4];   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+    u32 unk_88;   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+} Rec_refresh_camera_focus_obj;
+_Static_assert(sizeof(Rec_refresh_camera_focus_obj) == 144, "Rec_refresh_camera_focus_obj");
+
+/* 0x00000000 Rec_place_object_next_to_player_object: one record, 32 bytes, what these parameters point to: place_object_next_to_player(object); field names are offsets, not meanings (python3 tools/param_types.py show ow_placeObjectNextToPlayer_8084214) */
+typedef struct Rec_place_object_next_to_player_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[18];   /* 0x06 */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_place_object_next_to_player_object;
+_Static_assert(sizeof(Rec_place_object_next_to_player_object) == 32, "Rec_place_object_next_to_player_object");
+
+/* 0x00000000 Rec_ow_run_player_coord_update_player: one record, 116 bytes, what these parameters point to: ow_run_player_coord_update(player); field names are offsets, not meanings (python3 tools/param_types.py show ow_player_updateCoords_809C7FC) */
+typedef struct Rec_ow_run_player_coord_update_player {
+    u8 pad_00[112];   /* 0x00 */
+    u32 unk_70;   /* 0x70 */
+} Rec_ow_run_player_coord_update_player;
+_Static_assert(sizeof(Rec_ow_run_player_coord_update_player) == 116, "Rec_ow_run_player_coord_update_player");
+
+/* 0x00000000 Rec_ow_spawn_npc_group_script: one record, 2 bytes, what these parameters point to: ow_spawn_npc_group(script); field names are offsets, not meanings (python3 tools/param_types.py show ow_scriptOpSpawnNpcGroup) */
+typedef struct Rec_ow_spawn_npc_group_script {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_ow_spawn_npc_group_script;
+_Static_assert(sizeof(Rec_ow_spawn_npc_group_script) == 2, "Rec_ow_spawn_npc_group_script");
+
+/* 0x00000000 Rec_spawn_ow_object_cfg: one record, 14 bytes, what these parameters point to: spawn_ow_object(cfg); field names are offsets, not meanings (python3 tools/param_types.py show ow_spawnObjectFromConfig_80A9B9C) */
+typedef struct Rec_spawn_ow_object_cfg {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[1];   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+} Rec_spawn_ow_object_cfg;
+_Static_assert(sizeof(Rec_spawn_ow_object_cfg) == 14, "Rec_spawn_ow_object_cfg");
+
+/* 0x00000000 Rec_try_jack_in_state: one record, 4 bytes, what these parameters point to: ow_tryJackIn:try_jack_in(state); field names are offsets, not meanings (python3 tools/param_types.py show ow_tryJackIn) */
+typedef struct Rec_try_jack_in_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+} Rec_try_jack_in_state;
+_Static_assert(sizeof(Rec_try_jack_in_state) == 4, "Rec_try_jack_in_state");
+
+/* 0x00000000 Rec_spawn_warp_object_warper: one record, 144 bytes, what these parameters point to: spawn_warp_object(warper), warp_spawn_and_teleport(warper); field names are offsets, not meanings (python3 tools/param_types.py show ow_warpTableSpawnAndTeleport) */
+typedef struct Rec_spawn_warp_object_warper {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[11];   /* 0x09 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[88];   /* 0x18 */
+    u32 unk_70;   /* 0x70 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+    u32 unk_7C;   /* 0x7C */
+    u32 unk_80;   /* 0x80 */
+    u32 unk_84;   /* 0x84 */
+    u8 pad_88[4];   /* 0x88 */
+    u32 unk_8C;   /* 0x8C */
+} Rec_spawn_warp_object_warper;
+_Static_assert(sizeof(Rec_spawn_warp_object_warper) == 144, "Rec_spawn_warp_object_warper");
+
+/* 0x00000000 Rec_pack_chip_entry_record_record: one record, 68 bytes, what these parameters point to: pack_chip_entry_record(record); field names are offsets, not meanings (python3 tools/param_types.py show pack_chip_entry_record) */
+typedef struct Rec_pack_chip_entry_record_record {
+    u8 pad_00[52];   /* 0x00 */
+    u32 unk_34;   /* 0x34 */
+    u8 pad_38[4];   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+    u32 unk_40;   /* 0x40 */
+} Rec_pack_chip_entry_record_record;
+_Static_assert(sizeof(Rec_pack_chip_entry_record_record) == 68, "Rec_pack_chip_entry_record_record");
+
+/* 0x00000000 Rec_partner_records_match_linkState: one record, 32 bytes, what these parameters point to: partner_records_match(linkState); field names are offsets, not meanings (python3 tools/param_types.py show partner_records_match) */
+typedef struct Rec_partner_records_match_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_partner_records_match_linkState;
+_Static_assert(sizeof(Rec_partner_records_match_linkState) == 32, "Rec_partner_records_match_linkState");
+
+/* 0x00000000 Rec_partner_records_match_records: a table of records, stride 16, 16 bytes, what these parameters point to: partner_records_match(records); field names are offsets, not meanings (python3 tools/param_types.py show partner_records_match) */
+typedef struct Rec_partner_records_match_records {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u8 pad_08[8];   /* 0x08 */
+} Rec_partner_records_match_records;
+_Static_assert(sizeof(Rec_partner_records_match_records) == 16, "Rec_partner_records_match_records");
+
+/* 0x00000000 Rec_pet_navi_select_dialog_step_dialog: one record, 116 bytes, what these parameters point to: pet_navi_select_dialog_step(dialog), run_text_and_set_step(dialog); field names are offsets, not meanings (python3 tools/param_types.py show petNaviSelectDialogStep) */
+typedef struct Rec_pet_navi_select_dialog_step_dialog {
+    u8 pad_00[8];   /* 0x00 */
+    u32 unk_08;   /* 0x08 */
+    u8 pad_0C[100];   /* 0x0C */
+    u32 unk_70;   /* 0x70 */
+} Rec_pet_navi_select_dialog_step_dialog;
+_Static_assert(sizeof(Rec_pet_navi_select_dialog_step_dialog) == 116, "Rec_pet_navi_select_dialog_step_dialog");
+
+/* 0x00000000 Rec_pet_menu_screen_tick_battle_state: one record, 16 bytes, what these parameters point to: pet_menu_screen_tick(battle_state); field names are offsets, not meanings (python3 tools/param_types.py show pet_menuScreenTick_8126FF0) */
+typedef struct Rec_pet_menu_screen_tick_battle_state {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[11];   /* 0x01 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_pet_menu_screen_tick_battle_state;
+_Static_assert(sizeof(Rec_pet_menu_screen_tick_battle_state) == 16, "Rec_pet_menu_screen_tick_battle_state");
+
+/* 0x00000000 Rec_save_dialog_wait_for_fade_menu: one record, 4 bytes, what these parameters point to: save_dialog_wait_for_fade(menu); field names are offsets, not meanings (python3 tools/param_types.py show pet_saveDialogUpdate) */
+typedef struct Rec_save_dialog_wait_for_fade_menu {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_save_dialog_wait_for_fade_menu;
+_Static_assert(sizeof(Rec_save_dialog_wait_for_fade_menu) == 4, "Rec_save_dialog_wait_for_fade_menu");
+
+/* 0x00000000 Rec_pick_chip_attr_frame_sp: one record, 36 bytes, what these parameters point to: pick_chip_attr_frame(sp); field names are offsets, not meanings (python3 tools/param_types.py show pick_chip_attr_frame) */
+typedef struct Rec_pick_chip_attr_frame_sp {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[4];   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+} Rec_pick_chip_attr_frame_sp;
+_Static_assert(sizeof(Rec_pick_chip_attr_frame_sp) == 36, "Rec_pick_chip_attr_frame_sp");
+
+/* 0x00000000 Rec_pick_panel_slot_slot: one record, 20 bytes, what these parameters point to: pick_panel_slot(slot); field names are offsets, not meanings (python3 tools/param_types.py show pick_panel_slot) */
+typedef struct Rec_pick_panel_slot_slot {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_pick_panel_slot_slot;
+_Static_assert(sizeof(Rec_pick_panel_slot_slot) == 20, "Rec_pick_panel_slot_slot");
+
+/* 0x00000000 Rec_pick_spawn_position_obj: one record, 44 bytes, what these parameters point to: pick_spawn_position(obj), tick_spawner(obj); field names are offsets, not meanings (python3 tools/param_types.py show pick_spawn_position) */
+typedef struct Rec_pick_spawn_position_obj {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[4];   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u8 pad_18[12];   /* 0x18 */
+    u32 unk_24;   /* 0x24 */
+    u32 unk_28;   /* 0x28 */
+} Rec_pick_spawn_position_obj;
+_Static_assert(sizeof(Rec_pick_spawn_position_obj) == 44, "Rec_pick_spawn_position_obj");
+
+/* 0x00000000 Rec_piece_offsets_plain_object: one record, 20 bytes, what these parameters point to: piece_offsets_plain(object), piece_offsets_transformed(object), transform_piece_offsets(object); field names are offsets, not meanings (python3 tools/param_types.py show piece_offsets_plain) */
+typedef struct Rec_piece_offsets_plain_object {
+    u8 pad_00[19];   /* 0x00 */
+    u8 unk_13;   /* 0x13 */
+} Rec_piece_offsets_plain_object;
+_Static_assert(sizeof(Rec_piece_offsets_plain_object) == 20, "Rec_piece_offsets_plain_object");
+
+/* 0x00000000 Rec_piece_offsets_plain_piece: one record, 5 bytes, what these parameters point to: piece_offsets_plain(piece), piece_offsets_transformed(piece), piece_table_s8(piece), transform_piece_offsets(piece); field names are offsets, not meanings (python3 tools/param_types.py show piece_offsets_plain) */
+typedef struct Rec_piece_offsets_plain_piece {
+    u8 pad_00[1];   /* 0x00 */
+    s8 unk_01;   /* 0x01 */
+    s8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+} Rec_piece_offsets_plain_piece;
+_Static_assert(sizeof(Rec_piece_offsets_plain_piece) == 5, "Rec_piece_offsets_plain_piece");
+
+/* 0x00000000 Rec_place_chatbox_cursors_chatbox: one record, 28 bytes, what these parameters point to: place_chatbox_cursors(chatbox); field names are offsets, not meanings (python3 tools/param_types.py show place_chatbox_cursors) */
+typedef struct Rec_place_chatbox_cursors_chatbox {
+    u8 pad_00[24];   /* 0x00 */
+    u8 TextScriptCharIdx;   /* 0x18 */
+    u8 CursorY;   /* 0x19 */
+    u8 CursorIdx;   /* 0x1A */
+    u8 CursorX;   /* 0x1B */
+} Rec_place_chatbox_cursors_chatbox;
+_Static_assert(sizeof(Rec_place_chatbox_cursors_chatbox) == 28, "Rec_place_chatbox_cursors_chatbox");
+
+/* 0x00000000 Rec_place_chatbox_cursors_entry: one record, 4 bytes, what these parameters point to: place_chatbox_cursors(entry); field names are offsets, not meanings (python3 tools/param_types.py show place_chatbox_cursors) */
+typedef struct Rec_place_chatbox_cursors_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_place_chatbox_cursors_entry;
+_Static_assert(sizeof(Rec_place_chatbox_cursors_entry) == 4, "Rec_place_chatbox_cursors_entry");
+
+/* 0x00000000 Rec_play_cursor_move_and_mark_object: one record, 9 bytes, what these parameters point to: play_cursor_move_and_mark(object); field names are offsets, not meanings (python3 tools/param_types.py show playCurMoveSfxAndMarkObject_803AED8) */
+typedef struct Rec_play_cursor_move_and_mark_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_play_cursor_move_and_mark_object;
+_Static_assert(sizeof(Rec_play_cursor_move_and_mark_object) == 9, "Rec_play_cursor_move_and_mark_object");
+
+/* 0x00000000 Rec_play_confirm_sound_if_pressed_object: one record, 2 bytes, what these parameters point to: play_confirm_sound_if_pressed(object); field names are offsets, not meanings (python3 tools/param_types.py show play_confirm_sound_if_pressed) */
+typedef struct Rec_play_confirm_sound_if_pressed_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_play_confirm_sound_if_pressed_object;
+_Static_assert(sizeof(Rec_play_confirm_sound_if_pressed_object) == 2, "Rec_play_confirm_sound_if_pressed_object");
+
+/* 0x00000000 Rec_play_note_mplay: one record, 10 bytes, what these parameters point to: play_note(mplay); field names are offsets, not meanings (python3 tools/param_types.py show play_note) */
+typedef struct Rec_play_note_mplay {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_play_note_mplay;
+_Static_assert(sizeof(Rec_play_note_mplay) == 10, "Rec_play_note_mplay");
+
+/* 0x00000000 Rec_play_record_flag_sound_record: one record, 6 bytes, what these parameters point to: play_record_flag_sound(record); field names are offsets, not meanings (python3 tools/param_types.py show play_record_flag_sound) */
+typedef struct Rec_play_record_flag_sound_record {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_play_record_flag_sound_record;
+_Static_assert(sizeof(Rec_play_record_flag_sound_record) == 6, "Rec_play_record_flag_sound_record");
+
+/* 0x00000000 Rec_try_attack_chip_on_target_aiState: one record, 6 bytes, what these parameters point to: try_attack_chip_on_target(aiState); field names are offsets, not meanings (python3 tools/param_types.py show playerAI_stepTryAttackChipOnTarget) */
+typedef struct Rec_try_attack_chip_on_target_aiState {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[2];   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+} Rec_try_attack_chip_on_target_aiState;
+_Static_assert(sizeof(Rec_try_attack_chip_on_target_aiState) == 6, "Rec_try_attack_chip_on_target_aiState");
+
+/* 0x00000000 Rec_print_number_cmd_cmd: one record, 3 bytes, what these parameters point to: print_number_cmd(cmd); field names are offsets, not meanings (python3 tools/param_types.py show printNumberCmd) */
+typedef struct Rec_print_number_cmd_cmd {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_print_number_cmd_cmd;
+_Static_assert(sizeof(Rec_print_number_cmd_cmd) == 3, "Rec_print_number_cmd_cmd");
+
+/* 0x00000000 Rec_project_sprite_from_camera_pos: one record, 12 bytes, what these parameters point to: project_sprite_from_camera(pos); field names are offsets, not meanings (python3 tools/param_types.py show project_sprite_from_camera) */
+typedef struct Rec_project_sprite_from_camera_pos {
+    u8 pad_00[2];   /* 0x00 */
+    s16 unk_02;   /* 0x02 */
+    u8 pad_04[2];   /* 0x04 */
+    s16 unk_06;   /* 0x06 */
+    u8 pad_08[2];   /* 0x08 */
+    s16 unk_0A;   /* 0x0A */
+} Rec_project_sprite_from_camera_pos;
+_Static_assert(sizeof(Rec_project_sprite_from_camera_pos) == 12, "Rec_project_sprite_from_camera_pos");
+
+/* 0x00000000 Rec_project_sprite_from_camera_sprite: one record, 24 bytes, what these parameters point to: project_sprite_from_camera(sprite); field names are offsets, not meanings (python3 tools/param_types.py show project_sprite_from_camera) */
+typedef struct Rec_project_sprite_from_camera_sprite {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[6];   /* 0x04 */
+    u16 unk_0A;   /* 0x0A */
+    u16 unk_0C;   /* 0x0C */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+    u8 pad_10[3];   /* 0x10 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[2];   /* 0x14 */
+    u8 unk_16;   /* 0x16 */
+    u8 pad_17[1];   /* 0x17 */
+} Rec_project_sprite_from_camera_sprite;
+_Static_assert(sizeof(Rec_project_sprite_from_camera_sprite) == 24, "Rec_project_sprite_from_camera_sprite");
+
+/* 0x00000000 Rec_project_sprite_to_screen_obj_pos: one record, 12 bytes, what these parameters point to: project_sprite_to_screen(obj_pos), run_zcoord_modifier(obj_pos); field names are offsets, not meanings (python3 tools/param_types.py show project_sprite_to_screen) */
+typedef struct Rec_project_sprite_to_screen_obj_pos {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_project_sprite_to_screen_obj_pos;
+_Static_assert(sizeof(Rec_project_sprite_to_screen_obj_pos) == 12, "Rec_project_sprite_to_screen_obj_pos");
+
+/* 0x00000000 Rec_project_sprite_to_screen_sprite: one record, 16 bytes, what these parameters point to: project_sprite_to_screen(sprite); field names are offsets, not meanings (python3 tools/param_types.py show project_sprite_to_screen) */
+typedef struct Rec_project_sprite_to_screen_sprite {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[6];   /* 0x04 */
+    u16 unk_0A;   /* 0x0A */
+    u16 unk_0C;   /* 0x0C */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+} Rec_project_sprite_to_screen_sprite;
+_Static_assert(sizeof(Rec_project_sprite_to_screen_sprite) == 16, "Rec_project_sprite_to_screen_sprite");
+
+/* 0x00000000 Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner: one record, 8 bytes, what these parameters point to: queue_indexed_gfx_chunk_queueIndexedGfxChunk(owner); field names are offsets, not meanings (python3 tools/param_types.py show queueIndexedGfxChunk) */
+typedef struct Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+} Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner;
+_Static_assert(sizeof(Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner) == 8, "Rec_queue_indexed_gfx_chunk_queueIndexedGfxChunk_owner");
+
+/* 0x00000000 Rec_queue_anim_data_anim: one record, 3 bytes, what these parameters point to: queue_anim_data(anim); field names are offsets, not meanings (python3 tools/param_types.py show queue_anim_data) */
+typedef struct Rec_queue_anim_data_anim {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_queue_anim_data_anim;
+_Static_assert(sizeof(Rec_queue_anim_data_anim) == 3, "Rec_queue_anim_data_anim");
+
+/* 0x00000000 Rec_queue_gfx_transfer_list_list: a table of records, stride 12, 12 bytes, what these parameters point to: queue_gfx_transfer_list(list); field names are offsets, not meanings (python3 tools/param_types.py show queue_gfx_transfer_list) */
+typedef struct Rec_queue_gfx_transfer_list_list {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_queue_gfx_transfer_list_list;
+_Static_assert(sizeof(Rec_queue_gfx_transfer_list_list) == 12, "Rec_queue_gfx_transfer_list_list");
+
+/* 0x00000000 Rec_queue_haze_gfx_table: one record, 12 bytes, what these parameters point to: queue_haze_gfx(table); field names are offsets, not meanings (python3 tools/param_types.py show queue_haze_gfx) */
+typedef struct Rec_queue_haze_gfx_table {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_queue_haze_gfx_table;
+_Static_assert(sizeof(Rec_queue_haze_gfx_table) == 12, "Rec_queue_haze_gfx_table");
+
+/* 0x00000000 Rec_queue_hp_overlay_digits: one record, 8 bytes, what these parameters point to: queue_hp_overlay(digits); field names are offsets, not meanings (python3 tools/param_types.py show queue_hp_overlay) */
+typedef struct Rec_queue_hp_overlay_digits {
+    u8 pad_00[4];   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_queue_hp_overlay_digits;
+_Static_assert(sizeof(Rec_queue_hp_overlay_digits) == 8, "Rec_queue_hp_overlay_digits");
+
+/* 0x00000000 Rec_queue_hp_overlay_overlay: one record, 16 bytes, what these parameters point to: queue_hp_overlay(overlay); field names are offsets, not meanings (python3 tools/param_types.py show queue_hp_overlay) */
+typedef struct Rec_queue_hp_overlay_overlay {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[3];   /* 0x01 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[6];   /* 0x06 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_queue_hp_overlay_overlay;
+_Static_assert(sizeof(Rec_queue_hp_overlay_overlay) == 16, "Rec_queue_hp_overlay_overlay");
+
+/* 0x00000000 Rec_queue_marker_gfx_record: one record, 12 bytes, what these parameters point to: queue_marker_gfx(record); field names are offsets, not meanings (python3 tools/param_types.py show queue_marker_gfx) */
+typedef struct Rec_queue_marker_gfx_record {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+} Rec_queue_marker_gfx_record;
+_Static_assert(sizeof(Rec_queue_marker_gfx_record) == 12, "Rec_queue_marker_gfx_record");
+
+/* 0x00000000 Rec_queue_oam_row_of_8_object: one record, 4 bytes, what these parameters point to: queue_oam_row_of_8(object); field names are offsets, not meanings (python3 tools/param_types.py show queue_oam_row_of_8) */
+typedef struct Rec_queue_oam_row_of_8_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_queue_oam_row_of_8_object;
+_Static_assert(sizeof(Rec_queue_oam_row_of_8_object) == 4, "Rec_queue_oam_row_of_8_object");
+
+/* 0x00000000 Rec_queue_object_sprites_obj: one record, 13 bytes, what these parameters point to: queue_object_sprites(obj); field names are offsets, not meanings (python3 tools/param_types.py show queue_object_sprites) */
+typedef struct Rec_queue_object_sprites_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[2];   /* 0x07 */
+    u8 unk_09;   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 unk_0C;   /* 0x0C */
+} Rec_queue_object_sprites_obj;
+_Static_assert(sizeof(Rec_queue_object_sprites_obj) == 13, "Rec_queue_object_sprites_obj");
+
+/* 0x00000000 Rec_queue_sprite_strip_object: one record, 4 bytes, what these parameters point to: queue_sprite_strip(object); field names are offsets, not meanings (python3 tools/param_types.py show queue_sprite_strip) */
+typedef struct Rec_queue_sprite_strip_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_queue_sprite_strip_object;
+_Static_assert(sizeof(Rec_queue_sprite_strip_object) == 4, "Rec_queue_sprite_strip_object");
+
+/* 0x00000000 Rec_random_shake_offset_entry: one record, 8 bytes, what these parameters point to: random_shake_offset(entry), shake_camera_frame(entry); field names are offsets, not meanings (python3 tools/param_types.py show random_shake_offset) */
+typedef struct Rec_random_shake_offset_entry {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_random_shake_offset_entry;
+_Static_assert(sizeof(Rec_random_shake_offset_entry) == 8, "Rec_random_shake_offset_entry");
+
+/* 0x00000000 Rec_read_next_stream_byte_obj: one record, 68 bytes, what these parameters point to: read_next_stream_byte(obj); field names are offsets, not meanings (python3 tools/param_types.py show readNextStreamByte_814FE40) */
+typedef struct Rec_read_next_stream_byte_obj {
+    u8 pad_00[31];   /* 0x00 */
+    u8 unk_1F;   /* 0x1F */
+    u8 pad_20[32];   /* 0x20 */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_next_stream_byte_obj;
+_Static_assert(sizeof(Rec_read_next_stream_byte_obj) == 68, "Rec_read_next_stream_byte_obj");
+
+/* 0x00000000 Rec_read_and_advance_cursor_obj: one record, 68 bytes, what these parameters point to: read_and_advance_cursor(obj); field names are offsets, not meanings (python3 tools/param_types.py show read_and_advance_cursor) */
+typedef struct Rec_read_and_advance_cursor_obj {
+    u8 pad_00[36];   /* 0x00 */
+    u8 unk_24;   /* 0x24 */
+    u8 pad_25[27];   /* 0x25 */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_and_advance_cursor_obj;
+_Static_assert(sizeof(Rec_read_and_advance_cursor_obj) == 68, "Rec_read_and_advance_cursor_obj");
+
+/* 0x00000000 Rec_read_byte_and_advance_obj: one record, 68 bytes, what these parameters point to: read_byte_and_advance(obj); field names are offsets, not meanings (python3 tools/param_types.py show read_byte_and_advance) */
+typedef struct Rec_read_byte_and_advance_obj {
+    u8 pad_00[44];   /* 0x00 */
+    u8 unk_2C;   /* 0x2C */
+    u8 pad_2D[19];   /* 0x2D */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_byte_and_advance_obj;
+_Static_assert(sizeof(Rec_read_byte_and_advance_obj) == 68, "Rec_read_byte_and_advance_obj");
+
+/* 0x00000000 Rec_read_byte_and_advance_cursor_obj: one record, 68 bytes, what these parameters point to: read_byte_and_advance_cursor(obj); field names are offsets, not meanings (python3 tools/param_types.py show read_byte_and_advance_cursor) */
+typedef struct Rec_read_byte_and_advance_cursor_obj {
+    u8 pad_00[39];   /* 0x00 */
+    u8 unk_27;   /* 0x27 */
+    u8 pad_28[24];   /* 0x28 */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_byte_and_advance_cursor_obj;
+_Static_assert(sizeof(Rec_read_byte_and_advance_cursor_obj) == 68, "Rec_read_byte_and_advance_cursor_obj");
+
+/* 0x00000000 Rec_read_cursor_byte_obj: one record, 68 bytes, what these parameters point to: read_cursor_byte(obj); field names are offsets, not meanings (python3 tools/param_types.py show read_cursor_byte) */
+typedef struct Rec_read_cursor_byte_obj {
+    u8 pad_00[47];   /* 0x00 */
+    u8 unk_2F;   /* 0x2F */
+    u8 pad_30[16];   /* 0x30 */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_cursor_byte_obj;
+_Static_assert(sizeof(Rec_read_cursor_byte_obj) == 68, "Rec_read_cursor_byte_obj");
+
+/* 0x00000000 Rec_read_entry_fields_entry: a table of records, stride 16, 16 bytes, what these parameters point to: read_entry_fields(entry); field names are offsets, not meanings (python3 tools/param_types.py show read_entry_fields) */
+typedef struct Rec_read_entry_fields_entry {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[1];   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[9];   /* 0x03 */
+    s16 unk_0C;   /* 0x0C */
+    s8 unk_0E;   /* 0x0E */
+    u8 pad_0F[1];   /* 0x0F */
+} Rec_read_entry_fields_entry;
+_Static_assert(sizeof(Rec_read_entry_fields_entry) == 16, "Rec_read_entry_fields_entry");
+
+/* 0x00000000 Rec_read_entry_word_addr: one record, 10 bytes, what these parameters point to: read_entry_word(addr); field names are offsets, not meanings (python3 tools/param_types.py show read_entry_word) */
+typedef struct Rec_read_entry_word_addr {
+    u16 unk_00;   /* 0x00 */
+    u8 pad_02[6];   /* 0x02 */
+    u16 unk_08;   /* 0x08 */
+} Rec_read_entry_word_addr;
+_Static_assert(sizeof(Rec_read_entry_word_addr) == 10, "Rec_read_entry_word_addr");
+
+/* 0x00000000 Rec_read_note_args_track: one record, 68 bytes, what these parameters point to: read_note_args(track); field names are offsets, not meanings (python3 tools/param_types.py show read_note_args) */
+typedef struct Rec_read_note_args_track {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[57];   /* 0x07 */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_note_args_track;
+_Static_assert(sizeof(Rec_read_note_args_track) == 68, "Rec_read_note_args_track");
+
+/* 0x00000000 Rec_read_pair_for_object_object: one record, 92 bytes, what these parameters point to: read_pair_for_object(object); field names are offsets, not meanings (python3 tools/param_types.py show read_pair_for_object) */
+typedef struct Rec_read_pair_for_object_object {
+    u8 pad_00[18];   /* 0x00 */
+    u8 unk_12;   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[68];   /* 0x14 */
+    u32 unk_58;   /* 0x58 */
+} Rec_read_pair_for_object_object;
+_Static_assert(sizeof(Rec_read_pair_for_object_object) == 92, "Rec_read_pair_for_object_object");
+
+/* 0x00000000 Rec_read_status_byte_base: one record, 2 bytes, what these parameters point to: read_status_byte(base); field names are offsets, not meanings (python3 tools/param_types.py show read_status_byte) */
+typedef struct Rec_read_status_byte_base {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_read_status_byte_base;
+_Static_assert(sizeof(Rec_read_status_byte_base) == 2, "Rec_read_status_byte_base");
+
+/* 0x00000000 Rec_read_stream_word_object: one record, 68 bytes, what these parameters point to: read_stream_word(object); field names are offsets, not meanings (python3 tools/param_types.py show read_stream_word) */
+typedef struct Rec_read_stream_word_object {
+    u8 pad_00[40];   /* 0x00 */
+    u32 unk_28;   /* 0x28 */
+    u8 pad_2C[20];   /* 0x2C */
+    u32 unk_40;   /* 0x40 */
+} Rec_read_stream_word_object;
+_Static_assert(sizeof(Rec_read_stream_word_object) == 68, "Rec_read_stream_word_object");
+
+/* 0x00000000 Rec_record_outgoing_entry_state: one record, 9 bytes, what these parameters point to: record_outgoing_entry(state); field names are offsets, not meanings (python3 tools/param_types.py show record_outgoing_entry) */
+typedef struct Rec_record_outgoing_entry_state {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+} Rec_record_outgoing_entry_state;
+_Static_assert(sizeof(Rec_record_outgoing_entry_state) == 9, "Rec_record_outgoing_entry_state");
+
+/* 0x00000000 Rec_recover_link_state_state: one record, 13 bytes, what these parameters point to: recover_link_state(state), restart_wireless_link(state); field names are offsets, not meanings (python3 tools/param_types.py show recover_link_state) */
+typedef struct Rec_recover_link_state_state {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_recover_link_state_state;
+_Static_assert(sizeof(Rec_recover_link_state_state) == 13, "Rec_recover_link_state_state");
+
+/* 0x00000000 Rec_redraw_command_menu_window_menu: one record, 13 bytes, what these parameters point to: redraw_command_menu_window(menu); field names are offsets, not meanings (python3 tools/param_types.py show redraw_command_menu_window) */
+typedef struct Rec_redraw_command_menu_window_menu {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_redraw_command_menu_window_menu;
+_Static_assert(sizeof(Rec_redraw_command_menu_window_menu) == 13, "Rec_redraw_command_menu_window_menu");
+
+/* 0x00000000 Rec_refresh_peer_lookup_self: one record, 12 bytes, what these parameters point to: refresh_peer_lookup(self); field names are offsets, not meanings (python3 tools/param_types.py show refresh_peer_lookup) */
+typedef struct Rec_refresh_peer_lookup_self {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[6];   /* 0x04 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_refresh_peer_lookup_self;
+_Static_assert(sizeof(Rec_refresh_peer_lookup_self) == 12, "Rec_refresh_peer_lookup_self");
+
+/* 0x00000000 Rec_related_actor_type_related: one record, 42 bytes, what these parameters point to: related_actor_type(related); field names are offsets, not meanings (python3 tools/param_types.py show related_actor_type) */
+typedef struct Rec_related_actor_type_related {
+    u8 pad_00[40];   /* 0x00 */
+    u16 NameID;   /* 0x28 */
+} Rec_related_actor_type_related;
+_Static_assert(sizeof(Rec_related_actor_type_related) == 42, "Rec_related_actor_type_related");
+
+/* 0x00000000 Rec_render_navi_chip_name_tiles_chip_info: one record, 38 bytes, what these parameters point to: render_navi_chip_name_tiles(chip_info), set_callee_regs(r7_value); field names are offsets, not meanings (python3 tools/param_types.py show render_navi_chip_name_tiles) */
+typedef struct Rec_render_navi_chip_name_tiles_chip_info {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+} Rec_render_navi_chip_name_tiles_chip_info;
+_Static_assert(sizeof(Rec_render_navi_chip_name_tiles_chip_info) == 38, "Rec_render_navi_chip_name_tiles_chip_info");
+
+/* 0x00000000 Rec_render_request_names_owner: one record, 44 bytes, what these parameters point to: render_request_names(owner); field names are offsets, not meanings (python3 tools/param_types.py show render_request_names) */
+typedef struct Rec_render_request_names_owner {
+    u8 pad_00[40];   /* 0x00 */
+    u32 unk_28;   /* 0x28 */
+} Rec_render_request_names_owner;
+_Static_assert(sizeof(Rec_render_request_names_owner) == 44, "Rec_render_request_names_owner");
+
+/* 0x00000000 Rec_reqbbs_handle_list_input_gui: one record, 38 bytes, what these parameters point to: reqbbs_handle_list_input(gui); field names are offsets, not meanings (python3 tools/param_types.py show reqBBS_813ED98) */
+typedef struct Rec_reqbbs_handle_list_input_gui {
+    u8 pad_00[30];   /* 0x00 */
+    u16 unk_1E;   /* 0x1E */
+    u16 CursorPos;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+    u16 PagePos;   /* 0x24 */
+} Rec_reqbbs_handle_list_input_gui;
+_Static_assert(sizeof(Rec_reqbbs_handle_list_input_gui) == 38, "Rec_reqbbs_handle_list_input_gui");
+
+/* 0x00000000 Rec_reqBBS_build_mask_battle_object: one record, 32 bytes, what these parameters point to: reqBBS_build_mask(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show reqBBS_build_mask) */
+typedef struct Rec_reqBBS_build_mask_battle_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[24];   /* 0x06 */
+    u16 unk_1E;   /* 0x1E */
+} Rec_reqBBS_build_mask_battle_object;
+_Static_assert(sizeof(Rec_reqBBS_build_mask_battle_object) == 32, "Rec_reqBBS_build_mask_battle_object");
+
+/* 0x00000000 Rec_reqBBS_draw_entry_lines_requester: one record, 44 bytes, what these parameters point to: reqBBS_draw_entry_lines(requester); field names are offsets, not meanings (python3 tools/param_types.py show reqBBS_draw_entry_lines) */
+typedef struct Rec_reqBBS_draw_entry_lines_requester {
+    u8 pad_00[40];   /* 0x00 */
+    u32 unk_28;   /* 0x28 */
+} Rec_reqBBS_draw_entry_lines_requester;
+_Static_assert(sizeof(Rec_reqBBS_draw_entry_lines_requester) == 44, "Rec_reqBBS_draw_entry_lines_requester");
+
+/* 0x00000000 Rec_request_bbs_text_obj: one record, 5 bytes, what these parameters point to: request_bbs_text(obj); field names are offsets, not meanings (python3 tools/param_types.py show request_bbs_text) */
+typedef struct Rec_request_bbs_text_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_request_bbs_text_obj;
+_Static_assert(sizeof(Rec_request_bbs_text_obj) == 5, "Rec_request_bbs_text_obj");
+
+/* 0x00000000 Rec_request_status_visible_ctx: one record, 32 bytes, what these parameters point to: request_status_visible(ctx); field names are offsets, not meanings (python3 tools/param_types.py show request_status_visible) */
+typedef struct Rec_request_status_visible_ctx {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_request_status_visible_ctx;
+_Static_assert(sizeof(Rec_request_status_visible_ctx) == 32, "Rec_request_status_visible_ctx");
+
+/* 0x00000000 Rec_request_status_visible_panel: one record, 32 bytes, what these parameters point to: request_status_visible(panel); field names are offsets, not meanings (python3 tools/param_types.py show request_status_visible) */
+typedef struct Rec_request_status_visible_panel {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[29];   /* 0x01 */
+    u16 unk_1E;   /* 0x1E */
+} Rec_request_status_visible_panel;
+_Static_assert(sizeof(Rec_request_status_visible_panel) == 32, "Rec_request_status_visible_panel");
+
+/* 0x00000000 Rec_reset_chip_select_work_work: one record, 104 bytes, what these parameters point to: reset_chip_select_work(work); field names are offsets, not meanings (python3 tools/param_types.py show reset_chip_select_work) */
+typedef struct Rec_reset_chip_select_work_work {
+    u8 pad_00[14];   /* 0x00 */
+    u8 unk_0E;   /* 0x0E */
+    u8 unk_0F;   /* 0x0F */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+    u8 unk_12;   /* 0x12 */
+    u8 unk_13;   /* 0x13 */
+    u8 pad_14[1];   /* 0x14 */
+    u8 unk_15;   /* 0x15 */
+    u8 unk_16;   /* 0x16 */
+    u8 unk_17;   /* 0x17 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+    u16 unk_1E;   /* 0x1E */
+    u16 unk_20;   /* 0x20 */
+    u16 unk_22;   /* 0x22 */
+    u16 unk_24;   /* 0x24 */
+    u16 unk_26;   /* 0x26 */
+    u8 pad_28[2];   /* 0x28 */
+    u16 unk_2A;   /* 0x2A */
+    u16 unk_2C;   /* 0x2C */
+    u16 unk_2E;   /* 0x2E */
+    u16 unk_30;   /* 0x30 */
+    u8 pad_32[2];   /* 0x32 */
+    u16 unk_34;   /* 0x34 */
+    u16 unk_36;   /* 0x36 */
+    u16 unk_38;   /* 0x38 */
+    u16 unk_3A;   /* 0x3A */
+    u8 pad_3C[8];   /* 0x3C */
+    u32 unk_44;   /* 0x44 */
+    u32 unk_48;   /* 0x48 */
+    u32 unk_4C;   /* 0x4C */
+    u8 pad_50[12];   /* 0x50 */
+    u32 unk_5C;   /* 0x5C */
+    u32 unk_60;   /* 0x60 */
+    u32 unk_64;   /* 0x64 */
+} Rec_reset_chip_select_work_work;
+_Static_assert(sizeof(Rec_reset_chip_select_work_work) == 104, "Rec_reset_chip_select_work_work");
+
+/* 0x00000000 Rec_reset_link_and_fade_ctx: one record, 13 bytes, what these parameters point to: reset_link_and_fade(ctx); field names are offsets, not meanings (python3 tools/param_types.py show reset_link_and_fade) */
+typedef struct Rec_reset_link_and_fade_ctx {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_reset_link_and_fade_ctx;
+_Static_assert(sizeof(Rec_reset_link_and_fade_ctx) == 13, "Rec_reset_link_and_fade_ctx");
+
+/* 0x00000000 Rec_reset_link_and_fade_sub_812E678_state: one record, 13 bytes, what these parameters point to: reset_link_and_fade_sub_812E678(state), wireless_chatbox_update(state); field names are offsets, not meanings (python3 tools/param_types.py show reset_link_and_fade_sub_812E678) */
+typedef struct Rec_reset_link_and_fade_sub_812E678_state {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_reset_link_and_fade_sub_812E678_state;
+_Static_assert(sizeof(Rec_reset_link_and_fade_sub_812E678_state) == 13, "Rec_reset_link_and_fade_sub_812E678_state");
+
+/* 0x00000000 Rec_reset_matched_entity_entity: one record, 16 bytes, what these parameters point to: reset_matched_entity(entity); field names are offsets, not meanings (python3 tools/param_types.py show reset_matched_entity) */
+typedef struct Rec_reset_matched_entity_entity {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[13];   /* 0x01 */
+    u16 unk_0E;   /* 0x0E */
+} Rec_reset_matched_entity_entity;
+_Static_assert(sizeof(Rec_reset_matched_entity_entity) == 16, "Rec_reset_matched_entity_entity");
+
+/* 0x00000000 Rec_reset_phase_state: one record, 4 bytes, what these parameters point to: reset_phase(state); field names are offsets, not meanings (python3 tools/param_types.py show reset_phase) */
+typedef struct Rec_reset_phase_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 Index_01;   /* 0x01 */
+    u16 StatePhaseAndInitFlag;   /* 0x02 */
+} Rec_reset_phase_state;
+_Static_assert(sizeof(Rec_reset_phase_state) == 4, "Rec_reset_phase_state");
+
+/* 0x00000000 Rec_reset_request_bbs_slots_slots: one record, 11 bytes, what these parameters point to: reset_request_bbs_slots(slots); field names are offsets, not meanings (python3 tools/param_types.py show reset_request_bbs_slots) */
+typedef struct Rec_reset_request_bbs_slots_slots {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+    u8 pad_08[1];   /* 0x08 */
+    u8 unk_09;   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+} Rec_reset_request_bbs_slots_slots;
+_Static_assert(sizeof(Rec_reset_request_bbs_slots_slots) == 11, "Rec_reset_request_bbs_slots_slots");
+
+/* 0x00000000 Rec_resolve_entry_address_entry: one record, 3 bytes, what these parameters point to: resolve_entry_address(entry); field names are offsets, not meanings (python3 tools/param_types.py show resolve_entry_address) */
+typedef struct Rec_resolve_entry_address_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_resolve_entry_address_entry;
+_Static_assert(sizeof(Rec_resolve_entry_address_entry) == 3, "Rec_resolve_entry_address_entry");
+
+/* 0x00000000 Rec_resolve_map_tile_addr_tile_data_ptr: one record, 10 bytes, what these parameters point to: resolve_map_tile_addr(tile_data_ptr); field names are offsets, not meanings (python3 tools/param_types.py show resolve_map_tile_addr) */
+typedef struct Rec_resolve_map_tile_addr_tile_data_ptr {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_resolve_map_tile_addr_tile_data_ptr;
+_Static_assert(sizeof(Rec_resolve_map_tile_addr_tile_data_ptr) == 10, "Rec_resolve_map_tile_addr_tile_data_ptr");
+
+/* 0x00000000 Rec_restart_animation_anim: one record, 7 bytes, what these parameters point to: restart_animation(anim); field names are offsets, not meanings (python3 tools/param_types.py show restart_animation) */
+typedef struct Rec_restart_animation_anim {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+} Rec_restart_animation_anim;
+_Static_assert(sizeof(Rec_restart_animation_anim) == 7, "Rec_restart_animation_anim");
+
+/* 0x00000000 Rec_restart_link_and_fade_object: one record, 13 bytes, what these parameters point to: restart_link_and_fade(object); field names are offsets, not meanings (python3 tools/param_types.py show restart_link_and_fade) */
+typedef struct Rec_restart_link_and_fade_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_restart_link_and_fade_object;
+_Static_assert(sizeof(Rec_restart_link_and_fade_object) == 13, "Rec_restart_link_and_fade_object");
+
+/* 0x00000000 Rec_rfu_service_recv_queue_entry: one record, 6 bytes, what these parameters point to: rfu_service_recv_queue(entry); field names are offsets, not meanings (python3 tools/param_types.py show rfu_service_recv_queue) */
+typedef struct Rec_rfu_service_recv_queue_entry {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+} Rec_rfu_service_recv_queue_entry;
+_Static_assert(sizeof(Rec_rfu_service_recv_queue_entry) == 6, "Rec_rfu_service_recv_queue_entry");
+
+/* 0x00000000 Rec_step_rfu_state_self: one record, 4 bytes, what these parameters point to: step_rfu_state(self); field names are offsets, not meanings (python3 tools/param_types.py show rfu_stateStep) */
+typedef struct Rec_step_rfu_state_self {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_step_rfu_state_self;
+_Static_assert(sizeof(Rec_step_rfu_state_self) == 4, "Rec_step_rfu_state_self");
+
+/* 0x00000000 Rec_step_link_state_rfu_stepLinkState_link_state: one record, 4 bytes, what these parameters point to: step_link_state_rfu_stepLinkState(link_state); field names are offsets, not meanings (python3 tools/param_types.py show rfu_stepLinkState) */
+typedef struct Rec_step_link_state_rfu_stepLinkState_link_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_step_link_state_rfu_stepLinkState_link_state;
+_Static_assert(sizeof(Rec_step_link_state_rfu_stepLinkState_link_state) == 4, "Rec_step_link_state_rfu_stepLinkState_link_state");
+
+/* 0x00000000 Rec_rfu_step_show_navi_comm_error_comm_state: one record, 4 bytes, what these parameters point to: rfu_step_show_navi_comm_error(comm_state); field names are offsets, not meanings (python3 tools/param_types.py show rfu_stepShowNaviCommError) */
+typedef struct Rec_rfu_step_show_navi_comm_error_comm_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+} Rec_rfu_step_show_navi_comm_error_comm_state;
+_Static_assert(sizeof(Rec_rfu_step_show_navi_comm_error_comm_state) == 4, "Rec_rfu_step_show_navi_comm_error_comm_state");
+
+/* 0x00000000 Rec_try_init_link_link_state: one record, 3 bytes, what these parameters point to: try_init_link(link_state); field names are offsets, not meanings (python3 tools/param_types.py show rfu_tryInitLink) */
+typedef struct Rec_try_init_link_link_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_try_init_link_link_state;
+_Static_assert(sizeof(Rec_try_init_link_link_state) == 3, "Rec_try_init_link_link_state");
+
+/* 0x00000000 Rec_runArrivedSelection_menu: one record, 18 bytes, what these parameters point to: runArrivedSelection(menu), slideStepToSelection(menu); field names are offsets, not meanings (python3 tools/param_types.py show runArrivedSelection) */
+typedef struct Rec_runArrivedSelection_menu {
+    u8 pad_00[13];   /* 0x00 */
+    u8 unk_0D;   /* 0x0D */
+    u8 pad_0E[2];   /* 0x0E */
+    u8 unk_10;   /* 0x10 */
+    u8 unk_11;   /* 0x11 */
+} Rec_runArrivedSelection_menu;
+_Static_assert(sizeof(Rec_runArrivedSelection_menu) == 18, "Rec_runArrivedSelection_menu");
+
+/* 0x00000000 Rec_run_object_state_handler_object_4: one record, 4 bytes, what these parameters point to: runObjectStateHandler_802C1D4:run_object_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show runObjectStateHandler_802C1D4) */
+typedef struct Rec_run_object_state_handler_object_4 {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_run_object_state_handler_object_4;
+_Static_assert(sizeof(Rec_run_object_state_handler_object_4) == 4, "Rec_run_object_state_handler_object_4");
+
+/* 0x00000000 Rec_run_ai_sub_state_handler_ai_state: one record, 3 bytes, what these parameters point to: run_ai_sub_state_handler(ai_state); field names are offsets, not meanings (python3 tools/param_types.py show run_ai_sub_state_handler) */
+typedef struct Rec_run_ai_sub_state_handler_ai_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 SubState;   /* 0x02 */
+} Rec_run_ai_sub_state_handler_ai_state;
+_Static_assert(sizeof(Rec_run_ai_sub_state_handler_ai_state) == 3, "Rec_run_ai_sub_state_handler_ai_state");
+
+/* 0x00000000 Rec_run_attack_step_sub_810D8EA_attackVars: one record, 52 bytes, what these parameters point to: run_attack_step_sub_810D8EA(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show run_attack_step_sub_810D8EA) */
+typedef struct Rec_run_attack_step_sub_810D8EA_attackVars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+    u8 pad_14[28];   /* 0x14 */
+    u32 ScratchVar;   /* 0x30 */
+} Rec_run_attack_step_sub_810D8EA_attackVars;
+_Static_assert(sizeof(Rec_run_attack_step_sub_810D8EA_attackVars) == 52, "Rec_run_attack_step_sub_810D8EA_attackVars");
+
+/* 0x00000000 Rec_run_battle_start_info_ptr: one record, 6 bytes, what these parameters point to: run_battle_start(info_ptr); field names are offsets, not meanings (python3 tools/param_types.py show run_battle_start) */
+typedef struct Rec_run_battle_start_info_ptr {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+} Rec_run_battle_start_info_ptr;
+_Static_assert(sizeof(Rec_run_battle_start_info_ptr) == 6, "Rec_run_battle_start_info_ptr");
+
+/* 0x00000000 Rec_run_battle_state_frame_battleState: one record, 3 bytes, what these parameters point to: run_battle_state_frame(battleState); field names are offsets, not meanings (python3 tools/param_types.py show run_battle_state_frame) */
+typedef struct Rec_run_battle_state_frame_battleState {
+    u8 pad_00[2];   /* 0x00 */
+    u8 StatePhase;   /* 0x02 */
+} Rec_run_battle_state_frame_battleState;
+_Static_assert(sizeof(Rec_run_battle_state_frame_battleState) == 3, "Rec_run_battle_state_frame_battleState");
+
+/* 0x00000000 Rec_run_chip_row_r1_in: a table of records, stride 4, 4 bytes, what these parameters point to: run_chip_row(r1_in); field names are offsets, not meanings (python3 tools/param_types.py show run_chip_row) */
+typedef struct Rec_run_chip_row_r1_in {
+    u16 unk_00;   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+} Rec_run_chip_row_r1_in;
+_Static_assert(sizeof(Rec_run_chip_row_r1_in) == 4, "Rec_run_chip_row_r1_in");
+
+/* 0x00000000 Rec_run_chip_row_r2_in: a table of records, stride 8, 8 bytes, what these parameters point to: run_chip_row(r2_in); field names are offsets, not meanings (python3 tools/param_types.py show run_chip_row) */
+typedef struct Rec_run_chip_row_r2_in {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_run_chip_row_r2_in;
+_Static_assert(sizeof(Rec_run_chip_row_r2_in) == 8, "Rec_run_chip_row_r2_in");
+
+/* 0x00000000 Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object: one record, 9 bytes, what these parameters point to: run_current_state_handler_t4_0x79_80E8FE0(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show run_current_state_handler_t4_0x79_80E8FE0) */
+typedef struct Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object;
+_Static_assert(sizeof(Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object) == 9, "Rec_run_current_state_handler_t4_0x79_80E8FE0_battle_object");
+
+/* 0x00000000 Rec_run_current_state_handler_t4_0xc_80E11FC_battle_object: one record, 9 bytes, what these parameters point to: run_current_state_handler_t4_0xc_80E11FC(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show run_current_state_handler_t4_0xc_80E11FC) */
+typedef struct Rec_run_current_state_handler_t4_0xc_80E11FC_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_current_state_handler_t4_0xc_80E11FC_battle_object;
+_Static_assert(sizeof(Rec_run_current_state_handler_t4_0xc_80E11FC_battle_object) == 9, "Rec_run_current_state_handler_t4_0xc_80E11FC_battle_object");
+
+/* 0x00000000 Rec_run_default_animation_frame: one record, 20 bytes, what these parameters point to: run_default_animation(frame); field names are offsets, not meanings (python3 tools/param_types.py show run_default_animation) */
+typedef struct Rec_run_default_animation_frame {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_run_default_animation_frame;
+_Static_assert(sizeof(Rec_run_default_animation_frame) == 20, "Rec_run_default_animation_frame");
+
+/* 0x00000000 Rec_run_dim_screen_action_sub_80E4654_object: one record, 10 bytes, what these parameters point to: run_dim_screen_action_sub_80E4654(object); field names are offsets, not meanings (python3 tools/param_types.py show run_dim_screen_action_sub_80E4654) */
+typedef struct Rec_run_dim_screen_action_sub_80E4654_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+} Rec_run_dim_screen_action_sub_80E4654_object;
+_Static_assert(sizeof(Rec_run_dim_screen_action_sub_80E4654_object) == 10, "Rec_run_dim_screen_action_sub_80E4654_object");
+
+/* 0x00000000 Rec_run_fade_screen_command_cmd: one record, 2 bytes, what these parameters point to: run_fade_screen_command(cmd); field names are offsets, not meanings (python3 tools/param_types.py show run_fade_screen_command) */
+typedef struct Rec_run_fade_screen_command_cmd {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_run_fade_screen_command_cmd;
+_Static_assert(sizeof(Rec_run_fade_screen_command_cmd) == 2, "Rec_run_fade_screen_command_cmd");
+
+/* 0x00000000 Rec_run_fade_screen_command_script_state: one record, 28 bytes, what these parameters point to: run_fade_screen_command(script_state); field names are offsets, not meanings (python3 tools/param_types.py show run_fade_screen_command) */
+typedef struct Rec_run_fade_screen_command_script_state {
+    u8 pad_00[24];   /* 0x00 */
+    u32 unk_18;   /* 0x18 */
+} Rec_run_fade_screen_command_script_state;
+_Static_assert(sizeof(Rec_run_fade_screen_command_script_state) == 28, "Rec_run_fade_screen_command_script_state");
+
+/* 0x00000000 Rec_run_npc_script_actor: one record, 32 bytes, what these parameters point to: run_npc_script(actor); field names are offsets, not meanings (python3 tools/param_types.py show run_npc_script) */
+typedef struct Rec_run_npc_script_actor {
+    u8 pad_00[28];   /* 0x00 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_run_npc_script_actor;
+_Static_assert(sizeof(Rec_run_npc_script_actor) == 32, "Rec_run_npc_script_actor");
+
+/* 0x00000000 Rec_run_object_effect_handler_object: one record, 2 bytes, what these parameters point to: run_object_effect_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_effect_handler) */
+typedef struct Rec_run_object_effect_handler_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_run_object_effect_handler_object;
+_Static_assert(sizeof(Rec_run_object_effect_handler_object) == 2, "Rec_run_object_effect_handler_object");
+
+/* 0x00000000 Rec_run_object_handler_sub_811CD94_object: one record, 10 bytes, what these parameters point to: run_object_handler_sub_811CD94(object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_handler_sub_811CD94) */
+typedef struct Rec_run_object_handler_sub_811CD94_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_run_object_handler_sub_811CD94_object;
+_Static_assert(sizeof(Rec_run_object_handler_sub_811CD94_object) == 10, "Rec_run_object_handler_sub_811CD94_object");
+
+/* 0x00000000 Rec_run_object_state_handler_sub_811CC74_object: one record, 9 bytes, what these parameters point to: run_object_state_handler_sub_811CC74(object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_state_handler_sub_811CC74) */
+typedef struct Rec_run_object_state_handler_sub_811CC74_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_state_handler_sub_811CC74_object;
+_Static_assert(sizeof(Rec_run_object_state_handler_sub_811CC74_object) == 9, "Rec_run_object_state_handler_sub_811CC74_object");
+
+/* 0x00000000 Rec_run_object_state_handler_sub_811D124_object: one record, 10 bytes, what these parameters point to: run_object_state_handler_sub_811D124(object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_state_handler_sub_811D124) */
+typedef struct Rec_run_object_state_handler_sub_811D124_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+} Rec_run_object_state_handler_sub_811D124_object;
+_Static_assert(sizeof(Rec_run_object_state_handler_sub_811D124_object) == 10, "Rec_run_object_state_handler_sub_811D124_object");
+
+/* 0x00000000 Rec_run_object_state_handler_t3_0x4a_80CD4EC_battle_object: one record, 9 bytes, what these parameters point to: run_object_state_handler_t3_0x4a_80CD4EC(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_state_handler_t3_0x4a_80CD4EC) */
+typedef struct Rec_run_object_state_handler_t3_0x4a_80CD4EC_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_object_state_handler_t3_0x4a_80CD4EC_battle_object;
+_Static_assert(sizeof(Rec_run_object_state_handler_t3_0x4a_80CD4EC_battle_object) == 9, "Rec_run_object_state_handler_t3_0x4a_80CD4EC_battle_object");
+
+/* 0x00000000 Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object: one record, 9 bytes, what these parameters point to: run_object_state_handler_t4_0x87_80E97F0(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_state_handler_t4_0x87_80E97F0) */
+typedef struct Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object;
+_Static_assert(sizeof(Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object) == 9, "Rec_run_object_state_handler_t4_0x87_80E97F0_battle_object");
+
+/* 0x00000000 Rec_run_object_tail_object: one record, 22 bytes, what these parameters point to: run_object_tail(object); field names are offsets, not meanings (python3 tools/param_types.py show run_object_tail) */
+typedef struct Rec_run_object_tail_object {
+    u8 pad_00[21];   /* 0x00 */
+    u8 unk_15;   /* 0x15 */
+} Rec_run_object_tail_object;
+_Static_assert(sizeof(Rec_run_object_tail_object) == 22, "Rec_run_object_tail_object");
+
+/* 0x00000000 Rec_run_prompt_frame_prompt: one record, 3 bytes, what these parameters point to: run_prompt_frame(prompt); field names are offsets, not meanings (python3 tools/param_types.py show run_prompt_frame) */
+typedef struct Rec_run_prompt_frame_prompt {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_run_prompt_frame_prompt;
+_Static_assert(sizeof(Rec_run_prompt_frame_prompt) == 3, "Rec_run_prompt_frame_prompt");
+
+/* 0x00000000 Rec_run_selected_chat_handler_state: one record, 4 bytes, what these parameters point to: run_selected_chat_handler(state); field names are offsets, not meanings (python3 tools/param_types.py show run_selected_chat_handler) */
+typedef struct Rec_run_selected_chat_handler_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_run_selected_chat_handler_state;
+_Static_assert(sizeof(Rec_run_selected_chat_handler_state) == 4, "Rec_run_selected_chat_handler_state");
+
+/* 0x00000000 Rec_run_selected_scene_handler_state: one record, 2 bytes, what these parameters point to: run_selected_scene_handler(state); field names are offsets, not meanings (python3 tools/param_types.py show run_selected_scene_handler) */
+typedef struct Rec_run_selected_scene_handler_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_run_selected_scene_handler_state;
+_Static_assert(sizeof(Rec_run_selected_scene_handler_state) == 2, "Rec_run_selected_scene_handler_state");
+
+/* 0x00000000 Rec_run_state_handler_t3_0x2_80C51AC_battle_object: one record, 9 bytes, what these parameters point to: run_state_handler_t3_0x2_80C51AC(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show run_state_handler_t3_0x2_80C51AC) */
+typedef struct Rec_run_state_handler_t3_0x2_80C51AC_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_state_handler_t3_0x2_80C51AC_battle_object;
+_Static_assert(sizeof(Rec_run_state_handler_t3_0x2_80C51AC_battle_object) == 9, "Rec_run_state_handler_t3_0x2_80C51AC_battle_object");
+
+/* 0x00000000 Rec_update_object_by_state_t3_0xba_80DC5F8_object: one record, 9 bytes, what these parameters point to: run_state_handler_t3_0xba_80DC5F8(object), update_object_by_state_t3_0xba_80DC5F8(object); field names are offsets, not meanings (python3 tools/param_types.py show run_state_handler_t3_0xba_80DC5F8) */
+typedef struct Rec_update_object_by_state_t3_0xba_80DC5F8_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_update_object_by_state_t3_0xba_80DC5F8_object;
+_Static_assert(sizeof(Rec_update_object_by_state_t3_0xba_80DC5F8_object) == 9, "Rec_update_object_by_state_t3_0xba_80DC5F8_object");
+
+/* 0x00000000 Rec_run_state_handler_t4_0x2c_80E3728_battle_object: one record, 9 bytes, what these parameters point to: run_state_handler_t4_0x2c_80E3728(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show run_state_handler_t4_0x2c_80E3728) */
+typedef struct Rec_run_state_handler_t4_0x2c_80E3728_battle_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_state_handler_t4_0x2c_80E3728_battle_object;
+_Static_assert(sizeof(Rec_run_state_handler_t4_0x2c_80E3728_battle_object) == 9, "Rec_run_state_handler_t4_0x2c_80E3728_battle_object");
+
+/* 0x00000000 Rec_run_state_phase_handler_sub_8009BAC_battleState: one record, 3 bytes, what these parameters point to: run_state_phase_handler_sub_8009BAC(battleState); field names are offsets, not meanings (python3 tools/param_types.py show run_state_phase_handler_sub_8009BAC) */
+typedef struct Rec_run_state_phase_handler_sub_8009BAC_battleState {
+    u8 pad_00[2];   /* 0x00 */
+    u8 StatePhase;   /* 0x02 */
+} Rec_run_state_phase_handler_sub_8009BAC_battleState;
+_Static_assert(sizeof(Rec_run_state_phase_handler_sub_8009BAC_battleState) == 3, "Rec_run_state_phase_handler_sub_8009BAC_battleState");
+
+/* 0x00000000 Rec_run_static_actor_state_object: one record, 9 bytes, what these parameters point to: run_static_actor_state(object); field names are offsets, not meanings (python3 tools/param_types.py show run_static_actor_state) */
+typedef struct Rec_run_static_actor_state_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_run_static_actor_state_object;
+_Static_assert(sizeof(Rec_run_static_actor_state_object) == 9, "Rec_run_static_actor_state_object");
+
+/* 0x00000000 Rec_run_table_base: a table of records, stride 8, 8 bytes, what these parameters point to: run_table(base); field names are offsets, not meanings (python3 tools/param_types.py show run_table) */
+typedef struct Rec_run_table_base {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_run_table_base;
+_Static_assert(sizeof(Rec_run_table_base) == 8, "Rec_run_table_base");
+
+/* 0x00000000 Rec_save_frame_regs_frame: one record, 24 bytes, what these parameters point to: save_frame_regs(frame); field names are offsets, not meanings (python3 tools/param_types.py show save_frame_regs) */
+typedef struct Rec_save_frame_regs_frame {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+} Rec_save_frame_regs_frame;
+_Static_assert(sizeof(Rec_save_frame_regs_frame) == 24, "Rec_save_frame_regs_frame");
+
+/* 0x00000000 Rec_scan_entries_first: a table of records, stride 16, 16 bytes, what these parameters point to: scan_entries(first); field names are offsets, not meanings (python3 tools/param_types.py show scan_entries) */
+typedef struct Rec_scan_entries_first {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u32 unk_04;   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[4];   /* 0x0C */
+} Rec_scan_entries_first;
+_Static_assert(sizeof(Rec_scan_entries_first) == 16, "Rec_scan_entries_first");
+
+/* 0x00000000 Rec_scan_entries_link: one record, 32 bytes, what these parameters point to: scan_entries(link); field names are offsets, not meanings (python3 tools/param_types.py show scan_entries) */
+typedef struct Rec_scan_entries_link {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_scan_entries_link;
+_Static_assert(sizeof(Rec_scan_entries_link) == 32, "Rec_scan_entries_link");
+
+/* 0x00000000 Rec_scan_entry_pair_base: one record, 26 bytes, what these parameters point to: scan_entry_pair(base); field names are offsets, not meanings (python3 tools/param_types.py show scan_entry_pair) */
+typedef struct Rec_scan_entry_pair_base {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[14];   /* 0x0A */
+    u16 unk_18;   /* 0x18 */
+} Rec_scan_entry_pair_base;
+_Static_assert(sizeof(Rec_scan_entry_pair_base) == 26, "Rec_scan_entry_pair_base");
+
+/* 0x00000000 Rec_scan_gold_cyclic_base: a table of records, stride 8, 8 bytes, what these parameters point to: scan_gold_cyclic(base); field names are offsets, not meanings (python3 tools/param_types.py show scan_gold_cyclic) */
+typedef struct Rec_scan_gold_cyclic_base {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+} Rec_scan_gold_cyclic_base;
+_Static_assert(sizeof(Rec_scan_gold_cyclic_base) == 8, "Rec_scan_gold_cyclic_base");
+
+/* 0x00000000 Rec_scan_link_entries_linkState: one record, 32 bytes, what these parameters point to: scan_link_entries(linkState); field names are offsets, not meanings (python3 tools/param_types.py show scan_link_entries) */
+typedef struct Rec_scan_link_entries_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_scan_link_entries_linkState;
+_Static_assert(sizeof(Rec_scan_link_entries_linkState) == 32, "Rec_scan_link_entries_linkState");
+
+/* 0x00000000 Rec_scan_link_records_linkState: one record, 32 bytes, what these parameters point to: scan_link_records(linkState); field names are offsets, not meanings (python3 tools/param_types.py show scan_link_records) */
+typedef struct Rec_scan_link_records_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_scan_link_records_linkState;
+_Static_assert(sizeof(Rec_scan_link_records_linkState) == 32, "Rec_scan_link_records_linkState");
+
+/* 0x00000000 Rec_screen_fade_out_step_tick_fade: one record, 8 bytes, what these parameters point to: screen_fade_out_step_tick(fade); field names are offsets, not meanings (python3 tools/param_types.py show screenFadeOutStepTick_801CE6C) */
+typedef struct Rec_screen_fade_out_step_tick_fade {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[5];   /* 0x01 */
+    u8 unk_06;   /* 0x06 */
+    u8 unk_07;   /* 0x07 */
+} Rec_screen_fade_out_step_tick_fade;
+_Static_assert(sizeof(Rec_screen_fade_out_step_tick_fade) == 8, "Rec_screen_fade_out_step_tick_fade");
+
+/* 0x00000000 Rec_screen_fade_update_fade: one record, 32 bytes, what these parameters point to: screen_fade_update(fade); field names are offsets, not meanings (python3 tools/param_types.py show screenFade_advanceAndRepaint_8006366) */
+typedef struct Rec_screen_fade_update_fade {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u32 unk_10;   /* 0x10 */
+    u32 unk_14;   /* 0x14 */
+    u16 unk_18;   /* 0x18 */
+    u8 pad_1A[2];   /* 0x1A */
+    u16 unk_1C;   /* 0x1C */
+    u8 pad_1E[2];   /* 0x1E */
+} Rec_screen_fade_update_fade;
+_Static_assert(sizeof(Rec_screen_fade_update_fade) == 32, "Rec_screen_fade_update_fade");
+
+/* 0x00000000 Rec_screen_fade_blank_and_dispatch_state: one record, 8 bytes, what these parameters point to: screen_fade_blank_and_dispatch(state); field names are offsets, not meanings (python3 tools/param_types.py show screen_fade_blank_and_dispatch) */
+typedef struct Rec_screen_fade_blank_and_dispatch_state {
+    u8 pad_00[4];   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+} Rec_screen_fade_blank_and_dispatch_state;
+_Static_assert(sizeof(Rec_screen_fade_blank_and_dispatch_state) == 8, "Rec_screen_fade_blank_and_dispatch_state");
+
+/* 0x00000000 Rec_script_cmd_start_fade_cursor: one record, 2 bytes, what these parameters point to: script_cmd_start_fade(cursor); field names are offsets, not meanings (python3 tools/param_types.py show script_cmd_start_fade) */
+typedef struct Rec_script_cmd_start_fade_cursor {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_script_cmd_start_fade_cursor;
+_Static_assert(sizeof(Rec_script_cmd_start_fade_cursor) == 2, "Rec_script_cmd_start_fade_cursor");
+
+/* 0x00000000 Rec_script_cmd_start_fade_script_state: one record, 28 bytes, what these parameters point to: script_cmd_start_fade(script_state); field names are offsets, not meanings (python3 tools/param_types.py show script_cmd_start_fade) */
+typedef struct Rec_script_cmd_start_fade_script_state {
+    u8 pad_00[24];   /* 0x00 */
+    u32 unk_18;   /* 0x18 */
+} Rec_script_cmd_start_fade_script_state;
+_Static_assert(sizeof(Rec_script_cmd_start_fade_script_state) == 28, "Rec_script_cmd_start_fade_script_state");
+
+/* 0x00000000 Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base: a table of records, stride 32, 32 bytes, what these parameters point to: sel_entry_battleObject_selectAIDataHandler_81347A4(table_base); field names are offsets, not meanings (python3 tools/param_types.py show sel_entry_battleObject_selectAIDataHandler_81347A4) */
+typedef struct Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base {
+    u32 unk_00;   /* 0x00 */
+    u8 pad_04[28];   /* 0x04 */
+} Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base;
+_Static_assert(sizeof(Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base) == 32, "Rec_sel_entry_battleObject_selectAIDataHandler_81347A4_table_base");
+
+/* 0x00000000 Rec_set_bits_in_byte_at_offset1_base: one record, 2 bytes, what these parameters point to: set_bits_in_byte_at_offset1(base); field names are offsets, not meanings (python3 tools/param_types.py show set_bits_in_byte_at_offset1) */
+typedef struct Rec_set_bits_in_byte_at_offset1_base {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_set_bits_in_byte_at_offset1_base;
+_Static_assert(sizeof(Rec_set_bits_in_byte_at_offset1_base) == 2, "Rec_set_bits_in_byte_at_offset1_base");
+
+/* 0x00000000 Rec_set_byte_2036847_for_state_block: one record, 9 bytes, what these parameters point to: set_byte_2036847_for_state(block); field names are offsets, not meanings (python3 tools/param_types.py show set_byte_2036847_for_state) */
+typedef struct Rec_set_byte_2036847_for_state_block {
+    u8 pad_00[7];   /* 0x00 */
+    u8 unk_07;   /* 0x07 */
+    u8 unk_08;   /* 0x08 */
+} Rec_set_byte_2036847_for_state_block;
+_Static_assert(sizeof(Rec_set_byte_2036847_for_state_block) == 9, "Rec_set_byte_2036847_for_state_block");
+
+/* 0x00000000 Rec_set_cancel_flag_menu: one record, 28 bytes, what these parameters point to: set_cancel_flag(menu); field names are offsets, not meanings (python3 tools/param_types.py show set_cancel_flag) */
+typedef struct Rec_set_cancel_flag_menu {
+    u8 pad_00[27];   /* 0x00 */
+    u8 unk_1B;   /* 0x1B */
+} Rec_set_cancel_flag_menu;
+_Static_assert(sizeof(Rec_set_cancel_flag_menu) == 28, "Rec_set_cancel_flag_menu");
+
+/* 0x00000000 Rec_set_chatbox_flag_range_entry: one record, 5 bytes, what these parameters point to: set_chatbox_flag_range(entry); field names are offsets, not meanings (python3 tools/param_types.py show set_chatbox_flag_range) */
+typedef struct Rec_set_chatbox_flag_range_entry {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+} Rec_set_chatbox_flag_range_entry;
+_Static_assert(sizeof(Rec_set_chatbox_flag_range_entry) == 5, "Rec_set_chatbox_flag_range_entry");
+
+/* 0x00000000 Rec_set_copy_count_chip: one record, 24 bytes, what these parameters point to: set_copy_count(chip); field names are offsets, not meanings (python3 tools/param_types.py show set_copy_count) */
+typedef struct Rec_set_copy_count_chip {
+    u8 pad_00[20];   /* 0x00 */
+    u32 unk_14;   /* 0x14 */
+} Rec_set_copy_count_chip;
+_Static_assert(sizeof(Rec_set_copy_count_chip) == 24, "Rec_set_copy_count_chip");
+
+/* 0x00000000 Rec_set_haze_entry_entry: one record, 62 bytes, what these parameters point to: set_haze_entry(entry); field names are offsets, not meanings (python3 tools/param_types.py show set_haze_entry) */
+typedef struct Rec_set_haze_entry_entry {
+    u8 pad_00[58];   /* 0x00 */
+    u16 unk_3A;   /* 0x3A */
+    u16 unk_3C;   /* 0x3C */
+} Rec_set_haze_entry_entry;
+_Static_assert(sizeof(Rec_set_haze_entry_entry) == 62, "Rec_set_haze_entry_entry");
+
+/* 0x00000000 Rec_set_object_fields_obj: one record, 6 bytes, what these parameters point to: set_object_fields(obj); field names are offsets, not meanings (python3 tools/param_types.py show set_object_fields) */
+typedef struct Rec_set_object_fields_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[2];   /* 0x03 */
+    u8 unk_05;   /* 0x05 */
+} Rec_set_object_fields_obj;
+_Static_assert(sizeof(Rec_set_object_fields_obj) == 6, "Rec_set_object_fields_obj");
+
+/* 0x00000000 Rec_set_object_state_object: one record, 18 bytes, what these parameters point to: set_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show set_object_state) */
+typedef struct Rec_set_object_state_object {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[4];   /* 0x0C */
+    u8 unk_10;   /* 0x10 */
+    u8 pad_11[1];   /* 0x11 */
+} Rec_set_object_state_object;
+_Static_assert(sizeof(Rec_set_object_state_object) == 18, "Rec_set_object_state_object");
+
+/* 0x00000000 Rec_set_panel_choose_callback_attackVars: one record, 60 bytes, what these parameters point to: set_panel_choose_callback(attackVars), sub_810D61E:start_ai_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show set_panel_choose_callback) */
+typedef struct Rec_set_panel_choose_callback_attackVars {
+    u8 pad_00[3];   /* 0x00 */
+    u8 AiDifficultyTier;   /* 0x03 */
+    u8 pad_04[8];   /* 0x04 */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 TimerOrCycles;   /* 0x0D */
+    u8 SubStepIndex;   /* 0x0E */
+    u8 AttackStepIndex;   /* 0x0F */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[6];   /* 0x12 */
+    u16 AttackDuration;   /* 0x18 */
+    u8 pad_1A[14];   /* 0x1A */
+    u32 PanelChooseCallback;   /* 0x28 */
+    u8 pad_2C[4];   /* 0x2C */
+    u32 ScratchVar;   /* 0x30 */
+    u32 AiAttackParam;   /* 0x34 */
+    u32 PanelParamFlags2;   /* 0x38 */
+} Rec_set_panel_choose_callback_attackVars;
+_Static_assert(sizeof(Rec_set_panel_choose_callback_attackVars) == 60, "Rec_set_panel_choose_callback_attackVars");
+
+/* 0x00000000 Rec_set_sprite_animation_index_object: one record, 3 bytes, what these parameters point to: set_sprite_animation_index(object); field names are offsets, not meanings (python3 tools/param_types.py show set_sprite_animation_index) */
+typedef struct Rec_set_sprite_animation_index_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 TypeAndSpriteOffset;   /* 0x02 */
+} Rec_set_sprite_animation_index_object;
+_Static_assert(sizeof(Rec_set_sprite_animation_index_object) == 3, "Rec_set_sprite_animation_index_object");
+
+/* 0x00000000 Rec_set_state_byte_after_call_base: one record, 73 bytes, what these parameters point to: set_state_byte_after_call(base); field names are offsets, not meanings (python3 tools/param_types.py show set_state_byte_after_call) */
+typedef struct Rec_set_state_byte_after_call_base {
+    u8 pad_00[72];   /* 0x00 */
+    u8 unk_48;   /* 0x48 */
+} Rec_set_state_byte_after_call_base;
+_Static_assert(sizeof(Rec_set_state_byte_after_call_base) == 73, "Rec_set_state_byte_after_call_base");
+
+/* 0x00000000 Rec_set_tagged_object_position_object: one record, 56 bytes, what these parameters point to: set_tagged_object_position(object); field names are offsets, not meanings (python3 tools/param_types.py show set_tagged_object_position) */
+typedef struct Rec_set_tagged_object_position_object {
+    u8 pad_00[36];   /* 0x00 */
+    u16 unk_24;   /* 0x24 */
+    u16 unk_26;   /* 0x26 */
+    u16 unk_28;   /* 0x28 */
+    u8 pad_2A[10];   /* 0x2A */
+    u32 unk_34;   /* 0x34 */
+} Rec_set_tagged_object_position_object;
+_Static_assert(sizeof(Rec_set_tagged_object_position_object) == 56, "Rec_set_tagged_object_position_object");
+
+/* 0x00000000 Rec_set_timer_from_table_obj: one record, 14 bytes, what these parameters point to: set_timer_from_table(obj); field names are offsets, not meanings (python3 tools/param_types.py show set_timer_from_table) */
+typedef struct Rec_set_timer_from_table_obj {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 pad_06[3];   /* 0x06 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[2];   /* 0x0A */
+    u16 unk_0C;   /* 0x0C */
+} Rec_set_timer_from_table_obj;
+_Static_assert(sizeof(Rec_set_timer_from_table_obj) == 14, "Rec_set_timer_from_table_obj");
+
+/* 0x00000000 Rec_setup_and_wait_cross_net_state: one record, 10 bytes, what these parameters point to: setup_and_wait_cross_net(state); field names are offsets, not meanings (python3 tools/param_types.py show setup_and_wait_cross_net) */
+typedef struct Rec_setup_and_wait_cross_net_state {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_setup_and_wait_cross_net_state;
+_Static_assert(sizeof(Rec_setup_and_wait_cross_net_state) == 10, "Rec_setup_and_wait_cross_net_state");
+
+/* 0x00000000 Rec_setup_rfu_transfer_state: one record, 4 bytes, what these parameters point to: setup_rfu_transfer(state); field names are offsets, not meanings (python3 tools/param_types.py show setup_rfu_transfer) */
+typedef struct Rec_setup_rfu_transfer_state {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_setup_rfu_transfer_state;
+_Static_assert(sizeof(Rec_setup_rfu_transfer_state) == 4, "Rec_setup_rfu_transfer_state");
+
+/* 0x00000000 Rec_setup_sniper_attack_ai_data: one record, 23 bytes, what these parameters point to: setup_sniper_attack(ai_data); field names are offsets, not meanings (python3 tools/param_types.py show setup_sniper_attack) */
+typedef struct Rec_setup_sniper_attack_ai_data {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Version_16;   /* 0x16 */
+} Rec_setup_sniper_attack_ai_data;
+_Static_assert(sizeof(Rec_setup_sniper_attack_ai_data) == 23, "Rec_setup_sniper_attack_ai_data");
+
+/* 0x00000000 Rec_shift_object_fields_obj: one record, 28 bytes, what these parameters point to: shift_object_fields(obj); field names are offsets, not meanings (python3 tools/param_types.py show shift_object_fields) */
+typedef struct Rec_shift_object_fields_obj {
+    u8 pad_00[24];   /* 0x00 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+} Rec_shift_object_fields_obj;
+_Static_assert(sizeof(Rec_shift_object_fields_obj) == 28, "Rec_shift_object_fields_obj");
+
+/* 0x00000000 Rec_sine_drift_step_obj: one record, 28 bytes, what these parameters point to: sine_drift_step(obj); field names are offsets, not meanings (python3 tools/param_types.py show sine_drift_step) */
+typedef struct Rec_sine_drift_step_obj {
+    u8 pad_00[22];   /* 0x00 */
+    u16 unk_16;   /* 0x16 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+} Rec_sine_drift_step_obj;
+_Static_assert(sizeof(Rec_sine_drift_step_obj) == 28, "Rec_sine_drift_step_obj");
+
+/* 0x00000000 Rec_sine_drift_step_other: one record, 22 bytes, what these parameters point to: sine_drift_step(other); field names are offsets, not meanings (python3 tools/param_types.py show sine_drift_step) */
+typedef struct Rec_sine_drift_step_other {
+    u8 pad_00[20];   /* 0x00 */
+    u16 unk_14;   /* 0x14 */
+} Rec_sine_drift_step_other;
+_Static_assert(sizeof(Rec_sine_drift_step_other) == 22, "Rec_sine_drift_step_other");
+
+/* 0x00000000 Rec_skip_tile_descriptor_by_type_descriptor: one record, 2 bytes, what these parameters point to: skip_tile_descriptor_by_type(descriptor); field names are offsets, not meanings (python3 tools/param_types.py show skip_tile_descriptor_by_type) */
+typedef struct Rec_skip_tile_descriptor_by_type_descriptor {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_skip_tile_descriptor_by_type_descriptor;
+_Static_assert(sizeof(Rec_skip_tile_descriptor_by_type_descriptor) == 2, "Rec_skip_tile_descriptor_by_type_descriptor");
+
+/* 0x00000000 Rec_soul_effect_tile_entry: one record, 6 bytes, what these parameters point to: soul_effect_tile(entry); field names are offsets, not meanings (python3 tools/param_types.py show soul_effect_tile) */
+typedef struct Rec_soul_effect_tile_entry {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+} Rec_soul_effect_tile_entry;
+_Static_assert(sizeof(Rec_soul_effect_tile_entry) == 6, "Rec_soul_effect_tile_entry");
+
+/* 0x00000000 Rec_step_fade_sequence_fadeSeq: one record, 20 bytes, what these parameters point to: step_fade_sequence(fadeSeq); field names are offsets, not meanings (python3 tools/param_types.py show sound_stepFadeSequence) */
+typedef struct Rec_step_fade_sequence_fadeSeq {
+    u8 pad_00[18];   /* 0x00 */
+    u8 JumpOffset12;   /* 0x12 */
+    u8 FadeSeqIndex;   /* 0x13 */
+} Rec_step_fade_sequence_fadeSeq;
+_Static_assert(sizeof(Rec_step_fade_sequence_fadeSeq) == 20, "Rec_step_fade_sequence_fadeSeq");
+
+/* 0x00000000 Rec_spawn_enemy_from_setup_setup: one record, 4 bytes, what these parameters point to: spawn_enemy_from_setup(setup); field names are offsets, not meanings (python3 tools/param_types.py show spawnEnemy_80073E2) */
+typedef struct Rec_spawn_enemy_from_setup_setup {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+} Rec_spawn_enemy_from_setup_setup;
+_Static_assert(sizeof(Rec_spawn_enemy_from_setup_setup) == 4, "Rec_spawn_enemy_from_setup_setup");
+
+/* 0x00000000 Rec_spawn_metal_cube_r6: one record, 2 bytes, what these parameters point to: spawn_metal_cube(r6); field names are offsets, not meanings (python3 tools/param_types.py show spawnMetalCube_800748A) */
+typedef struct Rec_spawn_metal_cube_r6 {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_spawn_metal_cube_r6;
+_Static_assert(sizeof(Rec_spawn_metal_cube_r6) == 2, "Rec_spawn_metal_cube_r6");
+
+/* 0x00000000 Rec_spawn_mystery_data_setup: one record, 3 bytes, what these parameters point to: spawn_mystery_data(setup); field names are offsets, not meanings (python3 tools/param_types.py show spawnMysteryData_8007424) */
+typedef struct Rec_spawn_mystery_data_setup {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_spawn_mystery_data_setup;
+_Static_assert(sizeof(Rec_spawn_mystery_data_setup) == 3, "Rec_spawn_mystery_data_setup");
+
+/* 0x00000000 Rec_spawn_rock_enemy_setup: one record, 2 bytes, what these parameters point to: spawn_rock(enemy_setup); field names are offsets, not meanings (python3 tools/param_types.py show spawnRock_8007450) */
+typedef struct Rec_spawn_rock_enemy_setup {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_spawn_rock_enemy_setup;
+_Static_assert(sizeof(Rec_spawn_rock_enemy_setup) == 2, "Rec_spawn_rock_enemy_setup");
+
+/* 0x00000000 Rec_spawn_ai_attack_hitbox_attack_vars: one record, 12 bytes, what these parameters point to: spawn_ai_attack_hitbox(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show spawn_ai_attack_hitbox) */
+typedef struct Rec_spawn_ai_attack_hitbox_attack_vars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 Damage;   /* 0x08 */
+} Rec_spawn_ai_attack_hitbox_attack_vars;
+_Static_assert(sizeof(Rec_spawn_ai_attack_hitbox_attack_vars) == 12, "Rec_spawn_ai_attack_hitbox_attack_vars");
+
+/* 0x00000000 Rec_spawn_child_object_sub_80DE112_source_obj: one record, 23 bytes, what these parameters point to: spawn_child_object_sub_80DE112(source_obj); field names are offsets, not meanings (python3 tools/param_types.py show spawn_child_object_sub_80DE112) */
+typedef struct Rec_spawn_child_object_sub_80DE112_source_obj {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_spawn_child_object_sub_80DE112_source_obj;
+_Static_assert(sizeof(Rec_spawn_child_object_sub_80DE112_source_obj) == 23, "Rec_spawn_child_object_sub_80DE112_source_obj");
+
+/* 0x00000000 Rec_spawn_effect_object_work: one record, 16 bytes, what these parameters point to: spawn_effect_object(work); field names are offsets, not meanings (python3 tools/param_types.py show spawn_effect_object) */
+typedef struct Rec_spawn_effect_object_work {
+    u8 pad_00[12];   /* 0x00 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_spawn_effect_object_work;
+_Static_assert(sizeof(Rec_spawn_effect_object_work) == 16, "Rec_spawn_effect_object_work");
+
+/* 0x00000000 Rec_spawn_front_panel_collision_region_params: one record, 8 bytes, what these parameters point to: spawn_front_panel_collision_region(params); field names are offsets, not meanings (python3 tools/param_types.py show spawn_front_panel_collision_region) */
+typedef struct Rec_spawn_front_panel_collision_region_params {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u32 unk_04;   /* 0x04 */
+} Rec_spawn_front_panel_collision_region_params;
+_Static_assert(sizeof(Rec_spawn_front_panel_collision_region_params) == 8, "Rec_spawn_front_panel_collision_region_params");
+
+/* 0x00000000 Rec_spawn_guardian_from_setup_setup: one record, 3 bytes, what these parameters point to: spawn_guardian_from_setup(setup); field names are offsets, not meanings (python3 tools/param_types.py show spawn_guardian_from_setup) */
+typedef struct Rec_spawn_guardian_from_setup_setup {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_spawn_guardian_from_setup_setup;
+_Static_assert(sizeof(Rec_spawn_guardian_from_setup_setup) == 3, "Rec_spawn_guardian_from_setup_setup");
+
+/* 0x00000000 Rec_spawn_linked_object_4c_source_obj: one record, 23 bytes, what these parameters point to: spawn_linked_object_4c(source_obj); field names are offsets, not meanings (python3 tools/param_types.py show spawn_linked_object_4c) */
+typedef struct Rec_spawn_linked_object_4c_source_obj {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_spawn_linked_object_4c_source_obj;
+_Static_assert(sizeof(Rec_spawn_linked_object_4c_source_obj) == 23, "Rec_spawn_linked_object_4c_source_obj");
+
+/* 0x00000000 Rec_spawn_object_at_player_and_play_sfx_frame: one record, 20 bytes, what these parameters point to: spawn_object_at_player_and_play_sfx(frame); field names are offsets, not meanings (python3 tools/param_types.py show spawn_object_at_player_and_play_sfx) */
+typedef struct Rec_spawn_object_at_player_and_play_sfx_frame {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_spawn_object_at_player_and_play_sfx_frame;
+_Static_assert(sizeof(Rec_spawn_object_at_player_and_play_sfx_frame) == 20, "Rec_spawn_object_at_player_and_play_sfx_frame");
+
+/* 0x00000000 Rec_spawn_panel_object_sub_80E21AC_sourceObj: one record, 24 bytes, what these parameters point to: spawn_panel_object_sub_80E21AC(sourceObj); field names are offsets, not meanings (python3 tools/param_types.py show spawn_panel_object_sub_80E21AC) */
+typedef struct Rec_spawn_panel_object_sub_80E21AC_sourceObj {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_panel_object_sub_80E21AC_sourceObj;
+_Static_assert(sizeof(Rec_spawn_panel_object_sub_80E21AC_sourceObj) == 24, "Rec_spawn_panel_object_sub_80E21AC_sourceObj");
+
+/* 0x00000000 Rec_spawn_panel_object_sub_80E46B6_related: one record, 24 bytes, what these parameters point to: spawn_panel_object_sub_80E46B6(related); field names are offsets, not meanings (python3 tools/param_types.py show spawn_panel_object_sub_80E46B6) */
+typedef struct Rec_spawn_panel_object_sub_80E46B6_related {
+    u8 pad_00[22];   /* 0x00 */
+    u16 AllianceAndDirectionFlip;   /* 0x16 */
+} Rec_spawn_panel_object_sub_80E46B6_related;
+_Static_assert(sizeof(Rec_spawn_panel_object_sub_80E46B6_related) == 24, "Rec_spawn_panel_object_sub_80E46B6_related");
+
+/* 0x00000000 Rec_spawn_rock_cube_setup: one record, 3 bytes, what these parameters point to: spawn_rock_cube(setup); field names are offsets, not meanings (python3 tools/param_types.py show spawn_rock_cube) */
+typedef struct Rec_spawn_rock_cube_setup {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+} Rec_spawn_rock_cube_setup;
+_Static_assert(sizeof(Rec_spawn_rock_cube_setup) == 3, "Rec_spawn_rock_cube_setup");
+
+/* 0x00000000 Rec_spawn_type4_object_ctx_stack: one record, 20 bytes, what these parameters point to: spawn_type4_object(ctx_stack); field names are offsets, not meanings (python3 tools/param_types.py show spawn_type4_object) */
+typedef struct Rec_spawn_type4_object_ctx_stack {
+    u32 unk_00;   /* 0x00 */
+    u32 unk_04;   /* 0x04 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+    u32 unk_10;   /* 0x10 */
+} Rec_spawn_type4_object_ctx_stack;
+_Static_assert(sizeof(Rec_spawn_type4_object_ctx_stack) == 20, "Rec_spawn_type4_object_ctx_stack");
+
+/* 0x00000000 Rec_sprite_scrollStepAndCullOffscreen_spriteRecord: one record, 18 bytes, what these parameters point to: sprite_scrollStepAndCullOffscreen(spriteRecord); field names are offsets, not meanings (python3 tools/param_types.py show sprite_scrollStepAndCullOffscreen) */
+typedef struct Rec_sprite_scrollStepAndCullOffscreen_spriteRecord {
+    u8 pad_00[16];   /* 0x00 */
+    s16 unk_10;   /* 0x10 */
+} Rec_sprite_scrollStepAndCullOffscreen_spriteRecord;
+_Static_assert(sizeof(Rec_sprite_scrollStepAndCullOffscreen_spriteRecord) == 18, "Rec_sprite_scrollStepAndCullOffscreen_spriteRecord");
+
+/* 0x00000000 Rec_stamp_row_copies_row: one record, 24 bytes, what these parameters point to: stamp_row_copies(row); field names are offsets, not meanings (python3 tools/param_types.py show stamp_row_copies) */
+typedef struct Rec_stamp_row_copies_row {
+    u8 pad_00[20];   /* 0x00 */
+    union {
+        u32 unk_14;   /* 0x14 */
+        u16 unk_14_u16;   /* 0x14 */
+    };
+} Rec_stamp_row_copies_row;
+_Static_assert(sizeof(Rec_stamp_row_copies_row) == 24, "Rec_stamp_row_copies_row");
+
+/* 0x00000000 Rec_start_fade_state_fade_state: one record, 32 bytes, what these parameters point to: start_fade_state(fade_state); field names are offsets, not meanings (python3 tools/param_types.py show startFadeState) */
+typedef struct Rec_start_fade_state_fade_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[9];   /* 0x03 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[11];   /* 0x0D */
+    u32 unk_18;   /* 0x18 */
+    u32 unk_1C;   /* 0x1C */
+} Rec_start_fade_state_fade_state;
+_Static_assert(sizeof(Rec_start_fade_state_fade_state) == 32, "Rec_start_fade_state_fade_state");
+
+/* 0x00000000 Rec_start_battle_object_phase_battle_object: one record, 34 bytes, what these parameters point to: start_battle_object_phase(battle_object); field names are offsets, not meanings (python3 tools/param_types.py show start_battle_object_phase) */
+typedef struct Rec_start_battle_object_phase_battle_object {
+    u8 pad_00[10];   /* 0x00 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_start_battle_object_phase_battle_object;
+_Static_assert(sizeof(Rec_start_battle_object_phase_battle_object) == 34, "Rec_start_battle_object_phase_battle_object");
+
+/* 0x00000000 Rec_start_fade_after_chatbox_check_status_base: one record, 13 bytes, what these parameters point to: start_fade_after_chatbox_check(status_base); field names are offsets, not meanings (python3 tools/param_types.py show start_fade_after_chatbox_check) */
+typedef struct Rec_start_fade_after_chatbox_check_status_base {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_start_fade_after_chatbox_check_status_base;
+_Static_assert(sizeof(Rec_start_fade_after_chatbox_check_status_base) == 13, "Rec_start_fade_after_chatbox_check_status_base");
+
+/* 0x00000000 Rec_start_first_battle_tutorial_battle_obj: one record, 14 bytes, what these parameters point to: start_first_battle_tutorial(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show start_first_battle_tutorial) */
+typedef struct Rec_start_first_battle_tutorial_battle_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[8];   /* 0x04 */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+} Rec_start_first_battle_tutorial_battle_obj;
+_Static_assert(sizeof(Rec_start_first_battle_tutorial_battle_obj) == 14, "Rec_start_first_battle_tutorial_battle_obj");
+
+/* 0x00000000 Rec_start_object_action_object: one record, 36 bytes, what these parameters point to: start_object_action(object); field names are offsets, not meanings (python3 tools/param_types.py show start_object_action) */
+typedef struct Rec_start_object_action_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 pad_0C[4];   /* 0x0C */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[17];   /* 0x11 */
+    u16 Timer2;   /* 0x22 */
+} Rec_start_object_action_object;
+_Static_assert(sizeof(Rec_start_object_action_object) == 36, "Rec_start_object_action_object");
+
+/* 0x00000000 Rec_start_object_sequence_object: one record, 22 bytes, what these parameters point to: start_object_sequence(object); field names are offsets, not meanings (python3 tools/param_types.py show start_object_sequence) */
+typedef struct Rec_start_object_sequence_object {
+    u8 pad_00[21];   /* 0x00 */
+    u8 unk_15;   /* 0x15 */
+} Rec_start_object_sequence_object;
+_Static_assert(sizeof(Rec_start_object_sequence_object) == 22, "Rec_start_object_sequence_object");
+
+/* 0x00000000 Rec_update_cached_state_obj: one record, 28 bytes, what these parameters point to: update_cached_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show stateObj_cachePendingStateIfChanged_811A0F4) */
+typedef struct Rec_update_cached_state_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[2];   /* 0x0A */
+    u8 unk_0C;   /* 0x0C */
+    u8 unk_0D;   /* 0x0D */
+    u16 unk_0E;   /* 0x0E */
+    u16 unk_10;   /* 0x10 */
+    u8 pad_12[6];   /* 0x12 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+} Rec_update_cached_state_obj;
+_Static_assert(sizeof(Rec_update_cached_state_obj) == 28, "Rec_update_cached_state_obj");
+
+/* 0x00000000 Rec_state_handler_address_t3_0xc5_80DDC10_object: one record, 9 bytes, what these parameters point to: state_handler_address_t3_0xc5_80DDC10(object); field names are offsets, not meanings (python3 tools/param_types.py show state_handler_address_t3_0xc5_80DDC10) */
+typedef struct Rec_state_handler_address_t3_0xc5_80DDC10_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 CurState;   /* 0x08 */
+} Rec_state_handler_address_t3_0xc5_80DDC10_object;
+_Static_assert(sizeof(Rec_state_handler_address_t3_0xc5_80DDC10_object) == 9, "Rec_state_handler_address_t3_0xc5_80DDC10_object");
+
+/* 0x00000000 Rec_wait_fade_then_advance_stateObj: one record, 4 bytes, what these parameters point to: wait_fade_then_advance(stateObj); field names are offsets, not meanings (python3 tools/param_types.py show state_waitFadeEndThenAdvance) */
+typedef struct Rec_wait_fade_then_advance_stateObj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+} Rec_wait_fade_then_advance_stateObj;
+_Static_assert(sizeof(Rec_wait_fade_then_advance_stateObj) == 4, "Rec_wait_fade_then_advance_stateObj");
+
+/* 0x00000000 Rec_step_link_animation_linkEntry: one record, 12 bytes, what these parameters point to: step_link_animation(linkEntry); field names are offsets, not meanings (python3 tools/param_types.py show step_link_animation) */
+typedef struct Rec_step_link_animation_linkEntry {
+    u8 pad_00[8];   /* 0x00 */
+    u16 unk_08;   /* 0x08 */
+    u16 unk_0A;   /* 0x0A */
+} Rec_step_link_animation_linkEntry;
+_Static_assert(sizeof(Rec_step_link_animation_linkEntry) == 12, "Rec_step_link_animation_linkEntry");
+
+/* 0x00000000 Rec_step_object_and_refresh_obj: one record, 74 bytes, what these parameters point to: step_object_and_refresh(obj); field names are offsets, not meanings (python3 tools/param_types.py show step_object_and_refresh) */
+typedef struct Rec_step_object_and_refresh_obj {
+    u8 pad_00[46];   /* 0x00 */
+    u16 unk_2E;   /* 0x2E */
+    u8 pad_30[24];   /* 0x30 */
+    u8 unk_48;   /* 0x48 */
+    u8 pad_49[1];   /* 0x49 */
+} Rec_step_object_and_refresh_obj;
+_Static_assert(sizeof(Rec_step_object_and_refresh_obj) == 74, "Rec_step_object_and_refresh_obj");
+
+/* 0x00000000 Rec_step_object_state_object: one record, 2 bytes, what these parameters point to: step_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show step_object_state) */
+typedef struct Rec_step_object_state_object {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_step_object_state_object;
+_Static_assert(sizeof(Rec_step_object_state_object) == 2, "Rec_step_object_state_object");
+
+/* 0x00000000 Rec_step_phase_timer_obj: one record, 10 bytes, what these parameters point to: step_phase_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show step_phase_timer) */
+typedef struct Rec_step_phase_timer_obj {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_step_phase_timer_obj;
+_Static_assert(sizeof(Rec_step_phase_timer_obj) == 10, "Rec_step_phase_timer_obj");
+
+/* 0x00000000 Rec_step_sliding_object_attackVars: one record, 64 bytes, what these parameters point to: step_sliding_object(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show step_sliding_object) */
+typedef struct Rec_step_sliding_object_attackVars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+    u8 pad_14[40];   /* 0x14 */
+    u32 ScratchPointerOrPanel;   /* 0x3C */
+} Rec_step_sliding_object_attackVars;
+_Static_assert(sizeof(Rec_step_sliding_object_attackVars) == 64, "Rec_step_sliding_object_attackVars");
+
+/* 0x00000000 Rec_step_timer_obj: one record, 10 bytes, what these parameters point to: step_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show step_timer) */
+typedef struct Rec_step_timer_obj {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_step_timer_obj;
+_Static_assert(sizeof(Rec_step_timer_obj) == 10, "Rec_step_timer_obj");
+
+/* 0x00000000 Rec_store_bbs_request_result_target: one record, 5 bytes, what these parameters point to: store_bbs_request_result(target); field names are offsets, not meanings (python3 tools/param_types.py show store_bbs_request_result) */
+typedef struct Rec_store_bbs_request_result_target {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+} Rec_store_bbs_request_result_target;
+_Static_assert(sizeof(Rec_store_bbs_request_result_target) == 5, "Rec_store_bbs_request_result_target");
+
+/* 0x00000000 Rec_store_navi_hp_state: one record, 28 bytes, what these parameters point to: store_navi_hp(state); field names are offsets, not meanings (python3 tools/param_types.py show store_navi_hp) */
+typedef struct Rec_store_navi_hp_state {
+    u8 pad_00[24];   /* 0x00 */
+    u16 unk_18;   /* 0x18 */
+    u16 unk_1A;   /* 0x1A */
+} Rec_store_navi_hp_state;
+_Static_assert(sizeof(Rec_store_navi_hp_state) == 28, "Rec_store_navi_hp_state");
+
+/* 0x00000000 Rec_update_joypads_and_check_cross_net_state: one record, 12 bytes, what these parameters point to: update_joypads_and_check_cross_net(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008528) */
+typedef struct Rec_update_joypads_and_check_cross_net_state {
+    union {
+        u32 unk_00;   /* 0x00 */
+        struct {
+            u8 pad_00_1[3];   /* 0x00 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u16 unk_08;   /* 0x08 */
+    u8 pad_0A[2];   /* 0x0A */
+} Rec_update_joypads_and_check_cross_net_state;
+_Static_assert(sizeof(Rec_update_joypads_and_check_cross_net_state) == 12, "Rec_update_joypads_and_check_cross_net_state");
+
+/* 0x00000000 Rec_tick_countdown_obj: one record, 10 bytes, what these parameters point to: sub_8008B10:tick_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008B10) */
+typedef struct Rec_tick_countdown_obj {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_tick_countdown_obj;
+_Static_assert(sizeof(Rec_tick_countdown_obj) == 10, "Rec_tick_countdown_obj");
+
+/* 0x00000000 Rec_tick_state_timer_obj: one record, 10 bytes, what these parameters point to: sub_8008CAC:tick_state_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008CAC) */
+typedef struct Rec_tick_state_timer_obj {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_tick_state_timer_obj;
+_Static_assert(sizeof(Rec_tick_state_timer_obj) == 10, "Rec_tick_state_timer_obj");
+
+/* 0x00000000 Rec_timer_step_record: one record, 10 bytes, what these parameters point to: sub_8008F10:timer_step(record); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008F10) */
+typedef struct Rec_timer_step_record {
+    u8 pad_00[2];   /* 0x00 */
+    union {
+        u16 unk_02;   /* 0x02 */
+        struct {
+            u8 pad_02_1[1];   /* 0x02 */
+            u8 unk_03;   /* 0x03 */
+        };
+    };
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_timer_step_record;
+_Static_assert(sizeof(Rec_timer_step_record) == 10, "Rec_timer_step_record");
+
+/* 0x00000000 Rec_update_effect_height_object: one record, 76 bytes, what these parameters point to: update_effect_height(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8018076) */
+typedef struct Rec_update_effect_height_object {
+    u8 pad_00[24];   /* 0x00 */
+    u8 PreventAnim;   /* 0x18 */
+    u8 WobbleOrEffectTimer;   /* 0x19 */
+    u8 pad_1A[34];   /* 0x1A */
+    u32 Z;   /* 0x3C */
+    u8 pad_40[8];   /* 0x40 */
+    u32 ZVelocity;   /* 0x48 */
+} Rec_update_effect_height_object;
+_Static_assert(sizeof(Rec_update_effect_height_object) == 76, "Rec_update_effect_height_object");
+
+/* 0x00000000 Rec_dispatch_state_handler_obj: one record, 3 bytes, what these parameters point to: sub_802CBF2:dispatch_state_handler(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_802CBF2) */
+typedef struct Rec_dispatch_state_handler_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_dispatch_state_handler_obj;
+_Static_assert(sizeof(Rec_dispatch_state_handler_obj) == 3, "Rec_dispatch_state_handler_obj");
+
+/* 0x00000000 Rec_tick_state_timer_sub_8038BEC_state: one record, 12 bytes, what these parameters point to: tick_state_timer_sub_8038BEC(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_8038BEC) */
+typedef struct Rec_tick_state_timer_sub_8038BEC_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+    u8 unk_06;   /* 0x06 */
+    u8 pad_07[1];   /* 0x07 */
+    u32 unk_08;   /* 0x08 */
+} Rec_tick_state_timer_sub_8038BEC_state;
+_Static_assert(sizeof(Rec_tick_state_timer_sub_8038BEC_state) == 12, "Rec_tick_state_timer_sub_8038BEC_state");
+
+/* 0x00000000 Rec_tick_work_timer_work: one record, 6 bytes, what these parameters point to: tick_work_timer(work); field names are offsets, not meanings (python3 tools/param_types.py show sub_8038D94) */
+typedef struct Rec_tick_work_timer_work {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_work_timer_work;
+_Static_assert(sizeof(Rec_tick_work_timer_work) == 6, "Rec_tick_work_timer_work");
+
+/* 0x00000000 Rec_tick_gfx_timer_obj: one record, 6 bytes, what these parameters point to: tick_gfx_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8038E14) */
+typedef struct Rec_tick_gfx_timer_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_gfx_timer_obj;
+_Static_assert(sizeof(Rec_tick_gfx_timer_obj) == 6, "Rec_tick_gfx_timer_obj");
+
+/* 0x00000000 Rec_tick_countdown_timer_obj: one record, 6 bytes, what these parameters point to: sub_8038E48:tick_countdown_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8038E48) */
+typedef struct Rec_tick_countdown_timer_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[1];   /* 0x03 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_countdown_timer_obj;
+_Static_assert(sizeof(Rec_tick_countdown_timer_obj) == 6, "Rec_tick_countdown_timer_obj");
+
+/* 0x00000000 Rec_run_object_state_handler_object_5: one record, 3 bytes, what these parameters point to: sub_8039846:run_object_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8039846) */
+typedef struct Rec_run_object_state_handler_object_5 {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_run_object_state_handler_object_5;
+_Static_assert(sizeof(Rec_run_object_state_handler_object_5) == 3, "Rec_run_object_state_handler_object_5");
+
+/* 0x00000000 Rec_run_battle_phase_handler_battle_obj: one record, 2 bytes, what these parameters point to: sub_803B160:run_battle_phase_handler(battle_obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_803B160) */
+typedef struct Rec_run_battle_phase_handler_battle_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_run_battle_phase_handler_battle_obj;
+_Static_assert(sizeof(Rec_run_battle_phase_handler_battle_obj) == 2, "Rec_run_battle_phase_handler_battle_obj");
+
+/* 0x00000000 Rec_update_link_state_sub_803C790_self: one record, 4 bytes, what these parameters point to: update_link_state_sub_803C790(self); field names are offsets, not meanings (python3 tools/param_types.py show sub_803C790) */
+typedef struct Rec_update_link_state_sub_803C790_self {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_update_link_state_sub_803C790_self;
+_Static_assert(sizeof(Rec_update_link_state_sub_803C790_self) == 4, "Rec_update_link_state_sub_803C790_self");
+
+/* 0x00000000 Rec_update_state_self: one record, 4 bytes, what these parameters point to: sub_803C9BE:update_state(self); field names are offsets, not meanings (python3 tools/param_types.py show sub_803C9BE) */
+typedef struct Rec_update_state_self {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_update_state_self;
+_Static_assert(sizeof(Rec_update_state_self) == 4, "Rec_update_state_self");
+
+/* 0x00000000 Rec_tick_countdown_and_clear_state: one record, 88 bytes, what these parameters point to: tick_countdown_and_clear(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_803E1E0) */
+typedef struct Rec_tick_countdown_and_clear_state {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[83];   /* 0x01 */
+    u32 unk_54;   /* 0x54 */
+} Rec_tick_countdown_and_clear_state;
+_Static_assert(sizeof(Rec_tick_countdown_and_clear_state) == 88, "Rec_tick_countdown_and_clear_state");
+
+/* 0x00000000 Rec_sync_battle_object_obj: one record, 68 bytes, what these parameters point to: sync_battle_object(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_803E34C) */
+typedef struct Rec_sync_battle_object_obj {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[12];   /* 0x02 */
+    u16 unk_0E;   /* 0x0E */
+    u8 pad_10[12];   /* 0x10 */
+    u32 unk_1C;   /* 0x1C */
+    u32 unk_20;   /* 0x20 */
+    u8 pad_24[28];   /* 0x24 */
+    u32 unk_40;   /* 0x40 */
+} Rec_sync_battle_object_obj;
+_Static_assert(sizeof(Rec_sync_battle_object_obj) == 68, "Rec_sync_battle_object_obj");
+
+/* 0x00000000 Rec_run_object_state_object: one record, 3 bytes, what these parameters point to: sub_803E564:run_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_803E564) */
+typedef struct Rec_run_object_state_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_run_object_state_object;
+_Static_assert(sizeof(Rec_run_object_state_object) == 3, "Rec_run_object_state_object");
+
+/* 0x00000000 Rec_wait_for_link_slots_state: one record, 14 bytes, what these parameters point to: wait_for_link_slots(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_803E6F8) */
+typedef struct Rec_wait_for_link_slots_state {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[3];   /* 0x09 */
+    u16 unk_0C;   /* 0x0C */
+} Rec_wait_for_link_slots_state;
+_Static_assert(sizeof(Rec_wait_for_link_slots_state) == 14, "Rec_wait_for_link_slots_state");
+
+/* 0x00000000 Rec_wait_for_link_slots_sub_803E740_state: one record, 14 bytes, what these parameters point to: wait_for_link_slots_sub_803E740(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_803E740) */
+typedef struct Rec_wait_for_link_slots_sub_803E740_state {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[3];   /* 0x09 */
+    u16 unk_0C;   /* 0x0C */
+} Rec_wait_for_link_slots_sub_803E740_state;
+_Static_assert(sizeof(Rec_wait_for_link_slots_sub_803E740_state) == 14, "Rec_wait_for_link_slots_sub_803E740_state");
+
+/* 0x00000000 Rec_update_selection_from_code_obj: one record, 66 bytes, what these parameters point to: update_selection_from_code(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_803F5B0) */
+typedef struct Rec_update_selection_from_code_obj {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[47];   /* 0x0D */
+    u16 unk_3C;   /* 0x3C */
+    u16 unk_3E;   /* 0x3E */
+    u16 unk_40;   /* 0x40 */
+} Rec_update_selection_from_code_obj;
+_Static_assert(sizeof(Rec_update_selection_from_code_obj) == 66, "Rec_update_selection_from_code_obj");
+
+/* 0x00000000 Rec_write_chat_tag_base: one record, 92 bytes, what these parameters point to: write_chat_tag(base); field names are offsets, not meanings (python3 tools/param_types.py show sub_8042FC2) */
+typedef struct Rec_write_chat_tag_base {
+    u8 pad_00[84];   /* 0x00 */
+    u32 unk_54;   /* 0x54 */
+    u32 unk_58;   /* 0x58 */
+} Rec_write_chat_tag_base;
+_Static_assert(sizeof(Rec_write_chat_tag_base) == 92, "Rec_write_chat_tag_base");
+
+/* 0x00000000 Rec_dispatch_object_handler_object: one record, 17 bytes, what these parameters point to: sub_804C30C:dispatch_object_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_804C30C) */
+typedef struct Rec_dispatch_object_handler_object {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+} Rec_dispatch_object_handler_object;
+_Static_assert(sizeof(Rec_dispatch_object_handler_object) == 17, "Rec_dispatch_object_handler_object");
+
+/* 0x00000000 Rec_run_object_handler_object_2: one record, 17 bytes, what these parameters point to: sub_804C510:run_object_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_804C510) */
+typedef struct Rec_run_object_handler_object_2 {
+    u8 pad_00[16];   /* 0x00 */
+    u8 unk_10;   /* 0x10 */
+} Rec_run_object_handler_object_2;
+_Static_assert(sizeof(Rec_run_object_handler_object_2) == 17, "Rec_run_object_handler_object_2");
+
+/* 0x00000000 Rec_update_state_if_idle_object: one record, 20 bytes, what these parameters point to: update_state_if_idle(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_80896C4) */
+typedef struct Rec_update_state_if_idle_object {
+    u8 unk_00;   /* 0x00 */
+    u8 pad_01[18];   /* 0x01 */
+    u8 unk_13;   /* 0x13 */
+} Rec_update_state_if_idle_object;
+_Static_assert(sizeof(Rec_update_state_if_idle_object) == 20, "Rec_update_state_if_idle_object");
+
+/* 0x00000000 Rec_update_drain_phase_object: one record, 12 bytes, what these parameters point to: update_drain_phase(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8092E44) */
+typedef struct Rec_update_drain_phase_object {
+    u8 pad_00[10];   /* 0x00 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+} Rec_update_drain_phase_object;
+_Static_assert(sizeof(Rec_update_drain_phase_object) == 12, "Rec_update_drain_phase_object");
+
+/* 0x00000000 Rec_update_object_level_from_table_object: one record, 7 bytes, what these parameters point to: update_object_level_from_table(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_809C870) */
+typedef struct Rec_update_object_level_from_table_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+} Rec_update_object_level_from_table_object;
+_Static_assert(sizeof(Rec_update_object_level_from_table_object) == 7, "Rec_update_object_level_from_table_object");
+
+/* 0x00000000 Rec_update_chatbox_mask_state_obj: one record, 21 bytes, what these parameters point to: update_chatbox_mask_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_809D8CC) */
+typedef struct Rec_update_chatbox_mask_state_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 unk_0B;   /* 0x0B */
+    u8 pad_0C[4];   /* 0x0C */
+    u8 unk_10;   /* 0x10 */
+    u8 pad_11[3];   /* 0x11 */
+    u8 unk_14;   /* 0x14 */
+} Rec_update_chatbox_mask_state_obj;
+_Static_assert(sizeof(Rec_update_chatbox_mask_state_obj) == 21, "Rec_update_chatbox_mask_state_obj");
+
+/* 0x00000000 Rec_update_story_explosion_sub_80A9824_object: one record, 9 bytes, what these parameters point to: update_story_explosion_sub_80A9824(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_80A9824) */
+typedef struct Rec_update_story_explosion_sub_80A9824_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_update_story_explosion_sub_80A9824_object;
+_Static_assert(sizeof(Rec_update_story_explosion_sub_80A9824_object) == 9, "Rec_update_story_explosion_sub_80A9824_object");
+
+/* 0x00000000 Rec_run_object_state_object_2: one record, 9 bytes, what these parameters point to: sub_80AA1E0:run_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_80AA1E0) */
+typedef struct Rec_run_object_state_object_2 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_state_object_2;
+_Static_assert(sizeof(Rec_run_object_state_object_2) == 9, "Rec_run_object_state_object_2");
+
+/* 0x00000000 Rec_update_phase_timer_obj: one record, 34 bytes, what these parameters point to: update_phase_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_80BEDCC) */
+typedef struct Rec_update_phase_timer_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+} Rec_update_phase_timer_obj;
+_Static_assert(sizeof(Rec_update_phase_timer_obj) == 34, "Rec_update_phase_timer_obj");
+
+/* 0x00000000 Rec_spawn_linked_object_parent: one record, 23 bytes, what these parameters point to: sub_80C34B8:spawn_linked_object(parent); field names are offsets, not meanings (python3 tools/param_types.py show sub_80C34B8:spawn_linked_object) */
+typedef struct Rec_spawn_linked_object_parent {
+    u8 pad_00[22];   /* 0x00 */
+    u8 Alliance;   /* 0x16 */
+} Rec_spawn_linked_object_parent;
+_Static_assert(sizeof(Rec_spawn_linked_object_parent) == 23, "Rec_spawn_linked_object_parent");
+
+/* 0x00000000 Rec_tick_phase_timer_sub_80C38A0_object: one record, 34 bytes, what these parameters point to: tick_phase_timer_sub_80C38A0(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_80C38A0) */
+typedef struct Rec_tick_phase_timer_sub_80C38A0_object {
+    u8 pad_00[10];   /* 0x00 */
+    u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+    u8 DirectionAngle;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u8 CurAnim;   /* 0x10 */
+    u8 pad_11[15];   /* 0x11 */
+    u16 Timer;   /* 0x20 */
+} Rec_tick_phase_timer_sub_80C38A0_object;
+_Static_assert(sizeof(Rec_tick_phase_timer_sub_80C38A0_object) == 34, "Rec_tick_phase_timer_sub_80C38A0_object");
+
+/* 0x00000000 Rec_tick_object_timer_object: one record, 36 bytes, what these parameters point to: sub_80D0044:tick_object_timer(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_80D0044) */
+typedef struct Rec_tick_object_timer_object {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[20];   /* 0x0C */
+    u16 Timer;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+} Rec_tick_object_timer_object;
+_Static_assert(sizeof(Rec_tick_object_timer_object) == 36, "Rec_tick_object_timer_object");
+
+/* 0x00000000 Rec_tick_timer_sub_80D2F70_obj: one record, 76 bytes, what these parameters point to: tick_timer_sub_80D2F70(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_80D2F70) */
+typedef struct Rec_tick_timer_sub_80D2F70_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    union {
+        u16 unk_0A;   /* 0x0A */
+        u8 unk_0A_u8;   /* 0x0A */
+    };
+    u8 pad_0C[48];   /* 0x0C */
+    union {
+        u32 unk_3C;   /* 0x3C */
+        struct {
+            u8 pad_3C_1[2];   /* 0x3C */
+            u16 unk_3E;   /* 0x3E */
+        };
+    };
+    u8 pad_40[8];   /* 0x40 */
+    u32 unk_48;   /* 0x48 */
+} Rec_tick_timer_sub_80D2F70_obj;
+_Static_assert(sizeof(Rec_tick_timer_sub_80D2F70_obj) == 76, "Rec_tick_timer_sub_80D2F70_obj");
+
+/* 0x00000000 Rec_sync_with_related_object_sub_80E3F2A_obj: one record, 80 bytes, what these parameters point to: sync_with_related_object_sub_80E3F2A(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_80E3F2A) */
+typedef struct Rec_sync_with_related_object_sub_80E3F2A_obj {
+    u8 Flags;   /* 0x00 */
+    u8 pad_01[7];   /* 0x01 */
+    u32 CurStateActionPhaseAndPhaseInitialized;   /* 0x08 */
+    u8 pad_0C[24];   /* 0x0C */
+    u16 HP;   /* 0x24 */
+    u8 pad_26[14];   /* 0x26 */
+    u32 unk_34;   /* 0x34 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+    u8 pad_40[12];   /* 0x40 */
+    u32 RelatedObject1Ptr;   /* 0x4C */
+} Rec_sync_with_related_object_sub_80E3F2A_obj;
+_Static_assert(sizeof(Rec_sync_with_related_object_sub_80E3F2A_obj) == 80, "Rec_sync_with_related_object_sub_80E3F2A_obj");
+
+/* 0x00000000 Rec_update_spawner_object_obj: one record, 12 bytes, what these parameters point to: sub_80E9074:call_spawner(obj), update_spawner_object(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_80E9074) */
+typedef struct Rec_update_spawner_object_obj {
+    u8 pad_00[4];   /* 0x00 */
+    union {
+        u32 Params;   /* 0x04 */
+        u8 Param1;   /* 0x04 */
+        struct {
+            u8 pad_04_2[1];   /* 0x04 */
+            u8 Param2;   /* 0x05 */
+        };
+    };
+    u8 pad_08[2];   /* 0x08 */
+    union {
+        u16 CurPhaseAndPhaseInitialized;   /* 0x0A */
+        struct {
+            u8 pad_0A_1[1];   /* 0x0A */
+            u8 PhaseInitialized;   /* 0x0B */
+        };
+    };
+} Rec_update_spawner_object_obj;
+_Static_assert(sizeof(Rec_update_spawner_object_obj) == 12, "Rec_update_spawner_object_obj");
+
+/* 0x00000000 Rec_tick_attack_attackVars: one record, 20 bytes, what these parameters point to: tick_attack(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show sub_81027F4) */
+typedef struct Rec_tick_attack_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u32 Damage;   /* 0x08 */
+    union {
+        u32 AttackBoost2;   /* 0x0C */
+        u8 AttackBoost2_u8;   /* 0x0C */
+    };
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+} Rec_tick_attack_attackVars;
+_Static_assert(sizeof(Rec_tick_attack_attackVars) == 20, "Rec_tick_attack_attackVars");
+
+/* 0x00000000 Rec_update_panel_warning_attackVars: one record, 20 bytes, what these parameters point to: update_panel_warning(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show sub_8108B82) */
+typedef struct Rec_update_panel_warning_attackVars {
+    union {
+        u16 HitElement;   /* 0x00 */
+        struct {
+            u8 pad_00_1[1];   /* 0x00 */
+            u8 AttackElement;   /* 0x01 */
+        };
+    };
+    u8 pad_02[10];   /* 0x02 */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u16 StepTimer;   /* 0x10 */
+    u16 ChargeCycles;   /* 0x12 */
+} Rec_update_panel_warning_attackVars;
+_Static_assert(sizeof(Rec_update_panel_warning_attackVars) == 20, "Rec_update_panel_warning_attackVars");
+
+/* 0x00000000 Rec_ai_attack_step_vars: one record, 24 bytes, what these parameters point to: sub_810CA8E:ai_attack_step(vars); field names are offsets, not meanings (python3 tools/param_types.py show sub_810CA8E) */
+typedef struct Rec_ai_attack_step_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[10];   /* 0x02 */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    u16 StepTimer;   /* 0x10 */
+    u8 pad_12[4];   /* 0x12 */
+    u8 TargetPanelX;   /* 0x16 */
+    u8 TargetPanelY;   /* 0x17 */
+} Rec_ai_attack_step_vars;
+_Static_assert(sizeof(Rec_ai_attack_step_vars) == 24, "Rec_ai_attack_step_vars");
+
+/* 0x00000000 Rec_tick_attack_step_timer_attackVars: one record, 18 bytes, what these parameters point to: sub_810CB14:tick_attack_step_timer(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show sub_810CB14) */
+typedef struct Rec_tick_attack_step_timer_attackVars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_tick_attack_step_timer_attackVars;
+_Static_assert(sizeof(Rec_tick_attack_step_timer_attackVars) == 18, "Rec_tick_attack_step_timer_attackVars");
+
+/* 0x00000000 Rec_update_attack_step_attack_vars: one record, 18 bytes, what these parameters point to: sub_810D2E4:update_attack_step(attack_vars); field names are offsets, not meanings (python3 tools/param_types.py show sub_810D2E4) */
+typedef struct Rec_update_attack_step_attack_vars {
+    u16 HitElement;   /* 0x00 */
+    u8 pad_02[14];   /* 0x02 */
+    u16 StepTimer;   /* 0x10 */
+} Rec_update_attack_step_attack_vars;
+_Static_assert(sizeof(Rec_update_attack_step_attack_vars) == 18, "Rec_update_attack_step_attack_vars");
+
+/* 0x00000000 Rec_run_object_state_object_3: one record, 9 bytes, what these parameters point to: sub_8116894:run_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8116894) */
+typedef struct Rec_run_object_state_object_3 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_state_object_3;
+_Static_assert(sizeof(Rec_run_object_state_object_3) == 9, "Rec_run_object_state_object_3");
+
+/* 0x00000000 Rec_update_battle_object_graphics_state: one record, 4 bytes, what these parameters point to: update_battle_object_graphics(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_8117AB4) */
+typedef struct Rec_update_battle_object_graphics_state {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_update_battle_object_graphics_state;
+_Static_assert(sizeof(Rec_update_battle_object_graphics_state) == 4, "Rec_update_battle_object_graphics_state");
+
+/* 0x00000000 Rec_countdown_tick_obj: one record, 13 bytes, what these parameters point to: sub_811CF44:countdown_tick(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811CF44) */
+typedef struct Rec_countdown_tick_obj {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[3];   /* 0x09 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_countdown_tick_obj;
+_Static_assert(sizeof(Rec_countdown_tick_obj) == 13, "Rec_countdown_tick_obj");
+
+/* 0x00000000 Rec_tick_countdown_obj_2: one record, 19 bytes, what these parameters point to: sub_811CF94:tick_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811CF94) */
+typedef struct Rec_tick_countdown_obj_2 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[9];   /* 0x09 */
+    u8 unk_12;   /* 0x12 */
+} Rec_tick_countdown_obj_2;
+_Static_assert(sizeof(Rec_tick_countdown_obj_2) == 19, "Rec_tick_countdown_obj_2");
+
+/* 0x00000000 Rec_tick_countdown_sub_811CFD0_obj: one record, 14 bytes, what these parameters point to: tick_countdown_sub_811CFD0(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811CFD0) */
+typedef struct Rec_tick_countdown_sub_811CFD0_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 pad_0A[2];   /* 0x0A */
+    union {
+        u16 unk_0C;   /* 0x0C */
+        u8 unk_0C_u8;   /* 0x0C */
+    };
+} Rec_tick_countdown_sub_811CFD0_obj;
+_Static_assert(sizeof(Rec_tick_countdown_sub_811CFD0_obj) == 14, "Rec_tick_countdown_sub_811CFD0_obj");
+
+/* 0x00000000 Rec_run_current_action_object: one record, 10 bytes, what these parameters point to: sub_811D0AC:run_current_action(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_811D0AC) */
+typedef struct Rec_run_current_action_object {
+    u8 pad_00[9];   /* 0x00 */
+    u8 CurAction;   /* 0x09 */
+} Rec_run_current_action_object;
+_Static_assert(sizeof(Rec_run_current_action_object) == 10, "Rec_run_current_action_object");
+
+/* 0x00000000 Rec_reset_object_state_obj: one record, 14 bytes, what these parameters point to: sub_811D148:reset_object_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811D148) */
+typedef struct Rec_reset_object_state_obj {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 pad_0B[1];   /* 0x0B */
+    u16 unk_0C;   /* 0x0C */
+} Rec_reset_object_state_obj;
+_Static_assert(sizeof(Rec_reset_object_state_obj) == 14, "Rec_reset_object_state_obj");
+
+/* 0x00000000 Rec_tick_countdown_timer_obj_2: one record, 14 bytes, what these parameters point to: sub_811D19C:tick_countdown_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811D19C) */
+typedef struct Rec_tick_countdown_timer_obj_2 {
+    u8 pad_00[9];   /* 0x00 */
+    u8 unk_09;   /* 0x09 */
+    u8 unk_0A;   /* 0x0A */
+    u8 pad_0B[1];   /* 0x0B */
+    u16 unk_0C;   /* 0x0C */
+} Rec_tick_countdown_timer_obj_2;
+_Static_assert(sizeof(Rec_tick_countdown_timer_obj_2) == 14, "Rec_tick_countdown_timer_obj_2");
+
+/* 0x00000000 Rec_run_object_state_object_4: one record, 9 bytes, what these parameters point to: sub_811DC34:run_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_811DC34) */
+typedef struct Rec_run_object_state_object_4 {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+} Rec_run_object_state_object_4;
+_Static_assert(sizeof(Rec_run_object_state_object_4) == 9, "Rec_run_object_state_object_4");
+
+/* 0x00000000 Rec_update_screen_fade_state_object: one record, 28 bytes, what these parameters point to: update_screen_fade_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8129ECC) */
+typedef struct Rec_update_screen_fade_state_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[23];   /* 0x04 */
+    u8 unk_1B;   /* 0x1B */
+} Rec_update_screen_fade_state_object;
+_Static_assert(sizeof(Rec_update_screen_fade_state_object) == 28, "Rec_update_screen_fade_state_object");
+
+/* 0x00000000 Rec_unpack_object_field_object: one record, 72 bytes, what these parameters point to: unpack_object_field(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_812B758) */
+typedef struct Rec_unpack_object_field_object {
+    u8 pad_00[68];   /* 0x00 */
+    u32 unk_44;   /* 0x44 */
+} Rec_unpack_object_field_object;
+_Static_assert(sizeof(Rec_unpack_object_field_object) == 72, "Rec_unpack_object_field_object");
+
+/* 0x00000000 Rec_dispatch_state_handler_object_2: one record, 4 bytes, what these parameters point to: sub_812C4E8:dispatch_state_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_812C4E8) */
+typedef struct Rec_dispatch_state_handler_object_2 {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_dispatch_state_handler_object_2;
+_Static_assert(sizeof(Rec_dispatch_state_handler_object_2) == 4, "Rec_dispatch_state_handler_object_2");
+
+/* 0x00000000 Rec_dispatch_object_state_object_5: one record, 4 bytes, what these parameters point to: sub_812CA68:dispatch_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_812CA68) */
+typedef struct Rec_dispatch_object_state_object_5 {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+} Rec_dispatch_object_state_object_5;
+_Static_assert(sizeof(Rec_dispatch_object_state_object_5) == 4, "Rec_dispatch_object_state_object_5");
+
+/* 0x00000000 Rec_update_link_state_slot: one record, 13 bytes, what these parameters point to: sub_812CE50:update_link_state(slot); field names are offsets, not meanings (python3 tools/param_types.py show sub_812CE50) */
+typedef struct Rec_update_link_state_slot {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_update_link_state_slot;
+_Static_assert(sizeof(Rec_update_link_state_slot) == 13, "Rec_update_link_state_slot");
+
+/* 0x00000000 Rec_update_selected_record_record: one record, 3 bytes, what these parameters point to: update_selected_record(record); field names are offsets, not meanings (python3 tools/param_types.py show sub_812DAE4) */
+typedef struct Rec_update_selected_record_record {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+} Rec_update_selected_record_record;
+_Static_assert(sizeof(Rec_update_selected_record_record) == 3, "Rec_update_selected_record_record");
+
+/* 0x00000000 Rec_dispatch_object_state_object_6: one record, 13 bytes, what these parameters point to: sub_812E584:dispatch_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_812E584) */
+typedef struct Rec_dispatch_object_state_object_6 {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_dispatch_object_state_object_6;
+_Static_assert(sizeof(Rec_dispatch_object_state_object_6) == 13, "Rec_dispatch_object_state_object_6");
+
+/* 0x00000000 Rec_update_alt_state_state: one record, 13 bytes, what these parameters point to: update_alt_state(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_812E650) */
+typedef struct Rec_update_alt_state_state {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_update_alt_state_state;
+_Static_assert(sizeof(Rec_update_alt_state_state) == 13, "Rec_update_alt_state_state");
+
+/* 0x00000000 Rec_check_link_cancel_state: one record, 44 bytes, what these parameters point to: sub_812F390:check_link_cancel(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_812F390:check_link_cancel) */
+typedef struct Rec_check_link_cancel_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[16];   /* 0x04 */
+    u8 unk_14;   /* 0x14 */
+    u8 pad_15[17];   /* 0x15 */
+    u16 unk_26;   /* 0x26 */
+    u8 pad_28[2];   /* 0x28 */
+    u16 unk_2A;   /* 0x2A */
+} Rec_check_link_cancel_state;
+_Static_assert(sizeof(Rec_check_link_cancel_state) == 44, "Rec_check_link_cancel_state");
+
+/* 0x00000000 Rec_reset_object_state_object: one record, 74 bytes, what these parameters point to: sub_81307BC:reset_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_81307BC:reset_object_state) */
+typedef struct Rec_reset_object_state_object {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[8];   /* 0x04 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[60];   /* 0x0D */
+    u8 unk_49;   /* 0x49 */
+} Rec_reset_object_state_object;
+_Static_assert(sizeof(Rec_reset_object_state_object) == 74, "Rec_reset_object_state_object");
+
+/* 0x00000000 Rec_update_object_state_obj: one record, 19 bytes, what these parameters point to: sub_8132168:update_object_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_8132168) */
+typedef struct Rec_update_object_state_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[10];   /* 0x04 */
+    u8 unk_0E;   /* 0x0E */
+    u8 pad_0F[3];   /* 0x0F */
+    u8 unk_12;   /* 0x12 */
+} Rec_update_object_state_obj;
+_Static_assert(sizeof(Rec_update_object_state_obj) == 19, "Rec_update_object_state_obj");
+
+/* 0x00000000 Rec_dispatch_object_handler_object_2: one record, 73 bytes, what these parameters point to: sub_8132764:dispatch_object_handler(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_8132764) */
+typedef struct Rec_dispatch_object_handler_object_2 {
+    u8 pad_00[72];   /* 0x00 */
+    u8 unk_48;   /* 0x48 */
+} Rec_dispatch_object_handler_object_2;
+_Static_assert(sizeof(Rec_dispatch_object_handler_object_2) == 73, "Rec_dispatch_object_handler_object_2");
+
+/* 0x00000000 Rec_update_beast_out_state_object: one record, 7 bytes, what these parameters point to: update_beast_out_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_81372F4) */
+typedef struct Rec_update_beast_out_state_object {
+    u8 pad_00[5];   /* 0x00 */
+    u8 unk_05;   /* 0x05 */
+    u8 unk_06;   /* 0x06 */
+} Rec_update_beast_out_state_object;
+_Static_assert(sizeof(Rec_update_beast_out_state_object) == 7, "Rec_update_beast_out_state_object");
+
+/* 0x00000000 Rec_sub_81388EE_request_object: one record, 13 bytes, what these parameters point to: sub_81388EE_request(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_81388EE_request) */
+typedef struct Rec_sub_81388EE_request_object {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_sub_81388EE_request_object;
+_Static_assert(sizeof(Rec_sub_81388EE_request_object) == 13, "Rec_sub_81388EE_request_object");
+
+/* 0x00000000 Rec_update_flagged_entries_table: one record, 56 bytes, what these parameters point to: update_flagged_entries(table); field names are offsets, not meanings (python3 tools/param_types.py show sub_814FB14) */
+typedef struct Rec_update_flagged_entries_table {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_update_flagged_entries_table;
+_Static_assert(sizeof(Rec_update_flagged_entries_table) == 56, "Rec_update_flagged_entries_table");
+
+/* 0x00000000 Rec_update_flagged_entries_sub_814FB88_object: one record, 56 bytes, what these parameters point to: update_flagged_entries_sub_814FB88(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_814FB88) */
+typedef struct Rec_update_flagged_entries_sub_814FB88_object {
+    u8 pad_00[8];   /* 0x00 */
+    u8 unk_08;   /* 0x08 */
+    u8 pad_09[35];   /* 0x09 */
+    u32 unk_2C;   /* 0x2C */
+    u8 pad_30[4];   /* 0x30 */
+    u32 unk_34;   /* 0x34 */
+} Rec_update_flagged_entries_sub_814FB88_object;
+_Static_assert(sizeof(Rec_update_flagged_entries_sub_814FB88_object) == 56, "Rec_update_flagged_entries_sub_814FB88_object");
+
+/* 0x00000000 Rec_submenu_subchip_state: one record, 22 bytes, what these parameters point to: submenu_subchip(state); field names are offsets, not meanings (python3 tools/param_types.py show submenu_subchip) */
+typedef struct Rec_submenu_subchip_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[9];   /* 0x03 */
+    u8 unk_0C;   /* 0x0C */
+    u8 pad_0D[3];   /* 0x0D */
+    union {
+        u16 unk_10;   /* 0x10 */
+        struct {
+            u8 pad_10_1[1];   /* 0x10 */
+            u8 unk_11;   /* 0x11 */
+        };
+    };
+    u8 pad_12[2];   /* 0x12 */
+    u8 unk_14;   /* 0x14 */
+    u8 pad_15[1];   /* 0x15 */
+} Rec_submenu_subchip_state;
+_Static_assert(sizeof(Rec_submenu_subchip_state) == 22, "Rec_submenu_subchip_state");
+
+/* 0x00000000 Rec_submenu_subchip_dispatch_state: one record, 18 bytes, what these parameters point to: submenu_subchip_dispatch(state), submenu_subchip_dispatch_8124144:call_substate_handler(state), submenu_subchip_dispatch_8124144:run_substate_handler(state); field names are offsets, not meanings (python3 tools/param_types.py show submenu_subchip_dispatch) */
+typedef struct Rec_submenu_subchip_dispatch_state {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[13];   /* 0x04 */
+    u8 unk_11;   /* 0x11 */
+} Rec_submenu_subchip_dispatch_state;
+_Static_assert(sizeof(Rec_submenu_subchip_dispatch_state) == 18, "Rec_submenu_subchip_dispatch_state");
+
+/* 0x00000000 Rec_wait_for_any_key_start_fade_obj: one record, 6 bytes, what these parameters point to: wait_for_any_key_start_fade(obj); field names are offsets, not meanings (python3 tools/param_types.py show t3_waitForAnyKeyStartFade) */
+typedef struct Rec_wait_for_any_key_start_fade_obj {
+    u8 pad_00[4];   /* 0x00 */
+    u16 unk_04;   /* 0x04 */
+} Rec_wait_for_any_key_start_fade_obj;
+_Static_assert(sizeof(Rec_wait_for_any_key_start_fade_obj) == 6, "Rec_wait_for_any_key_start_fade_obj");
+
+/* 0x00000000 Rec_tick_delayed_screen_fade_state: one record, 6 bytes, what these parameters point to: tick_delayed_screen_fade(state); field names are offsets, not meanings (python3 tools/param_types.py show t4_delayedScreenScrollFade) */
+typedef struct Rec_tick_delayed_screen_fade_state {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u8 pad_02[2];   /* 0x02 */
+    u16 unk_04;   /* 0x04 */
+} Rec_tick_delayed_screen_fade_state;
+_Static_assert(sizeof(Rec_tick_delayed_screen_fade_state) == 6, "Rec_tick_delayed_screen_fade_state");
+
+/* 0x00000000 Rec_wait_then_fade_screen_obj: one record, 68 bytes, what these parameters point to: wait_then_fade_screen(obj); field names are offsets, not meanings (python3 tools/param_types.py show t4_waitThenFadeScreen) */
+typedef struct Rec_wait_then_fade_screen_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[60];   /* 0x04 */
+    u32 unk_40;   /* 0x40 */
+} Rec_wait_then_fade_screen_obj;
+_Static_assert(sizeof(Rec_wait_then_fade_screen_obj) == 68, "Rec_wait_then_fade_screen_obj");
+
+/* 0x00000000 Rec_text_read_next_char_obj: one record, 68 bytes, what these parameters point to: text_read_next_char(obj); field names are offsets, not meanings (python3 tools/param_types.py show text_ReadNextChar_814FE34) */
+typedef struct Rec_text_read_next_char_obj {
+    u8 pad_00[30];   /* 0x00 */
+    u8 unk_1E;   /* 0x1E */
+    u8 pad_1F[33];   /* 0x1F */
+    u32 unk_40;   /* 0x40 */
+} Rec_text_read_next_char_obj;
+_Static_assert(sizeof(Rec_text_read_next_char_obj) == 68, "Rec_text_read_next_char_obj");
+
+/* 0x00000000 Rec_tick_object_countdown_object: one record, 28 bytes, what these parameters point to: tick_object_countdown(object); field names are offsets, not meanings (python3 tools/param_types.py show tick_object_countdown) */
+typedef struct Rec_tick_object_countdown_object {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 pad_04[2];   /* 0x04 */
+    u16 unk_06;   /* 0x06 */
+    u8 pad_08[19];   /* 0x08 */
+    u8 unk_1B;   /* 0x1B */
+} Rec_tick_object_countdown_object;
+_Static_assert(sizeof(Rec_tick_object_countdown_object) == 28, "Rec_tick_object_countdown_object");
+
+/* 0x00000000 Rec_tick_records_match_linkState: one record, 32 bytes, what these parameters point to: tick_records_match(linkState); field names are offsets, not meanings (python3 tools/param_types.py show tick_records_match) */
+typedef struct Rec_tick_records_match_linkState {
+    u8 pad_00[10];   /* 0x00 */
+    u16 unk_0A;   /* 0x0A */
+    u8 pad_0C[16];   /* 0x0C */
+    u32 unk_1C;   /* 0x1C */
+} Rec_tick_records_match_linkState;
+_Static_assert(sizeof(Rec_tick_records_match_linkState) == 32, "Rec_tick_records_match_linkState");
+
+/* 0x00000000 Rec_tick_state_base: one record, 16 bytes, what these parameters point to: tick_state(base); field names are offsets, not meanings (python3 tools/param_types.py show tick_state) */
+typedef struct Rec_tick_state_base {
+    u8 pad_00[3];   /* 0x00 */
+    u8 unk_03;   /* 0x03 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[3];   /* 0x05 */
+    u32 unk_08;   /* 0x08 */
+    u32 unk_0C;   /* 0x0C */
+} Rec_tick_state_base;
+_Static_assert(sizeof(Rec_tick_state_base) == 16, "Rec_tick_state_base");
+
+/* 0x00000000 Rec_tomahawkman_bpwr_init_body_attackVars: one record, 14 bytes, what these parameters point to: tomahawkman_bpwr_init_body(attackVars); field names are offsets, not meanings (python3 tools/param_types.py show tomahawkmanBPwrAtk_init_8012258) */
+typedef struct Rec_tomahawkman_bpwr_init_body_attackVars {
+    u8 pad_00[2];   /* 0x00 */
+    u8 InitFlag;   /* 0x02 */
+    u8 pad_03[5];   /* 0x03 */
+    u16 Damage;   /* 0x08 */
+    u16 ExtraDamage;   /* 0x0A */
+    u8 AttackBoost2;   /* 0x0C */
+    u8 TimerOrCycles;   /* 0x0D */
+} Rec_tomahawkman_bpwr_init_body_attackVars;
+_Static_assert(sizeof(Rec_tomahawkman_bpwr_init_body_attackVars) == 14, "Rec_tomahawkman_bpwr_init_body_attackVars");
+
+/* 0x00000000 Rec_tryPlayerPanel_player: one record, 20 bytes, what these parameters point to: tryPlayerPanel(player); field names are offsets, not meanings (python3 tools/param_types.py show tryPlayerPanel) */
+typedef struct Rec_tryPlayerPanel_player {
+    u8 pad_00[18];   /* 0x00 */
+    u8 PanelX;   /* 0x12 */
+    u8 PanelY;   /* 0x13 */
+} Rec_tryPlayerPanel_player;
+_Static_assert(sizeof(Rec_tryPlayerPanel_player) == 20, "Rec_tryPlayerPanel_player");
+
+/* 0x00000000 Rec_update_effect_object: one record, 128 bytes, what these parameters point to: update_effect(object); field names are offsets, not meanings (python3 tools/param_types.py show update_effect) */
+typedef struct Rec_update_effect_object {
+    u8 pad_00[4];   /* 0x00 */
+    u8 unk_04;   /* 0x04 */
+    u8 pad_05[107];   /* 0x05 */
+    u32 unk_70;   /* 0x70 */
+    u32 unk_74;   /* 0x74 */
+    u32 unk_78;   /* 0x78 */
+    u32 unk_7C;   /* 0x7C */
+} Rec_update_effect_object;
+_Static_assert(sizeof(Rec_update_effect_object) == 128, "Rec_update_effect_object");
+
+/* 0x00000000 Rec_update_ending_background_object: one record, 68 bytes, what these parameters point to: update_ending_background(object); field names are offsets, not meanings (python3 tools/param_types.py show update_ending_background) */
+typedef struct Rec_update_ending_background_object {
+    u8 pad_00[64];   /* 0x00 */
+    u32 unk_40;   /* 0x40 */
+} Rec_update_ending_background_object;
+_Static_assert(sizeof(Rec_update_ending_background_object) == 68, "Rec_update_ending_background_object");
+
+/* 0x00000000 Rec_update_list_scroll_record: one record, 60 bytes, what these parameters point to: update_list_scroll(record); field names are offsets, not meanings (python3 tools/param_types.py show update_list_scroll) */
+typedef struct Rec_update_list_scroll_record {
+    u8 pad_00[32];   /* 0x00 */
+    u16 unk_20;   /* 0x20 */
+    u8 pad_22[2];   /* 0x22 */
+    u16 unk_24;   /* 0x24 */
+    u8 pad_26[18];   /* 0x26 */
+    u16 unk_38;   /* 0x38 */
+    u16 unk_3A;   /* 0x3A */
+} Rec_update_list_scroll_record;
+_Static_assert(sizeof(Rec_update_list_scroll_record) == 60, "Rec_update_list_scroll_record");
+
+/* 0x00000000 Rec_variant_word_obj: one record, 13 bytes, what these parameters point to: variant_word(obj); field names are offsets, not meanings (python3 tools/param_types.py show variant_word) */
+typedef struct Rec_variant_word_obj {
+    u8 pad_00[12];   /* 0x00 */
+    u8 unk_0C;   /* 0x0C */
+} Rec_variant_word_obj;
+_Static_assert(sizeof(Rec_variant_word_obj) == 13, "Rec_variant_word_obj");
+
+/* 0x00000000 Rec_wait_between_id_attempts_timer: one record, 4 bytes, what these parameters point to: wait_between_id_attempts(timer); field names are offsets, not meanings (python3 tools/param_types.py show wait_between_id_attempts) */
+typedef struct Rec_wait_between_id_attempts_timer {
+    u16 unk_00;   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+} Rec_wait_between_id_attempts_timer;
+_Static_assert(sizeof(Rec_wait_between_id_attempts_timer) == 4, "Rec_wait_between_id_attempts_timer");
+
+/* 0x00000000 Rec_wait_for_chatbox_clear_obj: one record, 4 bytes, what these parameters point to: wait_for_chatbox_clear(obj); field names are offsets, not meanings (python3 tools/param_types.py show wait_for_chatbox_clear) */
+typedef struct Rec_wait_for_chatbox_clear_obj {
+    u8 pad_00[1];   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+    u16 unk_02;   /* 0x02 */
+} Rec_wait_for_chatbox_clear_obj;
+_Static_assert(sizeof(Rec_wait_for_chatbox_clear_obj) == 4, "Rec_wait_for_chatbox_clear_obj");
+
+/* 0x00000000 Rec_winner_countdown_obj: one record, 10 bytes, what these parameters point to: winner_countdown(obj); field names are offsets, not meanings (python3 tools/param_types.py show winner_countdown) */
+typedef struct Rec_winner_countdown_obj {
+    u8 pad_00[2];   /* 0x00 */
+    u16 unk_02;   /* 0x02 */
+    u8 pad_04[4];   /* 0x04 */
+    u16 unk_08;   /* 0x08 */
+} Rec_winner_countdown_obj;
+_Static_assert(sizeof(Rec_winner_countdown_obj) == 10, "Rec_winner_countdown_obj");
+
+/* 0x00000000 Rec_wipe_bg2_columns_wipe: one record, 64 bytes, what these parameters point to: wipe_bg2_columns(wipe); field names are offsets, not meanings (python3 tools/param_types.py show wipe_bg2_columns) */
+typedef struct Rec_wipe_bg2_columns_wipe {
+    u8 pad_00[2];   /* 0x00 */
+    u8 unk_02;   /* 0x02 */
+    u8 pad_03[53];   /* 0x03 */
+    u32 unk_38;   /* 0x38 */
+    u32 unk_3C;   /* 0x3C */
+} Rec_wipe_bg2_columns_wipe;
+_Static_assert(sizeof(Rec_wipe_bg2_columns_wipe) == 64, "Rec_wipe_bg2_columns_wipe");
+
+/* 0x00000000 Rec_write_menu_result_record: one record, 2 bytes, what these parameters point to: write_menu_result(record); field names are offsets, not meanings (python3 tools/param_types.py show write_menu_result) */
+typedef struct Rec_write_menu_result_record {
+    u8 unk_00;   /* 0x00 */
+    u8 unk_01;   /* 0x01 */
+} Rec_write_menu_result_record;
+_Static_assert(sizeof(Rec_write_menu_result_record) == 2, "Rec_write_menu_result_record");

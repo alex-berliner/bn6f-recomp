@@ -10,9 +10,9 @@
 
 /* ── toolkit_resetToolState_813B768 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
-static inline void call_ZeroFillByByte_toolkit_resetToolState_813B768(u32 dst, u32 num_bytes) {
+static inline void call_ZeroFillByByte_toolkit_resetToolState_813B768(u8 *dst, u32 num_bytes) {
     zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
@@ -23,7 +23,7 @@ static void toolkit_reset_tool_state(Toolkit *toolkit) {
     ST16(counter_ptr, 0);
 
     u32 buffer_ptr = toolkit->Unk200431c_Ptr;
-    call_ZeroFillByByte_toolkit_resetToolState_813B768(buffer_ptr, 0x10);
+    call_ZeroFillByByte_toolkit_resetToolState_813B768(G(u8, buffer_ptr), 0x10);
 }
 
 /* toolkit_resetToolState_813B768: r10 = toolkit pointer, returns to lr. */
@@ -139,21 +139,21 @@ Next battleObject_runAIDispatchTable_813B7A0(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
 /* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
-static inline void call_CopyBytes(u32 src, u32 dst, u32 count) {
-    copy_bytes_backward(G(u8, src), G(u8, dst), count);
+static inline void call_CopyBytes(u8 *src, u8 *dst, u32 count) {
+    copy_bytes_backward(src, dst, count);
 }
 
 /* Size of the beast SP chip data block copied by this routine, in bytes. */
 #define BEAST_SP_CHIP_DATA_BYTES 0x31
 
 /* Copy one beast SP chip data block from src to dest. */
-static void copy_beast_sp_chip_data(u32 src, u32 dest) {
+static void copy_beast_sp_chip_data(u8 *src, u8 *dest) {
     call_CopyBytes(src, dest, BEAST_SP_CHIP_DATA_BYTES);
 }
 
 /* battleObject_copyBeastSpChipData_813B7EC(r7 = src, r4 = dest); r1 is left as CopyBytes leaves it. */
 Next battleObject_copyBeastSpChipData_813B7EC(void) {
-    copy_beast_sp_chip_data(R7, R4);
+    copy_beast_sp_chip_data(G(u8, R7), G(u8, R4));
     RETURN_TO_CALLER();
 }
 
@@ -867,21 +867,21 @@ Next navicust_checkPieceOverlap(void) {
 }
 
 /* ── battle_initState_813BBD4 ── */
-void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
-static inline void call_zero_fill(u32 addr, u32 num_bytes) {
+static inline void call_zero_fill(u8 *addr, u32 num_bytes) {
     zero_fill_bytes_ZeroFillByByte(addr, num_bytes);
 }
 
-void process_categorized_ids(u32 byte_array_ptr);
+void process_categorized_ids(u8 *byte_array_ptr);
 /* generated wrapper: battle_categorizeRandomIds_813BC1C calls its typed function process_categorized_ids directly (C values, no guest registers) */
-static inline void call_sub_813BC1C(u32 p) {
+static inline void call_sub_813BC1C(u8 *p) {
     process_categorized_ids(p);
 }
 
-void scan_entries_and_count_ranks(u32 rank_array);
+void scan_entries_and_count_ranks(u8 *rank_array);
 /* generated wrapper: battle_naviCustScanEntriesAndCountRanks_813BC98 calls its typed function scan_entries_and_count_ranks directly (C values, no guest registers) */
-static inline void call_sub_813BC98(u32 p) {
+static inline void call_sub_813BC98(u8 *p) {
     scan_entries_and_count_ranks(p);
 }
 
@@ -895,15 +895,15 @@ static void call_sub_813BE8C(void) {
     GUEST_CALL(battle_resetIOPadScratchEntries_813BE8C);
 }
 
-void scan_unknown_entries(Toolkit *toolkit, u32 id_buf);
+void scan_unknown_entries(Toolkit *toolkit, u8 *id_buf);
 /* generated wrapper: battle_naviCustCountDistinctColours_813BEA8 calls its typed function scan_unknown_entries directly (C values, no guest registers) */
 static inline void call_sub_813BEA8(void) {
-    scan_unknown_entries(&eToolkit, A_byte_2006D30);
+    scan_unknown_entries(&eToolkit, G(u8, A_byte_2006D30));
 }
 
-void gather_and_count_items(u32 count_array);
+void gather_and_count_items(u8 *count_array);
 /* generated wrapper: battleItems_countByType_813C584 calls its typed function gather_and_count_items directly (C values, no guest registers) */
-static inline void call_sub_813C584(u32 p) {
+static inline void call_sub_813C584(u8 *p) {
     gather_and_count_items(p);
 }
 
@@ -911,16 +911,16 @@ static inline void call_sub_813C584(u32 p) {
  * sub-init routines in sequence on the pointer pulled from the toolkit struct. */
 static void init_battle_state(Toolkit *toolkit_ptr) {
     u32 state_ptr = toolkit_ptr->Unk200431c_Ptr;
-    call_zero_fill(state_ptr, 0x10);
-    call_zero_fill(A_unk_2006CF8, 0x31);
-    call_zero_fill(A_unk_2006C88, 0x31);
-    call_zero_fill(A_unk_2006CC0, 0x31);
-    call_sub_813BC1C(state_ptr);
-    call_sub_813BC98(state_ptr);
+    call_zero_fill(G(u8, state_ptr), 0x10);
+    call_zero_fill(G(u8, A_unk_2006CF8), 0x31);
+    call_zero_fill(G(u8, A_unk_2006C88), 0x31);
+    call_zero_fill(G(u8, A_unk_2006CC0), 0x31);
+    call_sub_813BC1C(G(u8, state_ptr));
+    call_sub_813BC98(G(u8, state_ptr));
     call_sub_813BD24();
     call_sub_813BE8C();
     call_sub_813BEA8();
-    call_sub_813C584(state_ptr);
+    call_sub_813C584(G(u8, state_ptr));
 }
 
 /* battle_initState_813BBD4(r10 -> toolkit_ptr) -> r0..r12 unchanged */
@@ -954,7 +954,7 @@ static inline u32 call_lookup_object_by_flag(u32 flag) {
 /* Categorize seven random IDs into two target arrays, skipping duplicates and
  * zero entries.  byte_array_ptr indexes a per-ID occurrence counter that is
  * incremented for type-1 objects. */
-void process_categorized_ids(u32 byte_array_ptr) {
+void process_categorized_ids(u8 *byte_array_ptr) {
     u32 seen_ids[ID_SLOTS];
     for (int i = 0; i < ID_SLOTS; i++)
         seen_ids[i] = ID_SENTINEL;
@@ -992,7 +992,7 @@ void process_categorized_ids(u32 byte_array_ptr) {
 
         if (obj_type == 1) {
             u8 offset = LD8(obj_ptr + 4);
-            ST8(byte_array_ptr + offset, LD8(byte_array_ptr + offset) + 1);
+            byte_array_ptr[offset] = (u32)byte_array_ptr[offset] + 1;
             target_addr = unk_2006CC0;
         } else if (obj_type == 2) {
             target_addr = unk_2006CC0;
@@ -1006,7 +1006,7 @@ void process_categorized_ids(u32 byte_array_ptr) {
 
 /* battle_categorizeRandomIds_813BC1C(r0 = byte_array_ptr) */
 Next battle_categorizeRandomIds_813BC1C(void) {
-    process_categorized_ids(R0);
+    process_categorized_ids(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1046,7 +1046,7 @@ static inline u32 call_sub_813B780_sub_813BC98(u32 index) {
  * The original's local scratch array lives in its stack frame; it is never
  * passed to a callee, so a plain C array reproduces it.  R5/R7 are restored by
  * the original's pop and therefore leave the call unchanged. */
-void scan_entries_and_count_ranks(u32 rank_array) {
+void scan_entries_and_count_ranks(u8 *rank_array) {
     u32 reserved_id[7];
 
     for (u32 partner = 0; partner < 7; partner++)
@@ -1070,7 +1070,7 @@ void scan_entries_and_count_ranks(u32 rank_array) {
         if (LD8(item + 1) == 0) {
             /* Usable item: bump the rank counter for its index. */
             u32 idx = LD8(item + 4);
-            ST8(rank_array + idx, LD8(rank_array + idx) + 1);
+            rank_array[idx] = (u32)rank_array[idx] + 1;
         } else {
             /* Unusable item: flag this entry in the marker array. */
             ST8(MARKER_ARRAY + entry, entry + 1);
@@ -1080,7 +1080,7 @@ void scan_entries_and_count_ranks(u32 rank_array) {
 
 /* battle_naviCustScanEntriesAndCountRanks_813BC98(r0 = rank counter array) -> (memory only) */
 Next battle_naviCustScanEntriesAndCountRanks_813BC98(void) {
-    scan_entries_and_count_ranks(R0);
+    scan_entries_and_count_ranks(G(u8, R0));
     RETURN_TO_CALLER();
 }
 
@@ -1124,9 +1124,9 @@ Next getWorkAreaPtr_2006CC0_813BD14(void) {
 
 /* ── battle_updateTargetPanelsAllRows_813BD24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
-static inline void call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(u32 dst, u32 num_bytes) {
+static inline void call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(u8 *dst, u32 num_bytes) {
     zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
@@ -1166,7 +1166,7 @@ static void update_target_panels_all_rows(void) {
 
     for (u32 index = 0; index < ENTRY_COUNT; ++index) {
         u32 targets = A_byte_2006C50;
-        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(targets, ENTRY_COUNT);
+        call_ZeroFillByByte_battle_updateTargetPanelsAllRows_813BD24(G(u8, targets), ENTRY_COUNT);
 
         u32 entry = call_toolkit_getUnk2004190EntryPtr_813B9FC_battle_updateTargetPanelsAllRows_813BD24(index);
         u32 objectId = LD16(entry);
@@ -1374,8 +1374,8 @@ Next battle_resetIOPadScratchEntries_813BE8C(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
 /* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
-static inline void call_ByteFill(u32 buffer, u32 count, u32 value) {
-    fill_bytes_down(G(u8, buffer), count, (u8)value);
+static inline void call_ByteFill(u8 *buffer, u32 count, u32 value) {
+    fill_bytes_down(buffer, count, (u8)value);
 }
 
 Unk2004190Lookup toolkit_unk2004190_entry_ptr(u32 index);
@@ -1394,7 +1394,7 @@ static inline u32 call_sub_813B780_sub_813BEA8(u32 index) {
  * byte_2006D30 buffer (max 0x31 slots), then bump a tally byte when more
  * than four distinct IDs are found.  r7 is used internally but saved via
  * push/pop, so callers observe it unchanged. */
-void scan_unknown_entries(Toolkit *toolkit, u32 id_buf) {
+void scan_unknown_entries(Toolkit *toolkit, u8 *id_buf) {
     /* Fill the ID buffer with 0xFF (empty sentinel). */
     call_ByteFill(id_buf, 0x31, 0xFF);
 
@@ -1416,7 +1416,7 @@ void scan_unknown_entries(Toolkit *toolkit, u32 id_buf) {
         /* Check whether this ID is already in the buffer. */
         bool seen = false;
         for (u32 j = 0; j < 0x31; j++) {
-            if (LD8(id_buf + j) == id) {
+            if (LD8((u32)(uintptr_t)id_buf + j) == id) {
                 seen = true;
                 break;
             }
@@ -1425,7 +1425,7 @@ void scan_unknown_entries(Toolkit *toolkit, u32 id_buf) {
             continue;
 
         /* Record the new ID. */
-        ST8(id_buf + collected, id);
+        ST8((u32)(uintptr_t)id_buf + collected, id);
         collected++;
     }
 
@@ -1441,7 +1441,7 @@ void scan_unknown_entries(Toolkit *toolkit, u32 id_buf) {
 
 /* battle_naviCustCountDistinctColours_813BEA8(r10 = toolkit) -> r7 (preserved, no change) */
 Next battle_naviCustCountDistinctColours_813BEA8(void) {
-    scan_unknown_entries(G(Toolkit, R10), A_byte_2006D30);
+    scan_unknown_entries(G(Toolkit, R10), G(u8, A_byte_2006D30));
     RETURN_TO_CALLER();
 }
 
@@ -1601,9 +1601,9 @@ Next navicust_checkPieceFitsInBoard(void) {
 
 /* ── pet_zeroStatSlotBuffer ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
-static inline void call_ZeroFillByByte_pet_zeroStatSlotBuffer(u32 dst, u32 num_bytes) {
+static inline void call_ZeroFillByByte_pet_zeroStatSlotBuffer(u8 *dst, u32 num_bytes) {
     zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
@@ -1614,7 +1614,7 @@ enum { STAT_SLOT_BUFFER_SIZE = 0x10 };
 static void zero_stat_slot_buffer(void) {
     u32 buffer = eToolkit.Unk200431c_Ptr;
 
-    call_ZeroFillByByte_pet_zeroStatSlotBuffer(buffer, STAT_SLOT_BUFFER_SIZE);
+    call_ZeroFillByByte_pet_zeroStatSlotBuffer(G(u8, buffer), STAT_SLOT_BUFFER_SIZE);
 }
 
 /* pet_zeroStatSlotBuffer() */
@@ -1880,15 +1880,15 @@ Next navicust_drawBoardTilemap(void) {
 #define ERASE_BUFFER_BYTES 8
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
-static inline void call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(u32 dst, u32 num_bytes) {
+static inline void call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(u8 *dst, u32 num_bytes) {
     zero_fill_bytes_ZeroFillByByte(dst, num_bytes);
 }
 
 /* Clear the 8-byte buffer at unk_2000090 (zero-fill by byte). */
 static void clear_erase_buffer(void) {
-    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(A_unk_2000090, ERASE_BUFFER_BYTES);
+    call_ZeroFillByByte_eraseMem_ClearBuffer_813C324(G(u8, A_unk_2000090), ERASE_BUFFER_BYTES);
 }
 
 /* eraseMem_ClearBuffer_813C324: no inputs or outputs; returns to the caller via lr. */
@@ -2267,9 +2267,9 @@ Next submenu_getBeastOutGateAnimScriptTablePtr_813C4C8(void) {
 }
 
 /* ── battleItems_countByType_813C584 ── */
-void zero_fill_bytes_ZeroFillByByte(u32 dst, u32 num_bytes);
+void zero_fill_bytes_ZeroFillByByte(u8 *dst, u32 num_bytes);
 /* generated wrapper: ZeroFillByByte calls its typed function zero_fill_bytes_ZeroFillByByte directly (C values, no guest registers) */
-static inline void call_zero_fill_sub_813C584(u32 addr, u32 size) {
+static inline void call_zero_fill_sub_813C584(u8 *addr, u32 size) {
     zero_fill_bytes_ZeroFillByByte(addr, size);
 }
 
@@ -2317,10 +2317,10 @@ static inline u32 call_resolve_item_object(u32 item_index) {
  *
  * count_array: pointer to a byte-per-type tally array (r0 on entry).
  */
-void gather_and_count_items(u32 count_array) {
+void gather_and_count_items(u8 *count_array) {
     /* Clear the two scratch buffers */
-    call_zero_fill_sub_813C584(A_byte_2006D68, ITEM_BUFFER_SIZE);
-    call_zero_fill_sub_813C584(A_byte_2006DA0, ITEM_BUFFER_SIZE);
+    call_zero_fill_sub_813C584(G(u8, A_byte_2006D68), ITEM_BUFFER_SIZE);
+    call_zero_fill_sub_813C584(G(u8, A_byte_2006DA0), ITEM_BUFFER_SIZE);
 
     /*
      * Scan the 7x7 item grid.  Each cell whose type byte equals 3
@@ -2368,13 +2368,13 @@ void gather_and_count_items(u32 count_array) {
         u16 item_index = LD16(entry_ptr);
         u32 object     = call_resolve_item_object(item_index);
         u8 type_field  = LD8(object + 4);
-        ST8(count_array + type_field, LD8(count_array + type_field) + 1);
+        count_array[type_field] = (u32)count_array[type_field] + 1;
     }
 }
 
 /* battleItems_countByType_813C584(r0 = count_array) -> r2, r3 */
 Next battleItems_countByType_813C584(void) {
-    gather_and_count_items(R0);
+    gather_and_count_items(G(u8, R0));
     R2 = A_byte_2006DA0;
     RETURN_TO_CALLER();
 }
@@ -2509,9 +2509,9 @@ static bool kind_listed_after(u32 kind, u32 slot) {
 
 /* First pass: walks slots 6..0. Records each active program's kind in the active
  * table, and skips the handler if that kind is already listed in a later slot. */
-static void apply_first_pass(u32 base) {
+static void apply_first_pass(u8 *base) {
     for (s32 slot = 6; slot >= 0; slot--) {
-        u32 kind = LD8(base + slot);
+        u32 kind = base[slot];
         if (kind == 0)
             continue;
         u32 program_id = program_id_for_kind(kind);
@@ -2524,28 +2524,28 @@ static void apply_first_pass(u32 base) {
             if (kind_listed_after(object_kind, slot))
                 continue;
         }
-        run_program(program_id, slot, base);
+        run_program(program_id, slot, (u32)(uintptr_t)base);
     }
 }
 
 /* Second and third passes: run every listed program with a nonzero entry, slots 0..48. */
-static void apply_list_pass(u32 base) {
+static void apply_list_pass(u8 *base) {
     for (u32 slot = 0; slot < NAVICUST_LIST_SIZE; slot++) {
-        u32 kind = LD8(base + slot);
+        u32 kind = base[slot];
         if (kind == 0)
             continue;
         u32 program_id = program_id_for_kind(kind);
         if (program_id == 0)
             continue;
-        run_program(program_id, slot, base);
+        run_program(program_id, slot, (u32)(uintptr_t)base);
     }
 }
 
 static void apply_navicust_programs(void) {
     call_ZeroFillByByte(ACTIVE_KIND_TABLE, ACTIVE_KIND_SLOTS);
-    apply_first_pass(call_getWorkAreaPtr_2006CF8_813BD0C());
-    apply_list_pass(call_battle_loadNavicustProgramTable_813BD10());
-    apply_list_pass(call_getWorkAreaPtr_2006CC0_813BD14());
+    apply_first_pass(G(u8, call_getWorkAreaPtr_2006CF8_813BD0C()));
+    apply_list_pass(G(u8, call_battle_loadNavicustProgramTable_813BD10()));
+    apply_list_pass(G(u8, call_getWorkAreaPtr_2006CC0_813BD14()));
     call_petnavi_setStat42ToStat3EPlusCounter_803CED4();
     call_battle_clearIncompatibleChipSlot_813CEA0();
 }
@@ -6139,10 +6139,10 @@ typedef struct {
 #define SECRET_NO_VALUE         0xFF    /* filler for unused results */
 
 /* True if the 8 input bytes, mapped through the translation table, equal the entry's code. */
-static bool secret_code_matches(u32 entry, u32 input) {
+static bool secret_code_matches(u8 *entry, u8 *input) {
     for (u32 i = 0; i < SECRET_CODE_LEN; i++) {
-        u8 expected = LD8(entry + 4 + i);
-        u8 translated = byte_813D410[LD8(input + i)];
+        u8 expected = entry[i + 4];
+        u8 translated = byte_813D410[input[i]];
         if (expected != translated)
             return false;
     }
@@ -6152,7 +6152,7 @@ static bool secret_code_matches(u32 entry, u32 input) {
 /* Walks the secret-code table for the input. The first matching entry that has not
  * been entered yet sets its event flag and returns its data. An entry that was already
  * entered returns status 2. No match returns status 0. */
-static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
+static SecretCodeResult check_secret_code_ow_checkSecretCode(u8 *input) {
     SecretCodeResult res;
     const Rec_byte_813CF9C *entry = byte_813CF9C;
     u32 index = 0;
@@ -6165,7 +6165,7 @@ static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
     res.r4 = SECRET_NO_VALUE;
 
     while (entry->unk_00 != SECRET_TABLE_END) {
-        if (secret_code_matches((u32)(uintptr_t)entry, input)) {
+        if (secret_code_matches((u8 *)entry, input)) {
             u32 flag = SECRET_FLAG_BASE + index;
 
             if (!call_TestEventFlag_ow_checkSecretCode(flag)) {
@@ -6195,7 +6195,7 @@ static SecretCodeResult check_secret_code_ow_checkSecretCode(u32 input) {
 
 /* ow_checkSecretCode: r0 = input pointer -> r0..r4 (r5 and r7 are restored by the original) */
 Next ow_checkSecretCode(void) {
-    SecretCodeResult res = check_secret_code_ow_checkSecretCode(R0);
+    SecretCodeResult res = check_secret_code_ow_checkSecretCode(G(u8, R0));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -7116,19 +7116,18 @@ typedef struct {
 /* Store a new RFU link command byte. If it differs from the previous one,
  * clear the link status bytes that belong to the old command. */
 static SetLinkCommandResult set_link_command(u32 command) {
-    u32 link_cmd = A_eS200BC50;
     SetLinkCommandResult res;
 
-    res.previous_command = LD8(link_cmd);
+    res.previous_command = eS200BC50.Index00;
     res.r0 = command;
-    ST8(link_cmd, command);
+    eS200BC50.Index00 = command;
 
     if (command != res.previous_command) {
         /* Command changed: reset the status bytes and halfword. */
-        ST8(link_cmd + 0x2, 0);
-        ST8(link_cmd + 0x3, 0);
-        ST8(link_cmd + 0x4, 0);
-        ST16(link_cmd + 0xA, 0);
+        ST8(A_eS200BC50 + 0x2, 0);
+        ST8(A_eS200BC50 + 0x3, 0);
+        ST8(A_eS200BC50 + 0x4, 0);
+        ST16(A_eS200BC50 + 0xA, 0);
         res.r0 = 0;
     }
     return res;
@@ -7670,13 +7669,13 @@ static inline void call_sub_813D62C(u32 value) {
 /* rfu_tryInitLink: 0813DAC0-0813DADC THUMB, bn6f asm37_0.s:4869.
  * Start the RFU and open a link session. If the session came up, add 4 to the
  * byte at link_state+2, then close with a zero argument to rfu_setLinkStatusByte_813D62C. */
-static void try_init_link(u32 link_state) {
+static void try_init_link(Rec_try_init_link_link_state *link_state) {
     call_crt0_start_800027C();
 
     call_rfu_initLinkSession_result session = call_rfu_initLinkSession();
     if (session.r0 != 0) {
-        u8 counter = LD8(link_state + 2);
-        ST8(link_state + 2, counter + 4);
+        u8 counter = link_state->unk_02;
+        link_state->unk_02 = counter + 4;
     }
 
     call_sub_813D62C(0);
@@ -7685,7 +7684,7 @@ static void try_init_link(u32 link_state) {
 /* rfu_tryInitLink: inputs r5; no results of its own. The callees leave
  * r2 r3 r6 r7 r8 r12 as the original does. */
 Next rfu_tryInitLink(void) {
-    try_init_link(R5);
+    try_init_link(G(Rec_try_init_link_link_state, R5));
     RETURN_TO_CALLER();
 }
 

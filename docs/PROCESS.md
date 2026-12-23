@@ -945,6 +945,17 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
      `list`, `show NAME`, `check NAME...` as in struct_pass. Needs `#include "bn6f_constants.h"` in `cport/include/game.h`
      (commit the header and the include together: the suite rsyncs tracked files only).
   Tests: `python3 -m pytest tools/test_constants.py -q`.
+- **Parameter types** (2026-12-21; `tools/param_types.py`, `struct_pass.py ... --params`; no model). A function that reads
+  `LD32(owner + 0x10)` through a `u32` parameter cannot become idiomatic until `owner` has a type, and the prompt lets a
+  model add none (it was the main cause of the 289 rewrites that failed with no hard blocker). The tool follows the value
+  through calls, adapters (`g_body(R5)`) and wrappers (`R5 = r5; GUEST_CALL(g);`): all parameters one value reaches are a
+  flow and get one type. A known struct anywhere in the flow wins, if it has every member the flow uses; one width read
+  as elements is `u8 *`, `u16 *` ...; else the flow gets a record in `bn6f_records.h` (`Rec_<function>_<parameter>`, fields
+  `unk_<offset>`: the layout the code shows, not a meaning). A byte copy or fill does not join its callers' flows (they pass
+  `(u8 *)obj`), and a parameter added to another address is a number. No type: two structs in one flow, an unscaled index,
+  a member the struct lacks (`python3 tools/param_types.py stats`). `struct_sig` then moves the types into the signatures.
+  Over the whole tree: `param_types.py header --write`, `param_pass.py apply`, `param_pass.py test`, `param_pass.py objects`; the parts in
+  `tools/param_pass_skip.tsv` keep their body.
 - **Struct signatures** (2026-12-11; `tools/struct_sig.py`, `batch --struct-sig N`; no model): the struct pass keeps
   `u32 p_addr` and starts the body with `T *p = G(T, p_addr);` so that no caller changes. This step changes the
   signature: the parameter is `T *p`, the conversion line goes, and the same step updates every use site, so typed

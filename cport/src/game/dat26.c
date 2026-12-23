@@ -36,29 +36,29 @@ enum {
  * threshold to e_setFieldC, for up to three passes. If nothing is above the
  * threshold, pass 0 and finish at once.
  * Returns 0 on the call that finishes the phase, otherwise 1. */
-static u32 update_drain_phase(u32 object) {
-    if (LD8(object + STEP_PHASE_OFFSET) != PHASE_DRAINING)
+static u32 update_drain_phase(Rec_update_drain_phase_object *object) {
+    if (object->unk_0A != PHASE_DRAINING)
         return 1;
 
     s32 value = (s32)call_sub_8143F72();
     if (value > DRAIN_THRESHOLD) {
         call_e_setFieldC((u32)(value - DRAIN_THRESHOLD));
 
-        u32 passes = LD8(object + STEP_COUNT_OFFSET) + 1;
-        ST8(object + STEP_COUNT_OFFSET, passes);
+        u32 passes = (u32)object->unk_0B + 1;
+        object->unk_0B = passes;
         if (passes != DRAIN_PASSES)
             return 1;
     } else {
         call_e_setFieldC(0);
     }
 
-    ST8(object + STEP_PHASE_OFFSET, PHASE_DRAIN_DONE);
+    object->unk_0A = PHASE_DRAIN_DONE;
     return 0;
 }
 
 /* sub_8092E44(r5 = object) -> r0, flags */
 Next sub_8092E44(void) {
-    R0 = update_drain_phase(R5);
+    R0 = update_drain_phase(G(Rec_update_drain_phase_object, R5));
     SET_FLAGS_ADD(R0, 0);   /* mov r0, r4 clears C and V */
     SET_FLAGS_NZ(R0);       /* tst r0, r0 */
     RETURN_TO_CALLER();
@@ -91,16 +91,16 @@ static u32 call_player_state_handler(u32 handler, u32 table, u32 workspace) {
 /* Run the overworld player's current state handler and return its result.
  * The first byte of the player state data is the state, already scaled to a
  * byte offset into the handler table. Handlers get the area at +0x70 in r7. */
-static u32 run_player_state(u32 playerState) {
-    u32 stateOffset = LD8(playerState);
+static u32 run_player_state(u8 *playerState) {
+    u32 stateOffset = *playerState;
     u32 handler = off_8092E90[stateOffset / sizeof(*off_8092E90)];
 
-    return call_player_state_handler(handler, A_off_8092E90, playerState + 0x70);
+    return call_player_state_handler(handler, A_off_8092E90, (u32)(uintptr_t)playerState + 0x70);
 }
 
 /* ow_player_dispatchStateHandler_8092E78(r5 = player state data) -> N/Z of the state handler's result */
 Next ow_player_dispatchStateHandler_8092E78(void) {
-    u32 result = run_player_state(R5);
+    u32 result = run_player_state(G(u8, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -239,10 +239,10 @@ static inline call_sub_8093258_result call_sub_8093258(u32 r7) {
     return (call_sub_8093258_result){ R1, R2, R3, R5, R7 };
 }
 
-CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_addr);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
 static inline bool call_e_countdownExpired(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(r5 + 0x18);
+    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
     return result.result == 0;
 }
 
@@ -397,9 +397,9 @@ static inline call_PlaySoundEffect_result_sub_8092F76 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_8092F76){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 setMinigameCountdown(u32 state, u32 value);
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 /* generated wrapper: sub_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
-static inline void call_sub_80931FA_sub_8092F76(u32 value, u32 state) {
+static inline void call_sub_80931FA_sub_8092F76(u32 value, Rec_handle_confirm_cancel_input_state *state) {
     setMinigameCountdown(state, value);
 }
 
@@ -421,21 +421,21 @@ static inline call_e_bounceValue_result call_e_bounceValue(u32 r2) {
 
 /* Handle A/B input on this screen: B backs out, A confirms, otherwise keep bouncing.
  * `state` points to the screen's state byte. Always returns 1. */
-static u32 handle_confirm_cancel_input(u32 r2, u32 state) {
-    u32 joypad = LD32(A_eToolkit + TOOLKIT_JOYPAD_PTR_OFFSET);
-    u32 pressed = LD16(joypad + JOYPAD_PRESSED_OFFSET);
+static u32 handle_confirm_cancel_input(u32 r2, Rec_handle_confirm_cancel_input_state *state) {
+    Joypad *joypad = eToolkit.JoypadPtr;
+    u32 pressed = joypad->Pressed;
 
     if (pressed & PRESSED_B) {
         /* the clear routine hands back new r2 and r5 values, which the following calls use */
         call_battle_clearGroundmanMinigameEntries3and4_result cleared =
             call_battle_clearGroundmanMinigameEntries3and4();
         call_PlaySoundEffect_sub_8092F76(SOUND_EXIT_SUBMENU, cleared.r2);
-        call_sub_80931FA_sub_8092F76(0xA, cleared.r5);
+        call_sub_80931FA_sub_8092F76(0xA, G(Rec_handle_confirm_cancel_input_state, cleared.r5));
         ST8(cleared.r5, 0x10);
     } else if (pressed & PRESSED_A) {
         call_sub_80931FA_sub_8092F76(0x1E, state);
         call_PlaySoundEffect_sub_8092F76(SOUND_CONFIRM_CHOICE, r2);
-        ST8(state, 0x14);
+        state->unk_00 = 0x14;
     } else {
         call_e_bounceValue(r2);
     }
@@ -445,7 +445,7 @@ static u32 handle_confirm_cancel_input(u32 r2, u32 state) {
 /* sub_8092F76(r2, r5 = state byte pointer) -> r0 = 1; r1-r3 as left by the callees */
 Next sub_8092F76(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = handle_confirm_cancel_input(R2, R5);
+    R0 = handle_confirm_cancel_input(R2, G(Rec_handle_confirm_cancel_input_state, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -466,17 +466,17 @@ static inline call_e_countdownExpired_result_sub_8092FBE call_e_countdownExpired
 /* Returns 1 when e_countdownExpired sets Z (the original's beq path).
  * Otherwise marks the object's byte at +8 as 1 and returns 0.
  * The C and V flags are left as e_countdownExpired set them. */
-static u32 try_mark_countdown(u32 object) {
-    call_e_countdownExpired_result_sub_8092FBE countdown = call_e_countdownExpired_sub_8092FBE(object);
+static u32 try_mark_countdown(Rec_handle_confirm_cancel_input_state *object) {
+    call_e_countdownExpired_result_sub_8092FBE countdown = call_e_countdownExpired_sub_8092FBE((u32)(uintptr_t)object);
     if (countdown.z)
         return 1;
-    ST8(object + 8, 1);     /* byte flag at +8 of the object */
+    object->unk_08 = 1;     /* byte flag at +8 of the object */
     return 0;
 }
 
 /* sub_8092FBE(r5 = object) -> r0 = 1 if the countdown check hit the Z path, else 0 */
 Next sub_8092FBE(void) {
-    R0 = try_mark_countdown(R5);
+    R0 = try_mark_countdown(G(Rec_handle_confirm_cancel_input_state, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -633,10 +633,10 @@ static inline call_sub_8093258_result_sub_8093012 call_sub_8093258_sub_8093012(u
     return (call_sub_8093258_result_sub_8093012){ R1, R2, R3, R5, R7 };
 }
 
-CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_addr);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
 static inline bool call_e_countdownExpired_sub_8093012(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(r5 + 0x18);
+    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
     return result.result == 0;
 }
 
@@ -658,10 +658,10 @@ Next sub_8093012(void) {
 
 /* ── sub_8093026 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_addr);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
 static inline bool call_e_countdownExpired_sub_8093026(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(r5 + 0x18);
+    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
     return result.result == 0;
 }
 
@@ -677,9 +677,9 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80
     set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
-u32 setMinigameCountdown(u32 state, u32 value);
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 /* generated wrapper: sub_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
-static inline void call_sub_80931FA_sub_8093026(u32 value, u32 state) {
+static inline void call_sub_80931FA_sub_8093026(u32 value, Rec_handle_confirm_cancel_input_state *state) {
     setMinigameCountdown(state, value);
 }
 
@@ -691,29 +691,29 @@ static inline void call_sub_80931FA_sub_8093026(u32 value, u32 state) {
 #define OW_ANIM_TIMER_FRAMES 0x3C
 #define OW_STATE_ACTIVE      0x20
 
-static u32 start_facing_animation(u32 state_addr) {
-    if (!call_e_countdownExpired_sub_8093026(state_addr)) {
+static u32 start_facing_animation(Rec_handle_confirm_cancel_input_state *state_addr) {
+    if (!call_e_countdownExpired_sub_8093026((u32)(uintptr_t)state_addr)) {
         u32 facing = call_GetOWPlayerFacingDirection_sub_8093026();
         u32 anim_id = LD8(A_byte_809304C + facing);
         call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_8093026(anim_id);
         call_sub_80931FA_sub_8093026(OW_ANIM_TIMER_FRAMES, state_addr);
-        ST8(state_addr, OW_STATE_ACTIVE);
+        state_addr->unk_00 = OW_STATE_ACTIVE;
     }
     return 1;
 }
 
 /* sub_8093026(r5 = state address) -> r0 = 1 */
 Next sub_8093026(void) {
-    R0 = start_facing_animation(R5);
+    R0 = start_facing_animation(G(Rec_handle_confirm_cancel_input_state, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_8093054 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_addr);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
 static inline bool call_e_countdownExpired_sub_8093054(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(r5 + 0x18);
+    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
     return result.result == 0;
 }
 
@@ -1033,32 +1033,32 @@ static u32 minigame_countdown_value(void) {
 
 /* One update of the Groundman minigame while the player is being moved.
  * Returns 0 once the goal is reached and this state is finished, else 1. */
-static u32 update_groundman_minigame_move(u32 state, u32 work) {
-    call_sub_8093258_sub_80930A4(work);
+static u32 update_groundman_minigame_move(Rec_handle_confirm_cancel_input_state *state, Rec_offset_ow_player_coords_params *work) {
+    call_sub_8093258_sub_80930A4((u32)(uintptr_t)work);
 
     if (minigame_countdown_value() == 5) {
-        if (LD8(state + MINIGAME_STEPS_LEFT) == 0) {
+        if (state->unk_09 == 0) {
             /* No moves left: shake the screen, play a sound and switch phase. */
             call_camera_initShakeEffect_80302a8_result_sub_80930A4 shake =
                 call_camera_initShakeEffect_80302a8_sub_80930A4(2, 0x14);
-            call_sub_80931FA_sub_80930A4(0x1E, state);
+            call_sub_80931FA_sub_80930A4(0x1E, (u32)(uintptr_t)state);
             call_PlaySoundEffect_sub_80930A4(0xC0, shake.r2);
-            ST8(state + MINIGAME_PHASE, PHASE_OUT_OF_STEPS);
+            state->unk_00 = PHASE_OUT_OF_STEPS;
             return 1;
         }
 
-        if (!call_sub_8143BB0(LD32(work)).z) {
+        if (!call_sub_8143BB0(work->unk_00).z) {
             /* Finished: hold the facing animation and restore wall collision. */
             u32 facing = call_GetOWPlayerFacingDirection_sub_80930A4();
             call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_sub_80930A4(facing);
             call_owPlayer_enableWallCollision_809e248();
-            ST8(state + MINIGAME_ACTIVE, 0);
+            state->unk_08 = 0;
             return 0;
         }
 
         /* Standing on an active entry: set its pair of event flags. */
         call_groundmanMinigameFindActiveEntry_result entry =
-            call_groundmanMinigameFindActiveEntry(LD32(work));
+            call_groundmanMinigameFindActiveEntry(work->unk_00);
         if (!entry.z) {
             call_groundmanMinigame_getEntryFlagPair_8143B5E_result flags =
                 call_groundmanMinigame_getEntryFlagPair_8143B5E(entry.r1);
@@ -1067,17 +1067,17 @@ static u32 update_groundman_minigame_move(u32 state, u32 work) {
         }
     }
 
-    if (call_e_countdownExpired_sub_80930A4(state).z)
+    if (call_e_countdownExpired_sub_80930A4((u32)(uintptr_t)state).z)
         return 1;
 
-    s32 steps_left = (s32)LD8(state + MINIGAME_STEPS_LEFT) - 1;
-    ST8(state + MINIGAME_STEPS_LEFT, steps_left);
+    s32 steps_left = (s32)state->unk_09 - 1;
+    state->unk_09 = steps_left;
 
     if (steps_left > 0) {
         /* Wall collision stays off only while the player is on an active entry. */
-        call_sub_8093074_sub_80930A4(state, work);
+        call_sub_8093074_sub_80930A4((u32)(uintptr_t)state, (u32)(uintptr_t)work);
         call_owPlayer_disableWallCollision_809e254_sub_80930A4();
-        if (call_groundmanMinigameFindActiveEntry(LD32(work)).z)
+        if (call_groundmanMinigameFindActiveEntry(work->unk_00).z)
             call_owPlayer_enableWallCollision_809e248();
         return 1;
     }
@@ -1093,17 +1093,17 @@ static u32 update_groundman_minigame_move(u32 state, u32 work) {
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_80930A4 ahead =
         call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_80930A4(ahead_index);
 
-    call_sub_809323A_sub_80930A4(ahead.r0, ahead.r1, here.r0, here.r1, 0x40, state, work);
-    call_sub_80931FA_sub_80930A4(0x10, state);
+    call_sub_809323A_sub_80930A4(ahead.r0, ahead.r1, here.r0, here.r1, 0x40, (u32)(uintptr_t)state, (u32)(uintptr_t)work);
+    call_sub_80931FA_sub_80930A4(0x10, (u32)(uintptr_t)state);
     call_owPlayer_enableWallCollision_809e248();
-    ST8(state + MINIGAME_PHASE, PHASE_STEP_ONTO_TILE);
+    state->unk_00 = PHASE_STEP_ONTO_TILE;
     return 1;
 }
 
 /* sub_80930A4(r5 = minigame state, r7 = work pointer) -> r0 */
 Next sub_80930A4(void) {
     u32 saved_r4 = R4;   /* the calls made along the way overwrite r4 */
-    R0 = update_groundman_minigame_move(R5, R7);
+    R0 = update_groundman_minigame_move(G(Rec_handle_confirm_cancel_input_state, R5), G(Rec_offset_ow_player_coords_params, R7));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -1118,10 +1118,10 @@ static inline call_sub_8093258_result_sub_809316C call_sub_8093258_sub_809316C(u
     return (call_sub_8093258_result_sub_809316C){ R1, R2, R3, R5, R7 };
 }
 
-CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_addr);
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr);
 /* generated wrapper: e_countdownExpired calls its typed function tick_countdown_e_countdownExpired directly (C values, no guest registers) */
 static inline bool call_e_countdownExpired_sub_809316C(u32 r5) {
-    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(r5 + 0x18);
+    CountdownStep_e_countdownExpired result = tick_countdown_e_countdownExpired(G(u16, r5 + 0x18));
     return result.result == 0;
 }
 
@@ -1210,22 +1210,22 @@ static inline call_sub_809323A_result_sub_809319C call_sub_809323A_sub_809319C(u
     return (call_sub_809323A_result_sub_809319C){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-u32 setMinigameCountdown(u32 state, u32 value);
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value);
 /* generated wrapper: sub_80931FA calls its typed function setMinigameCountdown directly (C values, no guest registers) */
-static inline void call_sub_80931FA_sub_809319C(u32 value, u32 state) {
+static inline void call_sub_80931FA_sub_809319C(u32 value, Rec_handle_confirm_cancel_input_state *state) {
     setMinigameCountdown(state, value);
 }
 
 /* Groundman minigame, countdown check. Returns 1 on both paths (the original sets r0 = 1 last).
  * object_addr: value tested by e_countdownExpired (r5 on entry).
  * coords_addr: address of the grid coordinates word (r7 on entry). */
-static u32 groundman_countdown_expired(u32 object_addr, u32 coords_addr) {
+static u32 groundman_countdown_expired(u32 object_addr, u32 *coords_addr) {
     if (call_e_countdownExpired_sub_809319C(object_addr).z)
         return 1;
 
     /* Convert the coordinates at coords_addr, then the player's current grid cell. */
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C coords =
-        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_809319C(LD32(coords_addr));
+        call_ConvertGroundmanMinigameGridCoordsToMapCoords_sub_809319C(*coords_addr);
     call_groundmanMinigameGetPlayerGridIndex_result_sub_809319C player =
         call_groundmanMinigameGetPlayerGridIndex_sub_809319C();
     call_ConvertGroundmanMinigameGridCoordsToMapCoords_result_sub_809319C player_coords =
@@ -1238,7 +1238,7 @@ static u32 groundman_countdown_expired(u32 object_addr, u32 coords_addr) {
         0x40,
         player_coords.r5, player_coords.r7);
 
-    call_sub_80931FA_sub_809319C(0x10, result.r5);
+    call_sub_80931FA_sub_809319C(0x10, G(Rec_handle_confirm_cancel_input_state, result.r5));
     ST8(result.r5, 0x30);
     return 1;
 }
@@ -1247,7 +1247,7 @@ static u32 groundman_countdown_expired(u32 object_addr, u32 coords_addr) {
  * The original restores r4-r7 from its stack on return, so they are restored here. */
 Next sub_809319C(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    R0 = groundman_countdown_expired(entry_r5, entry_r7);
+    R0 = groundman_countdown_expired(entry_r5, G(u32, entry_r7));
     R4 = entry_r4;
     R5 = entry_r5;
     R6 = entry_r6;
@@ -1329,25 +1329,25 @@ Next sub_80931CA(void) {
 
 /* Save a new countdown value in the minigame state. Returns the value unchanged,
  * as the original leaves r0 alone. */
-u32 setMinigameCountdown(u32 state, u32 value) {
-    ST16(state + COUNTDOWN_OFFSET_sub_80931FA, value);
+u32 setMinigameCountdown(Rec_handle_confirm_cancel_input_state *state, u32 value) {
+    state->unk_18 = value;
     return value;
 }
 
 /* Read the halfword countdown value from the minigame state. */
-static u32 getMinigameCountdown(u32 state) {
-    return LD16(state + COUNTDOWN_OFFSET_sub_80931FA);
+static u32 getMinigameCountdown(Rec_getMinigameCountdown_state *state) {
+    return state->unk_18;
 }
 
 /* sub_80931FA(r0 = countdown value, r5 = minigame state) -> r0 */
 Next sub_80931FA(void) {
-    R0 = setMinigameCountdown(R5, R0);
+    R0 = setMinigameCountdown(G(Rec_handle_confirm_cancel_input_state, R5), R0);
     RETURN_TO_CALLER();
 }
 
 /* minigameCountdownExpired_80931FE(r5 = minigame state) -> r0 = countdown value */
 Next minigameCountdownExpired_80931FE(void) {
-    R0 = getMinigameCountdown(R5);
+    R0 = getMinigameCountdown(G(Rec_getMinigameCountdown_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1359,13 +1359,13 @@ Next minigameCountdownExpired_80931FE(void) {
 
 /* Ticks a 16-bit countdown down by one. An already-zero timer is left alone
  * and reports expired; otherwise it is stored decremented and reports not expired. */
-CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_addr) {
+CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u16 *timer_addr) {
     CountdownStep_e_countdownExpired step;
-    step.before = LD16(timer_addr);
+    step.before = *timer_addr;
     if (step.before == 0) {
         step.result = 1;
     } else {
-        ST16(timer_addr, step.before - 1);
+        *timer_addr = step.before - 1;
         step.result = 0;
     }
     return step;
@@ -1375,7 +1375,7 @@ CountdownStep_e_countdownExpired tick_countdown_e_countdownExpired(u32 timer_add
  * Flags: C and V come from the decrement (r0 - 1); N and Z come from the final
  * MOV of the result. */
 Next e_countdownExpired(void) {
-    CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(R5 + COUNTDOWN_OFFSET);
+    CountdownStep_e_countdownExpired step = tick_countdown_e_countdownExpired(G(u16, R5 + COUNTDOWN_OFFSET));
     SET_FLAGS_CMP(step.before, 1);  /* C and V of SUBS r0, #1 */
     SET_FLAGS_NZ(step.result);      /* N and Z of MOV r0, #result */
     R0 = step.result;
@@ -1471,12 +1471,12 @@ static u32 bios_div(u32 num, u32 den, u32 r2) { /* register form: a BIOS call (s
 /* Set the X/Y velocity that moves from the start point to the target in `steps` steps,
  * then hand the step count to sub_80931FA. */
 static void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 start_y,
-                                u32 steps, u32 r5, u32 motion) {
+                                u32 steps, u32 r5, Rec_offset_ow_player_coords_params *motion) {
     u32 velocity_x = bios_div(target_x - start_x, steps, start_x);
-    ST32(motion + 4, velocity_x);
+    motion->unk_04 = velocity_x;
 
     u32 velocity_y = bios_div(target_y - start_y, steps, start_y);
-    ST32(motion + 8, velocity_y);
+    motion->unk_08 = velocity_y;
 
     call_sub_80931FA(steps, r5);
 }
@@ -1485,7 +1485,7 @@ static void setup_linear_motion(u32 target_x, u32 target_y, u32 start_x, u32 sta
  *             r4 = step count, r5 = passed to sub_80931FA, r7 = motion data) */
 Next sub_809323A(void) {
     SET_FLAGS_ADD(R4, 0);   /* C = V = 0, unless sub_80931FA changes them */
-    setup_linear_motion(R0, R1, R2, R3, R4, R5, R7);
+    setup_linear_motion(R0, R1, R2, R3, R4, R5, G(Rec_offset_ow_player_coords_params, R7));
     RETURN_TO_CALLER();
 }
 
@@ -1510,17 +1510,17 @@ static inline call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4_result call_o
 
 /* Shift the overworld player's position by an (x, y) offset; z is unchanged.
  * `params` holds the x offset at +4 and the y offset at +8. */
-static void offset_ow_player_coords(u32 params) {
+static void offset_ow_player_coords(Rec_offset_ow_player_coords_params *params) {
     call_ReadOWPlayerObjectCoords_result_sub_8093258 pos = call_ReadOWPlayerObjectCoords_sub_8093258();
-    u32 x = pos.r0 + LD32(params + 4);
-    u32 y = pos.r1 + LD32(params + 8);
+    u32 x = pos.r0 + params->unk_04;
+    u32 y = pos.r1 + params->unk_08;
 
     call_owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4(x, y, pos.r2);
 }
 
 /* sub_8093258(r7 = offset parameters); r1-r3 are left as the coordinate setter returns them */
 Next sub_8093258(void) {
-    offset_ow_player_coords(R7);
+    offset_ow_player_coords(G(Rec_offset_ow_player_coords_params, R7));
     RETURN_TO_CALLER();
 }
 
@@ -1569,13 +1569,13 @@ typedef struct {
 
 /* Saves the caller's registers in the frame at SP, spawns an object offset from the
  * player's position, then plays its sound. Returns the saved values for restoring. */
-static saved_regs spawn_object_at_player_and_play_sfx(u32 frame, u32 saved_r4, u32 saved_r5,
+static saved_regs spawn_object_at_player_and_play_sfx(Rec_spawn_object_at_player_and_play_sfx_frame *frame, u32 saved_r4, u32 saved_r5,
                                                       u32 saved_r6, u32 saved_r7, u32 caller_lr) {
-    ST32(frame, saved_r4);
-    ST32(frame + 4, saved_r5);
-    ST32(frame + 8, saved_r6);
-    ST32(frame + 12, saved_r7);
-    ST32(frame + 16, caller_lr);
+    frame->unk_00 = saved_r4;
+    frame->unk_04 = saved_r5;
+    frame->unk_08 = saved_r6;
+    frame->unk_0C = saved_r7;
+    frame->unk_10 = caller_lr;
 
     call_ow_getPlayerPosition_result player = call_ow_getPlayerPosition();
 
@@ -1597,7 +1597,7 @@ static saved_regs spawn_object_at_player_and_play_sfx(u32 frame, u32 saved_r4, u
 Next sub_809332C(void) {
     /* register form: push {r4-r7,lr} lowers SP by 20; the callees build their frames below it */
     SP -= 20;
-    saved_regs saved = spawn_object_at_player_and_play_sfx(SP, R4, R5, R6, R7, LR);
+    saved_regs saved = spawn_object_at_player_and_play_sfx(G(Rec_spawn_object_at_player_and_play_sfx_frame, SP), R4, R5, R6, R7, LR);
     /* register form: pop {r4-r7,pc} raises SP back and restores the caller's registers */
     SP += 20;
     R4 = saved.r4;

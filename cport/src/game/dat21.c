@@ -332,15 +332,15 @@ static inline call_SetEventFlagFromImmediate_result_sub_8083C6C call_SetEventFla
  * still clear, record its index in the scenario state block and set both that
  * flag and EVENT_4E9. Does nothing while EVENT_4E9 is already set. */
 static void register_new_request(void) {
-    u32 scenarioState = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 scenarioState = scenarioStateBlockPtr_8083C38;
 
     /* Z is clear when the flag is set */
     if (!call_TestEventFlagFromImmediate_sub_8083C6C(EVENT_4E9_HI_sub_8083C6C, EVENT_4E9_LO_sub_8083C6C).z)
         return;
 
     /* Pick the table of event flags from byte 5 of the game state */
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 selector = LD8(gameState + 5);
+    GameState *gameState = eToolkit.GameStatePtr;
+    u32 selector = gameState->MapNumber;
     u32 flagTable;
     if (selector == 0)
         flagTable = A_byte_8083CD4;
@@ -411,7 +411,7 @@ typedef struct {
 /* entry_r1 is r1 as the caller left it; the original only changes r1 on the
  * paths that do not expire. */
 static SoundCountdownResult tick_scenario_countdown(u32 entry_r1, u32 r2) {
-    u32 state = LD32(A_scenarioStateBlockPtr_8083C38);
+    u32 state = scenarioStateBlockPtr_8083C38;
     SoundCountdownResult result = { entry_r1, 0 };
 
     /* Decrement the main countdown. The expiry test is on the full 32-bit
@@ -618,18 +618,18 @@ static inline call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachi
     return (call_TestEventFlagFromImmediate_result_cutscene_runIntroStateMachine_8083DF0){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void load_object_table_values(u32 object, Toolkit *toolkit);
+void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object, Toolkit *toolkit);
 /* generated wrapper: battleObject_loadKindTableValues_80842D8 calls its typed function load_object_table_values directly (C values, no guest registers) */
-static inline void call_sub_80842D8(u32 object) {
+static inline void call_sub_80842D8(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
     load_object_table_values(object, &eToolkit);
 }
 
 typedef struct { u32 r2, r4, r7; } call_sub_8084180_result;
-void pick_bbs_choice(u32 state);
+void pick_bbs_choice(Rec_lookup_object_table_byte_object *state);
 /* register form: generated wrapper: ow_pickNonRepeatingRandomChoice_8084180 runs its typed function pick_bbs_choice directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8084180_result call_sub_8084180(u32 r5) {
     R5 = r5;
-    pick_bbs_choice(R5);
+    pick_bbs_choice(G(Rec_lookup_object_table_byte_object, R5));
     return (call_sub_8084180_result){ R2, R4, R7 };
 }
 
@@ -649,18 +649,18 @@ static inline call_sub_8083F80_result call_sub_8083F80(u32 r0, u32 r5, u32 r7) {
     return (call_sub_8083F80_result){ R2, R3, R4, R5, R8, R9, R10, R11, R12 };
 }
 
-void step_staged_gfx_anim(u32 obj);
+void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj);
 /* generated wrapper: load_gfx_anim_8083FC0 calls its typed function step_staged_gfx_anim directly (C values, no guest registers) */
-static inline void call_load_gfx_anim_8083FC0(u32 obj) {
+static inline void call_load_gfx_anim_8083FC0(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
     step_staged_gfx_anim(obj);
 }
 
 typedef struct { u32 r2, r3, r4, r5; } call_sub_8084214_result;
-u32 place_object_next_to_player(u32 object);
+u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object);
 /* register form: generated wrapper: ow_placeObjectNextToPlayer_8084214 runs its typed function place_object_next_to_player directly (the adapter's statements, no GUEST_CALL) */
 static inline call_sub_8084214_result call_sub_8084214(u32 r5) {
     R5 = r5;
-    R3 = place_object_next_to_player(R5);
+    R3 = place_object_next_to_player(G(Rec_place_object_next_to_player_object, R5));
     return (call_sub_8084214_result){ R2, R3, R4, R5 };
 }
 
@@ -672,9 +672,9 @@ static inline call_sub_8084080_result call_sub_8084080(u32 r5) {
     return (call_sub_8084080_result){ R2, R3, R5 };
 }
 
-void step_gfx_anim_load_gfx_anim_8083FFC(u32 state);
+void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state);
 /* generated wrapper: load_gfx_anim_8083FFC calls its typed function step_gfx_anim_load_gfx_anim_8083FFC directly (C values, no guest registers) */
-static inline void call_load_gfx_anim_8083FFC(u32 state) {
+static inline void call_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state) {
     step_gfx_anim_load_gfx_anim_8083FFC(state);
 }
 
@@ -722,10 +722,10 @@ enum {
 };
 
 /* Count a halfword timer down by one; returns nonzero while it has not reached zero. */
-static u32 tick_intro_timer(u32 timer_addr) {
-    u32 time_left = LD16(timer_addr) - 1;
+static u32 tick_intro_timer(u16 *timer_addr) {
+    u32 time_left = (u32)*timer_addr - 1;
 
-    ST16(timer_addr, time_left);
+    *timer_addr = time_left;
     return time_left;
 }
 
@@ -747,41 +747,41 @@ static bool is_intro_blocked(void) {
 
 /* Run one frame of the intro's steps. Steps fall through into the next one as soon
  * as they finish. Returns false once the intro should be torn down. */
-static bool step_intro(u32 scene, u32 r7) {
+static bool step_intro(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *scene, u32 r7) {
     u32 state;
 
     if (!call_TestEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4EB).z)
         return false;
 
-    state = LD8(scene + INTRO_STATE);
+    state = scene->unk_00;
 
     /* step 0: set up */
     if (state == 0) {
         call_sub_80842D8(scene);
-        r7 = call_sub_8084180(scene).r7;
+        r7 = call_sub_8084180((u32)(uintptr_t)scene).r7;
         state++;
-        ST8(scene + INTRO_STATE, state);
+        scene->unk_00 = state;
         call_reqBBS_setFlag_e17b0f7_8140A00();
     }
 
     /* step 1: first animation, until timer 16 runs out */
     if (state <= 1) {
-        u32 time_left = LD16(scene + INTRO_TIMER_14);
+        u32 time_left = scene->unk_14;
 
         if (time_left != 0) {
             time_left--;
-            ST16(scene + INTRO_TIMER_14, time_left);
+            scene->unk_14 = time_left;
             if (time_left != 0)
-                call_sub_8083F80(time_left, scene, r7);
+                call_sub_8083F80(time_left, (u32)(uintptr_t)scene, r7);
         }
 
-        if (tick_intro_timer(scene + INTRO_TIMER_16) != 0) {
+        if (tick_intro_timer(G(u16, (u32)(uintptr_t)scene + INTRO_TIMER_16)) != 0) {
             call_load_gfx_anim_8083FC0(scene);
             return true;
         }
         state++;
-        ST8(scene + INTRO_STATE, state);
-        ST8(scene + INTRO_BYTE_02, 0);
+        scene->unk_00 = state;
+        scene->unk_02 = 0;
     }
 
     /* step 2: disable the PET and start a 90-frame wait */
@@ -789,17 +789,17 @@ static bool step_intro(u32 scene, u32 r7) {
         call_SetEventFlagFromImmediate(FLAG_GROUP_17, INTRO_FLAG_PET_DISABLED);
         call_SetEventFlagFromImmediate(FLAG_GROUP_17, INTRO_FLAG_1739);
         call_SetEventFlagFromImmediate(FLAG_GROUP_04, INTRO_FLAG_4FF);
-        ST16(scene + INTRO_TIMER_14, 90);
-        ST8(scene + INTRO_BYTE_08, 0);
-        call_sub_8084214(scene);
+        scene->unk_14 = 90;
+        scene->unk_08 = 0;
+        call_sub_8084214((u32)(uintptr_t)scene);
         state++;
-        ST8(scene + INTRO_STATE, state);
+        scene->unk_00 = state;
     }
 
     /* step 3: wait on timer 14 */
     if (state <= 3) {
-        if (tick_intro_timer(scene + INTRO_TIMER_14) != 0) {
-            call_sub_8084080(scene);
+        if (tick_intro_timer(G(u16, (u32)(uintptr_t)scene + INTRO_TIMER_14)) != 0) {
+            call_sub_8084080((u32)(uintptr_t)scene);
             return true;
         }
         /* the state is not advanced here; step 4 does it */
@@ -807,16 +807,16 @@ static bool step_intro(u32 scene, u32 r7) {
 
     /* step 4: start the 40-frame closing animation */
     if (state <= 4) {
-        ST16(scene + INTRO_TIMER_12, 40);
-        ST8(scene + INTRO_BYTE_07, 4);
+        scene->unk_12 = 40;
+        scene->unk_07 = 4;
         state++;
-        ST8(scene + INTRO_STATE, state);
-        ST8(scene + INTRO_BYTE_01, 0);
-        ST8(scene + INTRO_BYTE_08, 2);
+        scene->unk_00 = state;
+        scene->unk_01 = 0;
+        scene->unk_08 = 2;
     }
 
     /* step 5: closing animation */
-    if (tick_intro_timer(scene + INTRO_TIMER_12) != 0) {
+    if (tick_intro_timer(G(u16, (u32)(uintptr_t)scene + INTRO_TIMER_12)) != 0) {
         call_load_gfx_anim_8083FFC(scene);
         return true;
     }
@@ -824,14 +824,14 @@ static bool step_intro(u32 scene, u32 r7) {
 }
 
 /* Reset the scene's state and release everything the intro held. */
-static void end_intro(u32 scene) {
+static void end_intro(Rec_end_intro_scene *scene) {
     call_load_gfx_anim_8084068();
-    ST8(scene + INTRO_BYTE_08, 2);
-    ST8(scene + INTRO_STATE, 0);
-    ST8(scene + INTRO_BYTE_01, 0);
-    ST8(scene + INTRO_BYTE_02, 0);
-    ST8(scene + INTRO_BYTE_03, 0);
-    ST8(scene + INTRO_BYTE_07, 0);
+    scene->unk_08 = 2;
+    scene->unk_00 = 0;
+    scene->unk_01 = 0;
+    scene->unk_02 = 0;
+    scene->unk_03 = 0;
+    scene->unk_07 = 0;
     call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_17, INTRO_FLAG_PET_DISABLED);
     call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_17, INTRO_FLAG_1739);
     call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4E9);
@@ -854,12 +854,12 @@ static u32 run_intro_state_machine(u32 r7) {
     }
     call_ClearEventFlagFromImmediate_cutscene_runIntroStateMachine_8083DF0(FLAG_GROUP_04, INTRO_FLAG_4FD);
 
-    if (step_intro(scene, r7)) {
+    if (step_intro(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, scene), r7)) {
         call_struct_copy_80840C4(scene);
         return 1;
     }
 
-    end_intro(scene);
+    end_intro(G(Rec_end_intro_scene, scene));
     return 0;
 }
 
@@ -1063,30 +1063,30 @@ static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
  * On the first call (init flag clear) it runs the one-time setup in uses_svc_8084308.
  * Each frame it counts the timer down. When the timer reaches zero it loads the current
  * stage's two GFX animations, clears the init flag, and advances the stage up to 5. */
-void step_staged_gfx_anim(u32 obj) {
-    u8 initDone = LD8(obj + ANIM_INIT_DONE);
+void step_staged_gfx_anim(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *obj) {
+    u8 initDone = obj->unk_02;
     if (initDone == 0) {
-        call_uses_svc_8084308(obj);
-        ST8(obj + ANIM_INIT_DONE, initDone + 1);
+        call_uses_svc_8084308((u32)(uintptr_t)obj);
+        obj->unk_02 = initDone + 1;
     }
 
-    u8 timer = LD8(obj + ANIM_TIMER) - 1;
-    ST8(obj + ANIM_TIMER, timer);
+    u8 timer = (u32)obj->unk_10 - 1;
+    obj->unk_10 = timer;
     if (timer != 0)
         return;
 
-    u32 stage = LD8(obj + ANIM_STAGE);
+    u32 stage = obj->unk_07;
     call_LoadGFXAnim(gfxAnimStagePtrsA_8084040[stage]);
     call_LoadGFXAnim(gfxAnimStagePtrsB_8084054[stage]);
-    ST8(obj + ANIM_INIT_DONE, 0);
+    obj->unk_02 = 0;
 
     if (stage < ANIM_LAST_STAGE)
-        ST8(obj + ANIM_STAGE, stage + 1);
+        obj->unk_07 = stage + 1;
 }
 
 /* load_gfx_anim_8083FC0(r5 = object); r2/r3/r8-r12 are whatever the callees left */
 Next load_gfx_anim_8083FC0(void) {
-    step_staged_gfx_anim(R5);
+    step_staged_gfx_anim(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1109,32 +1109,32 @@ static inline call_LoadGFXAnim_result_load_gfx_anim_8083FFC call_LoadGFXAnim_loa
 
 /* After a delay of STEP_DELAY_FRAMES calls, load the current step's pair of
  * graphics animations and move on to the next lower step (stays at step 0). */
-void step_gfx_anim_load_gfx_anim_8083FFC(u32 state) {
-    u32 started = LD8(state + STATE_TIMER_STARTED);
+void step_gfx_anim_load_gfx_anim_8083FFC(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *state) {
+    u32 started = state->unk_01;
     if (started == 0) {
-        ST8(state + STATE_STEP_DELAY, STEP_DELAY_FRAMES);
-        ST8(state + STATE_TIMER_STARTED, started + 1);
+        state->unk_10 = STEP_DELAY_FRAMES;
+        state->unk_01 = started + 1;
     }
 
-    u32 delay = LD8(state + STATE_STEP_DELAY) - 1;
-    ST8(state + STATE_STEP_DELAY, delay);
+    u32 delay = (u32)state->unk_10 - 1;
+    state->unk_10 = delay;
     if (delay != 0)
         return;
 
-    u32 step = LD8(state + STATE_STEP);
+    u32 step = state->unk_07;
     u32 table_offset = step * 4;
     call_LoadGFXAnim_load_gfx_anim_8083FFC(gfxAnimStagePtrsA_8084040[table_offset / sizeof(*gfxAnimStagePtrsA_8084040)]);
     call_LoadGFXAnim_load_gfx_anim_8083FFC(gfxAnimStagePtrsB_8084054[table_offset / sizeof(*gfxAnimStagePtrsB_8084054)]);
 
     /* re-arm the delay on the next call */
-    ST8(state + STATE_TIMER_STARTED, 0);
+    state->unk_01 = 0;
     if (step != 0)
-        ST8(state + STATE_STEP, step - 1);
+        state->unk_07 = step - 1;
 }
 
 /* load_gfx_anim_8083FFC(r5 = animation state) */
 Next load_gfx_anim_8083FFC(void) {
-    step_gfx_anim_load_gfx_anim_8083FFC(R5);
+    step_gfx_anim_load_gfx_anim_8083FFC(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1301,9 +1301,9 @@ Next struct_copy_8084120(void) {
 
 /* ── ow_pickNonRepeatingRandomChoice_8084180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u8 lookup_object_table_byte(u32 object);
+u8 lookup_object_table_byte(Rec_lookup_object_table_byte_object *object);
 /* generated wrapper: sub_80841B0 calls its typed function lookup_object_table_byte directly (C values, no guest registers) */
-static inline u32 call_sub_80841B0(u32 object) {
+static inline u32 call_sub_80841B0(Rec_lookup_object_table_byte_object *object) {
     return lookup_object_table_byte(object);
 }
 
@@ -1331,7 +1331,7 @@ static inline bool call_TestEventFlagFromImmediate_sub_8084180(u32 high, u32 low
  * It takes the value from reqBBS, but if that matches what sub_80841B0 returns,
  * it steps to the next one (wrapping) so the same choice is not repeated.
  * Event flag 0x4DF forces choice 1. */
-void pick_bbs_choice(u32 state) {
+void pick_bbs_choice(Rec_lookup_object_table_byte_object *state) {
     u32 previous = call_sub_80841B0(state);
     u32 choice = call_reqBBS_81409D0(BBS_REQUEST_CHOICE).r0;
 
@@ -1341,15 +1341,15 @@ void pick_bbs_choice(u32 state) {
         else
             choice++;
     }
-    ST8(state + 5, choice);
+    state->unk_05 = choice;
 
     if (!call_TestEventFlagFromImmediate_sub_8084180(EVENT_4DF >> 8, EVENT_4DF & 0xFF))   /* flag is set */
-        ST8(state + 5, 1);
+        state->unk_05 = 1;
 }
 
 /* ow_pickNonRepeatingRandomChoice_8084180(r5 = state); r2 and r7 are left as the callees set them */
 Next ow_pickNonRepeatingRandomChoice_8084180(void) {
-    pick_bbs_choice(R5);
+    pick_bbs_choice(G(Rec_lookup_object_table_byte_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1359,7 +1359,7 @@ Next ow_pickNonRepeatingRandomChoice_8084180(void) {
 
 /* Return the table entry for this object. The table is byte_80841D8 when the
  * current map number is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
-u8 lookup_object_table_byte(u32 object) {
+u8 lookup_object_table_byte(Rec_lookup_object_table_byte_object *object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     const u8 *table;
@@ -1371,23 +1371,23 @@ u8 lookup_object_table_byte(u32 object) {
     else
         table = byte_80841E7;
 
-    return table[LD8(object + OBJECT_TABLE_INDEX)];
+    return table[object->unk_04];
 }
 
 /* sub_80841B0(r5 = object) -> r0 = table byte */
 Next sub_80841B0(void) {
-    R0 = lookup_object_table_byte(R5);
+    R0 = lookup_object_table_byte(G(Rec_lookup_object_table_byte_object, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── ow_spawnFiveMapObjectSet_80841F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, u32 object);
+OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, Rec_object_offset_point_object *object);
 typedef struct { u32 x; u32 y; u32 context; } call_sub_8084258_result;
 /* generated wrapper: ow_computeAdjacentPointForObject_8084258 calls its typed function object_offset_point directly (C values, no guest registers) */
-static inline call_sub_8084258_result call_sub_8084258(u32 index, u32 object) {
+static inline call_sub_8084258_result call_sub_8084258(u32 index, Rec_object_offset_point_object *object) {
     OffsetPoint_ow_computeAdjacentPointForObject_8084258 result = object_offset_point(index, object);
-    return (call_sub_8084258_result){ result.x, result.y, object };
+    return (call_sub_8084258_result){ result.x, result.y, (u32)(uintptr_t)object };
 }
 
 typedef struct { u32 out0, out1, out2, out_slot; } call_SpawnOverworldMapObject_result_sub_80841F0;
@@ -1410,7 +1410,7 @@ static inline call_SpawnOverworldMapObject_result_sub_80841F0 call_SpawnOverworl
  * The context pointer is carried across the spawns; returns it. */
 u32 spawn_map_object_set(u32 context) {
     for (s32 index = 0; index < MAP_OBJECT_COUNT; index++) {
-        call_sub_8084258_result point = call_sub_8084258(index, context);
+        call_sub_8084258_result point = call_sub_8084258(index, G(Rec_object_offset_point_object, context));
         context = point.context;
         call_SpawnOverworldMapObject_sub_80841F0(MAP_OBJECT_TYPE, point.x, point.y,
                                      MAP_OBJECT_Z, index);
@@ -1442,26 +1442,26 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
  * 0 = -X, 1 = -Y, 2 = +X, anything else = +Y.
  * Stores the result in the object's X (+0x18) and Y (+0x1C).
  * Returns the offset, which the original leaves in r3. */
-u32 place_object_next_to_player(u32 object) {
+u32 place_object_next_to_player(Rec_place_object_next_to_player_object *object) {
     call_ReadOWPlayerObjectCoords_result player = call_ReadOWPlayerObjectCoords();
     u32 x = player.r0;
     u32 y = player.r1;
 
-    switch (LD8(object + 5)) {
+    switch (object->unk_05) {
     case 0:  x -= OW_PLACE_OFFSET; break;
     case 1:  y -= OW_PLACE_OFFSET; break;
     case 2:  x += OW_PLACE_OFFSET; break;
     default: y += OW_PLACE_OFFSET; break;
     }
 
-    ST32(object + 0x18, x);
-    ST32(object + 0x1C, y);
+    object->unk_18 = x;
+    object->unk_1C = y;
     return OW_PLACE_OFFSET;
 }
 
 /* ow_placeObjectNextToPlayer_8084214(r5 = object, r10 = toolkit) -> r3; r2 left by ReadOWPlayerObjectCoords */
 Next ow_placeObjectNextToPlayer_8084214(void) {
-    R3 = place_object_next_to_player(R5);
+    R3 = place_object_next_to_player(G(Rec_place_object_next_to_player_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1477,13 +1477,13 @@ Next ow_placeObjectNextToPlayer_8084214(void) {
 
 /* Compute a point next to the object. A per-index pixel offset from objAdjacentPixelOffsets
  * is added to Y when the orientation is 0 or 2, and to X otherwise. */
-OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, u32 object) {
-    u32 orientation = LD8(object + OBJ_ORIENTATION);
+OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 index, Rec_object_offset_point_object *object) {
+    u32 orientation = object->unk_05;
     u32 offset = (u32)objAdjacentPixelOffsets[index] << 16;
     OffsetPoint_ow_computeAdjacentPointForObject_8084258 point;
 
-    point.x = LD32(object + OBJ_X);
-    point.y = LD32(object + OBJ_Y);
+    point.x = object->unk_18;
+    point.y = object->unk_1C;
 
     if (orientation == 0 || orientation == 2)
         point.y += offset;
@@ -1497,7 +1497,7 @@ OffsetPoint_ow_computeAdjacentPointForObject_8084258 object_offset_point(u32 ind
 
 /* ow_computeAdjacentPointForObject_8084258(r0 = offset table index, r5 = object) -> r0 = x, r1 = y */
 Next ow_computeAdjacentPointForObject_8084258(void) {
-    OffsetPoint_ow_computeAdjacentPointForObject_8084258 point = object_offset_point(R0, R5);
+    OffsetPoint_ow_computeAdjacentPointForObject_8084258 point = object_offset_point(R0, G(Rec_object_offset_point_object, R5));
     R0 = point.x;
     R1 = point.y;
     RETURN_TO_CALLER();
@@ -1571,8 +1571,8 @@ Next battle_drainPetNaviHp_808429C(void) {
 
 /* Load the object's two per-kind values from byte_8140A74 / byte_8140A8C.
  * The state's variant byte shifts the row: 0 -> +0, 1 -> +6, anything else -> +15. */
-void load_object_table_values(u32 object, Toolkit *toolkit) {
-    u32 row = LD8(object + OBJECT_KIND);
+void load_object_table_values(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object, Toolkit *toolkit) {
+    u32 row = object->unk_04;
     u32 variant = toolkit->GameStatePtr->MapNumber;
 
     if (variant != 0) {
@@ -1581,16 +1581,16 @@ void load_object_table_values(u32 object, Toolkit *toolkit) {
             row += 9;
     }
 
-    ST16(object + OBJECT_VALUE1, byte_8140A74[row]);
+    object->unk_14 = byte_8140A74[row];
 
     u32 value2 = byte_8140A8C[row];
-    ST16(object + OBJECT_VALUE2, value2);
-    ST8(object + OBJECT_VALUE2_BYTE, value2);
+    object->unk_16 = value2;
+    object->unk_0B = value2;
 }
 
 /* battleObject_loadKindTableValues_80842D8(r5 = object, r10 = toolkit) */
 Next battleObject_loadKindTableValues_80842D8(void) {
-    load_object_table_values(R5, G(Toolkit, R10));
+    load_object_table_values(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5), G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -1612,15 +1612,15 @@ static u32 bios_div_uses_svc_8084308(s32 numerator, s32 denominator) { /* regist
 
 /* Divide the byte at +0x0B by 5 and store the quotient in both
  * the +0x10 and +0x0D bytes of the object. */
-static void store_value_div5(u32 object) {
-    u32 quotient = bios_div_uses_svc_8084308(LD8(object + OFS_SOURCE_VALUE), 5);
-    ST8(object + OFS_RESULT_B, quotient);
-    ST8(object + OFS_RESULT_A, quotient);
+static void store_value_div5(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state *object) {
+    u32 quotient = bios_div_uses_svc_8084308(object->unk_0B, 5);
+    object->unk_10 = quotient;
+    object->unk_0D = quotient;
 }
 
 /* uses_svc_8084308(r5 = object) -> r2, r3 as left by the BIOS division */
 Next uses_svc_8084308(void) {
-    store_value_div5(R5);
+    store_value_div5(G(Rec_step_gfx_anim_load_gfx_anim_8083FFC_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1641,15 +1641,15 @@ enum {
 
 /* Look up the battle field's table entry and store its first word in the
  * work area at `work`. */
-static void init_battle_field_table(u32 work) {
+static void init_battle_field_table(Rec_init_battle_field_table_work *work) {
     u32 table = call_getIndexed20ByteTableEntry_80355DE(BATTLE_FIELD_TABLE_INDEX).r0;
 
-    ST32(work + BATTLE_FIELD_TABLE_OFFSET, table);
+    work->unk_34 = table;
 }
 
 /* initBattleFieldTable(r5 = work area) -> r1, r2 as left by the table lookup; Z set */
 Next initBattleFieldTable(void) {
-    init_battle_field_table(R5);
+    init_battle_field_table(G(Rec_init_battle_field_table_work, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -2010,7 +2010,7 @@ static inline call_sub_80871F4_result_sub_8086D9C call_sub_80871F4_sub_8086D9C(u
 /* If neither busy byte of the area state is set, run sub_80871F4 on it and return 0;
  * otherwise do nothing and return 1. */
 static u32 update_area_state_if_idle(void) {
-    u32 areaState = LD32(A_areaStatePointer_8086D18);
+    u32 areaState = areaStatePointer_8086D18;
 
     if (LD8(areaState + AREA_STATE_BUSY_5) != 0 || LD8(areaState + AREA_STATE_BUSY_7) != 0)
         return 1;
@@ -2058,7 +2058,7 @@ typedef struct {
  * particular area) and return 0; otherwise return 1. */
 static AreaPhaseResult consume_pending_area_phase(u32 r1, u32 r2) {
     AreaPhaseResult result;
-    u32 areaState = LD32(A_areaStatePointer_8086D18);
+    u32 areaState = areaStatePointer_8086D18;
     u32 phase = LD8(areaState + AREA_STATE_PHASE);
     u32 areaId;
 
@@ -2116,14 +2116,14 @@ static inline call_reqBBS_81409D0_result_sub_8086DE8 call_reqBBS_81409D0_sub_808
 
 /* sub_8086DE8: request BBS state 3, then store (result + 0x2F) as a byte at [target + 4].
  * Returns 0 in r0. The callee's r1-r3, r6 and r7 are left as the wrapper returns them. */
-static void store_bbs_request_result(u32 target) {
+static void store_bbs_request_result(Rec_store_bbs_request_result_target *target) {
     call_reqBBS_81409D0_result_sub_8086DE8 request = call_reqBBS_81409D0_sub_8086DE8(3);
-    ST8(target + 4, (u8)(request.r0 + 0x2F));
+    target->unk_04 = (u8)(request.r0 + 0x2F);
 }
 
 /* sub_8086DE8(r5 = target object) -> r0 = 0 */
 Next sub_8086DE8(void) {
-    store_bbs_request_result(R5);
+    store_bbs_request_result(G(Rec_store_bbs_request_result_target, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -2229,7 +2229,7 @@ static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(voi
  * trail from the save and spawn the current map's objects.
  * Every exit leaves Z set and N clear. */
 static void setup_area_objects(void) {
-    u32 area = LD32(A_areaStatePointer_8086D18);
+    u32 area = areaStatePointer_8086D18;
 
     call_ZeroFillByWord_sub_8086DF8(area, AREA_STATE_SIZE_sub_8086DF8);
     ST8(area + 0x4, 0xA);
@@ -2254,8 +2254,8 @@ static void setup_area_objects(void) {
             call_SetEventFlagFromImmediate_sub_8086DF8(0x5, 0xE5);      /* EVENT_5E5 */
     }
 
-    u32 game_state = LD32(A_eToolkit + TOOLKIT_GAME_STATE);
-    if (LD8(game_state + GAME_STATE_MAP_GROUP_sub_8086DF8) == MAP_GROUP_WITH_SFX)
+    GameState *game_state = eToolkit.GameStatePtr;
+    if (game_state->MapGroup == MAP_GROUP_WITH_SFX)
         call_sound_queueSfxWithVolume_sub_8086DF8(SFX_MAP_ENTRY, trail.r2);
 
     call_ow_spawnMapGroupObjects_8086F18();
@@ -2355,12 +2355,12 @@ static inline call_battle_beastSpRefreshAIDataFromBattleObject_8087184_result ca
 }
 
 typedef struct { u32 r5; } call_startScreen_runBeastCutscene_8086FD8_result;
-void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in);
+void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolkit *toolkit, u32 r2_in);
 /* register form: generated wrapper: startScreen_runBeastCutscene_8086FD8 runs its typed function beast_cutscene_transition directly (the adapter's statements, no GUEST_CALL) */
 static inline call_startScreen_runBeastCutscene_8086FD8_result call_startScreen_runBeastCutscene_8086FD8(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    beast_cutscene_transition(R5, G(Toolkit, R10), R2);
+    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), G(Toolkit, R10), R2);
     return (call_startScreen_runBeastCutscene_8086FD8_result){ R5 };
 }
 
@@ -2374,11 +2374,11 @@ static inline call_TestEventFlagFromImmediate_result call_TestEventFlagFromImmed
 }
 
 typedef struct { u32 r5; } call_battle_beastSpStartCutscene_result;
-u32 battle_beast_sp_start_cutscene(u32 obj);
+u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj);
 /* register form: generated wrapper: battle_beastSpStartCutscene runs its typed function battle_beast_sp_start_cutscene directly (the adapter's statements, no GUEST_CALL) */
 static inline call_battle_beastSpStartCutscene_result call_battle_beastSpStartCutscene(u32 r5) {
     R5 = r5;
-    R5 = battle_beast_sp_start_cutscene(R5);
+    R5 = battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, R5));
     return (call_battle_beastSpStartCutscene_result){ R5 };
 }
 
@@ -2469,9 +2469,9 @@ static inline call_SpawnOverworldMapObject_result_sub_8086EEC call_SpawnOverworl
 /* Spawn the set of overworld map objects of type 7, each told its index (in r4).
  * There are three of them, or four when byte 5 of the game state is 2. */
 static void spawn_indexed_map_objects(void) {
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    GameState *game_state = eToolkit.GameStatePtr;
     s32 count = 3;
-    if (LD8(game_state + 5) == 2)   /* presumably the map number */
+    if (game_state->MapNumber == 2)   /* presumably the map number */
         count = 4;
 
     for (s32 index = 0; index < count; index++)

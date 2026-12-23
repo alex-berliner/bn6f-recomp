@@ -140,12 +140,12 @@ static inline call_TestEventFlag_result_sub_8086FA4 call_TestEventFlag_sub_8086F
  * looks up that slot's event flag and returns 1 if the flag is set, else 0. */
 static u32 battle_slot_flag_is_set(void) {
     /* Toolkit +0x3C holds the battle state pointer. */
-    u32 state = LD32(A_eToolkit + 0x3C);
+    GameState *state = eToolkit.GameStatePtr;
     u32 slot;
     u16 flag_id;
 
-    if (LD8(state + 4) == 0x81)
-        slot = LD8(state + 5);
+    if (state->MapGroup == 0x81)
+        slot = state->MapNumber;
     else
         slot = 3;
 
@@ -241,17 +241,17 @@ static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
  * r5 is a pointer to the per-cutscene state struct; its register value is
  * preserved (only memory through r5 is written). */
 
-void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
+void beast_cutscene_transition(Rec_beast_cutscene_transition_state *state, Toolkit *toolkit, u32 r2_in) {
     /* --- first invocation: state byte 1 clear --- */
-    if (LD8(state + 1) == 0) {
+    if (state->unk_01 == 0) {
         u32 bbs = call_reqBBS_81409F4();
 
         if (bbs >= 0xB0 && bbs < 0xC0) {
             /* Variant in [0xB0,0xC0): store offset, pick script by npc_checkStateEventFlag_80871C0 / flag 5F2. */
             u32 variant = bbs - 0xB0;
-            ST8(state + 0xC, variant);
+            state->unk_0C = variant;
 
-            call_sub_80871C0_result sc = call_sub_80871C0(state);
+            call_sub_80871C0_result sc = call_sub_80871C0((u32)(uintptr_t)state);
             u32 script;
             if (!sc.z) {
                 script = A_beastStartScreenAltCutscene_8086D5C;
@@ -268,7 +268,7 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
         call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t5f1 =
             call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF1);
         if (!t5f1.z) {
-            ST8(state + 9, 1);
+            state->unk_09 = 1;
             call_StartCutscene(A_beastGigaCutsceneScript_8086D2C + 4, t5f1.mask);
             return;
         }
@@ -276,9 +276,9 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
         call_TestEventFlagFromImmediate_result_startScreen_runBeastCutscene_8086FD8 t5f3 =
             call_TestEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF3);
         if (!t5f3.z) {
-            ST8(state + 5, 1);
-            ST8(state + 7, 1);
-            ST8(state + 1, 1);
+            state->unk_05 = 1;
+            state->unk_07 = 1;
+            state->unk_01 = 1;
             call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF3);
             u32 set5f2 =
                 call_SetEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF2);
@@ -292,8 +292,8 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
             /* No flag set: nothing to do. */
             return;
         }
-        ST8(state + 5, 2);
-        ST8(state + 7, 2);
+        state->unk_05 = 2;
+        state->unk_07 = 2;
         u32 clr5f4 =
             call_ClearEventFlagFromImmediate_startScreen_runBeastCutscene_8086FD8(5, 0xF4);
         call_StartCutscene(A_beastStartScreenCutscene_8086D1C + 4, clr5f4);
@@ -301,7 +301,7 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
     }
 
     /* --- subsequent invocations: state byte 1 non-zero --- */
-    ST8(state + 1, 0);
+    state->unk_01 = 0;
 
     GameState *game_state = toolkit->GameStatePtr;
     u32 map_group  = game_state->MapGroup;
@@ -354,7 +354,7 @@ void beast_cutscene_transition(u32 state, Toolkit *toolkit, u32 r2_in) {
 /* Thin adapter: state struct ptr (r5), toolkit (r10), r2 for SFX volume call.
  * Output r5 is preserved (same register value as input). */
 Next startScreen_runBeastCutscene_8086FD8(void) {
-    beast_cutscene_transition(R5, G(Toolkit, R10), R2);
+    beast_cutscene_transition(G(Rec_beast_cutscene_transition_state, R5), G(Toolkit, R10), R2);
     RETURN_TO_CALLER();
 }
 
@@ -372,9 +372,9 @@ static inline call_StartCutscene_result_battle_beastSpStartCutscene call_StartCu
 /* Start the beast special-attack cutscene. Picks one of two scripts depending on
  * whether the object's byte at +0xC matches its byte at +6 (adjusted down by 0x28
  * when that value is 0x32 or more). Returns r5 as StartCutscene leaves it. */
-u32 battle_beast_sp_start_cutscene(u32 obj) {
-    u32 param = LD8(obj + 0xC);
-    u32 compare = LD8(obj + 6);
+u32 battle_beast_sp_start_cutscene(Rec_battle_beast_sp_start_cutscene_obj *obj) {
+    u32 param = obj->unk_0C;
+    u32 compare = obj->unk_06;
     u32 script;
 
     if (compare >= 0x32)
@@ -390,7 +390,7 @@ u32 battle_beast_sp_start_cutscene(u32 obj) {
 
 /* battle_beastSpStartCutscene(r5 = object pointer, r10 unchanged) -> r5 */
 Next battle_beastSpStartCutscene(void) {
-    R5 = battle_beast_sp_start_cutscene(R5);
+    R5 = battle_beast_sp_start_cutscene(G(Rec_battle_beast_sp_start_cutscene_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -512,13 +512,13 @@ static inline call_TestEventFlag_result_sub_80871C0 call_TestEventFlag_sub_80871
  * only observable result is the N/Z state TestEventFlag leaves behind
  * (Z clear when the flag is set), so the typed function just performs
  * the call and lets those flags stand. */
-static void check_state_event_flag(u32 statePtr) {
-    u32 offset = LD8(statePtr + 0xC) << 1;
+static void check_state_event_flag(Rec_beast_cutscene_transition_state *statePtr) {
+    u32 offset = (u32)statePtr->unk_0C << 1;
     u32 flagId = npcStateEventFlagTable[offset / sizeof(*npcStateEventFlagTable)];
     call_TestEventFlag_sub_80871C0(flagId);
 }
 
 Next npc_checkStateEventFlag_80871C0(void) {
-    check_state_event_flag(R5);
+    check_state_event_flag(G(Rec_beast_cutscene_transition_state, R5));
     RETURN_TO_CALLER();
 }

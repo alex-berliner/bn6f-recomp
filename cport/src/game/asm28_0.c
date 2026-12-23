@@ -198,23 +198,23 @@ typedef struct {
 } CrossEntrySelection;
 
 /* Apply the selected Cross entry's settings. A byte of 0xFF keeps the current value. */
-static CrossEntrySelection apply_cross_entry_settings(u32 crossState) {
-    u32 settings = LD32(A_eToolkit + 0x3C);
-    u32 index = LD8(crossState + 4);
+static CrossEntrySelection apply_cross_entry_settings(Rec_apply_cross_entry_settings_crossState *crossState) {
+    GameState *settings = eToolkit.GameStatePtr;
+    u32 index = crossState->unk_04;
     u32 offset = index * 0x1C;
     u32 entry = A_off_8098CFC + offset;
 
     for (u32 i = 0; i < 3; ++i) {
         u8 value = LD8(entry + 0x18 + i);
         if (value != 0xFF)
-            ST8(settings + 6 + i, value);
+            ST8((u32)(uintptr_t)settings + 6 + i, value);
     }
 
     return (CrossEntrySelection){ index, offset };
 }
 
 Next cross_applyEntrySettingBytes_8098E6C(void) {
-    CrossEntrySelection selection = apply_cross_entry_settings(R5);
+    CrossEntrySelection selection = apply_cross_entry_settings(G(Rec_apply_cross_entry_settings_crossState, R5));
     R1 = selection.index;
     R2 = selection.offset;
     R0 = 0;
@@ -260,8 +260,8 @@ static inline call_SetScreenFade_result_start_battle_809913C call_SetScreenFade_
 /* Start a battle from the battle info block at info_ptr (r5 on entry), then
  * fade out with effect 0x2C / 0x10 when the byte at +7 is set. Battle info
  * fields: +4 = halfword settings id, +7 = fade-out flag. */
-static void run_battle_start(u32 info_ptr, u32 start_arg) {
-    u32 settings = call_getBattleSettingsFromList0(LD16(info_ptr + 4));
+static void run_battle_start(Rec_run_battle_start_info_ptr *info_ptr, u32 start_arg) {
+    u32 settings = call_getBattleSettingsFromList0(info_ptr->unk_04);
     call_StartBattle_result started = call_StartBattle(settings, 1, start_arg);
 
     /* StartBattle returns r5, and the original reads the battle info from that
@@ -276,7 +276,7 @@ static void run_battle_start(u32 info_ptr, u32 start_arg) {
 /* start_battle_809913C(r2 = start arg, r5 = battle info ptr) -> nothing; the
  * original ends with mov r0, #0, so the flags are set from zero. */
 Next start_battle_809913C(void) {
-    run_battle_start(R5, R2);
+    run_battle_start(G(Rec_run_battle_start_info_ptr, R5), R2);
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -347,8 +347,8 @@ static inline call_ClearEventFlagFromImmediate_result_ow_cutsceneLoadEntry call_
  * Returns 0, so the caller sees Z set and N clear.
  * *outR1 gets the value left in r1: 1 if the setup block is skipped, else the
  * r1 returned by the event flag clear. */
-static s32 ow_cutsceneLoadEntry_logic(u32 context, u32 *outR1) {
-    u32 entryIdx = LD8(context + 6);
+static s32 ow_cutsceneLoadEntry_logic(Rec_ow_cutsceneLoadEntry_logic_context *context, u32 *outR1) {
+    u32 entryIdx = context->unk_06;
     const Rec_byte_8098E9C *tableEntry = &byte_8098E9C[entryIdx];
 
     /* Decompress the text archive referenced by this entry (if any) */
@@ -356,11 +356,11 @@ static s32 ow_cutsceneLoadEntry_logic(u32 context, u32 *outR1) {
     if (archivePtr != 0) {
         call_DecompressTextArchiveForCutscene_result res =
             call_DecompressTextArchiveForCutscene(archivePtr);
-        ST32(context + 0x30, res.r0);
+        context->unk_30 = res.r0;
     }
 
     /* Advance the cutscene state to the next entry index stored in field 4 */
-    ST8(context + 6, tableEntry->unk_04);
+    context->unk_06 = tableEntry->unk_04;
 
     /* Bit 0 of the flags field (byte +7) gates the player/camera setup block */
     u32 flags = tableEntry->unk_07;
@@ -395,14 +395,14 @@ static s32 ow_cutsceneLoadEntry_logic(u32 context, u32 *outR1) {
     }
 
     /* Store bit 7 of the flags field as the direction-lock indicator */
-    ST8(context + 8, (flags >> 7) & 1);
+    context->unk_08 = (flags >> 7) & 1;
 
     return 0;
 }
 
 Next ow_cutsceneLoadEntry(void) {
     u32 r1;
-    R0 = ow_cutsceneLoadEntry_logic(R5, &r1);
+    R0 = ow_cutsceneLoadEntry_logic(G(Rec_ow_cutsceneLoadEntry_logic_context, R5), &r1);
     R1 = r1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -423,9 +423,9 @@ static inline call_camera_writeUnk03_14_80301b2_result_camera_setUnk0314 call_ca
  * +0x1C field to camera_writeUnk03_14_80301b2. The state block is reached
  * through the toolkit's pointer at +0x3C and then the pointer at +0x18. */
 static u32 camera_set_unk0314(void) {
-    u32 owner = LD32(A_eToolkit + 0x3C);
-    u32 state = LD32(owner + 0x18);
-    call_camera_writeUnk03_14_80301b2_camera_setUnk0314(1, state + 0x1C);
+    GameState *owner = eToolkit.GameStatePtr;
+    OWPlayerObject *state = owner->OverworldPlayerObjectPtr;
+    call_camera_writeUnk03_14_80301b2_camera_setUnk0314(1, (u32)(uintptr_t)state + 0x1C);
     return 0;
 }
 
@@ -495,8 +495,8 @@ static u32 get_l_message_archive(void) {
     if (call_GetCurPETNavi().r0 != 0)
         return 0;
 
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    if (LD8(gameState + oGameState_MapGroup) < INTERNET_MAP_GROUP_START) {
+    GameState *gameState = eToolkit.GameStatePtr;
+    if ((u32)gameState->MapGroup < INTERNET_MAP_GROUP_START) {
         /* Outside the Internet, MegaMan must be active in the PET. */
         if (!call_TestEventFlagFromImmediate_RunLMessageTextScript(EVENT_COPYBOT_ACTIVE >> 8,
                                              EVENT_COPYBOT_ACTIVE & 0xFF).z)
@@ -529,8 +529,8 @@ static u32 run_l_message_text_script(void) {
     } else {
         /* Use the map's saved message when no joke or poem applies. */
         call_chatbox_uncompMapTextArchives_803FD3C();
-        u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-        call_chatbox_runTrainScript(LD8(gameState + oGameState_SavedByte));
+        GameState *gameState = eToolkit.GameStatePtr;
+        call_chatbox_runTrainScript(gameState->SavedByte);
     }
 
     return 0;
@@ -730,18 +730,18 @@ enum {
 
 /* A Navi picks up a mystery data: record which one it is, look up what it holds for this
  * Navi, and store the contents for later use. Always returns 0. */
-static u32 gather_mystery_data_for_navi(u32 object, u32 toolkit) {
+static u32 gather_mystery_data_for_navi(Rec_gather_mystery_data_for_navi_object *object, Rec_gather_mystery_data_for_navi_toolkit *toolkit) {
     u32 record = call_getMysteryDataId();
     u32 data_id = LD32(record + GATHER_SOURCE_DATA_ID);
 
-    u32 state = LD32(toolkit + GATHER_TOOLKIT_STATE);
+    u32 state = toolkit->unk_2C;
     ST32(state + GATHER_STATE_DATA_ID, data_id);
 
     call_mysteryData_lookupForNavi_809FC96_result found =
         call_mysteryData_lookupForNavi_809FC96(data_id);
     ST32(state + GATHER_STATE_CONTENT_0, found.r0);
     ST32(state + GATHER_STATE_CONTENT_1, found.r1);
-    ST8(object + GATHER_OBJECT_RESULT, found.r2);
+    object->unk_04 = found.r2;
 
     return 0;
 }
@@ -750,7 +750,7 @@ static u32 gather_mystery_data_for_navi(u32 object, u32 toolkit) {
  * r1-r3, r12, C and V are left as the content lookup returns them. */
 Next mysteryData_gatherForNavi(void) {
     u32 saved_r7 = R7; /* getMysteryDataId returns its record in r7 */
-    R0 = gather_mystery_data_for_navi(R5, R10);
+    R0 = gather_mystery_data_for_navi(G(Rec_gather_mystery_data_for_navi_object, R5), G(Rec_gather_mystery_data_for_navi_toolkit, R10));
     R7 = saved_r7;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -888,23 +888,23 @@ static inline call_ow_bugfragTraderDrawScreen_result_sub_809A03C call_ow_bugfrag
 /* Advance the Bug Frag Trader screen countdown by one step (2 units), stopping at
  * TRADER_TIMER_END, and redraw the screen.
  * Returns true while the countdown is still running, false once it has finished. */
-static bool bugfrag_trader_step_countdown(u32 work) {
-    s32 timer = LD32(work + TRADER_TIMER_OFFSET) - 2;
-    ST32(work + TRADER_TIMER_OFFSET, timer);
+static bool bugfrag_trader_step_countdown(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *work) {
+    s32 timer = work->unk_74 - 2;
+    work->unk_74 = timer;
 
     bool running = timer > TRADER_TIMER_END;
     if (!running) {
         timer = TRADER_TIMER_END;
-        ST32(work + TRADER_TIMER_OFFSET, timer);
+        work->unk_74 = timer;
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A03C(timer, work);
+    call_ow_bugfragTraderDrawScreen_sub_809A03C(timer, (u32)(uintptr_t)work);
     return running;
 }
 
 /* ow_bugfragTrader_stepCountdown_809A03C(r5 = work struct) -> Z set when the countdown has finished */
 Next ow_bugfragTrader_stepCountdown_809A03C(void) {
-    u32 running = bugfrag_trader_step_countdown(R5);
+    u32 running = bugfrag_trader_step_countdown(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     SET_FLAGS_NZ(running);
     RETURN_TO_CALLER();
 }
@@ -938,17 +938,17 @@ enum {
 
 /* Show the chip trader's result message, redraw the trader screen and reset
  * the step counter. Returns 0, the value the original ends on. */
-static u32 run_chip_trader_result_script(u32 menu) {
+static u32 run_chip_trader_result_script(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *menu) {
     call_chatbox_runScript_submenu_chipTraderRunResultScript(A_TextScriptChipTrader86C580C,
-                           LD32(menu + CHIP_TRADER_SCRIPT_INDEX));
-    call_ow_bugfragTraderDrawScreen_submenu_chipTraderRunResultScript(LD32(menu + CHIP_TRADER_SCREEN_ARG), menu);
-    ST8(menu + CHIP_TRADER_PHASE_STEP, 0);
+                           menu->unk_08);
+    call_ow_bugfragTraderDrawScreen_submenu_chipTraderRunResultScript(menu->unk_74, (u32)(uintptr_t)menu);
+    menu->unk_09 = 0;
     return 0;
 }
 
 /* submenu_chipTraderRunResultScript(r5 = submenu state) */
 Next submenu_chipTraderRunResultScript(void) {
-    u32 result = run_chip_trader_result_script(R5);
+    u32 result = run_chip_trader_result_script(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -1026,9 +1026,9 @@ static inline call_chatbox_runScript_result_ow_bugfragTraderExchange call_chatbo
     return (call_chatbox_runScript_result_ow_bugfragTraderExchange){ R4, R5, R6, R7 };
 }
 
-void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit);
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object, Toolkit *toolkit);
 /* generated wrapper: ow_bugfragTraderDrawScreen calls its typed function draw_bugfrag_trader_screen directly (C values, no guest registers) */
-static inline void call_ow_bugfragTraderDrawScreen(u32 column, u32 object) {
+static inline void call_ow_bugfragTraderDrawScreen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object) {
     draw_bugfrag_trader_screen(column, object, &eToolkit);
 }
 
@@ -1087,13 +1087,13 @@ static u32 perform_bugfrag_trade(Toolkit *toolkit, u32 r11, u32 r12) {
 static bool bugfrag_trader_exchange(u32 trader, Toolkit *toolkit, u32 r11, u32 r12) {
     if (!call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(0x80)) {
         if (call_chatbox_mask_eFlags2009F38_ow_bugfragTraderExchange(8)) {
-            call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), trader);
+            call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, trader));
             return true;
         }
         if (call_chatbox_GetState_8045F4C_ow_bugfragTraderExchange() == 0)
             trader = perform_bugfrag_trade(toolkit, r11, r12);
     }
-    call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), trader);
+    call_ow_bugfragTraderDrawScreen(LD32(trader + 0x74), G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, trader));
     return false;
 }
 
@@ -1260,26 +1260,26 @@ static u32 bios_div_remainder(u32 numerator, u32 denominator) { /* register form
  * the shown bugfrag count down every 4th frame; once it has expired, resync the
  * count and, if EVENT_F5 is set, set up the next screen.
  * Returns 0 after that setup, 1 after drawing the trader screen. */
-static u32 update_bugfrag_trader(u32 trader) {
+static u32 update_bugfrag_trader(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
     if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF).z) {
-        s32 timer = LD32(trader + TRADER_TIMER);
+        s32 timer = trader->unk_0C;
 
         if (timer > 0) {
             u32 frames_left = timer - 1;
 
-            ST32(trader + TRADER_TIMER, frames_left);
+            trader->unk_0C = frames_left;
             if (bios_div_remainder(frames_left, 4) == 0)
-                ST32(trader + TRADER_SHOWN_FRAGS, LD32(trader + TRADER_SHOWN_FRAGS) - 1);
+                trader->unk_70 = trader->unk_70 - 1;
         } else {
-            ST32(trader + TRADER_SHOWN_FRAGS, call_gameState_getProtectedBugfrags_803D0F4_sub_809A138().r0);
+            trader->unk_70 = call_gameState_getProtectedBugfrags_803D0F4_sub_809A138().r0;
 
             if (!call_TestEventFlagFromImmediate_sub_809A138(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z) {
-                ST8(trader + TRADER_STATE, 0x20);
+                trader->unk_04 = 0x20;
                 call_loadTwoCompressedAssets();
                 call_battle_resetEStructRecords_8046664_sub_809A138();
                 call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A138(A_byte_8099E90);
-                call_setFieldsInThreeTableEntries_811980C_sub_809A138(LD32(trader + TRADER_TABLE_VALUE_A),
-                                                          LD32(trader + TRADER_TABLE_VALUE_B),
+                call_setFieldsInThreeTableEntries_811980C_sub_809A138(trader->unk_7C,
+                                                          trader->unk_80,
                                                           0, 0);
                 call_sprite_setPositionForIdRange3_8119854_sub_809A138(0xFFFFFFD0, 0x58, 0);
                 call_ClearEventFlagFromImmediate_sub_809A138(EVENT_F6 >> 8, EVENT_F6 & 0xFF);
@@ -1288,13 +1288,13 @@ static u32 update_bugfrag_trader(u32 trader) {
         }
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A138(LD32(trader + TRADER_SCREEN_ARG), trader);
+    call_ow_bugfragTraderDrawScreen_sub_809A138(trader->unk_74, (u32)(uintptr_t)trader);
     return 1;
 }
 
 /* sub_809A138(r5 = trader work area) -> nz */
 Next sub_809A138(void) {
-    R0 = update_bugfrag_trader(R5);
+    R0 = update_bugfrag_trader(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1347,30 +1347,30 @@ static inline call_TestEventFlagFromImmediate_result_sub_809A1B4 call_TestEventF
  * Advances the slide counter by 0x10 (capped at 0x60), moves the sprites along with it,
  * updates the entities and redraws the Bugfrag Trader screen.
  * Returns true if event flag EVENT_F5 is set. */
-static bool update_bugfrag_trader_slide(u32 trader, Toolkit *toolkit) {
-    u32 slide = LD8(trader + 4) + 0x10;
+static bool update_bugfrag_trader_slide(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader, Toolkit *toolkit) {
+    u32 slide = (u32)trader->unk_04 + 0x10;
 
     if (slide > 0x60) {
         /* Past the end of the slide: reload two trader fields and hold at the end position */
         Chatbox *data = toolkit->ChatboxPtr;
-        ST16(trader + 6, data->TextParam1);
-        ST8(trader + 5, data->TextParam2);
+        trader->unk_06 = data->TextParam1;
+        trader->unk_05 = data->TextParam2;
         slide = 0x60;
     }
-    ST8(trader + 4, slide);
+    trader->unk_04 = slide;
 
     /* x follows the slide, y is fixed */
     call_sprite_setPositionForIdRange3_8119854_sub_809A1B4(slide - 0x30, 0x58, 0);
     call_entity_runAllUpdateHandlers_80465BC_sub_809A1B4();
     call_battle_updateEStructSprites_80465F8_sub_809A1B4();
-    call_ow_bugfragTraderDrawScreen_sub_809A1B4(LD32(trader + 0x74), trader);
+    call_ow_bugfragTraderDrawScreen_sub_809A1B4(trader->unk_74, (u32)(uintptr_t)trader);
 
     return !call_TestEventFlagFromImmediate_sub_809A1B4(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z;
 }
 
 /* ow_bugfragTrader_slideInFrame_809A1B4(r5 = trader state, r10 = toolkit) -> Z clear if EVENT_F5 is set */
 Next ow_bugfragTrader_slideInFrame_809A1B4(void) {
-    R0 = update_bugfrag_trader_slide(R5, G(Toolkit, R10));
+    R0 = update_bugfrag_trader_slide(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1442,12 +1442,12 @@ static inline call_ow_bugfragTraderDrawScreen_result_sub_809A1FC call_ow_bugfrag
 
 /* Per-frame update of the bugfrag trader screen.
  * Returns 0 if chatbox flag 8 is set, 1 otherwise. */
-static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
+static u32 update_bugfrag_trader_screen_sub_809A1FC(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *trader) {
     /* Slide the sprites toward their resting position, stopping at 0. */
-    s32 slide = LD8(trader + TRADER_SLIDE_OFFSET) - TRADER_SLIDE_STEP;
+    s32 slide = (u32)trader->unk_04 - TRADER_SLIDE_STEP;
     if (slide < 0)
         slide = 0;
-    ST8(trader + TRADER_SLIDE_OFFSET, slide);
+    trader->unk_04 = slide;
     call_sprite_setPositionForIdRange3_8119854_sub_809A1FC(slide + TRADER_SPRITE_BASE_X, TRADER_SPRITE_Y, 0);
 
     call_entity_runAllUpdateHandlers_80465BC_sub_809A1FC();
@@ -1455,25 +1455,25 @@ static u32 update_bugfrag_trader_screen_sub_809A1FC(u32 trader) {
 
     if (call_chatbox_mask_eFlags2009F38_sub_809A1FC(8)) {
         /* Flag clear: just redraw, leaving the state byte as it is. */
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (u32)(uintptr_t)trader);
         return 1;
     }
 
     /* The state byte is set only with at least 10 bugfrags and chatbox state 0. */
     s32 bugfrags = call_gameState_getProtectedBugfrags_803D0F4_sub_809A1FC().r0;
     if (bugfrags >= TRADER_MIN_BUGFRAGS && call_chatbox_GetState_8045F4C_sub_809A1FC() == 0) {
-        ST8(trader + TRADER_CANNOT_TRADE, 1);
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
+        trader->unk_09 = 1;
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (u32)(uintptr_t)trader);
     } else {
-        ST8(trader + TRADER_CANNOT_TRADE, 0);
-        call_ow_bugfragTraderDrawScreen_sub_809A1FC(LD32(trader + TRADER_SCREEN_ARG_sub_809A1FC), trader);
+        trader->unk_09 = 0;
+        call_ow_bugfragTraderDrawScreen_sub_809A1FC(trader->unk_74, (u32)(uintptr_t)trader);
     }
     return 0;
 }
 
 /* ow_bugfragTraderSlideOutStep_809A1FC(r5 = trader screen state) -> nz (Z set when chatbox flag 8 is set) */
 Next ow_bugfragTraderSlideOutStep_809A1FC(void) {
-    R0 = update_bugfrag_trader_screen_sub_809A1FC(R5);
+    R0 = update_bugfrag_trader_screen_sub_809A1FC(G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1554,12 +1554,12 @@ typedef struct {
  * (8 bytes per entry: a u32 key, then a u8 value). */
 static PetEffectLookup lookup_pet_effect_value(void) {
     PetEffectLookup result = {0};
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 key = ((u32)LD8(game_state + 4) << 8) | LD8(game_state + 5);
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 key = ((u32)game_state->MapGroup << 8) | game_state->MapNumber;
     u32 entry = A_byte_809A2AC;
     u32 offset = 0;
 
-    result.game_state = game_state;
+    result.game_state = (u32)(uintptr_t)game_state;
     while (offset < 0x30) {
         if (LD32(entry) == key) {
             result.value = LD8(entry + 4);
@@ -1698,9 +1698,9 @@ static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r
 
 /* Draw the Bugfrag Trader screen: copy its two background tile blocks and render its text.
  * `column` is the left tile column of the layout; `object` is the caller's work struct (r5). */
-void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit) {
+void draw_bugfrag_trader_screen(u32 column, Rec_update_bugfrag_trader_screen_sub_809A1FC_trader *object, Toolkit *toolkit) {
     S200A220 *unk200a220 = toolkit->Unk200a220_Ptr;
-    unk200a220->Unk_08 = LD32(object + 0x70);
+    unk200a220->Unk_08 = object->unk_70;
 
     /* 9x5 tile panel at the top of the screen */
     call_CopyBackgroundTiles(column, 0, 0, A_bugFragTraderTilemap_86C54D4, 9, 5);
@@ -1716,7 +1716,7 @@ void draw_bugfrag_trader_screen(u32 column, u32 object, Toolkit *toolkit) {
 /* ow_bugfragTraderDrawScreen(r0 = tile column, r5 = work struct, r10 = toolkit) */
 Next ow_bugfragTraderDrawScreen(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_bugfrag_trader_screen(R0, R5, G(Toolkit, R10));
+    draw_bugfrag_trader_screen(R0, G(Rec_update_bugfrag_trader_screen_sub_809A1FC_trader, R5), G(Toolkit, R10));
     R4 = saved_r4;   /* the calls load their arguments into r4-r7; the original restores them */
     R5 = saved_r5;
     R6 = saved_r6;
@@ -1792,9 +1792,9 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_809A44C call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_809A44C){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-void set_chatbox_var4c_from_table(u32 base);
+void set_chatbox_var4c_from_table(Rec_chip_trader_menu_step_traderObj *base);
 /* generated wrapper: chatbox_setVar4CFromTable calls its typed function set_chatbox_var4c_from_table directly (C values, no guest registers) */
-static inline void call_chatbox_setVar4CFromTable(u32 base) {
+static inline void call_chatbox_setVar4CFromTable(Rec_chip_trader_menu_step_traderObj *base) {
     set_chatbox_var4c_from_table(base);
 }
 
@@ -1818,10 +1818,10 @@ static inline call_chatbox_runScript_result_sub_809A44C call_chatbox_runScript_s
 #define JOYPAD_BUTTON_B_BIT   0x02  /* bit 1 of the pad byte at offset 2 */
 #define CHATBOX_IDLE_FLAG     8     /* chatbox_mask_eFlags2009F38 argument */
 
-static u32 chip_trader_menu_step(u32 traderObj) {
+static u32 chip_trader_menu_step(Rec_chip_trader_menu_step_traderObj *traderObj) {
     /* Draw the trader tiles and text. The next sound call uses the r2 this leaves. */
     call_menu_drawTraderTilesAndText_809A80C_result_sub_809A44C drawn =
-        call_menu_drawTraderTilesAndText_809A80C_sub_809A44C(LD32(traderObj + 0x74), traderObj);
+        call_menu_drawTraderTilesAndText_809A80C_sub_809A44C(traderObj->unk_74, (u32)(uintptr_t)traderObj);
 
     call_TestEventFlagFromImmediate_result_sub_809A44C flag =
         call_TestEventFlagFromImmediate_sub_809A44C(EVENT_1725_FLAG_ARG0, EVENT_1725_FLAG_ARG1);
@@ -1829,14 +1829,14 @@ static u32 chip_trader_menu_step(u32 traderObj) {
     /* Event flag is set: the trader menu is active. */
     if (!flag.z) {
         /* Count down the pending-input counter if it is not already zero. */
-        u32 countdown = LD32(traderObj + TRADER_ANIM_COUNTDOWN);
+        u32 countdown = traderObj->unk_84;
         if (countdown != 0)
-            ST32(traderObj + TRADER_ANIM_COUNTDOWN, countdown - 1);
+            traderObj->unk_84 = countdown - 1;
 
         /* B pressed: play the cancel sound and open the chatbox. */
-        u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
-        if (LD8(joypad + 2) & JOYPAD_BUTTON_B_BIT) {
-            ST8(traderObj + TRADER_TALK_STATE, 1);
+        Joypad *joypad = eToolkit.JoypadPtr;
+        if (LD8((u32)(uintptr_t)joypad + 2) & JOYPAD_BUTTON_B_BIT) {
+            traderObj->unk_09 = 1;
             call_PlaySoundEffect_sub_809A44C(SOUND_UNSELECT_68, drawn.r2);
             call_chatbox_8040818();
             return 0;
@@ -1848,17 +1848,17 @@ static u32 chip_trader_menu_step(u32 traderObj) {
         return 1;
 
     /* Start the chip trader dialogue script. */
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-    ST32(traderObj + TRADER_CHATBOX_SAVE, LD32(chatbox + 0x4C));
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    traderObj->unk_88 = chatbox->TextParam1;
     call_chatbox_setVar4CFromTable(traderObj);
     call_chatbox_runScript_sub_809A44C(A_TextScriptChipTrader86C580C, 0x35);
-    ST8(traderObj + TRADER_TALK_STATE, 0);
+    traderObj->unk_09 = 0;
     return 0;
 }
 
 /* sub_809A44C: r5 = trader object. Returns r0 = 0 or 1 with flags set from it. */
 Next sub_809A44C(void) {
-    R0 = chip_trader_menu_step(R5);
+    R0 = chip_trader_menu_step(G(Rec_chip_trader_menu_step_traderObj, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2117,7 +2117,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
     switch (reward.r1) {
     case 1: {
         /* Item 0x86 awards every item in the bundle. */
-        u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        u32 chatbox = (u32)(uintptr_t)eToolkit.ChatboxPtr;
         ST32(chatbox + 0x4C, rewardId);
 
         if (rewardId == 0x86) {
@@ -2153,7 +2153,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
 
     case 2: {
         /* The reward value is the number of BugFrags. */
-        u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        u32 chatbox = (u32)(uintptr_t)eToolkit.ChatboxPtr;
         ST32(chatbox + 0x4C, rewardId);
         grantResult = call_GiveBugfrags_sub_809A520(rewardId).r2;
         rewardScript = 0x39;
@@ -2166,7 +2166,7 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
         ST32(menu + 0x7C, rewardId);
         ST32(menu + 0x80, chipCode);
 
-        u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
+        u32 chatbox = (u32)(uintptr_t)eToolkit.ChatboxPtr;
         ST32(chatbox + 0x4C, rewardId);
         ST32(chatbox + 0x50, chipCode);
         grantResult = call_GiveChips_sub_809A520(rewardId, chipCode, 1).r2;
@@ -2178,12 +2178,12 @@ static u32 update_bugfrag_trader_sub_809A520(u32 menu, u32 *scriptOffset) {
     ST32(menu + 0x8C, rewardScript);
 
     /* Record the current map before committing the trade. */
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST16(gameState + oGameState_LastMapGroup,
-         LD16(gameState + oGameState_MapGroup));
+    GameState *gameState = eToolkit.GameStatePtr;
+    ST16((u32)(uintptr_t)gameState + oGameState_LastMapGroup,
+         gameState->MapId);
 
     call_sub_803F798_result_sub_809A520 saved =
-        call_sub_803F798_sub_809A520(0x8C, grantResult, gameState, itemList, menu,
+        call_sub_803F798_sub_809A520(0x8C, grantResult, (u32)(uintptr_t)gameState, itemList, menu,
                          itemIndex, reward.r7, reward.r8, reward.r9,
                          reward.r11, reward.r12);
     call_sub_803F9E4_result_sub_809A520 committed =
@@ -2250,9 +2250,9 @@ static inline call_renderTextGfx_8045F8C_result_menu_drawTraderTilesAndText_809A
 /* Draws the two background tile blocks and the trader text.
  * First copies the source record's word at +0x70 into the toolkit's
  * Unk200a220 buffer at +8. */
-void draw_trader_tiles_and_text(u32 tile_column, u32 source_ptr) {
-    u32 buffer = LD32(A_eToolkit + oToolkit_Unk200a220_Ptr);
-    ST32(buffer + 8, LD32(source_ptr + 0x70));
+void draw_trader_tiles_and_text(u32 tile_column, Rec_chip_trader_menu_step_traderObj *source_ptr) {
+    S200A220 *buffer = eToolkit.Unk200a220_Ptr;
+    buffer->Unk_08 = source_ptr->unk_70;
 
     /* Large block: 9x5 tiles at the given column, row 0. */
     call_CopyBackgroundTiles_menu_drawTraderTilesAndText_809A80C(tile_column, 0, 0, A_tileIds86C5790, 9, 5);
@@ -2269,7 +2269,7 @@ Next menu_drawTraderTilesAndText_809A80C(void) {
     /* The callee wrappers overwrite r4-r7 with their own arguments.
      * The original pushes and pops them, so put the entry values back. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    draw_trader_tiles_and_text(R0, R5);
+    draw_trader_tiles_and_text(R0, G(Rec_chip_trader_menu_step_traderObj, R5));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -2280,18 +2280,18 @@ Next menu_drawTraderTilesAndText_809A80C(void) {
 /* ── chatbox_setVar4CFromTable ── */
 /* Copy one byte from the table at dword_809A890, indexed by the word at [r5 + 0x88],
  * into the chatbox's variable slot 4C, then clear the companion slot 50. */
-void set_chatbox_var4c_from_table(u32 base) {
-    u32 chatbox = LD32(A_eToolkit + oToolkit_ChatboxPtr);
-    u32 index = LD32(base + 0x88);
+void set_chatbox_var4c_from_table(Rec_chip_trader_menu_step_traderObj *base) {
+    Chatbox *chatbox = eToolkit.ChatboxPtr;
+    u32 index = base->unk_88;
     u8 entry = LD8(A_dword_809A890 + index);
 
-    ST32(chatbox + 0x4C, entry);
-    ST32(chatbox + 0x50, 0);
+    chatbox->TextParam1 = entry;
+    chatbox->TextParam2 = 0;
 }
 
 /* chatbox_setVar4CFromTable(r5 = base) -> no outputs */
 Next chatbox_setVar4CFromTable(void) {
-    set_chatbox_var4c_from_table(R5);
+    set_chatbox_var4c_from_table(G(Rec_chip_trader_menu_step_traderObj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2301,14 +2301,14 @@ Next chatbox_setVar4CFromTable(void) {
 
 /* Trader cost for the bugfrag at index `index`: one byte from the table
  * at A_dword_809A890 (bytes 0x0A, 0x14, 0x1E, 0x32). */
-static u32 bugfrag_trader_cost(u32 object) {
-    u32 index = LD32(object + OBJ_BUGFRAG_INDEX_OFFSET);
+static u32 bugfrag_trader_cost(Rec_bugfrag_trader_cost_object *object) {
+    u32 index = object->unk_88;
     return LD8(A_dword_809A890 + index);
 }
 
 /* get_bugfragTraderCost(r5 = object) -> r0 */
 Next get_bugfragTraderCost(void) {
-    R0 = bugfrag_trader_cost(R5);
+    R0 = bugfrag_trader_cost(G(Rec_bugfrag_trader_cost_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2370,31 +2370,31 @@ static inline call_decompAndCopyData_result_sub_809A8E4 call_decompAndCopyData_s
 /* Set up the screen: hand the two pending values from eS200AC80 to the chatbox
  * and the state object, pick the first step, reset effects and load graphics.
  * Always returns 0. */
-static u32 init_from_pending_request(u32 effect_arg, u32 state, Toolkit *toolkit) {
+static u32 init_from_pending_request(u32 effect_arg, Rec_init_from_pending_request_state *state, Toolkit *toolkit) {
     call_doPETEffect_8033fc0_sub_809A8E4(0, effect_arg);
 
     Chatbox *chatbox = toolkit->ChatboxPtr;
 
     u32 value_a = eS200AC80.unk_04;
     chatbox->TextParam1 = value_a;
-    ST32(state + STATE_VALUE_A, value_a);
+    state->unk_7C = value_a;
 
     u32 value_b = eS200AC80.unk_06;
     chatbox->TextParam2 = value_b;
-    ST32(state + STATE_VALUE_B, value_b);
+    state->unk_80 = value_b;
 
     /* mode 3 starts at step 3, every other mode at step 9 */
     u32 first_step = 9;
     if (eS200AC80.unk_30_u16 == 3)
         first_step = 3;
-    ST8(state + STATE_STEP, first_step);
+    state->unk_04 = first_step;
 
     /* the request has been consumed */
     eS200AC80.unk_30_u16 = 0;
     eS200AC80.unk_04 = 0;
     eS200AC80.unk_06 = 0;
-    ST16(state + STATE_TIMER, 0);
-    ST8(state + STATE_SUBSTEP, 0);
+    state->unk_06 = 0;
+    state->unk_05 = 0;
 
     call_pet_setEffectStateFlagIfActive_8003984_sub_809A8E4();
     call_e_setFlag2001010Bit7_sub_809A8E4();
@@ -2406,7 +2406,7 @@ static u32 init_from_pending_request(u32 effect_arg, u32 state, Toolkit *toolkit
 
 /* scenario_initScreenFromPendingRequest_809A8E4(r2 = PET effect argument, r5 = state object, r10 = toolkit) */
 Next scenario_initScreenFromPendingRequest_809A8E4(void) {
-    R0 = init_from_pending_request(R2, R5, G(Toolkit, R10));
+    R0 = init_from_pending_request(R2, G(Rec_init_from_pending_request_state, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2459,21 +2459,21 @@ enum {
 /* If event flag F5 is set, reset the object's state byte, spawn the records listed at
  * byte_809A898, set up the three table entries from the object's two stored values and
  * place sprite ID range 3. Returns 0 if that was done, 1 if the flag is clear. */
-static u32 setup_scene_on_event_f5(u32 object) {
+static u32 setup_scene_on_event_f5(Rec_setup_scene_on_event_f5_object *object) {
     if (call_TestEventFlagFromImmediate_sub_809A950(EVENT_F5 >> 8, EVENT_F5 & 0xFF).z)
         return 1;
 
-    ST8(object + OBJ_STATE_BYTE, 0);
+    object->unk_04 = 0;
     call_battle_spawnEStructRecordsFromTable_80465A0_sub_809A950(A_byte_809A898);
-    call_setFieldsInThreeTableEntries_811980C_sub_809A950(LD32(object + OBJ_TABLE_ARG_0),
-                                              LD32(object + OBJ_TABLE_ARG_1), 0, 0);
+    call_setFieldsInThreeTableEntries_811980C_sub_809A950(object->unk_7C,
+                                              object->unk_80, 0, 0);
     call_sprite_setPositionForIdRange3_8119854_sub_809A950(-48, 0x58, 0);
     return 0;
 }
 
 /* battle_setupSceneOnEventF5_809A950(r5 = object) -> r0, with NZ set from it */
 Next battle_setupSceneOnEventF5_809A950(void) {
-    R0 = setup_scene_on_event_f5(R5);
+    R0 = setup_scene_on_event_f5(G(Rec_setup_scene_on_event_f5_object, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2524,16 +2524,16 @@ enum {
  * `step` is the script step's state: +4 slide progress, +5 and +6 values taken from the
  * chatbox on a step that would overshoot the end.
  * Returns 1 once event flag 0xF5 is set, else 0. */
-static u32 step_slide_sprite_triple(u32 step, Toolkit *toolkit) {
-    s32 progress = LD8(step + 4) + SLIDE_STEP;
+static u32 step_slide_sprite_triple(Rec_step_slide_sprite_triple_step *step, Toolkit *toolkit) {
+    s32 progress = (u32)step->unk_04 + SLIDE_STEP;
 
     if (progress > SLIDE_END) {
         Chatbox *chatbox = toolkit->ChatboxPtr;
-        ST16(step + 6, chatbox->TextParam1);
-        ST8(step + 5, chatbox->TextParam2);
+        step->unk_06 = chatbox->TextParam1;
+        step->unk_05 = chatbox->TextParam2;
         progress = SLIDE_END;
     }
-    ST8(step + 4, progress);
+    step->unk_04 = progress;
 
     call_sprite_setPositionForIdRange3_8119854_battle_scriptStepSlideSpriteTriple(progress - SLIDE_X_ORIGIN, SLIDE_SPRITE_Y, 0);
     call_entity_runAllUpdateHandlers_80465BC_battle_scriptStepSlideSpriteTriple();
@@ -2546,7 +2546,7 @@ static u32 step_slide_sprite_triple(u32 step, Toolkit *toolkit) {
 /* battle_scriptStepSlideSpriteTriple(r5 = script step state, r10 = toolkit)
  * -> nz (Z clear when flag 0xF5 is set) */
 Next battle_scriptStepSlideSpriteTriple(void) {
-    R0 = step_slide_sprite_triple(R5, G(Toolkit, R10));
+    R0 = step_slide_sprite_triple(G(Rec_step_slide_sprite_triple_step, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2793,7 +2793,7 @@ typedef struct {
     u32 result;
 } chatbox_step_result;
 
-static chatbox_step_result chatbox_step_script_advance(u32 chatbox) {
+static chatbox_step_result chatbox_step_script_advance(Rec_chatbox_step_script_advance_chatbox *chatbox) {
     chatbox_step_result out;
     call_chatbox_mask_eFlags2009F38_result mask = call_chatbox_mask_eFlags2009F38(8);
 
@@ -2807,9 +2807,9 @@ static chatbox_step_result chatbox_step_script_advance(u32 chatbox) {
     if (call_chatbox_GetState_8045F4C() == 0) {
         /* Start the intro script, mark the chatbox busy, and clear EVENT_1725. */
         call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xC);
-        ST8(chatbox + CHATBOX_DONE_FLAG_OFS, 1);
+        chatbox->unk_08 = 1;
         call_ClearEventFlagFromImmediate_chatbox_stepScriptAdvance(EVENT_1725_R0, EVENT_1725_R1);
-        ST32(chatbox + CHATBOX_MODE_OFS, 8);
+        chatbox->unk_84 = 8;
         out.r1 = 0x84;
         out.result = 0;
         return out;
@@ -2820,14 +2820,14 @@ static chatbox_step_result chatbox_step_script_advance(u32 chatbox) {
         call_chatbox_runScript_result_chatbox_stepScriptAdvance script = call_chatbox_runScript_chatbox_stepScriptAdvance(A_eTextScript2033404, 0xB);
         out.r1 = script.r1;
     }
-    ST8(chatbox + CHATBOX_DONE_FLAG_OFS, 0);
+    chatbox->unk_08 = 0;
     out.result = 0;
     return out;
 }
 
 /* chatbox_stepScriptAdvance: inputs r5 r10 lr; outputs nz r1 r2 r3 r4 r5 r7 */
 Next chatbox_stepScriptAdvance(void) {
-    chatbox_step_result res = chatbox_step_script_advance(R5);
+    chatbox_step_result res = chatbox_step_script_advance(G(Rec_chatbox_step_script_advance_chatbox, R5));
     R0 = res.result;
     R1 = res.r1;
     SET_FLAGS_NZ(R0);
@@ -2979,21 +2979,21 @@ static LotteryResult finish_with_script(u32 archive, u32 script) {
 }
 
 /* One frame of the lottery number entry. */
-static LotteryResult lottery_step(u32 lottery, Toolkit *toolkit, u32 sound_r2,
+static LotteryResult lottery_step(Rec_lottery_step_lottery *lottery, Toolkit *toolkit, u32 sound_r2,
                                   u32 r9, u32 r11, u32 r12) {
     /* With event flag 1725 set, B cancels the entry. */
     call_TestEventFlagFromImmediate_result_battle_lotteryStep_809AB20 cancel_flag = call_TestEventFlagFromImmediate_battle_lotteryStep_809AB20(0x17, 0x25);
     u32 leftover_r1 = cancel_flag.r1;
 
     if (!cancel_flag.z) {
-        u32 countdown = LD32(lottery + LOTTERY_COUNTDOWN);
+        u32 countdown = lottery->unk_84;
         if (countdown != 0)
-            ST32(lottery + LOTTERY_COUNTDOWN, countdown - 1);
+            lottery->unk_84 = countdown - 1;
 
         Joypad *joypad = toolkit->JoypadPtr;
         leftover_r1 = LD8((uintptr_t)joypad + JOYPAD_PRESSED) & JOYPAD_B_BUTTON;
         if (leftover_r1 != 0) {
-            ST8(lottery + LOTTERY_STATE, 4);
+            lottery->unk_08 = 4;
             call_PlaySoundEffect(SOUND_UNSELECT_68, sound_r2);
             return finish_with_script(A_eTextScript2033404, 0xB);
         }
@@ -3007,16 +3007,16 @@ static LotteryResult lottery_step(u32 lottery, Toolkit *toolkit, u32 sound_r2,
 
     call_ow_checkSecretCode_result code =
         check_entered_code((uintptr_t)toolkit->ChatboxPtr + CHATBOX_ENTERED_CODE);
-    ST32(lottery + LOTTERY_CODE_INFO, code.r4);
+    lottery->unk_78 = code.r4;
 
     if (code.r0 == CODE_ALTERNATE_REPLY) {
         LotteryResult result = finish_with_script(A_eTextScript2033404, 0x14);
-        ST8(lottery + LOTTERY_STATE, 1);
+        lottery->unk_08 = 1;
         return result;
     }
     if (code.r0 != CODE_WINS) {
         LotteryResult result = finish_with_script(A_eTextScript2033404, 0xD);
-        ST8(lottery + LOTTERY_STATE, 1);
+        lottery->unk_08 = 1;
         return result;
     }
 
@@ -3046,24 +3046,24 @@ static LotteryResult lottery_step(u32 lottery, Toolkit *toolkit, u32 sound_r2,
         call_GiveNaviCustPrograms(prize_id, prize_variant, 1, code.r5, code.r7, r9, r11, r12);
         message = 0x13;
     } else {
-        ST32(lottery + LOTTERY_CHIP_ID, prize_id);
-        ST32(lottery + LOTTERY_CHIP_CODE, prize_variant);
-        ST16(lottery + LOTTERY_TIMER, 0);
-        ST8(lottery + LOTTERY_SUBSTEP, 0);
+        lottery->unk_7C = prize_id;
+        lottery->unk_80 = prize_variant;
+        lottery->unk_06 = 0;
+        lottery->unk_05 = 0;
         call_GiveChips(prize_id, prize_variant, 1);
         call_decompAndCopyData(A_dword_809AC2C);   /* load the chip prize graphics */
         message = 0xF;
     }
 
-    ST32(lottery + LOTTERY_PRIZE_MESSAGE, message);
-    ST8(lottery + LOTTERY_STATE, next_state);
+    lottery->unk_74 = message;
+    lottery->unk_08 = next_state;
     return finish_with_script(A_TextScriptLottery86C67E4, 0xE);
 }
 
 /* battle_lotteryStep_809AB20(r5 = lottery state) -> Z set when the entry is finished */
 Next battle_lotteryStep_809AB20(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
-    LotteryResult result = lottery_step(R5, G(Toolkit, R10), R2, R9, R11, R12);
+    LotteryResult result = lottery_step(G(Rec_lottery_step_lottery, R5), G(Toolkit, R10), R2, R9, R11, R12);
     R1 = result.r1;
     SET_FLAGS_NZ(result.waiting);
     R4 = saved_r4;
@@ -3120,9 +3120,9 @@ static inline call_chatbox_runScript_result_lottery_clearFlagAndRunScript_809AC7
 #define LOTTERY_STATE_FLAG_OFS        0x78  /* event flag bitfield to clear */
 
 /* Clear the lottery's event flag, then run its result text script. */
-static void lottery_clear_flag_and_run_script(u32 lottery_state) {
-    u32 entry_flag_bitfield = LD32(lottery_state + LOTTERY_STATE_FLAG_OFS);
-    u32 script_idx = LD32(lottery_state + LOTTERY_STATE_SCRIPT_IDX_OFS);
+static void lottery_clear_flag_and_run_script(Rec_lottery_clear_flag_and_run_script_lottery_state *lottery_state) {
+    u32 entry_flag_bitfield = lottery_state->unk_78;
+    u32 script_idx = lottery_state->unk_74;
 
     call_ClearEventFlag_lottery_clearFlagAndRunScript_809AC70(entry_flag_bitfield);
     call_chatbox_runScript_lottery_clearFlagAndRunScript_809AC70(A_TextScriptLottery86C67E4, script_idx);
@@ -3130,7 +3130,7 @@ static void lottery_clear_flag_and_run_script(u32 lottery_state) {
 
 /* lottery_clearFlagAndRunScript_809AC70: r5 = lottery state; returns r0 = 0 */
 Next lottery_clearFlagAndRunScript_809AC70(void) {
-    lottery_clear_flag_and_run_script(R5);
+    lottery_clear_flag_and_run_script(G(Rec_lottery_clear_flag_and_run_script_lottery_state, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3138,9 +3138,9 @@ Next lottery_clearFlagAndRunScript_809AC70(void) {
 
 /* ── npc_lotteryTalkStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void chatbox_runScript_impl(Toolkit *toolkit, u32 archive, u32 script_idx);
+void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
 /* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
-static inline void call_chatbox_runScript_npc_lotteryTalkStep(u32 archive, u32 script_idx) {
+static inline void call_chatbox_runScript_npc_lotteryTalkStep(u16 *archive, u32 script_idx) {
     chatbox_runScript_impl(&eToolkit, archive, script_idx);
 }
 
@@ -3154,7 +3154,7 @@ static inline void call_chatbox_runScript_npc_lotteryTalkStep(u32 archive, u32 s
 /* Returns the state byte stored into the NPC. */
 static u32 lottery_npc_talk_step(OverworldNPCObject *npc) {
     /* Run the lottery talk script from the NPC's current script index. */
-    call_chatbox_runScript_npc_lotteryTalkStep(A_TextScriptLottery86C67E4, npc->Unk_74);
+    call_chatbox_runScript_npc_lotteryTalkStep(G(u16, A_TextScriptLottery86C67E4), npc->Unk_74);
 
     /* Read the script index again, since the script may have changed it. */
     u32 state = (npc->Unk_74 == LOTTERY_SCRIPT_INDEX_DONE) ? LOTTERY_STATE_DONE : 0;
@@ -3205,16 +3205,16 @@ static inline call_sprite_setPositionForIdRange3_8119854_result_sub_809ACA4 call
 
 /* Resets the flag byte at object+4, reloads the object's two table fields,
  * and positions the sprite at a fixed offset. */
-static void reset_object_and_place_sprite(u32 object) {
+static void reset_object_and_place_sprite(Rec_reset_object_and_place_sprite_object *object) {
     /* Clear the flag byte at object+4. */
-    ST8(object + 4, 0);
+    object->unk_04 = 0;
 
     /* Load the spawn table and set up its entries. Must run before the
      * fields below are read, since the call may change them. */
     call_battle_spawnEStructRecordsFromTable_80465A0(A_byte_809AA24);
 
-    u32 field7C = LD32(object + 0x7C);
-    u32 field80 = LD32(object + 0x80);
+    u32 field7C = object->unk_7C;
+    u32 field80 = object->unk_80;
     call_setFieldsInThreeTableEntries_811980C(field7C, field80, 0, 0);
 
     /* Place the sprite at (-48, 88). */
@@ -3223,7 +3223,7 @@ static void reset_object_and_place_sprite(u32 object) {
 
 /* battle_resetObjectAndPlaceSprite_809ACA4(r5 = object) -> r0 = 0, flags set from r0 */
 Next battle_resetObjectAndPlaceSprite_809ACA4(void) {
-    reset_object_and_place_sprite(R5);
+    reset_object_and_place_sprite(G(Rec_reset_object_and_place_sprite_object, R5));
     R0 = 0;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3269,20 +3269,20 @@ static inline call_battle_updateEStructSprites_80465F8_result call_battle_update
 #define OWNER_TARGET_W        0x4C
 #define OWNER_TARGET_Y        0x50
 
-static u32 chatbox_stepOpenAnimation(u32 chatbox, Toolkit *ctx) {
-    u32 progress = LD8(chatbox + CHATBOX_PROGRESS) + 0x10;
+static u32 chatbox_stepOpenAnimation(Rec_chatbox_stepOpenAnimation_chatbox *chatbox, Toolkit *ctx) {
+    u32 progress = (u32)chatbox->unk_04 + 0x10;
     bool stillOpening;
 
     if (progress <= CHATBOX_OPEN_MAX) {
-        ST8(chatbox + CHATBOX_PROGRESS, progress);
+        chatbox->unk_04 = progress;
         call_sprite_setPositionForIdRange3_8119854(progress - CHATBOX_SLIDE_OFFSET,
                                                    CHATBOX_SLIDE_BASE, 0);
         stillOpening = true;
     } else {
         Chatbox *owner = ctx->ChatboxPtr;
-        ST16(chatbox + CHATBOX_TARGET_W, owner->TextParam1);
-        ST8(chatbox + CHATBOX_TARGET_Y, owner->TextParam2);
-        ST8(chatbox + CHATBOX_PROGRESS, CHATBOX_OPEN_MAX);
+        chatbox->unk_06 = owner->TextParam1;
+        chatbox->unk_05 = owner->TextParam2;
+        chatbox->unk_04 = CHATBOX_OPEN_MAX;
         stillOpening = false;
     }
 
@@ -3294,7 +3294,7 @@ static u32 chatbox_stepOpenAnimation(u32 chatbox, Toolkit *ctx) {
 /* chatbox_animateWindowOpen: 0809ACD0-0809AD0C THUMB
  * inputs r5 (chatbox), r10 (ctx); returns 1 (still opening) or 0 in r0 */
 Next chatbox_animateWindowOpen(void) {
-    R0 = chatbox_stepOpenAnimation(R5, G(Toolkit, R10));
+    R0 = chatbox_stepOpenAnimation(G(Rec_chatbox_stepOpenAnimation_chatbox, R5), G(Toolkit, R10));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4156,12 +4156,12 @@ static inline call_ClearEventFlag_result_sub_809B800 call_ClearEventFlag_sub_809
 
 /* Set up an object from its table entry: record the entry, spawn the matching
  * overworld map object, and reset the related event flags. */
-static void init_object_from_entry(u32 self) {
-    const Rec_byte_809B174 *entry = &byte_809B174[LD8(self + 8)];
-    ST32(self + 0x34, (u32)(uintptr_t)entry);
+static void init_object_from_entry(Rec_init_object_from_entry_self *self) {
+    const Rec_byte_809B174 *entry = &byte_809B174[self->unk_08];
+    self->unk_34 = (u32)(uintptr_t)entry;
 
     /* Work area inside the object, starting with the spawn parameters. */
-    u32 work = self + 0x70;
+    u32 work = (u32)(uintptr_t)self + 0x70;
 
     /* Spawn position in 16.16 fixed point. */
     u32 x = (u32)entry->unk_10 << 16;
@@ -4177,7 +4177,7 @@ static void init_object_from_entry(u32 self) {
     ST32(work + 0x10, spawned);
     ST32(work + 0x14, entry->unk_1E);
     ST32(work + 0x1C, 0);
-    ST32(self + 0x14, 0);
+    self->unk_14 = 0;
 
     call_SetEventFlagFromImmediate_sub_809B800(0, 0x38);   /* EVENT_38 */
     call_SetEventFlagFromImmediate_sub_809B800(0, 0x39);   /* EVENT_39 */
@@ -4190,7 +4190,7 @@ static void init_object_from_entry(u32 self) {
 /* ow_mapObject_initFromTableEntry_809B800(r5 = object); r1-r3 are left as the callees set them */
 Next ow_mapObject_initFromTableEntry_809B800(void) {
     u32 saved_r4 = R4, self = R5, saved_r6 = R6;
-    init_object_from_entry(self);
+    init_object_from_entry(G(Rec_init_object_from_entry_self, self));
     R4 = saved_r4;      /* spawning overwrites r4-r6; the caller expects them back */
     R5 = self;
     R6 = saved_r6;
@@ -4214,11 +4214,11 @@ static inline call_SetEventFlagFromImmediate_result_object_setEventFlagsLoadReco
 #define OBJECT_RECORD_SIZE         0x34
 
 /* Point the object at its ROM record, then set event flags 0x38 and 0x39. */
-static void set_event_flags_and_load_record(u32 object) {
-    u32 record_index = LD8(object + OBJECT_RECORD_INDEX_OFFSET);
+static void set_event_flags_and_load_record(Rec_set_event_flags_and_load_record_object *object) {
+    u32 record_index = object->unk_08;
     u32 record = A_byte_809B174 + record_index * OBJECT_RECORD_SIZE;
 
-    ST32(object + OBJECT_RECORD_PTR_OFFSET, record);
+    object->unk_34 = record;
 
     /* The setter takes a flag number split into high and low bytes. */
     call_SetEventFlagFromImmediate_object_setEventFlagsLoadRecord(EVENT_38 >> 8, EVENT_38 & 0xFF);
@@ -4227,7 +4227,7 @@ static void set_event_flags_and_load_record(u32 object) {
 
 /* object_setEventFlagsLoadRecord(r5 = object); r1 and r3 are left as the last flag call set them */
 Next object_setEventFlagsLoadRecord(void) {
-    set_event_flags_and_load_record(R5);
+    set_event_flags_and_load_record(G(Rec_set_event_flags_and_load_record_object, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -4287,23 +4287,23 @@ struct PhaseStepOut {
  * phase-table step, and plays the sound once when the sub-entry check passes.
  * The original restores r4-r7 on every exit, so the entry values are passed in
  * and returned unchanged. */
-static struct PhaseStepOut step_phase_table(u32 obj, u32 savedR4, u32 savedR6, u32 savedR7) {
+static struct PhaseStepOut step_phase_table(Rec_step_phase_table_obj *obj, u32 savedR4, u32 savedR6, u32 savedR7) {
     struct PhaseStepOut out;
-    u32 table = LD32(obj + PHASE_OBJ_TABLE_PTR);
-    u32 ctrl = obj + PHASE_OBJ_CTRL_BLOCK;
+    u32 table = obj->unk_34;
+    u32 ctrl = (u32)(uintptr_t)obj + PHASE_OBJ_CTRL_BLOCK;
     u32 frame;
     s32 countdown;
     u32 phase;
     call_cutscene_addPhaseTableStepToXY_809B9EC_result step;
 
     out.r4 = savedR4;
-    out.r5 = obj;
+    out.r5 = (u32)(uintptr_t)obj;
     out.r6 = savedR6;
     out.r7 = savedR7;
 
     /* Advance the object's frame counter. */
-    frame = LD32(obj + PHASE_OBJ_FRAME_COUNTER) + 1;
-    ST32(obj + PHASE_OBJ_FRAME_COUNTER, frame);
+    frame = obj->unk_14 + 1;
+    obj->unk_14 = frame;
 
     /* Count the control block's countdown down, but never below zero. */
     countdown = LD32(ctrl + PHASE_CTRL_COUNTDOWN);
@@ -4351,7 +4351,7 @@ static struct PhaseStepOut step_phase_table(u32 obj, u32 savedR4, u32 savedR6, u
 /* cutscene_stepMoveByPhaseTableThenSound_809B890 (r5 = object) -> r0, nz.
  * Entry r4, r6, r7 are read first, since the callees may change them. */
 Next cutscene_stepMoveByPhaseTableThenSound_809B890(void) {
-    struct PhaseStepOut out = step_phase_table(R5, R4, R6, R7);
+    struct PhaseStepOut out = step_phase_table(G(Rec_step_phase_table_obj, R5), R4, R6, R7);
     R0 = out.r0, R3 = out.r3, R4 = out.r4, R5 = out.r5;
     R6 = out.r6, R7 = out.r7;
     SET_FLAGS_NZ(R0);
@@ -4394,9 +4394,9 @@ static u32 fixed16_from_s16(s32 v) {
 /* Fill this object's camera request record (obj + 0x70) from the object's
  * data block (obj + 0x34), set two event flags, clear the flag named in the
  * data block if one is given, then hand the record to the camera. */
-static void refresh_camera_focus(u32 obj) {
-    u32 data = LD32(obj + 0x34);     /* per-object data block */
-    u32 cam = obj + 0x70;            /* camera request record */
+static void refresh_camera_focus(Rec_refresh_camera_focus_obj *obj) {
+    u32 data = obj->unk_34;     /* per-object data block */
+    u32 cam = (u32)(uintptr_t)obj + 0x70;            /* camera request record */
     u32 entry_flag;
 
     /* Focus position in 16.16 fixed point, then the remaining record fields. */
@@ -4407,7 +4407,7 @@ static void refresh_camera_focus(u32 obj) {
     ST32(cam + 0x18, LD16(data + 0x30));
     ST32(cam + 0x14, 0x10);
     ST32(cam + 0x1C, 0);
-    ST32(obj + 0x14, 0);
+    obj->unk_14 = 0;
 
     call_SetEventFlagFromImmediate_sub_809B910(0, 0x38);   /* EVENT_38 */
     call_SetEventFlagFromImmediate_sub_809B910(0, 0x39);   /* EVENT_39 */
@@ -4416,12 +4416,12 @@ static void refresh_camera_focus(u32 obj) {
     if (entry_flag != 0)
         call_ClearEventFlag_sub_809B910(entry_flag);
 
-    ST8(obj + 9, 0);
+    obj->unk_09 = 0;
     call_camera_writeUnk03_14_80301b2_sub_809B910(1, cam);
 }
 
 Next ow_mapObject_refreshCameraFocus_809B910(void) {
-    refresh_camera_focus(R5);
+    refresh_camera_focus(G(Rec_refresh_camera_focus_obj, R5));
     SET_FLAGS_NZ(0);      /* final mov r0, #0 sets N = 0, Z = 1 */
     RETURN_TO_CALLER();
 }
@@ -4459,22 +4459,22 @@ typedef struct {
     u32 r4, r5, r6, r7;
 } StepMoveRegs;
 
-static StepMoveRegs cutscene_step_move_by_phase_table(u32 obj, u32 entry_r4,
+static StepMoveRegs cutscene_step_move_by_phase_table(Rec_cutscene_step_move_by_phase_table_obj *obj, u32 entry_r4,
                                                       u32 entry_r6, u32 entry_r7) {
-    u32 table = LD32(obj + 0x34);   /* phase table with three u16 thresholds */
-    u32 sub = obj + 0x70;           /* sub-object: move timer at +0x18, sound flag at +0x1C */
+    u32 table = obj->unk_34;   /* phase table with three u16 thresholds */
+    u32 sub = (u32)(uintptr_t)obj + 0x70;           /* sub-object: move timer at +0x18, sound flag at +0x1C */
     u32 frame;
     u32 phase = 0;
     call_cutscene_addPhaseTableStepToXY_809B9EC_result_cutscene_stepMoveByPhaseTable_809B974 step;
     StepMoveRegs out;
 
     /* Advance the frame counter and count down the move timer. */
-    frame = LD32(obj + 0x14) + 1;
-    ST32(obj + 0x14, frame);
+    frame = obj->unk_14 + 1;
+    obj->unk_14 = frame;
     {
         s32 timer = LD32(sub + 0x18);
         if (timer < 1)
-            ST8(obj + 0x09, 1);                 /* timer ran out */
+            obj->unk_09 = 1;                 /* timer ran out */
         else
             ST32(sub + 0x18, timer - 1);
     }
@@ -4501,7 +4501,7 @@ static StepMoveRegs cutscene_step_move_by_phase_table(u32 obj, u32 entry_r4,
     }
 
     out.r4 = entry_r4;
-    out.r5 = obj;
+    out.r5 = (u32)(uintptr_t)obj;
     out.r6 = entry_r6;
     out.r7 = entry_r7;
     return out;
@@ -4509,7 +4509,7 @@ static StepMoveRegs cutscene_step_move_by_phase_table(u32 obj, u32 entry_r4,
 
 /* cutscene_stepMoveByPhaseTable_809B974(r5 = object) -> flags NZ from the final mov r0,#1 */
 Next cutscene_stepMoveByPhaseTable_809B974(void) {
-    StepMoveRegs regs = cutscene_step_move_by_phase_table(R5, R4, R6, R7);
+    StepMoveRegs regs = cutscene_step_move_by_phase_table(G(Rec_cutscene_step_move_by_phase_table_obj, R5), R4, R6, R7);
     R4 = regs.r4;
     R5 = regs.r5;
     R6 = regs.r6;   /* preserved by the original's pop */
@@ -4532,29 +4532,29 @@ typedef struct {
  * table:      base of the phase table (r3 on entry)
  * step_index: index into the table, scaled by 2 (r4 on entry)
  * obj:        object whose phase index is at +0xC and whose X/Y are at +0/+4 */
-static StepResult add_phase_table_step(u32 table, u32 step_index, u32 obj) {
+static StepResult add_phase_table_step(u32 table, u32 step_index, Rec_add_phase_table_step_obj *obj) {
     /* Each phase is 8 bytes; each step is a pair of signed bytes (dx, dy). */
-    u32 phase_offset = LD32(obj + 0xC) << 3;
+    u32 phase_offset = obj->unk_0C << 3;
     u32 entry = table + phase_offset + (step_index << 1);
 
     /* Signed deltas, scaled into the 32-bit position's fixed-point range (<< 14). */
     u32 dx = LDS8(entry) << 14;
     u32 dy = LDS8(entry + 1) << 14;
 
-    u32 x = LD32(obj) + dx;
-    ST32(obj, x);
+    u32 x = obj->unk_00 + dx;
+    obj->unk_00 = x;
 
-    u32 y = LD32(obj + 4) + dy;
-    ST32(obj + 4, y);
+    u32 y = obj->unk_04 + dy;
+    obj->unk_04 = y;
 
-    StepResult result = {x, dy, y, obj};
+    StepResult result = {x, dy, y, (u32)(uintptr_t)obj};
     return result;
 }
 
 /* cutscene_addPhaseTableStepToXY_809B9EC: 0809B9EC-0809BA14 THUMB, bn6f asm28_0.s:3731
  * inputs: r3 r4 r6 lr   outputs: r1 r2 r3 r6   clobbers: nz c v r0   preserved: r4 r5 r6 r7 */
 Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
-    StepResult step = add_phase_table_step(R3, R4, R6);
+    StepResult step = add_phase_table_step(R3, R4, G(Rec_add_phase_table_step_obj, R6));
     R1 = step.x;
     R2 = step.dy;
     R3 = step.y;
@@ -4715,8 +4715,8 @@ static u32 find_warp_index(Toolkit *toolkit) {
 }
 
 /* Spawn the warp's map object, set up the warp work data and point the camera at it. */
-static void spawn_warp_object(u32 warper, u32 index) {
-    u32 warp = warper + WARPER_DATA;
+static void spawn_warp_object(Rec_spawn_warp_object_warper *warper, u32 index) {
+    u32 warp = (u32)(uintptr_t)warper + WARPER_DATA;
     const Rec_byte_809BA30 *entry = &byte_809BA30[index];
     ST32(warp + WARP_ENTRY_PTR, (u32)(uintptr_t)entry);
 
@@ -4733,7 +4733,7 @@ static void spawn_warp_object(u32 warper, u32 index) {
     u32 map_object = call_SpawnOverworldMapObject_ow_warpTableSpawnAndTeleport(0xC, x, y, z, half_param).r5;
     ST32(warp + WARP_MAP_OBJECT, map_object);
     ST32(warp + WARP_PARAM_E, entry->unk_0E);
-    ST32(warper + WARPER_TIMER, 0);
+    warper->unk_14 = 0;
 
     call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x38);    /* EVENT_38 */
     call_SetEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(0, 0x39);    /* EVENT_39 */
@@ -4747,13 +4747,13 @@ static void spawn_warp_object(u32 warper, u32 index) {
 
 /* Pick the warp entry (forced to 3 while EVENT_128 is set), spawn its object if
  * the index is valid, then place the player at the saved coordinates. */
-static void warp_spawn_and_teleport(u32 warper, Toolkit *toolkit) {
+static void warp_spawn_and_teleport(Rec_spawn_warp_object_warper *warper, Toolkit *toolkit) {
     u32 index;
     if (!call_TestEventFlagFromImmediate_ow_warpTableSpawnAndTeleport(1, 0x28).z)    /* EVENT_128 */
         index = 3;
     else
         index = find_warp_index(toolkit);
-    ST8(warper + WARPER_ENTRY_INDEX, index);
+    warper->unk_08 = index;
 
     if ((s32)index < WARP_ENTRY_COUNT)
         spawn_warp_object(warper, index);
@@ -4768,7 +4768,7 @@ static void warp_spawn_and_teleport(u32 warper, Toolkit *toolkit) {
 /* ow_warpTableSpawnAndTeleport(r5 = warper object, r10 = toolkit); r4-r6 are preserved */
 Next ow_warpTableSpawnAndTeleport(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6;
-    warp_spawn_and_teleport(R5, G(Toolkit, R10));
+    warp_spawn_and_teleport(G(Rec_spawn_warp_object_warper, R5), G(Toolkit, R10));
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;
@@ -4806,14 +4806,14 @@ typedef struct {
     u32 counter;  /* step counter to hand back in r3 */
 } PhaseStepResult;
 
-static PhaseStepResult step_phase_table_until_end(u32 obj) {
+static PhaseStepResult step_phase_table_until_end(Rec_step_phase_table_until_end_obj *obj) {
     PhaseStepResult out;
-    u32 phase = obj + PHASE_BLOCK_OFF;
+    u32 phase = (u32)(uintptr_t)obj + PHASE_BLOCK_OFF;
     u32 table = LD32(phase + PHASE_TABLE_PTR_OFF);
 
     /* Advance the step counter once per call. */
-    u32 counter = LD32(obj + STEP_COUNTER_OFF) + 1;
-    ST32(obj + STEP_COUNTER_OFF, counter);
+    u32 counter = obj->unk_14 + 1;
+    obj->unk_14 = counter;
 
     /* Count the timer down, but never below zero. */
     s32 timer = LD32(phase + PHASE_TIMER_OFF);
@@ -4844,7 +4844,7 @@ Next cutscene_stepMoveByPhaseTableUntilEnd_809BEC0(void) {
     u32 entry_r4 = R4, entry_r6 = R6;   /* register form: r6 is preserved, not an output, and the
                                            callee's argument setup clobbers it; only a guest write
                                            can hand the entry value back, as the original's pop does */
-    PhaseStepResult res = step_phase_table_until_end(R5);
+    PhaseStepResult res = step_phase_table_until_end(G(Rec_step_phase_table_until_end_obj, R5));
     R0 = res.queued;
     R3 = res.counter;
     R4 = entry_r4;
@@ -5186,8 +5186,8 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
  * untouched (the original's push/pop around the call restores them anyway),
  * so only the flags need to be set here (mov r0,#0 at the end clears N and
  * sets Z; r0 itself is a clobber and callers never read it). */
-static void ow_run_player_coord_update(u32 player) {
-    u32 coords = LD32(player + 0x70);
+static void ow_run_player_coord_update(Rec_ow_run_player_coord_update_player *player) {
+    u32 coords = player->unk_70;
     call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188(
         LD32(coords + 0),
         LD32(coords + 4),
@@ -5195,7 +5195,7 @@ static void ow_run_player_coord_update(u32 player) {
 }
 
 Next ow_player_updateCoords_809C7FC(void) {
-    ow_run_player_coord_update(R5);
+    ow_run_player_coord_update(G(Rec_ow_run_player_coord_update_player, R5));
     SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
@@ -5225,10 +5225,10 @@ typedef struct {
  * table at dword_809C82C (1,3,5,7) to pick the animation id. r10 must still
  * hold the caller's value for the callee; r4/r5/r7 are passed through because
  * the callee may clobber them and the original restores them on return. */
-static FixedAnimFromLookupResult setFixedAnimationFromLookup(u32 player, u32 r4, u32 r7) {
+static FixedAnimFromLookupResult setFixedAnimationFromLookup(Rec_setFixedAnimationFromLookup_player *player, u32 r4, u32 r7) {
     FixedAnimFromLookupResult out;
 
-    u32 state = LD32(player + 0x70);
+    u32 state = player->unk_70;
     u32 poseIndex = LD8(state + 0xC);
     u32 animId = dword_809C82C[poseIndex];
 
@@ -5237,14 +5237,14 @@ static FixedAnimFromLookupResult setFixedAnimationFromLookup(u32 player, u32 r4,
 
     out.r3 = call.r3;
     out.r4 = r4;
-    out.r5 = player;
+    out.r5 = (u32)(uintptr_t)player;
     out.r7 = r7;
     return out;
 }
 
 /* owPlayer_setFixedAnimationFromLookup(r5 = player, r10 = context) -> nz r3 r4 r5 r7 */
 Next owPlayer_setFixedAnimationFromLookup(void) {
-    FixedAnimFromLookupResult out = setFixedAnimationFromLookup(R5, R4, R7);
+    FixedAnimFromLookupResult out = setFixedAnimationFromLookup(G(Rec_setFixedAnimationFromLookup_player, R5), R4, R7);
     R3 = out.r3;
     R4 = out.r4;
     R5 = out.r5;
@@ -5272,14 +5272,14 @@ struct Sub809C830Result {
     u32 r3;   /* state pointer loaded from [r5+0x70] */
 };
 
-static struct Sub809C830Result lookup_work_byte(u32 obj) {
+static struct Sub809C830Result lookup_work_byte(Rec_lookup_work_byte_obj *obj) {
     struct Sub809C830Result out;
 
-    u32 state = LD32(obj + 0x70);
+    u32 state = obj->unk_70;
     u32 table_word = off_809C850[LD8(state + 0xC)];
     u32 index = LD8(state + 0xD);
 
-    ST8(obj + 5, LD8(table_word + index));
+    obj->unk_05 = LD8(table_word + index);
 
     out.r1 = index;
     out.r2 = table_word;
@@ -5288,7 +5288,7 @@ static struct Sub809C830Result lookup_work_byte(u32 obj) {
 }
 
 Next loadWorkByteFromStepTable_809C830(void) {
-    struct Sub809C830Result out = lookup_work_byte(R5);
+    struct Sub809C830Result out = lookup_work_byte(G(Rec_lookup_work_byte_obj, R5));
     R1 = out.r1;
     R2 = out.r2;
     R3 = out.r3;
@@ -5300,15 +5300,15 @@ Next loadWorkByteFromStepTable_809C830(void) {
 /* sub_809C870: 0809C870-0809C890 THUMB
  * Copies a lookup-table byte into the object's second byte field.
  * The table is indexed by the object's first byte at +5 and stores the result at +6. */
-static void update_object_level_from_table(u32 object) {
-    u8 table_index = LD8(object + 5);
+static void update_object_level_from_table(Rec_update_object_level_from_table_object *object) {
+    u8 table_index = object->unk_05;
     u8 table_value = LD8(A_byte_809C884 + table_index);
-    ST8(object + 6, table_value);
+    object->unk_06 = table_value;
 }
 
 /* sub_809C870(r5 = object) -> nothing (r0 is clobbered and set to 0 by the original) */
 Next sub_809C870(void) {
-    update_object_level_from_table(R5);
+    update_object_level_from_table(G(Rec_update_object_level_from_table_object, R5));
     RETURN_TO_CALLER();
 }
 
@@ -5420,22 +5420,22 @@ typedef struct {
     u32 r7;
 } EventFlagFromStructResult;
 
-static EventFlagFromStructResult set_event_flag_from_struct(u32 object, u32 r4, u32 r7) {
+static EventFlagFromStructResult set_event_flag_from_struct(Rec_set_event_flag_from_struct_object *object, u32 r4, u32 r7) {
     EventFlagFromStructResult out;
 
-    u32 state = LD32(object + 0x70);
+    u32 state = object->unk_70;
     u32 flagId = LD32(state + 0x10);
     call_SetEventFlag_e_setEventFlagFromStruct(flagId);
 
     out.r4 = r4;
-    out.r5 = object;
+    out.r5 = (u32)(uintptr_t)object;
     out.r7 = r7;
     return out;
 }
 
 /* inputs: r5 r10 lr; outputs: nz r3 r4 r5 r7; clobbers: c v r0 r1 lr */
 Next e_setEventFlagFromStruct(void) {
-    EventFlagFromStructResult out = set_event_flag_from_struct(R5, R4, R7);
+    EventFlagFromStructResult out = set_event_flag_from_struct(G(Rec_set_event_flag_from_struct_object, R5), R4, R7);
     R4 = out.r4;
     R5 = out.r5;
     R7 = out.r7;
@@ -5665,10 +5665,10 @@ static MapEntryCheck check_map_entry_flag(u32 index, u32 stride_in) {
         return result;
 
     /* Two-level table: first by map group (group - 0x90, 4-byte entries), then by map number. */
-    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 map_group = LD8(game_state + oGameState_MapGroup);
-    u32 map_number = LD8(game_state + oGameState_MapNumber);
-    u32 number_table = LD32(A_off_809C0F0 + ((map_group - 0x90) << 2));
+    GameState *game_state = eToolkit.GameStatePtr;
+    u32 map_group = game_state->MapGroup;
+    u32 map_number = game_state->MapNumber;
+    u32 number_table = off_809C0F0[(map_group - 0x90)];
     u32 entry_list = LD32(number_table + (map_number << 2));
 
     /* No entry list for this map: nothing to check. */
@@ -5851,9 +5851,9 @@ static inline void call_SetCurPETNavi_petNaviSelectDialogStep(u32 r0) {
 
 /* Run text script `scriptIdx` from the pet-navi select archive, store the next
  * dialog step in the dialog object, and return 0. */
-static u32 run_text_and_set_step(u32 dialog, u32 scriptIdx, u32 nextStep) {
+static u32 run_text_and_set_step(Rec_pet_navi_select_dialog_step_dialog *dialog, u32 scriptIdx, u32 nextStep) {
     call_chatbox_runScript_petNaviSelectDialogStep(A_eTextScript2033404, scriptIdx);
-    ST32(dialog + 8, nextStep);
+    dialog->unk_08 = nextStep;
     return 0;
 }
 
@@ -5863,7 +5863,7 @@ static bool event_163_is_set(void) {
 }
 
 /* One step of the pet-navi selection dialog. Returns the value for r0 (1 or 0). */
-static u32 pet_navi_select_dialog_step(u32 dialog) {
+static u32 pet_navi_select_dialog_step(Rec_pet_navi_select_dialog_step_dialog *dialog) {
     /* Mask 8 clear: nothing to select, the dialog is done. */
     if (call_chatbox_mask_eFlags2009F38_petNaviSelectDialogStep(8).z)
         return 1;
@@ -5877,7 +5877,7 @@ static u32 pet_navi_select_dialog_step(u32 dialog) {
             /* Flag set: make pet navi 0 the current navi, then finish. */
             call_writeCurPETNaviToS2001c04_Unk07_80010c6_petNaviSelectDialogStep();
             call_SetCurPETNavi_petNaviSelectDialogStep(0);
-            ST32(dialog + 0x70, 0);
+            dialog->unk_70 = 0;
             return run_text_and_set_step(dialog, 0x20, 0);
         }
         /* Flag clear: show the "not available" text and move to step 1. */
@@ -5891,7 +5891,7 @@ static u32 pet_navi_select_dialog_step(u32 dialog) {
 
 /* petNaviSelectDialogStep(r5 = dialog) -> r0 */
 Next petNaviSelectDialogStep(void) {
-    R0 = pet_navi_select_dialog_step(R5);
+    R0 = pet_navi_select_dialog_step(G(Rec_pet_navi_select_dialog_step_dialog, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -5971,13 +5971,13 @@ static WaitLinkResult battle_waitLink_result(u32 waiting, u32 r1, bool carry, bo
 }
 
 /* Wait for the link partner before a battle. */
-static WaitLinkResult battle_waitLink_step(u32 state, u32 r8, u32 r9, u32 r11, u32 r12) {
+static WaitLinkResult battle_waitLink_step(Rec_battle_waitLink_step_state *state, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 startChatbox = 1;
     u32 r1;
 
     /* first call: start the wait and reset the battle/link state */
-    if (LD32(state + 0x70) == 0) {
-        ST32(state + 0x70, 1);
+    if (state->unk_70 == 0) {
+        state->unk_70 = 1;
         call_clear_e200AD04();
         call_battle_resetStateForNewBattle_803F6B0_result reset =
             call_battle_resetStateForNewBattle_803F6B0(0);
@@ -5985,19 +5985,19 @@ static WaitLinkResult battle_waitLink_step(u32 state, u32 r8, u32 r9, u32 r11, u
         return battle_waitLink_result(1, r1, reset.c, reset.v);
     }
 
-    if (!call_battle_getLinkStateCode_803F560_battle_waitLink(1, state, r8, r9, r11, r12).z) {
-        u32 delay = LD16(A_word_200AD06);
+    if (!call_battle_getLinkStateCode_803F560_battle_waitLink(1, (u32)(uintptr_t)state, r8, r9, r11, r12).z) {
+        u32 delay = word_200AD06;
 
         startChatbox = 0;
         /* count down before reporting that the wait is over */
         if (delay != 0) {
-            ST16(A_word_200AD06, delay - 1);
+            word_200AD06 = delay - 1;
             return battle_waitLink_result(1, A_word_200AD04, true, false);
         }
     }
 
     r1 = call_setByte_200AD04_803F4EC(startChatbox).r1;
-    ST8(state + 8, startChatbox);
+    state->unk_08 = startChatbox;
     if (startChatbox == 0)
         return battle_waitLink_result(0, r1, false, false);
 
@@ -6008,7 +6008,7 @@ static WaitLinkResult battle_waitLink_step(u32 state, u32 r8, u32 r9, u32 r11, u
 /* battle_waitLink(r5 = state) -> r0 = still waiting */
 Next battle_waitLink(void) {
     u32 entryR4 = R4, entryR12 = R12;
-    WaitLinkResult result = battle_waitLink_step(R5, R8, R9, R11, R12);
+    WaitLinkResult result = battle_waitLink_step(G(Rec_battle_waitLink_step_state, R5), R8, R9, R11, R12);
     SET_FLAGS_ADD(result.flagLhs, result.flagRhs);
     R0 = result.waiting;
     SET_FLAGS_NZ(R0);
@@ -6101,18 +6101,18 @@ static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result_pet_conf
 #define PETCONFIRM_NAVI_TABLE   A_byte_809CD18  /* navi id for each range */
 
 /* Ends the navi selection: reset the link hardware and mark the step done. */
-static void close_navi_select(u32 battle_obj) {
+static void close_navi_select(Rec_close_navi_select_battle_obj *battle_obj) {
     call_link_resetHardwareAndClearLinkBuffers_81440D8_pet_confirmNaviSelect();
-    ST8(battle_obj + PETCONFIRM_DONE, 1);
+    battle_obj->unk_08 = 1;
 }
 
 /* Confirms the navi under the cursor. Returns 0xFF-style "handled" as 0 and
  * "nothing to do" as 1, matching the original return values. */
-static u32 confirm_navi_select(u32 battle_obj, u32 arg_r8, u32 arg_r9,
+static u32 confirm_navi_select(Rec_close_navi_select_battle_obj *battle_obj, u32 arg_r8, u32 arg_r9,
                                u32 arg_r11, u32 arg_r12) {
     /* Link camera check failed: clear the done flag and report not handled. */
-    if (!call_battle_checkLinkPartnerCamera(battle_obj, arg_r8, arg_r9, arg_r11, arg_r12).z) {
-        ST8(battle_obj + PETCONFIRM_DONE, 0);
+    if (!call_battle_checkLinkPartnerCamera((u32)(uintptr_t)battle_obj, arg_r8, arg_r9, arg_r11, arg_r12).z) {
+        battle_obj->unk_08 = 0;
         return 0;
     }
 
@@ -6120,7 +6120,7 @@ static u32 confirm_navi_select(u32 battle_obj, u32 arg_r8, u32 arg_r9,
     if (call_chatbox_mask_eFlags2009F38_pet_confirmNaviSelect(8).z)
         return 1;
 
-    u32 cursor = LD32(battle_obj + PETCONFIRM_CURSOR);
+    u32 cursor = battle_obj->unk_74;
 
     /* Find the cursor range that contains the current cursor value. */
     for (u32 i = 0; i < PETCONFIRM_RANGE_COUNT * 4; i += 4) {
@@ -6130,17 +6130,17 @@ static u32 confirm_navi_select(u32 battle_obj, u32 arg_r8, u32 arg_r9,
 
         /* A navi was picked: record it and start the navi change. */
         u32 navi_id = LD32(PETCONFIRM_NAVI_TABLE + i);
-        u32 menu = LD32(A_eToolkit + PETCONFIRM_TK_MENU);
-        ST32(menu + 0x30, cursor);
-        ST32(battle_obj + PETCONFIRM_NAVI_ID, navi_id);
+        S2001c04 *menu = eToolkit.S2001c04_Ptr;
+        ST32((u32)(uintptr_t)menu + 0x30, cursor);
+        battle_obj->unk_78 = navi_id;
 
         call_SetEventFlagFromImmediate_pet_confirmNaviSelect(1, 0x63);   /* sets EVENT_163 */
         call_writeCurPETNaviToS2001c04_Unk07_80010c6_pet_confirmNaviSelect();
 
-        u32 pet_state = LD32(A_eToolkit + PETCONFIRM_TK_PET);
-        ST32(pet_state + 0x4C, navi_id);
+        Chatbox *pet_state = eToolkit.ChatboxPtr;
+        pet_state->TextParam1 = navi_id;
         call_SetCurPETNavi_pet_confirmNaviSelect(navi_id);
-        call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, pet_state);
+        call_PlaySoundEffect_pet_confirmNaviSelect(0x8D, (u32)(uintptr_t)pet_state);
         call_chatbox_runScript_pet_confirmNaviSelect(A_eTextScript2033404, 0x23);
 
         close_navi_select(battle_obj);
@@ -6148,7 +6148,7 @@ static u32 confirm_navi_select(u32 battle_obj, u32 arg_r8, u32 arg_r9,
     }
 
     /* No range matched: cancel if the cancel key (bit 1) is held. */
-    u16 keys = LD16(LD32(A_eToolkit + PETCONFIRM_TK_INPUT) + 2);
+    u16 keys = eToolkit.JoypadPtr->Pressed;
     if ((keys & 2) == 0)
         return 1;
 
@@ -6162,7 +6162,7 @@ static u32 confirm_navi_select(u32 battle_obj, u32 arg_r8, u32 arg_r9,
 
 /* pet_confirmNaviSelect(r5 = battle object, r8/r9/r11/r12 passed through) -> r0 */
 Next pet_confirmNaviSelect(void) {
-    R0 = confirm_navi_select(R5, R8, R9, R11, R12);
+    R0 = confirm_navi_select(G(Rec_close_navi_select_battle_obj, R5), R8, R9, R11, R12);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -6333,12 +6333,12 @@ static u32 run_loc_803F512(void) {
 /* Leaving a link battle: on the first frame reset the battle state. After that, wait
  * for the link to go idle (or for the countdown to run out), then clear event flag
  * 0x163 and start the closing chatbox script. */
-static LinkExitResult update_link_battle_exit(u32 state, u32 r8, u32 r9, u32 r11, u32 r12) {
+static LinkExitResult update_link_battle_exit(Rec_battle_waitLink_step_state *state, u32 r8, u32 r9, u32 r11, u32 r12) {
     LinkExitResult result;
     u32 linkIdle;
 
-    if (LD32(state + 0x70) == 0) {
-        ST32(state + 0x70, 1);
+    if (state->unk_70 == 0) {
+        state->unk_70 = 1;
         call_clear_e200AD04_sub_809CD60();
         call_battle_resetStateForNewBattle_803F6B0_result_sub_809CD60 reset =
             call_battle_resetStateForNewBattle_803F6B0_sub_809CD60(0);
@@ -6348,13 +6348,13 @@ static LinkExitResult update_link_battle_exit(u32 state, u32 r8, u32 r9, u32 r11
         return result;
     }
 
-    if (call_battle_getLinkStateCode_803F560_sub_809CD60(1, state, r8, r9, r11, r12).z) {
+    if (call_battle_getLinkStateCode_803F560_sub_809CD60(1, (u32)(uintptr_t)state, r8, r9, r11, r12).z) {
         linkIdle = 1;
     } else {
         linkIdle = 0;
-        u32 countdown = LD16(A_word_200AD06);
+        u32 countdown = word_200AD06;
         if (countdown != 0) {
-            ST16(A_word_200AD06, countdown - 1);
+            word_200AD06 = countdown - 1;
             result.r1 = A_word_200AD04;
             result.busy = 1;
             /* the decrement of a nonzero halfword: carry set, no overflow */
@@ -6364,7 +6364,7 @@ static LinkExitResult update_link_battle_exit(u32 state, u32 r8, u32 r9, u32 r11
     }
 
     call_setByte_200AD04_803F4EC_sub_809CD60(linkIdle);
-    ST8(state + 8, linkIdle);
+    state->unk_08 = linkIdle;
     call_ClearEventFlagFromImmediate_sub_809CD60(1, 0x63); /* EVENT_163 */
     call_chatbox_runScript_result_sub_809CD60 script =
         call_chatbox_runScript_sub_809CD60(A_eTextScript2033404, 0x31);
@@ -6377,7 +6377,7 @@ static LinkExitResult update_link_battle_exit(u32 state, u32 r8, u32 r9, u32 r11
 /* sub_809CD60(r5 = state) -> r0 = still busy, r1, flags; r4 and r12 are preserved */
 Next sub_809CD60(void) {
     u32 savedR4 = R4, savedR12 = R12;
-    LinkExitResult result = update_link_battle_exit(R5, R8, R9, R11, R12);
+    LinkExitResult result = update_link_battle_exit(G(Rec_battle_waitLink_step_state, R5), R8, R9, R11, R12);
     R0 = result.busy;
     R1 = result.r1;
     R4 = savedR4, R12 = savedR12;
@@ -6642,7 +6642,7 @@ static const u32 navi_stat_ids[] = {
  * at +7 of the NAVI struct that the toolkit points to at +0x40), then write
  * those values into the first NAVI slot. */
 static void copy_navi_stats_to_first_navi(void) {
-    u32 source_navi = LD8(LD32(A_eToolkit + 0x40) + 7);
+    u32 source_navi = eToolkit.S2001c04_Ptr->CurPETNaviId;
     u32 saved[NAVI_STAT_MAX];
     u32 i;
 
@@ -6693,7 +6693,7 @@ static void try_start_bbs_gui_cutscene(void) {
         return;
 
     /* Convert the one-based BBS selection to a cutscene parameter. */
-    u32 selection = LD8(A_eReqBBSGui + 0xE);
+    u32 selection = eReqBBSGui.TotalPointsIdx;
     call_StartCutscene_tryStartBbsGuiCutscene_809CF2C(A_byte_809CEB4, 0x32 + (selection - 1));
 }
 

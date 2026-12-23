@@ -95,12 +95,12 @@ typedef struct {
  * Each entry is {u16 keyId, u16 count}, written from A_word_2023FA0 + 4. */
 static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
     u32 state = call_submenu_getStatePtr_battle_collectUnassignedKeyPresses();
-    u32 list_base = A_word_2023FA0;
-    u32 cursor = list_base + 4;          /* next free list entry */
+    Rec_word_2023FA0 *list_base = word_2023FA0;
+    Rec_word_2023FA0 *cursor = list_base + 1;          /* next free list entry */
 
-    call_ZeroFillByEightWords(list_base, 0xBC << 2);
-    ST16(list_base, 0x90);
-    ST16(list_base + 2, 1);
+    call_ZeroFillByEightWords((u32)(uintptr_t)list_base, 0xBC << 2);
+    list_base->unk_00 = 0x90;
+    list_base->unk_02 = 1;
 
     for (u32 key = KEY_ID_FIRST; key < KEY_ID_LIMIT; key++) {
         u32 count = call_CheckKeyItem(key);   /* nonzero if the key item is held */
@@ -119,14 +119,14 @@ static CallerRegs collect_unassigned_key_presses(CallerRegs caller) {
         /* Only list keys whose battle object is flagged. */
         u32 obj = call_battleObject_getByIndex_813B780(key - KEY_ID_TO_OBJ_INDEX);
         if (LD8(obj + 3) != 0) {
-            ST16(cursor, key);
-            ST16(cursor + 2, count);
-            cursor += 4;
+            cursor->unk_00 = key;
+            cursor->unk_02 = count;
+            cursor += 1;
         }
     }
 
     /* Number of entries collected, then clamp the scroll window. */
-    u32 entry_count = (cursor - list_base) >> 2;
+    u32 entry_count = ((u32)(uintptr_t)cursor - (u32)(uintptr_t)list_base) >> 2;
     ST16(state + STATE_ENTRY_COUNT, entry_count);
 
     if (entry_count >= VISIBLE_ROWS) {
@@ -312,8 +312,8 @@ static inline call_getStructFrom2008450_result_e_spawnFromTableAndPlaceByAltY ca
 
 SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
 /* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
-static inline void call_sprite_setCoordinates(u32 x, u32 y, u32 sprite) {
-    set_sprite_coordinates(x, y, G(BattleObject, sprite));
+static inline void call_sprite_setCoordinates(u32 x, u32 y, BattleObject *sprite) {
+    set_sprite_coordinates(x, y, sprite);
 }
 
 enum {
@@ -336,7 +336,7 @@ void spawn_from_table_and_place_by_alt_y(u32 record_table, u32 struct_id, u32 al
     else
         y = SPRITE_LOWER_Y;
 
-    call_sprite_setCoordinates(alt_y, y, found.address);
+    call_sprite_setCoordinates(alt_y, y, G(BattleObject, found.address));
 }
 
 /* e_spawnFromTableAndPlaceByAltY(r0 = record table, r1 = struct id, r2 = alt Y) */
@@ -919,21 +919,21 @@ static void draw_entry_8x2(u32 tile_ids, u32 column, u32 slid_column, u32 row) {
 }
 
 /* The first entry: fixed column and row, with its own slide-offset table. */
-void draw_first_entry_8x2(u32 state) {
+void draw_first_entry_8x2(Rec_draw_first_entry_8x2_state *state) {
     u32 tile_ids = LD32(A_off_812EEB0);
-    u32 slide = LD8(A_off_812EED8 + LD16(state + oDrawEntry_SlideStep));
-    u32 row = LD32(A_byte_812EEBC + FIRST_ENTRY_ROW_OFFSET);
+    u32 slide = LD8(A_off_812EED8 + (u32)state->unk_30);
+    u32 row = byte_812EEBC[FIRST_ENTRY_ROW_OFFSET / sizeof(*byte_812EEBC)];
 
     draw_entry_8x2(tile_ids, FIRST_ENTRY_COLUMN, FIRST_ENTRY_COLUMN + slide, row);
 }
 
 /* Any entry chosen by index: column and row come from the position table. */
-static void draw_indexed_entry_8x2(u32 index, u32 state) {
+static void draw_indexed_entry_8x2(u32 index, Rec_draw_indexed_entry_8x2_state *state) {
     u32 offset = index << 2;
     u32 tile_ids = LD32(A_off_812EEB0 + offset);
-    u32 column = LD32(A_byte_812EEBC + offset);
-    u32 slide = LD8(A_byte_812EEE1 + LD16(state + oDrawEntry_SlideStep));
-    u32 row = LD32(A_byte_812EEBC + offset + 8);
+    u32 column = byte_812EEBC[offset / sizeof(*byte_812EEBC)];
+    u32 slide = LD8(A_byte_812EEE1 + (u32)state->unk_30);
+    u32 row = byte_812EEBC[offset / sizeof(*byte_812EEBC) + 2];
 
     draw_entry_8x2(tile_ids, column, column + slide, row);
 }
@@ -942,7 +942,7 @@ static void draw_indexed_entry_8x2(u32 index, u32 state) {
 Next copy_drawEntry8x2(void) {
     u32 saved_r4 = R4;
     u32 state = R5;
-    draw_first_entry_8x2(state);
+    draw_first_entry_8x2(G(Rec_draw_first_entry_8x2_state, state));
     R4 = saved_r4;
     R5 = state;
     RETURN_TO_CALLER();
@@ -954,7 +954,7 @@ Next copy_drawEntry8x2(void) {
 Next loc_812EE38(void) {
     u32 saved_r4 = R4;
     u32 state = R5;
-    draw_indexed_entry_8x2(R0, state);
+    draw_indexed_entry_8x2(R0, G(Rec_draw_indexed_entry_8x2_state, state));
     R4 = saved_r4;
     R5 = state;
     RETURN_TO_CALLER();

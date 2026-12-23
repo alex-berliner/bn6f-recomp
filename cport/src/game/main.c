@@ -521,7 +521,7 @@ static u32 init_toolkit_and_subsystems(u32 callerR5, u32 callerR8, u32 callerR9,
 
     /* start at the logo screen */
     ST16(A_dword_2009930, 1);
-    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems(LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr),
+    call_ZeroFillByWord_main_initToolkitAndOtherSubsystems(eToolkit.MainJumptableIndexPtr,
                         MAIN_JUMPTABLE_STATE_SIZE);
     call_logoScreen_init_803D1A8();
     call_init_eStartScreenAnimationControl200B1A0_1();
@@ -591,10 +591,10 @@ static void init_sound(u32 caller_r6, u32 caller_r7, u32 caller_r8,
     call_SetInterruptCallback(VCOUNT_IRQ_ID, A_sound_vcountCallback + 1);
 
     /* Keep the low byte, enable the V-count IRQ and set the match line. */
-    lcd_status = LD16(A_GeneralLCDStatus_STAT_LYC_) & LCD_STAT_LOW_MASK;
+    lcd_status = REG_DISPSTAT & LCD_STAT_LOW_MASK;
     lcd_status |= LCD_STAT_VCOUNT_IRQ;
     lcd_status |= VCOUNT_IRQ_LINE << 8;
-    ST16(A_GeneralLCDStatus_STAT_LYC_, lcd_status);
+    REG_DISPSTAT = lcd_status;
 }
 
 /* main_static_8000570(r6, r7, r8, r9, r11); r4-r12 are left as the callees set them */

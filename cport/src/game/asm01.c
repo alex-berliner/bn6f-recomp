@@ -194,9 +194,9 @@ static void copy_words(u32 src, u32 dst, u32 size) {
 }
 
 /* Reads/writes the small struct at eStruct203F7D8 used by this routine. */
-static u8  e_state_byte0(void)      { return LD8(A_eStruct203F7D8); }
-static u8  e_state_byte1(void)      { return LD8(A_eStruct203F7D8 + 1); }
-static void e_state_set_byte1(u8 v) { ST8(A_eStruct203F7D8 + 1, v); }
+static u8  e_state_byte0(void)      { return eStruct203F7D8.Unk_00; }
+static u8  e_state_byte1(void)      { return eStruct203F7D8.Unk_01; }
+static void e_state_set_byte1(u8 v) { eStruct203F7D8.Unk_01 = v; }
 
 enum {
     E_STEP_DEFAULT = 2,            /* not busy; nothing decided yet */
@@ -674,7 +674,7 @@ Next battleObject_checkTerminateFlagAndDispatch_8020140(void) {
 /* ── eStruct2038160_getBattleTerminate01 ── */
 /* Read the battle termination flag. */
 static u8 get_battle_terminate_01(void) {
-    return LD8(A_eStruct2038160_BattleTerminate01);
+    return eStruct2038160_BattleTerminate01;
 }
 
 Next eStruct2038160_getBattleTerminate01(void) {

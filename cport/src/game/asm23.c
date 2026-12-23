@@ -53,15 +53,15 @@ static u32 call_guest_routine(u32 target, u32 selector) {
 /* Read the routine index byte at state_ptr, look up its routine in the table
  * at off_8089154 (byte offset, unscaled as in the original), and call it.
  * Returns the routine's r0. */
-static u32 dispatch_by_state(u32 state_ptr) {
-    u32 selector = LD8(state_ptr);
+static u32 dispatch_by_state(u8 *state_ptr) {
+    u32 selector = *state_ptr;
     u32 target = LD32(A_off_8089154 + selector);
     return call_guest_routine(target, selector);
 }
 
 /* dispatch_8089140: r5 = state pointer, returns the routine's r0 with nz set from it */
 Next dispatch_8089140(void) {
-    R0 = dispatch_by_state(R5);
+    R0 = dispatch_by_state(G(u8, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -402,7 +402,7 @@ static CmpOperands_sprite_runFrameAlternatingLists cmp_operands_for_carry_overfl
 /* Pick the frame's sprite list (first list if the frame index is below 8),
  * run it, then run the fixed trailing list. Returns the flags of the last run. */
 static CmpOperands_sprite_runFrameAlternatingLists run_alternating_lists(void) {
-    u32 frame_ptr = LD32(A_eToolkit + oToolkit_CurFramePtr);
+    u32 frame_ptr = eToolkit.CurFramePtr;
     u32 frame_index = LD16(frame_ptr) & 0x1F;
 
     u32 first_list = A_byte_80892A4;
@@ -473,8 +473,8 @@ static u32 setup_map_objects_and_flags(u32 mapContext) {
     call_mapObject_spawnMapObjectsForMap(mapContext);
 
     /* Spawn the extra objects for this map according to event progress. */
-    u32 mapState = LD32(A_eToolkit + 0x3C);
-    if (LD16(mapState + 4) == 0x290 && LD8(mapState + 6) == 0x23) {
+    GameState *mapState = eToolkit.GameStatePtr;
+    if (mapState->MapId == 0x290 && mapState->GameProgress == 0x23) {
         if (call_TestEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(6, 0x16).z) {
             call_battle_spawnObjectListByIndex_8035450(0, mapContext);
         } else if (call_TestEventFlagFromImmediate_t4_mapEnterSetupObjectsAndFlags(6, 0x1A).z) {
@@ -517,14 +517,14 @@ static u32 call_update_handler(u32 handler, u32 substate) {
 
 /* Runs the update handler selected by the object's state byte.
  * Returns the handler's result, which sets the flags for the caller. */
-static u32 battleObject_runUpdate(u32 object) {
-    u8 state = LD8(object);
+static u32 battleObject_runUpdate(u8 *object) {
+    u8 state = *object;
     u32 handler = jt_80895C0[state / sizeof(*jt_80895C0)];
-    return call_update_handler(handler, object + BATTLE_OBJECT_SUBSTATE_OFFSET);
+    return call_update_handler(handler, (u32)(uintptr_t)object + BATTLE_OBJECT_SUBSTATE_OFFSET);
 }
 
 Next battleObject_runUpdateJumpTable_80895A8(void) {
-    u32 result = battleObject_runUpdate(R5);
+    u32 result = battleObject_runUpdate(G(u8, R5));
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -560,8 +560,8 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlay
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 u32 select_soul_weapon_cursor_dir(void);
@@ -613,12 +613,12 @@ static inline call_cutscene_startCameraScript_result_owPlayer_beastOutFacingStep
 
 /* Fixed-facing path: face the player at a constant direction, set the
  * animation and AI data, then mark the beast state. */
-static void beast_out_fixed_facing(u32 state_ptr) {
+static void beast_out_fixed_facing(CutsceneState *state_ptr) {
     call_SetOWPlayerFacingDirection_owPlayer_beastOutFacingStep(OW_BEAST_OUT_FACING_DIR);
     u32 facing = call_GetOWPlayerFacingDirection_owPlayer_beastOutFacingStep();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_owPlayer_beastOutFacingStep(facing);
     call_ai_setAIDataUnk18_8089CB0_owPlayer_beastOutFacingStep(0, state_ptr);
-    ST8(state_ptr, OW_BEAST_STATE_FIXED);
+    ST8((u32)(uintptr_t)state_ptr, OW_BEAST_STATE_FIXED);
 }
 
 /* Cursor path: face the direction the soul-weapon cursor points, start the
@@ -641,19 +641,19 @@ static void beast_out_cursor_facing(u32 state_ptr) {
 
 /* Picks the path from the scenario check (bne: Z clear takes the cursor path).
  * Always returns 1, which the original leaves in r0. */
-static u32 beast_out_facing_step(u32 state_ptr) {
+static u32 beast_out_facing_step(CutsceneState *state_ptr) {
     call_e_scenarioEffectStateCountersAnySet_result_owPlayer_beastOutFacingStep scen = call_e_scenarioEffectStateCountersAnySet_owPlayer_beastOutFacingStep();
     if (scen.z)
         beast_out_fixed_facing(state_ptr);
     else
-        beast_out_cursor_facing(state_ptr);
+        beast_out_cursor_facing((u32)(uintptr_t)state_ptr);
     return 1;
 }
 
 /* owPlayer_beastOutFacingStep: 0808964C
  * Entry r5 is the beast state byte pointer. r1-r3 are left by the last callee. */
 Next owPlayer_beastOutFacingStep(void) {
-    R0 = beast_out_facing_step(R5);
+    R0 = beast_out_facing_step(G(CutsceneState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -706,16 +706,16 @@ Next sub_80896B0(void) {
 /* ── sub_80896C4 ── */
 /* sub_80896C4(r5 = object) -> r0 = 1, with N/Z set from that 1.
  * If the byte at object+0x13 is zero, the object's state byte (+0) is set to 0xC. */
-static u32 update_state_if_idle(u32 object) {
-    if (LD8(object + 0x13) == 0) {
-        ST8(object, 0xC);
+static u32 update_state_if_idle(Rec_update_state_if_idle_object *object) {
+    if (object->unk_13 == 0) {
+        object->unk_00 = 0xC;
     }
     return 1;
 }
 
 /* sub_80896C4: r5 = object; returns r0 = 1 and sets N/Z from it (MOV r0, #1). */
 Next sub_80896C4(void) {
-    R0 = update_state_if_idle(R5);
+    R0 = update_state_if_idle(G(Rec_update_state_if_idle_object, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -806,11 +806,11 @@ static inline u32 call_battle_getScenarioEffectStateField_81421D0_battleObject_s
     return read_scenario_effect_state_byte();
 }
 
-u32 read_scenario_effect_byte(u32 effect_state_address);
+u32 read_scenario_effect_byte(u8 *effect_state_address);
 typedef struct { u32 result; bool z; } call_battle_checkScenarioEffectActive_8142190_result;
 /* generated wrapper: battle_checkScenarioEffectActive_8142190 calls its typed function read_scenario_effect_byte directly (C values, no guest registers) */
 static inline call_battle_checkScenarioEffectActive_8142190_result call_battle_checkScenarioEffectActive_8142190(u32 r0) {
-    u32 result = read_scenario_effect_byte(A_eScenarioEffectState2000780 + 0x10 + r0);
+    u32 result = read_scenario_effect_byte(G(u8, A_eScenarioEffectState2000780 + 0x10 + r0));
     return (call_battle_checkScenarioEffectActive_8142190_result){ result, result == 0 };
 }
 
@@ -1035,20 +1035,20 @@ static inline call_battle_clearEntryFlagAndMakeUnscalable_80468EC_result call_ba
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
-static u32 check_or_init_beast_out(u32 battleObject, u32 mapObjectTrio) {
+static u32 check_or_init_beast_out(CutsceneState *battleObject, u32 mapObjectTrio) {
     /* Wait until the object and chatbox allow Beast Out to proceed. */
-    if (LD8(battleObject + 0x13) != 0)
+    if (battleObject->CutsceneCameraScriptActive != 0)
         return 1;
     if (!call_chatbox_mask_eFlags2009F38_battleObject_beastOut_checkOrInit_80897A6(0x80))
         return 1;
 
     if (call_chatbox_GetState_8045F4C() != 0) {
         call_battle_initBeastSpAIChipQueues_battleObject_beastOut_checkOrInit_80897A6();
-        ST8(battleObject, 0x0C);
+        ST8((u32)(uintptr_t)battleObject, 0x0C);
     } else {
         /* Advance the Beast Out countdown and update the AI state. */
         call_ow_freeMapObjectTrio_battleObject_beastOut_checkOrInit_80897A6(mapObjectTrio);
@@ -1056,14 +1056,14 @@ static u32 check_or_init_beast_out(u32 battleObject, u32 mapObjectTrio) {
         call_battleObject_beastOutTickCountdown_81421B2(effectState);
         call_battle_clearEntryFlagAndMakeUnscalable_80468EC(1);
         call_ai_setAIDataUnk18_8089CB0_battleObject_beastOut_checkOrInit_80897A6(0x0A, battleObject);
-        ST8(battleObject, 0x20);
+        ST8((u32)(uintptr_t)battleObject, 0x20);
     }
 
     return 1;
 }
 
 Next battleObject_beastOut_checkOrInit_80897A6(void) {
-    R0 = check_or_init_beast_out(R5, R7);
+    R0 = check_or_init_beast_out(G(CutsceneState, R5), R7);
     RETURN_TO_CALLER();
 }
 
@@ -1150,25 +1150,25 @@ static inline call_SetScreenFade_result_sub_8089808 call_SetScreenFade_sub_80898
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_sub_8089808(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_sub_8089808(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* battleObject_startFadeIfNoneActive_8089808: if no screen fade is running, start a 0x10-step fade,
  * queue AI data unit 0x18 with type 5, and set the byte at the object's
  * offset 0 to 0x28. Always returns 1 (the original sets r0 = 1 on both paths). */
-static u32 start_fade_if_inactive(u32 objectPtr) {
+static u32 start_fade_if_inactive(CutsceneState *objectPtr) {
     if (call_IsScreenFadeActive_sub_8089808().z)      /* Z set: a fade is already running */
         return 1;
     call_SetScreenFade_sub_8089808(0, 0x10);
     call_ai_setAIDataUnk18_8089CB0_sub_8089808(5, objectPtr);
-    ST8(objectPtr, 0x28);
+    ST8((u32)(uintptr_t)objectPtr, 0x28);
     return 1;
 }
 
 /* battleObject_startFadeIfNoneActive_8089808: r5 = object pointer -> r0 = 1 */
 Next battleObject_startFadeIfNoneActive_8089808(void) {
-    R0 = start_fade_if_inactive(R5);
+    R0 = start_fade_if_inactive(G(CutsceneState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1176,8 +1176,8 @@ Next battleObject_startFadeIfNoneActive_8089808(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -1199,7 +1199,7 @@ static inline call_sub_8142BB6_result call_sub_8142BB6(u32 r2, u32 r3) {
 
 #define CHIP_LOCKOUT_EXPIRED_STATE 0x2C
 
-static u32 chip_lockout_expired_set_state(u32 cursor_arg_a, u32 cursor_arg_b, u32 battle_work, u8 *battle_state) {
+static u32 chip_lockout_expired_set_state(u32 cursor_arg_a, u32 cursor_arg_b, CutsceneState *battle_work, u8 *battle_state) {
     if (!call_battle_tickChipLockout_8089CB4(battle_work)) {
         call_sub_8142BB6(cursor_arg_a, cursor_arg_b);
         *battle_state = CHIP_LOCKOUT_EXPIRED_STATE;
@@ -1209,7 +1209,7 @@ static u32 chip_lockout_expired_set_state(u32 cursor_arg_a, u32 cursor_arg_b, u3
 
 /* sub_8089826(r2, r3, r5) -> r0; r1, r2, r3 and r10 are left as the callees leave them */
 Next battle_chipLockoutExpiredSetState(void) {
-    R0 = chip_lockout_expired_set_state(R2, R3, R5, G(u8, R5));
+    R0 = chip_lockout_expired_set_state(R2, R3, G(CutsceneState, R5), G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1237,8 +1237,8 @@ static inline u32 call_battleScenarioEffect_isActive_814216E_battle_initBeastOut
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* battle_initBeastOutAiTurn_808983A: 0808983A-0808985A THUMB, bn6f asm23.s:1165
@@ -1251,7 +1251,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_8089
 #define BEAST_OUT_TURN_STATE          0x30
 #define AI_STRUCT_EFFECT_ACTIVE_OFF   0xC
 
-static void battle_initBeastOutAiTurn(u32 turnStateAddr, u32 aiStructAddr) {
+static void battle_initBeastOutAiTurn(CutsceneState *turnStateAddr, Rec_battle_initBeastOutAiTurn_aiStructAddr *aiStructAddr) {
     /* beq: the fade check skips the whole setup when Z is set */
     if (call_IsScreenFadeActive().z)
         return;
@@ -1259,15 +1259,15 @@ static void battle_initBeastOutAiTurn(u32 turnStateAddr, u32 aiStructAddr) {
     call_battle_initAIChipQueueSlot3();
 
     u32 effectActive = call_battleScenarioEffect_isActive_814216E_battle_initBeastOutAiTurn_808983A();
-    ST32(aiStructAddr + AI_STRUCT_EFFECT_ACTIVE_OFF, effectActive);
+    aiStructAddr->unk_0C = effectActive;
 
     call_ai_setAIDataUnk18_8089CB0_battle_initBeastOutAiTurn_808983A(BEAST_OUT_AI_UNK18_PARAM, turnStateAddr);
-    ST8(turnStateAddr, BEAST_OUT_TURN_STATE);
+    ST8((u32)(uintptr_t)turnStateAddr, BEAST_OUT_TURN_STATE);
 }
 
 /* sub_808983A(r5 = turn state addr, r7 = AI struct addr) -> r0 = 1 */
 Next battle_initBeastOutAiTurn_808983A(void) {
-    battle_initBeastOutAiTurn(R5, R7);
+    battle_initBeastOutAiTurn(G(CutsceneState, R5), G(Rec_battle_initBeastOutAiTurn_aiStructAddr, R7));
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -1288,8 +1288,8 @@ static inline u32 call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_
 
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_tickBeastSp_808985A(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_battle_tickBeastSp_808985A(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -1325,7 +1325,7 @@ typedef struct {
  * state_addr: byte the state machine writes (r5).
  * obj_addr:   object whose word at +0xC must match the scenario effect (r7).
  * r1_in:      r1 on entry, returned unchanged on paths that do not touch it. */
-static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
+static BeastTickResult tick_beast_sp(CutsceneState *state_addr, Rec_tick_beast_sp_obj_addr *obj_addr, u32 r1_in) {
     BeastTickResult out = { 1, r1_in };
 
     /* Wait until the alive count matches the scenario effect state. */
@@ -1340,9 +1340,9 @@ static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
 
     /* Compare the scenario effect state against the object's expected value. */
     effect_active = call_battleScenarioEffect_isActive_814216E_battle_tickBeastSp_808985A();
-    out.r1 = LD32(obj_addr + 0xC);
+    out.r1 = obj_addr->unk_0C;
     if (effect_active != out.r1) {
-        ST8(state_addr, BEAST_SP_STATE_MISMATCH);
+        ST8((u32)(uintptr_t)state_addr, BEAST_SP_STATE_MISMATCH);
         return out;
     }
 
@@ -1350,20 +1350,20 @@ static BeastTickResult tick_beast_sp(u32 state_addr, u32 obj_addr, u32 r1_in) {
     call_sub_8142ADA_result ready = call_sub_8142ADA();
     out.r1 = ready.r1;
     if (!ready.z) {
-        ST8(state_addr, BEAST_SP_STATE_NOT_READY);
+        ST8((u32)(uintptr_t)state_addr, BEAST_SP_STATE_NOT_READY);
         return out;
     }
 
     /* Ready: start the cutscene and advance the state. */
     call_camera_startCutsceneScript_result_battle_tickBeastSp_808985A cutscene =
-        call_camera_startCutsceneScript_battle_tickBeastSp_808985A(state_addr, obj_addr);
+        call_camera_startCutsceneScript_battle_tickBeastSp_808985A((u32)(uintptr_t)state_addr, (u32)(uintptr_t)obj_addr);
     out.r1 = cutscene.r1;
-    ST8(state_addr, BEAST_SP_STATE_CUTSCENE);
+    ST8((u32)(uintptr_t)state_addr, BEAST_SP_STATE_CUTSCENE);
     return out;
 }
 
 Next battle_tickBeastSp_808985A(void) {
-    BeastTickResult out = tick_beast_sp(R5, R7, R1);
+    BeastTickResult out = tick_beast_sp(G(CutsceneState, R5), G(Rec_tick_beast_sp_obj_addr, R7), R1);
     R0 = out.r0;
     R1 = out.r1;
     RETURN_TO_CALLER();
@@ -1373,8 +1373,8 @@ Next battle_tickBeastSp_808985A(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_sub_8089CB4(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_sub_8089CB4(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -1399,20 +1399,20 @@ static inline call_sub_8089CA4_result_sub_808989C call_sub_8089CA4_sub_808989C(u
  */
 
 /* Body: run the kind-7 update and the 0x38 store unless the check says skip. */
-static void sub_808989C_body(u32 r5) {
+static void sub_808989C_body(CutsceneState *r5) {
     if (call_sub_8089CB4(r5))
         return;                                 /* check failed: leave the object alone */
 
     /* ai_runChatScript leaves r1/r2/r3 (and its updated r5) behind for the caller;
      * the guest registers already hold them after the wrapper call. */
-    call_sub_8089CA4_result_sub_808989C res = call_sub_8089CA4_sub_808989C(7, r5);
+    call_sub_8089CA4_result_sub_808989C res = call_sub_8089CA4_sub_808989C(7, (u32)(uintptr_t)r5);
     ST8(res.r5, 0x38);
 }
 
 /* ai_chatScriptTickStoreState38_808989C(r5 = object ptr, r10 = context) -> r0 = 1, r2/r3 from ai_runChatScript when run */
 Next ai_chatScriptTickStoreState38_808989C(void) {
     u32 r5 = R5;
-    sub_808989C_body(r5);
+    sub_808989C_body(G(CutsceneState, r5));
     R5 = r5;        /* the original's pop restores r5, which ai_runChatScript may have changed */
     R0 = 1;
     RETURN_TO_CALLER();
@@ -1544,8 +1544,8 @@ static inline call_ai_runChatScript_result_ai_setStateIfTeamAlive call_ai_runCha
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_ai_setStateIfTeamAlive(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_ai_setStateIfTeamAlive(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* ai_setStateIfTeamAlive: if team 0x10 still has living actors, run chat script 8,
@@ -1564,7 +1564,7 @@ static u32 set_state_if_team_alive(void) {
     if (count.r0 != 0) {
         call_ai_runChatScript_result_ai_setStateIfTeamAlive chat =
             call_ai_runChatScript_ai_setStateIfTeamAlive(ALIVE_CHAT_SCRIPT_ID, count.r5);
-        call_ai_setAIDataUnk18_8089CB0_ai_setStateIfTeamAlive(ALIVE_UNK18_PARAM, chat.r5);
+        call_ai_setAIDataUnk18_8089CB0_ai_setStateIfTeamAlive(ALIVE_UNK18_PARAM, G(CutsceneState, chat.r5));
         ST8(chat.r5, ALIVE_STATE_VALUE);
     }
     return 1;
@@ -1637,8 +1637,8 @@ static inline call_camera_startCutsceneScript_result_owPlayer_cutsceneTurnAnimSt
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* Result of the cutscene turn step. r0 is the returned value; r5 and r7 are
@@ -1674,7 +1674,7 @@ static CutsceneTurnResult run_cutscene_turn_anim_step(u32 r5_entry, u32 r7_entry
 
     /* Start the cutscene script; the store below goes through the r5 it returns. */
     call_camera_startCutsceneScript_result_owPlayer_cutsceneTurnAnimStep cam = call_camera_startCutsceneScript_owPlayer_cutsceneTurnAnimStep(soul.r5, soul.r7);
-    call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(0x1E, cam.r5);
+    call_ai_setAIDataUnk18_8089CB0_owPlayer_cutsceneTurnAnimStep(0x1E, G(CutsceneState, cam.r5));
     ST8(cam.r5, 0x48);
 
     return result;
@@ -1754,25 +1754,25 @@ static inline call_SetScreenFade_result_sub_808997E call_SetScreenFade_sub_80899
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_sub_808997E(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_sub_808997E(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* Once the screen fade is running, stop it, restore the default fade setting,
  * and set the status byte at status_addr to 0x50. Always returns 1. */
-static u32 finish_screen_fade(u32 status_addr) {
+static u32 finish_screen_fade(CutsceneState *status_addr) {
     /* IsScreenFadeActive: Z set means no fade is running, so do nothing */
     if (!call_IsScreenFadeActive_sub_808997E().z) {
         call_SetScreenFade_sub_808997E(0, 0x10);
         call_ai_setAIDataUnk18_8089CB0_sub_808997E(5, status_addr);
-        ST8(status_addr, 0x50);
+        ST8((u32)(uintptr_t)status_addr, 0x50);
     }
     return 1;
 }
 
 /* sub_808997E(r5 = status pointer) -> r0 = 1 */
 Next sub_808997E(void) {
-    R0 = finish_screen_fade(R5);
+    R0 = finish_screen_fade(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -1909,8 +1909,8 @@ Next object_stepRunCameraScriptOnLastActor(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -1930,30 +1930,30 @@ static inline call_SetCutsceneCameraScript_result_battleObject_beastOutActivate_
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
-static u32 activate_beast_out(u32 battleObject) {
+static u32 activate_beast_out(CutsceneState *battleObject) {
     if (call_battle_tickChipLockout_8089CB4_battleObject_beastOutActivate_8089A10(battleObject))
         return 1;
 
     /* Start the Beast Out camera script for the current map. */
     u32 mapIndex = call_GetSoulWeaponsMapIndex_battleObject_beastOutActivate_8089A10();
     u32 cameraScript = off_8089A40[mapIndex];
-    ST32(battleObject + 0x3C, cameraScript);
+    battleObject->CutsceneCameraScriptPtr = cameraScript;
     call_SetCutsceneCameraScript_battleObject_beastOutActivate_8089A10(cameraScript);
 
     /* Begin the Beast Out activation sequence. */
-    ST8(battleObject + 0x13, 1);
+    battleObject->CutsceneCameraScriptActive = 1;
     call_ai_setAIDataUnk18_8089CB0_battleObject_beastOutActivate_8089A10(0x3C, battleObject);
-    ST8(battleObject, 0x60);
+    ST8((u32)(uintptr_t)battleObject, 0x60);
     return 1;
 }
 
 Next battleObject_beastOutActivate_8089A10(void) {
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6;
-    R0 = activate_beast_out(R5);
+    R0 = activate_beast_out(G(CutsceneState, R5));
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
@@ -1964,8 +1964,8 @@ Next battleObject_beastOutActivate_8089A10(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -2065,8 +2065,8 @@ static inline call_PlayMapMusic_result call_PlayMapMusic(u32 r2) {
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* battle_handleChipLockoutTransition_8089A60 (bn6f 0x08089A60).
@@ -2078,7 +2078,7 @@ static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransi
  * Returns 1 (the original's r0 on exit). state_ptr is the caller's r5. */
 static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
     /* Lockout still running: leave everything alone. */
-    bool tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(state_ptr);
+    bool tick = call_battle_tickChipLockout_8089CB4_battle_handleChipLockoutTransition_8089A60(G(CutsceneState, state_ptr));
     if (tick)
         return 1;
 
@@ -2126,7 +2126,7 @@ static u32 handle_chip_lockout_transition(u32 state_ptr, Toolkit *toolkit) {
     }
 
     /* Reset the AI data and mark the state byte. */
-    call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(0x1E, state_ptr);
+    call_ai_setAIDataUnk18_8089CB0_battle_handleChipLockoutTransition_8089A60(0x1E, G(CutsceneState, state_ptr));
     ST8(state_ptr, 0x64);
     return 1;
 }
@@ -2140,8 +2140,8 @@ Next battle_handleChipLockoutTransition_8089A60(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -2156,15 +2156,15 @@ static inline call_ai_runChatScript_result_ai_chipLockoutWaitState call_ai_runCh
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 static u32 update_chip_lockout_wait_state(u32 aiData) {
-    if (!call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(aiData)) {
+    if (!call_battle_tickChipLockout_8089CB4_ai_chipLockoutWaitState(G(CutsceneState, aiData))) {
         /* Run the lockout chat and advance to the next AI state. */
         aiData = call_ai_runChatScript_ai_chipLockoutWaitState(0x0C, aiData).r5;
-        call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(30, aiData);
+        call_ai_setAIDataUnk18_8089CB0_ai_chipLockoutWaitState(30, G(CutsceneState, aiData));
         ST8(aiData, 0x68);
     }
 
@@ -2189,8 +2189,8 @@ static inline bool call_chatbox_mask_eFlags2009F38(u32 flag_mask) {
 
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_handleBeastOutStep_8089AE8(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_battle_handleBeastOutStep_8089AE8(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -2223,14 +2223,14 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(u32 an
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* battle_handleBeastOutStep_8089AE8 (0x08089AE8): one step of the beast-out sequence.
  * Waits while chatbox mask 0x80 is set or the chip lockout is active. Otherwise it
  * faces the player, sets the animation, and picks the next state from ai_ctx+0x10. */
-static void beast_out_step(u32 obj, u32 ai_ctx) {
+static void beast_out_step(CutsceneState *obj, Rec_beast_out_step_ai_ctx *ai_ctx) {
     /* chatbox_mask_eFlags2009F38 returns Z set when the mask is clear. */
     if (!call_chatbox_mask_eFlags2009F38(0x80))
         return;
@@ -2240,24 +2240,24 @@ static void beast_out_step(u32 obj, u32 ai_ctx) {
         return;
 
     call_cutsceneCamera_focusCameraOnPlayerMaybe_8036faa();
-    ST8(obj + 0x13, 0);
+    obj->CutsceneCameraScriptActive = 0;
 
     call_SetOWPlayerFacingDirection(4);
     u32 facing = call_GetOWPlayerFacingDirection_battle_handleBeastOutStep_8089AE8();
     call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c(facing);
 
-    if (LD32(ai_ctx + 0x10) == 0) {
+    if (ai_ctx->unk_10 == 0) {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0, obj);
-        ST8(obj, 0x70);
+        ST8((u32)(uintptr_t)obj, 0x70);
     } else {
         call_ai_setAIDataUnk18_8089CB0_battle_handleBeastOutStep_8089AE8(0x1E, obj);
-        ST8(obj, 0x6C);
+        ST8((u32)(uintptr_t)obj, 0x6C);
     }
 }
 
 /* Entry point: r5 = obj, r7 = ai_ctx. Always returns 1 in r0. */
 Next battle_handleBeastOutStep_8089AE8(void) {
-    beast_out_step(R5, R7);
+    beast_out_step(G(CutsceneState, R5), G(Rec_beast_out_step_ai_ctx, R7));
     R0 = 1;
     RETURN_TO_CALLER();
 }
@@ -2266,8 +2266,8 @@ Next battle_handleBeastOutStep_8089AE8(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -2291,26 +2291,26 @@ static inline call_ai_runChatScript_result call_ai_runChatScript(u32 r0, u32 r5)
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* battle_tickChipLockoutLockoutAndAttack_8089B2E: 08089B2E-08089B54 THUMB
  * Unless the chip lockout check reports Z (the chip is locked out), show a
  * chatbox message, run the attack chat script, set the attack AI data, and
  * mark the entry as 0x70. Always returns 1. */
-static u32 chip_lockout_lockout_and_attack(u32 entry, u32 owner) {
+static u32 chip_lockout_lockout_and_attack(CutsceneState *entry, Rec_chip_lockout_lockout_and_attack_owner *owner) {
     /* Z set means the chip is locked out: nothing to do. */
     if (call_battle_tickChipLockout_8089CB4_battle_tickChipLockoutLockoutAndAttack_8089B2E(entry))
         return 1;
 
     /* Show the message whose id is stored at owner+0x10. */
-    u32 message_id = LD32(owner + 0x10);
+    u32 message_id = owner->unk_10;
     u32 state_ptr = call_chatbox_storeWord_8045EDC(2, message_id).r5;
 
     /* Run the attack chat script, then set the attack AI data. */
     state_ptr = call_ai_runChatScript(0x11, state_ptr).r5;
-    call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(0x1E, state_ptr);
+    call_ai_setAIDataUnk18_8089CB0_battle_tickChipLockoutLockoutAndAttack_8089B2E(0x1E, G(CutsceneState, state_ptr));
 
     /* Mark the state byte as 0x70. */
     ST8(state_ptr, 0x70);
@@ -2319,7 +2319,7 @@ static u32 chip_lockout_lockout_and_attack(u32 entry, u32 owner) {
 
 /* battle_tickChipLockoutLockoutAndAttack_8089B2E(r5 = entry, r7 = owner) -> r0 = 1 */
 Next battle_tickChipLockoutLockoutAndAttack_8089B2E(void) {
-    R0 = chip_lockout_lockout_and_attack(R5, R7);
+    R0 = chip_lockout_lockout_and_attack(G(CutsceneState, R5), G(Rec_chip_lockout_lockout_and_attack_owner, R7));
     RETURN_TO_CALLER();
 }
 
@@ -2334,8 +2334,8 @@ static inline bool call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTran
 
 u32 tick_chip_lockout(CutsceneState *obj);
 /* generated wrapper: battle_tickChipLockout_8089CB4 calls its typed function tick_chip_lockout directly (C values, no guest registers) */
-static inline bool call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(u32 obj) {
-    u32 result = tick_chip_lockout(G(CutsceneState, obj));
+static inline bool call_battle_tickChipLockout_8089CB4_owPlayer_handleBeastSpawnTransition_8089B54(CutsceneState *obj) {
+    u32 result = tick_chip_lockout(obj);
     return result == 0;
 }
 
@@ -2379,7 +2379,7 @@ static inline call_reqBBS_clearFlag_8140A0C_result call_reqBBS_clearFlag_8140A0C
  * and marks the player's state byte as spawn-done. Always returns 1.
  * lockout_address and player_state refer to the same overworld player state:
  * the former is handed to the lockout check, the latter is written here. */
-static u32 owPlayer_handleBeastSpawnTransition(u32 lockout_address, u8 *player_state) {
+static u32 owPlayer_handleBeastSpawnTransition(CutsceneState *lockout_address, u8 *player_state) {
     /* Hold the spawn while the flag is set. */
     if (!call_chatbox_mask_eFlags2009F38_owPlayer_handleBeastSpawnTransition_8089B54(EVENT_FLAG_BEAST_SPAWN_HOLD))
         return 1;
@@ -2400,7 +2400,7 @@ static u32 owPlayer_handleBeastSpawnTransition(u32 lockout_address, u8 *player_s
 
 /* owPlayer_handleBeastSpawnTransition_8089B54(r5 = overworld player state) -> r0 = 1 */
 Next owPlayer_handleBeastSpawnTransition_8089B54(void) {
-    R0 = owPlayer_handleBeastSpawnTransition(R5, G(u8, R5));
+    R0 = owPlayer_handleBeastSpawnTransition(G(CutsceneState, R5), G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2482,24 +2482,24 @@ static inline call_battle_tickChipLockout_8089CB4_result_battle_waitChipLockoutE
 
 void run_ai_chat_script(CutsceneState *ai, u32 script_index);
 /* generated wrapper: ai_runChatScript calls its typed function run_ai_chat_script directly (C values, no guest registers) */
-static inline void call_ai_runChatScript_battle_waitChipLockoutEnd(u32 script_index, u32 ai) {
-    run_ai_chat_script(G(CutsceneState, ai), script_index);
+static inline void call_ai_runChatScript_battle_waitChipLockoutEnd(u32 script_index, CutsceneState *ai) {
+    run_ai_chat_script(ai, script_index);
 }
 
 /* battle_waitChipLockoutEnd: once the chip lockout has finished ticking, run chat script 0xD
  * and set the lockout byte at lockoutByteAddr to 0x80. Always returns 1 (the original sets r0 = 1). */
-static u32 wait_chip_lockout_end(u32 lockoutByteAddr) {
+static u32 wait_chip_lockout_end(CutsceneState *lockoutByteAddr) {
     /* The tick call sets Z while the lockout is still running. */
-    if (!call_battle_tickChipLockout_8089CB4_battle_waitChipLockoutEnd(lockoutByteAddr).z) {
+    if (!call_battle_tickChipLockout_8089CB4_battle_waitChipLockoutEnd((u32)(uintptr_t)lockoutByteAddr).z) {
         call_ai_runChatScript_battle_waitChipLockoutEnd(0xD, lockoutByteAddr);
-        ST8(lockoutByteAddr, 0x80);
+        ST8((u32)(uintptr_t)lockoutByteAddr, 0x80);
     }
     return 1;
 }
 
 /* battle_waitChipLockoutEnd: r5 = lockout byte address -> r0 = 1 */
 Next battle_waitChipLockoutEnd(void) {
-    R0 = wait_chip_lockout_end(R5);
+    R0 = wait_chip_lockout_end(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2525,29 +2525,29 @@ static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmedia
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_ai_event745OnceInit(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_ai_event745OnceInit(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* ai_event745OnceInit: one-time setup for event 745. Returns 1 on both paths.
  * Only runs the setup if chatbox_mask(0x80) left Z set (flag not already handled). */
-static u32 ai_event745_once_init(u32 ai_data) {
+static u32 ai_event745_once_init(CutsceneState *ai_data) {
     if (!call_chatbox_mask_eFlags2009F38_ai_event745OnceInit(0x80).z)
         return 1;
 
     /* movflag EVENT_745: set event flag group 7, bit 0x45 */
     call_SetEventFlagFromImmediate_ai_event745OnceInit(7, 0x45);
 
-    ST8(ai_data + 8, 0);
+    ST8((u32)(uintptr_t)ai_data + 8, 0);
     call_ai_setAIDataUnk18_8089CB0_ai_event745OnceInit(0x1E, ai_data);
-    ST8(ai_data, 0x1C);
+    ST8((u32)(uintptr_t)ai_data, 0x1C);
     return 1;
 }
 
 /* ai_event745OnceInit: r5 = AI data pointer. Returns r0 = 1; N/Z set from that result,
  * C/V left as the last flag-setting callee left them. */
 Next ai_event745OnceInit(void) {
-    R0 = ai_event745_once_init(R5);
+    R0 = ai_event745_once_init(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2564,25 +2564,25 @@ static inline call_battle_tickChipLockout_8089CB4_result call_battle_tickChipLoc
 
 void run_ai_chat_script(CutsceneState *ai, u32 script_index);
 /* generated wrapper: ai_runChatScript calls its typed function run_ai_chat_script directly (C values, no guest registers) */
-static inline void call_ai_runChatScript_battle_aiChipLockoutWait(u32 script_index, u32 ai) {
-    run_ai_chat_script(G(CutsceneState, ai), script_index);
+static inline void call_ai_runChatScript_battle_aiChipLockoutWait(u32 script_index, CutsceneState *ai) {
+    run_ai_chat_script(ai, script_index);
 }
 
 /* Ticks the AI's chip-lockout timer. While the lockout is still running, it
  * shows the chat script with code 0x0E and marks the state byte at r5 as 0x88.
  * Always returns 1. Flags are left as the last callee set them, with N/Z from the result. */
-static u32 ai_chip_lockout_wait(u32 state_ptr) {
-    call_battle_tickChipLockout_8089CB4_result tick = call_battle_tickChipLockout_8089CB4_battle_aiChipLockoutWait(state_ptr);
+static u32 ai_chip_lockout_wait(CutsceneState *state_ptr) {
+    call_battle_tickChipLockout_8089CB4_result tick = call_battle_tickChipLockout_8089CB4_battle_aiChipLockoutWait((u32)(uintptr_t)state_ptr);
     if (!tick.z) {
         call_ai_runChatScript_battle_aiChipLockoutWait(0xE, state_ptr);
-        ST8(state_ptr, 0x88);
+        ST8((u32)(uintptr_t)state_ptr, 0x88);
     }
     return 1;
 }
 
 /* battle_aiChipLockoutWait(r5 = state ptr) -> r0 = 1 */
 Next battle_aiChipLockoutWait(void) {
-    R0 = ai_chip_lockout_wait(R5);
+    R0 = ai_chip_lockout_wait(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2598,25 +2598,25 @@ static inline bool call_chatbox_mask_eFlags2009F38_ai_setupStateTimer1C(u32 flag
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0_ai_setupStateTimer1C(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0_ai_setupStateTimer1C(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 /* ai_setupStateTimer1C (0x08089BFA): if chatbox_mask_eFlags(0x80) is clear, set the
  * AI state byte at +8 to 0, call ai_setAIDataUnk18(0x1E), and set the state byte to
  * 0x1C. Always returns 1. */
-static u32 setup_state_timer_1c(u32 ai_state) {
+static u32 setup_state_timer_1c(CutsceneState *ai_state) {
     if (!call_chatbox_mask_eFlags2009F38_ai_setupStateTimer1C(0x80))
         return 1;
-    ST8(ai_state + 8, 0);
+    ST8((u32)(uintptr_t)ai_state + 8, 0);
     call_ai_setAIDataUnk18_8089CB0_ai_setupStateTimer1C(0x1E, ai_state);
-    ST8(ai_state, 0x1C);
+    ST8((u32)(uintptr_t)ai_state, 0x1C);
     return 1;
 }
 
 /* ai_setupStateTimer1C: r5 = AI state pointer -> r0 = 1 (nz from r0) */
 Next ai_setupStateTimer1C(void) {
-    R0 = setup_state_timer_1c(R5);
+    R0 = setup_state_timer_1c(G(CutsceneState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -2646,8 +2646,8 @@ static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastO
 
 void set_ai_data_unk18(CutsceneState *aiData, u16 value);
 /* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
-static inline void call_ai_setAIDataUnk18_8089CB0(u32 value, u32 aiData) {
-    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+static inline void call_ai_setAIDataUnk18_8089CB0(u32 value, CutsceneState *aiData) {
+    set_ai_data_unk18(aiData, (u16)value);
 }
 
 u32 get_ow_player_facing_direction(u32 unused);
@@ -2679,27 +2679,27 @@ static inline call_e_scenarioEffectStateCountersAnySet_result call_e_scenarioEff
  *              effects and counters to decide between transform (0x7C) and idle (0x1C).
  * Always returns 1 (caller uses this as "reaction handled" flag).
  */
-static void beastOverworldAi_decideTransformOrIdle_impl(u32 player_obj) {
+static void beastOverworldAi_decideTransformOrIdle_impl(CutsceneState *player_obj) {
     /* If the overworld gate at +0x13 is already set, nothing to do */
-    if (LD8(player_obj + 0x13) != 0)
+    if (player_obj->CutsceneCameraScriptActive != 0)
         return;
 
     /* Mark that a reaction is being handled */
-    ST8(player_obj + 8, 1);
+    ST8((u32)(uintptr_t)player_obj + 8, 1);
 
     u32 navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16().r0;
     u32 hp = call_GetMaxAndCurHPForCurPETNavi_80010D4(navi).r0;
 
     if (hp == 0) {
         /* PET-Navi is KO'd */
-        ST8(player_obj + 8, 0);  /* r0 == 0 here, matching original strb */
+        ST8((u32)(uintptr_t)player_obj + 8, 0);  /* r0 == 0 here, matching original strb */
 
         navi = call_GetCurPETNavi_beastOverworldAi_decideTransformOrIdle_8089C16().r0;
         if (navi == 0)
             call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_beastOverworldAi_decideTransformOrIdle_8089C16(0x3A);
 
         call_ai_setAIDataUnk18_8089CB0(0x1E, player_obj);
-        ST8(player_obj, 0x84);   /* KO state */
+        ST8((u32)(uintptr_t)player_obj, 0x84);   /* KO state */
     } else {
         /* PET-Navi is alive / hurt */
         u32 facing = call_GetOWPlayerFacingDirection();
@@ -2712,7 +2712,7 @@ static void beastOverworldAi_decideTransformOrIdle_impl(u32 player_obj) {
         if (eff) {
             /* Scenario effect is not active → go idle */
             call_ai_setAIDataUnk18_8089CB0(0, player_obj);
-            ST8(player_obj, 0x1C);
+            ST8((u32)(uintptr_t)player_obj, 0x1C);
         } else {
             call_e_scenarioEffectStateCountersAnySet_result cnt =
                 call_e_scenarioEffectStateCountersAnySet();
@@ -2720,10 +2720,10 @@ static void beastOverworldAi_decideTransformOrIdle_impl(u32 player_obj) {
             if (!cnt.z) {
                 /* Counters are set → go idle */
                 call_ai_setAIDataUnk18_8089CB0(0, player_obj);
-                ST8(player_obj, 0x1C);
+                ST8((u32)(uintptr_t)player_obj, 0x1C);
             } else {
                 /* All clear → Beast-overworld transform */
-                ST8(player_obj, 0x7C);
+                ST8((u32)(uintptr_t)player_obj, 0x7C);
             }
         }
     }
@@ -2731,7 +2731,7 @@ static void beastOverworldAi_decideTransformOrIdle_impl(u32 player_obj) {
 
 /* beastOverworldAi_decideTransformOrIdle_8089C16(r5 = player_obj, r10) -> r0 */
 Next beastOverworldAi_decideTransformOrIdle_8089C16(void) {
-    beastOverworldAi_decideTransformOrIdle_impl(R5);
+    beastOverworldAi_decideTransformOrIdle_impl(G(CutsceneState, R5));
     R0 = 1;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

@@ -147,8 +147,8 @@ static inline call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_result call_getOff
 
 ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
 /* generated wrapper: addChipsToChipPackOffset_8021b5a calls its typed function add_chips_to_chip_pack directly (C values, no guest registers) */
-static inline u32 call_addChipsToChipPackOffset_8021b5a(u32 chipCount, u32 amount) {
-    return add_chips_to_chip_pack(G(u8, chipCount), amount).status;
+static inline u32 call_addChipsToChipPackOffset_8021b5a(u8 *chipCount, u32 amount) {
+    return add_chips_to_chip_pack(chipCount, amount).status;
 }
 
 ChipPackUpdate store_chip_slot_and_decrement(u32 base, u32 index);
@@ -191,7 +191,7 @@ GiveChipsResult give_chips_GiveChips(u32 chipIdx, u32 codeLetter, u32 count) {
     u32 quantityOffset = slot.quantityOffset;
 
     /* Add the chips at that slot; the outcome is the value the function returns. */
-    u32 added = call_addChipsToChipPackOffset_8021b5a(quantityOffset, count);
+    u32 added = call_addChipsToChipPackOffset_8021b5a(G(u8, quantityOffset), count);
 
     /* Update the slot's field using the slot code from the lookup. */
     call_setUnkFieldOfChipCodeInChipPack_81376b8_result unk =
@@ -239,8 +239,8 @@ static inline u32 call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipBy
 ChipPackAddResult add_chips_to_chip_pack(u8 *chipCount, u32 amount);
 typedef struct { u32 outcome; u32 result; } call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A;
 /* generated wrapper: addChipsToChipPackOffset_8021b5a calls its typed function add_chips_to_chip_pack directly (C values, no guest registers) */
-static inline call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(u32 chipCount, u32 amount) {
-    ChipPackAddResult result = add_chips_to_chip_pack(G(u8, chipCount), amount);
+static inline call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(u8 *chipCount, u32 amount) {
+    ChipPackAddResult result = add_chips_to_chip_pack(chipCount, amount);
     return (call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A){ result.value, result.status };
 }
 
@@ -272,7 +272,7 @@ PackAddResult pack_add_chip_set_library_flag(u32 chip_idx, u32 search_item, u32 
     u32 slot =
         call_getOffsetToQuantityOfChipCodeMaybe_8021c7c_pack_addChipByIdSetLibraryFlag_8021B2A(chip_idx, search_item);
     call_addChipsToChipPackOffset_8021b5a_result_pack_addChipByIdSetLibraryFlag_8021B2A added =
-        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(slot, count);
+        call_addChipsToChipPackOffset_8021b5a_pack_addChipByIdSetLibraryFlag_8021B2A(G(u8, slot), count);
 
     out.result = added.result;
     out.outcome = added.outcome;
@@ -600,9 +600,9 @@ static inline u32 call_getChip8021DA8(u32 which_chip) {
 
 /* Returns the index (0..3) of the first of the chip's four code slots that
  * holds search_code, or 0 if none match. */
-static u32 find_chip_code_index(u32 chip_data, u32 search_code) {
+static u32 find_chip_code_index(u8 *chip_data, u32 search_code) {
     for (u32 index = 0; index < 4; index++) {
-        if (LD8(chip_data + index) == search_code)
+        if (chip_data[index] == search_code)
             return index;
     }
     return 0;
@@ -613,7 +613,7 @@ static u32 find_chip_code_index(u32 chip_data, u32 search_code) {
 ChipCodeLookup lookup_chip_code_entry(Toolkit *toolkit, u32 chip_id, u32 search_code) {
     ChipCodeLookup found;
     u32 chip_data = call_getChip8021DA8(chip_id);
-    u32 code_index = find_chip_code_index(chip_data, search_code);
+    u32 code_index = find_chip_code_index(G(u8, chip_data), search_code);
     u32 table = toolkit->Unk2002230_Ptr;
 
     found.entry_address = table + 12 * chip_id + code_index;
@@ -762,9 +762,9 @@ Next incrementRecordCounterByte_8021D14(void) {
 /* ── getByteInStructArray ── */
 static u8 get_struct_array_byte(u32 index, u32 byte_offset) {
     const u32 entry_size = 0x170;
-    u32 entry = A_unk_203A0A0 + index * entry_size;
+    u8 *entry = &unk_203A0A0[index * entry_size];
 
-    return LD8(entry + byte_offset);
+    return entry[byte_offset];
 }
 
 Next getByteInStructArray(void) {

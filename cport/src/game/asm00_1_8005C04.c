@@ -504,8 +504,8 @@ static inline void call_reloadCurNaviStatBoosts_813c3ac_scene_resetAllStateForNe
  * graphics, effect, and toolkit setup steps in their original order. The last
  * step reloads the Navi stat boosts from the registers the earlier calls left. */
 static void reset_all_state_for_new_scene(void) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    ST32(gameState + oGameState_Ptr_20, 0);
+    GameState *gameState = eToolkit.GameStatePtr;
+    gameState->Ptr_20 = 0;
 
     call_FreeAllObjectsOfSpecifiedTypes_result_scene_resetAllStateForNewScene_8005D88 freed = call_FreeAllObjectsOfSpecifiedTypes_scene_resetAllStateForNewScene_8005D88(0x25);
     call_resetAllGraphicsState_8005F40();
@@ -996,10 +996,10 @@ typedef struct {
 } MapTransitionRegs;
 
 static MapTransitionRegs begin_map_transition(u32 callerR5) {
-    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    GameState *gameState = eToolkit.GameStatePtr;
 
     /* Remember the map we are leaving. */
-    ST16(gameState + oGameState_LastMapGroup, LD16(gameState + oGameState_MapGroup));
+    ST16((u32)(uintptr_t)gameState + oGameState_LastMapGroup, gameState->MapId);
 
     call_updatePlayerGameState_800107A_startMapTransition();
 
@@ -1007,7 +1007,7 @@ static MapTransitionRegs begin_map_transition(u32 callerR5) {
 
     /* Switch the game state to the pet scene once the fade completes.
      * The store goes through the game state pointer loaded at entry. */
-    ST8(gameState + oGameState_SubsystemIndex, 0x2C);
+    gameState->SubsystemIndex = 0x2C;
 
     /* The original pops r5 back from the stack, so the caller's r5 is returned. */
     MapTransitionRegs regs = { fade.r2, fade.r3, callerR5 };
@@ -1458,21 +1458,21 @@ static ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
         return out;
     }
 
-    u32 fadeRecord = A_eScreenFade + slotOffset;
+    ScreenFade *fadeRecord = G(ScreenFade, A_eScreenFade + slotOffset);
     u32 params = A_off_8006040 + (fadeIndex << 2);
 
     call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(slotOffset);
 
-    ST8(fadeRecord + 1, fadeIndex);
-    ST32(fadeRecord + 0x10, LD32(params + oFadeParams_Ptr_00));
-    ST32(fadeRecord + 0x14, LD32(params + oFadeParams_Ptr_04));
-    ST16(fadeRecord + 0x18, LD8(params + oFadeParams_Unk_0c));
-    ST16(fadeRecord + 0x1C, LD8(params + oFadeParams_Unk_0d));
-    ST16(fadeRecord + 0x08, LD8(params + oFadeParams_Unk_0e));
-    ST16(fadeRecord + 0x0A, LD8(params + oFadeParams_Unk_0f) << 4);
-    ST8(fadeRecord + 0, 1);
-    ST8(fadeRecord + oScreenFade_ActiveFlag, 1);
-    ST8(fadeRecord + 2, 0);
+    ST8((u32)(uintptr_t)fadeRecord + 1, fadeIndex);
+    ST32((u32)(uintptr_t)fadeRecord + 0x10, LD32(params + oFadeParams_Ptr_00));
+    ST32((u32)(uintptr_t)fadeRecord + 0x14, LD32(params + oFadeParams_Ptr_04));
+    ST16((u32)(uintptr_t)fadeRecord + 0x18, LD8(params + oFadeParams_Unk_0c));
+    ST16((u32)(uintptr_t)fadeRecord + 0x1C, LD8(params + oFadeParams_Unk_0d));
+    ST16((u32)(uintptr_t)fadeRecord + 0x08, LD8(params + oFadeParams_Unk_0e));
+    ST16((u32)(uintptr_t)fadeRecord + 0x0A, LD8(params + oFadeParams_Unk_0f) << 4);
+    ST8((u32)(uintptr_t)fadeRecord + 0, 1);
+    fadeRecord->ActiveFlag = 1;
+    ST8((u32)(uintptr_t)fadeRecord + 2, 0);
 
     /* A timer of 0xFF is bumped to 0x100 so it never reads as the 0xFF sentinel. */
     u32 storedTimer = timer;
@@ -1485,7 +1485,7 @@ static ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
         out.flagLhs = timer;    /* flags of cmp r1, #0xFF */
         out.flagRhs = 0xFF;
     }
-    ST16(fadeRecord + 4, storedTimer);
+    ST16((u32)(uintptr_t)fadeRecord + 4, storedTimer);
 
     out.r0 = 0;
     out.r1 = storedTimer;
@@ -1881,12 +1881,12 @@ static void stop_screen_fade(u32 fade_offset, u16 counter, u16 end_counter, u8 s
  * clamped at zero; while it is still above EndCounter the fade's two palettes are
  * repainted with a plain grey whose brightness follows the countdown, and once Counter
  * has reached EndCounter the fade is stopped and its palettes freed. */
-static void screen_fade_update(u32 fade) {
-    u16 counter = LD16(fade + oScreenFade_Counter);
-    u16 step = LD16(fade + oScreenFade_Step);
-    u8 started = LD8(fade + oScreenFade_Started);
+static void screen_fade_update(Rec_screen_fade_update_fade *fade) {
+    u16 counter = fade->unk_06;
+    u16 step = fade->unk_04;
+    u8 started = fade->unk_02;
 
-    ST8(fade + oScreenFade_Started, 1);
+    fade->unk_02 = 1;
 
     /* The frame the fade appears on does not tick down yet. */
     if (started) {
@@ -1895,11 +1895,11 @@ static void screen_fade_update(u32 fade) {
         else
             counter = 0;
     }
-    ST16(fade + oScreenFade_Counter, counter);
+    fade->unk_06 = counter;
 
-    u16 end_counter = LD16(fade + oScreenFade_EndCounter);
+    u16 end_counter = fade->unk_0A;
     if (counter <= end_counter) {
-        stop_screen_fade(fade - A_eScreenFade, counter, end_counter, started);
+        stop_screen_fade((u32)(uintptr_t)fade - A_eScreenFade, counter, end_counter, started);
         return;
     }
 
@@ -1907,14 +1907,14 @@ static void screen_fade_update(u32 fade) {
     u32 level = counter >> 4;
     u32 color = level | (level << 5) | (level << 10);
 
-    repaint_fade_palette(LD16(fade + oScreenFade_Id), color,
-                         LD16(fade + oScreenFade_RepaintArg1),
-                         LD8(fade + oScreenFade_PalBase) + 0x12,
-                         LD32(fade + oScreenFade_Palette1));
-    repaint_fade_palette(LD16(fade + oScreenFade_Id), color,
-                         LD16(fade + oScreenFade_RepaintArg2),
-                         LD8(fade + oScreenFade_PalBase) + 0x13,
-                         LD32(fade + oScreenFade_Palette2));
+    repaint_fade_palette(fade->unk_08, color,
+                         fade->unk_18,
+                         (u32)fade->unk_0C + 0x12,
+                         fade->unk_10);
+    repaint_fade_palette(fade->unk_08, color,
+                         fade->unk_1C,
+                         (u32)fade->unk_0C + 0x13,
+                         fade->unk_14);
 }
 
 /* screenFade_advanceAndRepaint_8006366(r5 = fade entry): per-frame update of one screen fade.
@@ -1922,7 +1922,7 @@ static void screen_fade_update(u32 fade) {
  * old Started flag through the callee), and r4/r5 keep their incoming values, so there
  * are no register results for the adapter to write. */
 Next screenFade_advanceAndRepaint_8006366(void) {
-    screen_fade_update(R5);
+    screen_fade_update(G(Rec_screen_fade_update_fade, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2153,37 +2153,37 @@ enum {
 /* Advance the fade by one step (stopping at its limit), then pass the matching
  * gray color to palette_fillSoftwareSlot_8002378 for the two slots at FADE_SLOT + 0x12 and + 0x13.
  * Returns saved_r4 unchanged, since the calls overwrite r4 and the original restores it. */
-static u32 step_gray_fade(u32 fade, u32 saved_r4) {
-    u32 level = LD16(fade + FADE_LEVEL) + LD16(fade + FADE_STEP);
-    u32 limit = LD16(fade + FADE_LIMIT);
+static u32 step_gray_fade(Rec_step_gray_fade_fade *fade, u32 saved_r4) {
+    u32 level = (u32)fade->unk_06 + (u32)fade->unk_04;
+    u32 limit = fade->unk_0A;
 
     if ((s32)level >= (s32)limit) {
-        ST8(fade + FADE_ACTIVE, 0);
+        fade->unk_03 = 0;
         level = limit;
     }
-    ST16(fade + FADE_LEVEL, level);
+    fade->unk_06 = level;
 
     /* same intensity in the red, green and blue fields of a 15-bit color */
     u32 intensity = level >> 4;
     u32 gray = intensity | (intensity << 5) | (intensity << 10);
 
-    call_sub_8002378(LD16(fade + FADE_ARG0),
+    call_sub_8002378(fade->unk_08,
                      gray,
-                     LD16(fade + FADE_FIRST_R2),
-                     LD8(fade + FADE_SLOT) + 0x12,
-                     LD32(fade + FADE_FIRST_R4));
-    call_sub_8002378(LD16(fade + FADE_ARG0),
+                     fade->unk_18,
+                     (u32)fade->unk_0C + 0x12,
+                     fade->unk_10);
+    call_sub_8002378(fade->unk_08,
                      gray,
-                     LD16(fade + FADE_SECOND_R2),
-                     LD8(fade + FADE_SLOT) + 0x13,
-                     LD32(fade + FADE_SECOND_R4));
+                     fade->unk_1C,
+                     (u32)fade->unk_0C + 0x13,
+                     fade->unk_14);
 
     return saved_r4;
 }
 
 /* screenFade_stepGrayTwoSlots_800647C(r5 = fade state); r0-r3 and the flags are left as the last call leaves them */
 Next screenFade_stepGrayTwoSlots_800647C(void) {
-    R4 = step_gray_fade(R5, R4);
+    R4 = step_gray_fade(G(Rec_step_gray_fade_fade, R5), R4);
     RETURN_TO_CALLER();
 }
 
@@ -2238,27 +2238,27 @@ static void call_fade_end_handler(u32 handler) {
     GUEST_CALL(effectTransformTeardown_8006580);
 }
 
-static void fade_tick(u32 state) {
-    u32 end = LD16(state + 0xA);
-    u32 pos = LD16(state + 6) + LD16(state + 4);
+static void fade_tick(Rec_fade_tick_state *state) {
+    u32 end = state->unk_0A;
+    u32 pos = (u32)state->unk_06 + (u32)state->unk_04;
     u32 index = 0;                    /* table entry of the "still running" handler */
 
     if ((s32)pos >= (s32)end) {
-        ST8(state + 3, 0);            /* fade finished: clear the running flag ... */
+        state->unk_03 = 0;            /* fade finished: clear the running flag ... */
         pos = end;                    /* ... and clamp the position at the end value */
         index = 4;                    /* table entry of the "finished" handler */
     }
-    ST16(state + 6, pos);
+    state->unk_06 = pos;
 
     /* Broadcast the position's top 4 bits as one gray level to the R, G and B
      * halves of an RGB555 color. */
     u32 level = pos >> 4;
     u32 color = level | (level << 5) | (level << 10);
 
-    set_palette_color(LD16(state + 8), color, LD16(state + 0x18),
-                      LD8(state + 0xC) + 0x12, LD32(state + 0x10), index);
-    set_palette_color(LD16(state + 8), color, LD16(state + 0x1C),
-                      LD8(state + 0xC) + 0x13, LD32(state + 0x14), index);
+    set_palette_color(state->unk_08, color, state->unk_18,
+                      (u32)state->unk_0C + 0x12, state->unk_10, index);
+    set_palette_color(state->unk_08, color, state->unk_1C,
+                      (u32)state->unk_0C + 0x13, state->unk_14, index);
 
     u32 handler = off_8006510[index / sizeof(*off_8006510)];
     if (index == 0)
@@ -2274,7 +2274,7 @@ Next fade_tick_80064BE(void) {
      * the condition flags are whatever the dispatched handler leaves behind, so
      * the adapter does not write them. */
     u32 r4 = R4, r6 = R6, r7 = R7;
-    fade_tick(R5);
+    fade_tick(G(Rec_fade_tick_state, R5));
     R4 = r4;
     R6 = r6;
     R7 = r7;
@@ -2309,22 +2309,22 @@ static inline call_sub_8002378_result_e_stepColorCycle call_sub_8002378_e_stepCo
  * It also flags the three render layers and writes the blend coefficient
  * word built from object +6.
  * Returns the last shifted nibble value, which the original leaves in r2. */
-static u32 step_color_cycle(u32 object, Toolkit *toolkit) {
+static u32 step_color_cycle(Rec_step_color_cycle_object *object, Toolkit *toolkit) {
     /* Blend palette slot 0x14, then 0x15, at the current step's intensity */
-    u32 step = LD8(object + 0xD);
+    u32 step = object->unk_0D;
     u32 intensity = byte_80065BC[step];
-    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x14, LD32(object + 0x10));
+    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x14, object->unk_10);
 
-    step = LD8(object + 0xD);
+    step = object->unk_0D;
     intensity = byte_80065BC[step];
-    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x15, LD32(object + 0x14));
+    call_sub_8002378_e_stepColorCycle(0, intensity, 0x10, 0x15, object->unk_14);
 
     eRenderDirtyFlags = RENDER_DIRTY_PALETTE;
 
     /* Advance the cycle, holding at the last step */
-    u32 next_step = LD8(object + 0xD) + 1;
+    u32 next_step = (u32)object->unk_0D + 1;
     if (next_step < COLOR_CYCLE_STEPS)
-        ST8(object + 0xD, next_step);
+        object->unk_0D = next_step;
 
     /* Flag the three render layer controls */
     RenderInfo *render_info = toolkit->RenderInfoPtr;
@@ -2333,7 +2333,7 @@ static u32 step_color_cycle(u32 object, Toolkit *toolkit) {
     render_info->DisplayControlBits = render_info->DisplayControlBits | RENDER_LAYER_FLAG;
 
     /* Replicate the object's nibble into a blend coefficient word */
-    u32 nibble = LD16(object + 6) >> 4;
+    u32 nibble = object->unk_06 >> 4;
     u32 high = nibble << 12;
     u32 coefficients = nibble | (nibble << 8) | high;
     render_info->MosaicSize = coefficients;
@@ -2346,7 +2346,7 @@ Next e_stepColorCycle(void) {
     /* register form: the blend call's wrapper passes its 5th argument in r4,
      * which the original saves and restores around its body (push/pop r4) */
     u32 saved_r4 = R4;
-    R2 = step_color_cycle(R5, G(Toolkit, R10));
+    R2 = step_color_cycle(G(Rec_step_color_cycle_object, R5), G(Toolkit, R10));
     R4 = saved_r4;
     RETURN_TO_CALLER();
 }
@@ -2360,27 +2360,27 @@ static inline void call_Terminate_ePalette20097a0_Transform_effectTransformTeard
 }
 
 /* Stop both palette transforms and clear the effect's render settings. */
-static u32 teardown_transform_effect(u32 effect) {
+static u32 teardown_transform_effect(Rec_teardown_transform_effect_effect *effect) {
     const u32 transform_mask = 0x40;
 
     call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x14);
     call_Terminate_ePalette20097a0_Transform_effectTransformTeardown_8006580(0x15);
 
-    ST32(A_eRenderDirtyFlags, 0);
-    ST8(effect + 0xD, 0);
+    eRenderDirtyFlags = 0;
+    effect->unk_0D = 0;
 
-    u32 render_info = LD32(A_eToolkit + oToolkit_RenderInfoPtr);
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
     for (u32 offset = 6; offset <= 0xA; offset += 2) {
-        u16 settings = LD16(render_info + offset);
-        ST16(render_info + offset, settings & ~transform_mask);
+        u16 settings = LD16((u32)(uintptr_t)render_info + offset);
+        ST16((u32)(uintptr_t)render_info + offset, settings & ~transform_mask);
     }
-    ST16(render_info + 2, 0);
+    render_info->MosaicSize = 0;
 
     return transform_mask;
 }
 
 Next effectTransformTeardown_8006580(void) {
-    R2 = teardown_transform_effect(R5);
+    R2 = teardown_transform_effect(G(Rec_teardown_transform_effect_effect, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2489,7 +2489,7 @@ static EnqueuedTask write_task_request(u32 arg0, u32 arg1, u32 type, u32 packedP
     ST32(A_dword_20081B8, arg1);
     ST32(A_dword_20081BC, buffer);
     ST32(A_dword_20081C0, bufferSize);
-    ST8(A_byte_20081B0, task.pending);   /* set last, once the request is complete */
+    byte_20081B0 = task.pending;   /* set last, once the request is complete */
 
     return task;
 }
@@ -2585,7 +2585,7 @@ static void enqueue_task(u32 src, u32 dest, u32 count, u32 control) { /* registe
 
 /* Set up the chatbox window from a 10-word request, build its diagonal edge
  * table and queue the transfer of that table to the Window 0 horizontal bounds. */
-static void init_chatbox_window(u32 request) {
+static void init_chatbox_window(u32 *request) {
     u32 state = CHATBOX_WINDOW_STATE;
 
     zero_fill_words(state, CHATBOX_WINDOW_STATE_SIZE);
@@ -2593,11 +2593,11 @@ static void init_chatbox_window(u32 request) {
     ST32(state + oWinState_WordC, 2 << 16);
 
     /* request word 0 goes to +0x8, words 1..8 to +0x10..+0x2C */
-    ST32(state + oWinState_Word8, LD32(request));
+    ST32(state + oWinState_Word8, *request);
     for (u32 i = 0; i < 8; i++)
-        ST32(state + oWinState_Words10 + i * 4, LD32(request + 4 + i * 4));
+        ST32(state + oWinState_Words10 + i * 4, request[i + 1]);
     /* the low byte of word 9 goes to +0x3 */
-    ST8(state + oWinState_Byte3, LD32(request + 0x24));
+    ST8(state + oWinState_Byte3, request[9]);
 
     call_win_buildDiagonalEdgeTable(A_chatboxDiagonalEdgeTable, 0xA0 << 3, 0xA0);
     enqueue_task(A_chatboxDiagonalEdgeTable, A_Window0HorizontalDimensions, 4, 0xA2600000);
@@ -2606,7 +2606,7 @@ static void init_chatbox_window(u32 request) {
 /* chatbox_initWindowReqAndEnqueue(r0 = window request) */
 Next chatbox_initWindowReqAndEnqueue(void) {
     u32 saved_r5 = R5;      /* the edge table builder changes r5 */
-    init_chatbox_window(R0);
+    init_chatbox_window(G(u32, R0));
     R5 = saved_r5;
     RETURN_TO_CALLER();
 }
@@ -2653,9 +2653,9 @@ typedef struct {
     u32 r4, r5, r6, r7, r8, r9, r12;
 } SavedRegs_ow_updateMarkerProj;
 
-ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *toolkit_ptr);
+ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr, Toolkit *toolkit_ptr);
 /* generated wrapper: cameraProjectObject_8003694 calls its typed function project_object_to_screen_sub_8003694 directly (C values, no guest registers) */
-static inline u32 call_project_marker(u32 position, u32 *screen_y, u32 *on_screen) {
+static inline u32 call_project_marker(Rec_project_object_to_screen_sub_8003694_obj_ptr *position, u32 *screen_y, u32 *on_screen) {
     ProjectionResult result = project_object_to_screen_sub_8003694(position, &eToolkit);
     *screen_y = result.screen_y;
     *on_screen = result.visible;
@@ -2672,7 +2672,7 @@ static MarkerProjResult update_marker_proj(Toolkit *toolkit) {
 
     /* while still travelling and on screen, update the effect from the projected position */
     u32 screen_y, on_screen;
-    u32 screen_x = call_project_marker(MARKER_POSITION, &screen_y, &on_screen);
+    u32 screen_x = call_project_marker(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, MARKER_POSITION), &screen_y, &on_screen);
     if (on_screen != 0) {
         u32 travel_now = LD16(MARKER_TRAVEL);
         if (travel_now < MARKER_TRAVEL_END) {
@@ -3043,8 +3043,8 @@ static inline u32 call_get_rng_RandomizeExtraToolkitPointers(void) {
 
 u32 copy_words_copyWords_80014EC(const u32 *src, u32 *dst, u32 size, bool dst_above_src);
 /* generated wrapper: copyWords_80014EC calls its typed function copy_words_copyWords_80014EC directly (C values, no guest registers) */
-static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 src, u32 dest, u32 size) {
-    copy_words_copyWords_80014EC(G(u32, src), G(u32, dest), size, (s32)src < (s32)dest);
+static inline void call_copy_words_RandomizeExtraToolkitPointers(u32 *src, u32 *dest, u32 size) {
+    copy_words_copyWords_80014EC(src, dest, size, (s32)(u32)(uintptr_t)src < (s32)(u32)(uintptr_t)dest);
 }
 
 /* Refill the extra toolkit pointer slots at the end of the ToolkitPointers
@@ -3060,7 +3060,7 @@ static void randomize_extra_toolkit_pointers(u32 return_address, u32 toolkit_poi
 
     eUnusedExtraToolkitPtrsOffset.unk_00 = new_offset;
 
-    call_copy_words_RandomizeExtraToolkitPointers(A_eToolkitExtraPtrsMemory + old_offset, A_eToolkitExtraPtrsMemory + new_offset, TOOLKIT_EXTRA_MEM_SIZE);
+    call_copy_words_RandomizeExtraToolkitPointers(G(u32, A_eToolkitExtraPtrsMemory + old_offset), G(u32, A_eToolkitExtraPtrsMemory + new_offset), TOOLKIT_EXTRA_MEM_SIZE);
 
     u32 ptr_table  = toolkit_pointers + TOOLKIT_POINTERS_SIZE_RandomizeExtraToolkitPointers;
     u32 block_base = A_eToolkitExtraPtrsMemory + new_offset;
@@ -3180,14 +3180,14 @@ static void init_modcards_anticheat(void) {
  * in the corresponding toolkit buffer.  Retries each byte until the masked/XORed
  * result is non-zero.  Iterates from count-1 down to 0 to match RNG call order. */
 static void fill_encryption_bytes(u32 toolkit, u32 field_off,
-                                  u32 target, u32 count, u32 xor_key) {
+                                  u8 *target, u32 count, u32 xor_key) {
     u32 buffer = LD32(toolkit + field_off);
     for (u32 i = count; i-- > 0; ) {
         u32 val;
         do {
             val = (call_get_rng() & 0xFF) ^ xor_key;
         } while (val == 0);
-        ST8(target + i, val);
+        target[i] = val;
         ST8(buffer + i, ~val);
     }
 }
@@ -3219,13 +3219,13 @@ static void encryption_init_all(u32 toolkit) {
 
     /* Fill 0x200-byte item-name table (XOR 0x6F) and 0x200-byte pet table (XOR 0x81). */
     fill_encryption_bytes(toolkit, oToolkit_Unk2004a8c_Ptr,
-                          A_byte_20004E0, 0x200, 0x6F);
+                          G(u8, A_byte_20004E0), 0x200, 0x6F);
     fill_encryption_bytes(toolkit, oToolkit_Unk2004c20_Ptr,
-                          A_byte_20008A0, 0x200, 0x81);
+                          G(u8, A_byte_20008A0), 0x200, 0x81);
 
     /* Fill 4-byte short-string table (XOR 0xFE). */
     fill_encryption_bytes(toolkit, oToolkit_Unk2004e24_Ptr,
-                          A_byte_2001600, 4, 0xFE);
+                          G(u8, A_byte_2001600), 4, 0xFE);
 
     /* Zenny obfuscation key → initialize Zenny encryption state. */
     dword_2000060 = make_encryption_key(0x802412C);
@@ -3300,11 +3300,11 @@ Next encryption_xorBufferWithKey_8006df6(void) {
  * the toolkit pointer block (eUnusedExtraToolkitPtrsOffset + 4). Processes
  * indices size-1 down to 0; a size of 0 still processes one byte at index
  * 0xFFFFFFFF, as the original loop does. The key is written back unchanged. */
-void xor_buffer_with_key(u32 base, u32 size) {
+void xor_buffer_with_key(u8 *base, u32 size) {
     u32 key = eUnusedExtraToolkitPtrsOffset.unk_04;
     u32 index = size - 1;
     for (;;) {
-        ST8(base + index, LD8(base + index) ^ key);
+        base[index] = base[index] ^ key;
         if ((s32)index < 1)
             break;
         index--;
@@ -3314,7 +3314,7 @@ void xor_buffer_with_key(u32 base, u32 size) {
 
 /* encryption_save_memSetFlags_8006E0E(r0 = buffer, r1 = size) -> nothing */
 Next encryption_save_memSetFlags_8006E0E(void) {
-    xor_buffer_with_key(R0, R1);
+    xor_buffer_with_key(G(u8, R0), R1);
     RETURN_TO_CALLER();
 }
 
@@ -4704,13 +4704,13 @@ typedef struct {
  *   byte 1:             panel X (bits 0-2), panel Y (bits 4-7)
  *   byte 2 and byte 3:  12-bit enemy index (viruses, and navis above 0xFF)
  * r4 and r7 are not used here, only handed on to the object spawner. */
-static SpawnedEnemyRegs spawn_enemy_from_setup(u32 r4, u32 setup, u32 r7) {
-    u32 position = LD8(setup + 1);
+static SpawnedEnemyRegs spawn_enemy_from_setup(u32 r4, Rec_spawn_enemy_from_setup_setup *setup, u32 r7) {
+    u32 position = setup->unk_01;
     u32 panel_x = position & 7;
     u32 panel_y = position >> 4;
-    u32 enemy_idx = LD8(setup + 2) + ((LD8(setup + 3) & 0xF) << 8);
-    u32 alliance = LD8(setup) & 1;
-    u32 spawn_r6 = setup;
+    u32 enemy_idx = (u32)setup->unk_02 + ((setup->unk_03 & 0xF) << 8);
+    u32 alliance = setup->unk_00 & 1;
+    u32 spawn_r6 = (u32)(uintptr_t)setup;
 
     if (!(call_GetBattleEffects() & BATTLE_EFFECT_NO_RARITY_ROLL)) {
         /* the rarity step may replace the enemy index */
@@ -4734,7 +4734,7 @@ static SpawnedEnemyRegs spawn_enemy_from_setup(u32 r4, u32 setup, u32 r7) {
 /* spawnEnemy_80073E2(r6 = EnemySetup*, r4, r7) -> r4, r6, r7; r5 is preserved */
 Next spawnEnemy_80073E2(void) {
     u32 caller_r5 = R5;
-    SpawnedEnemyRegs result = spawn_enemy_from_setup(R4, R6, R7);
+    SpawnedEnemyRegs result = spawn_enemy_from_setup(R4, G(Rec_spawn_enemy_from_setup_setup, R6), R7);
     R4 = result.r4;
     R5 = caller_r5;
     R6 = result.r6;
@@ -4778,20 +4778,20 @@ typedef struct {
     u32 r4, r5, r6, r7;
 } MysteryDataResult;
 
-static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entry) {
+static MysteryDataResult spawn_mystery_data(Rec_spawn_mystery_data_setup *setup, u32 r4_entry, u32 r5_entry) {
     MysteryDataResult res;
 
     call_GetPositiveSignedRNG_result rng = call_GetPositiveSignedRNG();
     /* BIOS Div by 15: remainder takes the sign of the dividend, as C's % does. */
     s32 roll_remainder = (s32)rng.r0 % 15;
 
-    u8 spawn_byte = LD8(setup + 2);
+    u8 spawn_byte = setup->unk_02;
 
     /* Default result: nothing spawned. r4/r5 unchanged, r6 is the setup pointer,
      * r7 is left by GetPositiveSignedRNG. */
     res.r4 = r4_entry;
     res.r5 = r5_entry;
-    res.r6 = setup;
+    res.r6 = (u32)(uintptr_t)setup;
     res.r7 = rng.r7;
 
     if (spawn_byte <= roll_remainder)
@@ -4803,7 +4803,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
         call_rng_pickRandomHalfwordFromTableEntry_80DA9FE(table_index);
 
     /* Byte 1: high nibble is the panel row, low 3 bits are the panel column. */
-    u8 panel_byte = LD8(setup + 1);
+    u8 panel_byte = setup->unk_01;
     u32 panel_y = panel_byte >> 4;
     u32 panel_x = panel_byte & 7;
 
@@ -4820,7 +4820,7 @@ static MysteryDataResult spawn_mystery_data(u32 setup, u32 r4_entry, u32 r5_entr
 
 /* spawnMysteryData_8007424: r6 = EnemySetup* -> r4 r5 r6 r7 */
 Next spawnMysteryData_8007424(void) {
-    MysteryDataResult res = spawn_mystery_data(R6, R4, R5);
+    MysteryDataResult res = spawn_mystery_data(G(Rec_spawn_mystery_data_setup, R6), R4, R5);
     R4 = res.r4;
     R5 = res.r5;
     R6 = res.r6;
@@ -4866,7 +4866,7 @@ static inline call_sub_80D2430_result call_sub_80D2430(u32 r0, u32 r1, u32 r2, u
 
 /* Spawn a rock on the panel given by the enemy setup entry and store the new
  * object in a rock slot. Nothing is spawned if both slots are in use. */
-static void spawn_rock(u32 battle_data, u32 enemy_setup) {
+static void spawn_rock(u32 battle_data, Rec_spawn_rock_enemy_setup *enemy_setup) {
     u32 slot = battle_data + ROCK_SLOTS_OFFSET;
     if (LD32(slot) != 0) {
         slot += 4;
@@ -4874,13 +4874,13 @@ static void spawn_rock(u32 battle_data, u32 enemy_setup) {
             return;
     }
 
-    u32 panel = LD8(enemy_setup + ROCK_PANEL_BYTE);
+    u32 panel = enemy_setup->unk_01;
     call_object_getPanelParameters_result_spawnRock_8007450 params =
         call_object_getPanelParameters_spawnRock_8007450(panel & 7, panel >> 4);
     u32 panel_flag = (params.r0 & ROCK_PANEL_FLAG) >> 5;
 
     /* the setup byte is read again, as in the original */
-    panel = LD8(enemy_setup + ROCK_PANEL_BYTE);
+    panel = enemy_setup->unk_01;
     call_sub_80D2430_result rock =
         call_sub_80D2430(panel & 7, panel >> 4, 0, params.r3,
                          panel_flag, ROCK_SPAWN_ARG_R6, slot);
@@ -4893,7 +4893,7 @@ static void spawn_rock(u32 battle_data, u32 enemy_setup) {
  * r4, r6 and r7 are preserved across the call. */
 Next spawnRock_8007450(void) {
     u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
-    spawn_rock(R5, R6);
+    spawn_rock(R5, G(Rec_spawn_rock_enemy_setup, R6));
     R4 = saved_r4;
     R6 = saved_r6;
     R7 = saved_r7;
@@ -4941,8 +4941,8 @@ typedef struct {
     u32 r4, r5, r6, r7;
 } MetalCubeRegs;
 
-static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, u32 r6, u32 entry_r7) {
-    MetalCubeRegs out = { entry_r4, r5, r6, entry_r7 };
+static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, Rec_spawn_metal_cube_r6 *r6, u32 entry_r7) {
+    MetalCubeRegs out = { entry_r4, r5, (u32)(uintptr_t)r6, entry_r7 };
     u32 slot_base = r5 + METAL_CUBE_SLOT_BASE_OFFSET;
     u32 free_slot;
 
@@ -4956,16 +4956,16 @@ static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, u32 r6, u32 entry_r7
     }
 
     /* Panel index and row come from the byte at [r6 + 1]. */
-    u32 panel_index = LD8(r6 + 1) & 7;
-    u32 panel_row = LD8(r6 + 1) >> 4;
+    u32 panel_index = r6->unk_01 & 7;
+    u32 panel_row = r6->unk_01 >> 4;
     call_object_getPanelParameters_result panel =
         call_object_getPanelParameters(panel_index, panel_row);
 
     /* The cube flag is bit 5 of the panel's returned r0. */
     u32 cube_flag = (panel.r0 & PANEL_FLAG_MASK) >> 5;
 
-    u32 cube_index = LD8(r6 + 1) & 7;
-    u32 cube_row = LD8(r6 + 1) >> 4;
+    u32 cube_index = r6->unk_01 & 7;
+    u32 cube_row = r6->unk_01 >> 4;
     call_sub_80D85F0_result cube =
         call_sub_80D85F0(cube_index, cube_row, 0, panel.r3,
                          cube_flag, METAL_CUBE_INIT_PARAM, free_slot);
@@ -4978,7 +4978,7 @@ static MetalCubeRegs spawn_metal_cube(u32 entry_r4, u32 r5, u32 r6, u32 entry_r7
 
 /* Thin entry adapter. Inputs: r5, r6, lr. Outputs: r4-r7. */
 Next spawnMetalCube_800748A(void) {
-    MetalCubeRegs out = spawn_metal_cube(R4, R5, R6, R7);
+    MetalCubeRegs out = spawn_metal_cube(R4, R5, G(Rec_spawn_metal_cube_r6, R6), R7);
     R4 = out.r4;
     R5 = out.r5;
     R6 = out.r6;
@@ -5238,15 +5238,15 @@ static inline call_battle_spawnFieldPanelObject_result call_battle_spawnFieldPan
 /* Place a rock cube on the panel named by an enemy setup entry.
  * Setup byte 1 packs the panel position (X in the low 3 bits, Y in the high nibble),
  * and byte 2 is the cube's variant. The cube takes the alliance of the panel it is on. */
-static void spawn_rock_cube(u32 setup) {
-    u32 packed_pos = LD8(setup + 1);
+static void spawn_rock_cube(Rec_spawn_rock_cube_setup *setup) {
+    u32 packed_pos = setup->unk_01;
     u32 panel_x = packed_pos & 7;
     u32 panel_y = packed_pos >> 4;
 
     u32 panel = call_object_getPanelDataOffset(panel_x, panel_y).r0;
     u32 alliance = G(PanelData, panel)->Alliance;
 
-    u32 variant = LD8(setup + 2);
+    u32 variant = setup->unk_02;
 
     call_battle_spawnFieldPanelObject(panel_x, panel_y, alliance, variant,
                                       ROCK_CUBE_BASE_PARAMS + variant,
@@ -5258,7 +5258,7 @@ static void spawn_rock_cube(u32 setup) {
 Next spawnRockCube_80074FA(void) {
     u32 saved_r4 = R4;
     u32 setup = R6;
-    spawn_rock_cube(setup);
+    spawn_rock_cube(G(Rec_spawn_rock_cube_setup, setup));
     R4 = saved_r4;
     R6 = setup;
     RETURN_TO_CALLER();
@@ -5293,14 +5293,14 @@ static inline call_spawnGuardianObject_result call_spawnGuardianObject(u32 r0, u
  * setup[1] packs the panel index in bits 0-2 and a sub-index in the high nibble.
  * setup[2] is the spawn slot. The guardian's alliance comes from its panel data.
  * The callee leaves the result and flags in registers, so nothing is returned. */
-static void spawn_guardian_from_setup(u32 setup, u32 r5) {
-    u8 packed = LD8(setup + 1);
+static void spawn_guardian_from_setup(Rec_spawn_guardian_from_setup_setup *setup, u32 r5) {
+    u8 packed = setup->unk_01;
     u32 sub_index = packed >> 4;
     u32 panel_index = packed & 7;
 
     u32 panel_data = call_object_getPanelDataOffset_spawnGuardian_800751C(panel_index, sub_index).r0;
-    u32 alliance = LD8(panel_data + oPanelData_Alliance);
-    u32 slot = LD8(setup + 2);
+    u32 alliance = G(PanelData, panel_data)->Alliance;
+    u32 slot = setup->unk_02;
 
     /* Fixed parameters: flag 1, and 0xA800C8 read from the literal pool at byte_80077F8. */
     call_spawnGuardianObject(panel_index, sub_index, alliance, slot, 1, r5, 0xA800C8);
@@ -5311,7 +5311,7 @@ Next spawnGuardian_800751C(void) {
     u32 entry_r4 = R4;
     u32 setup = R6;
 
-    spawn_guardian_from_setup(setup, R5);
+    spawn_guardian_from_setup(G(Rec_spawn_guardian_from_setup_setup, setup), R5);
 
     R4 = entry_r4;
     R6 = setup;
@@ -5766,55 +5766,55 @@ static u32 spawn_enemy_object(u32 enemyIndex, u32 panelX, u32 panelY, u32 allian
     if (object == 0)
         return spawned.r0;
 
-    ST8(object + oBattleObject_Alliance, alliance);
+    G(BattleObject, object)->Alliance = alliance;
 
     u32 aiData = call_object_createAIData().r0;
     ST32(object + oBattleObject_AIDataPtr, aiData);
     if (aiData == 0)
         return call_object_freeMemory(object).r0;
 
-    ST8(aiData + oAIData_DisableCounterDecrement, counterDisabled);
-    ST8(object + oBattleObject_Param2, counterDisabled);
+    G(AIData, aiData)->DisableCounterDecrement = counterDisabled;
+    G(BattleObject, object)->Param2 = counterDisabled;
 
     if (call_modifyBattleStateBasedOnAliveBattleActorsAndUnkCond_8007778(object) == 0) {
         /* the battle can't take this actor: release the object and its AI data */
         call_object_freeMemory(object);
-        u32 allocatedAiData = LD32(object + oBattleObject_AIDataPtr);
-        call_battle_freeAIDataBits_800ED80(allocatedAiData);
-        return allocatedAiData;
+        AIData *allocatedAiData = G(AIData, (u32)(uintptr_t)G(BattleObject, object)->AIDataPtr);
+        call_battle_freeAIDataBits_800ED80((u32)(uintptr_t)allocatedAiData);
+        return (u32)(uintptr_t)allocatedAiData;
     }
 
-    ST8(object + oObjectHeader_Flags, LD8(object + oObjectHeader_Flags) | OBJECT_FLAG_PAUSE_UPDATE);
-    ST16(object + oBattleObject_NameID, enemyIndex);
+    G(ObjectHeader, object)->Flags = G(ObjectHeader, object)->Flags | OBJECT_FLAG_PAUSE_UPDATE;
+    G(BattleObject, object)->NameID = enemyIndex;
 
     u32 info = call_GetVerActorTyAndAIIdx_80182B4(enemyIndex).r0;
     u8 version = LD8(info);
-    ST8(aiData + oAIData_Version_16, version);
-    ST8(aiData + oAIData_Version_17, version);
-    ST8(aiData + oAIData_ActorType, LD8(info + 1));
-    ST8(aiData + oAIData_AIIndex, LD8(info + 2));
+    G(AIData, aiData)->Version_16 = version;
+    G(AIData, aiData)->Version_17 = version;
+    G(AIData, aiData)->ActorType = LD8(info + 1);
+    G(AIData, aiData)->AIIndex = LD8(info + 2);
 
     u32 enemyData = call_enemy_getStruct1_battle_spawnEnemyObject(enemyIndex);
-    ST8(aiData + oAIData_VersionVariant, LD8(enemyData + 2));
+    G(AIData, aiData)->VersionVariant = LD8(enemyData + 2);
 
     /* stats: low 12 bits of the first halfword are HP, the top 4 the element */
     u32 stats = call_enemy_getStruct2_battle_spawnEnemyObject(enemyIndex).r0;
     u32 hpAndElement = LD16(stats);
     u32 hp = hpAndElement & 0xFFF;
-    ST16(object + oBattleObject_HP, hp);
-    ST16(object + oBattleObject_MaxHP, hp);
-    ST8(object + oBattleObject_Element, hpAndElement >> 12);
-    ST16(object + oBattleObject_Damage, LD16(stats + 4));
-    ST16(object + oBattleObject_StaminaDamageCounterDisabler, 0xA);
+    G(BattleObject, object)->HP = hp;
+    G(BattleObject, object)->MaxHP = hp;
+    G(BattleObject, object)->Element = hpAndElement >> 12;
+    G(BattleObject, object)->Damage = LD16(stats + 4);
+    G(BattleObject, object)->StaminaDamageCounterDisabler = 0xA;
 
-    ST8(object + oBattleObject_PanelX, panelX);
-    ST8(object + oBattleObject_PanelY, panelY);
-    ST8(object + oBattleObject_FuturePanelX, panelX);
-    ST8(object + oBattleObject_FuturePanelY, panelY);
+    G(BattleObject, object)->PanelX = panelX;
+    G(BattleObject, object)->PanelY = panelY;
+    G(BattleObject, object)->FuturePanelX = panelX;
+    G(BattleObject, object)->FuturePanelY = panelY;
 
-    ST32(aiData + oAIData_BubbleSourceObjectPtr, bubbleSource);
-    ST16(object + oBattleObject_Chip, 0xFFFF);
-    ST8(aiData + oAIData_AISubordinateSlot, 0xFF);
+    G(AIData, aiData)->BubbleSourceObjectPtr = bubbleSource;
+    G(BattleObject, object)->Chip = 0xFFFF;
+    G(AIData, aiData)->AISubordinateSlot = 0xFF;
 
     if (counterDisabled == 0)
         call_battle_addObjectToAllianceEntryList_80077D2(object);
@@ -6023,16 +6023,16 @@ static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
         gauge.r4, gauge.r5, gauge.r6, gauge.r8, gauge.r9, gauge.r11, gauge.r12);
 
     /* Fetch BattleState pointer from Toolkit */
-    u32 battleState = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    BattleState *battleState = eToolkit.BattleStatePtr;
 
     /* Dispatch to the handler selected by the state-byte jump table.
      * The byte at offset 0 is used directly as a table byte-offset
      * (entries at 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14). */
-    u32 stateByte = LD8(battleState + oBattleState_Index_00);
-    battleState = run_state_handler(stateByte, LD32(A_JumpTable8007838 + stateByte), battleState);
+    u32 stateByte = battleState->Index_00;
+    battleState = G(BattleState, run_state_handler(stateByte, LD32(A_JumpTable8007838 + stateByte), (u32)(uintptr_t)battleState));
 
     /* Increment the per-frame battle counter */
-    ST32(battleState + oBattleState_FrameCounter, LD32(battleState + oBattleState_FrameCounter) + 1);
+    battleState->FrameCounter = battleState->FrameCounter + 1;
 
     /* Query how many battle effects are currently active */
     result.effectsCount = call_GetBattleEffects_battle_main_8007800();
@@ -6043,7 +6043,7 @@ static BattleMainResult battle_main(u32 r5, u32 r8, u32 r9, u32 r11, u32 r12) {
     result.nibbleHi = nibbles.r1;
 
     /* Raw state byte at offset 0x0A */
-    result.pauseFlag = LD8(battleState + oBattleState_PauseFlag);
+    result.pauseFlag = battleState->PauseFlag;
     return result;
 }
 
@@ -7373,9 +7373,9 @@ static u32 zn_source_for(bool zero, bool negative) {
 
 /* End the battle sub-phase. The original's last flag setter is MOVS #0,
  * so r0 = 0 with Z set and N clear. */
-static phase_check_result reset_phase(u32 state, phase_check_result res) {
-    ST8(state + oBattleState_Index_01, 4);
-    ST16(state + oBattleState_StatePhaseAndInitFlag, 0);
+static phase_check_result reset_phase(Rec_reset_phase_state *state, phase_check_result res) {
+    state->Index_01 = 4;
+    state->StatePhaseAndInitFlag = 0;
     res.r0 = 0;
     res.zn_source = 0;
     return res;
@@ -7409,12 +7409,12 @@ static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
 
     res.r1 = out_r1;
     if (compare_failed)
-        return reset_phase(state, res);
+        return reset_phase(G(Rec_reset_phase_state, state), res);
 
     /* Start the sub-phase on first entry, otherwise wait on it. */
-    if (LD8(state + oBattleState_SubPhaseInitFlag) == 0) {
+    if (G(BattleState, state)->SubPhaseInitFlag == 0) {
         call_battle_initWaitTimer_result timer;
-        ST8(state + oBattleState_SubPhaseInitFlag, 4);
+        G(BattleState, state)->SubPhaseInitFlag = 4;
         timer = call_battle_initWaitTimer(wait_arg);
         res.r0 = timer.r0;
         res.r1 = timer.r1;
@@ -7435,7 +7435,7 @@ static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
         u32 cleared = call_battle_clearSubstateFlag_801FE64_sub_8007C50();
         res.r1 = cleared;
     }
-    return reset_phase(state, res);
+    return reset_phase(G(Rec_reset_phase_state, state), res);
 }
 
 /* sub_8007C50(r5 = battle state, r7 = wait argument) -> r0, r1, flags */
@@ -7936,9 +7936,9 @@ static void call_state_handler_battle_runFrame(u32 state_index, u32 handler_addr
 
 /* Runs the current state's handler, then the frame's sprite, panel, and OAM updates in
  * order. Returns the frame-status value that was stored. */
-static u32 run_battle_frame(u32 state) {
+static u32 run_battle_frame(Rec_run_battle_frame_state *state) {
     /* The table index is a raw byte offset into the handler table (not scaled). */
-    u32 state_index = LD8(state + oBattleState_Index_01);
+    u32 state_index = state->Index_01;
     u32 handler_addr = LD32(A_off_8007EAC + state_index);
     call_state_handler_battle_runFrame(state_index, handler_addr);
 
@@ -7959,12 +7959,12 @@ static u32 run_battle_frame(u32 state) {
     call_battle_queueAllOamEntries_8009FCC_battle_runFrame();
 
     /* Mark the frame as done in the battle status byte. */
-    ST8(A_eStruct203F7D8 + 1, BATTLE_FRAME_STATUS_DONE);
+    eStruct203F7D8.Unk_01 = BATTLE_FRAME_STATUS_DONE;
     return BATTLE_FRAME_STATUS_DONE;
 }
 
 Next battle_runFrame(void) {
-    R0 = run_battle_frame(R5);
+    R0 = run_battle_frame(G(Rec_run_battle_frame_state, R5));
     R1 = A_eStruct203F7D8;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -8119,7 +8119,7 @@ typedef struct {
 
 /* If the chatbox mask flag is set, do nothing and pass the chatbox results through.
  * Otherwise start a screen fade (12, 16) and mark the battle state as index 8. */
-static FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, u32 r5) {
+static FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, BattleState *r5) {
     FadeCheckResult res;
     call_chatbox_mask_eFlags2009F38_result_sub_8007F14 mask = call_chatbox_mask_eFlags2009F38(0x80);
 
@@ -8129,27 +8129,27 @@ static FadeCheckResult fade_when_chatbox_idle(u32 r2, u32 r3, u32 r5) {
         res.r1 = mask.r1;
         res.r2 = r2;
         res.r3 = r3;
-        res.r5 = r5;
+        res.r5 = (u32)(uintptr_t)r5;
         res.nzValue = mask.r0;
         return res;
     }
 
     /* Flag is clear: fade the screen and set the battle state index. */
     call_SetScreenFade_result_sub_8007F14 fade = call_SetScreenFade_sub_8007F14(0xC, 0x10);
-    ST8(r5 + oBattleState_Index_01, 8);
+    r5->Index_01 = 8;
 
     res.r0 = 8;
     res.r1 = fade.r1;
     res.r2 = fade.r2;
     res.r3 = fade.r3;
-    res.r5 = r5;
+    res.r5 = (u32)(uintptr_t)r5;
     res.nzValue = 8;
     return res;
 }
 
 /* sub_8007F14(r5 = battle object base) -> r0..r3, r5, nz, c, v */
 Next sub_8007F14(void) {
-    FadeCheckResult res = fade_when_chatbox_idle(R2, R3, R5);
+    FadeCheckResult res = fade_when_chatbox_idle(R2, R3, G(BattleState, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -8191,7 +8191,7 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState ca
  * Returns the fade-active result if the fade is still running (nonzero, and
  * the original's flags come from it), else 0 (the original's last flag-setting
  * instruction is MOV #0). */
-static u32 battle_init_next_state(u32 battleState, u32 musicArg) {
+static u32 battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
     u32 fadeActive = call_IsScreenFadeActive().r0;
 
     if (fadeActive != 0)
@@ -8201,15 +8201,15 @@ static u32 battle_init_next_state(u32 battleState, u32 musicArg) {
     call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(0x1A);
 
     /* Schedule the next battle state (battle_main -> dispatch -> state tick). */
-    ST8(battleState + oBattleState_Index_00, 8);
-    ST8(battleState + oBattleState_Index_01, 4);
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    battleState->Index_00 = 8;
+    battleState->Index_01 = 4;
+    battleState->StatePhaseAndInitFlag = 0;
     return 0;
 }
 
 /* battle_initNextState(r2 = music argument, r5 = battle state pointer) -> r0, flags */
 Next battle_initNextState(void) {
-    R0 = battle_init_next_state(R5, R2);
+    R0 = battle_init_next_state(G(Rec_battle_init_next_state_battleState, R5), R2);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -8314,7 +8314,7 @@ typedef struct {
 
 /* Run one frame of the battle state machine: reset the FIFO, run the handler for the
  * current state phase, then draw and queue all sprites and OAM entries. */
-static FrameEndResult run_battle_state_frame(u32 battleState, u32 callbackArg) {
+static FrameEndResult run_battle_state_frame(Rec_run_battle_state_frame_battleState *battleState, u32 callbackArg) {
     FrameEndResult result;
     u32 phase;
     u32 handler;
@@ -8322,7 +8322,7 @@ static FrameEndResult run_battle_state_frame(u32 battleState, u32 callbackArg) {
     call_fifo_resetWriteCounter_800A01C_sub_8007F4E();
 
     /* The phase is a raw byte offset into the handler table, not a scaled index. */
-    phase = LD8(battleState + oBattleState_StatePhase);
+    phase = battleState->StatePhase;
     handler = LD32(A_off_8007F9C + phase);
     call_state_handler_sub_8007F4E(phase, handler);
 
@@ -8340,7 +8340,7 @@ static FrameEndResult run_battle_state_frame(u32 battleState, u32 callbackArg) {
     call_battle_queueAllOamEntries_8009FCC_sub_8007F4E();
 
     /* Mark the frame as finished: flag byte 1 of eStruct203F7D8 is set to 2. */
-    ST8(A_eStruct203F7D8 + 1, 2);
+    eStruct203F7D8.Unk_01 = 2;
 
     result.r0 = 2;
     result.r1 = A_eStruct203F7D8;
@@ -8349,7 +8349,7 @@ static FrameEndResult run_battle_state_frame(u32 battleState, u32 callbackArg) {
 
 /* sub_8007F4E(self = r5 BattleState, r4 = callback argument) -> r0, r1 */
 Next sub_8007F4E(void) {
-    FrameEndResult end = run_battle_state_frame(R5, R4);
+    FrameEndResult end = run_battle_state_frame(G(Rec_run_battle_state_frame_battleState, R5), R4);
     R0 = end.r0;
     R1 = end.r1;
     SET_FLAGS_NZ(R0);
@@ -8398,19 +8398,19 @@ static inline call_IsScreenFadeActive_result_battle_pauseAndFadeOut call_IsScree
 static u32 pause_and_fade_out(u32 battle_state) {
     u32 r5 = battle_state;
 
-    if (LD8(r5 + oBattleState_SubPhaseInitFlag) == 0) {
+    if (G(BattleState, r5)->SubPhaseInitFlag == 0) {
         /* First call: pause the battle, clear the substate, and start the fade-out. */
         call_PauseBattle();
         call_battle_clearSubstateFlag_801FE64();
         r5 = call_screenFade_resetSecondSlot_80062EC(r5).r5;
         r5 = call_SetScreenFade_battle_pauseAndFadeOut(0x0C, 0x10).r5;
-        ST8(r5 + oBattleState_SubPhaseInitFlag, 4);
+        G(BattleState, r5)->SubPhaseInitFlag = 4;
     }
 
     /* Wait until the fade is no longer active, then advance the battle phase. */
     u32 fade_active = call_IsScreenFadeActive_battle_pauseAndFadeOut().r0;
     if (fade_active == 0) {
-        ST16(r5 + oBattleState_StatePhaseAndInitFlag, 4);
+        G(BattleState, r5)->StatePhaseAndInitFlag = 4;
         return 4;
     }
     return fade_active;
@@ -8434,20 +8434,20 @@ static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D6
 /* battle_requestStateTransition: if the battle state's gate test passes (returns 0),
  * request a transition by setting the main and tick state indices and clearing the
  * state phase/init flag. Returns the gate test's result if it was nonzero, else 0. */
-static u32 battle_request_state_transition(u32 battleState) {
+static u32 battle_request_state_transition(Rec_battle_request_state_transition_battleState *battleState) {
     u32 gateResult = call_test0x200bc50_0x5_813D60C().r0;
     if (gateResult != 0)
         return gateResult;
 
-    ST8(battleState + oBattleState_Index_00, 8);       /* main dispatcher: state handler */
-    ST8(battleState + oBattleState_Index_01, 4);       /* state tick handler */
-    ST16(battleState + oBattleState_StatePhaseAndInitFlag, 0);
+    battleState->Index_00 = 8;       /* main dispatcher: state handler */
+    battleState->Index_01 = 4;       /* state tick handler */
+    battleState->StatePhaseAndInitFlag = 0;
     return 0;
 }
 
 /* battle_requestStateTransition(r5 = BattleState) -> r0 */
 Next battle_requestStateTransition(void) {
-    R0 = battle_request_state_transition(R5);
+    R0 = battle_request_state_transition(G(Rec_battle_request_state_transition_battleState, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }

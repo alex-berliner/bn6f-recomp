@@ -166,7 +166,7 @@ class Model:
                     st.leaves.append(dataclasses.replace(lf, path=f"{name}.{lf.path}", offset=off + lf.offset))
 
     def struct(self, name: str) -> Struct | None:
-        return self.structs.get(self.aliases.get(name, name))
+        return self.structs.get(self.aliases.get(name, name)) or self.records.get(name)
 
     def data_struct(self, name: str) -> Struct | None:
         """The struct of a data label: its Rec_ type, or a struct of bn6f_structs.h."""
@@ -802,14 +802,25 @@ class FunctionRewriter:
             return f"&{text}"
         return f"&{text}[{at}]" if at and dd is not None else f"{text} + {at}" if at else text
 
-    def type_pointers(self, decls: dict) -> dict[str, list]:
+    def type_pointers(self, decls: dict, roots: dict[str, tuple[str, int]]) -> dict[str, list]:
         """Fill data_vars: the locals data_types.label_pointers() follows whose labels have one declared type and whose
-        every value and access has a typed form. Returns their values (data_types.PointerValue)."""
+        every value and access has a typed form; ROOTS: the parameters with a type of tools/param_types.py. Returns their
+        values (data_types.PointerValue; none for a parameter)."""
         import data_types
-        if "A_" not in self.b[self.lo:self.hi]:
+        if "A_" not in self.b[self.lo:self.hi] and not roots:
             return {}
-        values = {n: v for n, v in data_types.label_pointers(self.src, self.b, self.lo, self.hi).items() if n in decls}
+        found = data_types.label_pointers(self.src, self.b, self.lo, self.hi, None, set(roots))
+        values = {n: v for n, v in found.items() if n in decls} | {n: [] for n in roots}
+        for n, (ctype, size) in roots.items():
+            self.data_vars[n] = DataPointer(ctype, False, size)
         for n, vals in values.items():
+            if n in roots:
+                continue
+            if any(v.label.startswith("@") for v in vals):       # `u32 entry = table + i * 8`, TABLE a typed parameter
+                kinds = {roots.get(v.label[1:]) for v in vals}
+                if len(kinds) == 1 and None not in kinds:
+                    self.data_vars[n] = DataPointer(*(lambda k: (k[0], False, k[1]))(kinds.pop()))
+                continue
             ds = [self.m.data.get(v.label) for v in vals]
             if None in ds or len({d.ctype for d in ds}) != 1:
                 continue
@@ -1175,7 +1186,10 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
             init = part[d[1]:d[2]].strip()
             if re.fullmatch(r"A_e\w+", init) and init[2:] in m.globals:
                 fw.alias[n] = init
-    pointers = fw.type_pointers({n: d for n, d in decls.items() if n not in dup})   # locals that walk a data label
+    owner = re.match(r"/\* ── (\w+) ── \*/", part)
+    mine = {n: PARAMS.get((f"{owner[1] if owner else ''}:{fn.name}", n)) or PARAMS.get((fn.name, n)) for n in params}
+    roots = {n: t for n, t in mine.items() if t and n in cand - bad and n not in fw.assigned and f"{n}_addr" not in b[sig_start:b1]}
+    pointers = fw.type_pointers({n: d for n, d in decls.items() if n not in dup}, roots)   # locals that walk a data label
     cand -= set(pointers)
     # the struct of each remaining candidate: the offsets used with it, the pointer field it was loaded from
     evidence: dict[str, set[str]] = {n: set() for n in cand}
@@ -1223,6 +1237,7 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
             at, end = ls, le + 1                   # the whole line
         edits.append((at, end, ""))
     fw.convert |= set(pointers)
+    fw.params |= set(pointers) & set(params)
     for n in sorted(fw.convert - set(pointers)):
         t = fw.vars[n]
         if n in decls and n in cand:
@@ -1235,6 +1250,8 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
             edits.append((lo, hi, f" G({t}, {fw.rewrite(lo, hi).strip()})"))
     for n, vals in pointers.items():
         fw.rep.typed_vars.append(n)
+        if n in params:
+            continue
         at, name_end, end = decls[n]
         edits.append((at, name_end, f"{fw.data_vars[n].decl}{n}" + (" =" if end is not None else "")))
         for v in {(v.lo, v.hi, v.step) for v in vals if v.lo >= 0}:
@@ -1254,7 +1271,8 @@ def function_pass(part: str, b: str, fn, rep: Report) -> tuple[int, int, str] | 
         mm = re.compile(rf"u32\s+{n}\b").search(head, pos)
         head = head[:mm.start()] + f"u32 {n}_addr" + head[mm.end():]
     for n in sorted(fw.params, key=lambda x: params[x]):
-        pro += f"\n    {fw.vars[n]} *{n} = G({fw.vars[n]}, {n}_addr);"
+        t = fw.data_vars[n].ctype if n in fw.data_vars else fw.vars[n]
+        pro += f"\n    {t} *{n} = G({t}, {n}_addr);"
     new = head + "{" + pro + "".join(out) + "}"
     return (sig_start, b1 + 1, new) if new != part[sig_start:b1 + 1] else None
 
@@ -1299,6 +1317,17 @@ def pick_type(m: Model, types: set[str]) -> str | None:
 
 
 # ── parts ───────────────────────────────────────────────────────────────────────────────────────────────
+
+PARAMS: dict[tuple[str, str], tuple[str, int]] = {}    # (function, u32 parameter) -> (type, sizeof): tools/param_types.py
+
+
+def use_params(game: Path = GAME) -> int:
+    """Load the parameter types of the game at GAME into PARAMS and return how many there are."""
+    import param_types
+    PARAMS.clear()
+    PARAMS.update(param_types.table(game))
+    return len(PARAMS)
+
 
 INFER: dict[tuple[str, str], str] = {}          # (function, variable) -> struct: the inferred bases (struct_infer.py)
 _INFER_KEY: dict[str, str] = {}
@@ -1639,8 +1668,11 @@ def main() -> None:
             p.add_argument("--limit", type=int, default=30)
         else:
             p.add_argument("names", nargs="+")
+        p.add_argument("--params", action="store_true", help="also type `u32` parameters by what their flow shows (tools/param_types.py)")
     a = ap.parse_args()
     game = Path(a.game)
+    if a.params:
+        use_params(game)
     if a.cmd == "show":
         for pl in plans(game, set(a.names)):
             sys.stdout.writelines(difflib.unified_diff(pl.old.splitlines(True), pl.new.splitlines(True), pl.part, pl.part))

@@ -398,31 +398,31 @@ Next callback_noop_8033A7C(void) {
 
 /* ── battle_initBattleStartOverlay_8033A80 ── */
 /* Typed callees of the battle-start overlay setup (defined elsewhere). */
-void apply_offset_and_tick(u32 index, u32 state_ptr);
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr);
 void draw_battle_start_overlay(u32 table_index);
 void queue_navi_gfx(u32 base_offset);
 
 /* Set up the battle-start overlay: queue its OAM frame (frame index 0),
  * draw the overlay (index 0), then transfer its graphics (index 0).
  * None of the calls changes the state pointer, so it is returned unchanged. */
-static u32 init_battle_start_overlay(u32 state_ptr) {
+static u32 init_battle_start_overlay(Rec_apply_offset_and_tick_state_ptr *state_ptr) {
     apply_offset_and_tick(0, state_ptr);
     draw_battle_start_overlay(0);
     queue_navi_gfx(0);
-    return state_ptr;
+    return (u32)(uintptr_t)state_ptr;
 }
 
 /* battle_initBattleStartOverlay_8033A80(state pointer in R5) -> state pointer in R5 */
 Next battle_initBattleStartOverlay_8033A80(void) {
-    R5 = init_battle_start_overlay(R5);
+    R5 = init_battle_start_overlay(G(Rec_apply_offset_and_tick_state_ptr, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── onUpdateInRealWorld_8033A96 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-void apply_offset_and_tick(u32 index, u32 state_ptr);
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr);
 /* generated wrapper: sprite_queueOamByFrameIndex_8033B80 calls its typed function apply_offset_and_tick directly (C values, no guest registers) */
-static inline void call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(u32 index, u32 state_ptr) {
+static inline void call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr) {
     apply_offset_and_tick(index, state_ptr);
 }
 
@@ -449,7 +449,7 @@ static inline void call_gfxTransfer_8033DA0_onUpdateInRealWorld_8033A96(u32 base
  * draw the battle-start overlay, queue the Navi icon OAM entry, then run the
  * graphics transfer. Each call uses argument 0 except the sprite queue, which
  * takes the battle object. */
-static void update_real_world_battle_object(u32 battle_object) {
+static void update_real_world_battle_object(Rec_apply_offset_and_tick_state_ptr *battle_object) {
     call_sprite_queueOamByFrameIndex_8033B80_onUpdateInRealWorld_8033A96(0, battle_object);
     call_battle_drawBattleStartOverlay_8033F80_onUpdateInRealWorld_8033A96(0);
     call_battleObject_queueRealWorldNaviIconOAM_8033BE8_onUpdateInRealWorld_8033A96();
@@ -457,7 +457,7 @@ static void update_real_world_battle_object(u32 battle_object) {
 }
 
 Next onUpdateInRealWorld_8033A96(void) {
-    update_real_world_battle_object(R5);
+    update_real_world_battle_object(G(Rec_apply_offset_and_tick_state_ptr, R5));
     RETURN_TO_CALLER();
 }
 
@@ -827,8 +827,8 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawO
 
 TimerTickResult_internet_tickAlertSoundTimer tick_alert_sound_timer(u32 r2, S2011E30 *r5);
 /* generated wrapper: internet_tickAlertSoundTimer calls its typed function tick_alert_sound_timer directly (C values, no guest registers) */
-static inline void call_internet_tickAlertSoundTimer(u32 r2, u32 r5) {
-    tick_alert_sound_timer(r2, G(S2011E30, r5));
+static inline void call_internet_tickAlertSoundTimer(u32 r2, S2011E30 *r5) {
+    tick_alert_sound_timer(r2, r5);
 }
 
 typedef struct { u32 name_text, name_len, banner_tile, banner_rows, text_dst, text_src, tile_count, char_index, tile_base, text_row, toolkit, text_x, text_y; bool z, n, c, v; } call_RenderMapName_8033EE8_result;
@@ -847,7 +847,7 @@ static void redraw_overworld_ui(u32 self_state) {
     /* Battle-start overlay in mode 1. The alert timer takes the overlay's timer and UI state. */
     call_battle_drawBattleStartOverlay_8033F80_result_internet_redrawOverworldUi overlay =
         call_battle_drawBattleStartOverlay_8033F80_internet_redrawOverworldUi(1);
-    call_internet_tickAlertSoundTimer(overlay.alert_timer, overlay.ui_state);
+    call_internet_tickAlertSoundTimer(overlay.alert_timer, G(S2011E30, overlay.ui_state));
 
     /* Map name draws last; its outputs stay in the guest registers. */
     call_RenderMapName_8033EE8();
@@ -957,8 +957,8 @@ static void call_sub_802FE28_sub_8033B80(u32 a1, u16 a2, int a3, int a4) {
  * The byte at (byte_8033BB8 + state_byte + r0*0x18) is shifted left 16 and added
  * to a fixed base, forming the routine address handed to sprite_queueOamEntryThunk_802FE28.
  * The state's frame counter (byte at state+5) is then incremented and wrapped at 0x18. */
-void apply_offset_and_tick(u32 index, u32 state_ptr) {
-    u32 state_byte = LD8(state_ptr + 5);
+void apply_offset_and_tick(u32 index, Rec_apply_offset_and_tick_state_ptr *state_ptr) {
+    u32 state_byte = state_ptr->unk_05;
     u32 table_index = state_byte + index * 0x18u;
     u32 offset = byte_8033BB8[table_index];
     u32 routine_addr = 0x80028003u + (offset << 16);
@@ -968,11 +968,11 @@ void apply_offset_and_tick(u32 index, u32 state_ptr) {
 
     if (frame >= 0x18)
         frame = 0;
-    ST8(state_ptr + 5, frame);
+    state_ptr->unk_05 = frame;
 }
 
 Next sprite_queueOamByFrameIndex_8033B80(void) {
-    apply_offset_and_tick(R0, R5);
+    apply_offset_and_tick(R0, G(Rec_apply_offset_and_tick_state_ptr, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1091,36 +1091,36 @@ static inline void call_PlaySoundEffect_updateChipSlotGfx_8033C68(u32 sound_id, 
 
 /* Chip slot animation step. obj+6 is the animation frame (0..0x11, wrapping to 0).
  * obj+7 is a countdown; when it runs out, the slot plays its sound and resets to 0x60. */
-static void update_chip_slot_gfx(u32 obj) {
-    u32 frame = LD8(obj + 6);
+static void update_chip_slot_gfx(Rec_update_chip_slot_gfx_obj *obj) {
+    u32 frame = obj->unk_06;
     u32 src = off_8033D2C[frame];
     call_QueueWordAlignedGFXTransfer_updateChipSlotGfx_8033C68(src, 0x6017400, 0x100);
 
-    frame = LD8(obj + 6);
+    frame = obj->unk_06;
     call_gfxTransfer_8033DA0(byte_8033CC4[frame]);
 
     /* Advance to the next frame, wrapping after 18 frames. */
-    frame = LD8(obj + 6) + 1;
+    frame = (u32)obj->unk_06 + 1;
     if (frame >= 0x12)
         frame = 0;
-    ST8(obj + 6, frame);
+    obj->unk_06 = frame;
 
     call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(0x801740FD, 0xC7A0, 1, 0);
     call_sprite_queueOamEntryThunk_802FE28_updateChipSlotGfx_8033C68(0xA017400D, 0xC7A0, 1, 0);
 
     /* Tick the countdown. At zero or below, play the sound and restart it.
      * r2 = 1 is still the value set for the second sprite call. */
-    s32 timer = (s32)LD8(obj + 7) - 1;
+    s32 timer = (s32)obj->unk_07 - 1;
     if (timer > 0) {
-        ST8(obj + 7, timer);
+        obj->unk_07 = timer;
     } else {
         call_PlaySoundEffect_updateChipSlotGfx_8033C68(0x9A, 1);
-        ST8(obj + 7, 0x60);
+        obj->unk_07 = 0x60;
     }
 }
 
 Next updateChipSlotGfx_8033C68(void) {
-    update_chip_slot_gfx(R5);
+    update_chip_slot_gfx(G(Rec_update_chip_slot_gfx_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1154,19 +1154,19 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroO
 #define INTRO_OVERLAY_VRAM_DEST    0x6017400
 #define INTRO_OVERLAY_COPY_SIZE    0x100
 
-static void battle_animateIntroOverlayFrame(u32 overlay) {
+static void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay) {
     /* Look up this frame's source graphics from the per-frame pointer table. */
-    u32 frame = LD8(overlay + INTRO_OVERLAY_FRAME_OFFSET);
-    u32 frame_gfx = LD32(A_off_8033D2C + frame * 4);
+    u32 frame = overlay->unk_06;
+    u32 frame_gfx = off_8033D2C[frame];
     call_QueueEightWordAlignedGFXTransfer_battle_animateIntroOverlayFrame_8033CF0(frame_gfx, INTRO_OVERLAY_VRAM_DEST,
                                           INTRO_OVERLAY_COPY_SIZE);
 
     /* Advance the frame counter, wrapping to 0 at the end of the animation.
      * The counter is re-read after the copy, as the original does. */
-    frame = LD8(overlay + INTRO_OVERLAY_FRAME_OFFSET) + 1;
+    frame = (u32)overlay->unk_06 + 1;
     if (frame >= INTRO_OVERLAY_FRAME_COUNT)
         frame = 0;
-    ST8(overlay + INTRO_OVERLAY_FRAME_OFFSET, frame);
+    overlay->unk_06 = frame;
 
     /* Queue the two intro sprite entries. */
     call_sprite_queueOamEntryThunk_802FE28_battle_animateIntroOverlayFrame_8033CF0(0x801740FD, 0xC7A0, 1, 0);
@@ -1175,7 +1175,7 @@ static void battle_animateIntroOverlayFrame(u32 overlay) {
 
 /* battle_animateIntroOverlayFrame_8033CF0(r5 = overlay) */
 Next battle_animateIntroOverlayFrame_8033CF0(void) {
-    battle_animateIntroOverlayFrame(R5);
+    battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2196,18 +2196,18 @@ static void call_through_address(u32 address) { /* register form: calls through 
     GUEST_CALL_ADDR(address);
 }
 
-static void run_object_state_tick(u32 obj) {
+static void run_object_state_tick(Rec_run_object_state_tick_obj *obj) {
     /* The state byte is used directly as a byte offset into the table, unscaled. */
-    u32 state_index = LD8(obj + OBJ_STATE_INDEX_OFFSET);
+    u32 state_index = obj->unk_01;
     u32 handler = jt_8034230[state_index / sizeof(*jt_8034230)];
 
     call_through_address(handler);
 
-    ST32(obj + OBJ_TICK_COUNT_OFFSET, LD32(obj + OBJ_TICK_COUNT_OFFSET) + 1);
+    obj->unk_08 = obj->unk_08 + 1;
 }
 
 Next ho_8034218(void) {
-    run_object_state_tick(R5);
+    run_object_state_tick(G(Rec_run_object_state_tick_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2317,11 +2317,11 @@ static inline void call_ZeroFillGFX30025c0(void) {
     zero_fill_bg_tile_id_blocks(&eToolkit);
 }
 
-void jack_in_animation_gfx(u32 obj);
+void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj);
 /* generated wrapper: decompJackInAnimationGfx_8034314 calls its typed function jack_in_animation_gfx directly (C values, no guest registers) */
-static inline u32 call_decompJackInAnimationGfx_8034314(u32 obj) {
+static inline u32 call_decompJackInAnimationGfx_8034314(Rec_jack_in_animation_gfx_obj *obj) {
     jack_in_animation_gfx(obj);
-    return obj;
+    return (u32)(uintptr_t)obj;
 }
 
 u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
@@ -2354,7 +2354,7 @@ static call_sub_80343B0_result init_jack_in_animation_screen(u32 state) {
     call_toolkit_applyOverlayPalette_80015FC(9);
     call_zeroFillVRAM();
     call_ZeroFillGFX30025c0();
-    state = call_decompJackInAnimationGfx_8034314(state);
+    state = call_decompJackInAnimationGfx_8034314(G(Rec_jack_in_animation_gfx_obj, state));
     call_SetRenderInfoLCDControl(0x1341);
 
     ST16(state + 4, 0x50);
@@ -2405,15 +2405,15 @@ static void post_fade_update(void) {
  * If a fade is active, decrement its timer; when the timer reaches zero,
  * start the next fade phase at intensity 0x10 and mark the structure
  * phase byte as 8.  Always runs the post-update routine at the end. */
-static void fade_timer_tick(u32 fade_state) {
+static void fade_timer_tick(Rec_fade_timer_tick_fade_state *fade_state) {
     if (screen_fade_active_sub_80342A4()) {
-        u32 timer = LD16(fade_state + FADE_TIMER);
+        u32 timer = fade_state->unk_04;
         timer -= 1;
-        ST16(fade_state + FADE_TIMER, timer);
+        fade_state->unk_04 = timer;
 
         if ((s32)timer <= 0) {
             set_screen_fade(4, 0x10);
-            ST8(fade_state + FADE_PHASE, 8);
+            fade_state->unk_01 = 8;
         }
     }
 
@@ -2422,7 +2422,7 @@ static void fade_timer_tick(u32 fade_state) {
 
 /* fadeTimerTick_80342A4 (r5 = fade state ptr) → void */
 Next fadeTimerTick_80342A4(void) {
-    fade_timer_tick(R5);
+    fade_timer_tick(G(Rec_fade_timer_tick_fade_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -2597,11 +2597,11 @@ static inline void call_sub_80465A0(u32 frameList) {
  * frame list (tile 0x39 entries for tiles 0..E, 0xFF terminator).
  * r3 and the condition flags are left exactly as the original leaves them: by the
  * callees themselves, not by this code. */
-void jack_in_animation_gfx(u32 obj) {
+void jack_in_animation_gfx(Rec_jack_in_animation_gfx_obj *obj) {
     call_decompAndCopyData(A_initRefs_8034338);
 
-    ST8(obj + 3, 0);                            /* obj+3 = 0 */
-    ST16(obj + 6, off_8034400.unk_08);     /* obj+6 = dword_8034408 */
+    obj->unk_03 = 0;                            /* obj+3 = 0 */
+    obj->unk_06 = off_8034400.unk_08;     /* obj+6 = dword_8034408 */
 
     call_sub_8046664(A_off_8034400);
     call_sub_80465A0(A_byte_8034370);
@@ -2609,7 +2609,7 @@ void jack_in_animation_gfx(u32 obj) {
 
 /* decompJackInAnimationGfx_8034314(r5 = animation state object) -> r2 r3 r4-r7, nz c v */
 Next decompJackInAnimationGfx_8034314(void) {
-    jack_in_animation_gfx(R5);
+    jack_in_animation_gfx(G(Rec_jack_in_animation_gfx_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -4737,15 +4737,15 @@ Next loc_80353EA(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims_sprite_loadBeastSpAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* sprite_loadBeastSpAnims: 08035408-08035424 THUMB, bn6f asm03_1_0.s:3241
  * Loads the beast sprite animation script table. The callee's register results
  * are left in place by the wrapper call; only r0 = 0 is returned here. */
 u32 load_beast_sp_anims(void) {
-    call_LoadGFXAnims_sprite_loadBeastSpAnims(A_off_8035418);
+    call_LoadGFXAnims_sprite_loadBeastSpAnims(G(u32, A_off_8035418));
     return 0;
 }
 
@@ -4775,8 +4775,8 @@ static inline s32 call_get_battle_effects_sub_8035424(void) {
 
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_load_gfx_anims(u32 gfx_anim_data) {
-    load_gfx_anim_list(G(u32, gfx_anim_data));
+static inline void call_load_gfx_anims(u32 *gfx_anim_data) {
+    load_gfx_anim_list(gfx_anim_data);
 }
 
 /* Load death-animation GFX scripts only when EVENT_28 is active
@@ -4786,7 +4786,7 @@ void gate_load_death_gfx_anims(void) {
         return;
     if (call_get_battle_effects_sub_8035424() & BATTLE_EFFECT_FLAG_BIT3)
         return;
-    call_load_gfx_anims(A_off_8035448);
+    call_load_gfx_anims(G(u32, A_off_8035448));
 }
 
 Next battle_loadDeathAnims_8035424(void) {
@@ -5027,8 +5027,8 @@ static inline call_TestEventFlag_result call_TestEventFlag(u32 r0) {
 
 u32 load_gfx_anim_list(u32 *gfxAnimList);
 /* generated wrapper: LoadGFXAnims calls its typed function load_gfx_anim_list directly (C values, no guest registers) */
-static inline void call_LoadGFXAnims(u32 gfxAnimList) {
-    load_gfx_anim_list(G(u32, gfxAnimList));
+static inline void call_LoadGFXAnims(u32 *gfxAnimList) {
+    load_gfx_anim_list(gfxAnimList);
 }
 
 /* Table at byte_8035670: 4-byte entries of { u16 key, u16 event flag },
@@ -5054,7 +5054,7 @@ static void load_gfx_anims_for_object(Toolkit *object, u32 *comparedMapId) {
 
     /* TestEventFlag: Z clear when the flag is set */
     if (!call_TestEventFlag(entry->unk_02).z)
-        call_LoadGFXAnims(A_off_8035688);
+        call_LoadGFXAnims(G(u32, A_off_8035688));
 }
 
 /* object_loadGfxAnimsIfEventFlagSet_8035640(r10 = object) -> r1 = last map id compared;

@@ -280,10 +280,12 @@ class PointerValue:
 LOCAL_U32 = re.compile(r"(?<![\w.(])(?:const\s+)?u32\s+(?=\w+\s*(?:=(?!=)|;|,))")
 
 
-def label_pointers(text: str, b: str, lo: int, hi: int, consts: dict | None = None) -> dict[str, list[PointerValue]]:
+def label_pointers(text: str, b: str, lo: int, hi: int, consts: dict | None = None,
+                   roots: set[str] = frozenset()) -> dict[str, list[PointerValue]]:
     """The `u32` locals of the function body B[lo:hi] whose every value is a data label plus an offset: `u32 entry = A_tbl
     + i * 12;`, `p += 2`, or another such local plus an offset. An access through one is an access of the label. A local
-    with any other value (a call, a load, a parameter) or whose address is taken is not in the result."""
+    with any other value (a call, a load, a parameter) or whose address is taken is not in the result. ROOTS: parameters
+    that are bases too (tools/param_types.py), with the label `@name`."""
     import struct_pass as sp
     m, syms = sp.model(), label_addresses()
     if consts is None:
@@ -329,6 +331,8 @@ def label_pointers(text: str, b: str, lo: int, hi: int, consts: dict | None = No
                 bases.append([PointerValue(t[2:], 0, (), a, z)])
             elif t == name:
                 own = True
+            elif t in roots:
+                bases.append([PointerValue("@" + t, 0, (), a, z)])
             elif t in out:
                 bases.append(out[t])
             elif t in raw:

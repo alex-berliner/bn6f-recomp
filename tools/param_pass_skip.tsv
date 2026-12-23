@@ -1,0 +1,36 @@
+# parts tools/param_pass.py leaves as they are: name, body (keeps its body, follows its callees' signatures) or hold (its signatures too), why
+NPCCommand_set_z_reach	body	crashes on random inputs only
+SetCurPETNaviStatsByte	body	crashes on random inputs only
+ai_attackLiftIntoAir	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+ai_waitThenResetScript	body	crashes on random inputs only
+battleObject_togglePlayerAllyLockout_808FF44	body	crashes on random inputs only
+battle_beastSpDialogAwaitChatboxClearB_81372E4	body	crashes on random inputs only
+battle_beastSpWaitChatboxFreeStep_813749C	body	crashes on random inputs only
+battle_chargeStepObjectUpdate	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+battle_setByte67ToOne	body	crashes on random inputs only
+battle_settleCollisionCounters	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+battle_updateWaitForRelatedAction	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+battlerFinishAction_803A84E	body	crashes on random inputs only
+camera_restartWithScriptHead	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+chatbox_setState50IfFlag80Clear_813725C	body	crashes on random inputs only
+chatbox_sprite_8042770	body	crashes on random inputs only
+chatbox_stackPop	body	memory differs on random inputs only
+chatbox_store40IfFlag80Clear_81371A0	body	crashes on random inputs only
+link_resetOrStartWaitTimer_8130864	body	crashes on random inputs only
+link_stateMachineRunStep_8144250	body	crashes on random inputs only
+object_setCollisionStatusEffect2	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+playCurMoveSfxAndMarkObject_803AED8	body	crashes on random inputs only
+rfu_UNI_PARENT_getDRAC_ACK	body	crashes on random inputs only
+storeByteAt_r6_80A7B9E	body	crashes on random inputs only
+sub_8013F14	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+sub_801FFD6	body	crashes on random inputs only
+sub_803C040	body	memory differs on random inputs only
+sub_8089B94	body	crashes on random inputs only
+sub_80A7160	body	crashes on random inputs only
+sub_80BBAB8	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+sub_80BC3AE	body	differs on a synthetic call
+sub_8127760	body	memory differs on random inputs only
+sub_812CDF4	body	crashes on random inputs only
+sub_80E146C	body	does not compile: a record field is u32 where the body has a pointer, or the other way round
+owPlayer_toggleUsingCopybot_809e4bc	body	does not compile: the record has GameStatePtr as u32 (the parameter is the Toolkit)
+sub_813278C	body	crashes on random inputs only

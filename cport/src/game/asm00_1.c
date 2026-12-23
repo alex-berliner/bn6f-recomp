@@ -174,7 +174,7 @@ static void encode_cv_for_cmp(bool c, bool v, u32 *a, u32 *b) {
     else                { *a = 1;          *b = 0x80000000u; }
 }
 
-static SpawnResult spawn_battle_object(u32 obj_type, u32 ctx_stack) {
+static SpawnResult spawn_battle_object(u32 obj_type, Rec_spawn_battle_object_ctx_stack *ctx_stack) {
     SpawnResult res;
 
     u32 type = obj_type & 0xF;
@@ -222,11 +222,11 @@ static SpawnResult spawn_battle_object(u32 obj_type, u32 ctx_stack) {
     ST8(cursor, unk_0e);
 
     /* Copy the 5-word init record from the caller's stack frame. */
-    u32 init0 = LD32(ctx_stack);
-    u32 init1 = LD32(ctx_stack + 4);
-    u32 init2 = LD32(ctx_stack + 8);
-    u32 init3 = LD32(ctx_stack + 12);
-    u32 init4 = LD32(ctx_stack + 16);
+    u32 init0 = ctx_stack->unk_00;
+    u32 init1 = ctx_stack->unk_04;
+    u32 init2 = ctx_stack->unk_08;
+    u32 init3 = ctx_stack->unk_0C;
+    u32 init4 = ctx_stack->unk_10;
 
     G(BattleObject, cursor)->Index = init0;
     G(BattleObject, cursor)->XCoord = init1;
@@ -243,7 +243,7 @@ static SpawnResult spawn_battle_object(u32 obj_type, u32 ctx_stack) {
 }
 
 Next SpawnBattleObjectCommon(void) {
-    SpawnResult res = spawn_battle_object(R0, R1);
+    SpawnResult res = spawn_battle_object(R0, G(Rec_spawn_battle_object_ctx_stack, R1));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -560,15 +560,15 @@ static inline void call_UpdateBattleObjectLinkedList(u32 r5) {
  * up at the same address as before. */
 #define SPAWN_OBJ_TYPE 3u   /* obj_type argument of SpawnBattleObjectCommon */
 
-static void spawn_battle_object_from_args(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 args) {
-    ST32(args + 0, r0);
-    ST32(args + 4, r1);
-    ST32(args + 8, r2);
-    ST32(args + 12, r3);
-    ST32(args + 16, r4);
+static void spawn_battle_object_from_args(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, Rec_spawn_battle_object_ctx_stack *args) {
+    args->unk_00 = r0;
+    args->unk_04 = r1;
+    args->unk_08 = r2;
+    args->unk_0C = r3;
+    args->unk_10 = r4;
 
     /* The callee leaves r3, r4 and r6 in the registers, so only the object pointer is needed here. */
-    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, args);
+    call_SpawnBattleObjectCommon_result spawned = call_SpawnBattleObjectCommon(SPAWN_OBJ_TYPE, (u32)(uintptr_t)args);
     if (spawned.r5 != 0)
         call_UpdateBattleObjectLinkedList(spawned.r5);
 }
@@ -579,7 +579,7 @@ Next battleObject_spawnType3AndLink_8003374(void) {
     /* register form: the argument frame is a guest-stack buffer whose address is
      * passed to the callee, so SP is moved down for the call and restored after it. */
     SP -= 0x1C;
-    spawn_battle_object_from_args(R0, R1, R2, R3, R4, SP);
+    spawn_battle_object_from_args(R0, R1, R2, R3, R4, G(Rec_spawn_battle_object_ctx_stack, SP));
     SP += 0x1C;
     RETURN_TO_CALLER();
 }
@@ -690,14 +690,14 @@ static inline call_object_attachToEUnkBattleObjectLinkedList_8003400_result_obje
  * back, it is attached to the linked list.
  * Returns a value whose N and Z match the flags the original leaves behind.
  * C and V are left as the last call set them. */
-static u32 spawn_type4_object(u32 in_r0, u32 in_r1, u32 in_r2, u32 in_r3, u32 in_r4, u32 ctx_stack) {
-    ST32(ctx_stack + 0, in_r0);
-    ST32(ctx_stack + 4, in_r1);
-    ST32(ctx_stack + 8, in_r2);
-    ST32(ctx_stack + 12, in_r3);
-    ST32(ctx_stack + 16, in_r4);
+static u32 spawn_type4_object(u32 in_r0, u32 in_r1, u32 in_r2, u32 in_r3, u32 in_r4, Rec_spawn_type4_object_ctx_stack *ctx_stack) {
+    ctx_stack->unk_00 = in_r0;
+    ctx_stack->unk_04 = in_r1;
+    ctx_stack->unk_08 = in_r2;
+    ctx_stack->unk_0C = in_r3;
+    ctx_stack->unk_10 = in_r4;
 
-    call_SpawnBattleObjectCommon_result_object_spawnType4 spawned = call_SpawnBattleObjectCommon_object_spawnType4(4, ctx_stack);
+    call_SpawnBattleObjectCommon_result_object_spawnType4 spawned = call_SpawnBattleObjectCommon_object_spawnType4(4, (u32)(uintptr_t)ctx_stack);
     u32 battle_object = spawned.r5;
 
     /* tst r5, r5: a null object skips the attach, leaving N clear and Z set. */
@@ -722,7 +722,7 @@ static u32 spawn_type4_object(u32 in_r0, u32 in_r1, u32 in_r2, u32 in_r3, u32 in
  * reproduced. */
 Next object_spawnType4(void) {
     SP -= 0x1C;   /* register form: the scratch buffer's guest address (SP) is passed to the callee */
-    u32 flag_source = spawn_type4_object(R0, R1, R2, R3, R4, SP);
+    u32 flag_source = spawn_type4_object(R0, R1, R2, R3, R4, G(Rec_spawn_type4_object_ctx_stack, SP));
     SP += 0x1C;   /* register form: release the frame */
     SET_FLAGS_NZ(flag_source);
     RETURN_TO_CALLER();
@@ -932,11 +932,11 @@ static CompareOperands compare_operands_for_cv(bool c, bool v) {
 
 static AttachOutcome attach_or_update(u32 object_base) {
     AttachOutcome out;
-    u32 node = object_base - oBattleObject_LinkedList_Size;
-    u32 head = LD32(A_eUnkBattleObjectLinkedList);
+    BattleObject *node = G(BattleObject, object_base - oBattleObject_LinkedList_Size);
+    BattleObjectsLinkedListSentinel *head = eUnkBattleObjectLinkedList.Prev;
 
     /* Node is already the head, or the list is empty: refresh via the update routine. */
-    if (node == head || head == 0) {
+    if ((u32)(uintptr_t)node == (u32)(uintptr_t)head || head == 0) {
         call_UpdateBattleObjectLinkedList_result upd = call_UpdateBattleObjectLinkedList_object_attachToEUnkBattleObjectLinkedList_8003400(object_base);
         CompareOperands cv = compare_operands_for_cv(upd.c, upd.v);
 
@@ -950,20 +950,20 @@ static AttachOutcome attach_or_update(u32 object_base) {
     }
 
     /* Splice the node in between the head and its old successor. */
-    u32 next = LD32(head + oUnkBattleObjectLinkedList_Next);
+    u32 next = (u32)(uintptr_t)head->Next;
 
-    ST32(node + oBattleObject_LinkedList_Prev, head);    /* node.prev = head */
-    ST32(head + oUnkBattleObjectLinkedList_Next, node);  /* head.next = node */
-    ST32(node + oBattleObject_LinkedList_Next, next);    /* node.next = old next */
-    ST32(next + oBattleObject_LinkedList_Prev, node);    /* next.prev = node */
+    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)head);    /* node.prev = head */
+    ST32((u32)(uintptr_t)head + oUnkBattleObjectLinkedList_Next, (u32)(uintptr_t)node);  /* head.next = node */
+    ST32((u32)(uintptr_t)node + oBattleObject_LinkedList_Next, next);    /* node.next = old next */
+    ST32(next + oBattleObject_LinkedList_Prev, (u32)(uintptr_t)node);    /* next.prev = node */
 
     /* Flags as left by the original: cmp(node, head), then tst(head, head). */
-    out.r0 = node;
-    out.r1 = head;
+    out.r0 = (u32)(uintptr_t)node;
+    out.r1 = (u32)(uintptr_t)head;
     out.r2 = next;
-    out.cmp_a = node;
-    out.cmp_b = head;
-    out.nz_value = head;
+    out.cmp_a = (u32)(uintptr_t)node;
+    out.cmp_b = (u32)(uintptr_t)head;
+    out.nz_value = (u32)(uintptr_t)head;
     return out;
 }
 
@@ -1386,7 +1386,7 @@ static void free_all_objects_of_type(u32 type_slot) {
     u32 object = LD32(A_ObjectMemoryPointers + type_slot);
 
     do {
-        u32 bitfield = LD32(A_ActiveObjectBitfieldPointers + type_slot);
+        u32 bitfield = ActiveObjectBitfieldPointers[type_slot / sizeof(*ActiveObjectBitfieldPointers)];
         u32 word = LD32(bitfield + ((index >> 5) << 2));
         u32 active_bit = 0x80000000u >> (index & 31);
 
@@ -1457,19 +1457,19 @@ Next FreeAllObjectsOfSpecifiedTypes(void) {
  * relative to the camera's next-frame scroll. When eCamera.unk_4C is set the
  * x axis is mirrored. Points outside the clip bounds collapse to the fixed
  * fallback position with the visible flag cleared. */
-ScreenProjection project_object_to_screen(u32 object, Toolkit *toolkit)
+ScreenProjection project_object_to_screen(Rec_draw_and_refresh_hp_gauges_position *object, Toolkit *toolkit)
 {
     ScreenProjection out;
     Camera *camera = toolkit->CameraPtr;
 
-    s32 x = LDS16(object + OBJ_POS_X) - ((s32)camera->nextX_3c >> 16);
+    s32 x = (u32)object->unk_02 - ((s32)camera->nextX_3c >> 16);
     if (LD8(CAMERA_MIRROR_FLAG) != 0)   /* eCamera.unk_4C: mirror-x flag */
         x = -x;
     x += 0x78;                      /* centre horizontally on the screen */
 
-    s32 y = LDS16(object + OBJ_POS_Y) - ((s32)camera->nextY_40 >> 16);
+    s32 y = (u32)object->unk_06 - ((s32)camera->nextY_40 >> 16);
     y += 0x50;                      /* centre vertically on the screen */
-    s32 depth = LDS16(object + OBJ_POS_Z) - ((s32)camera->nextZ_44 >> 16);
+    s32 depth = (u32)object->unk_0A - ((s32)camera->nextZ_44 >> 16);
     y -= depth;                     /* height shifts with Z distance */
 
     if (x >= SCREEN_CLIP_MIN_X && x < SCREEN_CLIP_MAX_X &&
@@ -1489,7 +1489,7 @@ ScreenProjection project_object_to_screen(u32 object, Toolkit *toolkit)
 /* projectObjectToScreen_800362C(r0 = object ptr, r10 = toolkit) -> r0 = screen x, r1 = screen y,
  * r2 = visible flag, r3 = camera ptr; r4-r7 preserved. */
 Next projectObjectToScreen_800362C(void) {
-    ScreenProjection out = project_object_to_screen(R0, G(Toolkit, R10));
+    ScreenProjection out = project_object_to_screen(G(Rec_draw_and_refresh_hp_gauges_position, R0), G(Toolkit, R10));
     R0 = out.x;
     R1 = out.y;
     R2 = out.visible;
@@ -1517,12 +1517,12 @@ Next projectObjectToScreen_800362C(void) {
 #define DRAW_Z_OFFSET     0x60
 
 
-ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *toolkit_ptr) {
+ProjectionResult project_object_to_screen_sub_8003694(Rec_project_object_to_screen_sub_8003694_obj_ptr *obj_ptr, Toolkit *toolkit_ptr) {
     Camera *camera = toolkit_ptr->CameraPtr;
 
     /* World-to-camera offsets */
-    u32 dx = LD32(obj_ptr) - camera->nextX_3c;
-    u32 dy = LD32(obj_ptr + 4) - camera->nextY_40;
+    u32 dx = obj_ptr->unk_00 - camera->nextX_3c;
+    u32 dy = obj_ptr->unk_04 - camera->nextY_40;
 
     /* Screen X: average of the two offsets, shifted down, then centered */
     u32 screen_x = (u32)((s32)(dx + dy) >> 16) + SCREEN_X_OFFSET;
@@ -1535,7 +1535,7 @@ ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *tool
     u32 depth_raw = (s32)(cam_z + DEPTH_BIAS + half_diff) >> 16;
 
     /* Screen Y: half_diff minus object Z plus camera Z, shifted down */
-    u32 obj_z = LD32(obj_ptr + 8);
+    u32 obj_z = obj_ptr->unk_08;
     u32 screen_y = (u32)((s32)(half_diff - obj_z + cam_z) >> 16) + SCREEN_Y_OFFSET;
 
     /* Clip test against viewport bounds (signed comparisons) */
@@ -1553,7 +1553,7 @@ ProjectionResult project_object_to_screen_sub_8003694(u32 obj_ptr, Toolkit *tool
 
 /* cameraProjectObject_8003694(r0 = obj_ptr, r10 = toolkit) -> r0..r3, nzcv */
 Next cameraProjectObject_8003694(void) {
-    ProjectionResult p = project_object_to_screen_sub_8003694(R0, G(Toolkit, R10));
+    ProjectionResult p = project_object_to_screen_sub_8003694(G(Rec_project_object_to_screen_sub_8003694_obj_ptr, R0), G(Toolkit, R10));
     R0 = p.screen_x;
     R1 = p.screen_y;
     R2 = p.visible;
@@ -2413,7 +2413,7 @@ Next object_dispatchByType_8003AFA(void) {
 /* ── Is_eStruct2001010_Initialized ── */
 /* Returns the init flag byte of eStruct2001010 (0 means not yet initialized). */
 static u32 read_eStruct2001010_init_flag(void) {
-    return LD8(A_eStruct2001010);
+    return eStruct2001010.Unk_00;
 }
 
 /* Is_eStruct2001010_Initialized: r1 = &eStruct2001010, r0 = init flag, nz = flag test.
@@ -8286,13 +8286,13 @@ static ReloadResult reload_during_fade_tick(void) {
                                          freed.r9, freed.r11, freed.r12);
 
     /* Read the toolkit's game state and jumptable index, then set the index to 0x3C. */
-    u32 gameStatePtr = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 mainJumptableIndexPtr = LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr);
+    GameState *gameStatePtr = eToolkit.GameStatePtr;
+    u32 mainJumptableIndexPtr = eToolkit.MainJumptableIndexPtr;
     ST8(mainJumptableIndexPtr, 0x3C);
 
     out.r0 = mainJumptableIndexPtr;
     out.r1 = 0x3C;
-    out.r5 = gameStatePtr;
+    out.r5 = (u32)(uintptr_t)gameStatePtr;
     out.r7 = A_eToolkit;
     out.nzResult = 0x3C;
     return out;
@@ -8751,13 +8751,13 @@ static PetTickResult pet_tickWithFadeReset(void) {
                                          freed.r9, freed.r11, freed.r12);
 
     /* Ask the main state machine to switch to the fade-reset state. */
-    u32 gameStatePtr = LD32(A_eToolkit + oToolkit_GameStatePtr);
-    u32 jumptableIndexPtr = LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr);
+    GameState *gameStatePtr = eToolkit.GameStatePtr;
+    u32 jumptableIndexPtr = eToolkit.MainJumptableIndexPtr;
     ST8(jumptableIndexPtr, FADE_RESET_MAIN_STATE);
 
     out.r0 = jumptableIndexPtr;
     out.r1 = FADE_RESET_MAIN_STATE;
-    out.r5 = gameStatePtr;
+    out.r5 = (u32)(uintptr_t)gameStatePtr;
     out.r7 = A_eToolkit;
     out.lastResult = FADE_RESET_MAIN_STATE;   /* last flag-setting op: mov r1, #0x50 */
     return out;
@@ -9021,19 +9021,19 @@ static inline call_timer_tickCountdownTable_8035738_result_gamestate_setEventFla
 /* Set two event flags, start the screen fade-out, reset the countdown timer,
  * and switch the game state to the overworld map subsystem.
  * Returns the subsystem index written, which the original leaves in r0. */
-static u32 set_event_flags_and_fade_out(u32 game_state) {
+static u32 set_event_flags_and_fade_out(u8 *game_state) {
     call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(0x17, 3);     /* EVENT_1703 */
     call_SetEventFlagFromImmediate_gamestate_setEventFlagsAndFadeOut(0x17, 0x38);  /* EVENT_1738 */
     call_SetScreenFade_gamestate_setEventFlagsAndFadeOut(4, 0x10);
     call_timer_tickCountdownTable_8035738_gamestate_setEventFlagsAndFadeOut();
-    ST8(game_state + oGameState_SubsystemIndex, OVERWORLD_MAP_SUBSYSTEM);
+    *game_state = OVERWORLD_MAP_SUBSYSTEM;
     return OVERWORLD_MAP_SUBSYSTEM;
 }
 
 /* gamestate_setEventFlagsAndFadeOut: r5 = GameState pointer.
  * The final MOVS only sets N and Z; C and V are left by the timer call. */
 Next gamestate_setEventFlagsAndFadeOut(void) {
-    R0 = set_event_flags_and_fade_out(R5);
+    R0 = set_event_flags_and_fade_out(G(u8, R5));
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -9733,9 +9733,9 @@ Next ow_selectHandlerGuarded(void) {
 
 /* ── StartBattle ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-u32 get_battle_effects_from_settings(u32 settings);
+u32 get_battle_effects_from_settings(Rec_get_battle_effects_from_settings_settings *settings);
 /* generated wrapper: GetBattleEffectsFromBattleSettings calls its typed function get_battle_effects_from_settings directly (C values, no guest registers) */
-static inline u32 call_GetBattleEffectsFromBattleSettings(u32 settings) {
+static inline u32 call_GetBattleEffectsFromBattleSettings(Rec_get_battle_effects_from_settings_settings *settings) {
     return get_battle_effects_from_settings(settings);
 }
 
@@ -9773,13 +9773,13 @@ typedef struct {
     u32 r10;
 } StartBattleResult;
 
-static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_player_state,
+static StartBattleResult start_battle_StartBattle(Rec_get_battle_effects_from_settings_settings *battle_data, u32 update_player_state,
                                       u32 r2, Toolkit *toolkit) {
     GameState *game_state = toolkit->GameStatePtr;
     S2001c04 *s2001c04 = toolkit->S2001c04_Ptr;
     call_PlaySoundEffect_result sfx;
 
-    ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, battle_data);
+    ST32((uintptr_t)game_state + oGameState_CurBattleDataPtr, (u32)(uintptr_t)battle_data);
 
     /* Flag 0x4000 from the battle settings: also remember the battle data
      * in the S2001c04 block. */
@@ -9803,7 +9803,7 @@ static StartBattleResult start_battle_StartBattle(u32 battle_data, u32 update_pl
 /* StartBattle: r0 = battle data, r1 = update player state flag,
  * r2 passed through, r10 = toolkit base. Outputs r2, r3, r10. */
 Next StartBattle(void) {
-    StartBattleResult res = start_battle_StartBattle(R0, R1, R2, G(Toolkit, R10));
+    StartBattleResult res = start_battle_StartBattle(G(Rec_get_battle_effects_from_settings_settings, R0), R1, R2, G(Toolkit, R10));
     R2 = res.r2;
     R3 = res.r3;
     R10 = res.r10;

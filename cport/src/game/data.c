@@ -13,8 +13,8 @@
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result call_sub_809F904_sub_8061408(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result call_sub_809F904_sub_8061408(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result){ result, result == 0, (s32)result < 0 };
 }
 
@@ -31,10 +31,10 @@ typedef struct {
     u32 flag_b;
 } cutscene_call_result;
 
-static cutscene_call_result start_cutscene_and_call(u32 arg) {
-    u32 cutscene = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-    ST32(cutscene + 0x74, 0xFFFC0000u);
-    ST32(cutscene + 0x78, 0x00008000u);
+static cutscene_call_result start_cutscene_and_call(OverworldNPCObject *arg) {
+    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
+    ST32((u32)(uintptr_t)cutscene + 0x74, 0xFFFC0000u);
+    ST32((u32)(uintptr_t)cutscene + 0x78, 0x00008000u);
 
     call_sub_809F904_result callee = call_sub_809F904_sub_8061408(arg);
 
@@ -58,7 +58,7 @@ static cutscene_call_result start_cutscene_and_call(u32 arg) {
 
 /* sub_8061408(r5 = arg) -> r0 = callee's result; flags as described above. */
 Next sub_8061408(void) {
-    cutscene_call_result res = start_cutscene_and_call(R5);
+    cutscene_call_result res = start_cutscene_and_call(G(OverworldNPCObject, R5));
     R0 = res.r0;
     SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
@@ -69,8 +69,8 @@ Next sub_8061408(void) {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061422;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_8061422 call_sub_809F904_sub_8061422(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_8061422 call_sub_809F904_sub_8061422(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_8061422){ result, result == 0, (s32)result < 0 };
 }
 
@@ -91,24 +91,24 @@ typedef struct {
 /* Slow the motion down by one step and move the object by the new speed.
  * Once the object's offset reaches 0 (or passes it), pin it there and run
  * sub_809F904 on the object. */
-static DecelerateResult step_decelerating_offset(u32 object) {
-    u32 motion = LD32(A_eToolkit + TOOLKIT_MOTION_STATE_PTR);
-    u32 offset = LD32(object + OBJECT_OFFSET);
+static DecelerateResult step_decelerating_offset(OverworldNPCObject *object) {
+    CutsceneState *motion = eToolkit.CutsceneStatePtr;
+    u32 offset = LD32((u32)(uintptr_t)object + OBJECT_OFFSET);
     DecelerateResult result;
 
-    result.speed = LD32(motion + MOTION_SPEED);
-    result.deceleration = LD32(motion + MOTION_DECELERATION);
+    result.speed = LD32((u32)(uintptr_t)motion + MOTION_SPEED);
+    result.deceleration = LD32((u32)(uintptr_t)motion + MOTION_DECELERATION);
     result.speed -= result.deceleration;
-    ST32(motion + MOTION_SPEED, result.speed);
+    ST32((u32)(uintptr_t)motion + MOTION_SPEED, result.speed);
 
     offset += result.speed;
-    ST32(object + OBJECT_OFFSET, offset);
+    ST32((u32)(uintptr_t)object + OBJECT_OFFSET, offset);
 
     if ((s32)offset > 0) {
         result.r0 = offset;
         result.flag_value = offset;
     } else {
-        ST32(object + OBJECT_OFFSET, 0);
+        ST32((u32)(uintptr_t)object + OBJECT_OFFSET, 0);
         call_sub_809F904_result_sub_8061422 finished = call_sub_809F904_sub_8061422(object);
         result.r0 = finished.result;
         /* a value with the same N and Z as the callee left */
@@ -119,7 +119,7 @@ static DecelerateResult step_decelerating_offset(u32 object) {
 
 /* sub_8061422(r5 = object) -> r0, r1 = speed, r2 = deceleration, flags */
 Next sub_8061422(void) {
-    DecelerateResult result = step_decelerating_offset(R5);
+    DecelerateResult result = step_decelerating_offset(G(OverworldNPCObject, R5));
     R0 = result.r0;
     R1 = result.speed;
     R2 = result.deceleration;
@@ -132,8 +132,8 @@ Next sub_8061422(void) {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061B84;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_8061B84 call_sub_809F904_sub_8061B84(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_8061B84 call_sub_809F904_sub_8061B84(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_8061B84){ result, result == 0, (s32)result < 0 };
 }
 
@@ -150,26 +150,26 @@ typedef struct {
 #define CUTSCENE_POS_LIMIT    0xFFE00000u  /* -0x20 << 16 */
 #define CUTSCENE_SCROLL_STEP  0x18000u     /*  3 << 15    */
 
-static CutsceneStepResult cutscene_scroll_actor(u32 actor) {
+static CutsceneStepResult cutscene_scroll_actor(OverworldNPCObject *actor) {
     CutsceneStepResult res;
-    u32 state = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
+    CutsceneState *state = eToolkit.CutsceneStatePtr;
 
     /* The cutscene's per-frame step is its speed minus the stored delta. */
-    u32 speed = LD32(state + 0x74);
-    u32 delta = LD32(state + 0x78);
+    u32 speed = LD32((u32)(uintptr_t)state + 0x74);
+    u32 delta = LD32((u32)(uintptr_t)state + 0x78);
     u32 step = speed - delta;
-    ST32(state + 0x74, step);
+    ST32((u32)(uintptr_t)state + 0x74, step);
     res.r2 = delta;
 
     /* Advance the actor's position by the step. */
-    u32 y = LD32(actor + 0x2C) + step;
-    ST32(actor + 0x2C, y);
+    u32 y = LD32((u32)(uintptr_t)actor + 0x2C) + step;
+    ST32((u32)(uintptr_t)actor + 0x2C, y);
 
     if ((s32)y > (s32)CUTSCENE_POS_LIMIT) {
         /* Still above the limit: subtract one scroll step from the counter at +0x24. */
-        u32 counter = LD32(actor + 0x24);
+        u32 counter = LD32((u32)(uintptr_t)actor + 0x24);
         u32 next = counter - CUTSCENE_SCROLL_STEP;
-        ST32(actor + 0x24, next);
+        ST32((u32)(uintptr_t)actor + 0x24, next);
         res.r0 = next;
         res.r1 = CUTSCENE_SCROLL_STEP;
         res.cmp_lhs = counter;
@@ -179,7 +179,7 @@ static CutsceneStepResult cutscene_scroll_actor(u32 actor) {
     }
 
     /* Past the limit: clamp the position and let sub_809F904 handle the actor. */
-    ST32(actor + 0x2C, CUTSCENE_POS_LIMIT);
+    ST32((u32)(uintptr_t)actor + 0x2C, CUTSCENE_POS_LIMIT);
     call_sub_809F904_result_sub_8061B84 cb = call_sub_809F904_sub_8061B84(actor);
     res.r0 = cb.result;
     res.r1 = CUTSCENE_POS_LIMIT;
@@ -192,7 +192,7 @@ static CutsceneStepResult cutscene_scroll_actor(u32 actor) {
 
 /* sub_8061B84(r5 = actor) -> r0, r1, r2; NZCV as the original leaves them */
 Next sub_8061B84(void) {
-    CutsceneStepResult res = cutscene_scroll_actor(R5);
+    CutsceneStepResult res = cutscene_scroll_actor(G(OverworldNPCObject, R5));
     R0 = res.r0;
     R1 = res.r1;
     R2 = res.r2;
@@ -206,8 +206,8 @@ Next sub_8061B84(void) {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061BB6;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_8061BB6 call_sub_809F904_sub_8061BB6(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_8061BB6 call_sub_809F904_sub_8061BB6(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_8061BB6){ result, result == 0, (s32)result < 0 };
 }
 
@@ -231,30 +231,30 @@ typedef struct {
 /* Slow the object's movement and advance it. While it is still short of the stop
  * position, also drift it along the other axis; once it arrives, clamp it there
  * and run sub_809F904. */
-static SlideResult update_decelerating_slide(u32 object) {
+static SlideResult update_decelerating_slide(OverworldNPCObject *object) {
     SlideResult result;
-    u32 motion = LD32(A_eToolkit + TOOLKIT_MOTION_STATE_PTR_sub_8061BB6);
-    u32 position = LD32(object + OBJECT_MOVE_POS);
-    u32 velocity = LD32(motion + MOTION_VELOCITY);
+    CutsceneState *motion = eToolkit.CutsceneStatePtr;
+    u32 position = LD32((u32)(uintptr_t)object + OBJECT_MOVE_POS);
+    u32 velocity = LD32((u32)(uintptr_t)motion + MOTION_VELOCITY);
 
-    result.deceleration = LD32(motion + MOTION_DECELERATION_sub_8061BB6);
+    result.deceleration = LD32((u32)(uintptr_t)motion + MOTION_DECELERATION_sub_8061BB6);
     velocity -= result.deceleration;
-    ST32(motion + MOTION_VELOCITY, velocity);
+    ST32((u32)(uintptr_t)motion + MOTION_VELOCITY, velocity);
 
     position += velocity;
-    ST32(object + OBJECT_MOVE_POS, position);
+    ST32((u32)(uintptr_t)object + OBJECT_MOVE_POS, position);
 
     if ((s32)position > MOVE_STOP_POS) {
-        u32 drift = LD32(object + OBJECT_DRIFT_POS);
+        u32 drift = LD32((u32)(uintptr_t)object + OBJECT_DRIFT_POS);
 
         result.r0 = drift - DRIFT_STEP;
-        ST32(object + OBJECT_DRIFT_POS, result.r0);
+        ST32((u32)(uintptr_t)object + OBJECT_DRIFT_POS, result.r0);
         result.r1 = DRIFT_STEP;
         result.cmp_a = drift;
         result.cmp_b = DRIFT_STEP;
         result.nz_value = result.r0;
     } else {
-        ST32(object + OBJECT_MOVE_POS, MOVE_STOP_POS);
+        ST32((u32)(uintptr_t)object + OBJECT_MOVE_POS, MOVE_STOP_POS);
         call_sub_809F904_result_sub_8061BB6 arrived = call_sub_809F904_sub_8061BB6(object);
 
         result.r0 = arrived.result;
@@ -269,7 +269,7 @@ static SlideResult update_decelerating_slide(u32 object) {
 
 /* sub_8061BB6(r5 = object) -> r0, r1, r2, flags */
 Next sub_8061BB6(void) {
-    SlideResult result = update_decelerating_slide(R5);
+    SlideResult result = update_decelerating_slide(G(OverworldNPCObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.deceleration;
@@ -291,9 +291,9 @@ static inline call_sub_809F904_result_sub_8061BE6 call_sub_809F904_sub_8061BE6(u
 /* Clear two fields of the cutscene state, then tail-forward r5 to sub_809F904.
  * Returns sub_809F904's result (its r0 and flags). */
 static call_sub_809F904_result_sub_8061BE6 reset_cutscene_fields_and_call(u32 r5) {
-    u32 cutscene = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-    ST32(cutscene + 0x74, 0);
-    ST32(cutscene + 0x78, 1u << 15);
+    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
+    ST32((u32)(uintptr_t)cutscene + 0x74, 0);
+    ST32((u32)(uintptr_t)cutscene + 0x78, 1u << 15);
     return call_sub_809F904_sub_8061BE6(r5);
 }
 
@@ -312,8 +312,8 @@ Next sub_8061BE6(void) {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_8061BFE;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_8061BFE call_sub_809F904_sub_8061BFE(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_8061BFE call_sub_809F904_sub_8061BFE(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_8061BFE){ result, result == 0, (s32)result < 0 };
 }
 
@@ -335,17 +335,17 @@ typedef struct {
 
 /* Slow the speed by one step and move the object's offset by it.
  * When the offset reaches the limit, clamp it and call sub_809F904. */
-static SlideResult_sub_8061BFE step_decelerating_offset_sub_8061BFE(u32 object) {
-    u32 motion = LD32(A_eToolkit + TOOLKIT_MOTION_PTR);
-    u32 offset = LD32(object + OBJECT_OFFSET_sub_8061BFE);
-    u32 speed = LD32(motion + MOTION_SPEED_sub_8061BFE);
-    u32 decel = LD32(motion + MOTION_DECEL);
+static SlideResult_sub_8061BFE step_decelerating_offset_sub_8061BFE(OverworldNPCObject *object) {
+    CutsceneState *motion = eToolkit.CutsceneStatePtr;
+    u32 offset = LD32((u32)(uintptr_t)object + OBJECT_OFFSET_sub_8061BFE);
+    u32 speed = LD32((u32)(uintptr_t)motion + MOTION_SPEED_sub_8061BFE);
+    u32 decel = LD32((u32)(uintptr_t)motion + MOTION_DECEL);
     SlideResult_sub_8061BFE result;
 
     speed -= decel;
-    ST32(motion + MOTION_SPEED_sub_8061BFE, speed);
+    ST32((u32)(uintptr_t)motion + MOTION_SPEED_sub_8061BFE, speed);
     offset += speed;
-    ST32(object + OBJECT_OFFSET_sub_8061BFE, offset);
+    ST32((u32)(uintptr_t)object + OBJECT_OFFSET_sub_8061BFE, offset);
 
     result.r0 = offset;
     result.decel = decel;
@@ -353,7 +353,7 @@ static SlideResult_sub_8061BFE step_decelerating_offset_sub_8061BFE(u32 object) 
     result.nzValue = offset - OFFSET_LIMIT;
 
     if ((s32)offset <= (s32)OFFSET_LIMIT) {
-        ST32(object + OBJECT_OFFSET_sub_8061BFE, OFFSET_LIMIT);
+        ST32((u32)(uintptr_t)object + OBJECT_OFFSET_sub_8061BFE, OFFSET_LIMIT);
         call_sub_809F904_result_sub_8061BFE done = call_sub_809F904_sub_8061BFE(object);
         result.r0 = done.result;
         /* carry the callee's N/Z out as a representative value */
@@ -364,7 +364,7 @@ static SlideResult_sub_8061BFE step_decelerating_offset_sub_8061BFE(u32 object) 
 
 /* sub_8061BFE(r5 = object) -> r0, r1 = limit, r2 = speed step, nz, c, v */
 Next sub_8061BFE(void) {
-    SlideResult_sub_8061BFE result = step_decelerating_offset_sub_8061BFE(R5);
+    SlideResult_sub_8061BFE result = step_decelerating_offset_sub_8061BFE(G(OverworldNPCObject, R5));
     R0 = result.r0;
     R1 = OFFSET_LIMIT;
     R2 = result.decel;
@@ -387,9 +387,9 @@ static inline call_sub_809F904_result_sub_80652A0 call_sub_809F904_sub_80652A0(u
  * runs sub_809F904 with the caller's r5. Returns sub_809F904's r0; its flags
  * stay as that call leaves them. */
 static u32 set_cutscene_params_and_run(u32 arg) {
-    u32 cutscene = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
-    ST32(cutscene + 0x74, 4u << 16);
-    ST32(cutscene + 0x78, 1u << 15);
+    CutsceneState *cutscene = eToolkit.CutsceneStatePtr;
+    ST32((u32)(uintptr_t)cutscene + 0x74, 4u << 16);
+    ST32((u32)(uintptr_t)cutscene + 0x78, 1u << 15);
     return call_sub_809F904_sub_80652A0(arg).r0;
 }
 
@@ -404,8 +404,8 @@ Next sub_80652A0(void) {
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_80652B8;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_80652B8 call_sub_809F904_sub_80652B8(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_80652B8 call_sub_809F904_sub_80652B8(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_80652B8){ result, result == 0, (s32)result < 0 };
 }
 
@@ -431,32 +431,32 @@ typedef struct {
 
 /* Apply gravity to a falling object. While it is above the floor height it also drifts
  * left; once it reaches the floor it is clamped there and sub_809F904 is run on it. */
-static FallResult update_falling_object(u32 object) {
+static FallResult update_falling_object(OverworldNPCObject *object) {
     FallResult result;
-    u32 work = LD32(A_eToolkit + TOOLKIT_FALL_WORK_PTR);
-    u32 height = LD32(object + FALL_OBJ_HEIGHT);
-    u32 velocity = LD32(work + FALL_WORK_VELOCITY);
-    u32 gravity = LD32(work + FALL_WORK_GRAVITY);
+    CutsceneState *work = eToolkit.CutsceneStatePtr;
+    u32 height = LD32((u32)(uintptr_t)object + FALL_OBJ_HEIGHT);
+    u32 velocity = LD32((u32)(uintptr_t)work + FALL_WORK_VELOCITY);
+    u32 gravity = LD32((u32)(uintptr_t)work + FALL_WORK_GRAVITY);
 
     velocity -= gravity;
-    ST32(work + FALL_WORK_VELOCITY, velocity);
+    ST32((u32)(uintptr_t)work + FALL_WORK_VELOCITY, velocity);
     height += velocity;
-    ST32(object + FALL_OBJ_HEIGHT, height);
+    ST32((u32)(uintptr_t)object + FALL_OBJ_HEIGHT, height);
 
     result.gravity = gravity;
 
     if ((s32)height > (s32)FALL_FLOOR_HEIGHT) {
-        u32 x = LD32(object + FALL_OBJ_X);
+        u32 x = LD32((u32)(uintptr_t)object + FALL_OBJ_X);
         u32 newX = x - FALL_X_STEP;
 
-        ST32(object + FALL_OBJ_X, newX);
+        ST32((u32)(uintptr_t)object + FALL_OBJ_X, newX);
         result.r0 = newX;
         result.r1 = FALL_X_STEP;
         result.cmpLhs = x;
         result.cmpRhs = FALL_X_STEP;
         result.nzValue = newX;
     } else {
-        ST32(object + FALL_OBJ_HEIGHT, FALL_FLOOR_HEIGHT);
+        ST32((u32)(uintptr_t)object + FALL_OBJ_HEIGHT, FALL_FLOOR_HEIGHT);
         call_sub_809F904_result_sub_80652B8 landed = call_sub_809F904_sub_80652B8(object);
 
         result.r0 = landed.result;
@@ -476,7 +476,7 @@ static FallResult update_falling_object(u32 object) {
 
 /* sub_80652B8(r5 = object) -> r0, r1, r2, nz, c, v */
 Next sub_80652B8(void) {
-    FallResult result = update_falling_object(R5);
+    FallResult result = update_falling_object(G(OverworldNPCObject, R5));
     R0 = result.r0;
     R1 = result.r1;
     R2 = result.gravity;
@@ -497,8 +497,8 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_806957C;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_806957C call_sub_809F904_sub_806957C(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_806957C call_sub_809F904_sub_806957C(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_806957C){ result, result == 0, (s32)result < 0 };
 }
 
@@ -509,11 +509,11 @@ typedef struct {
     u32 flag_source;  /* value whose N and Z match the flags left by sub_809F904 */
 } PlayerCoordsStoreResult;
 
-static PlayerCoordsStoreResult store_player_coords_and_update(u32 object) {
+static PlayerCoordsStoreResult store_player_coords_and_update(OverworldNPCObject *object) {
     call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
-    ST32(object + 0x24, coords.r0);
-    ST32(object + 0x28, coords.r1);
-    ST32(object + 0x2C, coords.r2);
+    ST32((u32)(uintptr_t)object + 0x24, coords.r0);
+    ST32((u32)(uintptr_t)object + 0x28, coords.r1);
+    ST32((u32)(uintptr_t)object + 0x2C, coords.r2);
 
     call_sub_809F904_result_sub_806957C update = call_sub_809F904_sub_806957C(object);
 
@@ -526,7 +526,7 @@ static PlayerCoordsStoreResult store_player_coords_and_update(u32 object) {
 
 /* sub_806957C(r5 = object) -> r0, nz */
 Next sub_806957C(void) {
-    PlayerCoordsStoreResult res = store_player_coords_and_update(R5);
+    PlayerCoordsStoreResult res = store_player_coords_and_update(G(OverworldNPCObject, R5));
     R0 = res.result;
     SET_FLAGS_NZ(res.flag_source);
     RETURN_TO_CALLER();
@@ -580,8 +580,8 @@ static inline call_ReadOWPlayerObjectCoords_result_sub_806971C call_ReadOWPlayer
 u32 clear_npc_byte_19(OverworldNPCObject *npc);
 typedef struct { u32 result; bool z; bool n; } call_sub_809F904_result_sub_806971C;
 /* generated wrapper: sub_809F904 calls its typed function clear_npc_byte_19 directly (C values, no guest registers) */
-static inline call_sub_809F904_result_sub_806971C call_sub_809F904_sub_806971C(u32 npc) {
-    u32 result = clear_npc_byte_19(G(OverworldNPCObject, npc));
+static inline call_sub_809F904_result_sub_806971C call_sub_809F904_sub_806971C(OverworldNPCObject *npc) {
+    u32 result = clear_npc_byte_19(npc);
     return (call_sub_809F904_result_sub_806971C){ result, result == 0, (s32)result < 0 };
 }
 
@@ -597,11 +597,11 @@ typedef struct {
 /* Store the player object's overworld coordinates (x, y, z) into the object
  * record at `object`, then return sub_809F904's result along with the flags
  * it left behind. */
-static store_ow_coords_result store_player_ow_coords(u32 object) {
+static store_ow_coords_result store_player_ow_coords(OverworldNPCObject *object) {
     call_ReadOWPlayerObjectCoords_result_sub_806971C coords = call_ReadOWPlayerObjectCoords_sub_806971C();
-    ST32(object + OB_OW_X, coords.r0);
-    ST32(object + OB_OW_Y, coords.r1);
-    ST32(object + OB_OW_Z, coords.r2);
+    ST32((u32)(uintptr_t)object + OB_OW_X, coords.r0);
+    ST32((u32)(uintptr_t)object + OB_OW_Y, coords.r1);
+    ST32((u32)(uintptr_t)object + OB_OW_Z, coords.r2);
 
     call_sub_809F904_result_sub_806971C result = call_sub_809F904_sub_806971C(object);
 
@@ -623,7 +623,7 @@ static store_ow_coords_result store_player_ow_coords(u32 object) {
 
 /* sub_806971C(r5 = object) -> r0, nz (flags from sub_809F904) */
 Next sub_806971C(void) {
-    store_ow_coords_result res = store_player_ow_coords(R5);
+    store_ow_coords_result res = store_player_ow_coords(G(OverworldNPCObject, R5));
     R0 = res.r0;
     SET_FLAGS_NZ(res.flags_probe);
     RETURN_TO_CALLER();
@@ -794,9 +794,9 @@ static inline call_sub_809F904_result_sub_8073EE4 call_sub_809F904_sub_8073EE4(u
 /* Stores the two mask words into the battle-state block reached through the
  * toolkit, then calls sub_809F904 with r5. Returns that call's r0. */
 static u32 set_state_masks_and_call(u32 r5) {
-    u32 state = LD32(A_eToolkit + 0x10);   /* toolkit field 0x10: battle-state block pointer */
-    ST32(state + 0x74, 0x20000);           /* mask word 1 = 2 << 16 */
-    ST32(state + 0x78, 0x2000);            /* mask word 2 = 1 << 13 */
+    CutsceneState *state = eToolkit.CutsceneStatePtr;   /* toolkit field 0x10: battle-state block pointer */
+    ST32((u32)(uintptr_t)state + 0x74, 0x20000);           /* mask word 1 = 2 << 16 */
+    ST32((u32)(uintptr_t)state + 0x78, 0x2000);            /* mask word 2 = 1 << 13 */
     return call_sub_809F904_sub_8073EE4(r5).r0;        /* N and Z are left by the callee */
 }
 
@@ -833,13 +833,13 @@ typedef struct {
 /* Slow the speed down, move the object's value by it, and once the speed is no
  * longer positive hand the object to sub_809F904. */
 static DecelStepResult step_decelerating_value(u32 object) {
-    u32 state = LD32(A_eToolkit + TOOLKIT_STATE_PTR_OFFSET);
+    CutsceneState *state = eToolkit.CutsceneStatePtr;
     u32 value = LD32(object + OBJECT_VALUE_OFFSET);
     DecelStepResult result;
 
-    result.decel = LD32(state + STATE_DECEL_OFFSET);
-    result.speed = LD32(state + STATE_SPEED_OFFSET) - result.decel;
-    ST32(state + STATE_SPEED_OFFSET, result.speed);
+    result.decel = LD32((u32)(uintptr_t)state + STATE_DECEL_OFFSET);
+    result.speed = LD32((u32)(uintptr_t)state + STATE_SPEED_OFFSET) - result.decel;
+    ST32((u32)(uintptr_t)state + STATE_SPEED_OFFSET, result.speed);
 
     value += result.speed;
     ST32(object + OBJECT_VALUE_OFFSET, value);

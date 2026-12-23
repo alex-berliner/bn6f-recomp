@@ -41,8 +41,8 @@ static void call_sub_809FD70(u32 r12_val) {
 
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
 /* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
-static inline void call_byte_fill(u32 mem, int count, u8 fill) {
-    fill_bytes_down(G(u8, mem), (u32)count, (u8)((u32)fill));
+static inline void call_byte_fill(u8 *mem, int count, u8 fill) {
+    fill_bytes_down(mem, (u32)count, (u8)((u32)fill));
 }
 
 u32 resolve_map_group_entry_mysteryData_resolveMapGroupEntry_809FBF2(u32 group_id, u32 entry);
@@ -145,7 +145,7 @@ static void process_mystery_data_map_groups(void) {
             u32 write_pos = buf;
 
             /* register form: ByteFill needs guest-stack address (SP) as mem */
-            call_byte_fill(buf, 0x10, 0xFF);
+            call_byte_fill(G(u8, buf), 0x10, 0xFF);
 
             /* walk 12-byte entries until type byte is 0 */
             while (LD8(r7) != 0) {
@@ -682,11 +682,11 @@ static inline GoldEntryPair call_gold_get_entry(u32 navi_id, u32 index, u32 base
 
 /* Extract the four output fields from a resolved 8-byte gold-data entry.
  * cmp_val reproduces the SUBS (r2, #1) that sets c,v before return. */
-static MysteryDataResult extract_gold_output(u32 entry_addr, u32 mystery_type) {
+static MysteryDataResult extract_gold_output(Rec_extract_gold_output_entry_addr *entry_addr, u32 mystery_type) {
     MysteryDataResult res;
-    res.r0 = LD32(entry_addr + 4);
-    res.r1 = LD8(entry_addr + 3);
-    u32 gold_type = LD8(entry_addr);
+    res.r0 = entry_addr->unk_04;
+    res.r1 = entry_addr->unk_03;
+    u32 gold_type = entry_addr->unk_00;
     res.cmp_val = (gold_type - 1) * 10 + mystery_type;
     res.r2 = res.cmp_val - 1;
     res.r3 = gold_type;
@@ -764,13 +764,13 @@ static MysteryDataResult lookup_mystery_data(u32 navi_id, Toolkit *toolkit_ptr) 
         /* Type-5 with special Navi: cyclic scan through gold entries. */
         GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
         u32 found = scan_gold_cyclic(gp.out_base, gp.out_index);
-        return extract_gold_output(found, mystery_type);
+        return extract_gold_output(G(Rec_extract_gold_output_entry_addr, found), mystery_type);
     }
 
     /* Normal path: direct index into the gold-entry array. */
     GoldEntryPair gp = call_gold_get_entry(navi_id, skip_index, resolved);
     u32 target = gp.out_base + gp.out_index * 8;
-    return extract_gold_output(target, mystery_type);
+    return extract_gold_output(G(Rec_extract_gold_output_entry_addr, target), mystery_type);
 }
 
 /* mysteryData_lookupForNavi_809FC96(r0 = navi_id, r10 = toolkit_ptr) -> r0-r3, c, v */
@@ -797,8 +797,8 @@ static inline call_pickWeightedIndex_8000E3A_result_sub_809FD70 call_pickWeighte
 
 void fill_bytes_down(u8 *buffer, u32 count, u8 value);
 /* generated wrapper: ByteFill calls its typed function fill_bytes_down directly (C values, no guest registers) */
-static inline void call_ByteFill(u32 buffer, u32 count, u32 value) {
-    fill_bytes_down(G(u8, buffer), count, (u8)value);
+static inline void call_ByteFill(u8 *buffer, u32 count, u32 value) {
+    fill_bytes_down(buffer, count, (u8)value);
 }
 
 typedef struct { u32 r1, r6; } call_sub_809FA68_result;
@@ -853,7 +853,7 @@ static void pick_gold_mystery_data(void) {
     ST16(state + 4, LD32(chosen));
     param = LD32(chosen + 4);
 
-    call_ByteFill(outBuf, MYSTERY_OUT_BUF_SIZE, 0xFF);
+    call_ByteFill(G(u8, outBuf), MYSTERY_OUT_BUF_SIZE, 0xFF);
     result = call_sub_809FA68_sub_809FD70(0, param, outBuf).r1;
     ST8(state + 2, result);
 
