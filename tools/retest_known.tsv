@@ -1,0 +1,22 @@
+# Installed functions that differ from their original in the finished program (tools/retest.py): function, kind of
+# call, how many calls differ, why. A row goes when its function is repaired (retest.py names the rows that pass).
+aiAttack_sweepFrontRowTick_80F1902	filled	4	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+ai_chargeTargetPanelAttack	filled	4	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
+battleObject_projectAndQueueSprites_8003E18	filled	1	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
+battleObject_runPerFrameUpdate_801AA48	filled	6	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+battleObject_tickDelayedPanelChange_80E292C	filled	1	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+battle_delayedSwapRelatedActor	filled	6	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+battle_killObjectWithDependents	filled	3	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
+battle_updateFallingToPanel	filled	2	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+handleCustHPBug_80102AC	filled	5	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+shopBuyMenu_updateFrame_8047134	filled	1	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sprite_initForBattleEntry_8124D78	filled	4	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_80DB5E8	captured	10	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_80DB5E8	filled	1	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_811D6F4	captured	6	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_811D6F4	filled	3	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_8124F8C	captured	1	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_8124F8C	filled	7	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+sub_812D164	filled	1	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+trainArrow_80C619C	captured	10	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard
+trainArrow_80C619C	filled	2	batch 420: a direct call no longer leaves a register the register call left; repair ready in worktree hard

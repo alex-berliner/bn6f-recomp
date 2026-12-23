@@ -41,6 +41,8 @@ by `stats`, reason in Plan.limits):
   - a register the wrapper writes is an output of the entry (the entry's original changes it and a caller reads it);
   - a body that is not the generated shape (a wrapper parameter renamed by hand, `R5 = obj;`, is the generated shape).
 Parts already unwrapped in the older register form (`R0 = r0; R0 = typed(R0); return R0;`) are rewritten again.
+No rule here proves that a direct call leaves everything the register call left: tools/retest.py tests the parts in the
+finished program, and narrow() then stores the callees whose direct call breaks a part (_unwrap/refused.json).
 Results and the old parts are kept in build-claude-convert/_unwrap/NAME (result.json, old_part.c) for the batch
 (tools/claude_batch.py --unwrap N) to install and take out again.
 """
@@ -125,7 +127,7 @@ def parts_by_file(game: Path):
     return {f: layout.parts_of(f, t) for f, t in layout.read_game(game_dir=str(game)).items() if layout.PART.search(t)}
 
 
-def callees(game: Path) -> dict[str, Callee]:
+def callees(game: Path = GAME) -> dict[str, Callee]:
     """Register entry -> Callee, for every callee that can be called directly (see the module docstring)."""
     import lint
     fns = lint.lint([str(game)])
@@ -607,6 +609,17 @@ def unchanged(entry: str, reg: str, body: str, text: str, callee: Callee | None 
     return False
 
 
+def adapter_sets(body: str, reg: int) -> bool:
+    """Whether the adapter BODY sets R<REG> itself after its call. `R2 = (R2 & ~early) | (table & early);` does not: it
+    passes on what the calls left there (sub_811D6F4, batch 420)."""
+    stmts = re.sub(r"/\*.*?\*/|//[^\n]*", " ", body, flags=re.S).split(";")
+    at = [i for i, x in enumerate(stmts) if re.search(rf"\bR{reg} = ", x)]
+    if not at:
+        return False
+    value = stmts[at[0]].split(f"R{reg} = ", 1)[1]
+    return not re.search(rf"\bR{reg}\b", value) or bool(re.search(r"\b[a-z_]\w*\(", value))
+
+
 def unobserved(regs: set[int], flags: bool, text: str, callee: Callee | None = None) -> str:
     """The reason a register-free wrapper that no longer writes REGS (and the flags, if FLAGS) would change what
     the part's entry points leave in guest state, or '' when it cannot: each `Next` entry of the part either
@@ -616,7 +629,7 @@ def unobserved(regs: set[int], flags: bool, text: str, callee: Callee | None = N
         if name not in free:
             return f"{name} has no lifted contract to check the registers against"
         for r in sorted(regs):
-            if f"r{r}" not in free[name] and not re.search(rf"\bR{r} = ", body) and not unchanged(name, f"r{r}", body, text, callee):
+            if f"r{r}" not in free[name] and not adapter_sets(body, r) and not unchanged(name, f"r{r}", body, text, callee):
                 return f"R{r} is an output of {name}: the registers the wrapper leaves reach its caller"
         sets = {"nz", "c", "v"} if re.search(r"SET_FLAGS_(?:CMP|ADD)", body) else {"nz"} if "SET_FLAGS" in body else set()
         if flags and not all(unchanged(name, f, body, text, callee) for f in ("nz", "c", "v") if f not in free[name] | sets):
@@ -1502,6 +1515,7 @@ def in_processes(fn, items: list, cs: dict) -> list:
 def file_plans(item: tuple) -> list[Plan]:
     file, parts, only = item
     cs, out, others = _CS, [], FileText("\n".join(p.text for p in parts))
+    keep = refused()
     others.file = file
     for p in parts:
         if only is not None and p.owner not in only:
@@ -1509,7 +1523,8 @@ def file_plans(item: tuple) -> list[Plan]:
         if "GUEST_CALL" not in p.text:
             continue
         limits: list[str] = []
-        text, ok = convert_part(p.text, cs, others, limits)
+        mine = {n: c for n, c in cs.items() if n not in keep[p.owner]} if p.owner in keep else cs
+        text, ok = convert_part(p.text, mine, others, limits)
         if not ok:
             continue
         exports = [(c.file, c.new_name or c.typed) for n in ok if (c := cs.get(n)) is not None and c.static
@@ -1518,6 +1533,51 @@ def file_plans(item: tuple) -> list[Plan]:
         left = allcalls + (["(code address)"] if "GUEST_CALL_ADDR" in text else [])
         out.append(Plan(p.owner, file, ok, left, exports, limits, text.rstrip()))
     return out
+
+
+def refused(path: Path | None = None) -> dict[str, list[str]]:
+    """Part -> the callees it keeps in the register form: a direct call of them differs in the finished program
+    (narrow(), tools/retest.py)."""
+    path = path or OUT / "refused.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def narrowed(callees_: list[str], passes) -> list[str] | None:
+    """The callees to refuse: the others can all be direct calls together. PASSES(refused) tests a part with these left in
+    the register form. None when the part fails with every one of them in the register form too."""
+    if not passes(callees_):
+        return None
+    kept: list[str] = []                       # direct calls that pass together
+    for c in callees_:
+        if passes([x for x in callees_ if x not in [*kept, c]]):
+            kept.append(c)
+    return [x for x in callees_ if x not in kept]
+
+
+def narrow(name: str, test, cs: dict[str, Callee], game: Path = GAME, store: Path = OUT) -> list[str] | None:
+    """After an unwrap of NAME that differs in the finished program: find the callees whose direct call breaks it and store
+    them in STORE/refused.json, so the next apply() leaves those calls alone. TEST(text) -> bool tests a text of the part;
+    CS is callees().
+    Returns the callees refused; None when the unwrap is not the cause, or its text is not the one in the tree."""
+    f = store / "applied" / f"{name}.json"
+    if not f.exists():
+        return None
+    rec = json.loads(f.read_text())
+    file, part = next(((file, p) for file, (_, ps) in parts_by_file(game).items() for p in ps if p.owner == name), (None, None))
+    if part is None or part.text.strip() != rec["after"].strip():
+        return None
+    others = FileText("\n".join(p.text for p in parts_by_file(game)[file][1]))
+    others.file = file
+
+    def passes(keep: list[str]) -> bool:
+        return test(convert_part(rec["before"], {n: cs[n] for n in rec["callees"] if n in cs and n not in keep}, others, [])[0])
+    old = refused(store / "refused.json")
+    out = narrowed(rec["callees"], lambda keep: passes(sorted({*keep, *old.get(name, [])})))
+    if out is None or not (keep := sorted({*old.get(name, []), *out})):
+        return None
+    old[name] = keep
+    (store / "refused.json").write_text(json.dumps(old, indent=1, sort_keys=True) + "\n")
+    return keep
 
 
 def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict[str, dict]:
@@ -1542,6 +1602,9 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
             rec = {"name": p.owner, "passed": True, "winner": True, "installed": True, "unwrap": True,
                    "callees": pl.unwrap, "left": pl.left, "limits": pl.limits, "register_free": True, "exports": exports, "attempts": [], "tokens": 0}
             done[p.owner] = rec
+            if game == GAME:            # what narrow() starts from
+                (OUT / "applied").mkdir(parents=True, exist_ok=True)
+                (OUT / "applied" / f"{p.owner}.json").write_text(json.dumps({"before": p.text, "after": text, "callees": pl.unwrap}) + "\n")
             if store is not None:
                 (store / p.owner).mkdir(parents=True, exist_ok=True)
                 (store / p.owner / "old_part.c").write_text(p.text + "\n")

@@ -1197,6 +1197,15 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
   gate and in `farm.test`; it adds about 8 s. The function test alone cannot see these: it starts from the
   original's registers, where the caller often holds the same value, and skips calls that wait for hardware. Repro:
   `python3 tools/abi/stale_regs.py --test` and `python3 tools/abi/stale_regs.py` (0 reads).
+- **Retest in the finished program** (2026-12-23; `tools/retest.py`, `claude_batch.settle()`): farm.test runs a part
+  alone, against the neighbours of the test program built last, and the unwrap step had no function test at all. Batch 420
+  passed 123 of 123 routes with 13 functions that differ from the original, 4 of them on calls recorded from the game;
+  each came from a direct call that no longer leaves a register the old register call left. After the gate the batch now
+  builds a test program from the whole tree (in `build-retest/`) and runs its installed parts and everything that calls
+  them directly on their recorded and filled-in calls. A new failure (not in `tools/retest_known.tsv`, or more calls
+  than there) is taken out; when an unwrap is the cause, only the calls that break the part go back to the register form
+  (`unwrap.narrow()`, `build-claude-convert/_unwrap/refused.json`) and the part stays. A clean program becomes the one
+  farm.test uses. By hand: `python3 tools/retest.py --all`. Tests: `python3 -m pytest tools/test_retest.py -q`.
 - **farm.test and the preserves check** (2026-12-08): `farm.test` now also runs `tools/abi/preserves.py` on the
   candidate (`farm.preserves_problems`, the section "leaves a register or flag changed"): a result that may leave
   r4-r7, a register the original never writes, or the v flag changed fails with the register, the line and the

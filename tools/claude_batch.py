@@ -42,6 +42,8 @@ To stop between batches: touch build-claude-convert/_batch/stop (the loop remove
   3. installs by name (retype names and new names in separate install calls; a wrapper-name clash is
      renamed or the function dropped by claude_convert's install);
   4. tools/gate.py --all, and takes out the functions its checks (preserves, lint) fail, until it is ok;
+     then tools/retest.py: the batch's installed parts and what calls them directly, in a program built from the
+     whole tree; a part that differs there goes out, or keeps the calls that break it in the register form;
   5. stages cport/src/game (--blocked files taken from HEAD), rsyncs it to the spare, and there runs
      `rm -rf cport/build && ./build.sh` and `tools/verify/suite.sh -j 14 --tag TAG`, one suite at a time, with
      a fresh tag every run (counters are in the state file and the tag is checked against the spare);
@@ -720,6 +722,49 @@ def gate_fix(batch: list[str], blocked: str) -> None:
                for n in bad}
         take_out(sorted(bad), {n: "gate: " + why[n] for n in bad}, batch, blocked)
     raise Stop("the gate did not settle in 6 rounds")
+
+
+def settle(batch: list[str], blocked: str) -> None:
+    """gate_fix(), then tools/retest.py: the batch's installed parts and what calls them directly, tested in a program
+    built from the whole tree; what differs from the original there and is not in tools/retest_known.tsv is taken out
+    (up to 6 rounds). Each part was tested alone, against older neighbours, and an unwrap not at all (batch 420 passed
+    every route with 13 functions that differ)."""
+    import layout
+    import retest
+    for _ in range(6):
+        gate_fix(batch, blocked)
+        inst = {n for n in batch if res(n)["installed"]}
+        if not inst:
+            return
+        t = time.time()
+        files = layout.read_game(game_dir=str(ROOT / "cport/src/game"))
+        names = retest.with_callers(inst, files)
+        try:
+            new, reports = retest.check(names)
+        except retest.BuildError as e:
+            raise Stop(f"the retest's program does not build: {e}")
+        say(f"retest in the finished program: {len(names)} functions, {len(new)} fail anew, {time.time() - t:.0f} s")
+        if not new:
+            retest.publish()
+            return
+        for k in sorted(new):
+            say("retest fails:", *k, new[k], reports[k][:300].replace("\n", " | "))
+        why = retest.blame({n for n, _ in new}, inst, files)
+        if not why:
+            raise Stop("the retest fails on something the batch does not reach: " + ", ".join(sorted({n for n, _ in new})))
+        import unwrap
+        cs = unwrap.callees()
+        again = {}          # an unwrap is the cause: those calls stay in the register form and the part goes back in
+        for n in sorted(why):
+            if calls := unwrap.narrow(n, lambda text, n=n: retest.part_passes(n, text), cs):
+                again[n] = calls
+        for n, calls in again.items():
+            say("retest: direct calls refused in", n, *calls)
+        say("retest takes out", *sorted(why))
+        take_out(sorted(why), {n: "retest: " + w for n, w in why.items()}, batch, blocked)
+        if again:
+            reinstall(sorted(again), blocked)
+    raise Stop("the retest did not settle in 6 rounds")
 
 
 # ── the suite on the spare ────────────────────────────────────────────────────────────────────────────────
@@ -1645,7 +1690,7 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
     if n_inst == 0:
         say("nothing installed: no suite, no commit")
     else:
-        gate_fix(batch, blocked)
+        settle(batch, blocked)
         for attempt in range(8):
             ok, failed, tag = run_suite(st, "cc", blocked)
             if ok:
@@ -1659,6 +1704,7 @@ def one_batch(a: Any, st: dict[str, Any]) -> bool:
                 if not culprits:
                     raise Stop("failing routes with nothing left to take out: " + ",".join(failed))
                 take_out(culprits, {n: "hangs or differs on routes " + ",".join(failed) for n in culprits}, batch, blocked)
+                settle(batch, blocked)
         else:
             raise Stop("the batch did not pass in 8 full suites")
         if sum(1 for n in batch if res(n)["installed"]):

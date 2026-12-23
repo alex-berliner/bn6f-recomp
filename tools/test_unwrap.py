@@ -334,3 +334,48 @@ def test_adapters_refuse_what_they_cannot_say():
 def test_flag_constants():
     a = adapters.read("X", "{ x(R0); SET_FLAGS_ADD(0, 0); cpu.c = 1; RETURN_TO_CALLER(); }")
     assert [adapters.flag(a.nz, "z"), adapters.flag(a.nz, "n"), adapters.flag(a.cv, "v"), adapters.flag(a.c, "c")] == ["true", "false", "false", "true"]
+
+
+def test_a_set_that_reads_the_register_back_is_no_set():
+    # sub_811D6F4 (batch 420): on one path the adapter passes on what the calls left
+    masked = "    f(R5);\n    R0 = (R0 & ~early) | (1u & early);\n    SET_FLAGS_NZ(R0);\n"
+    text = part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    call_X(1, obj);\n", adapter=masked)
+    assert rewrite(text)[1] == ["call_X: R0 is an output of E: the registers the wrapper leaves reach its caller"]
+    assert unwrap.adapter_sets("R0 = f(R0, R5); RETURN_TO_CALLER();", 0)
+    assert not unwrap.adapter_sets("f(R5); RETURN_TO_CALLER();", 0)
+
+
+def test_narrowed_keeps_every_direct_call_that_passes():
+    bad = {"b", "d"}
+    passes = lambda refused: not bad - set(refused)
+    assert unwrap.narrowed(["a", "b", "c", "d"], passes) == ["b", "d"]
+    assert unwrap.narrowed(["a", "b"], lambda refused: False) is None      # the unwrap is not the cause
+    # two calls that break the part only together: one of them stays direct
+    assert unwrap.narrowed(["a", "b"], lambda refused: bool(refused)) == ["b"]
+
+
+def test_refused(tmp_path):
+    f = tmp_path / "refused.json"
+    assert unwrap.refused(f) == {}
+    f.write_text('{"E": ["X"]}')
+    assert unwrap.refused(f) == {"E": ["X"]}
+
+
+def test_narrow_stores_the_call_that_breaks_the_part(tmp_path):
+    game, store = tmp_path / "game", tmp_path / "store"
+    game.mkdir()
+    (store / "applied").mkdir(parents=True)
+    before = "/* ── E ── */\n" + part("u32 r0, u32 r5", "    R0 = r0;\n    R5 = r5;\n", "    call_X(1, obj);\n",
+                                    adapter="    f(R5);\n    R0 = 0;\n    SET_FLAGS_NZ(R0);\n").strip()
+    cs = {"X": CALLEE}
+    after = unwrap.convert_part(before, cs, "", [])[0]
+    assert "GUEST_CALL" not in after
+    (game / "a.c").write_text('#include "game.h"\n\n' + after + "\n")
+    (store / "applied" / "E.json").write_text(unwrap.json.dumps({"before": before, "after": after, "callees": ["X"]}))
+    works = lambda text: "GUEST_CALL(X)" in text
+    assert unwrap.narrow("E", lambda text: False, cs, game, store) is None          # it fails without the unwrap too
+    assert unwrap.narrow("E", works, cs, game, store) == ["X"]
+    assert unwrap.refused(store / "refused.json") == {"E": ["X"]}
+    assert unwrap.narrow("E", works, cs, game, store) == ["X"]                      # stored before, but the tree has the old text
+    (game / "a.c").write_text('#include "game.h"\n\n' + before + "\n")
+    assert unwrap.narrow("E", works, cs, game, store) is None                       # the tree has another text by now
