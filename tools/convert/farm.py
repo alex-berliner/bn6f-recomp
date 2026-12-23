@@ -808,6 +808,19 @@ def iwram_tables():
     return _iwram_labels
 
 
+_port_iwram = set()
+
+
+def port_iwram():
+    """The symbols (A_NAME) in the IWRAM the port uses itself (cport/gba.ld): its own code, the interrupt entry and the C
+    stack, where the original has the mixer and the routines it copies there."""
+    if not _port_iwram:
+        with open(os.path.join(ROOT, "cport", "include", "bn6f_syms.h")) as f:
+            _port_iwram.update(m[1] for m in re.finditer(r"^#define (A_\w+) (0x[0-9A-Fa-f]+)u?\b", f.read(), re.M)
+                               if 0x03005700 <= int(m[2], 16) < 0x030079D0)
+    return _port_iwram
+
+
 BELOW_SP = re.compile(r"\b(?:SP|\w*sp|stack(?:_?ptr|_top)?)\s*-\s*\w+")
 BELOW_SP_REVIEWED = {"sub_80DCA38": "only reads a word its original reads uninitialized"}
 
@@ -826,13 +839,19 @@ def unsafe_reads(name, code):
     - r0-r3 taken from the result of a callee that only saves and restores them: what comes back is whatever the caller had
       left there (custMenu_matchChipComboPattern, batch 417). tools/abi/stale_regs.py has r4-r11;
     - a table among the IWRAM routines read at its IWRAM address: the test's memory comes from the original, which has
-      the table there; the port has its stack there (t1_dispatchJumpTable passed and broke all 123 routes)."""
+      the table there; the port has its stack there (t1_dispatchJumpTable passed and broke all 123 routes);
+    - the copy of a routine to IWRAM: it overwrites the port's own code there (m4aSoundInit, every route)."""
     out = []
     bare = blank_comments(code)
     for m in re.finditer(r"\bA_\w+", bare):
         if m[0] in iwram_tables() and not re.search(r"\bIWRAM_ROM\s*\(\s*$", bare[:m.start()]):
             out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: {m[0]} is a table between the routines the original copies "
                        f"to IWRAM. The port does not copy them: read it as `IWRAM_ROM({m[0]})`, as the lifted C does")
+    for m in re.finditer(r"\b(A_\w+)(?!\w)(?!\s*[+|]\s*1\b)", bare):         # a call to a routine there has its Thumb bit set
+        if m[1] in port_iwram() and m[1] not in iwram_tables():
+            out.append(f"- line {bare.count(chr(10), 0, m.start()) + 1}: {m[1]} lies in 0x03005700-0x030079D0, where the original "
+                       "has the routines it copies to IWRAM. The port runs them from C and has its own code and its stack there: "
+                       "leave the copy out, or read the data in the ROM image (`IWRAM_ROM(...)`)")
     tables = {v: k for k, v in iwram_tables().items()}
     for m in re.finditer(r"\b0x0?300[0-9A-Fa-f]{4}(?=[uU]?\b)", bare):      # the same table by its number
         if int(m[0], 16) in tables and not re.search(r"\bIWRAM_ROM\s*\(\s*$", bare[:m.start()]):

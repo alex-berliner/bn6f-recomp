@@ -46,6 +46,19 @@ class TestUnsafeReads(unittest.TestCase):
         self.assertIn("line 1: 0x30069A0 is A_byte_30069A0", farm.unsafe_reads("sub_804AE04", code % "0x30069A0u"))
         self.assertEqual("", farm.unsafe_reads("sub_804AE04", code % "IWRAM_ROM(0x30069A0u)"))
 
+    def test_a_copy_over_the_ports_iwram_code(self):
+        copy = "static void init(void) {\n    copy(A_SoundMainRAM, A_byte_3005700, 0x400);\n}\n"
+        self.assertIn("line 2: A_byte_3005700 lies in", farm.unsafe_reads("m4aSoundInit", copy))
+        self.assertEqual("", farm.unsafe_reads("SoundMain", "static void run(void) {\n    R3 = A_byte_3005700 + 1;\n}\n"))
+
+    def test_the_tree_writes_nothing_over_the_ports_iwram_code(self):
+        import re
+        for file in sorted((ROOT / "cport/src/game").glob("*.c")):
+            bare = farm.blank_comments(file.read_text())
+            found = [m[1] for m in re.finditer(r"\b(A_\w+)(?!\w)(?!\s*[+|]\s*1\b)", bare) if m[1] in farm.port_iwram()
+                     and not bare[:m.start()].endswith("IWRAM_ROM(")]
+            self.assertEqual([], found, file.name)
+
     def test_the_tree_reads_no_iwram_table(self):
         import re
         for file in sorted((ROOT / "cport/src/game").glob("*.c")):
