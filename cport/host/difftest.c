@@ -665,11 +665,15 @@ static void check_trial(const Pair *p, const Cfg *c, int t, const Cpu *inp, cons
         /* A captured call (label) is a state the game ran: its stores below EWRAM are dropped, as the GBA does
          * (cpu.h g_flat_low_stores); on random inputs they stay out of domain. */
         g_flat_low_stores = label != NULL;
-        /* so are its jumps outside the code; a filled-in call (tools/claude_convert.py) has made-up handler addresses */
-        g_code_only = label && !strstr(label, "/snap_fill_") ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
+        /* So are its jumps outside the code. A filled-in call (tools/claude_convert.py) has made-up handler addresses: one
+         * where the original jumps to no code is out of domain. */
+        bool filled = label && strstr(label, "/snap_fill_");
+        g_code_only = label && !filled ? 0 : in.r[14] & ~1u;     /* cpu.c jump_to() */
         COV_LIFTED(1);
         run_child(p->lifted, &in, mem_in, ra, out_a);
         COV_LIFTED(0);
+        if (filled)
+            g_code_only = 0;     /* a lifted callee may return to a C caller through a register: no ROM code there */
         run_child(p->hand, &in, mem_in, rb, out_b);
         if (ra->status) { (*pcrashes)++; return; }   /* original faults: input out of domain */
         /* An original that never unwinds coming back elsewhere: the input overwrote its own stack
