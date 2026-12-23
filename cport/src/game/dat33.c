@@ -2728,11 +2728,12 @@ static inline call_camera_copyLinkStateToEnd_result_sub_812CC44 call_camera_copy
     return (call_camera_copyLinkStateToEnd_result_sub_812CC44){ G(Rec_step_link_animation_linkEntry, R0), R4, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; } call_eStruct200BC30_getJumpOffset00_result_sub_812CC44;
-/* register form: generated wrapper: eStruct200BC30_getJumpOffset00 has no typed C interface yet */
+JumpOffsetResult read_jump_offset00(void);
+typedef struct { u32 offset_byte; u32 table_base; } call_eStruct200BC30_getJumpOffset00_result_sub_812CC44;
+/* generated wrapper: eStruct200BC30_getJumpOffset00 calls its typed function read_jump_offset00 directly (C values, no guest registers) */
 static inline call_eStruct200BC30_getJumpOffset00_result_sub_812CC44 call_eStruct200BC30_getJumpOffset00_sub_812CC44(void) {
-    GUEST_CALL(eStruct200BC30_getJumpOffset00);
-    return (call_eStruct200BC30_getJumpOffset00_result_sub_812CC44){ R0, R1 };
+    JumpOffsetResult result = read_jump_offset00();
+    return (call_eStruct200BC30_getJumpOffset00_result_sub_812CC44){ result.offset_byte, result.table_base };
 }
 
 typedef struct { u32 r3, r4, r5; } call_sprite_makeUnscalableByIndex_result;
@@ -2792,12 +2793,12 @@ static inline call_sub_81323B0_result_sub_812CC44 call_sub_81323B0_sub_812CC44(u
     return (call_sub_81323B0_result_sub_812CC44){ G(Rec_link_players_ready_records, R0), R2, R3, R6 };
 }
 
-typedef struct { u32 r0, r1, r2; } call_camera_readLinkConnectionType_result;
-/* register form: generated wrapper: camera_readLinkConnectionType has no typed C interface yet */
-static inline call_camera_readLinkConnectionType_result call_camera_readLinkConnectionType(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(camera_readLinkConnectionType);
-    return (call_camera_readLinkConnectionType_result){ R0, R1, R2 };
+LinkConnectionTypes read_link_connection_type(Rec_link_players_ready_records *base);
+typedef struct { u32 first; u32 second; u32 cursor; } call_camera_readLinkConnectionType_result;
+/* generated wrapper: camera_readLinkConnectionType calls its typed function read_link_connection_type directly (C values, no guest registers) */
+static inline call_camera_readLinkConnectionType_result call_camera_readLinkConnectionType(u32 base) {
+    LinkConnectionTypes result = read_link_connection_type(G(Rec_link_players_ready_records, base));
+    return (call_camera_readLinkConnectionType_result){ result.first, result.second, result.cursor };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t4_transitionToTextState1C_result_sub_812CC44;
@@ -2917,12 +2918,12 @@ static LinkWaitResult check_both_players_ready(SubMenu *object) {
     }
 
     call_camera_readLinkConnectionType_result connection = call_camera_readLinkConnectionType(entry);
-    if (connection.r0 != 0x20)
-        return result_after_compare(connection.r0, connection.r1, connection.r2, pending,
-                                    connection.r0, 0x20);
-    if (connection.r1 != 0x20)
-        return result_after_compare(connection.r0, connection.r1, connection.r2, pending,
-                                    connection.r1, 0x20);
+    if (connection.first != 0x20)
+        return result_after_compare(connection.first, connection.second, connection.cursor, pending,
+                                    connection.first, 0x20);
+    if (connection.second != 0x20)
+        return result_after_compare(connection.first, connection.second, connection.cursor, pending,
+                                    connection.second, 0x20);
 
     object->JumpOffset02 = 0x2C;
     object->SubStateOffset = 0;
@@ -2980,8 +2981,8 @@ static LinkWaitResult update_link_wait(u32 r3, u32 r4, SubMenu *object, u32 r6,
         Rec_step_link_animation_linkEntry *linkEntry = call_camera_copyLinkStateToEnd_sub_812CC44().r0;
         if (status & 8) {
             call_eStruct200BC30_getJumpOffset00_result_sub_812CC44 jump = call_eStruct200BC30_getJumpOffset00_sub_812CC44();
-            if (jump.r0 == 0)
-                return result_after_compare((u32)(uintptr_t)linkEntry, jump.r1, mode.r2, mode.r3, jump.r0, 0);
+            if (jump.offset_byte == 0)
+                return result_after_compare((u32)(uintptr_t)linkEntry, jump.table_base, mode.r2, mode.r3, jump.offset_byte, 0);
         }
         step_link_animation(object, linkEntry);
     }
@@ -3168,10 +3169,10 @@ static inline void call_clearStruct200BC30_803EBAC(void) {
     clear_eStruct200BC30();
 }
 
-/* register form: generated wrapper: eStruct200BC30_setJumpOffset00 has no typed C interface yet */
-static inline void call_eStruct200BC30_setJumpOffset00(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200BC30_setJumpOffset00);
+void eStruct200BC30_store_jump_offset00(u8 offset);
+/* generated wrapper: eStruct200BC30_setJumpOffset00 calls its typed function eStruct200BC30_store_jump_offset00 directly (C values, no guest registers) */
+static inline void call_eStruct200BC30_setJumpOffset00(u32 offset) {
+    eStruct200BC30_store_jump_offset00((u8)offset);
 }
 
 /* register form: generated wrapper: eStruct200BC30_setByte01 has no typed C interface yet */
@@ -3635,12 +3636,10 @@ static inline call_t4_transitionToTextState1C_result_sub_812CEF0 call_t4_transit
     return (call_t4_transitionToTextState1C_result_sub_812CEF0){ R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5; } call_battle_renderChipPackScreenTiles_result;
-/* register form: generated wrapper: battle_renderChipPackScreenTiles has no typed C interface yet */
-static inline call_battle_renderChipPackScreenTiles_result call_battle_renderChipPackScreenTiles(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_renderChipPackScreenTiles);
-    return (call_battle_renderChipPackScreenTiles_result){ R4, R5 };
+void render_chip_pack_screen_tiles(u32 screen);
+/* generated wrapper: battle_renderChipPackScreenTiles calls its typed function render_chip_pack_screen_tiles directly (C values, no guest registers) */
+static inline void call_battle_renderChipPackScreenTiles(u32 screen) {
+    render_chip_pack_screen_tiles(screen);
 }
 
 typedef struct { u32 r2, r3; } call_npc_runDialog41_result_sub_812CEF0;

@@ -278,7 +278,6 @@ void store_work_byte(u32 value) {
 
 Next storeWorkByte_813B920(void) {
     store_work_byte(R0);
-    R1 = A_byte_20096D8;
     RETURN_TO_CALLER();
 }
 
@@ -1906,22 +1905,16 @@ static inline bool call_TestEventFlag_beastsp_checkSecretCode(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_ClearEventFlagRange_result;
-/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
-static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRange);
-    return (call_ClearEventFlagRange_result){ R1, R2, R3, R4, R5 };
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
+/* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
+static inline u32 call_ClearEventFlagRange(u32 flag, u32 count) {
+    return clear_event_flag_range_ClearEventFlagRange(flag, count).remaining;
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_SetEventFlagRange_result;
-/* register form: generated wrapper: SetEventFlagRange has no typed C interface yet */
-static inline call_SetEventFlagRange_result call_SetEventFlagRange(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(SetEventFlagRange);
-    return (call_SetEventFlagRange_result){ R1, R2, R3, R4, R5 };
+SetFlagRangeResult set_event_flag_range_SetEventFlagRange(u32 first_flag, u32 count);
+/* generated wrapper: SetEventFlagRange calls its typed function set_event_flag_range_SetEventFlagRange directly (C values, no guest registers) */
+static inline u32 call_SetEventFlagRange(u32 first_flag, u32 count) {
+    return set_event_flag_range_SetEventFlagRange(first_flag, count).remaining;
 }
 
 SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
@@ -1962,9 +1955,9 @@ static u32 check_secret_code(u32 code_slot, u32 progress, Toolkit *toolkit) {
     u32 flag_base = 0x2660 + ((code_slot >> 2) << 2);
     u32 range_r2;
     if (call_TestEventFlag_beastsp_checkSecretCode(flag_base))
-        range_r2 = call_SetEventFlagRange(flag_base, 4).r2;
+        range_r2 = call_SetEventFlagRange(flag_base, 4);
     else
-        range_r2 = call_ClearEventFlagRange(flag_base, 4).r2;
+        range_r2 = call_ClearEventFlagRange(flag_base, 4);
 
     call_PlaySoundEffect(SOUND_OK_8B, range_r2);
     return progress;
@@ -3865,9 +3858,6 @@ static HPPlusResult apply_hp_plus_50(void) {
  * flags come from the add. */
 Next navicust_NCP_HPPlus50(void) {
     HPPlusResult result = apply_hp_plus_50();
-    R0 = (u32)(uintptr_t)result.statsAddr;
-    R1 = result.newHPBonus;
-    SET_FLAGS_ADD(result.oldHPBonus, HP_PLUS_50_AMOUNT);
     RETURN_TO_CALLER();
 }
 
@@ -3875,14 +3865,14 @@ Next navicust_NCP_HPPlus50(void) {
 #define HP_PLUS_100_BONUS 100
 
 /* Where the bonus was applied, and the value it held beforehand. */
-struct HPBonusResult {
+typedef struct {
     u16 *bonusAddr;
     u32 oldBonus;
-};
+} HPBonusResult;
 
 /* NaviCust "HP+100" program: raise the HP bonus halfword in the toolkit by 100. */
-static struct HPBonusResult add_hp_plus_100(void) {
-    struct HPBonusResult result;
+static HPBonusResult add_hp_plus_100(void) {
+    HPBonusResult result;
 
     result.bonusAddr = G(u16, eToolkit.Unk2004334_Ptr);
     result.oldBonus = *result.bonusAddr;
@@ -3893,37 +3883,25 @@ static struct HPBonusResult add_hp_plus_100(void) {
 /* navicust_NCP_HPPlus100 -> bonus address in the first output, new bonus (untruncated) in the second,
  * flags of the add. */
 Next navicust_NCP_HPPlus100(void) {
-    struct HPBonusResult result = add_hp_plus_100();
-    R0 = (u32)(uintptr_t)result.bonusAddr;
-    R1 = result.oldBonus + HP_PLUS_100_BONUS;
-    SET_FLAGS_ADD(result.oldBonus, HP_PLUS_100_BONUS);
+    HPBonusResult result = add_hp_plus_100();
     RETURN_TO_CALLER();
 }
 
 /* ── navicust_NCP_HPPlus200 ── */
 #define HP_PLUS_200_BONUS 200
 
-typedef struct {
-    u32 bonusAddr;
-    u32 oldBonus;
-} HPBonusUpdate;
-
 /* Add the HP+200 program's bonus to the accumulated HP bonus. */
-static HPBonusUpdate apply_hp_plus_200(u16 *bonus) {
-    HPBonusUpdate update;
+static u32 apply_hp_plus_200(u16 *bonus) {
+    u32 update;
 
-    update.bonusAddr = eToolkit.Unk2004334_Ptr;
-    update.oldBonus = *bonus;
-    *bonus = update.oldBonus + HP_PLUS_200_BONUS;
+    update = *bonus;
+    *bonus = update + HP_PLUS_200_BONUS;
     return update;
 }
 
 Next navicust_NCP_HPPlus200(void) {
     /* pointer field Unk2004334_Ptr is still u32 */
-    HPBonusUpdate update = apply_hp_plus_200(G(u16, eToolkit.Unk2004334_Ptr));
-    R0 = update.bonusAddr;
-    R1 = update.oldBonus + HP_PLUS_200_BONUS;
-    SET_FLAGS_ADD(update.oldBonus, HP_PLUS_200_BONUS);
+    u32 update = apply_hp_plus_200(G(u16, eToolkit.Unk2004334_Ptr));
     RETURN_TO_CALLER();
 }
 
@@ -3949,10 +3927,7 @@ static HPBonusUpdate_navicust_NCP_HPPlus300 add_hp_plus_300(void) {
  * amount added; flags from the addition */
 Next navicust_NCP_HPPlus300(void) {
     HPBonusUpdate_navicust_NCP_HPPlus300 update = add_hp_plus_300();
-    R0 = (u32)(uintptr_t)update.bonusAddr;
-    R1 = update.oldBonus + NCP_HP_PLUS_300_BONUS;
     R2 = NCP_HP_PLUS_300_BONUS;
-    SET_FLAGS_ADD(update.oldBonus, NCP_HP_PLUS_300_BONUS);
     RETURN_TO_CALLER();
 }
 
@@ -3997,10 +3972,7 @@ static HPPlusResult_navicust_NCP_HPPlus500 apply_hp_plus_500(void) {
 /* navicust_NCP_HPPlus500 -> stats block, new bonus, the 500 bonus constant, flags from the old bonus + 500 */
 Next navicust_NCP_HPPlus500(void) {
     HPPlusResult_navicust_NCP_HPPlus500 result = apply_hp_plus_500();
-    R0 = (u32)(uintptr_t)result.statsAddr;
-    R1 = result.newBonus;
     R2 = NCP_HPPLUS500_BONUS;
-    SET_FLAGS_ADD(result.oldBonus, NCP_HPPLUS500_BONUS);
     RETURN_TO_CALLER();
 }
 
@@ -7145,7 +7117,7 @@ Next link_RequestDisconnect_813D8C4(void) {
 /* ── sub_813D90C ── */
 /* Store the low byte of value into the byte at 0x0200BC57 (eS200BC50 + 7).
  * Used as a one-byte status/flag cell by the callers. */
-static void set_byte_200BC57(u8 value) {
+void set_byte_200BC57(u8 value) {
     ST8(A_eS200BC50 + 7, value);
 }
 
@@ -7923,7 +7895,7 @@ Next e_pickBre5TagBlock(void) {
 
 /* ── sub_813DBC0 ── */
 /* Initialize the record with three values, its signature, and a 60-frame timer. */
-static void init_record(u16 value8, u16 value6, u16 value4) {
+void init_record(u16 value8, u16 value6, u16 value4) {
     const u32 record = A_dword_200B1B0;
 
     ST16(record + 8, value8);

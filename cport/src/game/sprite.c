@@ -9,34 +9,22 @@
 #include "runtime.h"
 
 /* ── sprite_loadAnimationData ── */
-/* Sprite data for an object sits at an offset from the object, given by the
+AnimLoadResult load_animation_frame(ObjectSprite *sprite);
+
+/* Load the animation data of an object's sprite: the sprite block sits at an offset from the object, given by the
  * high nibble of its type byte, in 16-byte units. */
-static u32 sprite_data_address(ObjectHeader *object) {
-    u32 typeAndSprite = object->TypeAndSpriteOffset;
-    u32 spriteOffset = (typeAndSprite >> 4) << 4;
-    return (uintptr_t)object + spriteOffset;
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object) {
+    return load_animation_frame(object_sprite(object));
 }
 
-/* register form: the loader at A__sprite_loadAnimationData+1 takes its object
- * pointer in r5 and is reached through a literal-pool address. The original pops
- * r4 and r5 after the call, so they are saved here and restored afterwards. */
-static void call_animation_loader(u32 spriteData) {
-    u32 savedR4 = R4;
-    u32 savedR5 = R5;
-    R5 = spriteData;
-    GUEST_CALL_ADDR(A__sprite_loadAnimationData + 1);
-    R4 = savedR4;
-    R5 = savedR5;
-}
-
-/* Load the animation data for an object, using the sprite data at its computed address. */
-static void load_sprite_animation_data(ObjectHeader *object) {
-    call_animation_loader(sprite_data_address(object));
-}
-
-/* sprite_loadAnimationData(r5 = object) -> r0..r5, lr as left by the loader; r4 and r5 preserved */
+/* sprite_loadAnimationData(r5 = object) -> r0-r3 and the flags, as the loader leaves them */
 Next sprite_loadAnimationData(void) {
-    load_sprite_animation_data(G(ObjectHeader, R5));
+    AnimLoadResult res = load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, R5));
+    R0 = res.palette_offset;
+    R1 = res.palette_row;
+    R2 = res.sum;
+    R3 = res.subframe;
+    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -60,33 +48,22 @@ Next sprite_loadAnimationData_spritePtrProvidedDirectly(void) {
 }
 
 /* ── sprite_update ── */
-/* register form: _sprite_update is reached through its code address (bx r4) and takes the sprite
- * in r5. r0-r3 and the flags are left as it returns them; r4 and r5 are restored, as the
- * original's pop does. */
-static void run_sprite_update(u32 sprite, u32 sprite_offset) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
+SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3);
 
-    R3 = sprite_offset;
-    R4 = A__sprite_update + 1;
-    R5 = sprite;
-    GUEST_CALL_ADDR(A__sprite_update + 1);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
+/* Update the animation of an object's sprite. */
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header) {
+    return update_sprite_animation(object_sprite(header), object_sprite_offset(header));
 }
 
-/* Advance the sprite attached to an object. The high nibble of the header's
- * type/offset byte is the byte offset from the object to its sprite data. */
-static void update_object_sprite(u32 object) {
-    u32 sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
-
-    run_sprite_update(object + sprite_offset, sprite_offset);
-}
-
-/* sprite_update(r5 = object); r0-r3 and N/Z/C/V come from _sprite_update */
+/* sprite_update(r5 = object) -> r0-r3 and the flags, as _sprite_update leaves them */
 Next sprite_update(void) {
-    update_object_sprite(R5);
+    SpriteUpdateResult update = sprite_update_frame(G(ObjectHeader, R5));
+    R0 = update.r0;
+    R1 = update.r1;
+    R2 = update.r2;
+    R3 = update.r3;
+    SET_FLAGS_ADD(update.carry_overflow, update.carry_overflow);  /* C and V */
+    SET_FLAGS_NZ(update.r1);
     RETURN_TO_CALLER();
 }
 
@@ -621,9 +598,8 @@ u32 uncomp_sprite_list(u32 sprite_load) {
     }
 }
 
-/* uncompSprite_8002906(r0 = sprite_load_data) -> r0 = TRUE/FALSE; r2 = r9 on exit */
 Next uncompSprite_8002906(void) {
-    R0 = uncomp_sprite_list(R0);
+    uncomp_sprite_list(R0);
     R2 = R9;
     RETURN_TO_CALLER();
 }
@@ -823,23 +799,18 @@ Next sprite_decompress(void) {
 #define SPRITE_QUEUE_TOTAL    (A_dword_200DCEC - A_byte_200DCA0) /* running total */
 
 typedef struct {
-    u32 r1, r2, r3, r8;   /* values the original leaves in these registers */
-    u32 flag_a, flag_b;   /* SET_FLAGS_CMP(flag_a, flag_b) gives the original's C and V */
+    u32 r2, r3, r8;   /* values the original leaves in these registers */
 } SpriteQueuePopResult;
 
-static SpriteQueuePopResult pop_sprite_queue_entry(u32 r1, u32 r2, u32 r8) {
+static SpriteQueuePopResult pop_sprite_queue_entry(u32 r2, u32 r8) {
     SpriteQueuePopResult res;
     u32 queue = SPRITE_QUEUE;
     u32 count = LD8(queue);
     u32 top, entry, bank, value, record, delta;
 
-    /* Early exits leave r1, r2, r8 alone; flags come from a compare with 0 (C=1, V=0). */
-    res.r1 = r1;
     res.r2 = r2;
     res.r8 = r8;
     res.r3 = count;
-    res.flag_a = 1;
-    res.flag_b = 0;
 
     if (count == 0)                       /* empty queue: nothing to pop */
         return res;
@@ -863,23 +834,17 @@ static SpriteQueuePopResult pop_sprite_queue_entry(u32 r1, u32 r2, u32 r8) {
     ST16(queue + SPRITE_QUEUE_ENTRIES + top * 2, 0x7FFF);
     ST32(queue + SPRITE_QUEUE_SLOTS + top * 4, 0xFFFFFFFF);
 
-    res.r1 = 0x7F00;
     res.r2 = delta;
     res.r3 = top;
     res.r8 = record;
-    res.flag_a = 0;                       /* last flag op was an add with no carry: C=0, V=0 */
-    res.flag_b = 1;
     return res;
 }
 
-/* sub_8002ADE: r1, r2, r8 in/out; r3 out; flags C and V out. */
 Next sub_8002ADE(void) {
-    SpriteQueuePopResult res = pop_sprite_queue_entry(R1, R2, R8);
-    R1 = res.r1;
+    SpriteQueuePopResult res = pop_sprite_queue_entry(R2, R8);
     R2 = res.r2;
     R3 = res.r3;
     R8 = res.r8;
-    SET_FLAGS_CMP(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -1265,11 +1230,9 @@ Next sub_8002CB6(void) {
 /* Sprite flag bits that select the alpha (transparency) mode. */
 #define SPRITE_FLAG_ALPHA_MASK 0x0Cu
 
-/* sprite_disableAlpha: clears the alpha bits (0x0C) in the sprite flags of an object's sprite.
- * The sprite block sits at the object base plus the high nibble of the header's
- * TypeAndSpriteOffset byte, in 16-byte steps.
- * Returns the sprite address, the updated flags, and the offset used for the
- * ADDS-style carry/overflow flags. */
+/* sprite_disableAlpha: clears the alpha bits (0x0C) in the sprite flags of an object's sprite. The
+ * sprite block sits at the object base plus the high nibble of the header's TypeAndSpriteOffset byte,
+ * in 16-byte steps. */
 
 SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr) {
     SpriteAlphaResult result;
@@ -1285,13 +1248,11 @@ SpriteAlphaResult disable_sprite_alpha(ObjectHeader *object, u32 object_addr) {
     return result;
 }
 
-/* sprite_disableAlpha(object) -> new sprite flags and sprite address.
- * C and V come from the address calculation (offset added to the object), as in the original. */
+/* sprite_disableAlpha(object) -> new sprite flags and sprite address. */
 Next sprite_disableAlpha(void) {
     SpriteAlphaResult res = disable_sprite_alpha(G(ObjectHeader, R5), R5);
     R1 = res.flags;
     R3 = res.sprite;
-    SET_FLAGS_ADD(res.offset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -1512,35 +1473,27 @@ typedef struct {
     bool z, n, c;
 } FlagWordClearResult;
 
-/* register form: flags_clearFlagWordBit_802FE6A has no typed C interface yet, so it is
- * called through GUEST_CALL. The bit index goes in R0; its results and flags are read back here. */
-static FlagWordClearResult clear_flag_word_bit_guest(u32 bit_index) {
+ClearFlagBitResult clear_flag_word_bit(u32 bit_index);
+/* generated wrapper: flags_clearFlagWordBit_802FE6A calls its typed function clear_flag_word_bit directly (C values, no guest registers) */
+static inline FlagWordClearResult call_clear_flag_word_bit_guest(u32 bit_index) {
     FlagWordClearResult res;
-    R0 = bit_index;
-    GUEST_CALL(flags_clearFlagWordBit_802FE6A);
-    res.flag_word_addr = R1;
-    res.flag_word_after = R2;
-    res.flag_bit_mask = R3;
-    res.z = ZERO_FLAG();
-    res.n = NEGATIVE_FLAG();
-    res.c = CARRY_FLAG();
+    ClearFlagBitResult result = clear_flag_word_bit(bit_index);
+    res.flag_word_addr = result.flags;
+    res.flag_word_after = result.mask;
+    res.flag_bit_mask = A_dword_2009A2C;
+    res.z = (result.flags == 0);
+    res.n = ((s32)result.flags < 0);
+    res.c = (result.carry != 0);
     return res;
 }
 
 /* The values the adapter writes back, plus the operands for the final flags. The four
  * output fields mean different things on the two paths (see the body below). */
-typedef struct {
-    u32 value;          /* first output: sprite flags (unscaled) or bit index (scaled) */
-    u32 mask_or_addr;   /* second output: scale mask (unscaled) or flag word address (scaled) */
-    u32 pass_or_after;  /* third output: pass-through value (unscaled) or flag word after the clear */
-    u32 offset_or_mask; /* fourth output: sprite offset (unscaled) or flag bit mask (scaled) */
-    u32 flags_a, flags_b;  /* ADDS operands that give the N/Z/C/V the original leaves */
-} UnscalableResult;
 
 /* Clear the sprite's scale mode and its bit in the flag word, if it has one.
  * The sprite part of the object sits at the offset given by the high nibble of the
  * object header's TypeAndSpriteOffset. The object pointer itself is not changed. */
-static UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through) {
+UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pass_through) {
     UnscalableResult out;
     u32 sprite_offset = object_sprite_offset(object);
     ObjectSprite *sprite = object_sprite(object);
@@ -1569,7 +1522,7 @@ static UnscalableResult sprite_makeUnscalable_body(ObjectHeader *object, u32 pas
 
     /* The callee's results and flags are the final ones on this path.
      * V is not set by the callee, so it is taken as 0 here. */
-    FlagWordClearResult cleared = clear_flag_word_bit_guest(bit_index);
+    FlagWordClearResult cleared = call_clear_flag_word_bit_guest(bit_index);
     AddOperands ops = add_operands_for_nzc(cleared.z, cleared.n, cleared.c);
 
     out.value = bit_index;
@@ -1739,11 +1692,8 @@ SpritePaletteInfo clear_final_palette(ObjectHeader *header) {
     return (SpritePaletteInfo){ .masked = masked, .shifted = shifted };
 }
 
-/* sprite_clearFinalPalette(r5 = object header address)
- * -> r1 = 0xF0, r3 = sprite address; N,Z from BIC(masked); C,V from Thumb ADD(shifted, header) */
 Next sprite_clearFinalPalette(void) {
     SpritePaletteInfo info = clear_final_palette(G(ObjectHeader, R5));
-    R1 = FINAL_PALETTE_HIGH_NIBBLE;
     R3 = R5 + info.shifted;             /* guest address of the sprite */
     SET_FLAGS_ADD(info.shifted, R5);    /* C, V from the header + offset addition */
     SET_FLAGS_NZ(info.masked);          /* N, Z from the BIC result (overwrites ADD's N, Z) */
@@ -1813,7 +1763,6 @@ static SubEntryAttr read_sub_entry_attr(ObjectHeader *obj) {
 
 Next checkSubEntryHiddenFlag_8002E04(void) {
     SubEntryAttr result = read_sub_entry_attr(G(ObjectHeader, R5));
-    R0 = result.hidden;
     R1 = SUB_ENTRY_HIDDEN;
     R3 = R5 + result.entry_offset;
     SET_FLAGS_NZ(result.hidden);
@@ -1822,11 +1771,6 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
 
 /* ── sprite_setPriority_8002E14 ── */
 /* What the original leaves in r1-r3 after setting a sprite's priority. */
-typedef struct {
-    u32 attributes;   /* r1: the new OAM attributes value */
-    u32 priorityMask; /* r2: the bits that hold the priority */
-    u32 sprite;       /* r3: address of the object's sprite data */
-} SpritePriorityResult;
 
 #define OAM_PRIORITY_MASK 0xC
 #define OAM_PRIORITY_SHIFT 2
@@ -1834,7 +1778,7 @@ typedef struct {
 /* Set the OAM priority of the sprite belonging to an object.
  * The high nibble of the header's type byte, times 0x10, is the offset from
  * the object header to its sprite data. The priority is not range-checked. */
-static SpritePriorityResult set_sprite_priority(u32 priority, u32 object) {
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object) {
     SpritePriorityResult result;
     u32 spriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
 
@@ -1848,7 +1792,7 @@ static SpritePriorityResult set_sprite_priority(u32 priority, u32 object) {
 
 /* sprite_setPriority_8002E14(r0 = priority, r5 = object) -> r1, r2, r3 */
 Next sprite_setPriority_8002E14(void) {
-    SpritePriorityResult result = set_sprite_priority(R0, R5);
+    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(R0, R5);
     R1 = result.attributes;
     R2 = result.priorityMask;
     R3 = result.sprite;
@@ -1871,10 +1815,9 @@ Next sub_8002E2A(void) {
 }
 
 /* ── sprite_hasShadow ── */
-/* sprite_hasShadow: 08002E3C-08002E52 THUMB, bn6f sprite.s:1383
- * Sets the shadow bit (bit 0) and clears bit 2 of the object's sprite SpriteFlags2.
- * The sprite lives at object + (TypeAndSpriteOffset & 0xF0).
- * Flags: N/Z come from the final flag value, C/V from the address add. */
+/* sprite_hasShadow: 08002E3C-08002E52 THUMB, bn6f sprite.s:1383 Sets the shadow bit (bit 0) and clears
+ * bit 2 of the object's sprite SpriteFlags2. The sprite lives at object + (TypeAndSpriteOffset &
+ * 0xF0). */
 
 enum {
     SPRITE_FLAGS2_SHADOW_BIT = 1,       /* bit 0: draw the shadow */
@@ -1900,25 +1843,17 @@ ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object) {
     return res;
 }
 
-/* sprite_hasShadow(r5 = object) -> r0 = new flags, r1 = 4, r3 = sprite address */
 Next sprite_hasShadow(void) {
     ShadowFlagResult res = set_sprite_shadow_flags(G(ObjectHeader, R5));
-    R0 = res.flags;
     R1 = res.mask;
     R3 = res.sprite;
-    /* The original's last ADDS sets C and V (offset + object), then the BIC sets N and Z. */
     SET_FLAGS_ADD(res.offset, R5);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── sprite_removeShadow ── */
-/* sprite_removeShadow: clears the shadow bits (0x01 and 0x04) in the
- * SpriteFlags2 byte of the object's sprite block. The sprite block sits at
- * object + (TypeAndSpriteOffset & 0xF0).
- * Returns the sprite block pointer, the 0xF0-masked offset used by the
- * address add (for the C and V flags), the new flags byte, and the last
- * mask value applied. */
+/* sprite_removeShadow: clears the shadow bits (0x01 and 0x04) in the SpriteFlags2 byte of the object's
+ * sprite block. The sprite block sits at object + (TypeAndSpriteOffset & 0xF0). */
 #define SPRITE_FLAG2_SHADOW_A 0x01
 #define SPRITE_FLAG2_SHADOW_B 0x04
 
@@ -1938,13 +1873,8 @@ ShadowClearResult clear_shadow_flags(ObjectHeader *object) {
     return res;
 }
 
-/* sprite_removeShadow(r5 = object) -> r0, r1, r3, nz, c, v */
 Next sprite_removeShadow(void) {
     ShadowClearResult res = clear_shadow_flags(G(ObjectHeader, R5));
-    /* The pointer ADDS sets C and V; the later BICS set only N and Z. */
-    SET_FLAGS_ADD(res.offset, R5);
-    SET_FLAGS_NZ(res.flags);
-    R0 = res.flags;
     R1 = res.last_mask;
     R3 = (u32)res.sprite;
     RETURN_TO_CALLER();

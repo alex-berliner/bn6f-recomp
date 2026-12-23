@@ -12,21 +12,6 @@
 /* ── sprite_setPalette ── */
 enum { OBJ_TYPE_AND_SPRITE_OFFSET = 0x02 };   /* bn6f include/structs/ObjectHeader.inc: high nibble = sprite struct offset / 16 */
 
-/* sprite_update(r5 = object header, r4 = caller's saved register):
- * Dispatch to the per-type sprite updater. The high nibble of the header's
- * type/sprite-offset byte selects one of the 16-byte sprite records stored
- * inside the object; r5 is advanced to that record and _sprite_update is
- * called on it, with the record offset also passed in r3. r4 and r5 are
- * restored afterwards (the original pushes/pops them around the call), while
- * r0-r3, LR and the condition flags are handed back exactly as the callee
- * left them. */
-SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3);
-u32 sprite_update_carry_overflow(const ObjectSprite *sprite, SpriteUpdateResult regs);
-
-SpriteUpdateResult sprite_update_frame(ObjectHeader *header) {
-    return update_sprite_animation(object_sprite(header), object_sprite_offset(header));
-}
-
 /* sprite_setFlip(r0 = flip mode, r5 = object header):
  * Applies the requested flip mode to an object's sprite. The sprite block
  * lives at header + (sprite-offset byte at header+0x02, rounded down to a

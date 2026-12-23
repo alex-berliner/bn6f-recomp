@@ -1068,6 +1068,16 @@ cost (9 of 10 passed, about 12k tokens per function) is `docs/reviews/2026-12-07
     shape. A result struct moves from the callee's part to `cport/include/typed_calls.h`; a part must keep it and the
     signature (`unwrap.keeps_exports`). A static name used twice gets `_ENTRY` when it is exported.
   - Hand-written `register form: calls X ...` helpers become direct calls too (`unwrap.helper`; they get a `call_` name).
+  - Proof of the callers' reads (2026-12-23): `python3 tools/verify/check_reads.py -j 8` plays the routes on the original ROM
+    in a watching mGBA (`tools/read_check.h`, `make -C tools mgba_check`). (a) every branch through a register goes where the
+    analysis says it can; (b) no caller reads an output the analysis calls unread before it is written. Exit status 1 with a
+    counterexample. Run it after a change of the rules in contract_outputs.py or asmparse.py (about 90 minutes); when the new
+    rules call fewer outputs unread, `--recorded KEY` judges the results already there.
+  - Results nobody reads go from the C: `tools/dead_results.py` (a stage of `tools/direct_calls.py run`). It deletes the
+    register and flag results of a typed function that no caller reads, with the code that only computed them.
+  - Direct calls over the whole tree: `nice python3 tools/direct_calls.py -j 12 run` (about 2 hours, no model). A direct call
+    whose typed function does not give back a register that the callee's original does keeps the register form
+    (`not_given_back()`, build-claude-convert/_unwrap/refused.json); a jump table's handler of that kind holds its dispatcher back.
   - `tools/contract_outputs.py` follows jump tables, shared tails and falling through: callers' reads are known for
     11,378 of 13,501 functions (2,939 before). What no caller reads is free (`unread()`, cached in
     `build/real-outputs.json`): `farm.contract_of()` and unwrap use it, so a conversion need not reproduce it.

@@ -54,12 +54,10 @@ static inline call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectl
     return (call_owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188_result_weatherComp_putPlayerBack_808F810){ R7 };
 }
 
-typedef struct { u32 r1; bool c, v; } call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_weatherComp_putPlayerBack_808F810;
-/* register form: generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c has no typed C interface yet */
-static inline call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_weatherComp_putPlayerBack_808F810 call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(owPlayer_setS200ace0_fixedAnimationSelect_809e13c);
-    return (call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_result_weatherComp_putPlayerBack_808F810){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_owPlayer_fixed_animation_select(u8 animation_select);
+/* generated wrapper: owPlayer_setS200ace0_fixedAnimationSelect_809e13c calls its typed function set_owPlayer_fixed_animation_select directly (C values, no guest registers) */
+static inline void call_owPlayer_setS200ace0_fixedAnimationSelect_809e13c_weatherComp_putPlayerBack_808F810(u32 animation_select) {
+    set_owPlayer_fixed_animation_select((u8)animation_select);
 }
 
 /* register form: generated wrapper: SetOWPlayerFacingDirection has no typed C interface yet */
@@ -559,14 +557,16 @@ static inline void call_owPlayer_setInteractionLocked_809e230(void) {
     owPlayer_lockInteraction(G(Toolkit, A_eToolkit));
 }
 
-/* register form: generated wrapper: sub_809E304 has no typed C interface yet */
+void store_struct2000aa0_byte3(u8 value);
+/* generated wrapper: sub_809E304 calls its typed function store_struct2000aa0_byte3 directly (C values, no guest registers) */
 static inline void call_sub_809E304(void) {
-    GUEST_CALL(sub_809E304);
+    store_struct2000aa0_byte3(0);
 }
 
-/* register form: generated wrapper: owPlayer_zeroS2000AA0Param0x4_809e312 has no typed C interface yet */
+u32 ow_player_clear_sprite_id(void);
+/* generated wrapper: owPlayer_zeroS2000AA0Param0x4_809e312 calls its typed function ow_player_clear_sprite_id directly (C values, no guest registers) */
 static inline void call_owPlayer_zeroS2000AA0Param0x4_809e312(void) {
-    GUEST_CALL(owPlayer_zeroS2000AA0Param0x4_809e312);
+    ow_player_clear_sprite_id();
 }
 
 typedef struct { u32 r4, r5; } call_sprite_load_result;
@@ -580,25 +580,23 @@ static inline call_sprite_load_result call_sprite_load(u32 r0, u32 r1, u32 r2, O
     return (call_sprite_load_result){ R4, R5 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_sprite_update_result;
@@ -652,7 +650,7 @@ static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) 
     seat_bus_result out;
     OWPlayerObject *player;
     call_sprite_load_result loaded;
-    call_sprite_loadAnimationData_result anim;
+    u32 anim;
     call_sprite_update_result updated;
     u32 r5;
 
@@ -670,7 +668,7 @@ static seat_bus_result seat_player_for_bus_ride(Toolkit *toolkit, u32 entry_r5) 
     call_sprite_setAnimation(LD8(r5 + 0x14), r5);
 
     anim = call_sprite_loadAnimationData(r5);
-    r5 = anim.r5;
+    r5 = anim;
 
     call_sprite_noShadow(r5);
 
@@ -3252,20 +3250,17 @@ static inline call_endScenarioEffectMaybe_8003940_result_sub_809032C call_endSce
     return (call_endScenarioEffectMaybe_8003940_result_sub_809032C){ R1, R2, R3, R4, R7, R8, R9, R10, R11, R12 };
 }
 
-/* If scenario effect state 1 is the current one, end it. Always returns 0.
- * The r* parameters are register values that the end routine takes over from the caller;
- * its r4 and r6 are whatever the state check left in them. */
-static u32 end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
+/* If scenario effect state 1 is the current one, end it. The r* parameters are register values that
+ * the end routine takes over from the caller; its r4 and r6 are whatever the state check left in them. */
+static void end_scenario_effect_1_if_current(u32 r2, u32 r3, u32 r8, u32 r9, u32 r11, u32 r12) {
     call_e_scenarioEffectStateIdIs_result state = call_e_scenarioEffectStateIdIs(1);
 
     if (!state.z)
         call_endScenarioEffectMaybe_8003940_sub_809032C(r2, r3, state.r4, state.r6, r8, r9, r11, r12);
-
-    return 0;
 }
 
 /* ow_endScenarioEffect1IfActive_809032C() -> registers as left by the callees */
 Next ow_endScenarioEffect1IfActive_809032C(void) {
-    R0 = end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
+    end_scenario_effect_1_if_current(R2, R3, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }

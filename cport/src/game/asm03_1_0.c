@@ -588,12 +588,10 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattl
     return (call_battle_drawBattleStartOverlay_8033F80_result_battle_stepBattleStartOverlay){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battle_animateIntroOverlayFrame_8033CF0_result_battle_stepBattleStartOverlay;
-/* register form: generated wrapper: battle_animateIntroOverlayFrame_8033CF0 has no typed C interface yet */
-static inline call_battle_animateIntroOverlayFrame_8033CF0_result_battle_stepBattleStartOverlay call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_animateIntroOverlayFrame_8033CF0);
-    return (call_battle_animateIntroOverlayFrame_8033CF0_result_battle_stepBattleStartOverlay){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay);
+/* generated wrapper: battle_animateIntroOverlayFrame_8033CF0 calls its typed function battle_animateIntroOverlayFrame directly (C values, no guest registers) */
+static inline void call_battle_animateIntroOverlayFrame_8033CF0_battle_stepBattleStartOverlay(u32 overlay) {
+    battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, overlay));
 }
 
 /* Step the battle-start overlay once: queue its sprite entry, draw the overlay,
@@ -630,19 +628,16 @@ static inline call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBatt
     return (call_battle_drawBattleStartOverlay_8033F80_result_battle_queueBattleIntroOam){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_battle_animateIntroOverlayFrame_8033CF0_result;
-/* register form: generated wrapper: battle_animateIntroOverlayFrame_8033CF0 has no typed C interface yet */
-static inline call_battle_animateIntroOverlayFrame_8033CF0_result call_battle_animateIntroOverlayFrame_8033CF0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_animateIntroOverlayFrame_8033CF0);
-    return (call_battle_animateIntroOverlayFrame_8033CF0_result){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay);
+/* generated wrapper: battle_animateIntroOverlayFrame_8033CF0 calls its typed function battle_animateIntroOverlayFrame directly (C values, no guest registers) */
+static inline void call_battle_animateIntroOverlayFrame_8033CF0(u32 overlay) {
+    battle_animateIntroOverlayFrame(G(Rec_battle_animateIntroOverlayFrame_overlay, overlay));
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_battle_queueBattleIntroOam;
-/* register form: generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 has no typed C interface yet */
-static inline call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_battle_queueBattleIntroOam call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_queueBattleIntroOam(void) {
-    GUEST_CALL(battleObject_queueRealWorldNaviIconOAM_8033BE8);
-    return (call_battleObject_queueRealWorldNaviIconOAM_8033BE8_result_battle_queueBattleIntroOam){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 queue_real_world_navi_icon_oam(void);
+/* generated wrapper: battleObject_queueRealWorldNaviIconOAM_8033BE8 calls its typed function queue_real_world_navi_icon_oam directly (C values, no guest registers) */
+static inline void call_battleObject_queueRealWorldNaviIconOAM_8033BE8_battle_queueBattleIntroOam(void) {
+    queue_real_world_navi_icon_oam();
 }
 
 /* Queue the battle-intro OAM entries: the intro sprite (frame 1), the start
@@ -684,12 +679,10 @@ static inline call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud call_
     return (call_internet_drawHpDigits_8033E0C_result_ow_drawInternetHud){ R2, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_ow_drawInternetHud;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_ow_drawInternetHud call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_ow_drawInternetHud){ R2, R4, R5, R6, R7 };
+void draw_battle_start_overlay(u32 table_index);
+/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
+static inline void call_battle_drawBattleStartOverlay_8033F80_ow_drawInternetHud(u32 table_index) {
+    draw_battle_start_overlay(table_index);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawInternetHud;
@@ -868,12 +861,10 @@ static inline call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays call_
     return (call_internet_drawHpDigits_8033E0C_result_ow_drawHudOverlays){ R2, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_ow_drawHudOverlays;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_ow_drawHudOverlays call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_ow_drawHudOverlays){ R2, R4, R5, R6, R7 };
+void draw_battle_start_overlay(u32 table_index);
+/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
+static inline void call_battle_drawBattleStartOverlay_8033F80_ow_drawHudOverlays(u32 table_index) {
+    draw_battle_start_overlay(table_index);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawHudOverlays;
@@ -909,12 +900,10 @@ static inline call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud call
     return (call_internet_drawHpDigits_8033E0C_result_ow_drawOverworldHud){ R2, R4, R5, R6, R7, R8 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_drawBattleStartOverlay_8033F80_result_ow_drawOverworldHud;
-/* register form: generated wrapper: battle_drawBattleStartOverlay_8033F80 has no typed C interface yet */
-static inline call_battle_drawBattleStartOverlay_8033F80_result_ow_drawOverworldHud call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_drawBattleStartOverlay_8033F80);
-    return (call_battle_drawBattleStartOverlay_8033F80_result_ow_drawOverworldHud){ R2, R4, R5, R6, R7 };
+void draw_battle_start_overlay(u32 table_index);
+/* generated wrapper: battle_drawBattleStartOverlay_8033F80 calls its typed function draw_battle_start_overlay directly (C values, no guest registers) */
+static inline void call_battle_drawBattleStartOverlay_8033F80_ow_drawOverworldHud(u32 table_index) {
+    draw_battle_start_overlay(table_index);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_RenderMapName_8033EE8_result_ow_drawOverworldHud;
@@ -1021,10 +1010,8 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRe
     return (call_sprite_queueOamEntryThunk_802FE28_result_battleObject_queueRealWorldNaviIconOAM_8033BE8){ R0, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Upload the current PET navi's icon graphics to VRAM and queue its OAM entry.
- * Falls back to icon slot 0xC when the navi lookup is invalid, unless the
- * event flag is set. Returns the table offset (index * 4), which the original
- * leaves in r4. */
+/* Upload the current PET navi's icon graphics to VRAM and queue its OAM entry. Falls back to icon slot
+ * 0xC when the navi lookup is invalid, unless the event flag is set. */
 #define NAVI_ICON_FALLBACK_INDEX  0xC
 #define NAVI_ICON_VRAM_DEST       0x6017380
 #define NAVI_ICON_TILE_BYTES      0x80
@@ -1051,9 +1038,7 @@ u32 queue_real_world_navi_icon_oam(void) {
 
 /* 08033BE8: battleObject_queueRealWorldNaviIconOAM_8033BE8 */
 Next battleObject_queueRealWorldNaviIconOAM_8033BE8(void) {
-    /* The original's last write to r4 is the table offset (mov/lsl), and the
-     * callee wrappers clobber it, so set it here after all calls. */
-    R4 = queue_real_world_navi_icon_oam();
+    queue_real_world_navi_icon_oam();
     RETURN_TO_CALLER();
 }
 
@@ -1153,7 +1138,7 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_battle_animateIntroO
 #define INTRO_OVERLAY_VRAM_DEST    0x6017400
 #define INTRO_OVERLAY_COPY_SIZE    0x100
 
-static void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay) {
+void battle_animateIntroOverlayFrame(Rec_battle_animateIntroOverlayFrame_overlay *overlay) {
     /* Look up this frame's source graphics from the per-frame pointer table. */
     u32 frame = overlay->unk_06;
     u32 frame_gfx = off_8033D2C[frame];
@@ -1337,11 +1322,8 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigit
     return (call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigits_8033E0C){ R4, R5, R6, R7 };
 }
 
-/* internet_drawHpDigits_8033E0C (08033E0C): ease the displayed HP toward the navi's real HP
- * (unless EVENT_1732 is set), then draw the HP value as four digit sprites.
- * Outputs follow the original's final register state: r4 and r8 hold the
- * "a nonzero digit was drawn" flag, r7 ends at -4 (the loop counter), and r6 is
- * the ease direction when the ease block ran, otherwise it is unchanged. */
+/* internet_drawHpDigits_8033E0C (08033E0C): ease the displayed HP toward the navi's real HP (unless
+ * EVENT_1732 is set), then draw the HP value as four digit sprites. */
 
 #define EVENT_1732_ARG0      0x17u    /* movflag EVENT_1732: r0 = 0x17, r1 = 0x32 */
 #define EVENT_1732_ARG1      0x32u
@@ -1355,12 +1337,12 @@ static inline call_sprite_queueOamEntryThunk_802FE28_result_internet_drawHpDigit
 #define DIGIT_TILE_BASE      0xC792u
 #define HP_LABEL_TILE        0xC790u
 
-struct hp_draw_regs {
-    u32 r4, r5, r6, r7, r8;
-};
+typedef struct {
+    u32 r5, r6, r7, r8;
+} hp_draw_regs;
 
-static struct hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
-    struct hp_draw_regs out;
+static hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
+    hp_draw_regs out;
     S2011E30 *obj = entryObj;
     u32 easeDir = HP_DIR_STEADY;
     u32 r6Out = r6In;   /* the original only changes r6 when the ease block runs */
@@ -1423,7 +1405,6 @@ static struct hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
     call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x8000, HP_LABEL_TILE, 1, 0);
     call_sprite_queueOamEntryThunk_802FE28_internet_drawHpDigits_8033E0C(0x10288000, HP_LABEL_TILE, 1, 0);
 
-    out.r4 = printedNonZero;
     out.r5 = (u32)(uintptr_t)entryObj;               /* the original pops its entry r5 back on exit */
     out.r6 = r6Out;
     out.r7 = -4;                /* the digit loop ends with its counter at -4 */
@@ -1432,8 +1413,7 @@ static struct hp_draw_regs draw_hp_digits(S2011E30 *entryObj, u32 r6In) {
 }
 
 Next internet_drawHpDigits_8033E0C(void) {
-    struct hp_draw_regs out = draw_hp_digits(G(S2011E30, R5), R6);
-    R4 = out.r4;
+    hp_draw_regs out = draw_hp_digits(G(S2011E30, R5), R6);
     R5 = out.r5;
     R6 = out.r6;
     R7 = out.r7;
@@ -1619,19 +1599,17 @@ static inline call_PlaySoundEffect_result_doPETEffect_8033fc0 call_PlaySoundEffe
 /* effect index whose request also plays SOUND_PET_EFFECT */
 #define PET_EFFECT_PLAY_SOUND 3
 
-/* Records the requested PET effect and clears the pending flag. For the
- * effect that plays a sound, also plays SOUND_PET_EFFECT. Returns
- * SOUND_PET_EFFECT when the sound was played, otherwise the effect index. */
-static u32 do_pet_effect(u32 effect_index, u32 sound_arg) {
+/* Records the requested PET effect and clears the pending flag. For the effect that plays a sound,
+ * also plays SOUND_PET_EFFECT. */
+static void do_pet_effect(u32 effect_index, u32 sound_arg) {
     eS2011E30.EffectPending = 0;
     eS2011E30.Idx_04 = effect_index;
 
     if (effect_index != PET_EFFECT_PLAY_SOUND)
-        return effect_index;
+        return;
 
     /* The sound call's results and flags are not needed here. */
     call_PlaySoundEffect_doPETEffect_8033fc0(SOUND_PET_EFFECT, sound_arg);
-    return SOUND_PET_EFFECT;
 }
 
 /* doPETEffect_8033fc0(effect index, sound argument) -> result */
@@ -1644,7 +1622,7 @@ Next doPETEffect_8033fc0(void) {
     /* Result register is cleared on the no-call path. The sound call overwrites it otherwise. */
     R1 = 0;
 
-    R0 = do_pet_effect(effect_index, R2);
+    do_pet_effect(effect_index, R2);
     RETURN_TO_CALLER();
 }
 
@@ -2718,20 +2696,16 @@ Next ow_worldMapAnimTableAdvance_80343B0(void) {
 
 /* ── map_8034B4C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_ZeroFillByWord_result;
-/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
-static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ZeroFillByWord);
-    return (call_ZeroFillByWord_result){ R3 };
+void zero_fill_by_word(u32 dest, u32 size);
+/* generated wrapper: ZeroFillByWord calls its typed function zero_fill_by_word directly (C values, no guest registers) */
+static inline void call_ZeroFillByWord(u32 dest, u32 size) {
+    zero_fill_by_word(dest, size);
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_playCertainMapMusicBasedOnEventByte_8036e44_result;
-/* register form: generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 has no typed C interface yet */
-static inline call_playCertainMapMusicBasedOnEventByte_8036e44_result call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
-    GUEST_CALL(playCertainMapMusicBasedOnEventByte_8036e44);
-    return (call_playCertainMapMusicBasedOnEventByte_8036e44_result){ R4, R5, R6, R7 };
+MapIds play_map_music_for_event(Toolkit *toolkit);
+/* generated wrapper: playCertainMapMusicBasedOnEventByte_8036e44 calls its typed function play_map_music_for_event directly (C values, no guest registers) */
+static inline void call_playCertainMapMusicBasedOnEventByte_8036e44(void) {
+    play_map_music_for_event(&eToolkit);
 }
 
 typedef struct { u32 r5, r6, r7, r10, r11; } call_sub_8035028_result;
@@ -2748,14 +2722,10 @@ static inline call_owPlayer_80350a8_result call_owPlayer_80350a8(void) {
     return (call_owPlayer_80350a8_result){ R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_spawnOverworldNPCObjectsForMap_result;
-/* register form: generated wrapper: npc_spawnOverworldNPCObjectsForMap has no typed C interface yet */
-static inline call_npc_spawnOverworldNPCObjectsForMap_result call_npc_spawnOverworldNPCObjectsForMap(u32 r5, u32 r6, u32 r7) {
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(npc_spawnOverworldNPCObjectsForMap);
-    return (call_npc_spawnOverworldNPCObjectsForMap_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void npc_spawn_overworld_npc_objects(Toolkit *toolkit);
+/* generated wrapper: npc_spawnOverworldNPCObjectsForMap calls its typed function npc_spawn_overworld_npc_objects directly (C values, no guest registers) */
+static inline void call_npc_spawnOverworldNPCObjectsForMap(u32 unused_r5, u32 unused_r6, u32 unused_r7) {
+    npc_spawn_overworld_npc_objects(G(Toolkit, A_eToolkit));
 }
 
 void apply_autoinc_event_28(Toolkit *tool);
@@ -2764,11 +2734,10 @@ static inline void call_sub_803537C(void) {
     apply_autoinc_event_28(&eToolkit);
 }
 
-typedef struct { u32 r2, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80353DA_result;
-/* register form: generated wrapper: ow_loadEventGfxAnims has no typed C interface yet */
-static inline call_sub_80353DA_result call_sub_80353DA(void) {
-    GUEST_CALL(ow_loadEventGfxAnims);
-    return (call_sub_80353DA_result){ R2, R5, R6, R7, R8, R9, R10, R11, R12 };
+u32 ow_load_event_gfx_anims_if_flagged(void);
+/* generated wrapper: ow_loadEventGfxAnims calls its typed function ow_load_event_gfx_anims_if_flagged directly (C values, no guest registers) */
+static inline void call_sub_80353DA(void) {
+    ow_load_event_gfx_anims_if_flagged();
 }
 
 typedef struct { u32 r2, r10, r11; } call_StoreMapScriptsThenRunOnInitMapScript_result;
@@ -4066,26 +4035,24 @@ static inline void call_StartCutscene_cutscene_TryStartNotification_8035084(u32 
     start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
-/* cutscene_TryStartNotification_8035084: if the field is free and a notification
- * is pending, start its cutscene. Returns 0 if a cutscene was started, else 1.
- * The result left behind by the StartCutscene call is not written here. */
-static u32 try_start_notification(void) {
+/* cutscene_TryStartNotification_8035084: if the field is free and a notification is pending, start its
+ * cutscene. The result left behind by the StartCutscene call is not written here. */
+static void try_start_notification(void) {
     /* Bail out if a slip is running or a cutscene is already active. */
     if (!call_is_not_slip_running_and_not_in_cutscene_cutscene_TryStartNotification_8035084())
-        return 1;
+        return;
 
     /* Take the next pending request; bail out if there is none. */
     u32 claimed_request = call_claim_pending_request_cutscene_TryStartNotification_8035084();
     if (claimed_request == 0)
-        return 1;
+        return;
 
     call_StartCutscene_cutscene_TryStartNotification_8035084(A_CutsceneScriptNotification_8098BB8, claimed_request);
-    return 0;
 }
 
 /* Entry point: returns 0 in R0 if a cutscene was started, else 1. */
 Next cutscene_TryStartNotification_8035084(void) {
-    R0 = try_start_notification();
+    try_start_notification();
     RETURN_TO_CALLER();
 }
 
@@ -4720,9 +4687,8 @@ u32 load_beast_sp_anims(void) {
     return 0;
 }
 
-/* sprite_loadBeastSpAnims(lr) -> r0 = 0 */
 Next sprite_loadBeastSpAnims(void) {
-    R0 = load_beast_sp_anims();
+    load_beast_sp_anims();
     RETURN_TO_CALLER();
 }
 
@@ -4860,7 +4826,6 @@ static void synchronize_story_flags(void) {
 
 Next testSetClearFlags_803553c(void) {
     synchronize_story_flags();
-    R0 = 0;
     RETURN_TO_CALLER();
 }
 
@@ -4903,7 +4868,7 @@ u32 reset_story_event_flags(void) {
 }
 
 Next clearSetFlags_80355a8(void) {
-    R0 = reset_story_event_flags();
+    reset_story_event_flags();
     RETURN_TO_CALLER();
 }
 
@@ -5192,9 +5157,6 @@ Next clearActiveEntryById(void) {
 #define TIMER_SLOT_COUNTDOWN  0     /* s32: ticks remaining */
 #define TIMER_SLOT_ACTIVE     4     /* nonzero while the slot is running */
 
-/* Result of the tick: the value the original leaves in r3, and the two operands
- * of the last SUBS/CMP, which set the C and V flags the caller reads. */
-
 TickResult tick_countdown_table(void) {
     u32 last_value = 0;
     Rec_dword_2000DC0 *slot = dword_2000DC0;
@@ -5219,7 +5181,6 @@ TickResult tick_countdown_table(void) {
 Next timer_tickCountdownTable_8035738(void) {
     TickResult result = tick_countdown_table();
     R3 = result.value;
-    SET_FLAGS_CMP(result.flags_lhs, result.flags_rhs);
     RETURN_TO_CALLER();
 }
 

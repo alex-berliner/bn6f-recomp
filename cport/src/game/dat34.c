@@ -1519,12 +1519,10 @@ static inline call_sub_812EE78_result_sub_812DFAC call_sub_812EE78_sub_812DFAC(u
     return (call_sub_812EE78_result_sub_812DFAC){ R1, R2, R3, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_renderSelectedWindow_result;
-/* register form: generated wrapper: submenu_renderSelectedWindow has no typed C interface yet */
-static inline call_submenu_renderSelectedWindow_result call_submenu_renderSelectedWindow(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderSelectedWindow);
-    return (call_submenu_renderSelectedWindow_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void render_selected_window(u32 result_block);
+/* generated wrapper: submenu_renderSelectedWindow calls its typed function render_selected_window directly (C values, no guest registers) */
+static inline void call_submenu_renderSelectedWindow(u32 result_block) {
+    render_selected_window(result_block);
 }
 
 void reset_entity_records(void);
@@ -2283,12 +2281,10 @@ static inline call_submenu_spawnEStructRecordsFromTable_result_sub_812E280 call_
     return (call_submenu_spawnEStructRecordsFromTable_result_sub_812E280){ R5 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_submenu_renderSelectedWindow_result_sub_812E280;
-/* register form: generated wrapper: submenu_renderSelectedWindow has no typed C interface yet */
-static inline call_submenu_renderSelectedWindow_result_sub_812E280 call_submenu_renderSelectedWindow_sub_812E280(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(submenu_renderSelectedWindow);
-    return (call_submenu_renderSelectedWindow_result_sub_812E280){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void render_selected_window(u32 result_block);
+/* generated wrapper: submenu_renderSelectedWindow calls its typed function render_selected_window directly (C values, no guest registers) */
+static inline void call_submenu_renderSelectedWindow_sub_812E280(u32 result_block) {
+    render_selected_window(result_block);
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles812EAAC_result_sub_812E280;
@@ -2500,11 +2496,12 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812E370 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812E370){ R0, R1, R2, R3, R4, G(SubMenu, R5), R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812E370;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
+u32 copy_link_state_to_end(void);
+typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812E370;
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812E370 call_camera_copyLinkStateToEnd_sub_812E370(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812E370){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = copy_link_state_to_end();
+    return (call_camera_copyLinkStateToEnd_result_sub_812E370){ result, false, false };
 }
 
 LinkState *eLinkState_address(void);
@@ -2535,11 +2532,12 @@ static inline call_sub_803DD60_result_sub_812E370 call_sub_803DD60_sub_812E370(v
     return (call_sub_803DD60_result_sub_812E370){ R0, R7 };
 }
 
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_812E370;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+u32 screen_fade_active_flag(void);
+typedef struct { u32 result; u32 value; u32 value2; bool z; bool n; bool c; bool v; } call_IsScreenFadeActive_result_sub_812E370;
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_sub_812E370 call_IsScreenFadeActive_sub_812E370(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_sub_812E370){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result_sub_812E370){ result, 1, 0, (u32)result == (u32)1, (s32)((u32)result - (u32)1) < 0, (u32)result >= (u32)1, ((((u32)result ^ (u32)1) & ((u32)result ^ ((u32)result - (u32)1))) >> 31) != 0 };
 }
 
 typedef struct { u32 r0, r1, r3, r5; } call_e_compareLinkStates_result;
@@ -2646,9 +2644,9 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
     bool overflow = false;
     if (!(modeBits & MODE_KEEP_CAMERA_BIT)) {
         call_camera_copyLinkStateToEnd_result_sub_812E370 camera = call_camera_copyLinkStateToEnd_sub_812E370();
-        ST16(camera.r0 + 8, obj->CursorBPrev);
-        ST16(camera.r0 + 0xA, obj->ListRow);
-        lastR0 = camera.r0;
+        ST16(camera.result + 8, obj->CursorBPrev);
+        ST16(camera.result + 0xA, obj->ListRow);
+        lastR0 = camera.result;
         carry = camera.c;
         overflow = camera.v;
     }
@@ -2731,7 +2729,7 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
 
     call_IsScreenFadeActive_result_sub_812E370 fade = call_IsScreenFadeActive_sub_812E370();
     if (fade.z) {
-        e = exit_regs(fade.r0, fade.r1, RECORD_TAG_B, fade.r3);
+        e = exit_regs(fade.result, fade.value, RECORD_TAG_B, fade.value2);
         exit_carry_overflow(&e, fade.c, fade.v);
         e.flagValue = zero_sign_value(fade.z, fade.n);
         return e;
@@ -2741,10 +2739,10 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
     obj->PetSlot = 0;
     call_camera_copyLinkStateToEnd_result_sub_812E370 camera = call_camera_copyLinkStateToEnd_sub_812E370();
     obj->CursorBPrev = 0;
-    ST16(camera.r0 + 8, 0);
+    ST16(camera.result + 8, 0);
     obj->ListRow = RECORD_TAG_B;
-    ST16(camera.r0 + 0xA, RECORD_TAG_B);
-    e = exit_regs(camera.r0, RECORD_TAG_B, RECORD_TAG_B, fade.r3);
+    ST16(camera.result + 0xA, RECORD_TAG_B);
+    e = exit_regs(camera.result, RECORD_TAG_B, RECORD_TAG_B, fade.value2);
     exit_carry_overflow(&e, camera.c, camera.v);
     e.flagValue = 0;
     return e;
@@ -3794,11 +3792,12 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812E7F4 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812E7F4){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812E7F4;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
+u32 copy_link_state_to_end(void);
+typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812E7F4;
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812E7F4 call_camera_copyLinkStateToEnd_sub_812E7F4(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812E7F4){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = copy_link_state_to_end();
+    return (call_camera_copyLinkStateToEnd_result_sub_812E7F4){ result, false, false };
 }
 
 LinkState *eLinkState_address(void);
@@ -3830,11 +3829,10 @@ static inline call_chatbox_mask_eFlags2009F38_result_sub_812E7F4 call_chatbox_ma
     return (call_chatbox_mask_eFlags2009F38_result_sub_812E7F4){ result, result == 0 };
 }
 
-typedef struct { u32 r2, r5; } call_chatbox_8040818_result;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result){ R2, R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_sub_812E7F4;
@@ -3920,9 +3918,9 @@ static LinkWaitResult_sub_812E7F4 update_link_wait_sub_812E7F4(u32 r3, u32 r4, S
     if (!(status & 0x10)) {
         /* send the camera to the saved X position */
         call_camera_copyLinkStateToEnd_result_sub_812E7F4 camera = call_camera_copyLinkStateToEnd_sub_812E7F4();
-        ST16(camera.r0 + 8, menu->CursorBPrev);
-        ST16(camera.r0 + 0xA, 0x800);
-        out.r0 = camera.r0;
+        ST16(camera.result + 8, menu->CursorBPrev);
+        ST16(camera.result + 0xA, 0x800);
+        out.r0 = camera.result;
         set_carry_overflow(&out, false, camera.v);
     }
 
@@ -3996,11 +3994,11 @@ static LinkWaitResult_sub_812E7F4 update_link_wait_sub_812E7F4(u32 r3, u32 r4, S
 
     call_camera_copyLinkStateToEnd_result_sub_812E7F4 camera = call_camera_copyLinkStateToEnd_sub_812E7F4();
     menu->CursorBPrev = 0;
-    ST16(camera.r0 + 8, 0);
+    ST16(camera.result + 8, 0);
     menu->ListRow = 0xFEDC;
-    ST16(camera.r0 + 0xA, 0xFEDC);
+    ST16(camera.result + 0xA, 0xFEDC);
 
-    out.r0 = camera.r0;
+    out.r0 = camera.result;
     out.r1 = 0xFEDC;
     out.r2 = fade.r2;
     out.r3 = fade.r3;

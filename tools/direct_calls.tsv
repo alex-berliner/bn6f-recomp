@@ -1,0 +1,2 @@
+# Parts tools/direct_calls.py leaves as they are, for a reason that no function test shows. part<TAB>reason
+blindVisualHandledHere_8016934	timing: the route menus3 differs when its call is direct (2026-12-22, round 1); the function test does not compare cycles

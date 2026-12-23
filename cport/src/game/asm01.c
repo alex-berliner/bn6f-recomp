@@ -140,9 +140,8 @@ u32 clear_substate_flag(void) {
     return A_eStruct203F7D8;
 }
 
-/* battle_clearSubstateFlag_801FE64(lr) -> r1 (r0 clobbered) */
 Next battle_clearSubstateFlag_801FE64(void) {
-    R1 = clear_substate_flag();
+    clear_substate_flag();
     RETURN_TO_CALLER();
 }
 

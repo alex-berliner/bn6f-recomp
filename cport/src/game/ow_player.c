@@ -719,11 +719,11 @@ static inline call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_per
     return (call_owMapObject_handlePlayerInteract_809D9E0_result_ow_player_perFrameSubstateDispatcher_809D470){ R2, G(OWPlayerObject, R5), R8, R9, R10, R11, R12 };
 }
 
-typedef struct { bool z, n; } call_event_TestPlayerAdvanceForward_809DB50_result_ow_player_perFrameSubstateDispatcher_809D470;
-/* register form: generated wrapper: event_TestPlayerAdvanceForward_809DB50 has no typed C interface yet */
-static inline call_event_TestPlayerAdvanceForward_809DB50_result_ow_player_perFrameSubstateDispatcher_809D470 call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470(void) {
-    GUEST_CALL(event_TestPlayerAdvanceForward_809DB50);
-    return (call_event_TestPlayerAdvanceForward_809DB50_result_ow_player_perFrameSubstateDispatcher_809D470){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 test_player_advance_forward(void);
+/* generated wrapper: event_TestPlayerAdvanceForward_809DB50 calls its typed function test_player_advance_forward directly (C values, no guest registers) */
+static inline bool call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470(void) {
+    u32 result = test_player_advance_forward();
+    return result == 0;
 }
 
 /* register form: generated wrapper: owPlayer_setJumptableIndex09AndOthers_809e004 has no typed C interface yet */
@@ -792,7 +792,7 @@ static void update_player_action(OWPlayerObject *player) {
         player->ActionSubState = 4;
     }
 
-    if (!call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470().z) {
+    if (!call_event_TestPlayerAdvanceForward_809DB50_ow_player_perFrameSubstateDispatcher_809D470()) {
         call_owPlayer_setJumptableIndex09AndOthers_809e004_ow_player_perFrameSubstateDispatcher_809D470(PLAYER_ACTION_ADVANCE_FORWARD, (u32)(uintptr_t)player);
         return;
     }
@@ -2239,7 +2239,7 @@ static inline call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForw
 /* Is the "player advance forward" event requested?
  * Returns a value whose N/Z flags are the answer: zero if the event flag is clear,
  * nonzero if it is set (negative when the flag test reported N). */
-static u32 test_player_advance_forward(void) {
+u32 test_player_advance_forward(void) {
     call_TestEventFlagFromImmediate_result_event_TestPlayerAdvanceForward_809DB50 flag =
         call_TestEventFlagFromImmediate_event_TestPlayerAdvanceForward_809DB50(PLAYER_ADVANCE_FORWARD_FLAG_HI,
                                         PLAYER_ADVANCE_FORWARD_FLAG_LO);
@@ -2780,15 +2780,11 @@ MovingCheck owPlayer_checkMoving(OWPlayerObject *player) {
                       player->NextZ);
 }
 
-/* Thin adapter: returns 1 if the player is still moving, 0 if stationary.
- * The last compared pair is left in the output registers, and the condition
- * flags are set as the final CMP of that pair. */
+/* Thin adapter: returns 1 if the player is still moving, 0 if stationary. */
 Next owPlayer_isMoving_809DFA0(void) {
     MovingCheck check = owPlayer_checkMoving(G(OWPlayerObject, R5));
     R0 = check.moving;
-    R1 = check.lastCur;
     R2 = check.lastNext;
-    SET_FLAGS_CMP(check.lastCur, check.lastNext);
     RETURN_TO_CALLER();
 }
 
@@ -2977,10 +2973,10 @@ Next spawnOWPlayerObjectForEnterMap_809e064(void) {
 
 /* ── sub_809E08A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: FreeOWPlayerObject has no typed C interface yet */
+void free_ow_player_object(u32 object);
+/* generated wrapper: FreeOWPlayerObject calls its typed function free_ow_player_object directly (C values, no guest registers) */
 static inline void call_FreeOWPlayerObject_sub_809E08A(OWPlayerObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FreeOWPlayerObject);
+    free_ow_player_object((u32)(uintptr_t)r5);
 }
 
 /* Free the overworld player object, found through the toolkit's game state.
@@ -3144,7 +3140,6 @@ Next owPlayer_809E0C8(void) {
 /* ── owPlayer_809E0FC ── */
 /* Results of owPlayer_809E0FC that the adapter must place in registers. */
 typedef struct {
-    u32 r0;  /* final value of r0 (always 0) */
     u32 r1;  /* address of the overworld routine stored in the player state */
     u32 r3;  /* address of the overworld player state (eStruct200ace0) */
 } OwPlayerResetRegs;
@@ -3154,7 +3149,6 @@ typedef struct {
  * at byte_809CF5C. The original writes OWRoutinePointer twice; both stores
  * are kept so the memory writes match. */
 static OwPlayerResetRegs reset_overworld_player_state(void) {
-
     /* Force the overworld player animation fix on. */
     eStruct200ace0.fixOWPlayerAnim_15 = TRUE;
 
@@ -3166,23 +3160,15 @@ static OwPlayerResetRegs reset_overworld_player_state(void) {
     eStruct200ace0.OWRoutinePointer = A_byte_809CF5C;
 
     OwPlayerResetRegs regs;
-    regs.r0 = 0;
     regs.r1 = A_byte_809CF5C;
     regs.r3 = A_eStruct200ace0;
     return regs;
 }
 
-/* owPlayer_809E0FC: 0809E0FC-0809E114 THUMB, bn6f ow_player.s:2252
- *   inputs:  lr
- *   outputs: nz r0 r1 r3
- *   clobbers: -
- *   preserved: - */
 Next owPlayer_809E0FC(void) {
     OwPlayerResetRegs regs = reset_overworld_player_state();
-    R0 = regs.r0;
     R1 = regs.r1;
     R3 = regs.r3;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3196,11 +3182,8 @@ static u32 reset_ow_player_state(void) {
     return A_eStruct200ace0;
 }
 
-/* owPlayer_809E114(lr) -> nz r0 r3 */
 Next owPlayer_809E114(void) {
     R3 = reset_ow_player_state();
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3517,8 +3500,7 @@ Next owPlayer_copyCoordsToNextCoordsAddOffsetToCoordsThenOffsetS200ace0Coords_80
 }
 
 /* ── owPlayer_offsetS200ace0Coords_809e1fa ── */
-/* Result of adding to the player's Z coordinate: the value before and after the add.
- * The original's last flag-setting add is on Z, so the flags follow from z_before + dz. */
+/* Result of adding to the player's Z coordinate: the value before and after the add. */
 typedef struct {
     u32 z_before;
     u32 z_after;
@@ -3537,12 +3519,11 @@ static PlayerZAdd offset_player_position(u32 dx, u32 dy, u32 dz) {
     return result;
 }
 
-/* Overworld player position offset: X, Y and Z deltas are added to the player's position.
- * Returns the new Z value; the flags come from the Z add, as in the original. */
+/* Overworld player position offset: X, Y and Z deltas are added to the player's position. Returns the
+ * new Z value. */
 Next owPlayer_offsetS200ace0Coords_809e1fa(void) {
     PlayerZAdd z = offset_player_position(R0, R1, R2);
     R3 = z.z_after;
-    SET_FLAGS_ADD(z.z_before, R2);
     RETURN_TO_CALLER();
 }
 
@@ -4013,16 +3994,12 @@ Next sub_809E30C(void) {
 /* Reset the overworld player's sprite id to 0.
  * Returns the address of the player struct, which the original leaves in r3. */
 u32 ow_player_clear_sprite_id(void) {
-
     eStruct2000aa0.Sprite_04 = 0;
     return A_eStruct2000aa0;
 }
 
-/* owPlayer_zeroS2000AA0Param0x4_809e312() -> r0 = 0, r3 = player struct, nz from r0 */
 Next owPlayer_zeroS2000AA0Param0x4_809e312(void) {
     R3 = ow_player_clear_sprite_id();
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4152,12 +4129,10 @@ static inline void call_sprite_setAnimation(u32 animationIndex, u32 object) {
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result call_sprite_loadAnimationData(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -4237,7 +4212,6 @@ u8 read_elevator_hover_flag(void) {
  * Callers branch on the flag being clear or set. */
 Next owMapObject_isHoveringElevator_0809E3A2(void) {
     u8 hovering = read_elevator_hover_flag();
-    R0 = hovering;
     SET_FLAGS_NZ((u32)hovering);
     RETURN_TO_CALLER();
 }
@@ -4578,12 +4552,11 @@ static inline void call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -4593,11 +4566,11 @@ static inline void call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc(Obje
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc call_sprite_update_owPlayer_toggleUsingCopybot_809e4bc(ObjectHeader *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    SpriteUpdateResult result = sprite_update_frame(r5);
+    return (call_sprite_update_result_owPlayer_toggleUsingCopybot_809e4bc){ result.r0, result.r1, result.r2, result.r3, (result.r1 == 0), ((s32)result.r1 < 0), ((u32)result.carry_overflow + (u32)result.carry_overflow < (u32)result.carry_overflow), (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* owPlayer_toggleUsingCopybot_809E4BC (0809E4BC): toggle the COPYBOT event flag,
@@ -4635,8 +4608,8 @@ static CopybotToggleRegs copybot_toggle_sprite(Toolkit *toolkit, u32 entry_r4, u
     /* Animation and shadow setup on the player object. */
     u8 anim_select = player_obj->AnimationSelect;
     call_sprite_setAnimation_owPlayer_toggleUsingCopybot_809e4bc(anim_select, ((ObjectHeader *)player_obj));
-    call_sprite_loadAnimationData_result_owPlayer_toggleUsingCopybot_809e4bc anim = call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc((u32)(uintptr_t)player_obj);
-    player_obj = G(OWPlayerObject, anim.r5);
+    u32 anim = call_sprite_loadAnimationData_owPlayer_toggleUsingCopybot_809e4bc((u32)(uintptr_t)player_obj);
+    player_obj = G(OWPlayerObject, anim);
     call_sprite_noShadow_owPlayer_toggleUsingCopybot_809e4bc(((ObjectHeader *)player_obj));
 
     /* The final update's results are what the caller sees in r1-r3. */
@@ -4678,12 +4651,11 @@ static inline void call_sprite_setAnimation_sub_809E4F8(u32 animationIndex, Obje
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_809E4F8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_809E4F8 call_sprite_loadAnimationData_sub_809E4F8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_809E4F8){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_sub_809E4F8(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -4693,11 +4665,11 @@ static inline void call_sprite_noShadow_sub_809E4F8(ObjectHeader *object) {
 }
 
 typedef struct { bool v; } call_sprite_update_result_sub_809E4F8;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
 static inline call_sprite_update_result_sub_809E4F8 call_sprite_update_sub_809E4F8(OWPlayerObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_sub_809E4F8){ OVERFLOW_FLAG() };
+    SpriteUpdateResult result = sprite_update_frame(G(ObjectHeader, ((u32)(uintptr_t)r5)));
+    return (call_sprite_update_result_sub_809E4F8){ (((~((u32)result.carry_overflow ^ (u32)result.carry_overflow) & ((u32)result.carry_overflow ^ ((u32)result.carry_overflow + (u32)result.carry_overflow))) >> 31) != 0) };
 }
 
 /* Sets up the overworld player's sprite: loads sprite 0x80 with layout 0x18,
@@ -4709,7 +4681,7 @@ void setup_overworld_player_sprite(Toolkit *toolkit) {
 
     player = (OWPlayerObject *)call_sprite_load_sub_809E4F8(0x80, 0x18, 0, ((ObjectHeader *)player));
     call_sprite_setAnimation_sub_809E4F8(player->AnimationSelect, ((ObjectHeader *)player));
-    player = G(OWPlayerObject, call_sprite_loadAnimationData_sub_809E4F8((u32)(uintptr_t)player).r5);
+    player = G(OWPlayerObject, call_sprite_loadAnimationData_sub_809E4F8((u32)(uintptr_t)player));
     call_sprite_noShadow_sub_809E4F8(((ObjectHeader *)player));
     call_sprite_update_sub_809E4F8(player);
 }

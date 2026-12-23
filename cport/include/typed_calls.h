@@ -57,6 +57,7 @@ typedef struct {
     u32 r1;   /* palette row index */
     u32 r2;   /* address of the palette record */
     u32 r3;   /* last r3 value left by the original */
+    u32 carry_overflow;  /* x such that x + x gives the C and V it leaves (N and Z: r1) */
 } SpriteUpdateResult;
 
 /* CheckIfThunderObjectFindsOpponentByGoingLeft */
@@ -2385,5 +2386,361 @@ typedef struct {
     u32 status;      /* 0 if the parent link state is valid, 0x10 otherwise */
     u32 state_ptr;   /* pointer to the link-state record */
 } ConnectParentResult;
+
+/* SpawnBattleObjectCommon */
+typedef struct {
+    u32 r0, r1, r2, r3, r5;  /* r5: the object, or 0; the others as the original leaves them */
+    u32 cmp_a, cmp_b;        /* compare operands that give C and V */
+} BattleObjectSpawn;
+
+/* object_spawnType1, 3, 4 */
+typedef struct {
+    u32 r0, r1, r2, r3;  /* what the last callee left: the attach, or the spawn when no slot was free */
+    u32 object;          /* the new battle object, or 0 */
+    u32 flag_a, flag_b;  /* operands of the addition that gives the flags */
+} SpawnedBattleObject;
+/* object_attachToEUnkBattleObjectLinkedList_8003400 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 r2;
+    u32 cmp_a;     /* operands for SET_FLAGS_CMP: sets C and V */
+    u32 cmp_b;
+    u32 nz_value;  /* value for SET_FLAGS_NZ: sets N and Z */
+} AttachOutcome;
+
+/* sprite_makeUnscalable */
+typedef struct {
+    u32 value;          /* first output: sprite flags (unscaled) or bit index (scaled) */
+    u32 mask_or_addr;   /* second output: scale mask (unscaled) or flag word address (scaled) */
+    u32 pass_or_after;  /* third output: pass-through value (unscaled) or flag word after the clear */
+    u32 offset_or_mask; /* fourth output: sprite offset (unscaled) or flag bit mask (scaled) */
+    u32 flags_a, flags_b;  /* ADDS operands that give the N/Z/C/V the original leaves */
+} UnscalableResult;
+
+/* ClearEventFlagRange */
+typedef struct {
+    u32 byte;       /* last flag byte written */
+    u32 mask;       /* bit mask of the last flag cleared */
+    u32 remaining;  /* loop counter after the final decrement */
+    u32 address;    /* address of the last flag byte */
+} ClearedFlags;
+
+/* GetAllianceDependentPanelParamArgs */
+typedef struct {
+    u32 param;
+    u32 args;
+} PanelParamPair;
+
+/* QueueEightWordAlignedGFXTransfer */
+typedef struct {
+    u32 r3;               /* r3 on return */
+    u32 flag_a, flag_b;   /* flag source for the adapter */
+} GfxQueueResult_QueueEightWordAlignedGFXTransfer;
+
+/* ReadNPCScriptWord */
+struct NPCScriptWord {
+    u32 value;
+    u32 byte0;
+    u32 byte1;
+    u32 byte2;
+};
+
+/* SetEventFlagRange */
+typedef struct {
+    u32 last_mask;  /* bit mask of the last flag set */
+    u32 remaining;  /* loop counter after the final decrement */
+    u32 last_byte;  /* address of the byte holding the last flag */
+} SetFlagRangeResult;
+
+/* TestEventFlagRange */
+typedef struct {
+    u32 allSet;    /* 1 if the number of set flags equals the requested count */
+    u32 lastMask;  /* bit mask of the last flag tested */
+    u32 remaining; /* loop counter after the last test (0 or below) */
+    u32 lastByte;  /* address of the byte holding the last flag tested */
+} EventFlagRange;
+
+/* battleObject_initHorizontalTravel_80DBCBA */
+typedef struct {
+    s32 frames;
+    u32 abs_frames;
+} TravelTiming;
+
+/* battleObject_pickPatternTargetPanel_80C1EF4 */
+typedef struct {
+    u32 x;        /* r0: chosen panel column, or 0 if nothing was found */
+    u32 y;        /* r1: chosen panel row */
+    u32 tag;      /* r2: tag byte of the chosen pattern entry */
+    u32 scratch;  /* r3: value the original leaves behind */
+} PanelPick_battleObject_pickPatternTargetPanel_80C1EF4;
+
+/* battleObject_setupCustomChipCursorState_803C59C */
+typedef struct {
+    u32 r0, r1;
+} CustomCursorRegs;
+
+/* battle_chipElementWeaknessBonus_800EF34 */
+typedef struct {
+    u32 damage;   /* extra damage */
+    u32 kind;     /* which bonus applied (0 = none) */
+} ChipBonus_battle_chipElementWeaknessBonus_800EF34;
+
+/* battle_findAllianceEdgeColumn */
+typedef struct {
+    u32 column;
+    u32 r1;
+    u32 r2;
+    u32 cmpLeft;
+    u32 cmpRight;
+} AllianceEdge;
+
+/* battle_getStateByteNibbles_800A832 */
+typedef struct {
+    u32 low;    /* low nibble of the battle result byte */
+    u32 high;   /* high nibble of the battle result byte */
+    u32 mask;   /* nibble mask, which callers also receive */
+    bool carry; /* bit 3 of the byte: the last bit shifted out to get the high nibble */
+} BattleResultNibbles;
+
+/* battle_isTimeStopMirrorActive */
+typedef struct {
+    u32 active;     /* 1 if the mirror bit is set, else 0 */
+    u32 held;       /* the raw TimeStopMirrorHeld halfword */
+    u32 mask;       /* the bit that was tested */
+} TimeStopMirrorState;
+
+/* battle_objectIsOnStoredPanel */
+typedef struct {
+    u32 on_panel;       /* 1 if the object stands on the stored panel, else 0 */
+    u32 stored_panel_x;
+    u32 stored_panel_y;
+} StoredPanelCheck_battle_objectIsOnStoredPanel;
+
+/* battle_pickAttackPanel */
+typedef struct {
+    u32 x;       /* r0: panel to attack, 0 if none was found */
+    u32 y;       /* r1 */
+    u32 kind;    /* r2: first byte of the pattern step used (0 for the fallback) */
+    u32 r3;      /* r3: leftover the original returns */
+} AttackPick;
+
+/* battle_pickRandomMoveTargetPanel_81160B0 */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} PanelTargetResult;
+
+/* battle_setDirectionFlipFromClosestObject */
+typedef struct {
+    u32 x;
+    u32 y;
+    u32 object;
+} DirectionFlipResult;
+
+/* battle_spawnChildObjectAtPanel */
+typedef struct {
+    u32 object;     /* the new BattleObject, or 0 if none could be spawned */
+    u32 r1;         /* value the original leaves in r1 */
+    u32 r2;         /* value the original leaves in r2 */
+    u32 element;    /* handed back in r3 */
+    u32 parent;     /* handed back in r5 */
+    u32 flagValue;  /* value the N/Z flags reflect on return (C and V are clear) */
+} ChildSpawnResult_battle_spawnChildObjectAtPanel;
+
+/* checkOWObjectInteractionAreasOverlap_8003894 */
+typedef struct {
+    u32 overlap;  /* 1 if the two interaction areas touch, else 0 */
+    u32 scratch;  /* what the original leaves in r2; differs per exit path */
+} AreaOverlap;
+
+/* e_linkFillThreeRandomRows_8131E70 */
+typedef struct {
+    u32 last_row_src;    /* source pointer of the last row copied */
+    u32 last_halfword;   /* last halfword copied */
+    u32 inner_end;       /* ROW_BYTES, end of the inner copy loop */
+    u32 bytes_written;   /* FILL_BYTES */
+} FillRowsResult;
+
+/* flags_clearFlagWordBit_802FE6A */
+typedef struct {
+    u32 flags;  /* flag word after the clear */
+    u32 mask;   /* bit that was cleared (0 if the index is out of range) */
+    bool carry; /* last bit shifted out while building the mask */
+} ClearFlagBitResult;
+
+/* getLocOfActiveChips_8027E1C */
+typedef struct {
+    u32 entry;   /* address of the requested slot's entry */
+    u32 entries; /* base address of the active-chip list */
+} ActiveChipLoc;
+
+/* init_queueBeastSpGfx */
+typedef struct { u32 queue_slot, queue_entry, queue_tag, queue_tracking; } call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx;
+
+/* object_checkPanelTypeMatchesValue_800D618 */
+typedef struct {
+    u32 matches;
+    u32 statusOrVariant;
+    u32 alliance;
+    u32 compareLeft, compareRight;
+} PanelTypeCheck;
+
+/* sprite_setBlinkPalette */
+typedef struct {
+    u32 blinkMask;  /* timer bit that drives the blink */
+    u32 palette;    /* palette applied this frame */
+} BlinkState;
+
+/* sprite_setFlashPalette */
+typedef struct {
+    u32 blinkMask;  /* timer bit that controls the blinking (left in r1) */
+    u32 palette;    /* palette applied this frame (left in r2) */
+} FlashPaletteState;
+
+/* sprite_setPriority_8002E14 */
+typedef struct {
+    u32 attributes;   /* r1: the new OAM attributes value */
+    u32 priorityMask; /* r2: the bits that hold the priority */
+    u32 sprite;       /* r3: address of the object's sprite data */
+} SpritePriorityResult;
+
+/* sub_80D0996 */
+struct sub_80D0996_result {
+    u32 object;      /* the new object, or 0 if none was free */
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    u32 owner;       /* the caller's object, unchanged */
+    u32 flagSource;  /* value that N and Z reflect */
+};
+
+/* sub_8131EB0 */
+typedef struct {
+    u32 last_row_ptr;     /* r0: pointer of the last row read */
+    u32 last_halfword;    /* r1: last halfword copied */
+    u32 last_column_off;  /* r2: column offset after the inner loop (0x14) */
+    u32 bytes_written;    /* r3: destination offset after the copy (0x3C) */
+} GatherResult;
+
+/* t3_timerElapsed */
+typedef struct {
+    u32 compared;
+    u32 r0;
+} TimerTickResult_t3_timerElapsed;
+
+/* battleObject_fadeOutSpritePhase_80BFC44 */
+typedef struct {
+    u32 r0;           /* value left in r0 */
+    u32 flag_value;   /* value whose sign and zeroness match the flags left on return */
+} FadeOutResult_sub_80BFC44;
+
+/* battleObject_initTimedCollisionSprite_80D17C8 */
+typedef struct {
+    u32 r0;        /* value left in r0 */
+    u32 nz_value;  /* value whose N/Z flags match the ones the original leaves */
+} InitResult;
+
+/* battleObject_tickRepeatingPanelEffect_80BF340 */
+typedef struct {
+    u32 r0;
+    u32 lastCount;
+} PanelEffectTick;
+
+/* battle_objTimedWait */
+typedef struct {
+    u32 framesRemaining;  /* frames left while waiting, 0 once the wait is over */
+    u32 timerBefore;      /* timer value before this frame's tick (decides C and V) */
+} TimedWaitResult_battle_objTimedWait;
+
+/* battle_objectUpdate */
+typedef struct {
+    u32 resultValue;
+    u32 flagsValue;
+} ObjectUpdateResult_battle_objectUpdate;
+
+/* battle_waitForResultScreenSync */
+typedef struct {
+    u32 r0;
+    u32 nzValue;
+    u32 cmpA;
+    u32 cmpB;
+} SyncWaitResult;
+
+/* battle_waitLinkResultsSyncPhase */
+typedef struct {
+    u32 r0;
+    u32 cmpLhs;
+    u32 cmpRhs;
+    u32 nzValue;
+} LinkSyncOutcome;
+
+/* battle_waitTimerThenSetPhase4 */
+typedef struct {
+    u32 timerBefore; /* timer value before this tick (drives C and V) */
+    u32 timerAfter;  /* decremented timer, or the new phase value PHASE_TIMER_EXPIRED_battle_waitTimerThenSetPhase4 */
+} WaitTimerResult_battle_waitTimerThenSetPhase4;
+
+/* objectWait30FramesThenDestroy */
+typedef struct {
+    u32 remaining_frames;  /* frames left, or CUR_STATE_DESTROY once time is up */
+    u32 timer_before;      /* timer value before this frame's tick (determines C and V) */
+} WaitTickResult;
+
+/* object_countdownFinishVariantAnim */
+typedef struct {
+    u32 r0;
+    u32 cmp_lhs;
+    u32 cmp_rhs;
+} CountdownExit;
+
+/* sub_80A8BBC */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 r4, r5, r6, r7;
+} CybercrowStepResult;
+
+/* sub_80D1860 */
+typedef struct {
+    u32 r0;
+    u32 lhs, rhs;
+    u32 nzValue;
+} CollisionStepResult_sub_80D1860;
+
+/* sub_80E5CA0 */
+typedef struct {
+    u32 r0_result;
+    u32 r1_result;
+    u32 flag_value;   /* SET_FLAGS_NZ(flag_value) gives the N and Z flags the original leaves */
+    u32 saved_r4;     /* r4 and r6 are pushed and popped by the original */
+    u32 saved_r6;
+} ObjectUpdate;
+
+/* sub_80E8B70 */
+typedef struct {
+    u32 phase;
+    u32 timerBefore;
+} PanelTimerStep;
+
+/* sub_811D15C */
+typedef struct {
+    u32 r0;        /* value left in r0 */
+    u32 cmp_lhs;   /* flags are those of CMP cmp_lhs, cmp_rhs */
+    u32 cmp_rhs;
+} SpriteTimerTick;
+
+/* sub_811D19C */
+typedef struct {
+    u32 r0;
+    u32 r1;
+    u32 cmp_a;   /* operands of a CMP that reproduces the flags the original leaves */
+    u32 cmp_b;
+} TimerTickResult_sub_811D19C;
+
+/* initSaveStateBlock_8048F9C */
+typedef struct {
+    u32 r0;
+    u32 r1;
+} InitSaveStateResult;
 
 #endif

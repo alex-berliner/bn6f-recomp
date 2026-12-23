@@ -498,11 +498,10 @@ static inline void call_sub_808CF50(void) {
     sync_ai_mode_flags();
 }
 
-typedef struct { u32 r4, r7; } call_init_queueBeastSpGfx_result;
-/* register form: generated wrapper: init_queueBeastSpGfx has no typed C interface yet */
-static inline call_init_queueBeastSpGfx_result call_init_queueBeastSpGfx(void) {
-    GUEST_CALL(init_queueBeastSpGfx);
-    return (call_init_queueBeastSpGfx_result){ R4, R7 };
+call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx queue_beast_sp_gfx(void);
+/* generated wrapper: init_queueBeastSpGfx calls its typed function queue_beast_sp_gfx directly (C values, no guest registers) */
+static inline void call_init_queueBeastSpGfx(void) {
+    queue_beast_sp_gfx();
 }
 
 typedef struct { u32 r2, r4, r7; } call_sub_808CBA0_result;
@@ -611,11 +610,10 @@ Next init_beastSpScenario(void) {
 
 /* ── ow_storyTriggerSpawnJackoutLockScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 spare_a, spare_b; } call_init_queueBeastSpGfx_result_ow_storyTriggerSpawnJackoutLockScene;
-/* register form: generated wrapper: init_queueBeastSpGfx has no typed C interface yet */
-static inline call_init_queueBeastSpGfx_result_ow_storyTriggerSpawnJackoutLockScene call_init_queueBeastSpGfx_ow_storyTriggerSpawnJackoutLockScene(void) {
-    GUEST_CALL(init_queueBeastSpGfx);
-    return (call_init_queueBeastSpGfx_result_ow_storyTriggerSpawnJackoutLockScene){ R4, R7 };
+call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx queue_beast_sp_gfx(void);
+/* generated wrapper: init_queueBeastSpGfx calls its typed function queue_beast_sp_gfx directly (C values, no guest registers) */
+static inline void call_init_queueBeastSpGfx_ow_storyTriggerSpawnJackoutLockScene(void) {
+    queue_beast_sp_gfx();
 }
 
 typedef struct { bool v; } call_SetEventFlagFromImmediate_result_ow_storyTriggerSpawnJackoutLockScene;
@@ -1445,13 +1443,12 @@ static inline call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4 cal
     return (call_TestEventFlag_result_battle_checkLockedEventTable_808CDC4){ result.address, (result.value & result.mask) == 0 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_TestEventFlagRange_result;
-/* register form: generated wrapper: TestEventFlagRange has no typed C interface yet */
-static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(TestEventFlagRange);
-    return (call_TestEventFlagRange_result){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagRange test_event_flag_range(u32 flag, u32 count);
+typedef struct { u32 lastByte; bool z; } call_TestEventFlagRange_result;
+/* generated wrapper: TestEventFlagRange calls its typed function test_event_flag_range directly (C values, no guest registers) */
+static inline call_TestEventFlagRange_result call_TestEventFlagRange(u32 flag, u32 count) {
+    EventFlagRange result = test_event_flag_range(flag, count);
+    return (call_TestEventFlagRange_result){ result.lastByte, result.allSet == 0 };
 }
 
 /* Locked-event table used by the battle AI. Each entry is 8 bytes:
@@ -1493,7 +1490,7 @@ static struct CheckLockedEventsResult check_locked_event_table(void) {
         /* Range test: locked when one of the flags in [start, end] is set. */
         call_TestEventFlagRange_result range =
             call_TestEventFlagRange(LD16(entry + 2), LD16(entry + 4));
-        last_r3 = range.r3;
+        last_r3 = range.lastByte;
         if (!range.z) {
             found = 1;
             break;              /* i stays on the matching entry */
@@ -1540,13 +1537,10 @@ static inline bool call_TestEventFlag_init_clearBeastSpEventFlagTable(u32 flag) 
     return (result.value & result.mask) == 0;
 }
 
-typedef struct { u32 r4, r5; } call_ClearEventFlagRange_result_init_clearBeastSpEventFlagTable;
-/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
-static inline call_ClearEventFlagRange_result_init_clearBeastSpEventFlagTable call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRange);
-    return (call_ClearEventFlagRange_result_init_clearBeastSpEventFlagTable){ R4, R5 };
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
+/* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
+static inline void call_ClearEventFlagRange_init_clearBeastSpEventFlagTable(u32 flag, u32 count) {
+    clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
 /* Beast SP event-flag table entry (8 bytes):
@@ -1603,13 +1597,10 @@ static inline void call_SetEventFlag_init_applyBeastSpScenarioEventFlags(u32 fla
     story_flag_set(flag);
 }
 
-typedef struct { u32 r3, r4, r5; } call_ClearEventFlagRange_result_init_applyBeastSpScenarioEventFlags;
-/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
-static inline call_ClearEventFlagRange_result_init_applyBeastSpScenarioEventFlags call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRange);
-    return (call_ClearEventFlagRange_result_init_applyBeastSpScenarioEventFlags){ R3, R4, R5 };
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
+/* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
+static inline void call_ClearEventFlagRange_init_applyBeastSpScenarioEventFlags(u32 flag, u32 count) {
+    clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
 /* Table of per-mode flag entry arrays (indexed by AI mode 0..3). */

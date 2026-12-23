@@ -166,3 +166,88 @@ def test_sp_sub_with_three_operands_and_a_named_slot():
     a = analyse(".equiv slot, 4\n" + fn("Top", "push {lr}\nbl F\nmov r0, #0\nmov r1, #0\npop {pc}")
                 + fn("F", "push {lr}\nsub sp, sp, #8\nstr r0, [sp,#slot]\nadd sp, sp, #8\npop {pc}"))
     assert regs(a, "F") is not None
+
+
+def whole(asm: str) -> co.Analysis:
+    return co.Analysis(co.Program(texts={"t.s": asm}, whole=True))
+
+
+# a call through memory (Open), a function whose address is only in data (Cb: reads r1), and Mid, which Cb's kind calls
+OPEN = fn("Open", "push {lr}\nldr r2, [r0]\nmov lr, pc\nbx r2\nmov r3, #0\nstr r3, [r3]\npop {pc}")
+CB = fn("Cb", "push {r4,lr}\nstr r1, [r1]\nbl Leaf\npop {r4,pc}") + fn("Leaf", LEAF)
+DATA = "table:\n\t.word Cb+1\n"
+
+
+def test_a_call_nobody_traced_reaches_the_functions_whose_address_is_taken():
+    a = whole(OPEN + CB + DATA)
+    assert set(co.names_of(a.live0["Open"][3])) >= {"r1"}          # what Cb reads, not every register
+    assert "r7" not in set(co.names_of(a.live0["Open"][3]))
+    assert regs(a, "Cb") is not None and "r3" not in regs(a, "Cb")  # its caller is Open, which writes r3 first
+    assert regs(analyse(OPEN + CB + DATA), "Cb") is None            # not a whole program: unknown
+
+
+def test_a_literal_pool_call_is_a_plain_call():
+    top = fn("Top", "push {lr}\nldr r1, pool\nmov lr, pc\nbx r1\nmov r0, #0\nstr r2, [r0]\npop {pc}") + "pool:\n\t.word F+1\n"
+    a = whole(top + fn("F", LEAF))
+    assert a.direct == [("Top", 3, "F")]
+    assert a.p.funcs["Top"].steps[3].kind == "call"
+
+
+def test_a_function_that_never_runs_asks_nothing_of_its_callees():
+    text = fn("Never", "push {lr}\nbl F\nstr r1, [r0]\npop {pc}") + OPEN + DATA + CB + fn("F", LEAF)
+    a = whole(text)
+    assert regs(a, "Never") is None
+    assert "r1" in regs(a, "F") and "r4" not in regs(a, "F")
+
+
+def test_a_bios_call_reads_its_own_arguments_only():
+    a = analyse(fn("Div", "svc 6\nmov pc, lr") + fn("Odd", "svc 0x99\nmov pc, lr"))
+    assert set(co.names_of(a.live0["Div"][0])) == {"r0", "r1"}
+    assert set(co.names_of(a.live0["Odd"][0])) == {"r0", "r1", "r2", "r3"}
+
+
+def test_a_push_that_ends_in_mov_pc_lr_is_a_save():
+    a = analyse(fn("F", "push {r1}\nmov r1, #1\nand r0, r1\npop {r1}\nmov pc, lr"))
+    assert "r1" not in set(co.names_of(a.live0["F"][0]))
+
+
+def test_a_comment_mark_inside_a_line_comment_opens_nothing():
+    # `// symdb: void f(u32 r5 /* object *);` swallowed the functions behind it (2026-12-23)
+    a = analyse(fn("Top", "push {lr}\nbl F\nmov r1, #1\nstr r1, [r0]\npop {pc}")
+                + "// symdb: void F(u32 r5 /* object *);\n" + fn("F", LEAF) + "/* a real\nblock */\n" + fn("G", LEAF))
+    assert {"F", "G"} <= set(a.p.fns)
+    assert "r1" not in regs(a, "F")
+
+
+def test_a_call_that_gets_its_table_on_two_paths_reaches_both():
+    # (RunAIAttack: the caller's table in r0, or its own) here two tables of its own: the call reaches F and G
+    two = "poolT:\n\t.word off_T\npoolU:\n\t.word off_U\noff_T:\n\t.word F+1\noff_U:\n\t.word G+1\n"
+    body = "push {lr}\nldr r1, poolT\ncmp r0, #0\nbeq join\nldr r1, poolU\njoin:\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\npop {pc}"
+    a = analyse(fn("Top", body) + two + fn("F", LEAF) + fn("G", LEAF))
+    assert [set(v) for v in a.itargets.values()] == [{"F", "G"}]
+
+
+def test_a_table_from_the_caller_leaves_the_call_open():
+    body = "push {lr}\ncmp r1, #0\nbeq join\nldr r0, poolT\njoin:\nldr r0, [r0,r1]\nmov lr, pc\nbx r0\npop {pc}"
+    a = whole(fn("Top", body) + "poolT:\n\t.word off_T\noff_T:\n\t.word F+1\n" + fn("F", LEAF))
+    assert not a.itargets and len(a.open_sites) == 1
+
+
+def test_an_unknown_arm_function_with_an_indirect_branch_is_an_error():
+    # it left the analysis with a partial list of call sites, without a word (2026-12-23)
+    import pytest
+    arm = "\tarm_func_start NewArm\nNewArm:\n\tmov lr, pc\n\tbx r3\n\tbx lr\n\tarm_func_end NewArm\n"
+    with pytest.raises(ValueError, match="NewArm is ARM code"):
+        whole(arm + fn("F", LEAF))
+
+
+def test_a_label_nobody_names_is_the_rest_of_the_table_before_it():
+    a = whole(fn("Top", "push {lr}\nldr r1, poolT\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\npop {pc}")
+              + "poolT:\n\t.word off_T\noff_T:\n\t.word F+1\noff_U:\n\t.word G+1\n" + fn("F", LEAF) + fn("G", LEAF))
+    assert [set(v) for v in a.itargets.values()] == [{"F", "G"}]
+
+
+def test_a_table_with_a_label_inside_a_function_leaves_its_call_open():
+    a = whole(fn("Top", "push {lr}\nldr r1, poolT\nldr r0, [r1,r0]\nmov lr, pc\nbx r0\npop {pc}")
+              + "poolT:\n\t.word off_T\noff_T:\n\t.word F+1\n\t.word mid+1\n" + fn("F", LEAF) + fn("G", "mov r0, #0\nmid:\nmov r1, r3\nbx lr"))
+    assert not a.itargets and len(a.open_sites) == 1 and a.open_in & co.BIT["r3"]

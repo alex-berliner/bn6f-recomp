@@ -866,9 +866,83 @@ def register_free(m: re.Match, cs: dict[str, Callee], text: str, edits: list | N
 STRICT_RESTORES = os.environ.get("UNWRAP_STRICT", "") == "1"
 
 
-def restores(callee: Callee, a) -> None:
-    if STRICT_RESTORES and callee.writes and (put := sorted((a.kept - {"LR"}) | {r for r in a.out if int(r[1:]) > 3})):
-        raise Limit(f"the adapter puts {', '.join(put)} back after guest calls of its typed function")
+def restores(callee: Callee, a, text: str) -> None:
+    """Refuse a callee whose adapter puts r4 to r12 back after guest calls of its typed function when that shows. An entry
+    whose original never changes the register is preserves.py's to check. One whose original changes it on some path, and
+    whose callers read it, is not (a value that should be the entry's on the other paths): object_destroySelfAndRemove left
+    the spawn attributes of build_spawn_attrs_from_object in r4 (2026-12-22, farm.py's filled-in calls)."""
+    put = {r for r in a.kept - {"LR"} | set(a.out) if int(r[1:]) > 3}
+    if not callee.writes or not put:
+        return
+    if STRICT_RESTORES:
+        raise Limit(f"the adapter puts {', '.join(sorted(put))} back after guest calls of its typed function")
+    if why := unobserved({int(r[1:]) for r in put}, False, text, callee):
+        raise Limit(f"the adapter puts registers back after guest calls: {why}")
+
+
+def handed_back(text: str, skip: tuple[int, int]) -> dict[int, str]:
+    """Register -> callee, for the registers a call of the part TEXT (outside SKIP) reads after GUEST_CALL(X) though
+    neither the wrapper sets it nor X may change it: the value is what an earlier wrapper left there. Without that
+    wrapper's `Rn = ...` it is the entry's caller's (battle_ai_findEnemyTargets_80E1670: battleObject_computeMoveTarget-
+    Panel_80E16CC hands back r4, the list the wrapper before it had set; targets 1 and 2 were looked up in a stale
+    list, nine routes, 2026-12-22)."""
+    import contract_outputs
+    out: dict[int, str] = {}
+    wrappers = list(WRAPPER.finditer(text))
+    for m in HELPER.finditer(text):
+        if m.start() < skip[1] and m.end() > skip[0] or "GUEST_CALL(" not in m["body"]:
+            continue
+        w = next((w for w in wrappers if w.start() <= m.start() < w.end()), None)
+        body = re.sub(r"/\*.*?\*/|//[^\n]*", " ", m["body"], flags=re.S)
+        call = re.search(r"\bGUEST_CALL\((\w+)\)", body)
+        if not call:
+            continue
+        ch = contract_outputs.may_change(call[1])
+        own = {int(r) for r in re.findall(r"\bR(\d+)\s*=(?!=)", body[:call.start()])}
+        after = body[call.end():]
+        reads = {int(r) for r in re.findall(r"\bR(\d+)\b(?!\s*=(?!=))", after)}
+        if w and w["tdname"]:
+            try:
+                src = result_sources(w)
+                reads = {int(src[f][1:]) for f in result_uses(w, text).fields if re.fullmatch(r"R\d+", src[f])}
+            except Limit:
+                pass
+        for r in reads - own - {10}:
+            if ch is not None and f"r{r}" not in ch:
+                out[r] = call[1]
+    return out
+
+
+_OWN: dict[str, frozenset[str]] = {}
+_CONTRACTS: dict = {}
+
+
+def sets_itself(entry: str) -> frozenset[str]:
+    """The registers the original ENTRY's own instructions set (a pop aside; tools/abi/stale_regs.py's Stale.own)."""
+    import types
+
+    import leftovers
+    import stale_regs
+    if not _CONTRACTS:
+        _CONTRACTS.update(leftovers.load_contracts().by_entry)
+    if entry not in _OWN:
+        c = _CONTRACTS.get(entry)
+        an = types.SimpleNamespace(entries={entry: types.SimpleNamespace(unit=c)} if c is not None and c.source else {})
+        _OWN[entry] = stale_regs.Stale(an).own(entry)
+    return _OWN[entry]
+
+
+def still_needed(m: re.Match, callee: Callee | None, text: str) -> None:
+    """Refuse the rewrite of wrapper or helper M when a later call hands back a register that M left (handed_back())."""
+    left = {int(r) for r in re.findall(r"\bR(\d+)\s*=(?!=)", m["body"] if "body" in m.re.groupindex else m[0])}
+    if callee is not None and callee.adapter is not None:
+        left |= {int(r[1:]) for r in set(callee.adapter.out) | callee.adapter.kept if r[1:].isdigit()}
+    back = handed_back(text, m.span())
+    if back:                  # a register the original never sets holds what the entry's caller left, for both
+        own = {r for name, _ in ENTRY.findall(text) for r in sets_itself(name)}
+        back = {r: c for r, c in back.items() if f"r{r}" in own}
+    if hit := sorted(left & set(back)):
+        raise Limit(f"{', '.join(f'R{r}' for r in hit)}: {back[hit[0]]} hands back what this wrapper leaves there")
 
 
 def reads_around(callee: Callee, a, env: dict) -> None:
@@ -907,7 +981,7 @@ def general(m: re.Match, callee: Callee, body: list[str], pnames: set[str], text
     if not called:
         raise Limit("no GUEST_CALL of the callee")
     written = {int(r[1:]) for r in a.out}
-    restores(callee, a)
+    restores(callee, a, text)
     reads_around(callee, a, env)
     why = unobserved(set(env) - {int(r[1:]) for r in a.kept if r[1:].isdigit()} | written | (
         {int(r[1:]) for r in a.kept if r[1:].isdigit() and int(r[1:]) in env}), a.nz is not None or a.cv is not None or a.c is not None, text, callee)
@@ -1118,7 +1192,7 @@ def helper(m: re.Match, cs: dict[str, Callee], text: str, others: str) -> tuple[
         raise Limit(f"{callee.typed} itself uses guest registers")
     if raw_guest_call(text):
         raise Limit("the part makes a guest call outside a generated wrapper (it may read what this wrapper leaves)")
-    restores(callee, a)
+    restores(callee, a, text)
     reads_around(callee, a, env)
     out_regs = {int(r[1:]) for r in a.out} | set(env)
     why = unobserved(out_regs, a.nz is not None or a.cv is not None or a.c is not None, text, callee)
@@ -1220,6 +1294,7 @@ def rewrite_helpers(text: str, cs: dict[str, Callee], others: str, limits: list[
             continue
         try:
             old, new, out, target = helper(m, cs, text, others)
+            still_needed(m, cs.get(target), text)
         except Limit as e:
             limits.append(f"{m['name']}: {e}")
             pos = m.end() - 1
@@ -1240,6 +1315,7 @@ def convert_part(text: str, cs: dict[str, Callee], others: str, limits: list[str
     def one(m: re.Match) -> str:
         mine: list = []            # kept only when the wrapper changes: a reason may come after its edit
         try:
+            still_needed(m, cs.get(m["callee"]), text)
             out = register_free(m, cs, text, mine, others)
             edits.extend(mine)
         except Limit as e:
@@ -1580,12 +1656,12 @@ def narrow(name: str, test, cs: dict[str, Callee], game: Path = GAME, store: Pat
     return keep
 
 
-def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict[str, dict]:
+def apply(names: list[str], game: Path = GAME, store: Path | None = OUT, ready: list[Plan] | None = None) -> dict[str, dict]:
     """Rewrite the parts NAMES in the files of GAME; keep each old part and a result.json in STORE/NAME.
-    Returns name -> result record (a name with nothing to unwrap is left out)."""
+    READY: plans() of the same files, made before. Returns name -> result record (a name with nothing to unwrap is left out)."""
     import layout
     cs = callees(game)
-    todo = {p.part: p for p in plans(game, set(names), cs)}
+    todo = {p.part: p for p in (plans(game, set(names), cs) if ready is None else ready) if p.part in set(names)}
     files = layout.read_game(game_dir=str(game))
     by_file = parts_by_file(game)
     done: dict[str, dict] = {}
@@ -1609,7 +1685,15 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
                 (store / p.owner).mkdir(parents=True, exist_ok=True)
                 (store / p.owner / "old_part.c").write_text(p.text + "\n")
                 (store / p.owner / "result.json").write_text(json.dumps(rec, indent=1) + "\n")
-    used = {n for r in done.values() for n in r["callees"] if n in cs}
+    export({n for r in done.values() for n in r["callees"] if n in cs}, cs, by_file, files, texts,
+           [x for r in done.values() for x in r["exports"]], game)
+    return done
+
+
+def export(used: set[str], cs: dict[str, Callee], by_file: dict, files: dict[str, str], texts: dict[str, list[str]],
+           exports: list, game: Path) -> None:
+    """Write the changed parts TEXTS (file -> its part texts) and let other parts call the typed functions of the callees
+    USED: they lose `static`, a name that is not unique gets its new one, a result type moves to typed_calls.h."""
     home = {m[1]: (file, i) for file, (_, parts) in by_file.items() for i, p in enumerate(parts)
             for m in re.finditer(r"^Next (\w+)\(void\)", p.text, re.M)}
     types: list[str] = []
@@ -1630,6 +1714,11 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
             if shared != old:
                 text = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, text)
                 body = re.sub(rf"(?<![\w.>]){re.escape(old)}\b", shared, body)
+            have = result_type(shared, TYPED_CALLS.read_text()) if TYPED_CALLS.exists() else None
+            if have is not None:                   # the header has it: the part came back from its old text (a take-out)
+                if " ".join(have.split()) != " ".join(body.split()):
+                    raise SystemExit(f"{n}: typed_calls.h has another {shared}")
+                continue
             types.append(f"/* {n} */\n{body}")
         if i is None:
             files[file] = text
@@ -1643,15 +1732,11 @@ def apply(names: list[str], game: Path = GAME, store: Path | None = OUT) -> dict
         head, parts = by_file[file]
         if any(a != b.text for a, b in zip(new, parts)):
             files[file] = head + "\n\n".join(x.strip("\n") for x in new) + "\n"
-    for rec in done.values():                      # callees with a plain adapter (their name and type stay)
-        for file, typed in rec["exports"]:
-            text = files[file]
-            text = re.sub(rf"^static ((?:const |struct )?\w+ \*?{re.escape(typed)}\()", r"\1", text, count=1, flags=re.M)
-            files[file] = text
+    for file, typed in exports:                    # callees with a plain adapter (their name and type stay)
+        files[file] = re.sub(rf"^static ((?:const |struct )?\w+ \*?{re.escape(typed)}\()", r"\1", files[file], count=1, flags=re.M)
     for file, text in files.items():
         if (game / file).read_text(errors="replace") != text:
             (game / file).write_text(text)
-    return done
 
 
 def leaving_calls(names: set[str], direct: dict[str, dict[str, str]], game: Path = GAME) -> dict[str, list[str]]:

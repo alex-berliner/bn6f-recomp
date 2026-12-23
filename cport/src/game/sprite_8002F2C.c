@@ -202,11 +202,10 @@ Next sprite_setUnk0x2c(void) {
 }
 
 /* ── sprite_getUnk0x2c ── */
-/* sprite_getUnk0x2c: 08002FB2-08002FBE THUMB, bn6f sprite.s:1683.
- * Reads the script parameter of the sprite that belongs to an object. The sprite
- * sits at the object address plus the high nibble of the header's type/sprite byte,
- * scaled by 16. The adapter sets C from that final add, as the original's ADDS does.
- * Returns the script parameter; C = carry out of (sprite offset + object). */
+/* sprite_getUnk0x2c: 08002FB2-08002FBE THUMB, bn6f sprite.s:1683. Reads the script parameter of the
+ * sprite that belongs to an object. The sprite sits at the object address plus the high nibble of the
+ * header's type/sprite byte, scaled by 16. Returns the script parameter; C = carry out of (sprite
+ * offset + object). */
 
 SpriteScriptParam get_sprite_script_param(ObjectHeader *header) {
     u32 spriteOffset = object_sprite_offset(header);
@@ -222,7 +221,6 @@ SpriteScriptParam get_sprite_script_param(ObjectHeader *header) {
 Next sprite_getUnk0x2c(void) {
     SpriteScriptParam res = get_sprite_script_param(G(ObjectHeader, R5));
     R0 = res.scriptParam;
-    SET_FLAGS_ADD(res.spriteOffset, R5);
     RETURN_TO_CALLER();
 }
 
@@ -305,7 +303,7 @@ Next sub_8002FF8(void) {
  * sprite that belongs to this object. The sprite sits at the object's base address
  * rounded down to a 16-byte boundary, using the high nibble of TypeAndSpriteOffset. */
 typedef struct {
-    u32 flags;   /* r0: new SpriteFlags2 value that was stored */
+    u32 flags;
     u32 mask;    /* r1: the bit mask used (0x20) */
     ObjectSprite *sprite;  /* r3: address of the sprite structure */
 } SpriteFlagsResult_sprite_setField0x3Bit5;
@@ -321,10 +319,8 @@ static SpriteFlagsResult_sprite_setField0x3Bit5 set_sprite_flags2_bit5(Rec_set_s
     return result;
 }
 
-/* sprite_setField0x3Bit5(r5 = object) -> r0 = flags, r1 = 0x20, r3 = sprite */
 Next sprite_setField0x3Bit5(void) {
     SpriteFlagsResult_sprite_setField0x3Bit5 result = set_sprite_flags2_bit5(G(Rec_set_sprite_flags2_bit5_object, R5));
-    R0 = result.flags;
     R1 = result.mask;
     R3 = (u32)(uintptr_t)result.sprite;
     RETURN_TO_CALLER();
@@ -375,8 +371,6 @@ Next sub_800302A(void) {
 }
 
 /* ── sprite_setSubEntryPaletteBank_800304A ── */
-/* Result of sprite_setSubEntryPaletteBank_800304A: the offset mask, the sub-entry
- * address, and the two operands whose ADDS result reproduces the C and V flags. */
 
 #define SIGN_BIT_MASK         0x80000000u
 #define SIGNED_MAX            0x7FFFFFFFu
@@ -385,7 +379,6 @@ Next sub_800302A(void) {
 #define PALETTE_BANK_SHIFT    4
 #define BANK_CARRY_SHIFT      28
 
-/* Pick operands a, b such that ADDS a, b leaves the wanted carry and overflow. */
 static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
     if (carry) {
         if (overflow) {
@@ -402,16 +395,14 @@ static void flag_operands_for(bool carry, bool overflow, u32 *a, u32 *b) {
     }
 }
 
-/* Set the palette bank nibble (high nibble of OamAttributes) of the object's sprite
- * block (object_sprite()). The flags come from the ADDS that formed the sprite block's
- * address and from the LSL of the bank. object_addr is the numeric address of object. */
+/* Set the palette bank nibble (high nibble of OamAttributes) of the object's sprite block
+ * (object_sprite()). object_addr is the numeric address of object. */
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr) {
     PaletteBankResult res;
     u32 offset = object_sprite_offset(object);
     u32 sub_entry_addr = offset + object_addr;
     ObjectSprite *sprite = object_sprite(object);
 
-    /* Overflow of the ADDS that formed the sub-entry address (signed add). */
     bool overflow = ((((offset ^ sub_entry_addr) & (object_addr ^ sub_entry_addr)) >> 31) & 1) != 0;
 
     /* Carry comes from the bank value shifted left by 4. */
@@ -428,12 +419,8 @@ PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_80030
     return res;
 }
 
-/* sprite_setSubEntryPaletteBank_800304A(r0 = bank, r5 = object) -> r2, r3, flags C/V */
 Next sprite_setSubEntryPaletteBank_800304A(void) {
     PaletteBankResult res = set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(R0, G(ObjectHeader, R5), R5);
-    R2 = res.offset_mask;
-    R3 = res.sub_entry_addr;
-    SET_FLAGS_ADD(res.flag_a, res.flag_b);
     RETURN_TO_CALLER();
 }
 
@@ -455,7 +442,6 @@ u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, 
 Next sprite_setSubRecordFieldA_8003060(void) {
     u32 spriteOffset = set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, R5), (u8)R0);
     R3 = spriteOffset + R5;
-    SET_FLAGS_ADD(spriteOffset, R5);
     RETURN_TO_CALLER();
 }
 

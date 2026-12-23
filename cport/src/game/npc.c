@@ -855,11 +855,11 @@ static inline call_checkZCoordModifiers_8031612_result_npc_updateLeapMovement_80
 }
 
 typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e;
-/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
+u32 enable_npc_script_0x19(u32 npc);
+/* generated wrapper: npc_enableScript0x19_809f516 calls its typed function enable_npc_script_0x19 directly (C values, no guest registers) */
 static inline call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e call_npc_enableScript0x19_809f516_npc_updateLeapMovement_809e95e(OverworldNPCObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_enableScript0x19_809f516);
-    return (call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = enable_npc_script_0x19((u32)(uintptr_t)r5);
+    return (call_npc_enableScript0x19_809f516_result_npc_updateLeapMovement_809e95e){ result, (result == 0), ((s32)result < 0) };
 }
 
 typedef struct {
@@ -956,11 +956,11 @@ static inline call_checkZCoordModifiers_8031612_result call_checkZCoordModifiers
 }
 
 typedef struct { u32 r0; bool z, n; } call_npc_enableScript0x19_809f516_result;
-/* register form: generated wrapper: npc_enableScript0x19_809f516 has no typed C interface yet */
+u32 enable_npc_script_0x19(u32 npc);
+/* generated wrapper: npc_enableScript0x19_809f516 calls its typed function enable_npc_script_0x19 directly (C values, no guest registers) */
 static inline call_npc_enableScript0x19_809f516_result call_npc_enableScript0x19_809f516_npc_updateDiagonalLeapMovement_809e9da(OverworldNPCObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(npc_enableScript0x19_809f516);
-    return (call_npc_enableScript0x19_809f516_result){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = enable_npc_script_0x19((u32)(uintptr_t)r5);
+    return (call_npc_enableScript0x19_809f516_result){ result, (result == 0), ((s32)result < 0) };
 }
 
 /* npc_updateDiagonalLeapMovement_809e9da: 0809E9DA-0809EA3C THUMB, bn6f npc.s:786
@@ -1706,16 +1706,13 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_end(OverworldNPC
     return 1;
 }
 
-/* NPCCommand_end: script command that ends the running NPC script.
- * Passes the NPC context (r5) to npc_disableScript0x19_809f51e and returns its r0. */
-static u32 npc_command_end(OverworldNPCObject *npc) {
-    return call_npc_disableScript0x19_809f51e_NPCCommand_end(npc);
+/* NPCCommand_end: script command that ends the running NPC script. */
+static void npc_command_end(OverworldNPCObject *npc) {
+    call_npc_disableScript0x19_809f51e_NPCCommand_end(npc);
 }
 
-/* 0809ED80: NPCCommand_end(r5 = npc) -> r0, flags from r0 */
 Next NPCCommand_end(void) {
-    R0 = npc_command_end(G(OverworldNPCObject, R5));
-    SET_FLAGS_NZ(R0);
+    npc_command_end(G(OverworldNPCObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1959,7 +1956,6 @@ static u32 clear_event_flag_advance(u32 script_ptr) {
  * outputs: r6 (advanced past "clear event flag" command) */
 Next NPCCommand_clear_event_flag(void) {
     R6 = clear_event_flag_advance(R6);
-    SET_FLAGS_NZ(R6);
     RETURN_TO_CALLER();
 }
 
@@ -2010,29 +2006,23 @@ Next NPCCommand_set_collision_radius(void) {
 }
 
 /* ── NPCCommand_set_z_reach ── */
-/* NPCCommand_set_z_reach: 0809EE2A-0809EE32 THUMB, bn6f npc.s:1467.
- * Script command: copies the byte after the opcode into the NPC's Z-reach field,
- * then steps the script pointer past the two-byte command.
- * Returns the loaded byte (r0) and the advanced script pointer (r6). */
-typedef struct {
-    u32 r0;
-    u32 r6;
-} ZReachCommandResult;
+/* NPCCommand_set_z_reach: 0809EE2A-0809EE32 THUMB, bn6f npc.s:1467. Script command: copies the byte
+ * after the opcode into the NPC's Z-reach field, then steps the script pointer past the two-byte
+ * command. */
 
-static ZReachCommandResult npc_command_set_z_reach(OverworldNPCObject *npc, Rec_npc_command_set_z_reach_script *script) {
+static u32 npc_command_set_z_reach(OverworldNPCObject *npc, Rec_npc_command_set_z_reach_script *script) {
     u8 z_reach = LD8((u32)(uintptr_t)script + 1);
     ST8((u32)(uintptr_t)npc + oOverworldNPCObject_ZReach, z_reach);
 
-    ZReachCommandResult result = { z_reach, (u32)(uintptr_t)script + 2 };
+    u32 result = (u32)(uintptr_t)script + 2;
     return result;
 }
 
 /* Flags come from the final ADDS r6, #2, so they are those of script + 2. */
 Next NPCCommand_set_z_reach(void) {
     Rec_npc_command_set_z_reach_script *script = G(Rec_npc_command_set_z_reach_script, R6);
-    ZReachCommandResult result = npc_command_set_z_reach(G(OverworldNPCObject, R5), script);
-    R0 = result.r0;
-    R6 = result.r6;
+    u32 result = npc_command_set_z_reach(G(OverworldNPCObject, R5), script);
+    R6 = result;
     SET_FLAGS_ADD((u32)(uintptr_t)script, 2);
     RETURN_TO_CALLER();
 }
@@ -2071,13 +2061,11 @@ static u32 enable_npc_interaction(Rec_enable_npc_interaction_npc *npc) {
     return flags;
 }
 
-/* NPCCommand_enable_npc_interaction: r5 = NPC object, r6 = script position counter.
- * Clears the interaction-disable flag, advances r6 by one, and sets the flags as ADDS r6, #1 does.
- * Outputs: r0 = ~OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION, r1 = new flags word, r6 = r6 + 1. */
+/* NPCCommand_enable_npc_interaction: r5 = NPC object, r6 = script position counter. Clears the
+ * interaction-disable flag, advances r6 by one, and sets the flags as ADDS r6, #1 does. */
 Next NPCCommand_enable_npc_interaction(void) {
     u32 old_r6 = R6;
     R1 = enable_npc_interaction(G(Rec_enable_npc_interaction_npc, R5));
-    R0 = ~(u32)OW_NPC_UNK_FLAGS_60_DISABLE_INTERACTION;
     R6 = old_r6 + 1;
     SET_FLAGS_ADD(old_r6, 1);
     RETURN_TO_CALLER();
@@ -2410,12 +2398,10 @@ static u32 disable_layer_priority_override(Rec_disable_layer_priority_override_n
     return script_pos + 1;
 }
 
-/* NPCCommand_disable_layer_priority_override: r5 = NPC, r6 = script cursor.
- * Outputs r0 = 0, r6 = cursor + 1, and flags from the ADDS of the cursor. */
+/* NPCCommand_disable_layer_priority_override: r5 = NPC, r6 = script cursor. */
 Next NPCCommand_disable_layer_priority_override(void) {
     u32 script_pos = R6;
     R6 = disable_layer_priority_override(G(Rec_disable_layer_priority_override_npc, R5), script_pos);
-    R0 = 0;
     SET_FLAGS_ADD(script_pos, 1);
     RETURN_TO_CALLER();
 }
@@ -2487,7 +2473,6 @@ Next NPCCommand_write_hidden_oam_pieces(void) {
  * the ARM register-shift result. Returns the updated mask, the bit used, and
  * the script pointer advanced past the 2-byte command. */
 typedef struct {
-    u32 hidden_pieces;
     u32 piece_bit;
     u32 next_script_ptr;
 } HiddenPieceResult;
@@ -2499,19 +2484,13 @@ static HiddenPieceResult set_npc_hidden_oam_piece(Rec_set_npc_hidden_oam_piece_n
 
     npc->HiddenOAMPieces = hidden;
 
-    HiddenPieceResult result = { hidden, piece_bit, (u32)(uintptr_t)script_ptr + 2 };
+    HiddenPieceResult result = { piece_bit, (u32)(uintptr_t)script_ptr + 2 };
     return result;
 }
 
-/* NPCCommand_set_individual_hidden_oam_piece: 0809EF6E-0809EF82 THUMB
- *   inputs:  r5 r6 lr
- *   outputs: nz c v r0 r1 r6
- *   clobbers: -
- *   preserved: - */
 Next NPCCommand_set_individual_hidden_oam_piece(void) {
     HiddenPieceResult result = set_npc_hidden_oam_piece(G(Rec_set_npc_hidden_oam_piece_npc, R5), G(Rec_set_npc_hidden_oam_piece_script_ptr, R6));
     SET_FLAGS_ADD(R6, 2);   /* final flag-setting instruction is ADDS r6, #2 */
-    R0 = result.hidden_pieces;
     R1 = result.piece_bit;
     R6 = result.next_script_ptr;
     RETURN_TO_CALLER();
@@ -2521,7 +2500,6 @@ Next NPCCommand_set_individual_hidden_oam_piece(void) {
 /* Clear one bit in the NPC's hidden-OAM-piece mask, selected by the script byte at [r6+1].
  * A shift amount of 32 or more gives a zero bit, so the mask is left unchanged. */
 typedef struct {
-    u32 hidden_oam_pieces;  /* new value of the NPC's hidden-piece mask */
     u32 keep_mask;          /* inverted bit that was ANDed out (r1) */
     u32 next_script;        /* script pointer advanced past this 2-byte command */
 } ClearPieceResult;
@@ -2534,19 +2512,13 @@ static ClearPieceResult clear_individual_hidden_oam_piece(Rec_clear_individual_h
     u32 hidden = npc->HiddenOAMPieces & keep_mask;
     npc->HiddenOAMPieces = hidden;
 
-    ClearPieceResult result = { hidden, keep_mask, (u32)(uintptr_t)script + 2 };
+    ClearPieceResult result = { keep_mask, (u32)(uintptr_t)script + 2 };
     return result;
 }
 
-/* NPCCommand_clear_individual_hidden_oam_piece: 0809EF82-0809EF9A THUMB, bn6f npc.s:1878
- *   inputs:  r5 r6 lr
- *   outputs: nz c v r0 r1 r6
- *   clobbers: -
- *   preserved: - */
 Next NPCCommand_clear_individual_hidden_oam_piece(void) {
     u32 script = R6;
     ClearPieceResult result = clear_individual_hidden_oam_piece(G(Rec_clear_individual_hidden_oam_piece_npc, R5), G(Rec_clear_individual_hidden_oam_piece_script, script));
-    R0 = result.hidden_oam_pieces;
     R1 = result.keep_mask;
     R6 = result.next_script;
     SET_FLAGS_ADD(script, 2);
@@ -2579,15 +2551,9 @@ static u32 npc_disable_collision_NPCCommand_enable_collision(Rec_npc_disable_col
     return flags;
 }
 
-/* NPCCommand_enable_collision: 0809EFA6-0809EFB4 THUMB, bn6f npc.s:1915
- *   inputs:  r5 r6 lr
- *   outputs: nz c v r0 r1 r6
- *   clobbers: -
- *   preserved: - */
 Next NPCCommand_enable_collision(void) {
     u32 old_r6 = R6;
     R1 = npc_disable_collision_NPCCommand_enable_collision(G(Rec_npc_disable_collision_NPCCommand_enable_collision_npc, R5));
-    R0 = NPC_COLLISION_CLEAR_MASK;
     R6 = old_r6 + 1;
     /* The last flag-setting instruction is ADDS r6, #1. */
     SET_FLAGS_ADD(old_r6, 1);
@@ -2671,7 +2637,6 @@ static u32 remove_npc_shadow(OverworldNPCObject *obj_addr, u32 cursor) {
  * then advance the command-list cursor by one. */
 Next NPCCommand_remove_shadow(void) {
     R6 = remove_npc_shadow(G(OverworldNPCObject, R5), R6);
-    SET_FLAGS_NZ(R6);
     RETURN_TO_CALLER();
 }
 
@@ -2754,13 +2719,10 @@ static u32 toggle_npc_sprite_mirror(Rec_toggle_npc_sprite_mirror_npc *npc) {
     return flags;
 }
 
-/* NPCCommand_toggle_sprite_mirror: 0809F030-0809F03C THUMB, bn6f npc.s:2048
- * r0 = mask, r1 = new unk flags word, r6 = list position + 1.
- * Flags come from the final ADDS r6, #1. */
+/* Flags come from the final ADDS r6, #1. */
 Next NPCCommand_toggle_sprite_mirror(void) {
     u32 old_r6 = R6;
     R1 = toggle_npc_sprite_mirror(G(Rec_toggle_npc_sprite_mirror_npc, R5));
-    R0 = OW_NPC_UNK_FLAGS_60_SPRITE_MIRRORED;
     R6 = old_r6 + 1;
     SET_FLAGS_ADD(old_r6, 1);
     RETURN_TO_CALLER();
@@ -2946,23 +2908,20 @@ enum {
     WAIT_ANIM_CMD_SIZE = 2      /* command byte plus the frame count */
 };
 
-/* Make the NPC idle for the number of animation frames given by the script
- * command: store the count, switch to the waiting action, clear a movement
- * sub-flag and suspend the NPC's primary script.
- * Returns what the script suspend leaves behind. */
-static u32 wait_anim_frame(OverworldNPCObject *npc, OverworldNPCObject *npc_addr, const u8 *cmd) {
+/* Make the NPC idle for the number of animation frames given by the script command: store the count,
+ * switch to the waiting action, clear a movement sub-flag and suspend the NPC's primary script. */
+static void wait_anim_frame(OverworldNPCObject *npc, OverworldNPCObject *npc_addr, const u8 *cmd) {
     /* the count is stored as a whole word, wider than the member's declared type */
     *(u32 *)&npc->Unk_80 = cmd[WAIT_ANIM_ARG_FRAMES];
     npc->CurAction = MOVEMENT_FLAG_WAIT_ANIM_FRAME;
     npc->MovementFlag_0a_Unk_0b = 0;
 
-    return call_npc_disable_script(npc_addr);
+    call_npc_disable_script(npc_addr);
 }
 
-/* NPCCommand_wait_anim_frame(r5 = NPC object, r6 = command stream) -> r0, r6, r7 */
 Next NPCCommand_wait_anim_frame(void) {
     u32 old_cmd = R6;
-    R0 = wait_anim_frame(G(OverworldNPCObject, R5), G(OverworldNPCObject, R5), G(const u8, old_cmd));
+    wait_anim_frame(G(OverworldNPCObject, R5), G(OverworldNPCObject, R5), G(const u8, old_cmd));
     R6 = old_cmd + WAIT_ANIM_CMD_SIZE;
     R7 = oOverworldNPCObject_Unk_80;
     SET_FLAGS_ADD(old_cmd, WAIT_ANIM_CMD_SIZE);
@@ -3316,12 +3275,10 @@ Next NPCCommand_end_secondary_script(void) {
 
 /* ── NPCCommand_init_native_callback ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 word, aux; } call_ReadNPCScriptWord_result_NPCCommand_init_native_callback;
-/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
-static inline call_ReadNPCScriptWord_result_NPCCommand_init_native_callback call_ReadNPCScriptWord_NPCCommand_init_native_callback(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptWord);
-    return (call_ReadNPCScriptWord_result_NPCCommand_init_native_callback){ R0, R3 };
+struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script);
+/* generated wrapper: ReadNPCScriptWord calls its typed function read_npc_script_word_ReadNPCScriptWord directly (C values, no guest registers) */
+static inline u32 call_ReadNPCScriptWord_NPCCommand_init_native_callback(u32 script) {
+    return read_npc_script_word_ReadNPCScriptWord(script).value;
 }
 
 void npc_terminate_script_19(OverworldNPCObject *npc);
@@ -3346,7 +3303,7 @@ static u32 init_native_callback(OverworldNPCObject *npc, u32 script) {
     u32 i;
 
     npc->LinkRegister = next_command;
-    npc->Undetected_7c = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1).word;
+    npc->Undetected_7c = call_ReadNPCScriptWord_NPCCommand_init_native_callback(script + 1);
     npc->CurAction = MOVEMENT_FLAG_CALL_NATIVE_FUNCTION;
     npc->MovementFlag_0a_Unk_0b = 0;
 
@@ -3587,18 +3544,17 @@ static u32 read_npc_link_register(Rec_read_npc_link_register_npc_object *npc_obj
 Next NPCCommand_return_to_link(void) {
     R6 = read_npc_link_register(G(Rec_read_npc_link_register_npc_object, R5));
     R4 = oOverworldNPCObject_LinkRegister;
-    SET_FLAGS_NZ(R4);
     RETURN_TO_CALLER();
 }
 
 /* ── NPCCommand_jump_if_progress_in_range ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range;
-/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
-static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range call_ReadNPCScriptWord_NPCCommand_jump_if_progress_in_range(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptWord);
-    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range){ R0, R1, R2, R3 };
+struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script);
+typedef struct { u32 value; u32 byte1; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range;
+/* generated wrapper: ReadNPCScriptWord calls its typed function read_npc_script_word_ReadNPCScriptWord directly (C values, no guest registers) */
+static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range call_ReadNPCScriptWord_NPCCommand_jump_if_progress_in_range(u32 script) {
+    struct NPCScriptWord result = read_npc_script_word_ReadNPCScriptWord(script);
+    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range){ result.value, result.byte1 };
 }
 
 /* NPCCommand_jump_if_progress_in_range (0809F270)
@@ -3636,8 +3592,8 @@ static NpcJumpResult npc_jump_if_progress_in_range(u32 r2_in, Rec_npc_jump_if_pr
 
     /* In range: read the jump target word that follows the command byte. */
     call_ReadNPCScriptWord_result_NPCCommand_jump_if_progress_in_range read = call_ReadNPCScriptWord_NPCCommand_jump_if_progress_in_range((u32)(uintptr_t)r6_in + 3);
-    out.r2 = read.r2;
-    out.r6 = read.r0;
+    out.r2 = read.byte1;
+    out.r6 = read.value;
     return out;
 }
 
@@ -3866,7 +3822,7 @@ static inline call_ReadNPCScriptWord_result_NPCCommand_set_text_script_index_and
  * (word at script+2, read by ReadNPCScriptWord), sets the chatbox flag, and
  * advances the script cursor past this 6-byte command. */
 typedef struct {
-    u32 text_script_ptr;   /* value stored in the NPC's TextScriptPtr field (returned in r0) */
+    u32 text_script_ptr;
     u32 next_script_pos;   /* script cursor after this command (returned in r6) */
 } NPCTextScriptResult;
 
@@ -3888,13 +3844,10 @@ static NPCTextScriptResult set_npc_text_script(Rec_set_npc_text_script_npc *npc,
     return out;
 }
 
-/* NPCCommand_set_text_script_index_and_ptr(r5 = NPC object, r6 = script position)
- *   -> r0 = text script pointer, r1 = TextScriptPtr field offset, r6 = next position.
- * Flags come from the final ADDS r6, #6. */
+/* Flags come from the final ADDS r6, #6. */
 Next NPCCommand_set_text_script_index_and_ptr(void) {
     u32 old_script_pos = R6;
     NPCTextScriptResult result = set_npc_text_script(G(Rec_set_npc_text_script_npc, R5), G(Rec_set_npc_text_script_script_pos, R6));
-    R0 = result.text_script_ptr;
     R1 = oOverworldNPCObject_TextScriptPtr;
     R6 = result.next_script_pos;
     SET_FLAGS_ADD(old_script_pos, 6);
@@ -4148,12 +4101,12 @@ Next NPCCommand_do_camera_shake(void) {
 
 /* ── NPCCommand_jump_if_anim_not_equal ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r2, r3; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal;
-/* register form: generated wrapper: ReadNPCScriptWord has no typed C interface yet */
-static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal call_ReadNPCScriptWord_NPCCommand_jump_if_anim_not_equal(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(ReadNPCScriptWord);
-    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal){ R0, R1, R2, R3 };
+struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script);
+typedef struct { u32 value; u32 byte0; u32 byte1; u32 byte2; } call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal;
+/* generated wrapper: ReadNPCScriptWord calls its typed function read_npc_script_word_ReadNPCScriptWord directly (C values, no guest registers) */
+static inline call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal call_ReadNPCScriptWord_NPCCommand_jump_if_anim_not_equal(u32 script) {
+    struct NPCScriptWord result = read_npc_script_word_ReadNPCScriptWord(script);
+    return (call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal){ result.value, result.byte0, result.byte1, result.byte2 };
 }
 
 /* NPCCommand_jump_if_anim_not_equal: 0809F3A6-0809F3C0 THUMB, bn6f npc.s:2902
@@ -4195,12 +4148,12 @@ static NPCJumpResult jump_if_anim_not_equal(Rec_jump_if_anim_not_equal_npc *npc,
     {
         u32 next_word = (u32)(uintptr_t)script + 2;
         call_ReadNPCScriptWord_result_NPCCommand_jump_if_anim_not_equal read = call_ReadNPCScriptWord_NPCCommand_jump_if_anim_not_equal(next_word);
-        res.r0 = read.r0;
-        res.r1 = read.r1;
-        res.r2 = read.r2;
-        res.r3 = read.r3;
-        res.r6 = read.r0;
-        res.flag_lhs = read.r0;
+        res.r0 = read.value;
+        res.r1 = read.byte0;
+        res.r2 = read.byte1;
+        res.r3 = read.byte2;
+        res.r6 = read.value;
+        res.flag_lhs = read.value;
         res.flag_rhs = 0;
     }
     return res;
@@ -4285,23 +4238,23 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_init_leap(Overwo
     return 1;
 }
 
-/* NPC leap setup: copies four parameter bytes from the script into the NPC object,
- * sets the current action to hop/leap with a movement flag of 8, then runs the
- * disable-script step. Returns that step's r0. The adapter advances the script pointer by 5. */
-static u32 npc_init_leap_from_script(OverworldNPCObject *npc, Rec_npc_init_leap_from_script_script *script) {
+/* NPC leap setup: copies four parameter bytes from the script into the NPC object, sets the current
+ * action to hop/leap with a movement flag of 8, then runs the disable-script step. The adapter
+ * advances the script pointer by 5. */
+static void npc_init_leap_from_script(OverworldNPCObject *npc, Rec_npc_init_leap_from_script_script *script) {
     npc->MovementSpeed = script->unk_01;
     npc->MovementDistance = script->unk_02;
     npc->Undetected_06 = script->unk_03;
     npc->MovementCoordOffset = script->unk_04;
     npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
     npc->MovementFlag_0a_Unk_0b = 8;
-    return call_npc_disableScript0x19_809f51e_NPCCommand_init_leap(npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_leap(npc);
 }
 
-/* NPCCommand_init_leap: r5 = NPC object, r6 = script pointer.
- * Returns r0 from the disable-script step. r6 advances by 5 and sets nz/c/v as ADDS does. */
+/* NPCCommand_init_leap: r5 = NPC object, r6 = script pointer. r6 advances by 5 and sets nz/c/v as ADDS
+ * does. */
 Next NPCCommand_init_leap(void) {
-    R0 = npc_init_leap_from_script(G(OverworldNPCObject, R5), G(Rec_npc_init_leap_from_script_script, R6));
+    npc_init_leap_from_script(G(OverworldNPCObject, R5), G(Rec_npc_init_leap_from_script_script, R6));
     SET_FLAGS_ADD(R6, 5);
     R6 = R6 + 5;
     RETURN_TO_CALLER();
@@ -4316,12 +4269,10 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_init_vertical_mo
     return 1;
 }
 
-/* NPC command 0x?? "init vertical movement": copies the movement speed, distance and
- * the Undetected_06 byte from the script command, sets the default moving action and a
- * flag value of 8, then runs the NPC's disable-script helper. Returns the helper's r0,
- * the byte read for r2, and the advanced script pointer. */
+/* NPC command 0x?? "init vertical movement": copies the movement speed, distance and the Undetected_06
+ * byte from the script command, sets the default moving action and a flag value of 8, then runs the
+ * NPC's disable-script helper. */
 typedef struct {
-    u32 r0;
     u32 r2;
     u32 r6;
 } VerticalMovementInit;
@@ -4339,19 +4290,15 @@ static VerticalMovementInit init_vertical_movement(OverworldNPCObject *npc, Rec_
     npc->CurAction = MOVEMENT_FLAG_DEFAULT_MOVING;
     npc->MovementFlag_0a_Unk_0b = 8;
 
-    out.r0 = call_npc_disableScript0x19_809f51e_NPCCommand_init_vertical_movement(npc);
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_vertical_movement(npc);
     out.r2 = undetected_06;
     out.r6 = (u32)(uintptr_t)command + 4;   /* skip the 4-byte command */
     return out;
 }
 
-/* NPCCommand_init_vertical_movement: 0809F418-0809F438 THUMB, bn6f npc.s:3037
- *   inputs:  r5 r6 lr
- *   outputs: nz c v r0 r2 r6 lr */
 Next NPCCommand_init_vertical_movement(void) {
     u32 entry_r6 = R6;
     VerticalMovementInit res = init_vertical_movement(G(OverworldNPCObject, R5), G(Rec_init_vertical_movement_command, R6));
-    R0 = res.r0;
     R2 = res.r2;
     R6 = res.r6;
     SET_FLAGS_ADD(entry_r6, 4);   /* the original's last flag-setting op is ADDS r6, #4 */
@@ -4367,17 +4314,12 @@ static inline u32 call_npc_disableScript0x19_809f51e_NPCCommand_init_diagonal_le
     return 1;
 }
 
-/* Start a diagonal hop/leap for an NPC from its command bytes:
- * copy speed, distance, flag and coordinate offset from the command, mark the NPC
- * as hopping, set the 0x10 movement flag, and stop its script (npc_disableScript0x19_809f51e).
- * Returns the callee's r0 and the command pointer advanced past the 5-byte command. */
-typedef struct {
-    u32 r0;
-    u32 cmd_next;
-} LeapInitResult;
+/* Start a diagonal hop/leap for an NPC from its command bytes: copy speed, distance, flag and
+ * coordinate offset from the command, mark the NPC as hopping, set the 0x10 movement flag, and stop
+ * its script (npc_disableScript0x19_809f51e). */
 
-static LeapInitResult init_diagonal_leap(OverworldNPCObject *npc, Rec_init_diagonal_leap_cmd *cmd) {
-    LeapInitResult out;
+static u32 init_diagonal_leap(OverworldNPCObject *npc, Rec_init_diagonal_leap_cmd *cmd) {
+    u32 out;
 
     npc->MovementSpeed = cmd->unk_01;
     npc->MovementDistance = cmd->unk_02;
@@ -4387,18 +4329,16 @@ static LeapInitResult init_diagonal_leap(OverworldNPCObject *npc, Rec_init_diago
     npc->CurAction = MOVEMENT_FLAG_HOP_OR_LEAP;
     npc->MovementFlag_0a_Unk_0b = 0x10;
 
-    out.r0 = call_npc_disableScript0x19_809f51e_NPCCommand_init_diagonal_leap(npc);
-    out.cmd_next = (u32)(uintptr_t)cmd + 5;
+    call_npc_disableScript0x19_809f51e_NPCCommand_init_diagonal_leap(npc);
+    out = (u32)(uintptr_t)cmd + 5;
     return out;
 }
 
-/* NPCCommand_init_diagonal_leap: r5 = NPC object, r6 = command pointer.
- * Outputs: r0 = callee result, r6 = command pointer + 5, flags from that ADDS. */
+/* NPCCommand_init_diagonal_leap: r5 = NPC object, r6 = command pointer. */
 Next NPCCommand_init_diagonal_leap(void) {
     u32 cmd = R6;
-    LeapInitResult res = init_diagonal_leap(G(OverworldNPCObject, R5), G(Rec_init_diagonal_leap_cmd, cmd));
-    R0 = res.r0;
-    R6 = res.cmd_next;
+    u32 res = init_diagonal_leap(G(OverworldNPCObject, R5), G(Rec_init_diagonal_leap_cmd, cmd));
+    R6 = res;
     SET_FLAGS_ADD(cmd, 5);
     RETURN_TO_CALLER();
 }
@@ -4663,11 +4603,9 @@ static void set_npc_script(OverworldNPCObject *npc, u32 script) {
     npc->UnkNPCScriptPtr_5c = 0;
 }
 
-/* setNPCScript_809F506(r0 = script, r5 = NPC object); returns nothing.
- * The original leaves r0 at 0 on return. */
+/* setNPCScript_809F506(r0 = script, r5 = NPC object); returns nothing. */
 Next setNPCScript_809F506(void) {
     set_npc_script(G(OverworldNPCObject, R5), R0);
-    R0 = 0;
     RETURN_TO_CALLER();
 }
 
@@ -4696,18 +4634,12 @@ static inline call_checkZCoordModifiers_8031612_result_npc_createInteractionArea
     return (call_checkZCoordModifiers_8031612_result_npc_createInteractionAreas_809F526){ R0, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r2, r3, r7; } call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526;
-/* register form: generated wrapper: createOWObjectInteractionArea_80037ac has no typed C interface yet */
-static inline call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(createOWObjectInteractionArea_80037ac);
-    return (call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526){ R2, R3, R7 };
+InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags);
+typedef struct { u32 zRadiusReach; u32 radiusReach; } call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526;
+/* generated wrapper: createOWObjectInteractionArea_80037ac calls its typed function create_ow_object_interaction_area directly (C values, no guest registers) */
+static inline call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526 call_createOWObjectInteractionArea_80037ac_npc_createInteractionAreas_809F526(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags) {
+    InteractionAreaPacked result = create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, interactionFlags);
+    return (call_createOWObjectInteractionArea_80037ac_result_npc_createInteractionAreas_809F526){ result.zRadiusReach, result.radiusReach };
 }
 
 typedef struct {
@@ -4768,8 +4700,8 @@ static InteractionAreaLeftovers npc_create_interaction_areas(u32 npc, u32 r2, u3
                     OW_OBJECT_INTERACTION_AREA_FLAG_0x200000
                         | OW_OBJECT_INTERACTION_AREA_FLAG_0x800000,
                     npc + oOverworldNPCObject_InteractionAreaHandle);
-            out.r2 = area.r2;
-            out.r3 = area.r3;
+            out.r2 = area.zRadiusReach;
+            out.r3 = area.radiusReach;
         }
     }
 
@@ -4790,18 +4722,10 @@ Next npc_createInteractionAreas_809F526(void) {
 
 /* ── npc_rebuildInteractionArea_809F5B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r7; } call_createOWObjectInteractionArea_80037ac_result;
-/* register form: generated wrapper: createOWObjectInteractionArea_80037ac has no typed C interface yet */
-static inline call_createOWObjectInteractionArea_80037ac_result call_createOWObjectInteractionArea_80037ac(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    GUEST_CALL(createOWObjectInteractionArea_80037ac);
-    return (call_createOWObjectInteractionArea_80037ac_result){ R2, R3, R7 };
+InteractionAreaPacked create_ow_object_interaction_area(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags);
+/* generated wrapper: createOWObjectInteractionArea_80037ac calls its typed function create_ow_object_interaction_area directly (C values, no guest registers) */
+static inline u32 call_createOWObjectInteractionArea_80037ac(u32 x, u32 y, u32 z, u32 radiusAndReach, u32 flags, u32 interactionFlagMask, u32 interactionFlags) {
+    return create_ow_object_interaction_area(x, y, z, radiusAndReach, flags, interactionFlagMask, interactionFlags).zRadiusReach;
 }
 
 /* Rebuild this NPC's overworld interaction area around its next position:
@@ -4831,7 +4755,7 @@ static void refresh_npc_interaction_area(OverworldNPCObject *npc_ptr, u32 r2_in,
                  0x804,
                  OW_OBJECT_INTERACTION_AREA_FLAG_0x80000,
                  OW_OBJECT_INTERACTION_AREA_FLAG_0x10000 | OW_OBJECT_INTERACTION_AREA_FLAG_0x40000,
-                 (u32)(uintptr_t)npc_ptr + oOverworldNPCObject_InteractionAreaPtr).r2;
+                 (u32)(uintptr_t)npc_ptr + oOverworldNPCObject_InteractionAreaPtr);
     }
 
     npc_ptr->InteractionAreaPtr = 0;
@@ -4968,16 +4892,10 @@ Next ReadNPCScriptHalfword(void) {
 
 /* ── ReadNPCScriptWord ── */
 /* A script word, plus the shifted low three bytes that the original leaves in r1..r3. */
-struct NPCScriptWord {
-    u32 value;
-    u32 byte0;
-    u32 byte1;
-    u32 byte2;
-};
 
 /* Read a 32-bit little-endian word from the NPC script stream.
  * It is read byte by byte because the script pointer may be unaligned. */
-static struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script) {
+struct NPCScriptWord read_npc_script_word_ReadNPCScriptWord(u32 script) {
     struct NPCScriptWord word;
 
     word.byte0 = LD8(script);

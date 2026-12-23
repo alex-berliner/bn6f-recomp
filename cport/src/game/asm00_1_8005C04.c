@@ -23,12 +23,10 @@ static void free_all_objects_of_specified_types(u32 type_mask) {
     GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
 }
 
-/* register form: calls CopyWords outside this file, which has no typed C interface yet */
-static void copy_words(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(CopyWords);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
+static inline void call_copy_words(u32 src, u32 dest, u32 size) {
+    copy_words_CopyWords(src, dest, size);
 }
 
 void map_lookupMapIdByGroupAndNumber(u32 map_group, u32 map_number);
@@ -83,7 +81,7 @@ static EnterMapOnWarpResult trigger_enter_map_on_warp(Toolkit *toolkit) {
     Warp2011bb0 *warp = toolkit->Warp2011bb0_Ptr;
     u32 warp_entry = warp->WarpDataPtr
         + (warp->WarpIndex - 1) * oWarpData_Size;
-    copy_words(warp_entry, (uintptr_t)warp, oWarpData_Size);
+    call_copy_words(warp_entry, (uintptr_t)warp, oWarpData_Size);
 
     /* resolve the incoming map and turn the LCD back on for the new area */
     game_state = toolkit->GameStatePtr;
@@ -471,11 +469,10 @@ static inline void call_zeroFill_8003AB2_scene_resetAllStateForNewScene_8005D88(
     init_struct_2001010();
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sub_80385F0_result;
-/* register form: generated wrapper: sub_80385F0 has no typed C interface yet */
-static inline call_sub_80385F0_result call_sub_80385F0(void) {
-    GUEST_CALL(sub_80385F0);
-    return (call_sub_80385F0_result){ R4, R5, R6, R7 };
+void reset_scratch_and_set_main_state(void);
+/* generated wrapper: sub_80385F0 calls its typed function reset_scratch_and_set_main_state directly (C values, no guest registers) */
+static inline void call_sub_80385F0(void) {
+    reset_scratch_and_set_main_state();
 }
 
 typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result;
@@ -1020,7 +1017,6 @@ Next startMapTransition(void) {
     R3 = regs.r3;
     R5 = regs.r5;
     R1 = 0x2C;
-    SET_FLAGS_NZ(R1);   /* the final MOVS sets N and Z only; C and V stay from SetScreenFade */
     RETURN_TO_CALLER();
 }
 
@@ -1073,11 +1069,9 @@ static void launch_mail(u32 redraw_request) {
     call_SetScreenFade(MAIL_OPEN_FADE_ID, MAIL_OPEN_FADE_SPEED);
 }
 
-/* subsystem_launchMail: r0 = argument for pet_markSubmenuPendingOnReturn_8127990, r10 = toolkit pointer.
- * Outputs: none computed here; r2/r3 are left by the callees, r4/r5 are preserved, r0 = 0. */
+/* Outputs: none computed here. */
 Next subsystem_launchMail(void) {
     launch_mail(R0);
-    R0 = 0;
     RETURN_TO_CALLER();
 }
 
@@ -1389,14 +1383,10 @@ static inline void call_clear_chatbox_flag_block(u32 flag_bits) {
     clear_eflags_bits(flag_bits);
 }
 
-/* Tear the current scene down and send the game back to its opening state:
- * restore the LCD render defaults, release the effect/chatbox state, clear
- * the 0x40 chatbox event-flag block, then rewind the main jumptable to step 4
- * and reset the game state to kind 0, phase 8.
- *
- * Returns the phase byte (8) written last, which the original leaves in r1
- * on exit. r2/r3 and the c/v flags the caller sees are whatever
- * chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
+/* Tear the current scene down and send the game back to its opening state: restore the LCD render
+ * defaults, release the effect/chatbox state, clear the 0x40 chatbox event-flag block, then rewind the
+ * main jumptable to step 4 and reset the game state to kind 0, phase 8. r2/r3 and the c/v flags the
+ * caller sees are whatever chatbox_clear_eFlags2009F38 (the last callee) left behind, exactly as in
  * the original; r4-r7 are untouched. */
 u32 reset_to_opening_state(Toolkit *toolkit) {
     call_set_lcd_render_info(0x40);
@@ -1415,10 +1405,8 @@ u32 reset_to_opening_state(Toolkit *toolkit) {
     return 8;
 }
 
-/* resetGameStateToOpening_8005F84(r10 = toolkit) -> r1 = 8; r2 r3 c v left behind by
- * chatbox_clear_eFlags2009F38; r4-r7 preserved. */
 Next resetGameStateToOpening_8005F84(void) {
-    R1 = reset_to_opening_state(G(Toolkit, R10));
+    reset_to_opening_state(G(Toolkit, R10));
     RETURN_TO_CALLER();
 }
 
@@ -3157,9 +3145,10 @@ static inline void call_init_bugfrags_encryption(void) {
     encryption_bugfrags();
 }
 
-/* register form: calls anticheat_modCardsInit_8007036 outside this file, which has no typed C interface yet */
-static void init_modcards_anticheat(void) {
-    GUEST_CALL(anticheat_modCardsInit_8007036);
+void init_mod_cards_anticheat(void);
+/* generated wrapper: anticheat_modCardsInit_8007036 calls its typed function init_mod_cards_anticheat directly (C values, no guest registers) */
+static inline void call_init_modcards_anticheat(void) {
+    init_mod_cards_anticheat();
 }
 
 /* ── internal helpers ── */
@@ -3224,7 +3213,7 @@ static void encryption_init_all(Toolkit *toolkit) {
     call_init_bugfrags_encryption();
 
     /* Mod-card anti-cheat tables. */
-    init_modcards_anticheat();
+    call_init_modcards_anticheat();
 }
 
 /* ── thin adapter ── */
@@ -3358,32 +3347,25 @@ Next encryption_copyByteXor6fToToolkitBuffer_8006e3c(void) {
  * Match: the index is returned unchanged and the flags come from an equal compare (Z set, N clear).
  * Mismatch: 1 is returned, and the flags are those of a MOVS of 1
  * (N clear, Z clear), which overwrites the compare flags. */
-typedef struct {
-    u32 value;        /* returned value: the index on match, 1 on mismatch */
-    u32 flag_result;  /* value whose N/Z the adapter sets: 0 on match, 1 on mismatch */
-} NavicustByteCheck;
 
-static NavicustByteCheck navicust_check_byte(u32 index) {
-    NavicustByteCheck check;
+static u32 navicust_check_byte(u32 index) {
+    u32 check;
     u32 navicust_byte = byte_20004E0[index] ^ 0x6F;
     u8 *toolkit_table = G(u8, eToolkit.Unk2004a8c_Ptr);
     u32 toolkit_byte = toolkit_table[index];
 
     if (navicust_byte == toolkit_byte) {
-        check.value = index;
-        check.flag_result = 0;   /* equal bytes: difference is 0, so N clear and Z set */
+        check = 0;   /* equal bytes: difference is 0, so N clear and Z set */
     } else {
-        check.value = 1;
-        check.flag_result = 1;   /* result 1: N clear and Z clear */
+        check = 1;   /* result 1: N clear and Z clear */
     }
     return check;
 }
 
 /* encryption_navicustMaybe_8006e50(index) -> index or 1, N/Z from flag_result */
 Next encryption_navicustMaybe_8006e50(void) {
-    NavicustByteCheck check = navicust_check_byte(R0);
-    R0 = check.value;
-    SET_FLAGS_NZ(check.flag_result);
+    u32 check = navicust_check_byte(R0);
+    SET_FLAGS_NZ(check);
     RETURN_TO_CALLER();
 }
 
@@ -3436,7 +3418,6 @@ PackByteCheck check_pack_byte(u32 index) {
  * The other saved registers are restored by the original, so the adapter leaves them alone. */
 Next encryption_testPack_8006e84(void) {
     PackByteCheck check = check_pack_byte(R0);
-    R0 = check.return_value;
     SET_FLAGS_NZ(check.flag_result);
     RETURN_TO_CALLER();
 }
@@ -3926,7 +3907,7 @@ static inline u32 call_GetRNG_anticheat_modCardsInit_8007036(void) {
 /* Fill the mod card anticheat table with random nonzero bytes, from the last
  * entry down to the first, and keep a bitwise-complemented shadow copy so the
  * two can be cross-checked later. */
-static void init_mod_cards_anticheat(void) {
+void init_mod_cards_anticheat(void) {
     u32 shadow_table = LD32(A_eToolkit + oToolkit_Unk2005038_Ptr);
 
     for (s32 i = MOD_CARDS_TABLE_SIZE - 1; i >= 0; i--) {
@@ -4179,12 +4160,7 @@ static inline bool call_encryption_testPack_8006e84(u32 index) {
     return result.flag_result == 0;
 }
 
-/* Result of encryption_80070e6: r0 for the adapter, and the value whose N/Z
- * flags it must set (0 gives Z set, 1 gives Z clear, N clear in both cases). */
-
-/* Check one table entry. Returns r0 unchanged when the callee's Z flag is set
- * or the two bytes match (Z set); returns 1 with Z clear on a mismatch.
- * Z set always implies N clear for a flag-setting result, so the flag value 0
+/* Check one table entry. Z set always implies N clear for a flag-setting result, so the flag value 0
  * covers the callee's flags on the early-exit path. */
 Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) {
     Encryption80070eResult result;
@@ -4206,10 +4182,8 @@ Encryption80070eResult encryption_80070e6_compare(u32 index, Toolkit *base_r10) 
     return result;
 }
 
-/* encryption_80070e6(r0 = index, r10 = base) -> r0; sets nz */
 Next encryption_80070e6(void) {
     Encryption80070eResult result = encryption_80070e6_compare(R0, G(Toolkit, R10));
-    R0 = result.r0;
     SET_FLAGS_NZ(result.flags);
     RETURN_TO_CALLER();
 }
@@ -6583,11 +6557,8 @@ static void setup_battle_entry(BattleState *battle_state) {
     ST32(battle_state + oBattleState_Index_00, 4);
 }
 
-/* battle_initEntry_8007A0C(r5 = *BattleState) -> r0 = 4, r1 from callee, nz/c/v */
 Next battle_initEntry_8007A0C(void) {
     setup_battle_entry(G(BattleState, R5));
-    R0 = 4;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7286,10 +7257,10 @@ Next battle_stepSubstateToState4_8007C14(void) {
 
 /* ── sub_8007C50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_sub_8007C50(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r0, r2; } call_battle_getStateByteNibbles_800A832_result_sub_8007C50;
@@ -7306,19 +7277,21 @@ static inline call_battle_comparePhaseToCustCharge_result_sub_8007C50 call_battl
     return (call_battle_comparePhaseToCustCharge_result_sub_8007C50){ R0, R1, R2, R4, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_battle_initWaitTimer_result;
-/* register form: generated wrapper: battle_initWaitTimer has no typed C interface yet */
-static inline call_battle_initWaitTimer_result call_battle_initWaitTimer(u32 r7) {
-    R7 = r7;
-    GUEST_CALL(battle_initWaitTimer);
-    return (call_battle_initWaitTimer_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 init_wait_timer(S200BC50 *self, u32 *status);
+typedef struct { u32 result; u32 value; bool z; bool n; } call_battle_initWaitTimer_result;
+/* generated wrapper: battle_initWaitTimer calls its typed function init_wait_timer directly (C values, no guest registers) */
+static inline call_battle_initWaitTimer_result call_battle_initWaitTimer(u32 self) {
+    u32 status;
+    u32 result = init_wait_timer(G(S200BC50, self), &status);
+    return (call_battle_initWaitTimer_result){ result, status, status == 0, (s32)status < 0 };
 }
 
-typedef struct { u32 r0, r1; } call_test0x200bc50_0x5_813D60C_result_sub_8007C50;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
+FlagByteRead read_eS200BC50_flag_byte(void);
+typedef struct { u32 value; u32 block; } call_test0x200bc50_0x5_813D60C_result_sub_8007C50;
+/* generated wrapper: test0x200bc50_0x5_813D60C calls its typed function read_eS200BC50_flag_byte directly (C values, no guest registers) */
 static inline call_test0x200bc50_0x5_813D60C_result_sub_8007C50 call_test0x200bc50_0x5_813D60C_sub_8007C50(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result_sub_8007C50){ R0, R1 };
+    FlagByteRead result = read_eS200BC50_flag_byte();
+    return (call_test0x200bc50_0x5_813D60C_result_sub_8007C50){ result.value, result.block };
 }
 
 u32 clear_substate_flag(void);
@@ -7410,18 +7383,18 @@ static phase_check_result battle_phase_check(u32 battle_state, u32 wait_arg) {
         call_battle_initWaitTimer_result timer;
         G(BattleState, state)->SubPhaseInitFlag = 4;
         timer = call_battle_initWaitTimer(wait_arg);
-        res.r0 = timer.r0;
-        res.r1 = timer.r1;
+        res.r0 = timer.result;
+        res.r1 = timer.value;
         res.zn_source = zn_source_for(timer.z, timer.n);
         return res;
     }
 
     {
         call_test0x200bc50_0x5_813D60C_result_sub_8007C50 test = call_test0x200bc50_0x5_813D60C_sub_8007C50();
-        res.r0 = test.r0;
-        res.r1 = test.r1;
-        res.zn_source = test.r0;   /* TST r0, r0 */
-        if (test.r0 != 0)
+        res.r0 = test.value;
+        res.r1 = test.block;
+        res.zn_source = test.value;   /* TST r0, r0 */
+        if (test.value != 0)
             return res;
     }
 
@@ -7928,9 +7901,8 @@ static void call_state_handler_battle_runFrame(u32 state_index, u32 handler_addr
     GUEST_CALL_ADDR(handler_addr);
 }
 
-/* Runs the current state's handler, then the frame's sprite, panel, and OAM updates in
- * order. Returns the frame-status value that was stored. */
-static u32 run_battle_frame(Rec_run_battle_frame_state *state) {
+/* Runs the current state's handler, then the frame's sprite, panel, and OAM updates in order. */
+static void run_battle_frame(Rec_run_battle_frame_state *state) {
     /* The table index is a raw byte offset into the handler table (not scaled). */
     u32 state_index = state->Index_01;
     u32 handler_addr = off_8007EAC[state_index / sizeof(*off_8007EAC)];
@@ -7954,13 +7926,10 @@ static u32 run_battle_frame(Rec_run_battle_frame_state *state) {
 
     /* Mark the frame as done in the battle status byte. */
     eStruct203F7D8.Unk_01 = BATTLE_FRAME_STATUS_DONE;
-    return BATTLE_FRAME_STATUS_DONE;
 }
 
 Next battle_runFrame(void) {
-    R0 = run_battle_frame(G(Rec_run_battle_frame_state, R5));
-    R1 = A_eStruct203F7D8;
-    SET_FLAGS_NZ(R0);
+    run_battle_frame(G(Rec_run_battle_frame_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -8020,10 +7989,10 @@ static inline call_GetCurPETNavi_result_battle_showCommError call_GetCurPETNavi_
     return (call_GetCurPETNavi_result_battle_showCommError){ R0, R3 };
 }
 
-/* register form: generated wrapper: GetBattleEffects has no typed C interface yet */
+u32 get_battle_effects_GetBattleEffects(Toolkit *toolkit_ptr);
+/* generated wrapper: GetBattleEffects calls its typed function get_battle_effects_GetBattleEffects directly (C values, no guest registers) */
 static inline u32 call_GetBattleEffects_battle_showCommError(void) {
-    GUEST_CALL(GetBattleEffects);
-    return R0;
+    return get_battle_effects_GetBattleEffects(G(Toolkit, A_eToolkit));
 }
 
 typedef struct { u32 r1, r2, r3; OverworldNPCObject *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_result;
@@ -8155,20 +8124,16 @@ Next sub_8007F14(void) {
 
 /* ── battle_initNextState ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline u32 call_IsScreenFadeActive(void) {
+    return screen_fade_active_flag();
 }
 
-typedef struct { u32 r4, r5, r6, r7, r10; bool c, v; } call_musicGameState_8000784_result_battle_initNextState;
-/* register form: generated wrapper: musicGameState_8000784 has no typed C interface yet */
-static inline call_musicGameState_8000784_result_battle_initNextState call_musicGameState_8000784_battle_initNextState(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(musicGameState_8000784);
-    return (call_musicGameState_8000784_result_battle_initNextState){ R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+/* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
+static inline void call_musicGameState_8000784_battle_initNextState(u32 r0_in, u32 r2_in) {
+    music_game_state_tick(r0_in, r2_in, &eToolkit);
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState;
@@ -8179,17 +8144,13 @@ static inline call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState ca
     return (call_FreeAllObjectsOfSpecifiedTypes_result_battle_initNextState){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* battle_initNextState: once the screen fade has finished, run the battle
- * transition. Tears down the stage objects, then moves the battle state
- * machine on to its next state and resets the state phase.
- * Returns the fade-active result if the fade is still running (nonzero, and
- * the original's flags come from it), else 0 (the original's last flag-setting
- * instruction is MOV #0). */
-static u32 battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
-    u32 fadeActive = call_IsScreenFadeActive().r0;
+/* battle_initNextState: once the screen fade has finished, run the battle transition. Tears down the
+ * stage objects, then moves the battle state machine on to its next state and resets the state phase. */
+static void battle_init_next_state(Rec_battle_init_next_state_battleState *battleState, u32 musicArg) {
+    u32 fadeActive = call_IsScreenFadeActive();
 
     if (fadeActive != 0)
-        return fadeActive;
+        return;
 
     call_musicGameState_8000784_battle_initNextState(0, musicArg);
     call_FreeAllObjectsOfSpecifiedTypes_battle_initNextState(0x1A);
@@ -8198,13 +8159,10 @@ static u32 battle_init_next_state(Rec_battle_init_next_state_battleState *battle
     battleState->Index_00 = 8;
     battleState->Index_01 = 4;
     battleState->StatePhaseAndInitFlag = 0;
-    return 0;
 }
 
-/* battle_initNextState(r2 = music argument, r5 = battle state pointer) -> r0, flags */
 Next battle_initNextState(void) {
-    R0 = battle_init_next_state(G(Rec_battle_init_next_state_battleState, R5), R2);
-    SET_FLAGS_NZ(R0);
+    battle_init_next_state(G(Rec_battle_init_next_state_battleState, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -8294,22 +8252,13 @@ static inline call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E call_bat
     return (call_battle_queueAllOamEntries_8009FCC_result_sub_8007F4E){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Call a battle state handler through its code address, with r0 = the state phase
- * and r1 = the handler address (the original's `mov lr, pc; bx r1`). */
 static void call_state_handler_sub_8007F4E(u32 phase, u32 handler) { /* register form: calls through a guest code address (noted by the tool) */
     GUEST_CALL_ADDR(handler);
 }
 
-/* Results the adapter hands back in r0 and r1. */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} FrameEndResult;
-
 /* Run one frame of the battle state machine: reset the FIFO, run the handler for the
  * current state phase, then draw and queue all sprites and OAM entries. */
-static FrameEndResult run_battle_state_frame(Rec_run_battle_state_frame_battleState *battleState, u32 callbackArg) {
-    FrameEndResult result;
+static void run_battle_state_frame(Rec_run_battle_state_frame_battleState *battleState, u32 callbackArg) {
     u32 phase;
     u32 handler;
 
@@ -8335,31 +8284,25 @@ static FrameEndResult run_battle_state_frame(Rec_run_battle_state_frame_battleSt
 
     /* Mark the frame as finished: flag byte 1 of eStruct203F7D8 is set to 2. */
     eStruct203F7D8.Unk_01 = 2;
-
-    result.r0 = 2;
-    result.r1 = A_eStruct203F7D8;
-    return result;
 }
 
-/* sub_8007F4E(self = r5 BattleState, r4 = callback argument) -> r0, r1 */
 Next sub_8007F4E(void) {
-    FrameEndResult end = run_battle_state_frame(G(Rec_run_battle_state_frame_battleState, R5), R4);
-    R0 = end.r0;
-    R1 = end.r1;
-    SET_FLAGS_NZ(R0);
+    run_battle_state_frame(G(Rec_run_battle_state_frame_battleState, R5), R4);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_pauseAndFadeOut ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: PauseBattle has no typed C interface yet */
+PauseBattleResult pause_battle(Toolkit *toolkit);
+/* generated wrapper: PauseBattle calls its typed function pause_battle directly (C values, no guest registers) */
 static inline void call_PauseBattle(void) {
-    GUEST_CALL(PauseBattle);
+    pause_battle(&eToolkit);
 }
 
-/* register form: generated wrapper: battle_clearSubstateFlag_801FE64 has no typed C interface yet */
+u32 clear_substate_flag(void);
+/* generated wrapper: battle_clearSubstateFlag_801FE64 calls its typed function clear_substate_flag directly (C values, no guest registers) */
 static inline void call_battle_clearSubstateFlag_801FE64(void) {
-    GUEST_CALL(battle_clearSubstateFlag_801FE64);
+    clear_substate_flag();
 }
 
 typedef struct { u32 r2, r5; } call_screenFade_resetSecondSlot_80062EC_result;
@@ -8379,17 +8322,15 @@ static inline call_SetScreenFade_result_battle_pauseAndFadeOut call_SetScreenFad
     return (call_SetScreenFade_result_battle_pauseAndFadeOut){ R2, G(SubMenu, R5) };
 }
 
-typedef struct { u32 r0, r1, r3; bool c, v; } call_IsScreenFadeActive_result_battle_pauseAndFadeOut;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
-static inline call_IsScreenFadeActive_result_battle_pauseAndFadeOut call_IsScreenFadeActive_battle_pauseAndFadeOut(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_pauseAndFadeOut){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline u32 call_IsScreenFadeActive_battle_pauseAndFadeOut(void) {
+    return screen_fade_active_flag();
 }
 
-/* Pause the battle and start the screen fade-out the first time through.
- * Each later call waits for the fade to finish, then moves the battle to its next phase.
- * Returns the value left in r0: the fade-active result, or 4 once the fade has finished. */
-static u32 pause_and_fade_out(BattleState *battle_state) {
+/* Pause the battle and start the screen fade-out the first time through. Each later call waits for the
+ * fade to finish, then moves the battle to its next phase. */
+static void pause_and_fade_out(BattleState *battle_state) {
     u32 r5 = (u32)(uintptr_t)battle_state;
 
     if (G(BattleState, r5)->SubPhaseInitFlag == 0) {
@@ -8402,46 +8343,37 @@ static u32 pause_and_fade_out(BattleState *battle_state) {
     }
 
     /* Wait until the fade is no longer active, then advance the battle phase. */
-    u32 fade_active = call_IsScreenFadeActive_battle_pauseAndFadeOut().r0;
+    u32 fade_active = call_IsScreenFadeActive_battle_pauseAndFadeOut();
     if (fade_active == 0) {
         G(BattleState, r5)->StatePhaseAndInitFlag = 4;
-        return 4;
+        return;
     }
-    return fade_active;
 }
 
 Next battle_pauseAndFadeOut(void) {
-    R0 = pause_and_fade_out(G(BattleState, R5));
-    SET_FLAGS_NZ(R0);
+    pause_and_fade_out(G(BattleState, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_requestStateTransition ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1; } call_test0x200bc50_0x5_813D60C_result;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
-static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result){ R0, R1 };
+FlagByteRead read_eS200BC50_flag_byte(void);
+/* generated wrapper: test0x200bc50_0x5_813D60C calls its typed function read_eS200BC50_flag_byte directly (C values, no guest registers) */
+static inline u32 call_test0x200bc50_0x5_813D60C(void) {
+    return read_eS200BC50_flag_byte().value;
 }
 
-/* battle_requestStateTransition: if the battle state's gate test passes (returns 0),
- * request a transition by setting the main and tick state indices and clearing the
- * state phase/init flag. Returns the gate test's result if it was nonzero, else 0. */
-static u32 battle_request_state_transition(Rec_battle_request_state_transition_battleState *battleState) {
-    u32 gateResult = call_test0x200bc50_0x5_813D60C().r0;
+static void battle_request_state_transition(Rec_battle_request_state_transition_battleState *battleState) {
+    u32 gateResult = call_test0x200bc50_0x5_813D60C();
     if (gateResult != 0)
-        return gateResult;
+        return;
 
     battleState->Index_00 = 8;       /* main dispatcher: state handler */
     battleState->Index_01 = 4;       /* state tick handler */
     battleState->StatePhaseAndInitFlag = 0;
-    return 0;
 }
 
-/* battle_requestStateTransition(r5 = BattleState) -> r0 */
 Next battle_requestStateTransition(void) {
-    R0 = battle_request_state_transition(G(Rec_battle_request_state_transition_battleState, R5));
-    SET_FLAGS_NZ(R0);
+    battle_request_state_transition(G(Rec_battle_request_state_transition_battleState, R5));
     RETURN_TO_CALLER();
 }

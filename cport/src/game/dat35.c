@@ -1787,12 +1787,11 @@ Next sub_812F530(void) {
 
 /* ── sub_812F628 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; bool z, n; } call_IsButtonPressed_result_sub_812F628;
-/* register form: generated wrapper: IsButtonPressed has no typed C interface yet */
-static inline call_IsButtonPressed_result_sub_812F628 call_IsButtonPressed_sub_812F628(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(IsButtonPressed);
-    return (call_IsButtonPressed_result_sub_812F628){ R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_pressed_buttons(void);
+/* generated wrapper: IsButtonPressed calls its typed function read_pressed_buttons directly (C values, no guest registers) */
+static inline bool call_IsButtonPressed_sub_812F628(u32 r0) {
+    u32 result = read_pressed_buttons();
+    return (r0 & result) == 0;
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_812F628;
@@ -1833,11 +1832,12 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F628 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F628){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812F628;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
+u32 copy_link_state_to_end(void);
+typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F628;
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F628 call_camera_copyLinkStateToEnd_sub_812F628(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812F628){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = copy_link_state_to_end();
+    return (call_camera_copyLinkStateToEnd_result_sub_812F628){ result, false, false };
 }
 
 LinkState *eLinkState_address(void);
@@ -1964,7 +1964,7 @@ static LinkMenuInputRegs handle_menu_input(u32 r2, u32 r3, u32 r4, SubMenu *stat
 
     if (state->JumpOffset03 != 0) {
         /* B backs out of the current step */
-        if (!call_IsButtonPressed_sub_812F628(JOYPAD_B).z) {
+        if (!call_IsButtonPressed_sub_812F628(JOYPAD_B)) {
             state->CursorBPrev = 0;
             call_PlaySoundEffect_result_sub_812F628 sound = call_PlaySoundEffect_sub_812F628(SOUND_EXIT_SUBMENU, r2);
             regs.r3 = sound.r3;
@@ -1988,7 +1988,7 @@ static LinkMenuInputRegs handle_menu_input(u32 r2, u32 r3, u32 r4, SubMenu *stat
         return regs;
     }
 
-    if (!call_IsButtonPressed_sub_812F628(JOYPAD_B).z) {
+    if (!call_IsButtonPressed_sub_812F628(JOYPAD_B)) {
         /* B jumps to the second option and confirms it */
         state->ByteTimer = 1;
         call_PlaySoundEffect_result_sub_812F628 sound = call_PlaySoundEffect_sub_812F628(SOUND_EXIT_SUBMENU, r2);
@@ -1996,7 +1996,7 @@ static LinkMenuInputRegs handle_menu_input(u32 r2, u32 r3, u32 r4, SubMenu *stat
         regs.r3 = sound.r3;
         regs.r4 = sound.r4;
         regs.r6 = sound.r6;
-    } else if (call_IsButtonPressed_sub_812F628(JOYPAD_A).z) {
+    } else if (call_IsButtonPressed_sub_812F628(JOYPAD_A)) {
         return regs;
     }
 
@@ -2030,19 +2030,19 @@ static LinkMenuResult apply_link_outcome(u32 found, SubMenu *state, u32 r2) {
         state->PetSlot = 0;
         call_camera_copyLinkStateToEnd_result_sub_812F628 camera = call_camera_copyLinkStateToEnd_sub_812F628();
         state->CursorBPrev = 0;
-        ST16(camera.r0 + 8, 0);
+        ST16(camera.result + 8, 0);
         state->ListRow = 0xFEDC;
-        ST16(camera.r0 + 0xA, 0xFEDC);
-        return make_result(camera.r0, 0xFEDC, fade.r2, fade.r3, 0, camera.c, camera.v);
+        ST16(camera.result + 0xA, 0xFEDC);
+        return make_result(camera.result, 0xFEDC, fade.r2, fade.r3, 0, camera.c, camera.v);
     }
 
     if ((s32)mode <= 2) {
         state->JumpOffset02 = 8;
         state->JumpOffset03 = 0xC;
         call_camera_copyLinkStateToEnd_result_sub_812F628 camera = call_camera_copyLinkStateToEnd_sub_812F628();
-        ST16(camera.r0 + 8, 4);
+        ST16(camera.result + 8, 4);
         state->CursorBPrev = 4;
-        ST16(camera.r0 + 0xA, state->ListRow);
+        ST16(camera.result + 0xA, state->ListRow);
         call_e_setEntryValue0CWrap(0x80, 1);
         call_e_spawnStructsFromTable_result spawn = call_e_spawnStructsFromTable();
         return callee_result(spawn.r0, spawn.r1, spawn.r2, outcome.r3,
@@ -2100,9 +2100,9 @@ static LinkMenuResult run_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32 
     bool overflow = false;
     if (!(status & 0x10)) {
         call_camera_copyLinkStateToEnd_result_sub_812F628 camera = call_camera_copyLinkStateToEnd_sub_812F628();
-        ST16(camera.r0 + 8, state->CursorBPrev);
-        ST16(camera.r0 + 0xA, 0xFEDB);
-        r0 = camera.r0;
+        ST16(camera.result + 8, state->CursorBPrev);
+        ST16(camera.result + 0xA, 0xFEDB);
+        r0 = camera.result;
         carry = camera.c;
         overflow = camera.v;
     }
@@ -2735,11 +2735,10 @@ static inline void call_battle_resetEStructRecords_8046664(void) {
     reset_entity_records();
 }
 
-typedef struct { u32 r4, r5, r6; } call_scene_loadRecordsAndInitEmotions_81301DC_result;
-/* register form: generated wrapper: scene_loadRecordsAndInitEmotions_81301DC has no typed C interface yet */
-static inline call_scene_loadRecordsAndInitEmotions_81301DC_result call_scene_loadRecordsAndInitEmotions_81301DC_sub_812F920(void) {
-    GUEST_CALL(scene_loadRecordsAndInitEmotions_81301DC);
-    return (call_scene_loadRecordsAndInitEmotions_81301DC_result){ R4, R5, R6 };
+void load_records_and_init_emotions(void);
+/* generated wrapper: scene_loadRecordsAndInitEmotions_81301DC calls its typed function load_records_and_init_emotions directly (C values, no guest registers) */
+static inline void call_scene_loadRecordsAndInitEmotions_81301DC_sub_812F920(void) {
+    load_records_and_init_emotions();
 }
 
 typedef struct { u32 r4, r5, r6, r8, r9, r10, r11, r12; } call_scene_renderFolderNameGfx_8130208_result;
@@ -3453,10 +3452,10 @@ static inline void call_clearStruct200BC30_803EBAC_sub_812FD10(void) {
     clear_eStruct200BC30();
 }
 
-/* register form: generated wrapper: eStruct200BC30_setJumpOffset00 has no typed C interface yet */
-static inline void call_eStruct200BC30_setJumpOffset00_sub_812FD10(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(eStruct200BC30_setJumpOffset00);
+void eStruct200BC30_store_jump_offset00(u8 offset);
+/* generated wrapper: eStruct200BC30_setJumpOffset00 calls its typed function eStruct200BC30_store_jump_offset00 directly (C values, no guest registers) */
+static inline void call_eStruct200BC30_setJumpOffset00_sub_812FD10(u32 offset) {
+    eStruct200BC30_store_jump_offset00((u8)offset);
 }
 
 /* register form: generated wrapper: eStruct200BC30_setByte01 has no typed C interface yet */
@@ -4294,30 +4293,22 @@ static inline call_sub_803DD60_result_sub_812FFA0 call_sub_803DD60_sub_812FFA0(v
     return (call_sub_803DD60_result_sub_812FFA0){ R0, R1, R7 };
 }
 
-typedef struct { u32 r0, r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812FFA0;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
-static inline call_camera_copyLinkStateToEnd_result_sub_812FFA0 call_camera_copyLinkStateToEnd_sub_812FFA0(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812FFA0){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 copy_link_state_to_end(void);
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
+static inline u32 call_camera_copyLinkStateToEnd_sub_812FFA0(void) {
+    return copy_link_state_to_end();
 }
 
-typedef struct { u32 r4, r5; } call_e_setEntryValue0CWrap_result_sub_812FFA0;
-/* register form: generated wrapper: e_setEntryValue0CWrap has no typed C interface yet */
-static inline call_e_setEntryValue0CWrap_result_sub_812FFA0 call_e_setEntryValue0CWrap_sub_812FFA0(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(e_setEntryValue0CWrap);
-    return (call_e_setEntryValue0CWrap_result_sub_812FFA0){ R4, R5 };
+u32 set_entry_value0c_wrap(u32 entry_index_raw, u32 value);
+/* generated wrapper: e_setEntryValue0CWrap calls its typed function set_entry_value0c_wrap directly (C values, no guest registers) */
+static inline void call_e_setEntryValue0CWrap_sub_812FFA0(u32 entry_index_raw, u32 value) {
+    set_entry_value0c_wrap(entry_index_raw, value);
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FFA0;
-/* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
-static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FFA0 call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FFA0(u32 r0, u32 r4, u32 r5) {
-    R0 = r0;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(chatbox_runScript_803FD9C_on_eTextScript201BA20);
-    return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FFA0){ R2, R4, R5, R6, R7 };
+void run_chatbox_text_script(u32 script_idx, u32 r4_arg, u32 r5_arg);
+/* generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 calls its typed function run_chatbox_text_script directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_803FD9C_on_eTextScript201BA20_sub_812FFA0(u32 script_idx, u32 r4_arg, u32 r5_arg) {
+    run_chatbox_text_script(script_idx, r4_arg, r5_arg);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8046696_result_sub_812FFA0;
@@ -4357,7 +4348,7 @@ static SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry
     }
 
     /* Reset the sprite's offsets and pose. */
-    u32 camA = call_camera_copyLinkStateToEnd_sub_812FFA0().r0;
+    u32 camA = call_camera_copyLinkStateToEnd_sub_812FFA0();
     ST16(camA + 0xA, SPRITE_OFFSET_B);
     sprite->CursorBPrev = 0;
     ST16(camA + 8, 0);
@@ -4384,7 +4375,7 @@ static SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry
     call_sub_8046696_sub_812FFA0(6);
     sprite->PetSlot = 0;
 
-    u32 camB = call_camera_copyLinkStateToEnd_sub_812FFA0().r0;
+    u32 camB = call_camera_copyLinkStateToEnd_sub_812FFA0();
     sprite->CursorBPrev = 0;
     ST16(camB + 8, 0);
     sprite->ListRow = SPRITE_OFFSET_A;

@@ -10,17 +10,10 @@
 
 /* ── sub_812D378 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3, r6, r7; } call_CopyBackgroundTiles_result_sub_812D378;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_sub_812D378 call_CopyBackgroundTiles_sub_812D378(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_sub_812D378){ R2, R3, R6, R7 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_sub_812D378(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Upload the two background tile blocks (BG tile block 1), reusing the tile id buffers
@@ -117,17 +110,10 @@ static inline void call_sub_8120194(u32 firstEntry, Rec_word_2023FA0 *chipList, 
     draw_chip_list_names(firstEntry, chipList, tileDest, palette, (s32)r5);
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_battle_renderChipPackScreenTilemap){ R2, R3, R4, R5, R6, R7 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_battle_renderChipPackScreenTilemap(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 void load_folder_chip_gfx(u32 first_entry, u32 entry_array, u32 dest, u32 template_src, u32 gfx_slots, s32 count);
@@ -933,13 +919,12 @@ static inline u32 call_submenu_getWork_submenu_updateCursorAndTiles(void) {
     return (u32)(uintptr_t)submenu_work_address();
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_submenu_toggle_result;
-/* register form: generated wrapper: submenu_toggle has no typed C interface yet */
-static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCursorAndTiles(u32 r2, u32 r5) {
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(submenu_toggle);
-    return (call_submenu_toggle_result){ R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 submenu_toggle_nz(u32 aux, SubMenu *menu);
+typedef struct { u32 aux; u32 menu; bool z; } call_submenu_toggle_result;
+/* generated wrapper: submenu_toggle calls its typed function submenu_toggle_nz directly (C values, no guest registers) */
+static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCursorAndTiles(u32 aux, u32 menu) {
+    u32 result = submenu_toggle_nz(aux, G(SubMenu, menu));
+    return (call_submenu_toggle_result){ aux, menu, result == 0 };
 }
 
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_confirmSelectionEntry_result;
@@ -967,11 +952,10 @@ static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDo
     return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_copyBgTilesToBlock0_result_submenu_updateCursorAndTiles;
-/* register form: generated wrapper: copyBgTilesToBlock0 has no typed C interface yet */
-static inline call_copyBgTilesToBlock0_result_submenu_updateCursorAndTiles call_copyBgTilesToBlock0_submenu_updateCursorAndTiles(void) {
-    GUEST_CALL(copyBgTilesToBlock0);
-    return (call_copyBgTilesToBlock0_result_submenu_updateCursorAndTiles){ R4, R5, R6, R7 };
+void copy_bg_tiles_to_block0(void);
+/* generated wrapper: copyBgTilesToBlock0 calls its typed function copy_bg_tiles_to_block0 directly (C values, no guest registers) */
+static inline void call_copyBgTilesToBlock0_submenu_updateCursorAndTiles(void) {
+    copy_bg_tiles_to_block0();
 }
 
 typedef struct { u32 r4, r5; } call_sub_812D668_result_submenu_updateCursorAndTiles;
@@ -994,7 +978,7 @@ static void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 
         return;
 
     call_battle_confirmSelectionEntry_result confirm =
-        call_battle_confirmSelectionEntry(toggle.r2, toggle.r5, confirmArg8);
+        call_battle_confirmSelectionEntry(toggle.aux, toggle.menu, confirmArg8);
 
     if (confirm.z) {
         /* No selection confirmed: move the cursor up or down from the held D-pad. */
@@ -1023,11 +1007,10 @@ Next submenu_updateCursorAndTiles(void) {
 
 /* ── battle_renderChipPackScreenTiles ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_copyBgTilesToBlock0_result;
-/* register form: generated wrapper: copyBgTilesToBlock0 has no typed C interface yet */
-static inline call_copyBgTilesToBlock0_result call_copyBgTilesToBlock0(void) {
-    GUEST_CALL(copyBgTilesToBlock0);
-    return (call_copyBgTilesToBlock0_result){ R4, R5, R6, R7 };
+void copy_bg_tiles_to_block0(void);
+/* generated wrapper: copyBgTilesToBlock0 calls its typed function copy_bg_tiles_to_block0 directly (C values, no guest registers) */
+static inline void call_copyBgTilesToBlock0(void) {
+    copy_bg_tiles_to_block0();
 }
 
 typedef struct { u32 r4, r5; } call_sub_812D668_result;
@@ -1037,7 +1020,7 @@ static inline call_sub_812D668_result call_sub_812D668(void) {
     return (call_sub_812D668_result){ R4, R5 };
 }
 
-static void render_chip_pack_screen_tiles(u32 screen) {
+void render_chip_pack_screen_tiles(u32 screen) {
     /* Refresh the chip pack tiles only in screen state 0x20. */
     if (LD8(screen + 2) != 0x20)
         return;
@@ -1053,17 +1036,10 @@ Next battle_renderChipPackScreenTiles(void) {
 
 /* ── copyBgTilesToBlock0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R2, R3 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Copy an 8-by-17 region to background block 0 at tile (21, 2). */

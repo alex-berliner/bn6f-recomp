@@ -1116,7 +1116,7 @@ static inline call_copy_drawEntry8x2_result call_copy_drawEntry8x2(u32 r5) {
 
 /* Look up the selected window's table entry from the cursor state, draw it, and
  * store the text-window result in the caller's block at +0x30. */
-static void render_selected_window(u32 result_block) {
+void render_selected_window(u32 result_block) {
     u32 state = call_submenu_getStatePtr_submenu_renderSelectedWindow();
 
     /* Table index: (state[0x20] + state[0x24]) * 4 into the 4-byte-stride table. */
@@ -1165,15 +1165,10 @@ static inline void call_t3_fillTextWindowTilemap(void) {
     fill_text_window_tilemap();
 }
 
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_renderTextWindowToBg(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* renderTextWindowToBg: draws the text window into BG tiles and tilemap.

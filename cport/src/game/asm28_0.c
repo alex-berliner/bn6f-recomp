@@ -5235,7 +5235,6 @@ typedef struct {
     u32 x;   /* r1: new X position, stored at obj+0 */
     u32 dy;  /* r2: scaled Y delta (the original leaves it in r2) */
     u32 y;   /* r3: new Y position, stored at obj+4 */
-    Rec_add_phase_table_step_obj *obj; /* r6: object pointer, unchanged */
 } StepResult;
 
 /* Advance an object's X/Y position by one step of a phase table.
@@ -5257,18 +5256,15 @@ static StepResult add_phase_table_step(u32 table, u32 step_index, Rec_add_phase_
     u32 y = obj->unk_04 + dy;
     obj->unk_04 = y;
 
-    StepResult result = {x, dy, y, obj};
+    StepResult result = {x, dy, y};
     return result;
 }
 
-/* cutscene_addPhaseTableStepToXY_809B9EC: 0809B9EC-0809BA14 THUMB, bn6f asm28_0.s:3731
- * inputs: r3 r4 r6 lr   outputs: r1 r2 r3 r6   clobbers: nz c v r0   preserved: r4 r5 r6 r7 */
 Next cutscene_addPhaseTableStepToXY_809B9EC(void) {
     StepResult step = add_phase_table_step(R3, R4, G(Rec_add_phase_table_step_obj, R6));
     R1 = step.x;
     R2 = step.dy;
     R3 = step.y;
-    R6 = (u32)(uintptr_t)step.obj;
     RETURN_TO_CALLER();
 }
 

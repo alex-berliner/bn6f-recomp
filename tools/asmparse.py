@@ -78,16 +78,21 @@ def strip_block_comments(raw: str, in_comment: bool) -> tuple[str, bool]:
                 return out, True
             text, in_comment = text[e + 2:], False
         else:
-            b = text.find("/*")
-            if b < 0:
+            b, line = text.find("/*"), text.find("//")
+            if b < 0 or 0 <= line < b:          # (a `/*` behind `//` opens nothing: symdb comments quote C)
                 return out + text, False
             out, text, in_comment = out + text[:b], text[b + 2:], True
     return out, in_comment
 
 
 def parse_asm(asm_dir: str) -> dict[str, Fn]:
+    return parse_files({path: os.path.basename(path) for path in sorted(glob.glob(os.path.join(asm_dir, "*.s")))})
+
+
+def parse_files(paths: dict[str, str]) -> dict[str, Fn]:
+    """The functions of the files PATHS (path -> the name its instructions carry as their file)."""
     fns: dict[str, Fn] = {}
-    for path in sorted(glob.glob(os.path.join(asm_dir, "*.s"))):
+    for path, file in paths.items():
         cur: Fn | None = None
         pending = False
         in_comment = False
@@ -108,7 +113,7 @@ def parse_asm(asm_dir: str) -> dict[str, Fn]:
                 if m:
                     lab = m.group(1) or m.group(2)
                     if pending and not lab.startswith("."):
-                        cur, pending = Fn(lab, os.path.basename(path), n), False
+                        cur, pending = Fn(lab, file, n), False
                         fns[cur.name] = cur
                     if cur is not None:
                         cur.labels[lab] = len(cur.ins)
@@ -119,8 +124,7 @@ def parse_asm(asm_dir: str) -> dict[str, Fn]:
                     continue
                 parts = line.split(None, 1)
                 comment = raw.split("//", 1)[1].strip() if "//" in raw else ""
-                cur.ins.append(Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, os.path.basename(path),
-                                   comment))
+                cur.ins.append(Ins(parts[0].lower(), parts[1] if len(parts) > 1 else "", n, file, comment))
     return fns
 
 

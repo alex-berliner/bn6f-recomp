@@ -198,13 +198,10 @@ static inline call_sub_80871C0_result call_sub_80871C0(u32 r5) {
     return (call_sub_80871C0_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_sound_queueSfxWithVolume_result;
-/* register form: generated wrapper: sound_queueSfxWithVolume has no typed C interface yet */
-static inline call_sound_queueSfxWithVolume_result call_sound_queueSfxWithVolume(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(sound_queueSfxWithVolume);
-    return (call_sound_queueSfxWithVolume_result){ R4, R5, R6, R7 };
+void queue_sfx_with_volume(u32 sfx_id, u32 request_arg);
+/* generated wrapper: sound_queueSfxWithVolume calls its typed function queue_sfx_with_volume directly (C values, no guest registers) */
+static inline void call_sound_queueSfxWithVolume(u32 sfx_id, u32 request_arg) {
+    queue_sfx_with_volume(sfx_id, request_arg);
 }
 
 typedef struct { u32 r4, r7; } call_sub_8086F18_result;
@@ -221,13 +218,10 @@ static inline call_spawn_spawnObjectSwarm_result call_spawn_spawnObjectSwarm(voi
     return (call_spawn_spawnObjectSwarm_result){ R2 };
 }
 
-typedef struct { u32 r2; } call_StartCutscene_result;
-/* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result){ R2 };
+u32 start_cutscene_StartCutscene(Toolkit *toolkit, u32 script, u32 param);
+/* generated wrapper: StartCutscene calls its typed function start_cutscene_StartCutscene directly (C values, no guest registers) */
+static inline void call_StartCutscene(u32 script, u32 param) {
+    start_cutscene_StartCutscene(&eToolkit, script, param);
 }
 
 /* startScreen_runBeastCutscene_8086FD8: dispatches the Beast-cutscene transition.

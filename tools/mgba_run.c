@@ -34,6 +34,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef READ_CHECK
+#include "read_check.h"
+#endif
+
 static int g_verbose_log = 1;
 static struct mCore *g_core;
 static unsigned long g_illegal;   /* illegal opcodes executed; the first few are logged with registers */
@@ -1185,6 +1189,12 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--resume-game-frame")) resume_g = strtoul(argv[++i], 0, 0);
         else if (!strcmp(argv[i], "--save-state-every")) { save_every = strtoul(argv[++i], 0, 0); save_prefix = argv[++i]; }
         else if (!strcmp(argv[i], "--snap-exit")) snap_exit = 1;
+#ifdef READ_CHECK
+        else if (!strcmp(argv[i], "--read-check")) {
+            if (!rc_open(argv[++i])) return 1;
+            rc_out = argv[++i]; rc_from = strtoul(argv[++i], 0, 0); rc_to = strtoul(argv[++i], 0, 0); rc_on = 1;
+        }
+#endif
         else if (!strcmp(argv[i], "--snap-keep-interrupted")) snapf_keep_interrupted = 1;
         else if (!strcmp(argv[i], "--snap-funcs")) {
             /* FILE DIR MAXPER: entry+exit states of the first MAXPER calls of
@@ -1846,6 +1856,21 @@ int main(int argc, char **argv) {
             if (handoff_dir && !handoff_done && handoff_when == when + 1) trig_t = when + 1;
         }
         int ww_step = ww_len && game_frame_addr && when >= ww_from && when <= ww_to;
+#ifdef READ_CHECK
+        if (rc_on && game_frame_addr) {
+            if (when >= rc_to) break;
+            if (when >= rc_from) rc_active = 1;
+        }
+        if (rc_active && !poke_step) {
+            uint32_t f0 = core->frameCounter(core);
+            while (core->frameCounter(core) == f0) {
+                rc_events(core->cpu);
+                rc_step(core->cpu);
+                core->step(core);
+            }
+            continue;
+        }
+#endif
         if (pg_active || poke_step || ce_out || cnt_active || trig_t || ww_step) {
             /* step one hardware frame, attributing cycles to the PC */
             uint32_t f0 = core->frameCounter(core);
@@ -2018,8 +2043,12 @@ int main(int argc, char **argv) {
                                    when, fr, (uint32_t)pc, (uint32_t)lr, (uint32_t)cpsr,
                                    ww_addr + k, ww_prev[k], nv, dma ? " dma?" : "");
                     }
-                } else
+                } else {
+#ifdef READ_CHECK
+                    if (rc_active) rc_events(core->cpu), rc_step(core->cpu);
+#endif
                     core->step(core);
+                }
                 uint64_t t1 = mTimingGlobalTime(core->timing);
                 uint32_t d = (uint32_t)(t1 - t0);
                 t0 = t1;
@@ -2064,6 +2093,9 @@ done:
     /* a window that ended early (--until-game-frame, the frame budget, end of trace)
      * still counted what it saw: report it rather than lose it */
     if (cnt_file && !cnt_dumped) count_dump_ones(ce_out_cnt, cnt_from, cnt_to);
+#ifdef READ_CHECK
+    if (rc_on) rc_write();
+#endif
     if (ce_out) {
         FILE *o = fopen(ce_out, "w");
         unsigned long distinct = 0;

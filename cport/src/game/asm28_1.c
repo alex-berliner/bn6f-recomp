@@ -1027,7 +1027,6 @@ static void set_chatbox_params_from_bcd(void) {
 Next sub_809FE5E(void) {
     /* Flags on reaching the chatbox call: Z set, N/C/V clear (the digit sum cannot
      * carry or overflow). The callee's effect on them is what the caller sees. */
-    SET_FLAGS_ADD(0, 0);
     set_chatbox_params_from_bcd();
     RETURN_TO_CALLER();
 }

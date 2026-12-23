@@ -336,6 +336,41 @@ def test_flag_constants():
     assert [adapters.flag(a.nz, "z"), adapters.flag(a.nz, "n"), adapters.flag(a.cv, "v"), adapters.flag(a.c, "c")] == ["true", "false", "false", "true"]
 
 
+def test_a_register_a_later_call_hands_back_keeps_its_wrapper(monkeypatch):
+    # battle_ai_findEnemyTargets_80E1670: Y leaves r4 alone, so the r4 read after it is the one call_X had set
+    callee = general("R0 = x_typed(R0);", "u32 x_typed(u32 list)")
+    co._CONTRACTS["Y"] = {"inputs": {"r0"}, "outputs": {"r0"}, "clobbers": set(), "preserved": {"r4"}}
+    monkeypatch.setattr(unwrap, "_OWN", {"E": frozenset({"r0", "r4"})})
+    text = ("/* register form: generated wrapper: X has no typed C interface yet */\n"
+            "static inline void call_X(u32 r0, u32 r4) {\n    R0 = r0;\n    R4 = r4;\n    GUEST_CALL(X);\n}\n\n"
+            "typedef struct { u32 r0, r4; } call_Y_result;\n"
+            "/* register form: generated wrapper: Y has no typed C interface yet */\n"
+            "static inline call_Y_result call_Y(u32 r0) {\n    R0 = r0;\n    GUEST_CALL(Y);\n"
+            "    return (call_Y_result){ R0, R4 };\n}\n\n"
+            "static void f(u32 obj) {\n    call_X(1, obj);\n    call_Y_result y = call_Y(2);\n    use(y.r4);\n}\n\n"
+            "Next E(void) {\n" + CLEAN_ENTRY + "    RETURN_TO_CALLER();\n}\n")
+    out, _ = unwrap.convert_part(text, {"X": callee}, "", limits := [])
+    assert out == text and "R4: Y hands back what this wrapper leaves there" in limits[0]
+    # nobody reads the field, or the original E never sets r4 (then it is what E's caller left, for both)
+    out, used = unwrap.convert_part(text.replace("use(y.r4)", "use(y.r0)"), {"X": callee}, "", limits := [])
+    assert used == ["X"] and not any("hands back" in x for x in limits)
+    monkeypatch.setattr(unwrap, "_OWN", {"E": frozenset({"r0"})})
+    out, used = unwrap.convert_part(text, {"X": callee}, "", limits := [])
+    assert used == ["X"] and not any("hands back" in x for x in limits)
+
+
+def test_a_register_the_adapter_puts_back_and_callers_read():
+    # object_destroySelfAndRemove: the original changes r6 on some path, its callers read it, and X's guest calls change it
+    callee = general("u32 s = R6; x_typed(R0); R6 = s;", "void x_typed(u32 attrs)", writes=True)
+    text = part("u32 r0", "    R0 = r0;\n", "    call_X(1);\n", adapter=CLEAN_ENTRY)
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert limits == [] and "x_typed(attrs);" in out                 # E never changes r6: preserves.py's to check
+    unwrap._OUTPUTS["E"].add("r6")
+    co._CONTRACTS["E"]["outputs"].add("r6")
+    out = unwrap.rewrite_part(text, "a.c", {"X": callee}, None, limits := [])
+    assert out == text and "puts registers back after guest calls: R6 is an output of E" in limits[0]
+
+
 def test_a_set_that_reads_the_register_back_is_no_set():
     # sub_811D6F4 (batch 420): on one path the adapter passes on what the calls left
     masked = "    f(R5);\n    R0 = (R0 & ~early) | (1u & early);\n    SET_FLAGS_NZ(R0);\n"

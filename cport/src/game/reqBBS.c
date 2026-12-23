@@ -354,17 +354,14 @@ static void reset_request_bbs_counters(S2009740 *counters) {
     counters->Unk_06 = 0;
 }
 
-/* Draw the request-BBS text count and, once the screen fade has finished, reset
- * the request-BBS state and return to the opening. Returns 1 if the state was
- * reset, else 0 (fade still running). */
-static u32 draw_request_bbs(ReqBBSGui *gui) {
+static void draw_request_bbs(ReqBBSGui *gui) {
     /* Set the render info halfword to 0x1F40 before drawing. */
     eToolkit.RenderInfoPtr->LCDControl = 0x1F40;
     call_reqBBS_813E534_reqBBS_draw_813E1C8(gui);
 
     /* Wait while the screen fade is still active. */
     if (call_IsScreenFadeActive_reqBBS_draw_813E1C8())
-        return 0;
+        return;
 
     /* Write the number of new requests (gui+5) into the text counter
      * pointed to by gui+0x28 -> +0x14. */
@@ -379,12 +376,10 @@ static u32 draw_request_bbs(ReqBBSGui *gui) {
     reset_request_bbs_counters(eToolkit.Unk2009740_Ptr);
 
     call_resetGameStateToOpening_8005F84_reqBBS_draw_813E1C8();
-    return 1;
 }
 
-/* reqBBS_draw_813E1C8(r5 = gui) -> r0 (1 if the state was reset, else 0) */
 Next reqBBS_draw_813E1C8(void) {
-    R0 = draw_request_bbs(G(ReqBBSGui, R5));
+    draw_request_bbs(G(ReqBBSGui, R5));
     RETURN_TO_CALLER();
 }
 
@@ -1122,18 +1117,10 @@ Next reqBBS_uncomp_813E5A0(void) {
 
 /* The registers the original leaves behind for its caller. */
 
-/* register form: calls SetEventFlag outside this file, which has no typed C interface yet */
-static void set_event_flag(u32 flag, u32 value) {
-    /* register form: the original pushes its caller's r3/r7 and pops them at
-     * the end, so both must survive this guest call; SetEventFlag may clobber
-     * the caller-saved r3, which plain typed C cannot express. */
-    u32 keepR3 = R3;
-    u32 keepR7 = R7;
-    R0 = flag;
-    R1 = value;
-    GUEST_CALL(SetEventFlag);
-    R3 = keepR3;
-    R7 = keepR7;
+EventFlagByte story_flag_set(u32 flag);
+/* generated wrapper: SetEventFlag calls its typed function story_flag_set directly (C values, no guest registers) */
+static inline void call_set_event_flag(u32 flag, u32 value) {
+    story_flag_set(flag);
 }
 
 /* Add the message identified by event flag `flag`
@@ -1143,8 +1130,8 @@ static void set_event_flag(u32 flag, u32 value) {
 BbsAddResult add_bbs_message(u32 flag) {
     u32 message = flag - BBS_FLAG_FIRST;   /* message number over all boards */
 
-    set_event_flag(flag, BBS_FLAG_VALUE);
-    set_event_flag(BBS_FLAG_SECOND + message, BBS_FLAG_VALUE);
+    call_set_event_flag(flag, BBS_FLAG_VALUE);
+    call_set_event_flag(BBS_FLAG_SECOND + message, BBS_FLAG_VALUE);
 
     u32 board = message / BBS_BOARD_CAPACITY;
     u32 number = message % BBS_BOARD_CAPACITY;
@@ -1163,13 +1150,10 @@ BbsAddResult add_bbs_message(u32 flag) {
     return result;
 }
 
-/* reqBBS_addBBSMessage_813e5dc(r0 = event flag of the message) -> r0 r1 r2.
- * r3 and r7 come back unchanged (the original pushed/popped them; the helper
- * shields them around the guest calls) and lr stays as the last SetEventFlag
- * call left it, exactly as in the original. */
+/* r3 and r7 come back unchanged (the original pushed/popped them; the helper shields them around the
+ * guest calls) and lr stays as the last SetEventFlag call left it, exactly as in the original. */
 Next reqBBS_addBBSMessage_813e5dc(void) {
     BbsAddResult result = add_bbs_message(R0);
-    R0 = result.writeIndex;
     R1 = result.indexTable;
     R2 = result.messageLog;
     RETURN_TO_CALLER();
@@ -1246,10 +1230,9 @@ static inline void call_reqBBS_addBBSMessage_813e5dc_reqBBS_813E660(u32 flag) {
 #define BBS_MESSAGE_GROUPS          6
 #define BBS_MESSAGES_PER_GROUP      31
 
-/* Queue every BBS message: for each group, request its base ID plus each
- * offset in that group. The table is re-read on every request, as the
- * original does. Returns the last ID requested. */
-static u32 queue_bbs_message_table(void) {
+/* Queue every BBS message: for each group, request its base ID plus each offset in that group. The
+ * table is re-read on every request, as the original does. */
+static void queue_bbs_message_table(void) {
     u32 *table = byte_813E68C;
     u32 last_id = 0;
 
@@ -1259,18 +1242,14 @@ static u32 queue_bbs_message_table(void) {
             call_reqBBS_addBBSMessage_813e5dc_reqBBS_813E660(last_id);
         }
     }
-    return last_id;
 }
 
-/* reqBBS_813E660: queue all BBS messages.
- * Outputs: r0 = last ID requested, r1 = BBS_MESSAGE_GROUPS, r2 = BBS_MESSAGES_PER_GROUP,
- * r3 = message table address; flags as the final CMP r1, #6 (Z set). */
+/* reqBBS_813E660: queue all BBS messages. */
 Next reqBBS_813E660(void) {
-    R0 = queue_bbs_message_table();
+    queue_bbs_message_table();
     R1 = BBS_MESSAGE_GROUPS;
     R2 = BBS_MESSAGES_PER_GROUP;
     R3 = A_byte_813E68C;
-    SET_FLAGS_CMP(R1, 6);
     RETURN_TO_CALLER();
 }
 
@@ -1413,17 +1392,10 @@ Next reqBBS_813E834(void) {
 
 /* ── reqBBS_813E890 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_reqBBS_813E890;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_reqBBS_813E890 call_CopyBackgroundTiles_reqBBS_813E890(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_reqBBS_813E890){ R6, R7 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_813E890(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_call_sub_3005EBA_result_reqBBS_813E890;
@@ -1588,15 +1560,10 @@ static inline bool call_TestEventFlag_reqBBS_static_813EA94(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_reqBBS_static_813EA94(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_static_813EA94(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -1860,15 +1827,10 @@ Next reqBBS_static_813EC6C(void) {
 
 /* ── reqBBS_draw_chatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_reqBBS_draw_chatbox(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_draw_chatbox(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 enum {
@@ -1929,15 +1891,10 @@ Next reqBBS_dead_813ECD8(void) {
 
 /* ── dead_813ECF4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_dead_813ECF4(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_dead_813ECF4(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Copies the eTileIds2018A04 tile map into background tile block 1 at (j = 3, i = 5),
@@ -2009,14 +1966,10 @@ Next reqBBS_drawHeaderText(void) {
 
 /* ── reqBBS_813ED40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 result; bool carry, overflow; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40 call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813ED40){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_813ED40(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 /* Offset into the BG tile ID blocks that receives the graphics, and the transfer size. */
@@ -2142,14 +2095,10 @@ Next reqBBS_813ED98(void) {
 
 /* ── reqBBS_813EDE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813EDE4;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813EDE4 call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_813EDE4){ R4, R5, R6, R7 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_813EDE4(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result_reqBBS_813EDE4;
@@ -2333,17 +2282,10 @@ Next reqBBS_813EEF4(void) {
 
 /* ── reqBBS_drawRequestBBS ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1, r2, r3; } call_CopyBackgroundTiles_result_reqBBS_drawRequestBBS;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_reqBBS_drawRequestBBS call_CopyBackgroundTiles_reqBBS_drawRequestBBS(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_reqBBS_drawRequestBBS){ R1, R2, R3 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_drawRequestBBS(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Draw the request-list background tiles: a 12 x 2 block of tile IDs from
@@ -3145,8 +3087,6 @@ static void reqBBS_813F6F8_impl(ReqBBSGui *r5, Toolkit *r10) {
 
 Next reqBBS_813F6F8(void) {
     reqBBS_813F6F8_impl(G(ReqBBSGui, R5), G(Toolkit, R10));
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3260,11 +3200,8 @@ static void bbs_request_setup(Toolkit *toolkit, ReqBBSGui *slot) {
     call_reqBBS_813F8F0_reqBBS_813F7B0(slot);
 }
 
-/* reqBBS_813F7B0(r5 = slot pointer, r10 = toolkit) -> r0=0, nz; r10/r11 from callee */
 Next reqBBS_813F7B0(void) {
     bbs_request_setup(G(Toolkit, R10), G(ReqBBSGui, R5));
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3763,15 +3700,13 @@ static inline call_reqBBS_addRequest_813F9A0_result_reqBBS_addRangeRequests call
     return (call_reqBBS_addRequest_813F9A0_result_reqBBS_addRangeRequests){ R7 };
 }
 
-/* reqBBS_addRangeRequests: 0813FA24-0813FA54 THUMB, bn6f reqBBS.s:2890.
- * Queues 48 requests, base .. base+0x2F, where base is the word at A_dword_813FA50.
- * The original's outer loop runs exactly once: r1 goes 0 -> 1 and the loop exits.
- * Final registers: r0 = last request value, r1 = 1, r2 = 0x30, r3 = table address.
- * Flags come from the final CMP r1, #1 (Z and C set). */
+/* reqBBS_addRangeRequests: 0813FA24-0813FA54 THUMB, bn6f reqBBS.s:2890. Queues 48 requests, base ..
+ * base+0x2F, where base is the word at A_dword_813FA50. The original's outer loop runs exactly once:
+ * r1 goes 0 -> 1 and the loop exits. */
 #define REQUEST_RANGE_COUNT 0x30
 
 typedef struct {
-    u32 r0, r1, r2, r3;
+    u32 r1, r2, r3;
 } RangeRegs;
 
 static RangeRegs queue_range_requests(void) {
@@ -3781,21 +3716,18 @@ static RangeRegs queue_range_requests(void) {
         call_reqBBS_addRequest_813F9A0_reqBBS_addRangeRequests(base + i);
 
     RangeRegs regs;
-    regs.r0 = base + REQUEST_RANGE_COUNT - 1;   /* last value pushed and restored */
     regs.r1 = 1;                                /* outer loop counter after one pass */
     regs.r2 = REQUEST_RANGE_COUNT;
     regs.r3 = A_dword_813FA50;
     return regs;
 }
 
-/* reqBBS_addRangeRequests: inputs r10 lr; outputs nz c v r0 r1 r2 r3 r4 r5 r7 lr */
+/* reqBBS_addRangeRequests: inputs r10 lr */
 Next reqBBS_addRangeRequests(void) {
     RangeRegs regs = queue_range_requests();
-    R0 = regs.r0;
     R1 = regs.r1;
     R2 = regs.r2;
     R3 = regs.r3;
-    SET_FLAGS_CMP(regs.r1, 1);
     RETURN_TO_CALLER();
 }
 
@@ -3965,11 +3897,10 @@ static inline call_chatbox_reqBBS_80404C0_result_reqBBS_813FB24 call_chatbox_req
     return (call_chatbox_reqBBS_80404C0_result_reqBBS_813FB24){ R5 };
 }
 
-typedef struct { u32 r5; } call_reqBBS_drawChatbox_dup1_result_reqBBS_813FB24;
-/* register form: generated wrapper: reqBBS_drawChatbox_dup1 has no typed C interface yet */
-static inline call_reqBBS_drawChatbox_dup1_result_reqBBS_813FB24 call_reqBBS_drawChatbox_dup1_reqBBS_813FB24(void) {
-    GUEST_CALL(reqBBS_drawChatbox_dup1);
-    return (call_reqBBS_drawChatbox_dup1_result_reqBBS_813FB24){ R5 };
+void draw_chatbox_tiles(void);
+/* generated wrapper: reqBBS_drawChatbox_dup1 calls its typed function draw_chatbox_tiles directly (C values, no guest registers) */
+static inline void call_reqBBS_drawChatbox_dup1_reqBBS_813FB24(void) {
+    draw_chatbox_tiles();
 }
 
 typedef struct { u32 r5, r10, r11; } call_reqBBS_setChatboxHeaderBasedOn_0F_result;
@@ -4143,9 +4074,10 @@ static inline void call_reqBBS_8140588_reqBBS_813FBC0(void) {
     queue_bbs_tile_block_transfer();
 }
 
-/* register form: generated wrapper: reqBBS_814030C has no typed C interface yet */
+void draw_reqbbs_tile_rows(void);
+/* generated wrapper: reqBBS_814030C calls its typed function draw_reqbbs_tile_rows directly (C values, no guest registers) */
 static inline void call_reqBBS_814030C(void) {
-    GUEST_CALL(reqBBS_814030C);
+    draw_reqbbs_tile_rows();
 }
 
 typedef struct { u32 r5, r7; } call_reqBBS_813FEB0_result_reqBBS_813FBC0;
@@ -4672,17 +4604,10 @@ Next reqBBS_813FE54(void) {
 
 /* ── reqBBS_813FEB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r6, r7; } call_CopyBackgroundTiles_result_reqBBS_813FEB0;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_reqBBS_813FEB0 call_CopyBackgroundTiles_reqBBS_813FEB0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_reqBBS_813FEB0){ R6, R7 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_813FEB0(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 typedef struct { u32 r1, r2; bool c, v; } call_call_sub_3005EBA_result_reqBBS_813FEB0;
@@ -4809,15 +4734,10 @@ static inline bool call_TestEventFlag_reqBBS_anim_814004C(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_reqBBS_anim_814004C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_anim_814004C(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -4873,15 +4793,10 @@ static inline bool call_TestEventFlag_reqBBS_renderRequestStatus(u32 flag) {
     return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_reqBBS_renderRequestStatus(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_renderRequestStatus(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 #define REQUEST_ROWS 8
@@ -4949,15 +4864,10 @@ static inline void call_call_sub_3005EBA(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4,
     GUEST_CALL(call_sub_3005EBA);
 }
 
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_reqBBS_renderRankStars(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_renderRankStars(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* reqBBS_renderRankStars: render rank-star overlays on the request BBS page.
@@ -5013,17 +4923,10 @@ static inline u32 call_reqBBS_81408C8_reqBBS_81402CC(ReqBBSGui *board_state) {
     return reqBBS_selected_entry_id(board_state);
 }
 
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_81402CC;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_reqBBS_81402CC call_CopyBackgroundTiles_reqBBS_81402CC(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_reqBBS_81402CC){ R2, R3 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_81402CC(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* reqBBS_81402CC (081402CC): loads a run of background tile rows, one 32x32
@@ -5056,23 +4959,16 @@ Next reqBBS_81402CC(void) {
 
 /* ── reqBBS_814030C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_814030C;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_reqBBS_814030C call_CopyBackgroundTiles_reqBBS_814030C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_reqBBS_814030C){ R2, R3 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_814030C(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Draws the reqBBS tile rows. The row count is table[gui[0xF]] + 1, so the
  * loop always runs at least once; the original's zero test can never fire
  * because a byte plus one is never zero, so it is omitted. */
-static void draw_reqbbs_tile_rows(void) {
+void draw_reqbbs_tile_rows(void) {
     u32 gui_index = eReqBBSGui.Unk_0F;
     u32 row_count = byte_813F380[gui_index] + 1;
 
@@ -5409,19 +5305,14 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Copies the 2018A04 chat box tile IDs into tile block 1 at (column 2, row 5), size 26 x 10. */
-static void draw_chatbox_tiles(void) {
+void draw_chatbox_tiles(void) {
     call_CopyBackgroundTiles_reqBBS_drawChatbox_dup1(CHATBOX_COLUMN, CHATBOX_ROW, CHATBOX_TILE_BLOCK_reqBBS_drawChatbox_dup1,
                                                      A_eTileIds2018A04, CHATBOX_WIDTH_TILES_reqBBS_drawChatbox_dup1, CHATBOX_HEIGHT_TILES_reqBBS_drawChatbox_dup1);
 }
@@ -5439,17 +5330,10 @@ Next reqBBS_drawChatbox_dup1(void) {
 
 /* ── reqBBS_drawSelectChatbox ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_CopyBackgroundTiles_result_reqBBS_drawSelectChatbox;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result_reqBBS_drawSelectChatbox call_CopyBackgroundTiles_reqBBS_drawSelectChatbox(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result_reqBBS_drawSelectChatbox){ R2, R3 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_reqBBS_drawSelectChatbox(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* reqBBS_drawSelectChatbox: copies the select-chatbox tile ids (unk_201BA04)
@@ -5664,14 +5548,10 @@ Next reqBBS_changeChatboxHeader(void) {
 
 /* ── reqBBS_8140588 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 queue_result; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588 call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_8140588){ R3 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_8140588(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 /* Byte offset of the BBS tile block inside the toolkit's iBGTileIdBlocks table. */
@@ -5694,14 +5574,10 @@ Next reqBBS_8140588(void) {
 
 /* ── reqBBS_81405A4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 Result; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_reqBBS_81405A4;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_reqBBS_81405A4 call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_reqBBS_81405A4){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_reqBBS_81405A4(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 /* Size of one BBS tile block transfer, in bytes. */
@@ -5777,17 +5653,10 @@ Next reqBBS_81405C0(void) {
 
 /* ── reqBBS_81405E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_first, leftover_second, leftover_third; } call_CopyBackgroundTiles_result;
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
-    return (call_CopyBackgroundTiles_result){ R1, R2, R3 };
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Layout of the BBS (bulletin board) background block: an 8x2 run of tiles
@@ -5959,14 +5828,10 @@ Next sub_814063C(void) {
 
 /* ── reqBBS_animateCursor ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 leftover_a, leftover_b, leftover_c, leftover_d; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 typedef struct { bool c, v; } call_sprite_queueOamEntryThunk_802FE28_result;
@@ -6594,25 +6459,19 @@ Next reqBBS_81408F0(void) {
  */
 
 /* The state byte read from the BBS request GUI, and the passed-through value. */
-typedef struct {
-    u32 state;
-    u32 preserved;
-} ReqBBSStateResult;
 
 /* Fetch the state byte from the BBS request GUI at offset 0x0F. */
-static ReqBBSStateResult reqBBS_read_state(u32 preserved) {
-    ReqBBSStateResult result;
+static u32 reqBBS_read_state(void) {
+    u32 result;
 
-    result.state = eReqBBSGui.Unk_0F;   /* state byte at offset 0x0F */
-    result.preserved = preserved;       /* passed through unchanged */
+    result = eReqBBSGui.Unk_0F;   /* state byte at offset 0x0F */
     return result;
 }
 
 /* reqBBS_8140974(): returns the state byte; the other input value is unchanged. */
 Next reqBBS_8140974(void) {
-    ReqBBSStateResult result = reqBBS_read_state(R5);
-    R0 = result.state;
-    R5 = result.preserved;
+    u32 result = reqBBS_read_state();
+    R0 = result;
     RETURN_TO_CALLER();
 }
 
@@ -6627,8 +6486,6 @@ static void clear_reqbbs_flags(void) {
 
 Next reqBBS_8140984(void) {
     clear_reqbbs_flags();
-    /* The original's last instructions load r2 = 0xF, leaving 0xF in r2. */
-    R2 = 0xF;
     RETURN_TO_CALLER();
 }
 
@@ -6807,10 +6664,6 @@ Next reqBBS_clearFlag_8140A0C(void) {
     BbsClearResult out = bbs_clear_request_flag(G(Toolkit, R10));
     R1 = out.r1;
     R3 = out.r3;
-    /* `movs r3, #0x12` is the original's last flag-setting instruction: it
-     * refreshes n/z only, so c/v stay as ClearEventFlagFromImmediate left
-     * them. */
-    SET_FLAGS_NZ(R3);
     RETURN_TO_CALLER();
 }
 

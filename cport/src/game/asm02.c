@@ -492,13 +492,11 @@ ChipSum compute_chip_count(u32 chip_id, Toolkit *toolkit) {
     return (ChipSum){b0 + b1 + b2 + b3, b3};
 }
 
-/* GetTotalChipCount: returns the sum of 4 count bytes for chip_id = r0.
- * Calls encryption_testPack first; returns 0 if that test fails.
- * r1 ends with the 4th byte (success) or 0 (failure – unused by callers). */
+/* GetTotalChipCount: returns the sum of 4 count bytes for chip_id = r0. Calls encryption_testPack
+ * first; returns 0 if that test fails. */
 Next GetTotalChipCount(void) {
     ChipSum res = compute_chip_count(R0, G(Toolkit, R10));
     R0 = res.count;
-    R1 = res.last_byte;
     RETURN_TO_CALLER();
 }
 

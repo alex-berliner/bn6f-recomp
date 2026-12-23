@@ -313,3 +313,12 @@ def test_an_installed_switch_is_rebuilt_from_its_old_part(real_tables, tmp_path,
     assert (d / "dispatch.base.c").read_text().strip() == PART.strip()
     third = plan_of(first.text, hs, real_tables, tmp_path, after_is_code=False)
     assert third.rebuilt and third.text == again.text
+
+
+def test_wide_mode_reads_tables_the_header_leaves_out(monkeypatch):
+    declared = dt.tables()
+    monkeypatch.setattr(dt, "WIDE", True)
+    wide = dt.tables()
+    assert "off_80BE240" not in declared and declared.keys() <= wide.keys()
+    t = wide["off_80BE240"]
+    assert t.count == len(t.handlers) == 5 and t.handlers[0] == "battle_objectDelayPhase" and not t.after_is_code

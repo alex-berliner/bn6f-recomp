@@ -2329,13 +2329,12 @@ Next ai_clearExtraVarsAndLoadTimer_810E386(void) {
 
 /* ── aiAttack_pickRandomAlliancePanel_810E3A0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0 call_GetAllianceDependentPanelParamArgs_aiAttack_pickRandomAlliancePanel_810E3A0(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0 call_GetAllianceDependentPanelParamArgs_aiAttack_pickRandomAlliancePanel_810E3A0(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sub_8015C94_result_aiAttack_pickRandomAlliancePanel_810E3A0;
@@ -2361,7 +2360,7 @@ static PanelPick_aiAttack_pickRandomAlliancePanel_810E3A0 pick_random_alliance_p
     call_GetAllianceDependentPanelParamArgs_result_aiAttack_pickRandomAlliancePanel_810E3A0 params =
         call_GetAllianceDependentPanelParamArgs_aiAttack_pickRandomAlliancePanel_810E3A0(A_byte_810E3B0, alliance);
     call_sub_8015C94_result_aiAttack_pickRandomAlliancePanel_810E3A0 pick =
-        call_sub_8015C94_aiAttack_pickRandomAlliancePanel_810E3A0(params.r2, params.r3, alliance);
+        call_sub_8015C94_aiAttack_pickRandomAlliancePanel_810E3A0(params.param, params.args, alliance);
 
     PanelPick_aiAttack_pickRandomAlliancePanel_810E3A0 result = { pick.r0, pick.r1, pick.r3 };
     return result;
@@ -4283,13 +4282,12 @@ Next battle_getObjPanelXy(void) {
 
 /* ── battle_pickRandomPanelForObject_810EB86 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 param_word, args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86 call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param_word; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86 call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelForObject_810EB86(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelForObject_810EB86){ result.param, result.args };
 }
 
 /* picker results: the chosen panel, then the picker's other three outputs */
@@ -4463,13 +4461,12 @@ static inline call_object_getClosestPanelMatchingRowFiltered_result_dead_810EBF4
     return (call_object_getClosestPanelMatchingRowFiltered_result_dead_810EBF4){ R0, R1, R4, G(BattleObject, R5) };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4 call_GetAllianceDependentPanelParamArgs_dead_810EBF4(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4 call_GetAllianceDependentPanelParamArgs_dead_810EBF4(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4){ result.param, result.args };
 }
 
 PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
@@ -4491,7 +4488,7 @@ static void apply_panel_flag_for_object(Rec_apply_panel_flag_for_object_object *
         return;
     call_GetAllianceDependentPanelParamArgs_result_dead_810EBF4 params =
         call_GetAllianceDependentPanelParamArgs_dead_810EBF4(A_byte_810EC30, (u32)(uintptr_t)found.r5);
-    call_panelFlagCheck_8015D80_dead_810EBF4(found.r0, found.r1, params.r2, params.r3,
+    call_panelFlagCheck_8015D80_dead_810EBF4(found.r0, found.r1, params.param, params.args,
                                 byte_810EC24, found.r5);
 }
 
@@ -4843,13 +4840,12 @@ static inline void call_GetPositiveSignedRNG_sub_810EEDE(void) {
     step_positive_rng();
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE call_GetAllianceDependentPanelParamArgs_sub_810EEDE(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE call_GetAllianceDependentPanelParamArgs_sub_810EEDE(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_sub_810EEDE){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r7; } call_sub_8015C94_result_sub_810EEDE;
@@ -4906,7 +4902,7 @@ static PanelPick pick_panel_target(BattleObject *object) {
     /* sub_8015C94 takes its inputs from r2, r3 and r5 (not r0/r1), so the
      * original's two panel-field byte loads have no effect and are omitted. */
     call_sub_8015C94_result_sub_810EEDE placed =
-        call_sub_8015C94_sub_810EEDE(paramArgs.r2, paramArgs.r3, (uintptr_t)object);
+        call_sub_8015C94_sub_810EEDE(paramArgs.param, paramArgs.args, (uintptr_t)object);
     pick.r0 = placed.r0;
     pick.r1 = placed.r1;
     return pick;
@@ -6962,13 +6958,12 @@ Next ai_rushGetApproachColumn(void) {
 
 /* ── ai_rushPickRandomTargetPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_rushPickRandomTargetPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_rushPickRandomTargetPanel call_GetAllianceDependentPanelParamArgs_ai_rushPickRandomTargetPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_rushPickRandomTargetPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_rushPickRandomTargetPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_rushPickRandomTargetPanel call_GetAllianceDependentPanelParamArgs_ai_rushPickRandomTargetPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_rushPickRandomTargetPanel){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sub_8015C94_result_ai_rushPickRandomTargetPanel;
@@ -6997,7 +6992,7 @@ static PanelPickResult_ai_rushPickRandomTargetPanel pick_random_target_panel(u32
         call_GetAllianceDependentPanelParamArgs_ai_rushPickRandomTargetPanel(A_byte_810FA3C, context);
 
     call_sub_8015C94_result_ai_rushPickRandomTargetPanel picked =
-        call_sub_8015C94_ai_rushPickRandomTargetPanel(params.r2, params.r3, context);
+        call_sub_8015C94_ai_rushPickRandomTargetPanel(params.param, params.args, context);
 
     PanelPickResult_ai_rushPickRandomTargetPanel result = { picked.r0, picked.r1, picked.r3 };
     return result;
@@ -7365,13 +7360,10 @@ static inline call_ai_syncDivePanelTypeFromTable_810FC68_result call_ai_syncDive
     return (call_ai_syncDivePanelTypeFromTable_810FC68_result){ R3, G(BattleObject, R5) };
 }
 
-typedef struct { u32 r1; } call_object_setCollisionRegion_result_ai_syncPanelHighlight;
-/* register form: generated wrapper: object_setCollisionRegion has no typed C interface yet */
-static inline call_object_setCollisionRegion_result_ai_syncPanelHighlight call_object_setCollisionRegion_ai_syncPanelHighlight(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_setCollisionRegion);
-    return (call_object_setCollisionRegion_result_ai_syncPanelHighlight){ R1 };
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
+static inline u32 call_object_setCollisionRegion_ai_syncPanelHighlight(u32 region, u32 object) {
+    return set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
 }
 
 /* ai_syncPanelHighlight: if the object's current panel differs from the panel it last
@@ -7418,7 +7410,7 @@ static PanelHighlightResult sync_panel_highlight(BattleObject *obj, u32 r4, u32 
     obj->ExtraByte6d = panel_y;
 
     /* Re-register the collision region (argument 1). */
-    u32 collision_r1 = call_object_setCollisionRegion_ai_syncPanelHighlight(1, (u32)(uintptr_t)obj).r1;
+    u32 collision_r1 = call_object_setCollisionRegion_ai_syncPanelHighlight(1, (u32)(uintptr_t)obj);
 
     /* The original's pop restores r5 to the entry object. */
     return (PanelHighlightResult){ .r1 = collision_r1, .r3 = dive.r3, .r5 = entry_obj };
@@ -8328,13 +8320,12 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_batt
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickRandomPanelIgnoringColumn){ R0, R1, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelIgnoringColumn(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelIgnoringColumn(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn){ result.param, result.args };
 }
 
 s32 scan_panels_filtered(u32 ignore_row, u32 param_a, u32 param_b, u8 *panel_list);
@@ -8369,7 +8360,7 @@ static PanelPick_battle_pickRandomPanelIgnoringColumn pick_random_panel_ignoring
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelIgnoringColumn params =
         call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelIgnoringColumn(A_byte_81100A0, (uintptr_t)battle_object);
     call_object_getPanelsIgnoreColumnFiltered_result panels =
-        call_object_getPanelsIgnoreColumnFiltered(panel_mode, params.r2, params.r3, panel_buf);
+        call_object_getPanelsIgnoreColumnFiltered(panel_mode, params.param, params.args, panel_buf);
     u32 panel_count = panels.result;
     if (panel_count == 0)
         return (PanelPick_battle_pickRandomPanelIgnoringColumn){0, panels.value};
@@ -8402,13 +8393,12 @@ Next battle_pickRandomPanelIgnoringColumn(void) {
 
 /* ── battle_pickPanelByAllianceEffect ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect call_GetAllianceDependentPanelParamArgs_battle_pickPanelByAllianceEffect(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect call_GetAllianceDependentPanelParamArgs_battle_pickPanelByAllianceEffect(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelByAllianceEffect){ result.param, result.args };
 }
 
 typedef struct { u32 panel_index, panel_extra; } call_sub_8015C94_result_battle_pickPanelByAllianceEffect;
@@ -10139,22 +10129,16 @@ static inline call_object_updateCollisionPanels_result_ai_attackDashMoveStep cal
     return (call_object_updateCollisionPanels_result_ai_attackDashMoveStep){ R1, R2, R3, R4, R6 };
 }
 
-typedef struct { u32 r3; } call_object_removePanelReserve_result_ai_attackDashMoveStep;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_ai_attackDashMoveStep call_object_removePanelReserve_ai_attackDashMoveStep(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_ai_attackDashMoveStep){ R3 };
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
+static inline void call_object_removePanelReserve_ai_attackDashMoveStep(u32 gridX, u32 gridY, u32 reserver) {
+    remove_panel_reserve(gridX, gridY, reserver);
 }
 
-typedef struct { bool z, n, c, v; } call_object_setCoordinatesFromPanels_result;
-/* register form: generated wrapper: object_setCoordinatesFromPanels has no typed C interface yet */
-static inline call_object_setCoordinatesFromPanels_result call_object_setCoordinatesFromPanels_ai_attackDashMoveStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setCoordinatesFromPanels);
-    return (call_object_setCoordinatesFromPanels_result){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void set_coordinates_from_panels(BattleObject *battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_attackDashMoveStep(u32 battleObject) {
+    set_coordinates_from_panels(G(BattleObject, battleObject));
 }
 
 u32 set_collision_panels_to_current(BattleObject *object);
@@ -13088,13 +13072,12 @@ Next ai_sweepTargetSelect(void) {
 
 /* ── battle_pickRandomPanelFacingAdjacent ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFacingAdjacent(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelFacingAdjacent(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelFacingAdjacent){ result.param, result.args };
 }
 
 typedef struct { u32 picked_x, picked_y; } call_GetRandomRelativePanelFiltered_result_battle_pickRandomPanelFacingAdjacent;
@@ -13390,13 +13373,12 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_p
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_pickMoveTargetFromClosestEnemy){ R0, R4, G(BattleObject, R5), R6, R7 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickMoveTargetFromClosestEnemy;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickMoveTargetFromClosestEnemy call_GetAllianceDependentPanelParamArgs_ai_pickMoveTargetFromClosestEnemy(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickMoveTargetFromClosestEnemy){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickMoveTargetFromClosestEnemy;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickMoveTargetFromClosestEnemy call_GetAllianceDependentPanelParamArgs_ai_pickMoveTargetFromClosestEnemy(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickMoveTargetFromClosestEnemy){ result.param, result.args };
 }
 
 call_ai_pickRandomOffRowPanelFromOffsets_result pick_off_row_panel_from_list(u32 arg0, u32 arg1, u32 arg2, u32 arg3, u32 listIndex, u32 object, u32 arg6);
@@ -13455,7 +13437,7 @@ static PickMoveTargetRegs pick_move_target_from_closest_enemy(
 
     /* Choose a random off-row panel. The closest enemy is passed as r5 for this call. */
     call_ai_pickRandomOffRowPanelForIndex_8111750_result pick =
-        call_ai_pickRandomOffRowPanelForIndex_8111750(rowIndex, 2, panel.r2, panel.r3,
+        call_ai_pickRandomOffRowPanelForIndex_8111750(rowIndex, 2, panel.param, panel.args,
                                                       0xF, closestEnemy, alliance);
 
     /* If a panel was found, record it and a random offset in the unit. */
@@ -13605,38 +13587,32 @@ static inline call_sub_8015C94_result_ai_pickRandomPanelArmAttackCycle_8111726 c
  *             left by sub_8015C94).
  * flag_value: 0 or 1, the value the original's last flag-setting instruction used
  *             (tst r0 when no cycle was set, mov r2,#1 when one was). */
-typedef struct {
-    u32 r2;
-    u32 flag_value;
-} PanelArmCycleResult;
 
 /* Roll whether this AI's panel arm attack cycle is set.
  * sub_8015C94 returns non-zero when the panel check passes; in that case the
  * attack timer/cycle byte in the AI attack vars is set to 1. */
-static PanelArmCycleResult pick_random_panel_arm_attack_cycle(u32 r5) {
+static u32 pick_random_panel_arm_attack_cycle(u32 r5) {
     call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelArmAttackCycle_8111726 params =
         call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelArmAttackCycle_8111726(A_byte_8111740, r5);
 
     call_sub_8015C94_result_ai_pickRandomPanelArmAttackCycle_8111726 check =
         call_sub_8015C94_ai_pickRandomPanelArmAttackCycle_8111726(params.r2, params.r3, r5);
 
-    PanelArmCycleResult result;
-    result.r2 = check.r2;          /* unchanged unless the cycle is set */
-    result.flag_value = (check.r0 != 0);
+    u32 result;
+    result = check.r2;          /* unchanged unless the cycle is set */
 
     if (check.r0 != 0) {
         /* Mark the attack cycle as set (byte at AI attack vars + TimerOrCycles). */
         check.r7->TimerOrCycles = 1;
-        result.r2 = 1;
+        result = 1;
     }
     return result;
 }
 
 /* sub_8111726(r5 = AI state, r7 = AI attack vars) -> r0 (unchanged), flags from the test */
 Next ai_pickRandomPanelArmAttackCycle_8111726(void) {
-    PanelArmCycleResult result = pick_random_panel_arm_attack_cycle(R5);
-    R2 = result.r2;
-    SET_FLAGS_NZ(result.flag_value);
+    u32 result = pick_random_panel_arm_attack_cycle(R5);
+    R2 = result;
     RETURN_TO_CALLER();
 }
 
@@ -13886,21 +13862,16 @@ static inline call_sub_80BCB12_result call_sub_80BCB12(u32 r1, u32 r2, u32 r3, u
     return (call_sub_80BCB12_result){ G(BattleObject, R5), R6, R7 };
 }
 
-/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
-static inline void call_object_clearFlag2(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag2);
+FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
+/* generated wrapper: object_clearFlag2 calls its typed function clear_object_flags2 directly (C values, no guest registers) */
+static inline void call_object_clearFlag2(u32 clearMask, u32 object) {
+    clear_object_flags2(clearMask, G(BattleObject, object));
 }
 
-typedef struct { u32 r3; } call_object_removePanelReserve_result_object_startFlinchState;
-/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
-static inline call_object_removePanelReserve_result_object_startFlinchState call_object_removePanelReserve_object_startFlinchState(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_removePanelReserve);
-    return (call_object_removePanelReserve_result_object_startFlinchState){ R3 };
+RemovePanelReserveResult remove_panel_reserve(u32 gridX, u32 gridY, u32 reserver);
+/* generated wrapper: object_removePanelReserve calls its typed function remove_panel_reserve directly (C values, no guest registers) */
+static inline void call_object_removePanelReserve_object_startFlinchState(u32 gridX, u32 gridY, u32 reserver) {
+    remove_panel_reserve(gridX, gridY, reserver);
 }
 
 void set_coordinates_from_panels(BattleObject *battleObject);
@@ -13917,13 +13888,10 @@ static inline call_object_updateCollisionPanels_result_object_startFlinchState c
     return (call_object_updateCollisionPanels_result_object_startFlinchState){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2; } call_object_clearFlag_result_object_startFlinchState;
-/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
-static inline call_object_clearFlag_result_object_startFlinchState call_object_clearFlag_object_startFlinchState(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(object_clearFlag);
-    return (call_object_clearFlag_result_object_startFlinchState){ R2 };
+ObjectFlagsResult clear_object_flags(u32 clear_mask, BattleObject *object);
+/* generated wrapper: object_clearFlag calls its typed function clear_object_flags directly (C values, no guest registers) */
+static inline void call_object_clearFlag_object_startFlinchState(u32 clear_mask, u32 object) {
+    clear_object_flags(clear_mask, G(BattleObject, object));
 }
 
 typedef struct { u32 r2, r3, r6, r7; } call_object_exitAttackState_801171C_result_object_startFlinchState;
@@ -15094,13 +15062,12 @@ Next battle_getEnemySidePanelRegion(void) {
 
 /* ── ai_attackGetAlliancePanelRegion ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_attackGetAlliancePanelRegion;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_attackGetAlliancePanelRegion call_GetAllianceDependentPanelParamArgs_ai_attackGetAlliancePanelRegion(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_attackGetAlliancePanelRegion){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_attackGetAlliancePanelRegion;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_attackGetAlliancePanelRegion call_GetAllianceDependentPanelParamArgs_ai_attackGetAlliancePanelRegion(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_attackGetAlliancePanelRegion){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6; } call_object_getPanelRegion_result_ai_attackGetAlliancePanelRegion;
@@ -15143,7 +15110,7 @@ static struct AlliancePanelRegion alliance_panel_region(u32 caller_r4, BattleObj
 
     /* Resolve the panel region. Fixed arguments: r1 = 2, r4 = 0x23. */
     call_object_getPanelRegion_result_ai_attackGetAlliancePanelRegion region =
-        call_object_getPanelRegion_ai_attackGetAlliancePanelRegion(param_index, 2, args.r2, args.r3, 0x23, alliance, caller_r4);
+        call_object_getPanelRegion_ai_attackGetAlliancePanelRegion(param_index, 2, args.param, args.args, 0x23, alliance, caller_r4);
 
     /* r7 is restored to its entry value, as the original's pop does. */
     struct AlliancePanelRegion result = { region.r0, region.r1, region.r2, region.r3, region.r5, caller_r7 };
@@ -15481,13 +15448,12 @@ Next ai_setupSweepDirection(void) {
 
 /* ── battle_checkPanelAtObjectOffset ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 param_word, args_addr; } call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset call_GetAllianceDependentPanelParamArgs_battle_checkPanelAtObjectOffset(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param_word; u32 args_addr; } call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset call_GetAllianceDependentPanelParamArgs_battle_checkPanelAtObjectOffset(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_checkPanelAtObjectOffset){ result.param, result.args };
 }
 
 typedef struct { u32 matches, side_result_a, side_result_b; } call_object_checkPanelParameters_result_battle_checkPanelAtObjectOffset;
@@ -16586,13 +16552,12 @@ static inline u32 call_object_getFrontDirection_object_filterRebasedPanelRefs_81
     return front_direction_of(obj).facing_multiplier;
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_object_filterRebasedPanelRefs_8112426;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_object_filterRebasedPanelRefs_8112426 call_GetAllianceDependentPanelParamArgs_object_filterRebasedPanelRefs_8112426(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_object_filterRebasedPanelRefs_8112426){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_object_filterRebasedPanelRefs_8112426;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_object_filterRebasedPanelRefs_8112426 call_GetAllianceDependentPanelParamArgs_object_filterRebasedPanelRefs_8112426(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_object_filterRebasedPanelRefs_8112426){ result.param, result.args };
 }
 
 PanelCheckResult_object_checkPanelParameters check_panel_flags(u32 object, u32 aux, u32 wanted_set, u32 wanted_clear);
@@ -16646,8 +16611,8 @@ static u32 sub_8112426_body(u32 count, BattleObject *object, u32 src)
     SP -= 4;
     ST32(SP, dst);         /* list start, for the final length */
 
-    u32 wantedSet = side.r2;
-    u32 wantedClear = side.r3;
+    u32 wantedSet = side.param;
+    u32 wantedClear = side.args;
 
     /* The original decrements the counter and loops while it is non-zero,
      * so a count of 0 wraps around; keep the same do/while shape. */
@@ -16710,35 +16675,25 @@ Next object_filterRebasedPanelRefs_8112426(void) {
 /* ── battle_getHighestHpPanelCoordsOnParamPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r3, r4, r5, r7; } call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel;
-/* register form: generated wrapper: object_getEnemyByNameRange has no typed C interface yet */
+u32 collect_enemies_in_name_range(u32 outList, s32 minNameId, s32 maxNameId, u32 actorSetIndex);
+/* generated wrapper: object_getEnemyByNameRange calls its typed function collect_enemies_in_name_range directly (C values, no guest registers) */
 static inline call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel call_object_getEnemyByNameRange_battle_getHighestHpPanelCoordsOnParamPanel(u8 *r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
-    R0 = (u32)(uintptr_t)r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(object_getEnemyByNameRange);
-    return (call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel){ R0, R3, R4, R5, R7 };
+    u32 result = collect_enemies_in_name_range((u32)(uintptr_t)r0, (s32)r1, (s32)r2, r3);
+    return (call_object_getEnemyByNameRange_result_battle_getHighestHpPanelCoordsOnParamPanel){ result, 4, r4, r5, r7 };
 }
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result_battle_getHighestHpPanelCoordsOnParamPanel;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_battle_getHighestHpPanelCoordsOnParamPanel call_object_getFrontDirection_battle_getHighestHpPanelCoordsOnParamPanel(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_battle_getHighestHpPanelCoordsOnParamPanel){ R0 };
+FrontDirection front_direction_of(BattleObject *obj);
+/* generated wrapper: object_getFrontDirection calls its typed function front_direction_of directly (C values, no guest registers) */
+static inline u32 call_object_getFrontDirection_battle_getHighestHpPanelCoordsOnParamPanel(u32 obj) {
+    return front_direction_of(G(BattleObject, obj)).facing_multiplier;
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel call_GetAllianceDependentPanelParamArgs_battle_getHighestHpPanelCoordsOnParamPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel call_GetAllianceDependentPanelParamArgs_battle_getHighestHpPanelCoordsOnParamPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r2, r4, r5; } call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel;
@@ -16780,7 +16735,7 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, BattleObject *obj
     if (enemies.r0 == 0)
         return result;
 
-    u32 direction = call_object_getFrontDirection_battle_getHighestHpPanelCoordsOnParamPanel((uintptr_t)object).r0;
+    u32 direction = call_object_getFrontDirection_battle_getHighestHpPanelCoordsOnParamPanel((uintptr_t)object);
     ST32(buffer + PANEL_COUNT, 0);
     ST32(buffer + HIGHEST_HP, 0);
 
@@ -16800,7 +16755,7 @@ static HighestHpPanelResult get_highest_hp_panels(u32 savedR4, BattleObject *obj
         call_GetAllianceDependentPanelParamArgs_result_battle_getHighestHpPanelCoordsOnParamPanel params =
             call_GetAllianceDependentPanelParamArgs_battle_getHighestHpPanelCoordsOnParamPanel(A_byte_81125E0, (uintptr_t)object);
         call_object_checkPanelParameters_result_battle_getHighestHpPanelCoordsOnParamPanel check =
-            call_object_checkPanelParameters_battle_getHighestHpPanelCoordsOnParamPanel(x, y, params.r2, params.r3);
+            call_object_checkPanelParameters_battle_getHighestHpPanelCoordsOnParamPanel(x, y, params.param, params.args);
         result.lastCheckOrCount = check.r2;
         if (check.r0 == 0)
             continue;
@@ -23415,13 +23370,12 @@ static inline u32 call_GetPositiveSignedRNG_ai_pickRandomPanelEffectCheck(void) 
     return step_positive_rng().value;
 }
 
-typedef struct { u32 paramWord, argsPointer; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelEffectCheck(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 paramWord; u32 argsPointer; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelEffectCheck(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelEffectCheck){ result.param, result.args };
 }
 
 typedef struct { u32 pickedX, pickedY; } call_panelFlagCheck_8015D80_result_ai_pickRandomPanelEffectCheck;
@@ -23469,13 +23423,12 @@ Next ai_pickRandomPanelEffectCheck(void) {
 
 /* ── battle_pickAllianceParamPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel call_GetAllianceDependentPanelParamArgs_battle_pickAllianceParamPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickAllianceParamPanel){ result.param, result.args };
 }
 
 typedef struct { u32 chosen_panel, search_status; } call_panelFlagCheck_8015D80_result_battle_pickAllianceParamPanel;
@@ -25508,13 +25461,12 @@ Next snakearmAI_81149E0(void) {
 
 /* ── snakearm_getPanelParamAndNext ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
 typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext call_GetAllianceDependentPanelParamArgs_snakearm_getPanelParamAndNext(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext){ R2, R3 };
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext call_GetAllianceDependentPanelParamArgs_snakearm_getPanelParamAndNext(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_getPanelParamAndNext){ result.param, result.args };
 }
 
 /* register form: generated wrapper: snakearm_pickRandomMatchingPanel_8114C90 has no typed C interface yet */
@@ -25546,13 +25498,12 @@ Next snakearm_getPanelParamAndNext(void) {
 
 /* ── snakearm_pickAllianceRandomPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel call_GetAllianceDependentPanelParamArgs_snakearm_pickAllianceRandomPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel call_GetAllianceDependentPanelParamArgs_snakearm_pickAllianceRandomPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r3; } call_sub_8015C94_result_snakearm_pickAllianceRandomPanel;
@@ -25574,7 +25525,7 @@ PanelPick_snakearm_pickAllianceRandomPanel pick_alliance_random_panel(u32 r5) {
     call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAllianceRandomPanel params =
         call_GetAllianceDependentPanelParamArgs_snakearm_pickAllianceRandomPanel(A_byte_8114C30, r5);
     call_sub_8015C94_result_snakearm_pickAllianceRandomPanel pick =
-        call_sub_8015C94_snakearm_pickAllianceRandomPanel(params.r2, params.r3, r5);
+        call_sub_8015C94_snakearm_pickAllianceRandomPanel(params.param, params.args, r5);
     PanelPick_snakearm_pickAllianceRandomPanel result = { pick.r0, pick.r1 };
     return result;
 }
@@ -25589,13 +25540,12 @@ Next snakearm_pickAllianceRandomPanel(void) {
 
 /* ── ai_pickRandomPanelFromTableA_8114A84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84 call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelFromTableA_8114A84(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84 call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelFromTableA_8114A84(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r3; } call_sub_8015C94_result_ai_pickRandomPanelFromTableA_8114A84;
@@ -25613,7 +25563,7 @@ static inline call_sub_8015C94_result_ai_pickRandomPanelFromTableA_8114A84 call_
 static void pick_random_panel_from_table_a(u32 arg) {
     call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableA_8114A84 params =
         call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelFromTableA_8114A84(A_byte_8114C40, arg);
-    call_sub_8015C94_ai_pickRandomPanelFromTableA_8114A84(params.r2, params.r3, arg);
+    call_sub_8015C94_ai_pickRandomPanelFromTableA_8114A84(params.param, params.args, arg);
 }
 
 /* ai_pickRandomPanelFromTableA_8114A84 (08114A84): r5 in, r0/r1 out from the picker. */
@@ -25624,13 +25574,12 @@ Next ai_pickRandomPanelFromTableA_8114A84(void) {
 
 /* ── ai_pickRandomPanelFromTableB_8114AA4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4 call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelFromTableB_8114AA4(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4 call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelFromTableB_8114AA4(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sub_8015C94_result_ai_pickRandomPanelFromTableB_8114AA4;
@@ -25653,7 +25602,7 @@ panel_pick_result_ai_pickRandomPanelFromTableB_8114AA4 pick_random_panel_from_ta
     call_GetAllianceDependentPanelParamArgs_result_ai_pickRandomPanelFromTableB_8114AA4 params =
         call_GetAllianceDependentPanelParamArgs_ai_pickRandomPanelFromTableB_8114AA4(A_byte_8114C50, r5);
     call_sub_8015C94_result_ai_pickRandomPanelFromTableB_8114AA4 picked =
-        call_sub_8015C94_ai_pickRandomPanelFromTableB_8114AA4(params.r2, params.r3, r5);
+        call_sub_8015C94_ai_pickRandomPanelFromTableB_8114AA4(params.param, params.args, r5);
 
     pick.r0 = picked.r0;
     pick.r1 = picked.r1;
@@ -25673,13 +25622,12 @@ Next ai_pickRandomPanelFromTableB_8114AA4(void) {
 
 /* ── snakearm_pickAdjacentPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 param_word, args_ptr; } call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel call_GetAllianceDependentPanelParamArgs_snakearm_pickAdjacentPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param_word; u32 args_ptr; } call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel call_GetAllianceDependentPanelParamArgs_snakearm_pickAdjacentPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_snakearm_pickAdjacentPanel){ result.param, result.args };
 }
 
 typedef struct { u32 value0, value1, value2, value3; bool carry, overflow; } call_panelFlagCheck_8015D80_result_snakearm_pickAdjacentPanel;
@@ -25879,13 +25827,12 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 paramWord, argsPtr; } call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4 call_GetAllianceDependentPanelParamArgs_snakearmAI_panelTest_8114BB4(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 paramWord; u32 argsPtr; } call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4 call_GetAllianceDependentPanelParamArgs_snakearmAI_panelTest_8114BB4(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_snakearmAI_panelTest_8114BB4){ result.param, result.args };
 }
 
 typedef struct { u32 pickedX, pickedY; } call_panelFlagCheck_8015D80_result_snakearmAI_panelTest_8114BB4;
@@ -25926,13 +25873,12 @@ Next snakearmAI_panelTest_8114BB4(void) {
 
 /* ── battle_pickRandomPanelByAllianceParam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAllianceParam(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAllianceParam(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool c, v; } call_sub_8015C94_result_battle_pickRandomPanelByAllianceParam;
@@ -25957,7 +25903,7 @@ typedef struct {
 static PanelPickResult_battle_pickRandomPanelByAllianceParam pick_random_panel_by_alliance_param(u32 r5) {
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomPanelByAllianceParam args =
         call_GetAllianceDependentPanelParamArgs_battle_pickRandomPanelByAllianceParam(A_byte_8114C70, r5);
-    call_sub_8015C94_result_battle_pickRandomPanelByAllianceParam picked = call_sub_8015C94_battle_pickRandomPanelByAllianceParam(args.r2, args.r3, r5);
+    call_sub_8015C94_result_battle_pickRandomPanelByAllianceParam picked = call_sub_8015C94_battle_pickRandomPanelByAllianceParam(args.param, args.args, r5);
 
     PanelPickResult_battle_pickRandomPanelByAllianceParam result;
     result.r0 = picked.r0;
@@ -25977,13 +25923,12 @@ Next battle_pickRandomPanelByAllianceParam(void) {
 
 /* ── ai_pickPanelTwoTilesHorizontal ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelTwoTilesHorizontal;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelTwoTilesHorizontal call_GetAllianceDependentPanelParamArgs_ai_pickPanelTwoTilesHorizontal(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelTwoTilesHorizontal){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelTwoTilesHorizontal;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelTwoTilesHorizontal call_GetAllianceDependentPanelParamArgs_ai_pickPanelTwoTilesHorizontal(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelTwoTilesHorizontal){ result.param, result.args };
 }
 
 PanelFlagResult_panelFlagCheck_8015D80 panel_flag_check(u32 panel_x, u32 panel_y, u32 arg2, u32 arg3, const s8 *table, BattleObject *enemy_object);
@@ -26011,7 +25956,7 @@ static PanelPickResult_ai_pickPanelTwoTilesHorizontal pick_panel_two_tiles_horiz
         call_GetAllianceDependentPanelParamArgs_ai_pickPanelTwoTilesHorizontal(A_byte_8114C80, (u32)(uintptr_t)r5);
 
     call_panelFlagCheck_8015D80_result_ai_pickPanelTwoTilesHorizontal check =
-        call_panelFlagCheck_8015D80_ai_pickPanelTwoTilesHorizontal(r0, r1, params.r2, params.r3, byte_8114C28, r5);
+        call_panelFlagCheck_8015D80_ai_pickPanelTwoTilesHorizontal(r0, r1, params.param, params.args, byte_8114C28, r5);
 
     PanelPickResult_ai_pickPanelTwoTilesHorizontal result;
     result.r0 = check.resultBits;
@@ -28410,13 +28355,12 @@ Next ai_negateExtraVars(void) {
 
 /* ── battle_checkRowShiftDestination ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r2, r3, r5; } call_object_checkPanelParameters_result_battle_checkRowShiftDestination;
@@ -28464,7 +28408,7 @@ static RowShiftResult check_row_shift_destination(BattleObject *object) {
         call_GetAllianceDependentPanelParamArgs_result_battle_checkRowShiftDestination params =
             call_GetAllianceDependentPanelParamArgs_battle_checkRowShiftDestination(A_allianceDependentPanelFlags_81156D0, (u32)(uintptr_t)object);
         call_object_checkPanelParameters_result_battle_checkRowShiftDestination check =
-            call_object_checkPanelParameters_battle_checkRowShiftDestination(panel_x, row, params.r2, params.r3);
+            call_object_checkPanelParameters_battle_checkRowShiftDestination(panel_x, row, params.param, params.args);
 
         /* Valid destination returns the column, otherwise 0. */
         if (check.r0 != 0)
@@ -28884,13 +28828,12 @@ Next ai_sweepHighlightTargetPanel(void) {
 
 /* ── battle_pickRandomOtherPanel ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel call_GetAllianceDependentPanelParamArgs_battle_pickRandomOtherPanel(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel call_GetAllianceDependentPanelParamArgs_battle_pickRandomOtherPanel(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_sub_8015C94_result_battle_pickRandomOtherPanel;
@@ -28909,7 +28852,7 @@ static inline call_sub_8015C94_result_battle_pickRandomOtherPanel call_sub_8015C
 static call_sub_8015C94_result_battle_pickRandomOtherPanel pick_random_other_panel(u32 r5) {
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomOtherPanel params =
         call_GetAllianceDependentPanelParamArgs_battle_pickRandomOtherPanel(A_byte_8115938, r5);
-    return call_sub_8015C94_battle_pickRandomOtherPanel(params.r2, params.r3, r5);
+    return call_sub_8015C94_battle_pickRandomOtherPanel(params.param, params.args, r5);
 }
 
 /* battle_pickRandomOtherPanel: r5 -> r0 r1 r3 (r4-r7 preserved by the callees) */
@@ -30242,12 +30185,12 @@ static inline u32 call_object_getFlag_battle_pickMoveTarget(BattleObject *object
     return object_read_flags(object_addr);
 }
 
-typedef struct { u32 r0, r1, r5; } call_battle_pickRandomMoveTargetPanel_81160B0_result;
-/* register form: generated wrapper: battle_pickRandomMoveTargetPanel_81160B0 has no typed C interface yet */
-static inline call_battle_pickRandomMoveTargetPanel_81160B0_result call_battle_pickRandomMoveTargetPanel_81160B0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_pickRandomMoveTargetPanel_81160B0);
-    return (call_battle_pickRandomMoveTargetPanel_81160B0_result){ R0, R1, R5 };
+PanelTargetResult pick_random_move_target_panel(u32 battle_context);
+typedef struct { u32 value; u32 value2; } call_battle_pickRandomMoveTargetPanel_81160B0_result;
+/* generated wrapper: battle_pickRandomMoveTargetPanel_81160B0 calls its typed function pick_random_move_target_panel directly (C values, no guest registers) */
+static inline call_battle_pickRandomMoveTargetPanel_81160B0_result call_battle_pickRandomMoveTargetPanel_81160B0(u32 battle_context) {
+    PanelTargetResult result = pick_random_move_target_panel(battle_context);
+    return (call_battle_pickRandomMoveTargetPanel_81160B0_result){ result.r0, result.r1 };
 }
 
 typedef struct { u32 r0, r1, r5; } call_ai_pickPanelNearClosestEnemy_result;
@@ -30274,22 +30217,16 @@ static inline call_battle_pickPanelNearClosestEnemy_result call_battle_pickPanel
     return (call_battle_pickPanelNearClosestEnemy_result){ R0, R1, R5 };
 }
 
-typedef struct { u32 r0, r1, r5; } call_battle_setDirectionFlipFromClosestObject_result;
-/* register form: generated wrapper: battle_setDirectionFlipFromClosestObject has no typed C interface yet */
-static inline call_battle_setDirectionFlipFromClosestObject_result call_battle_setDirectionFlipFromClosestObject(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(battle_setDirectionFlipFromClosestObject);
-    return (call_battle_setDirectionFlipFromClosestObject_result){ R0, R1, R5 };
+DirectionFlipResult set_direction_flip_from_closest_object(u32 x, u32 y, BattleObject *object);
+/* generated wrapper: battle_setDirectionFlipFromClosestObject calls its typed function set_direction_flip_from_closest_object directly (C values, no guest registers) */
+static inline void call_battle_setDirectionFlipFromClosestObject(u32 x, u32 y, u32 object) {
+    set_direction_flip_from_closest_object(x, y, G(BattleObject, object));
 }
 
-typedef struct { u32 r0, r1, r5; } call_battle_setSweepSectorTowardEnemy_result;
-/* register form: generated wrapper: battle_setSweepSectorTowardEnemy has no typed C interface yet */
-static inline call_battle_setSweepSectorTowardEnemy_result call_battle_setSweepSectorTowardEnemy(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battle_setSweepSectorTowardEnemy);
-    return (call_battle_setSweepSectorTowardEnemy_result){ R0, R1, R5 };
+void set_sweep_sector_toward_enemy(BattleObject *object);
+/* generated wrapper: battle_setSweepSectorTowardEnemy calls its typed function set_sweep_sector_toward_enemy directly (C values, no guest registers) */
+static inline void call_battle_setSweepSectorTowardEnemy(u32 object) {
+    set_sweep_sector_toward_enemy(G(BattleObject, object));
 }
 
 typedef struct { u32 r2, r3; bool z, n, c, v; } call_object_removePanelReserve_result_battle_pickMoveTarget;
@@ -30322,8 +30259,8 @@ static MoveTarget pick_move_target(BattleObject *object) {
     if (call_object_getFlag_battle_pickMoveTarget(object) & randomMoveFlags) {
         call_battle_pickRandomMoveTargetPanel_81160B0_result random =
             call_battle_pickRandomMoveTargetPanel_81160B0((uintptr_t)object);
-        target.x = random.r0;
-        target.y = random.r1;
+        target.x = random.value;
+        target.y = random.value2;
 
         if (target.x == 0) {
             target.x = object->ExtraByte69;
@@ -30387,13 +30324,12 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_p
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_ai_pickPanelNearClosestEnemy){ R0, R5, R6, R7 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy call_GetAllianceDependentPanelParamArgs_ai_pickPanelNearClosestEnemy(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy call_GetAllianceDependentPanelParamArgs_ai_pickPanelNearClosestEnemy(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_panelFlagCheck_8015D80_result_ai_pickPanelNearClosestEnemy;
@@ -30422,7 +30358,7 @@ static void pick_panel_near_closest_enemy(BattleObject *object) {
 
     call_GetAllianceDependentPanelParamArgs_result_ai_pickPanelNearClosestEnemy params =
         call_GetAllianceDependentPanelParamArgs_ai_pickPanelNearClosestEnemy(A_byte_8116190, (uintptr_t)object);
-    call_panelFlagCheck_8015D80_ai_pickPanelNearClosestEnemy(enemyX, enemyY, params.r2, params.r3,
+    call_panelFlagCheck_8015D80_ai_pickPanelNearClosestEnemy(enemyX, enemyY, params.param, params.args,
                               pattern, (uintptr_t)object);
 }
 
@@ -30447,13 +30383,12 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_811606A){ R0, G(BattleObject, R5), R6, R7 };
 }
 
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_sub_811606A;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_sub_811606A call_GetAllianceDependentPanelParamArgs_sub_811606A(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_sub_811606A){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_sub_811606A;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_sub_811606A call_GetAllianceDependentPanelParamArgs_sub_811606A(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_sub_811606A){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1, r2, r3; } call_panelFlagCheck_8015D80_result_sub_811606A;
@@ -30483,7 +30418,7 @@ static void check_panels_near_closest_enemy(BattleObject *object) {
     call_GetAllianceDependentPanelParamArgs_result_sub_811606A params =
         call_GetAllianceDependentPanelParamArgs_sub_811606A(A_byte_8116190, (u32)(uintptr_t)target.r5);
 
-    call_panelFlagCheck_8015D80_sub_811606A(panelX, panelY, params.r2, params.r3, pattern, (u32)(uintptr_t)target.r5);
+    call_panelFlagCheck_8015D80_sub_811606A(panelX, panelY, params.param, params.args, pattern, (u32)(uintptr_t)target.r5);
 }
 
 Next battle_pickFilteredPanelNearEnemy_811606A(void) {
@@ -30507,13 +30442,12 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_batt
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_pickPanelNearClosestEnemy){ G(BattleObject, R0), R4, R5, R6, R7 };
 }
 
-typedef struct { u32 paramWord, argsPointer; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy call_GetAllianceDependentPanelParamArgs_battle_pickPanelNearClosestEnemy(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 paramWord; u32 argsPointer; } call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy call_GetAllianceDependentPanelParamArgs_battle_pickPanelNearClosestEnemy(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickPanelNearClosestEnemy){ result.param, result.args };
 }
 
 typedef struct { u32 pickedPanelX, pickedPanelY; } call_panelFlagCheck_8015D80_result_battle_pickPanelNearClosestEnemy;
@@ -30558,13 +30492,12 @@ Next battle_pickPanelNearClosestEnemy(void) {
 
 /* ── battle_pickRandomMoveTargetPanel_81160B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r3; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0;
-/* register form: generated wrapper: GetAllianceDependentPanelParamArgs has no typed C interface yet */
-static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0 call_GetAllianceDependentPanelParamArgs_battle_pickRandomMoveTargetPanel_81160B0(u32 r3, u32 r5) {
-    R3 = r3;
-    R5 = r5;
-    GUEST_CALL(GetAllianceDependentPanelParamArgs);
-    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0){ R2, R3 };
+PanelParamPair get_alliance_dependent_panel_param_args(const u32 *table, BattleObject *object);
+typedef struct { u32 param; u32 args; } call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0;
+/* generated wrapper: GetAllianceDependentPanelParamArgs calls its typed function get_alliance_dependent_panel_param_args directly (C values, no guest registers) */
+static inline call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0 call_GetAllianceDependentPanelParamArgs_battle_pickRandomMoveTargetPanel_81160B0(u32 table, u32 object) {
+    PanelParamPair result = get_alliance_dependent_panel_param_args(G(u32, table), G(BattleObject, object));
+    return (call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0){ result.param, result.args };
 }
 
 typedef struct { u32 r0, r1; } call_sub_8015C94_result_battle_pickRandomMoveTargetPanel_81160B0;
@@ -30580,20 +30513,16 @@ static inline call_sub_8015C94_result_battle_pickRandomMoveTargetPanel_81160B0 c
 /* Panel parameter table for the random move-target pick (ROM byte_81161A0). */
 
 /* Two words: the panel results from sub_8015C94 (r0, r1). */
-typedef struct {
-    u32 r0;
-    u32 r1;
-} PanelTargetResult;
 
 /* Looks up the panel parameters for the current alliance, then passes them
  * to sub_8015C94, which picks the target panel. r5 (the battle context) is
  * preserved by both callees. */
-static PanelTargetResult pick_random_move_target_panel(u32 battle_context) {
+PanelTargetResult pick_random_move_target_panel(u32 battle_context) {
     call_GetAllianceDependentPanelParamArgs_result_battle_pickRandomMoveTargetPanel_81160B0 params =
         call_GetAllianceDependentPanelParamArgs_battle_pickRandomMoveTargetPanel_81160B0(A_byte_81161A0, battle_context);
 
     call_sub_8015C94_result_battle_pickRandomMoveTargetPanel_81160B0 picked =
-        call_sub_8015C94_battle_pickRandomMoveTargetPanel_81160B0(params.r2, params.r3, battle_context);
+        call_sub_8015C94_battle_pickRandomMoveTargetPanel_81160B0(params.param, params.args, battle_context);
 
     PanelTargetResult result = { picked.r0, picked.r1 };
     return result;
@@ -30624,13 +30553,8 @@ static inline u32 call_object_getEnemyDirection(u32 object) {
     return get_alliance_direction_object_getEnemyDirection(G(BattleObject, object)).direction;
 }
 
-typedef struct {
-    u32 x;
-    u32 y;
-    u32 object;
-} DirectionFlipResult;
 
-static DirectionFlipResult set_direction_flip_from_closest_object(u32 x, u32 y,
+DirectionFlipResult set_direction_flip_from_closest_object(u32 x, u32 y,
                                                                   BattleObject *object) {
     u32 enemyAlliance = object->Alliance ^ 1;
     u32 closest = call_battleObject_findClosestEnemyBattleObject_80103F8_battle_setDirectionFlipFromClosestObject(
@@ -30670,7 +30594,7 @@ static inline call_battleObject_findClosestEnemyBattleObject_80103F8_result_batt
     return (call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setSweepSectorTowardEnemy){ R0, G(BattleObject, R5) };
 }
 
-static void set_sweep_sector_toward_enemy(BattleObject *object) {
+void set_sweep_sector_toward_enemy(BattleObject *object) {
     u32 direction = call_object_getEnemyDirection_battle_setSweepSectorTowardEnemy((uintptr_t)object);
     u32 enemyAlliance = object->Alliance ^ 1;
     call_battleObject_findClosestEnemyBattleObject_80103F8_result_battle_setSweepSectorTowardEnemy closest =
@@ -31646,11 +31570,10 @@ static inline call_initGuiSprite_8002770_result_battleObject_initGuiSpriteAtPos_
     return (call_initGuiSprite_8002770_result_battleObject_initGuiSpriteAtPos_81168B4){ R4, R5, R6 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_initGuiSpriteAtPos_81168B4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_battleObject_initGuiSpriteAtPos_81168B4(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initGuiSpriteAtPos_81168B4;
@@ -31692,11 +31615,10 @@ static inline call_sprite_setPriority_8002E14_result_battleObject_initGuiSpriteA
     return (call_sprite_setPriority_8002E14_result_battleObject_initGuiSpriteAtPos_81168B4){ R1, R2 };
 }
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initGuiSpriteAtPos_81168B4(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+    slot_store_halfword_and_clear_field((u16)r0, (u32)(uintptr_t)r5);
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -31989,12 +31911,10 @@ static inline void call_sprite_setAnimation_npc_tickDisappearTimer_81169D8(u32 a
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_npc_tickDisappearTimer_81169D8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_npc_tickDisappearTimer_81169D8 call_sprite_loadAnimationData_npc_tickDisappearTimer_81169D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_npc_tickDisappearTimer_81169D8){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_npc_tickDisappearTimer_81169D8(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -32194,7 +32114,6 @@ static void init_three_tables(void) {
 
 Next battle_queueOamEntriesForBattleObjectStateShadow_8116A44(void) {
     init_three_tables();
-    SET_FLAGS_CMP(2, 2);
     RETURN_TO_CALLER();
 }
 
@@ -32999,12 +32918,11 @@ static inline void call_sprite_setAnimation_petMenu_updateSpriteVisibility_8116D
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_petMenu_updateSpriteVisibility_8116DB4;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_petMenu_updateSpriteVisibility_8116DB4 call_sprite_loadAnimationData_petMenu_updateSpriteVisibility_8116DB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_petMenu_updateSpriteVisibility_8116DB4){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_petMenu_updateSpriteVisibility_8116DB4(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -33013,12 +32931,11 @@ static inline void call_sprite_noShadow_petMenu_updateSpriteVisibility_8116DB4(O
     set_sprite_no_shadow(object);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; } call_sprite_update_result_petMenu_updateSpriteVisibility_8116DB4;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_petMenu_updateSpriteVisibility_8116DB4 call_sprite_update_petMenu_updateSpriteVisibility_8116DB4(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_petMenu_updateSpriteVisibility_8116DB4){ R1, R2, R3, R4, R5 };
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+/* generated wrapper: sprite_update calls its typed function sprite_update_frame directly (C values, no guest registers) */
+static inline u32 call_sprite_update_petMenu_updateSpriteVisibility_8116DB4(u32 header) {
+    sprite_update_frame(G(ObjectHeader, header));
+    return header;
 }
 
 /* Pet menu sprite: visible only while the pet menu state byte is 8.
@@ -33033,11 +32950,11 @@ static u32 petMenu_updateSpriteVisibility(S2008450 *sprite) {
     if (visible != sprite->AnimationLoaded) {
         sprite->AnimationLoaded = visible;
         call_sprite_setAnimation_petMenu_updateSpriteVisibility_8116DB4(visible, ((ObjectHeader *)sprite));
-        sprite = G(S2008450, call_sprite_loadAnimationData_petMenu_updateSpriteVisibility_8116DB4((u32)(uintptr_t)sprite).r5);
+        sprite = G(S2008450, call_sprite_loadAnimationData_petMenu_updateSpriteVisibility_8116DB4((u32)(uintptr_t)sprite));
         call_sprite_noShadow_petMenu_updateSpriteVisibility_8116DB4(((ObjectHeader *)sprite));
     }
 
-    sprite = G(S2008450, call_sprite_update_petMenu_updateSpriteVisibility_8116DB4((u32)(uintptr_t)sprite).r5);
+    sprite = G(S2008450, call_sprite_update_petMenu_updateSpriteVisibility_8116DB4((u32)(uintptr_t)sprite));
 
     /* Menu state 8 also marks the sprite with 8 at offset 9. */
     if (ePETMenuData[0] == 8)
@@ -33584,14 +33501,7 @@ static inline call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThr
     return (call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084){ R0, R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Result of the typed loop. Early exit (no struct found) returns the callee's
- * r0 and leaves the callee's flags. Normal exit returns the value_b (the
- * original r1) and the operands of the final CMP(index, end) that sets flags.
- *
- * KNOWN GAP: the adapter below sets flags with SET_FLAGS_CMP on both paths.
- * On the early-exit path the original keeps the callee's NZCV instead, and
- * the adapter cannot select between them without a branch, so flags are not
- * exact there. */
+/* Result of the typed loop. */
 
 /* For each struct index in [first, first + 3), stop if the lookup fails,
  * otherwise write value_a and value_b as halfwords into the struct at +0xC and +0xE. */
@@ -33603,7 +33513,6 @@ SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first) {
     for (;;) {
         call_getStructFrom2008450_result_sprite_setStructHalfwordPairOnThree_8117084 found = call_getStructFrom2008450_sprite_setStructHalfwordPairOnThree_8117084(index);
         if (found.z) {
-            /* Lookup failed: return the callee's r0 unchanged. */
             res.r0 = found.r0;
             res.cmp_lhs = 0;
             res.cmp_rhs = 0;
@@ -33617,7 +33526,6 @@ SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first) {
             break;
     }
 
-    /* Ran through all three: r0 holds value_b, flags come from CMP(index, end). */
     res.r0 = value_b;
     res.cmp_lhs = index;
     res.cmp_rhs = end;
@@ -33627,8 +33535,6 @@ SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first) {
 /* sprite_setStructHalfwordPairOnThree_8117084(r0 = value_a, r1 = value_b, r2 = first index) */
 Next sprite_setStructHalfwordPairOnThree_8117084(void) {
     SetHalfwordsResult res = set_halfwords_on_three(R0, R1, R2);
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_lhs, res.cmp_rhs);
     RETURN_TO_CALLER();
 }
 
@@ -33765,76 +33671,60 @@ Next battleObject_dispatchBeastOutAction_8117110(void) {
 
 /* ── battleObject_initBeastOut_8117130 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6; } call_initGuiSprite_8002770_result_battleObject_initBeastOut_8117130;
-/* register form: generated wrapper: initGuiSprite_8002770 has no typed C interface yet */
-static inline call_initGuiSprite_8002770_result_battleObject_initBeastOut_8117130 call_initGuiSprite_8002770_battleObject_initBeastOut_8117130(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(initGuiSprite_8002770);
-    return (call_initGuiSprite_8002770_result_battleObject_initBeastOut_8117130){ R4, R5, R6 };
+void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
+/* generated wrapper: initGuiSprite_8002770 calls its typed function init_gui_sprite_initGuiSprite_8002770 directly (C values, no guest registers) */
+static inline u32 call_initGuiSprite_8002770_battleObject_initBeastOut_8117130(u32 spriteId, u32 fallbackSprite, u32 object) {
+    init_gui_sprite_initGuiSprite_8002770(spriteId, fallbackSprite, object, 0x80);
+    return object;
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_initBeastOut_8117130(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_battleObject_initBeastOut_8117130(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initBeastOut_8117130;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initBeastOut_8117130 call_sprite_loadAnimationData_battleObject_initBeastOut_8117130(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initBeastOut_8117130){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_battleObject_initBeastOut_8117130(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
-typedef struct { u32 r1; } call_sprite_noShadow_result_battleObject_initBeastOut_8117130;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_battleObject_initBeastOut_8117130 call_sprite_noShadow_battleObject_initBeastOut_8117130(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_battleObject_initBeastOut_8117130){ R1 };
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_battleObject_initBeastOut_8117130(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_initBeastOut_8117130(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_battleObject_initBeastOut_8117130(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
-typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_battleObject_initBeastOut_8117130;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_battleObject_initBeastOut_8117130 call_sprite_setPriority_8002E14_battleObject_initBeastOut_8117130(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battleObject_initBeastOut_8117130){ R2 };
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
+static inline void call_sprite_setPriority_8002E14_battleObject_initBeastOut_8117130(u32 priority, u32 object) {
+    set_sprite_priority_sprite_setPriority_8002E14(priority, object);
 }
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOut_8117130(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
+static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOut_8117130(u32 value, u32 slot) {
+    slot_store_halfword_and_clear_field((u16)value, slot);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOut_8117130;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOut_8117130 call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOut_8117130(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastOut_8117130){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOut_8117130(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOut_8117130(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+/* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOut_8117130(u32 value, u32 obj) {
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, obj), (u8)value);
 }
 
 typedef struct { u32 r2, r3, r5; } call_battleObject_setBeastOutAnim_result;
@@ -33864,11 +33754,11 @@ static struct BeastOutResult battleObject_initBeastOut(S2008450 *sprite) {
     u32 tmpl = off_81171AC[sprite->Param2];
 
     /* Allocate and initialise the GUI sprite object (sprite pointer may change). */
-    sprite = G(S2008450, call_initGuiSprite_8002770_battleObject_initBeastOut_8117130(0xB, tmpl, (u32)(uintptr_t)sprite).r5);
+    sprite = G(S2008450, call_initGuiSprite_8002770_battleObject_initBeastOut_8117130(0xB, tmpl, (u32)(uintptr_t)sprite));
 
     /* Set up animation data and shadow state. */
     call_sprite_setAnimation_battleObject_initBeastOut_8117130(sprite->Param1, (u32)(uintptr_t)sprite);
-    sprite = G(S2008450, call_sprite_loadAnimationData_battleObject_initBeastOut_8117130((u32)(uintptr_t)sprite).r5);
+    sprite = G(S2008450, call_sprite_loadAnimationData_battleObject_initBeastOut_8117130((u32)(uintptr_t)sprite));
     call_sprite_noShadow_battleObject_initBeastOut_8117130((u32)(uintptr_t)sprite);
 
     /* Configure palette and render priority. */
@@ -35418,14 +35308,11 @@ static u32 count_folder_chips(u32 chip_id, u32 code, u32 chip_data, u32 cursor) 
     return R6;
 }
 
-/* register form: calls QueueEightWordAlignedGFXTransfer outside this file, which has
- * no typed C interface yet; r0-r3 as the callee leaves them are returned */
-static struct GfxCalleeTail queue_code_tile_upload(u32 src, u32 dest, u32 size) {
-    R0 = src;
-    R1 = dest;
-    R2 = size;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    struct GfxCalleeTail tail = { R0, R1, R2, R3 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline struct GfxCalleeTail call_queue_code_tile_upload(u32 src, u32 dest, u32 size) {
+    GfxQueueResult_QueueEightWordAlignedGFXTransfer result = queue_eight_word_transfer(src, dest, size);
+    struct GfxCalleeTail tail = { src, dest, size, result.r3 };
     return tail;
 }
 
@@ -35458,7 +35345,7 @@ static struct FolderCodeResult build_code_counter_tiles(Rec_build_code_counter_t
     /* Hand the finished tiles to the DMA queue; guest r4-r7 hold the values
      * the drawing callees left (chip id / chip entry / cursor / last code),
      * exactly as in the original's call. */
-    struct GfxCalleeTail tail = queue_code_tile_upload(CODE_TILE_BUFFER, CODE_TILE_VRAM_DEST, CODE_TILE_BUFFER_SIZE);
+    struct GfxCalleeTail tail = call_queue_code_tile_upload(CODE_TILE_BUFFER, CODE_TILE_VRAM_DEST, CODE_TILE_BUFFER_SIZE);
 
     out.r0 = tail.r0;
     out.r1 = tail.r1;
@@ -35621,14 +35508,10 @@ static inline call_sub_8117B38_result call_sub_8117B38(u32 r0, u32 r1, u32 r2, u
     return (call_sub_8117B38_result){ R2, R4, R6, R7 };
 }
 
-typedef struct { u32 r3; bool z, n, c, v; } call_QueueEightWordAlignedGFXTransfer_result;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 /* Build the palette and graphics for four battle object entries. */
@@ -36057,12 +35940,10 @@ static inline void call_sprite_setAnimation_sprite_playAnim1Once(u32 animationIn
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sprite_playAnim1Once;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sprite_playAnim1Once call_sprite_loadAnimationData_sprite_playAnim1Once(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sprite_playAnim1Once){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_sprite_playAnim1Once(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -36157,21 +36038,17 @@ static inline bool call_submenu_isOpen_81355D8(void) {
     return result == 0;
 }
 
-/* register form: generated wrapper: submenu_getStateBlockPtr_81312F4 has no typed C interface yet */
+Rec_unk_2037700 *submenu_get_state_block_ptr(void);
+/* generated wrapper: submenu_getStateBlockPtr_81312F4 calls its typed function submenu_get_state_block_ptr directly (C values, no guest registers) */
 static inline Rec_unk_2037700 *call_sub_81312F4(void) {
-    GUEST_CALL(submenu_getStateBlockPtr_81312F4);
-    return G(Rec_unk_2037700, R0);
+    Rec_unk_2037700 *result = submenu_get_state_block_ptr();
+    return G(Rec_unk_2037700, ((u32)(uintptr_t)result));
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6; bool z, n, c, v; } call_sub_812068C_result;
-/* register form: generated wrapper: sprite_queueTwoSpritePairs_812068C has no typed C interface yet */
-static inline call_sub_812068C_result call_sub_812068C(u32 r0, u32 r1, u32 r2, u32 r3) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    GUEST_CALL(sprite_queueTwoSpritePairs_812068C);
-    return (call_sub_812068C_result){ R0, R1, R2, R3, R4, R5, R6, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void queue_two_sprite_pairs(u32 first_gfx, u32 tile, u32 position, u32 second_gfx);
+/* generated wrapper: sprite_queueTwoSpritePairs_812068C calls its typed function queue_two_sprite_pairs directly (C values, no guest registers) */
+static inline void call_sub_812068C(u32 first_gfx, u32 tile, u32 position, u32 second_gfx) {
+    queue_two_sprite_pairs(first_gfx, tile, position, second_gfx);
 }
 
 /* Submenu cursor update. If the submenu is not open (per submenu_isOpen_81355D8),
@@ -36269,76 +36146,60 @@ static inline call_initGuiSprite_8002770_result call_initGuiSprite_8002770(u32 r
     return (call_initGuiSprite_8002770_result){ R4, R5, R6 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_sub_8117D4C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_sub_8117D4C(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_8117D4C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_8117D4C call_sprite_loadAnimationData_sub_8117D4C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_8117D4C){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_sub_8117D4C(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
-typedef struct { u32 r1; } call_sprite_noShadow_result;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result call_sprite_noShadow_sub_8117D4C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result){ R1 };
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_sub_8117D4C(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_sub_8117D4C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_sub_8117D4C(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
 typedef struct { u32 r2; } call_sprite_setPriority_8002E14_result_sub_8117D4C;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
 static inline call_sprite_setPriority_8002E14_result_sub_8117D4C call_sprite_setPriority_8002E14_sub_8117D4C(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_sub_8117D4C){ R2 };
+    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, (u32)(uintptr_t)r5);
+    return (call_sprite_setPriority_8002E14_result_sub_8117D4C){ result.priorityMask };
 }
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_sub_8117D4C(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+    slot_store_halfword_and_clear_field((u16)r0, (u32)(uintptr_t)r5);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_sub_8117D4C;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_sub_8117D4C call_sprite_setSubEntryPaletteBank_800304A_sub_8117D4C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_sub_8117D4C){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_sub_8117D4C(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_sub_8117D4C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+/* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
+static inline void call_sprite_setSubRecordFieldA_8003060_sub_8117D4C(u32 value, u32 obj) {
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, obj), (u8)value);
 }
 
-typedef struct { u32 r3; bool v; } call_sprite_setCoordinates_result_sub_8117D4C;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_sub_8117D4C call_sprite_setCoordinates_sub_8117D4C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_sub_8117D4C){ R3, OVERFLOW_FLAG() };
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinates_sub_8117D4C(u32 x, u32 y, u32 sprite) {
+    set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
 typedef struct { u32 r2, r3, r5, r10, r11; } call_sub_8117DC8_result;
@@ -37796,17 +37657,12 @@ Next battle_beastOut_runBattleStep_81183C4(void) {
 }
 
 /* ── setFlagByteTrue_8118424 ── */
-/* Set the flag byte pointed to by the argument to 1 and return 1.
- * The callers branch on the result (nz comes from the mov r0, #1). */
-static u32 set_flag_byte_true(u8 *flag_byte) {
+static void set_flag_byte_true(u8 *flag_byte) {
     *flag_byte = 1;
-    return 1;
 }
 
-/* setFlagByteTrue_8118424(r5 = pointer to flag byte) -> r0 = 1, nz set */
 Next setFlagByteTrue_8118424(void) {
-    R0 = set_flag_byte_true(G(u8, R5));
-    SET_FLAGS_NZ(R0);
+    set_flag_byte_true(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -38610,16 +38466,14 @@ static inline void call_sprite_setUnk0x2c_battle_beastSpBuildSpriteMaskFromFlagT
     store_script_param(header, script_param);
 }
 
-/* Build the sprite mask for a battle beast by clearing bits whose corresponding
- * flag bytes are nonzero, then write it via sprite_setUnk0x2c.
- * Returns: mask (r0 for the final set call), dispatch r5, and the final r2. */
+/* Build the sprite mask for a battle beast by clearing bits whose corresponding flag bytes are
+ * nonzero, then write it via sprite_setUnk0x2c. */
 typedef struct {
     u32 mask;
     u32 dispatch_r5;
-    u32 final_r2;
 } MaskBuildResult;
 
-static MaskBuildResult build_battle_beast_mask(SubMenu *sprite, u32 r10) {
+static MaskBuildResult build_battle_beast_mask(SubMenu *sprite) {
     /* Table index = (oam_attr_hi + oam_attr_lo) * 4 */
     u32 tile_idx = sprite->TileIndexHigh + sprite->TileIndexLow;
     u32 entry = LD16(tile_idx * 4 + A_word_201DA80) - 0x90;
@@ -38647,15 +38501,14 @@ static MaskBuildResult build_battle_beast_mask(SubMenu *sprite, u32 r10) {
         p++;
     }
 
-    return (MaskBuildResult){ .mask = mask, .dispatch_r5 = dispatch.r5, .final_r2 = bit };
+    return (MaskBuildResult){ .mask = mask, .dispatch_r5 = dispatch.r5};
 }
 
 /* battle_beastSpBuildSpriteMaskFromFlagTable: r5 r6 r10 -> r0-r3 r8-r12 flags */
 Next battle_beastSpBuildSpriteMaskFromFlagTable(void) {
     u32 r5_save = R5;
-    MaskBuildResult m = build_battle_beast_mask(G(SubMenu, R6), R10);
+    MaskBuildResult m = build_battle_beast_mask(G(SubMenu, R6));
     call_sprite_setUnk0x2c_battle_beastSpBuildSpriteMaskFromFlagTable(m.mask, G(ObjectHeader, m.dispatch_r5));
-    R2 = m.final_r2;
     R5 = r5_save;
     RETURN_TO_CALLER();
 }
@@ -38773,9 +38626,8 @@ u32 ease_sub_record_fields(ObjectHeader *nibble_selector, SubMenu *source) {
     return reached;
 }
 
-/* battle_easeSubRecordFieldsStep_8118744(r5 = nibble selector, r6 = source) -> r0 = reached count */
 Next battle_easeSubRecordFieldsStep_8118744(void) {
-    R0 = ease_sub_record_fields(G(ObjectHeader, R5), G(SubMenu, R6));
+    ease_sub_record_fields(G(ObjectHeader, R5), G(SubMenu, R6));
     RETURN_TO_CALLER();
 }
 
@@ -38879,74 +38731,60 @@ static inline call_initGuiSprite_8002770_result_battleObject_initBeastSP_811880C
     return (call_initGuiSprite_8002770_result_battleObject_initBeastSP_811880C){ R4, R5, R6 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_initBeastSP_811880C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_battleObject_initBeastSP_811880C(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initBeastSP_811880C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initBeastSP_811880C call_sprite_loadAnimationData_battleObject_initBeastSP_811880C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initBeastSP_811880C){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_battleObject_initBeastSP_811880C(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battleObject_initBeastSP_811880C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+/* generated wrapper: sprite_noShadow calls its typed function set_sprite_no_shadow directly (C values, no guest registers) */
+static inline void call_sprite_noShadow_battleObject_initBeastSP_811880C(u32 object) {
+    set_sprite_no_shadow(G(ObjectHeader, object));
 }
 
 typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_initBeastSP_811880C;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
 static inline call_sprite_setPriority_8002E14_result_battleObject_initBeastSP_811880C call_sprite_setPriority_8002E14_battleObject_initBeastSP_811880C(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battleObject_initBeastSP_811880C){ R1, R2 };
+    SpritePriorityResult result = set_sprite_priority_sprite_setPriority_8002E14(r0, (u32)(uintptr_t)r5);
+    return (call_sprite_setPriority_8002E14_result_battleObject_initBeastSP_811880C){ result.attributes, result.priorityMask };
 }
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastSP_811880C(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+    slot_store_halfword_and_clear_field((u16)r0, (u32)(uintptr_t)r5);
 }
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastSP_811880C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+/* generated wrapper: sprite_setSubRecordFieldA_8003060 calls its typed function set_sub_record_field_a_sprite_setSubRecordFieldA_8003060 directly (C values, no guest registers) */
+static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastSP_811880C(u32 value, u32 obj) {
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(G(ObjectHeader, obj), (u8)value);
 }
 
-typedef struct { u32 r2; } call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastSP_811880C;
-/* register form: generated wrapper: sprite_setSubEntryPaletteBank_800304A has no typed C interface yet */
-static inline call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastSP_811880C call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastSP_811880C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubEntryPaletteBank_800304A);
-    return (call_sprite_setSubEntryPaletteBank_800304A_result_battleObject_initBeastSP_811880C){ R2 };
+PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
+/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
+static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastSP_811880C(u32 bank, u32 r5) {
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
 }
 
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_initBeastSP_811880C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+/* generated wrapper: sprite_setPalette calls its typed function set_sprite_palette directly (C values, no guest registers) */
+static inline void call_sprite_setPalette_battleObject_initBeastSP_811880C(u32 palette, u32 header) {
+    set_sprite_palette(palette, G(ObjectHeader, header));
 }
 
-typedef struct { u32 r3; bool c, v; } call_sprite_setCoordinates_result_battleObject_initBeastSP_811880C;
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline call_sprite_setCoordinates_result_battleObject_initBeastSP_811880C call_sprite_setCoordinates_battleObject_initBeastSP_811880C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-    return (call_sprite_setCoordinates_result_battleObject_initBeastSP_811880C){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+/* generated wrapper: sprite_setCoordinates calls its typed function set_sprite_coordinates directly (C values, no guest registers) */
+static inline void call_sprite_setCoordinates_battleObject_initBeastSP_811880C(u32 x, u32 y, u32 sprite) {
+    set_sprite_coordinates(x, y, G(BattleObject, sprite));
 }
 
 typedef struct { u32 r2, r3, r5, r10, r11; } call_battleObject_dispatchSpriteUpdate_8118874_result;
@@ -39059,12 +38897,11 @@ static inline void call_sprite_setAnimation_object_forceAnimIndex2(u32 animation
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_object_forceAnimIndex2;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_forceAnimIndex2 call_sprite_loadAnimationData_object_forceAnimIndex2(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_forceAnimIndex2){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_object_forceAnimIndex2(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
 /* Force animation index 2 on an object: set state to 1, run the easing
@@ -39085,7 +38922,7 @@ static u32 force_anim_index2(S2008450 *object, SubMenu *arg_r6) {
         return (u32)(uintptr_t)object;
 
     call_sprite_setAnimation_object_forceAnimIndex2(2, ((ObjectHeader *)object));
-    return call_sprite_loadAnimationData_object_forceAnimIndex2((u32)(uintptr_t)object).r5;
+    return call_sprite_loadAnimationData_object_forceAnimIndex2((u32)(uintptr_t)object);
 }
 
 /* object_forceAnimIndex2: r5 = object, r6 -> r5 */
@@ -39116,11 +38953,10 @@ typedef struct {
     bool z, n, c, v;
 } call_sprite_loadAnimationData_result_submenu_placeRowSpriteState23Anim3_81188EC;
 
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_submenu_placeRowSpriteState23Anim3_81188EC call_sprite_loadAnimationData_submenu_placeRowSpriteState23Anim3_81188EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_submenu_placeRowSpriteState23Anim3_81188EC){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_submenu_placeRowSpriteState23Anim3_81188EC(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 enum {
@@ -39193,12 +39029,10 @@ static inline void call_sprite_setAnimation_object_refreshAnimStateFromFlags(u32
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_object_refreshAnimStateFromFlags;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_refreshAnimStateFromFlags call_sprite_loadAnimationData_object_refreshAnimStateFromFlags(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_refreshAnimStateFromFlags){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_object_refreshAnimStateFromFlags(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 static void refresh_anim_state_from_flags(S2008450 *object, SubMenu *record) {
@@ -39262,12 +39096,10 @@ static inline void call_sprite_setAnimation_object_setupActorVariant(u32 animati
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_object_setupActorVariant;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_object_setupActorVariant call_sprite_loadAnimationData_object_setupActorVariant(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_object_setupActorVariant){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_object_setupActorVariant(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 static void setup_actor_variant(ObjectHeader *actor, SubMenu *actorData) {
@@ -39420,12 +39252,10 @@ static inline void call_sprite_setAnimation_sub_81189E0(u32 animationIndex, u32 
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_sub_81189E0;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sub_81189E0 call_sprite_loadAnimationData_sub_81189E0(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sub_81189E0){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_sub_81189E0(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 /* Offsets in the object at r5 (names inferred from how this function uses them). */
@@ -39477,12 +39307,10 @@ static inline void call_sprite_setAnimation_objectUpdateAnimByFlag(u32 animation
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_objectUpdateAnimByFlag;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_objectUpdateAnimByFlag call_sprite_loadAnimationData_objectUpdateAnimByFlag(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_objectUpdateAnimByFlag){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_objectUpdateAnimByFlag(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 static u32 update_object_anim_by_flag(S2008450 *object, SubMenu *linked_record) {
@@ -39532,12 +39360,10 @@ static inline void call_sprite_setAnimation_battleObject_beastSpSelectStateAndEa
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_beastSpSelectStateAndEase_8118A2C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_beastSpSelectStateAndEase_8118A2C call_sprite_loadAnimationData_battleObject_beastSpSelectStateAndEase_8118A2C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_beastSpSelectStateAndEase_8118A2C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_battleObject_beastSpSelectStateAndEase_8118A2C(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 static u32 select_beast_sp_state_and_ease(S2008450 *object, SubMenu *slot) {
@@ -39580,12 +39406,10 @@ static inline void call_sprite_setAnimation_submenu_placeRowSpriteState1Anim3_81
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1Anim3_8118A58;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1Anim3_8118A58 call_sprite_loadAnimationData_submenu_placeRowSpriteState1Anim3_8118A58(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_submenu_placeRowSpriteState1Anim3_8118A58){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_submenu_placeRowSpriteState1Anim3_8118A58(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 /* Offsets within the row sprite state (sprite) and the row record (row). */
@@ -39635,12 +39459,10 @@ static inline void call_sprite_setAnimation_sprite_applyAnimRequest(u32 animatio
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_sprite_applyAnimRequest;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_sprite_applyAnimRequest call_sprite_loadAnimationData_sprite_applyAnimRequest(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_sprite_applyAnimRequest){ R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline void call_sprite_loadAnimationData_sprite_applyAnimRequest(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sprite_applyAnimRequest;
@@ -39748,11 +39570,9 @@ u32 ease_linked_record_to_slot(S2008450 *cursor, SubMenu *obj) {
     return arrived_count;
 }
 
-/* submenu_easeLinkedRecordToSlot_8118AB0: r5 = cursor, r6 = object.
- * Returns the arrival count in r0; flags are set as cmp r0, #2 (Z set when both arrived). */
+/* submenu_easeLinkedRecordToSlot_8118AB0: r5 = cursor, r6 = object. */
 Next submenu_easeLinkedRecordToSlot_8118AB0(void) {
     u32 arrived_count = ease_linked_record_to_slot(G(S2008450, R5), G(SubMenu, R6));
-    R0 = arrived_count;
     SET_FLAGS_CMP(arrived_count, 2);
     RETURN_TO_CALLER();
 }
@@ -39850,12 +39670,11 @@ static inline void call_sprite_setAnimation_battleObject_initPanelCursor_8118BC8
     set_sprite_animation_sprite_setAnimation(object, (u8)animationIndex);
 }
 
-typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initPanelCursor_8118BC8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initPanelCursor_8118BC8 call_sprite_loadAnimationData_battleObject_initPanelCursor_8118BC8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initPanelCursor_8118BC8){ R2, R4, R5 };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_battleObject_initPanelCursor_8118BC8(u32 object) {
+    load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object));
+    return object;
 }
 
 SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
@@ -39864,13 +39683,10 @@ static inline void call_sprite_noShadow_battleObject_initPanelCursor_8118BC8(Obj
     set_sprite_no_shadow(object);
 }
 
-typedef struct { u32 r1, r2; } call_sprite_setPriority_8002E14_result_battleObject_initPanelCursor_8118BC8;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_battleObject_initPanelCursor_8118BC8 call_sprite_setPriority_8002E14_battleObject_initPanelCursor_8118BC8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battleObject_initPanelCursor_8118BC8){ R1, R2 };
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
+/* generated wrapper: sprite_setPriority_8002E14 calls its typed function set_sprite_priority_sprite_setPriority_8002E14 directly (C values, no guest registers) */
+static inline void call_sprite_setPriority_8002E14_battleObject_initPanelCursor_8118BC8(u32 priority, u32 object) {
+    set_sprite_priority_sprite_setPriority_8002E14(priority, object);
 }
 
 void slot_store_halfword_and_clear_field(u16 value, u32 slot);
@@ -39918,7 +39734,7 @@ static inline call_battleObject_updateByType_8118C2C_result call_battleObject_up
  * battleObject_updateByType call (r2, r3, r5, r10, r11). */
 static call_battleObject_updateByType_8118C2C_result init_panel_cursor(S2008450 *object, SubMenu *owner) {
     call_initGuiSprite_8002770_result_battleObject_initPanelCursor_8118BC8 gui;
-    call_sprite_loadAnimationData_result_battleObject_initPanelCursor_8118BC8 anim;
+    u32 anim;
     u32 row;
 
     object->Flags = 0x23;                                  /* object type tag */
@@ -39930,7 +39746,7 @@ static call_battleObject_updateByType_8118C2C_result init_panel_cursor(S2008450 
 
     call_sprite_setAnimation_battleObject_initPanelCursor_8118BC8(0, ((ObjectHeader *)object));
     anim = call_sprite_loadAnimationData_battleObject_initPanelCursor_8118BC8((u32)(uintptr_t)object);
-    object = G(S2008450, anim.r5);
+    object = G(S2008450, anim);
     call_sprite_noShadow_battleObject_initPanelCursor_8118BC8(((ObjectHeader *)object));
     call_sprite_setPriority_8002E14_battleObject_initPanelCursor_8118BC8(3, (u32)(uintptr_t)object);
     call_slotList_storeHalfwordAndClearField_800306C_battleObject_initPanelCursor_8118BC8(0x1E0, (u32)(uintptr_t)object);
@@ -40012,17 +39828,13 @@ Next battleObject_updateByType_8118C2C(void) {
 }
 
 /* ── setFlagTrue_8118C84 ── */
-/* Marks a flag byte as set (true).
- * Returns 1, the value the original leaves behind (and sets NZ from). */
-static u32 set_flag_true(u8 *flag) {
+/* Marks a flag byte as set (true). */
+static void set_flag_true(u8 *flag) {
     *flag = 1;
-    return 1;
 }
 
-/* setFlagTrue_8118C84(r5 = destination byte) -> r0 = 1, nz set */
 Next setFlagTrue_8118C84(void) {
-    R0 = set_flag_true(G(u8, R5));
-    SET_FLAGS_NZ(R0);
+    set_flag_true(G(u8, R5));
     RETURN_TO_CALLER();
 }
 
@@ -40504,11 +40316,10 @@ static inline call_initGuiSprite_8002770_result_battleObject_initBeastOutSprite_
     return (call_initGuiSprite_8002770_result_battleObject_initBeastOutSprite_8118EA8){ R4, R5, R6 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_initBeastOutSprite_8118EA8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_battleObject_initBeastOutSprite_8118EA8(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
 typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_battleObject_initBeastOutSprite_8118EA8;
@@ -40534,11 +40345,10 @@ static inline call_sprite_setPriority_8002E14_result call_sprite_setPriority_800
     return (call_sprite_setPriority_8002E14_result){ R1, R2 };
 }
 
-/* register form: generated wrapper: slotList_storeHalfwordAndClearField_800306C has no typed C interface yet */
+void slot_store_halfword_and_clear_field(u16 value, u32 slot);
+/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
 static inline void call_slotList_storeHalfwordAndClearField_800306C(u32 r0, S2008450 *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(slotList_storeHalfwordAndClearField_800306C);
+    slot_store_halfword_and_clear_field((u16)r0, (u32)(uintptr_t)r5);
 }
 
 /* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
@@ -41155,7 +40965,6 @@ static frame_mask_result test_frame_params_mask_c0(u32 lookup_key, u32 preserved
 /* sprite_testFrameParamsMaskC0_81190F8(first argument = lookup key, second argument preserved) -> nz */
 Next sprite_testFrameParamsMaskC0_81190F8(void) {
     frame_mask_result res = test_frame_params_mask_c0(R0, R5);
-    R0 = res.flag;
     R5 = res.preserved_arg;
     SET_FLAGS_NZ(res.flag);
     RETURN_TO_CALLER();

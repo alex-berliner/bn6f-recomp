@@ -17,14 +17,21 @@ CFLAGS ?= -O2
 # pointer, which varied with the ROM's path (docs/PROCESS.md, "The handoff save").
 MGBA_CFLAGS := -include mgba/flags.h
 
-.PHONY: all mgba_run record
+.PHONY: all mgba_run mgba_check record
 all: mgba_run record
 mgba_run: $(MGBA_RUN)
+mgba_check: $(dir $(MGBA_RUN))mgba_check
 record: $(RECORD)
 
 $(MGBA_RUN): mgba_run.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) $(MGBA_CFLAGS) -o $@ $< -lmgba
+
+# mgba_run with tools/read_check.h in it (tools/verify/check_reads.py). mgba_run itself stays the same file: its SHA-1 is
+# part of the key of the stored replays (tools/verify/lockstep.sh).
+$(dir $(MGBA_RUN))mgba_check: mgba_run.c read_check.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) $(MGBA_CFLAGS) -DREAD_CHECK -o $@ $< -lmgba
 
 $(RECORD): record.c paths.env
 	@mkdir -p $(@D)

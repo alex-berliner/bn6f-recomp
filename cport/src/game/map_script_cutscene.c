@@ -3613,25 +3613,19 @@ static inline bool call_check_screen_fade(u32 *r1_out) {
     return ((u32)result == (u32)1);
 }
 
-typedef struct {
-    u32 button_mask;
-    u32 skip_pressed;
-} CutsceneSkipResult;
-
 /* A cutscene can be skipped by pressing SELECT during a screen fade. */
-static CutsceneSkipResult cutscene_skip_test(void) {
+static u32 cutscene_skip_test(void) {
     u32 fade_status;
     if (call_check_screen_fade(&fade_status))
-        return (CutsceneSkipResult){ fade_status, 0 };
+        return 0;
 
     u16 pressed = eToolkit.JoypadPtr->Pressed;
-    return (CutsceneSkipResult){ JOYPAD_SELECT, pressed & JOYPAD_SELECT };
+    return pressed & JOYPAD_SELECT;
 }
 
 Next TryCutsceneSkip(void) {
-    CutsceneSkipResult result = cutscene_skip_test();
-    R1 = result.button_mask;
-    SET_FLAGS_NZ(result.skip_pressed);
+    u32 result = cutscene_skip_test();
+    SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
 
@@ -3731,11 +3725,9 @@ static u32 run_cutscene_camera_command(void) {
     return call_camera_command_handler(handler, (u32)(uintptr_t)script_ptr, command, &eCutsceneCameraInfo);
 }
 
-/* RunCutsceneCameraCommand: runs one command of the cutscene camera script.
- * Returns the handler's r0 with N and Z set from it. */
+/* RunCutsceneCameraCommand: runs one command of the cutscene camera script. */
 Next RunCutsceneCameraCommand(void) {
     R0 = run_cutscene_camera_command();
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -5351,12 +5343,11 @@ Next CutsceneCmd_pause(void) {
 /* ── CutsceneCmd_long_pause ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_TestCutsceneFlag_result_CutsceneCmd_long_pause;
-/* register form: generated wrapper: TestCutsceneFlag has no typed C interface yet */
+u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state);
+/* generated wrapper: TestCutsceneFlag calls its typed function test_cutscene_flag directly (C values, no guest registers) */
 static inline call_TestCutsceneFlag_result_CutsceneCmd_long_pause call_TestCutsceneFlag_CutsceneCmd_long_pause(u32 r0, CutsceneState *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(TestCutsceneFlag);
-    return (call_TestCutsceneFlag_result_CutsceneCmd_long_pause){ ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = test_cutscene_flag(r0, (u32)(uintptr_t)r5);
+    return (call_TestCutsceneFlag_result_CutsceneCmd_long_pause){ (result == 0), ((s32)result < 0) };
 }
 
 void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index);
@@ -11542,7 +11533,7 @@ Next ClearCutsceneFlag(void) {
 /* Test one flag in the cutscene's flag word.
  * Returns the flag's bit if it is set, else 0. Only the low byte of the flag
  * number counts, and numbers from 32 up match no bit. */
-static u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state) {
+u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state) {
     u32 shift = flag_number & 0xFF;
     u32 flag_bit = shift < 32 ? (u32)1 << shift : 0;
 

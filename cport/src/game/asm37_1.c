@@ -693,10 +693,8 @@ static u32 can_beast_out(Rec_can_beast_out_battle_object *battle_object, Toolkit
     }
 }
 
-/* battle_canBeastOut_8141AD2(r5 = battle object, r10 = toolkit) -> r0, flags NZ from r0 */
 Next battle_canBeastOut_8141AD2(void) {
     u32 result = can_beast_out(G(Rec_can_beast_out_battle_object, R5), G(Toolkit, R10));
-    R0 = result;
     SET_FLAGS_NZ(result);
     RETURN_TO_CALLER();
 }
@@ -1098,13 +1096,10 @@ static inline u32 call_battle_getEnemyIndexFromMapGroup_8142080_battle_clearEnem
     return find_enemy_index_for_map_group();
 }
 
-typedef struct { u32 r1, r2, r3; } call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102;
-/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
-static inline call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102 call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRange);
-    return (call_ClearEventFlagRange_result_battle_clearEnemyFlagRange_8142102){ R1, R2, R3 };
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
+/* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
+static inline void call_ClearEventFlagRange_battle_clearEnemyFlagRange_8142102(u32 flag, u32 count) {
+    clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
 /* Clear the event flags for the current enemy group.
@@ -1144,21 +1139,18 @@ static inline call_SetEventFlagFromImmediate_result_clearScenarioEffectState cal
     return (call_SetEventFlagFromImmediate_result_clearScenarioEffectState){ R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Clears the 0x40-byte scenario effect block at eScenarioEffectState2000780 + 8,
- * then sets event flag EVENT_740. Returns 0, the value the original leaves in r0. */
-static u32 clear_scenario_effect_state(void) {
+/* Clears the 0x40-byte scenario effect block at eScenarioEffectState2000780 + 8, then sets event flag
+ * EVENT_740. */
+static void clear_scenario_effect_state(void) {
     u32 effect_block = A_eScenarioEffectState2000780 + 8;
 
     call_ZeroFillByWord_clearScenarioEffectState(effect_block, 0x40);
     /* movflag EVENT_740: flag group 7, bit 0x40 */
     call_SetEventFlagFromImmediate_clearScenarioEffectState(7, 0x40);
-    return 0;
 }
 
-/* clearScenarioEffectState() -> r0 = 0, flags N/Z from r0 */
 Next clearScenarioEffectState(void) {
-    R0 = clear_scenario_effect_state();
-    SET_FLAGS_NZ(R0);
+    clear_scenario_effect_state();
     RETURN_TO_CALLER();
 }
 
@@ -1304,36 +1296,25 @@ Next e_scenarioEffectStateCountersAnySet(void) {
 }
 
 /* ── battleObject_beastOutTickCountdown_81421B2 ── */
-/* Decrement the 8-bit effect counter at eScenarioEffectState2000780[slot + 0x10]
- * if it is nonzero. Returns the new value as r0 (0 when the counter was already
- * zero) and as r2 (count - 1, which wraps to 0xFFFFFFFF when the count was zero). */
+/* Decrement the 8-bit effect counter at eScenarioEffectState2000780[slot + 0x10] if it is nonzero. */
 #define EFFECT_COUNTER_OFFSET 0x10
 
-typedef struct {
-    u32 r0;
-    u32 r2;
-} CounterStep;
-
-static CounterStep decrement_effect_counter(u32 slot) {
+static u32 decrement_effect_counter(u32 slot) {
     u8 *counter_addr = &eScenarioEffectState2000780[slot + 16];
     u32 count = *counter_addr;
-    CounterStep step;
+    u32 step;
 
-    step.r2 = count - 1;               /* wraps to 0xFFFFFFFF when count is 0 */
+    step = count - 1;               /* wraps to 0xFFFFFFFF when count is 0 */
     if (count == 0) {
-        step.r0 = 0;                   /* nothing to decrement; leave memory alone */
         return step;
     }
-    *counter_addr = step.r2;
-    step.r0 = step.r2;
+    *counter_addr = step;
     return step;
 }
 
-/* battleObject_beastOutTickCountdown_81421B2(r0 = slot, lr = return address) -> r0, r2; r5 is untouched */
 Next battleObject_beastOutTickCountdown_81421B2(void) {
-    CounterStep step = decrement_effect_counter(R0);
-    R0 = step.r0;
-    R2 = step.r2;
+    u32 step = decrement_effect_counter(R0);
+    R2 = step;
     RETURN_TO_CALLER();
 }
 
@@ -1419,11 +1400,9 @@ static SlotSearch find_effect_slot(u32 target) {
     return miss;
 }
 
-/* scenarioEffect_isEntryRegistered_81421E8(r0 = target) -> r0 = found (0/1), r1 = matching value or 0; sets N/Z from r0.
- * r4-r6 are restored by the original's pop, so they are left untouched here. */
+/* r4-r6 are restored by the original's pop, so they are left untouched here. */
 Next scenarioEffect_isEntryRegistered_81421E8(void) {
     SlotSearch search = find_effect_slot(R0);
-    R0 = search.found;
     R1 = search.last;
     SET_FLAGS_NZ(search.found);
     RETURN_TO_CALLER();
@@ -1435,7 +1414,7 @@ Next scenarioEffect_isEntryRegistered_81421E8(void) {
 /* Append one entry to the scenario effect log. The log counter lives at
  * offset 0x28 of the scenario effect state; each entry is a 32-bit word at
  * 0x2C + counter * 4 and holds the table byte selected by `index`. */
-static void append_scenario_effect_entry(u32 index) {
+void append_scenario_effect_entry(u32 index) {
     u32 state = A_eScenarioEffectState2000780;
     u32 counterOffset = A_byte_20007A8 - 0x2000780;
 
@@ -1594,7 +1573,7 @@ u32 store_soul_weapon_effect(void) {
 /* soulWeapons_setStateForCurrentMap_814227A(): no inputs beyond the call;
  * the callee-saved values are left unchanged. */
 Next soulWeapons_setStateForCurrentMap_814227A(void) {
-    R0 = store_soul_weapon_effect();
+    store_soul_weapon_effect();
     RETURN_TO_CALLER();
 }
 
@@ -3396,26 +3375,25 @@ enum {
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* field names are inferred from the queue's summary; the callee's result fields are not described yet */
-typedef struct { u32 queue_slot, queue_entry, queue_tag, queue_tracking; } call_QueueEightWordAlignedGFXTransfer_result;
 /* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
+static inline call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx call_QueueEightWordAlignedGFXTransfer(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result){ R4, R5, R6, R7 };
+    return (call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx){ R4, R5, R6, R7 };
 }
 
 /* Queue a VRAM transfer that uploads the Beast-Out SP sprite graphics.
  * The callee's tracking values are passed back to the caller unchanged.
  * Returns the four result values left by QueueEightWordAlignedGFXTransfer. */
-static call_QueueEightWordAlignedGFXTransfer_result queue_beast_sp_gfx(void) {
+call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx queue_beast_sp_gfx(void) {
     return call_QueueEightWordAlignedGFXTransfer(A_beastSpGfxTiles, BEAST_SP_GFX_VRAM_DEST, BEAST_SP_GFX_TRANSFER_LEN);
 }
 
 /* init_queueBeastSpGfx() -> queue_slot, queue_tracking (from QueueEightWordAlignedGFXTransfer) */
 Next init_queueBeastSpGfx(void) {
-    call_QueueEightWordAlignedGFXTransfer_result res = queue_beast_sp_gfx();
+    call_QueueEightWordAlignedGFXTransfer_result_init_queueBeastSpGfx res = queue_beast_sp_gfx();
     R4 = res.queue_slot;
     R7 = res.queue_tracking;
     RETURN_TO_CALLER();
@@ -4276,13 +4254,10 @@ static inline call_ow_getEventFlagIds_result_clearCybercrowLesson call_ow_getEve
     return (call_ow_getEventFlagIds_result_clearCybercrowLesson){ R0, R1, R4, R6, R7 };
 }
 
-typedef struct { u32 flags_left, flag_cursor, flag_word, count_left, last_flag; } call_ClearEventFlagRange_result;
-/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
-static inline call_ClearEventFlagRange_result call_ClearEventFlagRange(u32 r0, u32 r2) {
-    R0 = r0;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRange);
-    return (call_ClearEventFlagRange_result){ R1, R2, R3, R4, R5 };
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
+/* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
+static inline void call_ClearEventFlagRange(u32 flag, u32 count) {
+    clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
 /* Sizes for the cybercrow lesson reset. */
@@ -4967,11 +4942,11 @@ Next crow_decrementCounter(void) {
 
 /* ── sub_8143482 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; bool z, n; } call_ow_crowLessonTestAvailable_81434BA_result;
-/* register form: generated wrapper: ow_crowLessonTestAvailable_81434BA has no typed C interface yet */
-static inline call_ow_crowLessonTestAvailable_81434BA_result call_ow_crowLessonTestAvailable_81434BA(void) {
-    GUEST_CALL(ow_crowLessonTestAvailable_81434BA);
-    return (call_ow_crowLessonTestAvailable_81434BA_result){ R5, ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 ow_crow_lesson_test_available(void);
+/* generated wrapper: ow_crowLessonTestAvailable_81434BA calls its typed function ow_crow_lesson_test_available directly (C values, no guest registers) */
+static inline bool call_ow_crowLessonTestAvailable_81434BA(void) {
+    u32 result = ow_crow_lesson_test_available();
+    return result == 0;
 }
 
 work_area_init_result do_work_area_init(void);
@@ -5008,9 +4983,9 @@ static inline call_battleObject_updateSpriteGfxForAll_8046854_result_sub_8143482
 #define CROW_LESSON_FLAG_OFS (A_byte_2001013 - 0x2001010)
 
 static void update_crow_lesson_state(void) {
-    call_ow_crowLessonTestAvailable_81434BA_result test =
+    bool test =
         call_ow_crowLessonTestAvailable_81434BA();
-    if (!test.z)                       /* bne: test not available */
+    if (!test)                       /* bne: test not available */
         return;
 
     if (LD8(A_eStruct2001010 + CROW_LESSON_FLAG_OFS) != 0) {
@@ -5062,7 +5037,7 @@ enum {
 };
 
 /* Return 0 if the Cybercrow lesson can be offered here, or 1 otherwise. */
-static u32 ow_crow_lesson_test_available(void) {
+u32 ow_crow_lesson_test_available(void) {
     if (!call_TestPETMenuDataFlag_ow_crowLessonTestAvailable_81434BA(1))
         return 1;
 
@@ -5698,13 +5673,10 @@ static inline u32 call_groundmanMinigame_getEntryFlagPair_8143B5E_ow_resetGround
     return groundman_entry_flag_pair(add_value).first;
 }
 
-typedef struct { u32 unusedA, unusedB; } call_ClearEventFlagRange_result_ow_resetGroundmanMinigameProgress;
-/* register form: generated wrapper: ClearEventFlagRange has no typed C interface yet */
-static inline call_ClearEventFlagRange_result_ow_resetGroundmanMinigameProgress call_ClearEventFlagRange_ow_resetGroundmanMinigameProgress(u32 firstFlag, u32 flagCount) {
-    R0 = firstFlag;
-    R2 = flagCount;
-    GUEST_CALL(ClearEventFlagRange);
-    return (call_ClearEventFlagRange_result_ow_resetGroundmanMinigameProgress){ R4, R5 };
+ClearedFlags clear_event_flag_range_ClearEventFlagRange(u32 flag, u32 count);
+/* generated wrapper: ClearEventFlagRange calls its typed function clear_event_flag_range_ClearEventFlagRange directly (C values, no guest registers) */
+static inline void call_ClearEventFlagRange_ow_resetGroundmanMinigameProgress(u32 flag, u32 count) {
+    clear_event_flag_range_ClearEventFlagRange(flag, count);
 }
 
 typedef struct { u32 unusedA, unusedB, unusedC, unusedD, unusedE; } call_ClearEventFlagRangeFromImmediate_result;

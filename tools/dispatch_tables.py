@@ -83,6 +83,7 @@ replaces an installed switch says installed false; claude_convert.reexport_idiom
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import dataclasses
 import json
@@ -104,6 +105,10 @@ IDIOM = ROOT / "build-claude-convert" / "_idiomatic"
 NAMES = IDIOM / "dispatch-pilot.names"
 SNAPSHOTS = ROOT / "build-snapshots"
 MAX_SWITCH = 8                     # ROADMAP 4d: a switch for 8 entries or fewer
+# tools/dispatch_direct.py (2026-12-22): every dispatcher, not only the ones a route runs, tables up to 40 entries, and
+# handlers that still make guest calls of their own (tools/abi/preserves.py names the entries where that shows).
+WIDE = False
+MAX_WIDE = 40
 JUMP_TABLE = re.compile(r"^#define (\w+) \(\(const u32 \*\)\(uintptr_t\)A_\w+\)\s*/\* 0x([0-9A-Fa-f]{8}) jump table, (\d+) entr", re.M)
 REG = r"(?:R(?:[0-9]|1[0-2])|LR)"
 GUEST_WRITE = re.compile(r"\b(?:R(?:[0-9]|1[0-2])|SP|LR)\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|\bSET_FLAGS_|\bcpu\.\w+\s*=(?!=)"
@@ -137,8 +142,10 @@ def tables() -> dict[str, Table]:
     for n, a in names.items():
         at[a].append(n)
     out = {}
-    for m in JUMP_TABLE.finditer(HEADER.read_text()):
-        addr, count = int(m[2], 16), int(m[3])
+    found = [(m[1], int(m[2], 16), int(m[3])) for m in JUMP_TABLE.finditer(HEADER.read_text())]
+    if WIDE:
+        found += undeclared_tables({n for n, _, _ in found}, names, at, units, rom)
+    for name, addr, count in found:
         off = addr - data_types.ROM_BASE
         words = [int.from_bytes(rom[off + 4 * i: off + 4 * i + 4], "little") for i in range(count)]
         handlers = []
@@ -150,7 +157,27 @@ def tables() -> dict[str, Table]:
         starts = at.get(after & ~1, [])
         is_code = bool(after & 1) and data_types.ROM_BASE <= after < data_types.ROM_BASE + len(rom) \
             and any(n in units for n in starts)
-        out[m[1]] = Table(m[1], addr, count, words, handlers, after, is_code)
+        out[name] = Table(name, addr, count, words, handlers, after, is_code)
+    return out
+
+
+def undeclared_tables(known: set[str], names: dict[str, int], at: dict[int, list[str]], units: dict, rom: bytes) -> list[tuple[str, int, int]]:
+    """Tables the header leaves out: labels the game files read a handler from, whose ROM words are all code addresses
+    of functions up to the next label. (name, address, entries)"""
+    import data_types
+    used = set(re.findall(r"\bA_((?:off|jt)_[0-9A-Fa-f]{7})\b", "".join(f.read_text(errors="replace") for f in GAME.glob("*.c"))))
+    starts = sorted(at)
+    out = []
+    for n in sorted(used - known):
+        addr = names.get(n)
+        if addr is None or addr % 4 or not data_types.ROM_BASE <= addr < data_types.ROM_BASE + len(rom):
+            continue
+        end = starts[bisect.bisect_right(starts, addr)] if addr < starts[-1] else addr
+        words = [int.from_bytes(rom[a - data_types.ROM_BASE: a - data_types.ROM_BASE + 4], "little") for a in range(addr, end - 3, 4)]
+        while words and words[-1] == 0:
+            words.pop()        # padding before the next label
+        if words and all(w & 1 and any(x in units for x in at.get(w & ~1, [])) for w in words):
+            out.append((n, addr, len(words)))
     return out
 
 
@@ -207,6 +234,8 @@ class Handler:
     args: list[str]            # the adapter's arguments: `G(AIAttackVars, R7)`, `R5`
     dest: int | None           # the register the adapter sets from the result
     flags: bool                # the adapter sets flags (SET_FLAGS_*)
+    out: dict = dataclasses.field(default_factory=dict)       # WIDE: register -> its value after the adapter, over the
+                                                              # entry registers and `result` (tools/adapters.py)
 
 
 class Context:
@@ -239,6 +268,8 @@ class Context:
             adapters = [f for f in self.by_name.get(entry, []) if f.kind == "adapter"]
             return f"{entry} has no typed function behind a thin adapter" + ("" if adapters else " (lifted only)")
         calls = [s for s in c.statements if not s.startswith("SET_FLAGS")]
+        if not calls:
+            return self.symbolic_handler(entry, c)
         m = re.fullmatch(r"(?:R(\d+) = )?(\w+)\((.*)\);", calls[0])
         args = [a.strip() for a in re.findall(r"G\(\w+, R\d+\)|R\d+", m[3])]
         pm = re.fullmatch(rf"({unwrap.PRIMITIVE}(?: \*+| )){re.escape(c.typed)}\((.*)\)", c.prototype)
@@ -249,13 +280,30 @@ class Context:
             return f"{entry}: the adapter's arguments do not match {c.typed}'s parameters"
         if "*" in pm[1]:
             return f"{entry}: {c.typed} returns a pointer"
-        if c.guest or c.writes:        # unwrap's rule for the 4b relaxations (guest_writer): the typed function leaves guest state alone
+        if c.guest:
+            return f"{entry}: {c.typed} uses guest state"
+        if not WIDE and c.writes:        # unwrap's rule for the 4b relaxations (guest_writer): the typed function leaves guest state alone
             return f"{entry}: {c.typed} changes guest state (unwrap.touches_guest)"
-        why = self.guest_use(c.file, c.typed)
+        why = None if WIDE else self.guest_use(c.file, c.typed)
         if why:
             return f"{entry}: {why}"
         return Handler(entry, c.typed, c.file, c.static, pm[1].strip(), params, args,
                        int(m[1]) if m[1] else None, len(calls) != len(c.statements))
+
+    def symbolic_handler(self, entry: str, c) -> Handler | str:
+        """The handler ENTRY whose adapter is more than `[R0 =] typed(R0, ...);` (a result struct, several registers)."""
+        a = c.adapter
+        if not WIDE or a is None:
+            return f"{entry} has no typed function behind a thin adapter it can read"
+        if c.guest:
+            return f"{entry}: {c.typed} uses guest state"
+        if a.outs:
+            return f"{entry}: its adapter hands {c.typed} the address of a local"
+        import unwrap
+        typed = c.new_name or c.typed
+        pm = re.fullmatch(rf"(.*?)\b{re.escape(typed)}\((.*)\)", c.prototype)
+        return Handler(entry, typed, c.file, c.static, pm[1].strip(), unwrap.split_params(pm[2]), a.args, None,
+                       any(x is not None for x in (a.nz, a.cv, a.c)), dict(a.out))
 
     def resolve(self, file: str, name: str) -> list:
         """The definitions a call of NAME from FILE reaches: a static one of FILE, else the non-static ones; every
@@ -530,11 +578,11 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     if "GUEST_CALL_ADDR" not in code:
         raise NotEligible("no call through a code address (the table is read as data)")
     t = ctx.tables[plan.table]
-    if t.count > MAX_SWITCH:
+    if t.count > (MAX_WIDE if WIDE else MAX_SWITCH):
         raise NotEligible("more than 8 entries (typedef or context-struct form)", f"{t.count} entries")
-    if part.owner not in ctx.executed:
+    if not WIDE and part.owner not in ctx.executed:
         raise NotEligible("not run by a route")
-    if not (SNAPSHOTS / part.owner).is_dir():
+    if not WIDE and not (SNAPSHOTS / part.owner).is_dir():
         raise NotEligible("no captured calls")
     if not north_star.rewritten(part.owner):
         raise NotEligible("typed code not rewritten (north_star.rewritten)")
@@ -620,11 +668,14 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         raise NotEligible("index assigned after its declaration", ivar)
     # the other arguments of the helper must be plain values
     for a in args:
-        if a != target_arg and not re.fullmatch(r"[\w.>\-\[\]]+", a):
+        if a != target_arg and not re.fullmatch(r"(?:\(u32\))?(?:\(uintptr_t\))?[\w.>\-\[\]]+", a):
             raise NotEligible("helper argument not a plain value", a[:60])
     # nothing between the adapter's entry and the call writes a guest register
+    early = False
     for c in sorted(set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", fcode)) - NOT_CALLS - {H.name, F.name}):
-        if c in ctx.by_name:
+        if WIDE:
+            early |= c in ctx.by_name and code.find(c, F.body[0]) < site.start()
+        elif c in ctx.by_name:
             why = ctx.guest_use(file, c)
             if why:
                 raise NotEligible("the dispatcher calls a function that uses guest state", why)
@@ -647,7 +698,20 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     nargs = split_args(code[copen + 1:cclose])
     if len(nargs) != len(fparams):
         raise NotEligible("typed function not called once from the adapter", "argument count")
-    fexported = F.name in unwrap.exports_of(part.owner, ctx.game)
+    if not hasattr(ctx, "called_in"):          # name -> the parts that call it
+        ctx.called_in = collections.defaultdict(set)
+        for _, (_, ps) in ctx.parts.items():
+            for q in ps:
+                for n in re.findall(r"\b(\w+)\(", q.text):
+                    ctx.called_in[n].add(q.owner)
+    fexported = bool(ctx.called_in[F.name] - {part.owner})
+    if WIDE:
+        for r, hp in list(H.sets.items()):
+            a = re.sub(r"^\(u32\)\(uintptr_t\)|^\(uintptr_t\)", "", args[H.params.index(hp)])
+            k = next((i for i, p in enumerate(fparams) if p.split()[-1].lstrip("*") == a), None)
+            if r == 10 and a == unwrap.TOOLKIT or k is not None and assigned(fcode, a) == 0 and \
+                    re.fullmatch(rf"R{r}|G\(\w+, R{r}\)", " ".join(nargs[k].split())):
+                del H.sets[r]              # it holds that value since the adapter was entered
     # each handler's arguments as C values
     channels: dict[tuple[int, str], str] = {}        # (register, C type) -> parameter name in F
     new_params: list[tuple[str, str, str]] = []      # (C declaration, adapter argument, register)
@@ -657,6 +721,8 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
         key = (reg, ctype)
         if key in channels:
             return channels[key]
+        if early and (reg < 4 or reg == 12 or re.search(rf"\bR{reg}\s*=(?!=)", code[:N.body[0]].replace(text[slice(*H.span)], ""))):
+            raise NotEligible("a handler reads a register an earlier call may have changed", f"R{reg}")
         expect = f"R{reg}" if ctype == "u32" else f"G({ctype[:-2].strip()}, R{reg})"
         for p, a in zip(fparams, nargs):
             pname = p.split()[-1].lstrip("*")
@@ -689,6 +755,12 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
                 return unwrap.TOOLKIT
             return channel(r, "u32", want)
         m = re.fullmatch(r"G\((\w+), R(\d+)\)", arg)
+        if m is None or m[1] == "Toolkit":
+            import adapters
+            regs = {x: value(x, "u32", "") for x in set(adapters.REG.findall(arg)) if x not in ("SP", "LR")}
+            if "SP" in arg or "LR" in arg:
+                raise NotEligible("a handler takes sp or lr")
+            return adapters.substitute(arg, regs).replace(f"G(Toolkit, {unwrap.TOOLKIT})", "&eToolkit")
         r = int(m[2])
         if r in H.sets:
             raise NotEligible("a handler takes a pointer the helper computes")
@@ -699,6 +771,11 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             return channel(r, "u32", f"arg{r}")
         if h.dest == r:
             return call
+        if f"R{r}" in h.out:
+            e = h.out[f"R{r}"]
+            if not re.fullmatch(r"result(?:\.\w+)?", e):
+                raise NotEligible("a register a handler computes reaches the entry's caller", e)
+            return call + e[6:]
         if r in H.sets:
             v = args[H.params.index(H.sets[r])]
             if v == target_arg:
@@ -713,7 +790,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     # what reaches the entry's caller
     observed: set[int] = set()
     for e, h in handlers.items():
-        left = ({h.dest} if h.dest is not None else set()) | set(H.sets)
+        left = ({h.dest} if h.dest is not None else set()) | set(H.sets) | {int(r[1:]) for r in h.out if r[1:].isdigit()}
         for r in left - H.restored:
             if unwrap.unobserved({r}, False, text):
                 observed.add(r)
@@ -739,7 +816,9 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
     cases = [(i * step, h) for i, h in enumerate(t.handlers)]
     if not cases_match_rom(t, cases):
         raise NotEligible("cases do not match the ROM words")
-    used_names = set(re.findall(r"\b[A-Z_][A-Z0-9_]*\b", "\n".join(ctx.texts.values()))) | header_identifiers()
+    if not hasattr(ctx, "upper_names"):
+        ctx.upper_names = set(re.findall(r"\b[A-Z_][A-Z0-9_]*\b", "\n".join(ctx.texts.values()))) | header_identifiers()
+    used_names = set(ctx.upper_names)
     used_names -= set(re.findall(r"^\s+(RUN_\w+) = ", plan.installed, re.M))   # the switch this rewrite replaces
     consts: list[tuple[str, int, str]] = []
     seen: set[str] = set()
@@ -774,7 +853,7 @@ def _analyse(ctx: Context, file: str, part, plan: Plan, named: list[str], pointe
             body = [f"{call};"]
         else:
             v = reg_value(handlers[h], out_reg, call)
-            body = ([] if v == call else [f"{call};"])
+            body = ([] if v.startswith(call) else [f"{call};"])
             body.append({"return": f"return {v};", "assign": f"{var} = {v};", "decl": f"{var} = {v};"}.get(form, f"return {v};"))
         if form in ("stmt", "assign", "decl") and carry is None:
             body.append("break;")

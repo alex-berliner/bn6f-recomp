@@ -1282,10 +1282,10 @@ static inline call_SetBGScrollCallbacks_result_RobotControlComp_LoadBGAnim call_
     return (call_SetBGScrollCallbacks_result_RobotControlComp_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_RobotControlComp_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -1575,10 +1575,10 @@ static inline call_SetBGScrollCallbacks_result call_SetBGScrollCallbacks(u32 r0,
     return (call_SetBGScrollCallbacks_result){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -1891,10 +1891,10 @@ static inline call_SetBGScrollCallbacks_result_JudgeTreeComp_LoadBGAnim call_Set
     return (call_SetBGScrollCallbacks_result_JudgeTreeComp_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_JudgeTreeComp_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -1942,30 +1942,20 @@ Next JudgeTreeComp_LoadBGAnim(void) {
 }
 
 /* ── JudgeTreeComp_UnkFunction_80691d4 ── */
-/* register form: the handler is looked up in the per-map handler table (no struct covers it),
- * then entered with the game state, the table offset and its own address in the registers it
- * expects; the caller's saved registers must survive the call even if the handler overwrites them */
-static void call_map_handler_JudgeTreeComp_UnkFunction_80691d4(u32 game_state, u32 table_offset) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-    u32 handler = LD32(A_off_80691EC + table_offset);
-
-    R5 = game_state;
-    R6 = table_offset;
-    R7 = handler;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
+/* the handlers of off_80691EC (typed functions, called directly) */
+void nullsub_31_body(void);
+void do_nothing_nullsub_32(void);
+void nullsub_33_body(void);
 /* Size in bytes of one entry of the per-map handler table. */
 enum {
     MAP_HANDLER_ENTRY_SIZE = 4
+};
+
+/* Selectors of off_80691EC (a byte offset; the ROM words, in order: 0x080691f9, 0x080691fb, 0x080691fd). */
+enum {
+    RUN_NULLSUB_31 = 0,
+    RUN_NULLSUB_32 = 4,
+    RUN_NULLSUB_33 = 8,
 };
 
 /* Run the JudgeTree comp routine that belongs to the current map number. */
@@ -1973,7 +1963,19 @@ static void run_judge_tree_comp_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 table_offset = game_state->MapNumber * MAP_HANDLER_ENTRY_SIZE;
 
-    call_map_handler_JudgeTreeComp_UnkFunction_80691d4((uintptr_t)game_state, table_offset);
+    switch (table_offset) {
+    case RUN_NULLSUB_31:
+        nullsub_31_body();
+        break;
+    case RUN_NULLSUB_32:
+        do_nothing_nullsub_32();
+        break;
+    case RUN_NULLSUB_33:
+        nullsub_33_body();
+        break;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x46f746f7) */
+        break;
+    }
 }
 
 /* JudgeTreeComp_UnkFunction_80691d4(); the output registers are left as the handler sets them */
@@ -1985,7 +1987,7 @@ Next JudgeTreeComp_UnkFunction_80691d4(void) {
 /* ── nullsub_31 ── */
 /* Empty handler: the original returns immediately and changes nothing.
  * Kept as a typed function so the adapter has the usual shape. */
-static void nullsub_31_body(void) {
+void nullsub_31_body(void) {
 }
 
 /* nullsub_31() -> nothing */
@@ -1996,7 +1998,7 @@ Next nullsub_31(void) {
 
 /* ── nullsub_32 ── */
 /* Empty placeholder routine: does nothing and returns immediately. */
-static void do_nothing_nullsub_32(void) {
+void do_nothing_nullsub_32(void) {
 }
 
 Next nullsub_32(void) {
@@ -2006,7 +2008,7 @@ Next nullsub_32(void) {
 
 /* ── nullsub_33 ── */
 /* nullsub_33: an empty routine in the game's code. It does nothing and returns at once. */
-static void nullsub_33_body(void) {
+void nullsub_33_body(void) {
 }
 
 /* nullsub_33() -> nothing */
@@ -2267,37 +2269,39 @@ Next MrWeatherComp_LoadBGAnim(void) {
 }
 
 /* ── MrWeatherComp_UnkFunction_806a1b4 ── */
-/* register form: the map handlers are reached through a jump table and are entered
- * with r5 = game state, r6 = table offset and r7 = their own address; the original
- * also restores r4-r7 after the handler returns. */
-static void call_map_handler_MrWeatherComp_UnkFunction_806a1b4(u32 handler, u32 game_state, u32 table_offset) {
-    u32 saved_r4 = R4;
-    u32 saved_r5 = R5;
-    u32 saved_r6 = R6;
-    u32 saved_r7 = R7;
-
-    R5 = game_state;
-    R6 = table_offset;
-    R7 = handler;
-    GUEST_CALL_ADDR(handler);
-
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
-
+/* the handlers of off_806A1CC (typed functions, called directly) */
+void nullsub_67_body(void);
+void nullsub_68_body(void);
+void do_nothing_nullsub_69(void);
 enum {
     HANDLER_TABLE_ENTRY_SIZE = 4  /* size of one code pointer in the per-map handler table */
+};
+
+/* Selectors of off_806A1CC (a byte offset; the ROM words, in order: 0x0806a1d9, 0x0806a1db, 0x0806a1dd). */
+enum {
+    RUN_NULLSUB_67 = 0,
+    RUN_NULLSUB_68 = 4,
+    RUN_NULLSUB_69 = 8,
 };
 
 /* Run the Mr. Weather's comp routine that belongs to the current map. */
 static void run_mr_weather_comp_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 table_offset = game_state->MapNumber * HANDLER_TABLE_ENTRY_SIZE;
-    u32 handler = off_806A1CC[table_offset / sizeof(*off_806A1CC)]; /* Per-map handler table in ROM */
 
-    call_map_handler_MrWeatherComp_UnkFunction_806a1b4(handler, (uintptr_t)game_state, table_offset);
+    switch (table_offset) {
+    case RUN_NULLSUB_67:
+        nullsub_67_body();
+        break;
+    case RUN_NULLSUB_68:
+        nullsub_68_body();
+        break;
+    case RUN_NULLSUB_69:
+        do_nothing_nullsub_69();
+        break;
+    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x46f746f7) */
+        break;
+    }
 }
 
 Next MrWeatherComp_UnkFunction_806a1b4(void) {
@@ -2307,7 +2311,7 @@ Next MrWeatherComp_UnkFunction_806a1b4(void) {
 
 /* ── nullsub_67 ── */
 /* Placeholder routine: the game calls it as a no-op hook and it does nothing. */
-static void nullsub_67_body(void) {
+void nullsub_67_body(void) {
 }
 
 /* nullsub_67() -- returns immediately, touches no registers or memory */
@@ -2318,7 +2322,7 @@ Next nullsub_67(void) {
 
 /* ── nullsub_68 ── */
 /* An empty stub in the original game: it does nothing. */
-static void nullsub_68_body(void) {
+void nullsub_68_body(void) {
 }
 
 Next nullsub_68(void) {
@@ -2328,7 +2332,7 @@ Next nullsub_68(void) {
 
 /* ── nullsub_69 ── */
 /* Does nothing: an intentionally empty routine in the original game. */
-static void do_nothing_nullsub_69(void) {
+void do_nothing_nullsub_69(void) {
 }
 
 /* nullsub_69() */
@@ -2884,10 +2888,10 @@ static inline call_SetBGScrollCallbacks_result_HomePages_LoadBGAnim call_SetBGSc
     return (call_SetBGScrollCallbacks_result_HomePages_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_HomePages_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -3397,10 +3401,10 @@ static inline call_SetBGScrollCallbacks_result_Comps1_LoadBGAnim call_SetBGScrol
     return (call_SetBGScrollCallbacks_result_Comps1_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Comps1_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -3829,10 +3833,10 @@ static inline call_SetBGScrollCallbacks_result_Comps2_LoadBGAnim call_SetBGScrol
     return (call_SetBGScrollCallbacks_result_Comps2_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Comps2_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -4265,10 +4269,10 @@ static inline call_SetBGScrollCallbacks_result_CentralArea_LoadBGAnim call_SetBG
     return (call_SetBGScrollCallbacks_result_CentralArea_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_CentralArea_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -4549,10 +4553,10 @@ static inline call_SetBGScrollCallbacks_result_SeasideArea_LoadBGAnim call_SetBG
     return (call_SetBGScrollCallbacks_result_SeasideArea_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_SeasideArea_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -4871,10 +4875,10 @@ static inline call_SetBGScrollCallbacks_result_GreenArea_LoadBGAnim call_SetBGSc
     return (call_SetBGScrollCallbacks_result_GreenArea_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_GreenArea_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -5154,10 +5158,10 @@ static inline call_SetBGScrollCallbacks_result_Underground_LoadBGAnim call_SetBG
     return (call_SetBGScrollCallbacks_result_Underground_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Underground_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -5438,10 +5442,10 @@ static inline call_SetBGScrollCallbacks_result_SkyACDCArea_LoadBGAnim call_SetBG
     return (call_SetBGScrollCallbacks_result_SkyACDCArea_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_SkyACDCArea_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -5803,10 +5807,10 @@ static inline call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim call_SetBGScr
     return (call_SetBGScrollCallbacks_result_Undernet_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_Undernet_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
@@ -5852,21 +5856,21 @@ Next Undernet_LoadBGAnim(void) {
 }
 
 /* ── Undernet_UnkFunction_807cfcc ── */
+/* the handlers of off_807CFE4 (typed functions, called directly) */
+void do_nothing_nullsub_84(void);
+void do_nothing_85(void);
+void do_nothing_nullsub_86(void);
+void do_nothing_nullsub_87(void);
 /* Number of per-map handlers in the Undernet table at off_807CFE4. */
 #define UNDERNET_MAP_HANDLER_COUNT 4
 
-/* Call one per-map Undernet handler through its code address
- * (the original's `mov lr, pc; bx r7`).
- * register form: the original pushes r4-r7 before the indirect call and pops
- * them after it, so whatever the handler does to them is undone here too. */
-static void call_undernet_map_handler(u32 handler) {
-    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    GUEST_CALL_ADDR(handler);
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R6 = saved_r6;
-    R7 = saved_r7;
-}
+/* Selectors of off_807CFE4 (an index; the ROM words, in order: 0x0807cff5, 0x0807cff7, 0x0807cff9, 0x0807cffb). */
+enum {
+    RUN_NULLSUB_84 = 0,
+    RUN_NULLSUB_85 = 1,
+    RUN_NULLSUB_86 = 2,
+    RUN_NULLSUB_87 = 3,
+};
 
 /* Run the Undernet handler for the current map: look up the map number in the
  * game state and call the handler from the table (all are nullsubs in BN6F).
@@ -5875,8 +5879,22 @@ static void run_undernet_map_handler(void) {
     GameState *game_state = eToolkit.GameStatePtr;
     u32 map_number = game_state->MapNumber;
     /* ROM table of handler code addresses. */
-    u32 handler    = off_807CFE4[map_number];
-    call_undernet_map_handler(handler);
+    switch (map_number) {
+    case RUN_NULLSUB_84:
+        do_nothing_nullsub_84();
+        break;
+    case RUN_NULLSUB_85:
+        do_nothing_85();
+        break;
+    case RUN_NULLSUB_86:
+        do_nothing_nullsub_86();
+        break;
+    case RUN_NULLSUB_87:
+        do_nothing_nullsub_87();
+        break;
+    default:   /* out of domain: index 4 or more would jump through the code that follows the table (ROM word 0x46f746f7) */
+        break;
+    }
 }
 
 /* Undernet_UnkFunction_807cfcc() */
@@ -5887,7 +5905,7 @@ Next Undernet_UnkFunction_807cfcc(void) {
 
 /* ── nullsub_84 ── */
 /* Empty hook: does nothing. */
-static void do_nothing_nullsub_84(void) {
+void do_nothing_nullsub_84(void) {
 }
 
 /* nullsub_84() */
@@ -5898,7 +5916,7 @@ Next nullsub_84(void) {
 
 /* ── nullsub_85 ── */
 /* Empty routine: does nothing in game terms. */
-static void do_nothing_85(void) {
+void do_nothing_85(void) {
 }
 
 /* nullsub_85() */
@@ -5909,7 +5927,7 @@ Next nullsub_85(void) {
 
 /* ── nullsub_86 ── */
 /* Intentionally does nothing: a placeholder routine in the original game. */
-static void do_nothing_nullsub_86(void) {
+void do_nothing_nullsub_86(void) {
 }
 
 /* nullsub_86() */
@@ -5921,7 +5939,7 @@ Next nullsub_86(void) {
 /* ── nullsub_87 ── */
 /* nullsub_87 (0807CFFA, THUMB): a placeholder that does nothing and returns to its caller.
  * Callers pass it where a callback is required but no work is needed. */
-static void do_nothing_nullsub_87(void) {
+void do_nothing_nullsub_87(void) {
 }
 
 /* nullsub_87(lr) -> (none): returns straight to the caller. */
@@ -6112,10 +6130,10 @@ static inline call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim 
     return (call_SetBGScrollCallbacks_result_GraveyardImmortalArea_LoadBGAnim){ R2, R3, R4 };
 }
 
-/* register form: generated wrapper: GetRenderInfoLCDControl has no typed C interface yet */
+u16 get_render_info_lcd_control(u32 unused);
+/* generated wrapper: GetRenderInfoLCDControl calls its typed function get_render_info_lcd_control directly (C values, no guest registers) */
 static inline u32 call_GetRenderInfoLCDControl_GraveyardImmortalArea_LoadBGAnim(void) {
-    GUEST_CALL(GetRenderInfoLCDControl);
-    return R0;
+    return get_render_info_lcd_control(A_eToolkit);
 }
 
 /* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */

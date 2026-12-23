@@ -22,7 +22,7 @@ static inline void call_ZeroFillByWord_sub_80385F0(u32 r0, u32 r1) {
 #define SCRATCH_BUFFER_SIZE 0x10
 #define MAIN_JUMPTABLE_STATE_0C 0x0C
 
-static void reset_scratch_and_set_main_state(void) {
+void reset_scratch_and_set_main_state(void) {
     call_ZeroFillByWord_sub_80385F0(A_byte_2011E40, SCRATCH_BUFFER_SIZE);
     u8 *main_index_ptr = G(u8, eToolkit.MainJumptableIndexPtr);
     ST8((u32)(uintptr_t)main_index_ptr, MAIN_JUMPTABLE_STATE_0C);
@@ -76,25 +76,22 @@ Next battle_runState(void) {
 
 /* ── init_battleScene ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r5; } call_chatbox_8040818_result_init_battleScene;
-/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
-static inline call_chatbox_8040818_result_init_battleScene call_chatbox_8040818_init_battleScene(void) {
-    GUEST_CALL(chatbox_8040818);
-    return (call_chatbox_8040818_result_init_battleScene){ R5 };
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_init_battleScene(void) {
+    hide_chatbox_visible(&eToolkit);
 }
 
-typedef struct { u32 r3; bool c, v; } call_toolkit_applyOverlayPalette_80015FC_result_init_battleScene;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result_init_battleScene call_toolkit_applyOverlayPalette_80015FC_init_battleScene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result_init_battleScene){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC_init_battleScene(u32 entry_index) {
+    apply_overlay_palette(entry_index);
 }
 
-/* register form: generated wrapper: SetRenderInfoLCDControl has no typed C interface yet */
-static inline void call_SetRenderInfoLCDControl_init_battleScene(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(SetRenderInfoLCDControl);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_init_battleScene(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
 }
 
 void clear_render_info(u32 unused_toolkit);
@@ -109,11 +106,10 @@ static inline void call_renderInfo_80017A0_init_battleScene(void) {
     clear_render_mosaic_size(G(Toolkit, A_eToolkit));
 }
 
-typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_init_battleScene;
-/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
-static inline call_resetAllGraphicsState_8005F40_result_init_battleScene call_resetAllGraphicsState_8005F40_init_battleScene(void) {
-    GUEST_CALL(resetAllGraphicsState_8005F40);
-    return (call_resetAllGraphicsState_8005F40_result_init_battleScene){ R4, R5, R6, R7 };
+u32 reset_all_graphics_state_resetAllGraphicsState_8005F40(void);
+/* generated wrapper: resetAllGraphicsState_8005F40 calls its typed function reset_all_graphics_state_resetAllGraphicsState_8005F40 directly (C values, no guest registers) */
+static inline void call_resetAllGraphicsState_8005F40_init_battleScene(void) {
+    reset_all_graphics_state_resetAllGraphicsState_8005F40();
 }
 
 void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
@@ -177,57 +173,40 @@ static void init_battle_scene_setup(void) {
     state_ptr->idx_00 = BATTLE_SCENE_STATE_READY;
 }
 
-/* init_battleScene(r5 = state pointer) -> r0 = 4, flags N/Z from that value; C and V as left by SetScreenFade. */
 Next init_battleScene(void) {
     init_battle_scene_setup();
-    R0 = BATTLE_SCENE_STATE_READY;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
 /* ── battle_fadeDoneStartWaitTimer_8038674 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_battle_fadeDoneStartWaitTimer_8038674;
-/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+u32 screen_fade_active_flag(void);
+typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result_battle_fadeDoneStartWaitTimer_8038674;
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
 static inline call_IsScreenFadeActive_result_battle_fadeDoneStartWaitTimer_8038674 call_IsScreenFadeActive_battle_fadeDoneStartWaitTimer_8038674(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return (call_IsScreenFadeActive_result_battle_fadeDoneStartWaitTimer_8038674){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result_battle_fadeDoneStartWaitTimer_8038674){ result, (u32)result == (u32)1 };
 }
 
-/* Result of one step of the fade-done wait timer. r0 is the value for the caller.
- * nz_value is a value whose N/Z flags match the flags the original leaves behind. */
-typedef struct {
-    u32 r0;
-    u32 nz_value;
-} FadeWaitOutcome;
+/* Result of one step of the fade-done wait timer. */
 
 /* Once the screen fade has finished, arm the wait timer on the battle object:
  * the 16-bit timer at +4 is set to 0xB4 and the state byte at +0 is set to 8.
  * While the fade is still running, nothing is written. */
-static FadeWaitOutcome fade_done_start_wait_timer(Rec_fade_done_start_wait_timer_battle_obj *battle_obj) {
+static void fade_done_start_wait_timer(Rec_fade_done_start_wait_timer_battle_obj *battle_obj) {
     call_IsScreenFadeActive_result_battle_fadeDoneStartWaitTimer_8038674 fade = call_IsScreenFadeActive_battle_fadeDoneStartWaitTimer_8038674();
-    FadeWaitOutcome out;
 
     if (fade.z) {
-        /* Fade still active: keep the callee's r0; flags are Z set, N clear (value 0). */
-        out.r0 = fade.r0;
-        out.nz_value = 0;
-        return out;
+        return;
     }
 
     /* Fade finished: start the 0xB4-frame wait and move to state 8. */
     battle_obj->unk_04 = 0xB4;
     battle_obj->unk_00 = 8;
-    out.r0 = 8;
-    out.nz_value = 8;   /* the original's MOVS r0, #8 sets N/Z from 8 */
-    return out;
 }
 
-/* battle_fadeDoneStartWaitTimer_8038674(r5 = battle object) -> r0 */
 Next battle_fadeDoneStartWaitTimer_8038674(void) {
-    FadeWaitOutcome out = fade_done_start_wait_timer(G(Rec_fade_done_start_wait_timer_battle_obj, R5));
-    R0 = out.r0;
-    SET_FLAGS_NZ(out.nz_value);
+    fade_done_start_wait_timer(G(Rec_fade_done_start_wait_timer_battle_obj, R5));
     RETURN_TO_CALLER();
 }
 
@@ -248,70 +227,38 @@ static inline call_SetScreenFade_result_battle_waitTimerThenAdvanceState call_Se
 
 #define WAIT_ADVANCE_KEYS 0x0B   /* A | B | Select */
 
-/* Result of one timer step. flagA/flagB are the operands of the ADDS that reproduces the
- * N, Z, C, V flags the original leaves (see SET_FLAGS_ADD in the adapter). */
-typedef struct {
-    u32 r0;
-    u32 r1;
-    u32 flagA;
-    u32 flagB;
-} TimerStepResult;
+/* Result of one timer step. */
 
-static TimerStepResult wait_timer_then_advance(Rec_wait_timer_then_advance_state *state, u32 r1_in) {
-    TimerStepResult out;
+static void wait_timer_then_advance(Rec_wait_timer_then_advance_state *state) {
     u16 timer = state->unk_04;
 
-    /* Timer still running: count it down and store it back. The flags match SUBS timer, 1. */
+    /* Timer still running: count it down and store it back. */
     if (timer != 0) {
         u16 remaining = (u16)(timer - 1);
         state->unk_04 = remaining;
-        out.r0 = remaining;
-        out.r1 = r1_in;
-        out.flagA = 0xFFFFFFFF;          /* ADDS -1 + timer: same N, Z, C, V as SUBS timer, 1 */
-        out.flagB = timer;
-        return out;
+        return;
     }
 
     /* Timer expired: wait for one of the advance keys. */
     Joypad *joypad = eToolkit.JoypadPtr;
     u16 pressed = joypad->Pressed;
     if ((pressed & WAIT_ADVANCE_KEYS) == 0) {
-        out.r0 = pressed;
-        out.r1 = WAIT_ADVANCE_KEYS;      /* tst leaves r1 = mask; Z set, C/V from 0 - 1 */
-        out.flagA = 0;                   /* ADDS 0, 0: Z=1, N=0, C=0, V=0 */
-        out.flagB = 0;
-        return out;
+        return;
     }
 
     /* Key pressed: fade out, then advance the state. The state byte is written through
      * r5 as SetScreenFade leaves it, as the original does. */
     call_SetScreenFade_result_battle_waitTimerThenAdvanceState fade = call_SetScreenFade_battle_waitTimerThenAdvanceState(0xC, 8);
     fade.r5->idx_00 = 0xC;
-    out.r0 = 0xC;
-    out.r1 = fade.r1;
 
-    /* N=0 and Z=0 from the value 0xC; C and V are the ones SetScreenFade left. */
+    /* N=0 and Z=0 from the value 0xC. */
     if (fade.c && fade.v) {
-        out.flagA = 0x80000000;          /* ADDS gives result 1, C=1, V=1 */
-        out.flagB = 0x80000001;
     } else if (fade.c) {
-        out.flagA = 0xFFFFFFFF;          /* ADDS gives result 0xC, C=1, V=0 */
-        out.flagB = 0xD;
-    } else {
-        /* C=0 with V=1 cannot be produced by the ADDS/CMP flag macros; this case
-         * falls back to C=0, V=0. */
-        out.flagA = 0xC;                 /* ADDS gives result 0xC, C=0, V=0 */
-        out.flagB = 0;
     }
-    return out;
 }
 
-/* battle_waitTimerThenAdvanceState: r5 = state object, returns r0 r1 and flags */
 Next battle_waitTimerThenAdvanceState(void) {
-    TimerStepResult res = wait_timer_then_advance(G(Rec_wait_timer_then_advance_state, R5), R1);
-    R0 = res.r0;
-    R1 = res.r1;
-    SET_FLAGS_ADD(res.flagA, res.flagB);
+    wait_timer_then_advance(G(Rec_wait_timer_then_advance_state, R5));
     RETURN_TO_CALLER();
 }
 
@@ -871,10 +818,10 @@ Next sub_8038C10(void) {
 
 /* ── battle_beastOutTickSettleAndEmote_8038C78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_811DBF0 has no typed C interface yet */
-static inline void call_sub_811DBF0(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_811DBF0);
+void set_struct_state_if_found(u32 key);
+/* generated wrapper: sub_811DBF0 calls its typed function set_struct_state_if_found directly (C values, no guest registers) */
+static inline void call_sub_811DBF0(u32 key) {
+    set_struct_state_if_found(key);
 }
 
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_e_setEntryField14Signed_result;
@@ -970,10 +917,10 @@ Next battle_beastOutTickSettleAndEmote_8038C78(void) {
 
 /* ── battle_scrollLayersTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: sub_811DBF0 has no typed C interface yet */
-static inline void call_sub_811DBF0_battle_scrollLayersTick(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_811DBF0);
+void set_struct_state_if_found(u32 key);
+/* generated wrapper: sub_811DBF0 calls its typed function set_struct_state_if_found directly (C values, no guest registers) */
+static inline void call_sub_811DBF0_battle_scrollLayersTick(u32 key) {
+    set_struct_state_if_found(key);
 }
 
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_e_setEntryField14Signed_result_battle_scrollLayersTick;
@@ -1376,11 +1323,10 @@ Next battle_emotionWindowSetupOnTimer_8038E5C(void) {
 
 /* ── sub_8038E78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sub_8039180_result;
-/* register form: generated wrapper: sub_8039180 has no typed C interface yet */
-static inline call_sub_8039180_result call_sub_8039180(void) {
-    GUEST_CALL(sub_8039180);
-    return (call_sub_8039180_result){ R4, R5, R6, R7 };
+void copy_background_tile_block2(void);
+/* generated wrapper: sub_8039180 calls its typed function copy_background_tile_block2 directly (C values, no guest registers) */
+static inline void call_sub_8039180(void) {
+    copy_background_tile_block2();
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_sub_8038E78;
@@ -1801,7 +1747,6 @@ void init_emotion_slots_and_unpack_gfx(void) {
 
 Next battle_initEmotionSlotsAndUnpackGfx_8039024(void) {
     init_emotion_slots_and_unpack_gfx();
-    SET_FLAGS_CMP(1, 1);    /* flags left by the loop's final slot decrement (1 - 1) */
     RETURN_TO_CALLER();
 }
 
@@ -1957,15 +1902,10 @@ Next sub_803916C(void) {
 
 /* ── sub_8039180 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
-static inline void call_CopyBackgroundTiles_sub_8039180(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R5 = r5;
-    GUEST_CALL(CopyBackgroundTiles);
+CopyTilesResult copy_background_tile_block(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height);
+/* generated wrapper: CopyBackgroundTiles calls its typed function copy_background_tile_block directly (C values, no guest registers) */
+static inline void call_CopyBackgroundTiles_sub_8039180(u32 start_col, u32 start_row, u32 block_index, u32 tile_ids_addr, u32 width, u32 height) {
+    copy_background_tile_block(start_col, start_row, block_index, tile_ids_addr, width, height);
 }
 
 /* Copy the 32x32 background tile block 2 (tile IDs at unk_2018A00) into the
@@ -3594,10 +3534,9 @@ static inline call_clearStructBufferPair_result call_clearStructBufferPair(u32 r
     return (call_clearStructBufferPair_result){ R1, R2, G(Rec_copy_init_data_obj, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Set up the battle scene: LCD control, render setup, overlay palette, chatbox,
- * sprite animations, E-struct records, and the two struct buffers at base offsets.
- * Returns 4, the scene state value stored at base+1. */
-static u32 init_battle_scene(u32 base) {
+/* Set up the battle scene: LCD control, render setup, overlay palette, chatbox, sprite animations,
+ * E-struct records, and the two struct buffers at base offsets. */
+static void init_battle_scene(u32 base) {
     call_SetRenderInfoLCDControl_battle_initScene(0x1F40);
     call_renderInfo_8001788_battle_initScene();
     call_renderInfo_80017A0_battle_initScene();
@@ -3617,13 +3556,10 @@ static u32 init_battle_scene(u32 base) {
     base = (u32)(uintptr_t)call_clearStructBufferPair(base).r5;
 
     ST8(base + 1, 4);
-    return 4;
 }
 
-/* battle_initScene(r5 = scene base) -> r0 = 4, flags set from it. */
 Next battle_initScene(void) {
-    R0 = init_battle_scene(R5);
-    SET_FLAGS_NZ(R0);
+    init_battle_scene(R5);
     RETURN_TO_CALLER();
 }
 
@@ -3817,12 +3753,10 @@ static inline void call_rfu_initLinkSessionStateVars_rfu_tryStartLinkSession(voi
     init_link_session_state_vars();
 }
 
-typedef struct { u32 r4; } call_sub_814695C_result_rfu_tryStartLinkSession;
-/* register form: generated wrapper: sub_814695C has no typed C interface yet */
-static inline call_sub_814695C_result_rfu_tryStartLinkSession call_sub_814695C_rfu_tryStartLinkSession(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_814695C);
-    return (call_sub_814695C_result_rfu_tryStartLinkSession){ R4 };
+void receive_peer_string(u8 *source);
+/* generated wrapper: sub_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
+static inline void call_sub_814695C_rfu_tryStartLinkSession(u32 source) {
+    receive_peer_string((u8 *)(uintptr_t)source);
 }
 
 typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_803C418_result_rfu_tryStartLinkSession;
@@ -3832,13 +3766,10 @@ static inline call_sub_803C418_result_rfu_tryStartLinkSession call_sub_803C418_r
     return (call_sub_803C418_result_rfu_tryStartLinkSession){ R0, R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6; } call_sub_81469BC_result_rfu_tryStartLinkSession;
-/* register form: generated wrapper: sub_81469BC has no typed C interface yet */
-static inline call_sub_81469BC_result_rfu_tryStartLinkSession call_sub_81469BC_rfu_tryStartLinkSession(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(sub_81469BC);
-    return (call_sub_81469BC_result_rfu_tryStartLinkSession){ R4, R5, R6 };
+void store_value_bytes(u8 *callee_r0, u32 value);
+/* generated wrapper: sub_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
+static inline void call_sub_81469BC_rfu_tryStartLinkSession(u32 callee_r0, u32 value) {
+    store_value_bytes((u8 *)(uintptr_t)callee_r0, value);
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r12; bool c, v; } call_rfu_initLinkSession_result_rfu_tryStartLinkSession;
@@ -4664,17 +4595,16 @@ static inline call_PlaySoundEffect_result_sub_8039CB4 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_8039CB4){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Try to jack the player in using the slot record at `slot` (r5).
- * The jack-in is refused when the record's two counters reach the limit from
- * ow_checkJackInFlag. Returns true if the jack-in went through. */
-static bool try_jack_in_sub_8039CB4(Rec_try_jack_in_sub_8039CB4_slot *slot) {
+/* Try to jack the player in using the slot record at `slot` (r5). The jack-in is refused when the
+ * record's two counters reach the limit from ow_checkJackInFlag. */
+static void try_jack_in_sub_8039CB4(Rec_try_jack_in_sub_8039CB4_slot *slot) {
     u32 limit = call_ow_checkJackInFlag_sub_8039CB4().r0;
     u32 count = (u32)slot->unk_0E + (u32)slot->unk_0B;
 
     if ((s32)count >= (s32)limit) {
         /* Refused: play the "can't jack in" cue and leave the slot as it is. */
         call_PlaySoundEffect_sub_8039CB4(SOUND_CANT_JACK_IN, limit);
-        return false;
+        return;
     }
 
     /* Look up the slot's name data, then pack it into the two save buffers. */
@@ -4690,12 +4620,10 @@ static bool try_jack_in_sub_8039CB4(Rec_try_jack_in_sub_8039CB4_slot *slot) {
         call_chatbox_dispatchNetworkScript_803BB2C_sub_8039CB4(0xC, saved.r4, saved.r5);
     chat.r5->unk_01 = 0x28;
     call_PlaySoundEffect_sub_8039CB4(SOUND_SELECT_67, chat.r2);
-    return true;
 }
 
-/* sub_8039CB4(r5 = slot record) -> r0 = 1 if jacked in, else 0 */
 Next sub_8039CB4(void) {
-    R0 = try_jack_in_sub_8039CB4(G(Rec_try_jack_in_sub_8039CB4_slot, R5));
+    try_jack_in_sub_8039CB4(G(Rec_try_jack_in_sub_8039CB4_slot, R5));
     RETURN_TO_CALLER();
 }
 
@@ -6827,11 +6755,10 @@ static inline call_sprite_drawGlyphString_result call_sprite_drawGlyphString(u32
     return (call_sprite_drawGlyphString_result){ R5, R6, R7 };
 }
 
-/* register form: generated wrapper: sub_8146728 has no typed C interface yet */
-static inline u32 call_sub_8146728(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_8146728);
-    return R0;
+u32 read_u16_le_at_offset_0B(Rec_read_u16_le_at_offset_0B_base *base);
+/* generated wrapper: sub_8146728 calls its typed function read_u16_le_at_offset_0B directly (C values, no guest registers) */
+static inline u32 call_sub_8146728(u32 base) {
+    return read_u16_le_at_offset_0B(G(Rec_read_u16_le_at_offset_0B_base, base));
 }
 
 typedef struct { u32 r5, r6; } call_sub_803B9C0_result;
@@ -6845,13 +6772,10 @@ static inline call_sub_803B9C0_result call_sub_803B9C0(u32 r0, u32 r1, u32 r2, u
     return (call_sub_803B9C0_result){ R5, R6 };
 }
 
-typedef struct { u32 r2, r5, r6; } call_submenu_setRowStyleFlag_result;
-/* register form: generated wrapper: submenu_setRowStyleFlag has no typed C interface yet */
-static inline call_submenu_setRowStyleFlag_result call_submenu_setRowStyleFlag(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(submenu_setRowStyleFlag);
-    return (call_submenu_setRowStyleFlag_result){ R2, R5, R6 };
+void set_row_style_flag(u32 row_bit, u32 clear_mode);
+/* generated wrapper: submenu_setRowStyleFlag calls its typed function set_row_style_flag directly (C values, no guest registers) */
+static inline void call_submenu_setRowStyleFlag(u32 row_bit, u32 clear_mode) {
+    set_row_style_flag(row_bit, clear_mode);
 }
 
 typedef struct { u32 r2, r3, r5, r6; } call_rfu_drawConnectedPlayerRow_803A1D8_result_rfu_drawConnectedPlayerEntries;
@@ -7188,13 +7112,10 @@ static inline call_sprite_drawGlyphString_result_rfu_drawConnectedPlayerRow_803A
     return (call_sprite_drawGlyphString_result_rfu_drawConnectedPlayerRow_803A1D8){ R3, R5, R6, R7 };
 }
 
-typedef struct { u32 r2; } call_submenu_setRowStyleFlag_result_rfu_drawConnectedPlayerRow_803A1D8;
-/* register form: generated wrapper: submenu_setRowStyleFlag has no typed C interface yet */
-static inline call_submenu_setRowStyleFlag_result_rfu_drawConnectedPlayerRow_803A1D8 call_submenu_setRowStyleFlag_rfu_drawConnectedPlayerRow_803A1D8(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(submenu_setRowStyleFlag);
-    return (call_submenu_setRowStyleFlag_result_rfu_drawConnectedPlayerRow_803A1D8){ R2 };
+void set_row_style_flag(u32 row_bit, u32 clear_mode);
+/* generated wrapper: submenu_setRowStyleFlag calls its typed function set_row_style_flag directly (C values, no guest registers) */
+static inline void call_submenu_setRowStyleFlag_rfu_drawConnectedPlayerRow_803A1D8(u32 row_bit, u32 clear_mode) {
+    set_row_style_flag(row_bit, clear_mode);
 }
 
 /* Draw one connected player's row: a name glyph string on the left, a second
@@ -7240,11 +7161,10 @@ static inline call_sprite_drawGlyphString_result_rfu_drawJoinCodeHeader call_spr
     return (call_sprite_drawGlyphString_result_rfu_drawJoinCodeHeader){ R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_803C418_result;
-/* register form: generated wrapper: sub_803C418 has no typed C interface yet */
-static inline call_sub_803C418_result call_sub_803C418(void) {
-    GUEST_CALL(sub_803C418);
-    return (call_sub_803C418_result){ R0, R4, R5, R6, R7 };
+u32 run_leaf_unless_jumptable_18(void);
+/* generated wrapper: sub_803C418 calls its typed function run_leaf_unless_jumptable_18 directly (C values, no guest registers) */
+static inline u32 call_sub_803C418(void) {
+    return run_leaf_unless_jumptable_18();
 }
 
 /* register form: generated wrapper: sub_803B9C0 has no typed C interface yet */
@@ -7265,7 +7185,7 @@ Rec_draw_join_code_header_base *draw_join_code_header(Rec_draw_join_code_header_
 
     call_sprite_drawGlyphString_rfu_drawJoinCodeHeader(0x43, 2, 0xA, header_x, code_value);
 
-    u32 toolkit_state = call_sub_803C418().r0;
+    u32 toolkit_state = call_sub_803C418();
     call_sub_803B9C0_rfu_drawJoinCodeHeader(0x1A, 7, 4, toolkit_state);
 
     return base;
@@ -7309,7 +7229,7 @@ static u32 lsl_by_register(u32 value, u32 amount) {
 /* Set or clear one row-style bit. Bit number 'row_bit' selects the bit.
  * If 'clear_mode' is zero, call the clear routine; otherwise call the set routine.
  * The results are left in r2 by the callee wrappers, so this returns nothing. */
-static void set_row_style_flag(u32 row_bit, u32 clear_mode) {
+void set_row_style_flag(u32 row_bit, u32 clear_mode) {
     u32 flag_mask = lsl_by_register(1, row_bit);
 
     if (clear_mode == 0)
@@ -7495,7 +7415,6 @@ static void chatbox_wait_then_setup_wipe(Rec_chatbox_wait_step_update_entities_c
 Next chatbox_waitFlagThenSetupWipe_803A2CC(void) {
     chatbox_wait_then_setup_wipe(G(Rec_chatbox_wait_step_update_entities_chatbox, R5));
     R0 = 1;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -7863,11 +7782,10 @@ static inline call_sprite_drawGlyphString_result_sprite_drawValuePairAndQueueOam
     return (call_sprite_drawGlyphString_result_sprite_drawValuePairAndQueueOam){ R5, R6, R7 };
 }
 
-typedef struct { u32 r0, r4, r5, r6, r7; } call_sub_803C418_result_sprite_drawValuePairAndQueueOam;
-/* register form: generated wrapper: sub_803C418 has no typed C interface yet */
-static inline call_sub_803C418_result_sprite_drawValuePairAndQueueOam call_sub_803C418_sprite_drawValuePairAndQueueOam(void) {
-    GUEST_CALL(sub_803C418);
-    return (call_sub_803C418_result_sprite_drawValuePairAndQueueOam){ R0, R4, R5, R6, R7 };
+u32 run_leaf_unless_jumptable_18(void);
+/* generated wrapper: sub_803C418 calls its typed function run_leaf_unless_jumptable_18 directly (C values, no guest registers) */
+static inline u32 call_sub_803C418_sprite_drawValuePairAndQueueOam(void) {
+    return run_leaf_unless_jumptable_18();
 }
 
 typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_sprite_queueOamEntryAt_result;
@@ -7881,11 +7799,10 @@ static inline call_sprite_queueOamEntryAt_result call_sprite_queueOamEntryAt(u32
     return (call_sprite_queueOamEntryAt_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* register form: generated wrapper: sub_8146728 has no typed C interface yet */
-static inline u32 call_sub_8146728_sprite_drawValuePairAndQueueOam(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_8146728);
-    return R0;
+u32 read_u16_le_at_offset_0B(Rec_read_u16_le_at_offset_0B_base *base);
+/* generated wrapper: sub_8146728 calls its typed function read_u16_le_at_offset_0B directly (C values, no guest registers) */
+static inline u32 call_sub_8146728_sprite_drawValuePairAndQueueOam(u32 base) {
+    return read_u16_le_at_offset_0B(G(Rec_read_u16_le_at_offset_0B_base, base));
 }
 
 /* Draws the two-value readout for this battle object and queues the OAM
@@ -7900,7 +7817,7 @@ static call_sprite_queueOamEntryAt_result draw_value_pair_and_queue_oam(Rec_draw
 
     /* Icon for the first value, placed at (0x58, 0x18). */
     {
-        u32 first_icon_arg = call_sub_803C418_sprite_drawValuePairAndQueueOam().r0;
+        u32 first_icon_arg = call_sub_803C418_sprite_drawValuePairAndQueueOam();
         call_sprite_queueOamEntryAt(0x58, 0x18, 4, first_icon_arg);
     }
 
@@ -8604,12 +8521,10 @@ Next sub_803A740(void) {
 
 /* ── sub_803A752 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5; } call_sub_803B674_result_sub_803A752;
-/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
-static inline call_sub_803B674_result_sub_803A752 call_sub_803B674_sub_803A752(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
-    return (call_sub_803B674_result_sub_803A752){ R4, R5 };
+void load_background_tile_block(u32 index);
+/* generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 calls its typed function load_background_tile_block directly (C values, no guest registers) */
+static inline void call_sub_803B674_sub_803A752(u32 index) {
+    load_background_tile_block(index);
 }
 
 enum {
@@ -8662,7 +8577,6 @@ Next battle_loadBackgroundTileRange_803A764(void) {
     R5 = call_each_slot(R5);
     /* The original's last flag-setting instruction is "cmp r4, #0x20" after r4 was
      * incremented to 0x21, so the flags come from comparing 0x21 with 0x20. */
-    SET_FLAGS_CMP(0x21, 0x20);
     RETURN_TO_CALLER();
 }
 
@@ -8887,12 +8801,10 @@ enum {
 };
 
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 state; } call_sub_803BA64_result_sub_803A7EC;
-/* register form: generated wrapper: sub_803BA64 has no typed C interface yet */
-static inline call_sub_803BA64_result_sub_803A7EC call_sub_803BA64_sub_803A7EC(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sub_803BA64);
-    return (call_sub_803BA64_result_sub_803A7EC){ R5 };
+sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in);
+/* generated wrapper: sub_803BA64 calls its typed function copy_chatbox_script_standard_frame directly (C values, no guest registers) */
+static inline u32 call_sub_803BA64_sub_803A7EC(u32 r5_in) {
+    return copy_chatbox_script_standard_frame(G(u8, r5_in)).r5;
 }
 
 typedef struct { u32 markerX, markerY, state; } call_sub_803BA74_result_sub_803A7EC;
@@ -8960,7 +8872,7 @@ static sub_803A7EC_result run_sub_803A7EC(BattleObject *state) {
     call_sub_803B522_result_sub_803A7EC tutorialResult;
     sub_803A7EC_result out;
 
-    state = G(BattleObject, call_sub_803BA64_sub_803A7EC((u32)(uintptr_t)state).state);
+    state = G(BattleObject, call_sub_803BA64_sub_803A7EC((u32)(uintptr_t)state));
 
     endMarkers = call_sub_803BA74_sub_803A7EC((u32)(uintptr_t)state);   /* also yields the marker position for the next call */
     state = G(BattleObject, endMarkers.state);
@@ -9117,16 +9029,13 @@ u32 reset_battle_object(BattleObject *battle_object) {
     return RESET_POSE_ANIM_STEP;
 }
 
-/* sub_803A85C(r5 = object) -> r0 */
 Next sub_803A85C(void) {
-    R0 = reset_battle_object(G(BattleObject, R5));
-    SET_FLAGS_NZ(R0);
+    reset_battle_object(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803A86A ── */
-/* Clear the object's three state bytes: +0x1F gets 1, +0x1D and +2 get 0.
- * Returns 0, which is what the original leaves in r0. */
+/* Clear the object's three state bytes: +0x1F gets 1, +0x1D and +2 get 0. */
 u32 reset_object_state_sub_803A86A(Rec_reset_object_state_sub_803A86A_object *object) {
     object->unk_1F = 1;
     object->unk_1D = 0;
@@ -9134,17 +9043,14 @@ u32 reset_object_state_sub_803A86A(Rec_reset_object_state_sub_803A86A_object *ob
     return 0;
 }
 
-/* sub_803A86A(r5 = object) -> r0 = 0, with flags from that MOVS (Z set) */
 Next sub_803A86A(void) {
-    R0 = reset_object_state_sub_803A86A(G(Rec_reset_object_state_sub_803A86A_object, R5));
-    SET_FLAGS_NZ(R0);
+    reset_object_state_sub_803A86A(G(Rec_reset_object_state_sub_803A86A_object, R5));
     RETURN_TO_CALLER();
 }
 
 /* ── battle_markTurnCompleted_803A878 ── */
-/* Marks a battle object's turn as completed: sets its AI type to 1,
- * clears its contact offset Y, and sets its type to 4.
- * Returns 4, the value the original leaves in r0 (and sets NZ from). */
+/* Marks a battle object's turn as completed: sets its AI type to 1, clears its contact offset Y, and
+ * sets its type to 4. */
 u32 mark_turn_completed(BattleObject *object) {
     object->AIType = 1;
     object->ContactOffsetY = 0;
@@ -9152,10 +9058,8 @@ u32 mark_turn_completed(BattleObject *object) {
     return 4;
 }
 
-/* battle_markTurnCompleted_803A878(r5 = object) -> r0 */
 Next battle_markTurnCompleted_803A878(void) {
-    R0 = mark_turn_completed(G(BattleObject, R5));
-    SET_FLAGS_NZ(R0);
+    mark_turn_completed(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }
 
@@ -9845,36 +9749,25 @@ static inline call_PlaySoundEffect_result_sub_803AB94 call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_803AB94){ R1, R2, R3, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Chatbox cursor delay, body of sub_803AB94. The byte at obj+0x10 counts down.
- * If it is already zero, nothing else happens and r0 is -1, as the original's
- * SUBS leaves it. Otherwise store the decremented count, reclaim the chatbox
- * free-list tail (0x10, 0x30), clear the byte at +0x13 of the object the callee
- * returns in r5, and play the cursor-move sound. Returns the value the original
- * leaves in r0. */
-static u32 tick_chatbox_cursor(u8 *obj, u32 r2_in) {
+/* Chatbox cursor delay, body of sub_803AB94. The byte at obj+0x10 counts down. */
+static void tick_chatbox_cursor(u8 *obj, u32 r2_in) {
     u8 delay = obj[16];
     if (delay == 0)
-        return 0xFFFFFFFFu;
+        return;
 
     obj[16] = delay - 1;
     obj = call_chatbox_reclaimFreeListTail_803C0BE_sub_803AB94(0x10, 0x30, obj);
     obj[19] = 0;
     call_PlaySoundEffect_sub_803AB94(SOUND_CUR_MOVE_80, r2_in);
-    return SOUND_CUR_MOVE_80;
 }
 
-/* sub_803AB94: adapter.
- * Flags depend on the path. When the byte is zero, the original's last
- * flag-setting instruction is SUBS 0 - 1 (N=1, Z=0, C=0, V=0). The other path
- * ends in PlaySoundEffect, whose flags are left by the call and overwrite
- * anything set earlier. So the zero-path flags are set before the typed call:
- * that path makes no calls and keeps them, and the other path replaces them
- * with the callee's flags. The pop restores r4-r7 to their entry values, since
- * the callees change them. r1, r2, r3 and r10 are left as the callee set them. */
+/* sub_803AB94: adapter. So the zero-path flags are set before the typed call: that path makes no calls
+ * and keeps them, and the other path replaces them with the callee's flags. The pop restores r4-r7 to
+ * their entry values, since the callees change them. r1, r2, r3 and r10 are left as the callee set
+ * them. */
 Next sub_803AB94(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7;
-    SET_FLAGS_CMP(0, 1);
-    R0 = tick_chatbox_cursor(G(u8, entry_r5), R2);
+    tick_chatbox_cursor(G(u8, entry_r5), R2);
     R4 = entry_r4; R5 = entry_r5; R6 = entry_r6; R7 = entry_r7;
     RETURN_TO_CALLER();
 }
@@ -9960,13 +9853,10 @@ enum {
 
 #define FLAG_OPERAND_SIGN_BIT 0x80000000u
 
-/* Result: the done state, plus two operands whose CMP leaves the flags the original leaves. */
-
 CurDoneResult mark_battle_obj_cur_done(BattleObject *obj, u32 sound_arg) {
     CurDoneResult out;
     out.doneState = BATTLE_OBJ_STATE_CUR_DONE;
 
-    /* Already marked done: the original's CMP gives Z=1, N=0, C=1, V=0. */
     if (obj->CurState == BATTLE_OBJ_STATE_CUR_DONE) {
         out.flagOperandA = BATTLE_OBJ_STATE_CUR_DONE;
         out.flagOperandB = BATTLE_OBJ_STATE_CUR_DONE;
@@ -9978,8 +9868,6 @@ CurDoneResult mark_battle_obj_cur_done(BattleObject *obj, u32 sound_arg) {
     obj->PanelY = 0;
     obj->CurState = BATTLE_OBJ_STATE_CUR_DONE;
 
-    /* The final MOVS of the done state leaves N=0, Z=0. C and V are still the ones
-     * PlaySoundEffect left behind, so pick CMP operands that reproduce them. */
     if (snd.c) {
         if (snd.v) {
             out.flagOperandA = FLAG_OPERAND_SIGN_BIT;   /* C=1, V=1 */
@@ -9990,8 +9878,7 @@ CurDoneResult mark_battle_obj_cur_done(BattleObject *obj, u32 sound_arg) {
         }
     } else {
         if (snd.v) {
-            /* C=0, V=1 with N=0, Z=0 cannot be produced by CMP. Falls back to C=1, V=1.
-             * Verify that PlaySoundEffect never ends in this state. */
+            /* Falls back to C=1, V=1. Verify that PlaySoundEffect never ends in this state. */
             out.flagOperandA = FLAG_OPERAND_SIGN_BIT;
             out.flagOperandB = 1;
         } else {
@@ -10002,11 +9889,8 @@ CurDoneResult mark_battle_obj_cur_done(BattleObject *obj, u32 sound_arg) {
     return out;
 }
 
-/* markBattleObjCurDone_803ABDC(r2 = sound arg, r5 = battle object) -> r0 = done state */
 Next markBattleObjCurDone_803ABDC(void) {
     CurDoneResult res = mark_battle_obj_cur_done(G(BattleObject, R5), R2);
-    R0 = res.doneState;
-    SET_FLAGS_CMP(res.flagOperandA, res.flagOperandB);
     RETURN_TO_CALLER();
 }
 
@@ -10414,25 +10298,13 @@ static inline call_sub_803A86A_result call_sub_803A86A(Rec_reset_object_state_su
     return (call_sub_803A86A_result){ result, result == 0, (s32)result < 0 };
 }
 
-/* submenu_tryExit: 0803AD04-0803AD20 THUMB, bn6f asm03_1_1.s:4811
- *
- * If chatbox_stackPop reports nothing to pop (Z set), the flags and r0 are
- * left as that call left them. Otherwise the exit sound plays, the menu's
- * flag byte at +0x13 is cleared, and sub_803A86A runs. Its r0 is the result.
- *
- * The flags come from a two-step set: a CMP whose operands give C and V, then
- * an NZ set that fixes Z and N. Assumes SET_FLAGS_NZ leaves C and V unchanged,
- * as MOVS does. */
+/* submenu_tryExit: 0803AD04-0803AD20 THUMB, bn6f asm03_1_1.s:4811. Otherwise the exit sound plays, the
+ * menu's flag byte at +0x13 is cleared, and sub_803A86A runs. */
 
-/* What submenu_tryExit leaves in r0 and in the flags. */
 typedef struct {
-    u32 r0;
-    u32 cmp_a, cmp_b;   /* SET_FLAGS_CMP operands that produce C and V */
-    u32 nz_value;       /* SET_FLAGS_NZ operand that produces Z and N */
+    u32 cmp_a, cmp_b;
 } SubmenuExitResult;
 
-/* Pick CMP operands whose result has the wanted C (no borrow) and V (signed
- * overflow). The Z and N from this CMP are overwritten by the NZ set. */
 static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
     if (c && !v) {
         *a = 5;  *b = 3;               /* 5 - 3: no borrow, no overflow */
@@ -10447,15 +10319,12 @@ static void cmp_operands_for_cv(bool c, bool v, u32 *a, u32 *b) {
 
 static SubmenuExitResult pack_result(u32 r0, bool z, bool n, bool c, bool v) {
     SubmenuExitResult res;
-    res.r0 = r0;
     cmp_operands_for_cv(c, v, &res.cmp_a, &res.cmp_b);
     /* Z set means N is clear for a flag-setting result. */
     if (z)
-        res.nz_value = 0;
+        { }
     else if (n)
-        res.nz_value = 0x80000000u;
-    else
-        res.nz_value = 1;
+        { }
     return res;
 }
 
@@ -10470,16 +10339,12 @@ static SubmenuExitResult submenu_tryExit_impl(Rec_reset_object_state_sub_803A86A
     call_PlaySoundEffect_result_submenu_tryExit sound = call_PlaySoundEffect_submenu_tryExit(SOUND_EXIT_SUBMENU, pop.r2);
     call_sub_803A86A_result menu_exit = call_sub_803A86A(menu);
 
-    /* Z and N come from sub_803A86A; C and V come from PlaySoundEffect. */
+    /* Z and N come from sub_803A86A. */
     return pack_result(menu_exit.result, menu_exit.z, menu_exit.n, sound.c, sound.v);
 }
 
-/* sub_803A86A's caller contract: r5 -> r0, flags */
 Next submenu_tryExit(void) {
     SubmenuExitResult res = submenu_tryExit_impl(G(Rec_reset_object_state_sub_803A86A_object, R5));
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
-    SET_FLAGS_NZ(res.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -10607,10 +10472,9 @@ static inline call_chatbox_dispatchNetworkScript_803BB2C_result call_chatbox_dis
     return (call_chatbox_dispatchNetworkScript_803BB2C_result){ R1, R2, R3, G(Rec_show_script_and_set_phase_2C_menu, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Menu action: play the select sound, pick a network script from the result flag,
- * dispatch it, then close the menu (clear the byte at +3 and set the phase byte at +1 to 0x2C).
- * Returns 0x2C, which the adapter writes to r0. */
-static u32 show_script_and_set_phase_2C(u32 r2_in, u32 menu_r5) {
+/* Menu action: play the select sound, pick a network script from the result flag, dispatch it, then
+ * close the menu (clear the byte at +3 and set the phase byte at +1 to 0x2C). */
+static void show_script_and_set_phase_2C(u32 r2_in, u32 menu_r5) {
     call_PlaySoundEffect_submenu_showScriptAndSetPhase2C(SOUND_MENU_SELECT, r2_in);
 
     /* Default script is 0x1B; use 0x19 when the result flag is not zero. */
@@ -10625,15 +10489,11 @@ static u32 show_script_and_set_phase_2C(u32 r2_in, u32 menu_r5) {
 
     menu->unk_03 = 0;
     menu->unk_01 = 0x2C;
-    return 0x2C;
 }
 
-/* sub_803ADB8(r2, r5) -> r0; the original pops r4-r7 and lr back to their entry values.
- * C and V come from the dispatch call's last flag-setting instruction and are left as they are. */
 Next submenu_showScriptAndSetPhase2C(void) {
     u32 r4_in = R4, r5_in = R5, r6_in = R6, r7_in = R7, lr_in = LR;
-    R0 = show_script_and_set_phase_2C(R2, r5_in);
-    SET_FLAGS_NZ(R0);
+    show_script_and_set_phase_2C(R2, r5_in);
     R4 = r4_in, R5 = r5_in, R6 = r6_in, R7 = r7_in, LR = lr_in;   /* restore what the original pops */
     RETURN_TO_CALLER();
 }
@@ -10821,16 +10681,14 @@ static inline u32 call_menuClearElementSelection_menuSelectNextElement(u32 r2, R
     return clear_element_selection(menu, r2).selection;
 }
 
-/* menuSelectNextElement: move the menu cursor to the next element.
- * If that would step past the last element, clear the selection instead.
- * Returns SOUND_CUR_MOVE_80 on the advance path (the value r0 holds after
- * PlaySoundEffect), or menuClearElementSelection's r0 on the other path. */
-static u32 menu_select_next_element(u32 r2, Rec_clear_element_selection_menu *element) {
+/* menuSelectNextElement: move the menu cursor to the next element. If that would step past the last
+ * element, clear the selection instead. */
+static void menu_select_next_element(u32 r2, Rec_clear_element_selection_menu *element) {
     u32 next_index = element->unk_11 + 1;
     u32 last_index = element->unk_26;
 
     if ((s32)next_index > (s32)last_index)
-        return call_menuClearElementSelection_menuSelectNextElement(r2, element);
+        { call_menuClearElementSelection_menuSelectNextElement(r2, element); return; }
 
     element->unk_11 = next_index;
 
@@ -10839,12 +10697,11 @@ static u32 menu_select_next_element(u32 r2, Rec_clear_element_selection_menu *el
     element_after_move->unk_13 = 0;
 
     call_PlaySoundEffect_menuSelectNextElement(SOUND_CUR_MOVE_80, r2);
-    return SOUND_CUR_MOVE_80;
 }
 
 /* Flags and r1-r3, r10 come from the last callee, which the wrapper call already left in place. */
 Next menuSelectNextElement(void) {
-    R0 = menu_select_next_element(R2, G(Rec_clear_element_selection_menu, R5));
+    menu_select_next_element(R2, G(Rec_clear_element_selection_menu, R5));
     RETURN_TO_CALLER();
 }
 
@@ -10865,54 +10722,22 @@ static inline call_PlaySoundEffect_result_submenu_moveCursorBack call_PlaySoundE
     return (call_PlaySoundEffect_result_submenu_moveCursorBack){ (u32)result.lhs + (u32)result.rhs == 0, (s32)((u32)result.lhs + (u32)result.rhs) < 0, (u32)result.lhs + (u32)result.rhs < (u32)result.lhs, ((~((u32)result.lhs ^ (u32)result.rhs) & ((u32)result.lhs ^ ((u32)result.lhs + (u32)result.rhs))) >> 31) != 0 };
 }
 
-/* Operands a, b of a CMP a, b that leave N, Z, C, V as given. Of the 16
- * flag combinations, only the ones listed here can come out of a CMP. The
- * n0 c0 v1 and n1 c1 v1 combinations cannot occur, so their fallback is
- * never used. */
+/* The n0 c0 v1 and n1 c1 v1 combinations cannot occur, so their fallback is never used. */
 typedef struct { u32 a; u32 b; } CmpOperands;
-
-static CmpOperands cmp_operands_for_flags(bool z, bool n, bool c, bool v) {
-    CmpOperands ops;
-    if (z) {
-        ops.a = 0; ops.b = 0;                  /* 0 - 0: Z=1 C=1 V=0 N=0 */
-    } else if (!n && !c && !v) {
-        ops.a = 0; ops.b = 0x80000001u;        /* result 0x7FFFFFFF */
-    } else if (!n && c && !v) {
-        ops.a = 5; ops.b = 3;                  /* result 2 */
-    } else if (!n && c && v) {
-        ops.a = 0x80000000u; ops.b = 1;        /* result 0x7FFFFFFF, overflow */
-    } else if (n && !c && !v) {
-        ops.a = 0; ops.b = 1;                  /* result -1 (also the SUBS 0 - 1 case) */
-    } else if (n && !c && v) {
-        ops.a = 0; ops.b = 0x80000000u;        /* result 0x80000000, overflow */
-    } else if (n && c && !v) {
-        ops.a = 0xFFFFFFFBu; ops.b = 3;        /* result -8 */
-    } else {
-        ops.a = 0; ops.b = 0x80000001u;        /* impossible combination */
-    }
-    return ops;
-}
-
-typedef struct { u32 r0; CmpOperands flags; } MoveCursorBackResult;
 
 /* Moves the submenu cursor up one row unless it is already on the top row.
  * sound_r2 is the r2 value passed on to PlaySoundEffect. */
-static MoveCursorBackResult submenu_move_cursor_back(Rec_reset_object_state_sub_803A86A_object *menu_addr, u32 sound_r2) {
+static void submenu_move_cursor_back(Rec_reset_object_state_sub_803A86A_object *menu_addr, u32 sound_r2) {
     Rec_reset_object_state_sub_803A86A_object *menu = menu_addr;
-    MoveCursorBackResult res;
     u32 cursor;
     s32 new_cursor;
     u8 *chatbox;
-    call_PlaySoundEffect_result_submenu_moveCursorBack sound;
 
     cursor = menu->unk_11;
     new_cursor = cursor - 1;
 
     if (new_cursor < 0) {
-        /* Already on the top row: r0 holds -1 and the flags are those of 0 - 1. */
-        res.r0 = new_cursor;
-        res.flags = cmp_operands_for_flags(false, true, false, false);
-        return res;
+        return;
     }
 
     menu->unk_11 = new_cursor;
@@ -10920,19 +10745,11 @@ static MoveCursorBackResult submenu_move_cursor_back(Rec_reset_object_state_sub_
     chatbox = call_chatbox_reclaimFreeListTail_803C0BE_submenu_moveCursorBack(0x11, 0x90, G(u8, menu_addr));
     chatbox[19] = 0;
 
-    /* PlaySoundEffect leaves r0 as it was passed in. Its flags are the
-     * ones the original leaves behind, so reproduce them. */
-    sound = call_PlaySoundEffect_submenu_moveCursorBack(SOUND_CUR_MOVE_80, sound_r2);
-    res.r0 = SOUND_CUR_MOVE_80;
-    res.flags = cmp_operands_for_flags(sound.z, sound.n, sound.c, sound.v);
-    return res;
+    call_PlaySoundEffect_submenu_moveCursorBack(SOUND_CUR_MOVE_80, sound_r2);
 }
 
-/* submenu_moveCursorBack (0x0803AE78): r2 r5 lr -> r0 and the flags */
 Next submenu_moveCursorBack(void) {
-    MoveCursorBackResult res = submenu_move_cursor_back(G(Rec_reset_object_state_sub_803A86A_object, R5), R2);
-    R0 = res.r0;
-    SET_FLAGS_CMP(res.flags.a, res.flags.b);
+    submenu_move_cursor_back(G(Rec_reset_object_state_sub_803A86A_object, R5), R2);
     RETURN_TO_CALLER();
 }
 
@@ -11024,7 +10841,6 @@ ClearSelectionResult clear_element_selection(Rec_clear_element_selection_menu *m
     result.selection = MENU_ELEMENT_NONE;
 
     if (menu->unk_08 == MENU_ELEMENT_NONE) {
-        /* flags of the "already empty" comparison: equal, so Z and C set, V clear */
         result.nzValue = 0;
         result.carryOverflow = carry_overflow_operand(true, false);
         return result;
@@ -11036,7 +10852,6 @@ ClearSelectionResult clear_element_selection(Rec_clear_element_selection_menu *m
     menu->unk_13 = 0;
     menu->unk_08 = MENU_ELEMENT_NONE;
 
-    /* N/Z come from loading NONE; C/V are whatever the sound call left */
     result.nzValue = MENU_ELEMENT_NONE;
     result.carryOverflow = carry_overflow_operand(sound.c, sound.v);
     return result;
@@ -11045,9 +10860,6 @@ ClearSelectionResult clear_element_selection(Rec_clear_element_selection_menu *m
 /* menuClearElementSelection(r5 = menu state, r2 = passed to PlaySoundEffect) */
 Next menuClearElementSelection(void) {
     ClearSelectionResult result = clear_element_selection(G(Rec_clear_element_selection_menu, R5), R2);
-    R0 = result.selection;
-    SET_FLAGS_ADD(result.carryOverflow, result.carryOverflow); /* C and V */
-    SET_FLAGS_NZ(result.nzValue);                              /* then N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -11622,11 +11434,10 @@ static inline bool call_IsScreenFadeActive_battle_waitForFadeTick_803B1C4(void) 
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t3_loadToolkitBgTile10_result;
-/* register form: generated wrapper: t3_loadToolkitBgTile10 has no typed C interface yet */
-static inline call_t3_loadToolkitBgTile10_result call_t3_loadToolkitBgTile10(void) {
-    GUEST_CALL(t3_loadToolkitBgTile10);
-    return (call_t3_loadToolkitBgTile10_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void load_toolkit_bg_tile_entry_10(void);
+/* generated wrapper: t3_loadToolkitBgTile10 calls its typed function load_toolkit_bg_tile_entry_10 directly (C values, no guest registers) */
+static inline void call_t3_loadToolkitBgTile10(void) {
+    load_toolkit_bg_tile_entry_10();
 }
 
 /* Stage value the fade-wait step writes once a screen fade is in progress. */
@@ -11670,11 +11481,10 @@ static inline call_SetScreenFade_result_sub_803B1D6 call_SetScreenFade_sub_803B1
     return (call_SetScreenFade_result_sub_803B1D6){ G(SubMenu, R5) };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t3_loadToolkitBgTile10_result_sub_803B1D6;
-/* register form: generated wrapper: t3_loadToolkitBgTile10 has no typed C interface yet */
-static inline call_t3_loadToolkitBgTile10_result_sub_803B1D6 call_t3_loadToolkitBgTile10_sub_803B1D6(void) {
-    GUEST_CALL(t3_loadToolkitBgTile10);
-    return (call_t3_loadToolkitBgTile10_result_sub_803B1D6){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void load_toolkit_bg_tile_entry_10(void);
+/* generated wrapper: t3_loadToolkitBgTile10 calls its typed function load_toolkit_bg_tile_entry_10 directly (C values, no guest registers) */
+static inline void call_t3_loadToolkitBgTile10_sub_803B1D6(void) {
+    load_toolkit_bg_tile_entry_10();
 }
 
 /* If chatbox flag 8 is clear (Z clear after the test), play the unselect sound,
@@ -11713,11 +11523,10 @@ static inline call_chatbox_8040818_result_sub_803B1F8 call_chatbox_8040818_sub_8
     return (call_chatbox_8040818_result_sub_803B1F8){ G(Rec_update_chatbox_during_fade_chatbox, R5) };
 }
 
-typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_t3_loadToolkitBgTile10_result_sub_803B1F8;
-/* register form: generated wrapper: t3_loadToolkitBgTile10 has no typed C interface yet */
-static inline call_t3_loadToolkitBgTile10_result_sub_803B1F8 call_t3_loadToolkitBgTile10_sub_803B1F8(void) {
-    GUEST_CALL(t3_loadToolkitBgTile10);
-    return (call_t3_loadToolkitBgTile10_result_sub_803B1F8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+void load_toolkit_bg_tile_entry_10(void);
+/* generated wrapper: t3_loadToolkitBgTile10 calls its typed function load_toolkit_bg_tile_entry_10 directly (C values, no guest registers) */
+static inline void call_t3_loadToolkitBgTile10_sub_803B1F8(void) {
+    load_toolkit_bg_tile_entry_10();
 }
 
 /* sub_803B1F8: while a screen fade is running, call chatbox_8040818 to get the
@@ -11999,7 +11808,7 @@ static inline call_toolkit_blitBgTileTableEntry_803B91C_result_t3_loadToolkitBgT
 /* t3_loadToolkitBgTile10: 0803B518-0803B522 THUMB, bn6f asm03_1_1.s:5767.
  * Loads BG tile table entry 10 through the toolkit. Nothing is returned;
  * the callee's r0-r3 and flags are left as the wrapper produced them. */
-static void load_toolkit_bg_tile_entry_10(void) {
+void load_toolkit_bg_tile_entry_10(void) {
     call_toolkit_blitBgTileTableEntry_803B91C_t3_loadToolkitBgTile10(0xA);
 }
 
@@ -12803,15 +12612,9 @@ Next battleObject_setUseCounter_803BB7C(void) {
 }
 
 /* ── object_consumeUseCounter_803BB80 ── */
-/* Decrement the 32-bit use counter at [r5 + 0x28].
- *
- * If the counter is still positive it is decremented in memory and the
- * function returns 0 ("a use was consumed"); if it is already zero or
- * negative nothing is written back and the function returns 1 ("none left").
- *
- * Flag behaviour of the original: the SUBS r0, #1 that decides the branch
- * sets C/V (and briefly N/Z), then the final MOV r0, #imm on each exit path
- * overwrites N/Z with the returned value while leaving C/V alone. */
+/* Decrement the 32-bit use counter at [r5 + 0x28]. If the counter is still positive it is decremented
+ * in memory and the function returns 0 ("a use was consumed"); if it is already zero or negative
+ * nothing is written back and the function returns 1 ("none left"). */
 
 DecResult decrement_use_counter(u32 *counter_addr) {
     DecResult r;
@@ -12830,9 +12633,8 @@ DecResult decrement_use_counter(u32 *counter_addr) {
 
 Next object_consumeUseCounter_803BB80(void) {
     DecResult r = decrement_use_counter(G(u32, R5 + 0x28));
-    R0 = r.result;
-    SET_FLAGS_CMP(r.old, 1);   /* C/V exactly as the original's SUBS r0, #1 */
-    SET_FLAGS_NZ(r.result);    /* N/Z from the original's final MOV r0, #imm */
+    SET_FLAGS_CMP(r.old, 1);
+    SET_FLAGS_NZ(r.result);
     RETURN_TO_CALLER();
 }
 
@@ -12862,15 +12664,11 @@ Next object_setNetScriptTimer(void) {
 
 /* compared: the countdown before decrementing, which the original's SUBS compares
  * against 1. r0: the return value (0 = still running, 1 = elapsed). */
-typedef struct {
-    u32 compared;
-    u32 r0;
-} TimerTickResult;
 
-static TimerTickResult tick_timer_t3_timerElapsed(Rec_tick_timer_t3_timerElapsed_timer *timer) {
+TimerTickResult_t3_timerElapsed tick_timer_t3_timerElapsed(Rec_tick_timer_t3_timerElapsed_timer *timer) {
     u32 before = timer->unk_2C;
     u32 after = before - 1;
-    TimerTickResult out;
+    TimerTickResult_t3_timerElapsed out;
 
     out.compared = before;
     if ((s32)before < 1) {
@@ -12886,7 +12684,7 @@ static TimerTickResult tick_timer_t3_timerElapsed(Rec_tick_timer_t3_timerElapsed
 /* Flags: N/Z come from the returned value (MOVS in the original), C/V from the
  * countdown comparison (SUBS in the original). */
 Next t3_timerElapsed(void) {
-    TimerTickResult t = tick_timer_t3_timerElapsed(G(Rec_tick_timer_t3_timerElapsed_timer, R5));
+    TimerTickResult_t3_timerElapsed t = tick_timer_t3_timerElapsed(G(Rec_tick_timer_t3_timerElapsed_timer, R5));
     SET_FLAGS_CMP(t.compared, 1);
     R0 = t.r0;
     SET_FLAGS_NZ(R0);
@@ -13013,10 +12811,9 @@ typedef struct {
     u32 cmp_b;   /* second operand for the flag-setting CMP */
 } BC7C_Result;
 
-/* Draw two half-tiles of the element overlay at the current animation frame,
- * then advance the column counter (wraps at 0x18).
- * style (r0): non-zero enables the +5 frame offset once the base frame reaches 0x3C.
- * state (r5): pointer to per-element overlay block (+0x08 frame, +0x0A column index). */
+/* Draw two half-tiles of the element overlay at the current animation frame, then advance the column
+ * counter (wraps at 0x18). state (r5): pointer to per-element overlay block (+0x08 frame, +0x0A column
+ * index). */
 static BC7C_Result draw_overlay_tiles(u32 style, Rec_draw_overlay_tiles_state *state) {
     u32 frame = state->unk_08;
 
@@ -13053,8 +12850,7 @@ static BC7C_Result draw_overlay_tiles(u32 style, Rec_draw_overlay_tiles_state *s
         final = next;
         cmp_b = 0x18u;
     } else {
-        /* blt not taken, then MOV r0, #0 sets N=0 Z=1; C,V from CMP(next,0x18) are 1,0.
-         * Reproduce with CMP(0, 0) → N=0, Z=1, C=1, V=0. */
+        /* Reproduce with CMP(0, 0) → N=0, Z=1, C=1, V=0. */
         final = 0;
         cmp_b = 0;
     }
@@ -13064,11 +12860,8 @@ static BC7C_Result draw_overlay_tiles(u32 style, Rec_draw_overlay_tiles_state *s
     return res;
 }
 
-/* submenu_drawOverlayFrameTiles_803BC7C(r0 = style, r5 = overlay state pointer, lr = caller's LR)
- * → r0 (stored counter), nzcv; r1/r2/r3 and lr left by last call_sub_802FE28_sub_803BC7C. */
 Next submenu_drawOverlayFrameTiles_803BC7C(void) {
     BC7C_Result res = draw_overlay_tiles(R0, G(Rec_draw_overlay_tiles_state, R5));
-    R0 = res.final;
     SET_FLAGS_CMP(res.final, res.cmp_b);
     RETURN_TO_CALLER();
 }
@@ -13403,10 +13196,8 @@ u32 scan_entry_list(u32 base, u32 countOffset, u32 listOffset) {
     return entry;
 }
 
-/* sub_803C040(r0 = countOffset, r1 = listOffset, r5 = base) -> r3 = stop address.
- * r5 is unchanged, and r0/flags are clobbered, so the adapter writes only r3. */
 Next sub_803C040(void) {
-    R3 = scan_entry_list(R5, R0, R1);
+    scan_entry_list(R5, R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -13427,7 +13218,6 @@ enum {
 
 typedef struct {
     u32 popped; /* 0 if the stack had nothing to pop, else 1 */
-    u32 r1;     /* left over from reclaiming the free-list tail */
     u32 r2;     /* END_E5 if the top entry was cut short, else unchanged */
 } ChatboxStackPopResult;
 
@@ -13460,24 +13250,21 @@ static ChatboxStackPopResult chatbox_stack_pop(u32 depthOffset, u32 stackOffset,
         /* The top entry is already finished: drop it, then reclaim. */
         if (!chatbox_stack_drop(depthAddr))
             result.popped = 0;
-        result.r1 = call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox);
+        call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox);
     } else {
         /* Empty the top entry and end it, reclaim, then drop it. */
         ST8((u32)(uintptr_t)topEntry, CHATBOX_ENTRY_EMPTY);
         ST8((u32)(uintptr_t)topEntry + 1, CHATBOX_ENTRY_END_E5);
         result.r2 = CHATBOX_ENTRY_END_E5;
-        result.r1 = call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox);
+        call_chatbox_reclaimFreeListTail_803C0BE_chatbox_stackPop(depthOffset, stackOffset, chatbox);
         chatbox_stack_drop(depthAddr);
     }
 
     return result;
 }
 
-/* chatbox_stackPop(r0 = depth offset, r1 = stack offset, r5 = chatbox) -> r0 = popped, nz c v */
 Next chatbox_stackPop(void) {
     ChatboxStackPopResult result = chatbox_stack_pop(R0, R1, G(u8, R5), R2);
-    R0 = result.popped;
-    R1 = result.r1;
     R2 = result.r2;
     SET_FLAGS_ADD(result.popped, 0);
     RETURN_TO_CALLER();
@@ -13527,14 +13314,10 @@ ChatboxTailResult reclaim_free_list_tail(const u8 *chatbox, u32 count_index, u8 
     return res;
 }
 
-/* chatbox_reclaimFreeListTail_803C0BE: 0803C0BE-0803C0F6 THUMB
- * Inputs: r0 = index, r1 = offset, r5 = base. Outputs: r1, r3.
- * r4 and r6 are internal; the original's pop restores them on return,
- * so the adapter leaves them untouched. */
+/* r4 and r6 are internal; the original's pop restores them on return, so the adapter leaves them
+ * untouched. */
 Next chatbox_reclaimFreeListTail_803C0BE(void) {
     ChatboxTailResult res = reclaim_free_list_tail(G(u8, R5), R0, G(u8, R5 + R1), R5 + R1, R1);
-    R1 = res.last_cell;
-    R3 = res.list_address;
     RETURN_TO_CALLER();
 }
 
@@ -13909,7 +13692,7 @@ static inline void call_rfu_orFlags_sub_803C2A0(u32 mask) {
 }
 
 /* Sets bit 0x08 in the RFU status flags. No arguments, no results. */
-static void rfu_set_flag_08(void) {
+void rfu_set_flag_08(void) {
     call_rfu_orFlags_sub_803C2A0(0x08);
 }
 
@@ -14096,7 +13879,7 @@ static inline bool call_rfu_testStatusFlags_rfu_checkLinkCancelPressed_803C330(u
 #define CANCEL_BUTTON_MASK 0x2
 
 /* Returns 1 if the link is in the state where cancel is allowed and B was pressed, else 0. */
-static u32 rfu_cancel_pressed(void) {
+u32 rfu_cancel_pressed(void) {
     /* Status flag 2 must be set (the wrapper's Z flag is set) for cancel to apply. */
     if (!call_rfu_testStatusFlags_rfu_checkLinkCancelPressed_803C330(2))
         return 0;
@@ -14334,7 +14117,7 @@ static inline u32 call_sub_8049D7C(void) {
 
 /* Returns the halfword at word_2006770 when the main jumptable index is 0x18.
  * Otherwise calls sub_8049D7C and returns its result. */
-static u32 run_leaf_unless_jumptable_18(void) {
+u32 run_leaf_unless_jumptable_18(void) {
     u32 halfword = word_2006770.unk_00;
     u32 jumptable_index = LD8(eToolkit.MainJumptableIndexPtr);
 
@@ -14596,8 +14379,7 @@ static inline call_rfu_testStatusFlags_result_rfu_isStatus100Set call_rfu_testSt
     return (call_rfu_testStatusFlags_result_rfu_isStatus100Set){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* Test status flag 0x100 (0x10 << 4) via rfu_testStatusFlags.
- * Returns 1 if the flag is set (callee's Z clear), else 0. */
+/* Test status flag 0x100 (0x10 << 4) via rfu_testStatusFlags. */
 static u32 is_status_100_set(void) {
     call_rfu_testStatusFlags_result_rfu_isStatus100Set flags = call_rfu_testStatusFlags_rfu_isStatus100Set(0x100);
     if (flags.z)
@@ -14605,10 +14387,9 @@ static u32 is_status_100_set(void) {
     return 1;
 }
 
-/* rfu_isStatus100Set: r0 = 1 if status flag 0x100 is set, else 0; sets N/Z from r0. */
+/* rfu_isStatus100Set: r0 = 1 if status flag 0x100 is set, else 0. */
 Next rfu_isStatus100Set(void) {
     R0 = is_status_100_set();
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -14631,21 +14412,17 @@ static inline call_LoadGFXAnim_result_sprite_tryLoadGFXAnim call_LoadGFXAnim_spr
     return (call_LoadGFXAnim_result_sprite_tryLoadGFXAnim){ R1, R2, R3, R8, R9, R10, R11, R12 };
 }
 
-/* Load the GFX animation script at off_8039370 when RFU status flag 0x200 is set.
- * Returns 1 if the animation was loaded, else 0. */
-static u32 try_load_gfx_anim(void) {
+/* Load the GFX animation script at off_8039370 when RFU status flag 0x200 is set. */
+static void try_load_gfx_anim(void) {
     /* The original's r5 = eS200A290 is a dead load here: it is not read in this
      * function and r5 is restored on return. */
     if (call_rfu_testStatusFlags_sprite_tryLoadGFXAnim(0x200))
-        return 0;
+        return;
     call_LoadGFXAnim_sprite_tryLoadGFXAnim(A_off_8039370);
-    return 1;
 }
 
-/* sprite_tryLoadGFXAnim(void) -> r0 = 1 if loaded else 0; nz set from r0 */
 Next sprite_tryLoadGFXAnim(void) {
-    R0 = try_load_gfx_anim();
-    SET_FLAGS_NZ(R0);
+    try_load_gfx_anim();
     RETURN_TO_CALLER();
 }
 
@@ -14804,13 +14581,10 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
 #define CUSTOM_CURSOR_FRAME_SIZE     0x80u        /* bytes of tile graphics per animation frame */
 
 /* The values the routine leaves in r0 and r1. */
-typedef struct {
-    u32 r0, r1;
-} CustomCursorRegs;
 
 /* Draw and animate the custom screen's chip cursor at (x, y) for one frame.
  * Does nothing if the comms check returns Z set. */
-static CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y) {
+CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y) {
     /* Skipped: r0 and r1 keep their entry values. */
     if (call_library_isCommsBusy_8146BF4().z)
         return (CustomCursorRegs){ x, y };
@@ -15031,7 +14805,6 @@ Next rfu_disconnectLink(void) {
     RfuDisconnectResult result = disconnect_link();
     R0 = result.status;
     R1 = result.pending;
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -15100,7 +14873,6 @@ Next rfu_resetSlotsAndReportOffline(void) {
     reset_slots_and_report_offline();
     R0 = 0;
     R1 = 0;
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -15161,7 +14933,6 @@ static u32 run_link_state(Rec_run_link_state_self *self) {
 /* dispatch_803C702(r7 = self) -> r0 = handler result, Z set if it is zero */
 Next dispatch_803C702(void) {
     R0 = run_link_state(G(Rec_run_link_state_self, R7));
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -15175,7 +14946,6 @@ static u32 initialize_state(Rec_initialize_state_state *state) {
 Next sub_803C720(void) {
     R0 = initialize_state(G(Rec_initialize_state_state, R7));
     R1 = R0;
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -15568,7 +15338,6 @@ Next rfu_stepSampleSlotLinkState_803C84A(void) {
     R0 = 0;
     R1 = 0;
     SET_FLAGS_ADD(R4, 0);
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -15591,7 +15360,6 @@ static u32 set_rfu_flag2(void) {
 Next rfu_setFlag2(void) {
     R0 = set_rfu_flag2();
     R1 = R0;
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -15917,7 +15685,6 @@ Next rfu_finishLink(void) {
     FinishLinkResult result = finish_link();
     R0 = result.success;
     R1 = result.status;
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -15970,7 +15737,6 @@ Next rfu_checkAllPlayersConnected_803C97C(void) {
     R0 = result.status;
     R1 = 0;
     SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
-    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 
@@ -16163,7 +15929,6 @@ Next rfu_stateStep(void) {
     step_rfu_state(G(Rec_step_rfu_state_self, R7));
     R0 = 0;
     R1 = 0;
-    SET_FLAGS_NZ(0);
     RETURN_TO_CALLER();
 }
 
@@ -16261,11 +16026,10 @@ static inline u32 call_ow_checkJackInFlag_ow_syncJackInPairTableFromOverworld(vo
     return read_jack_in_flag();
 }
 
-/* register form: generated wrapper: sub_81466E4 has no typed C interface yet */
-static inline u32 call_sub_81466E4(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(sub_81466E4);
-    return R0;
+u32 table_entry_address_sub_81466E4(u32 index);
+/* generated wrapper: sub_81466E4 calls its typed function table_entry_address_sub_81466E4 directly (C values, no guest registers) */
+static inline u32 call_sub_81466E4(u32 index) {
+    return table_entry_address_sub_81466E4(index);
 }
 
 u32 ow_entry_address(u32 index);
@@ -16387,7 +16151,6 @@ static u32 get_rfu_link_state(Rec_advance_link_state_link *link) {
 
 Next rfu_getLinkState(void) {
     R0 = get_rfu_link_state(G(Rec_advance_link_state_link, R7));
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -16892,7 +16655,6 @@ u32 battle_resetStateAndSetMainJump(void) {
 Next battle_resetStateAndSetMainJump_803CCC0(void) {
     R1 = battle_resetStateAndSetMainJump();
     R0 = 0x20;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -17039,12 +16801,10 @@ static inline bool call_IsScreenFadeActive(void) {
     return (u32)result == (u32)1;
 }
 
-typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_RunTextScriptCommError_803CD64_result;
-/* register form: generated wrapper: RunTextScriptCommError_803CD64 has no typed C interface yet */
-static inline call_RunTextScriptCommError_803CD64_result call_RunTextScriptCommError_803CD64(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(RunTextScriptCommError_803CD64);
-    return (call_RunTextScriptCommError_803CD64_result){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+void run_comm_error_script(u32 script_index);
+/* generated wrapper: RunTextScriptCommError_803CD64 calls its typed function run_comm_error_script directly (C values, no guest registers) */
+static inline void call_RunTextScriptCommError_803CD64(u32 script_index) {
+    run_comm_error_script(script_index);
 }
 
 static void try_show_comm_error_and_set_state(u8 *state) {
@@ -17110,7 +16870,7 @@ static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r
 }
 
 /* Run the selected communication error message in the chatbox. */
-static void run_comm_error_script(u32 script_index) {
+void run_comm_error_script(u32 script_index) {
     call_chatbox_runScript(A_TextScriptCommError873B9E0, script_index);
 }
 
@@ -17535,19 +17295,15 @@ static inline call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull call_SetCur
     return (call_SetCurPETNaviStatsHword_result_SetCurNaviHPToFull){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* SetCurNaviHPToFull: set the current navi's current HP to its max HP.
- * The original leaves r0 = 0 and the N/Z flags from that final MOV. */
+/* SetCurNaviHPToFull: set the current navi's current HP to its max HP. */
 static void set_cur_navi_hp_to_full(void) {
     u32 navi = call_GetCurPETNavi_SetCurNaviHPToFull().r0;
     u32 max_hp = call_GetCurPETNaviStatsHword_SetCurNaviHPToFull(navi, oNaviStats_MaxHP).r0;
     call_SetCurPETNaviStatsHword_SetCurNaviHPToFull(navi, oNaviStats_CurHP, max_hp);
 }
 
-/* SetCurNaviHPToFull() -> r0 = 0 (N/Z from that MOV; C/V as left by the last callee) */
 Next SetCurNaviHPToFull(void) {
     set_cur_navi_hp_to_full();
-    R0 = 0;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -18113,7 +17869,7 @@ static u32 reencrypt_bugfrags(u32 status, u32 count, u32 game_state) {
 /* Add BugFrags to the protected counter, capping it at 9999, then re-encrypt it.
  * Returns 1 without touching the counter if its integrity check fails.
  * Otherwise returns the r0 left by the re-encryption (entered with the status). */
-static u32 give_bugfrags(u32 amount) {
+u32 give_bugfrags(u32 amount) {
     if (!call_encryption_bugfrags_8006fd0_GiveBugfrags())
         return 1;
 
@@ -18720,10 +18476,9 @@ static void call_music_80005F2(u8 bg_music_indicator) {
     GUEST_CALL(music_80005F2);
 }
 
-/* Initialise the logo/title screen: configure LCD control, fade in, reset graphics,
- * load logo tiles, start BGM, and advance the state machine to index 4.
- * Returns the fade mode (r4): 4 when the transition flag is set, 0xC otherwise. */
-static u32 logoScreen_init(LogoScreenState *state) {
+/* Initialise the logo/title screen: configure LCD control, fade in, reset graphics, load logo tiles,
+ * start BGM, and advance the state machine to index 4. */
+static void logoScreen_init(LogoScreenState *state) {
     call_sub_80015FC(0xe);
 
     /* offset 5 flag selects fade mode and LCD bits */
@@ -18745,15 +18500,10 @@ static u32 logoScreen_init(LogoScreenState *state) {
 
     /* Advance state to index 4 so logoScreen_dispatch_803D1CA triggers the next step */
     state->Index_00 = 4;
-
-    return fade_mode;
 }
 
-/* logoScreen_init_803D1FC(r5 = *LogoScreenState) -> r0=4, r4=fade_mode, nz/c/v */
 Next logoScreen_init_803D1FC(void) {
-    R4 = logoScreen_init(G(LogoScreenState, R5));
-    R0 = 4;
-    SET_FLAGS_NZ(R0);
+    logoScreen_init(G(LogoScreenState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -18877,21 +18627,19 @@ static inline u32 call_is_screen_fade_active_sub_803D298(bool *fade_active) {
     return result;
 }
 
-/* Skip the logo-finish trigger while a screen fade is running.
- * While the fade is active, return the slot's active flag unchanged.
- * Otherwise set the logo state index to LOGO_STATE_QUEUE_FINISH, which queues logoScreen_finish. */
-static u32 logo_screen_update(LogoScreenState *self) {
+/* Skip the logo-finish trigger while a screen fade is running. Otherwise set the logo state index to
+ * LOGO_STATE_QUEUE_FINISH, which queues logoScreen_finish. */
+static void logo_screen_update(LogoScreenState *self) {
     bool fade_active;
-    u32 slot_active_flag = call_is_screen_fade_active_sub_803D298(&fade_active);
+    call_is_screen_fade_active_sub_803D298(&fade_active);
     if (fade_active)
-        return slot_active_flag;
+        return;
     self->Index_00 = LOGO_STATE_QUEUE_FINISH;
-    return LOGO_STATE_QUEUE_FINISH;
 }
 
 /* Logo screen step: passes the logo screen state object to logo_screen_update. */
 Next logoScreen_handleFade_803D298(void) {
-    R0 = logo_screen_update(G(LogoScreenState, R5));
+    logo_screen_update(G(LogoScreenState, R5));
     RETURN_TO_CALLER();
 }
 
@@ -19747,21 +19495,18 @@ Next ho_803E114(void) {
 /* Record type tag stored at offset 0 of a link record (halfword 0x60). */
 enum { LINK_RECORD_TYPE = 0x60 };
 
-/* Copies four fields from the source record into the destination record, then writes
- * the link record type tag at offset 0. Returns the tag, which the original leaves in r0. */
-static u32 copy_record_fields(Rec_copy_record_fields_dst *dst, Rec_copy_record_fields_src *src) {
+/* Copies four fields from the source record into the destination record, then writes the link record
+ * type tag at offset 0. */
+static void copy_record_fields(Rec_copy_record_fields_dst *dst, Rec_copy_record_fields_src *src) {
     dst->unk_04 = src->unk_1C;
     dst->unk_02 = src->unk_0A;
     dst->unk_0C = src->unk_44;
     dst->unk_08 = src->unk_20;
     dst->unk_00 = LINK_RECORD_TYPE;
-    return LINK_RECORD_TYPE;
 }
 
-/* sub_803E154(r5 = dst record, r7 = src record) -> r0, NZ from r0 */
 Next sub_803E154(void) {
-    R0 = copy_record_fields(G(Rec_copy_record_fields_dst, R5), G(Rec_copy_record_fields_src, R7));
-    SET_FLAGS_NZ(R0);
+    copy_record_fields(G(Rec_copy_record_fields_dst, R5), G(Rec_copy_record_fields_src, R7));
     RETURN_TO_CALLER();
 }
 
@@ -19809,14 +19554,12 @@ Next sub_803E16C(void) {
 }
 
 /* ── sub_803E198 ── */
-/* sub_803E198: copies a 16-byte block of halfwords from the pointer stored at [r7 + 0x34] to r5.
- * Returns the source pointer and the last halfword copied (r3). The loop always runs
- * 8 times, so the final compare is 0x10 vs 0x10 and the flags are Z=1, C=1, N=0, V=0. */
+/* sub_803E198: copies a 16-byte block of halfwords from the pointer stored at [r7 + 0x34] to r5. */
 #define BLOCK_COPY_BYTES 0x10
 
 typedef struct {
-    u32 source;         /* r0 after the copy: pointer read from the object */
-    u32 last_halfword;  /* r3 after the copy: last halfword read */
+    u32 source;
+    u32 last_halfword;
 } BlockCopy;
 
 static BlockCopy copy_block_16(u32 dst, LinkState *obj) {
@@ -19832,29 +19575,17 @@ static BlockCopy copy_block_16(u32 dst, LinkState *obj) {
     return result;
 }
 
-/* sub_803E198(r5 = dst, r7 = object) -> r0, r2, r3, r4 and flags from the final cmp r2, r4 */
 Next sub_803E198(void) {
     BlockCopy result = copy_block_16(R5, G(LinkState, R7));
-    R0 = result.source;
     R2 = BLOCK_COPY_BYTES;
-    R3 = result.last_halfword;
-    R4 = BLOCK_COPY_BYTES;
-    SET_FLAGS_CMP(R2, R4);
     RETURN_TO_CALLER();
 }
 
 /* ── sub_803E1AC ── */
-/* Copies eight halfwords (0x10 bytes) from the buffer whose pointer is stored at base+0x34 to dst.
- * The results are returned so the adapter can set r0, r2, r3, r4 and the flags. */
-typedef struct {
-    u32 src;        /* r0: source buffer pointer read from base+0x34 */
-    u32 offset;     /* r2: final byte offset, 0x10 */
-    u32 last;       /* r3: last halfword copied */
-    u32 length;     /* r4: copy length, 0x10 */
-} CopyResult;
+/* Copies eight halfwords (0x10 bytes) from the buffer whose pointer is stored at base+0x34 to dst. */
 
-static CopyResult copy_eight_halfwords(LinkState *base, u32 dst) {
-    CopyResult res;
+static u32 copy_eight_halfwords(LinkState *base, u32 dst) {
+    u32 res;
     u32 src = base->Unk_34;
     u32 offset = 0;
     u32 last = 0;
@@ -19866,21 +19597,13 @@ static CopyResult copy_eight_halfwords(LinkState *base, u32 dst) {
         offset += 2;
     } while (offset < 0x10);
 
-    res.src = src;
-    res.offset = offset;
-    res.last = last;
-    res.length = 0x10;
+    res = offset;
     return res;
 }
 
-/* sub_803E1AC(r5 = dst, r7 = base) -> r0, r2, r3, r4; flags from the final CMP r2, r4 */
 Next sub_803E1AC(void) {
-    CopyResult res = copy_eight_halfwords(G(LinkState, R7), R5);
-    R0 = res.src;
-    R2 = res.offset;
-    R3 = res.last;
-    R4 = res.length;
-    SET_FLAGS_CMP(R2, R4);
+    u32 res = copy_eight_halfwords(G(LinkState, R7), R5);
+    R2 = res;
     RETURN_TO_CALLER();
 }
 
@@ -19898,22 +19621,19 @@ Next sub_803E1C0(void) {
 }
 
 /* ── sub_803E1D0 ── */
-/* Tag written at dst+8 by sub_803E1D0; the original also leaves it in r0. */
+/* Tag written at dst+8 by sub_803E1D0. */
 enum { LINK_STATE_RECORD_TAG = 0x62 };
 
-/* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4,
- * then writes the record tag to dst+8. Returns the tag, which the original leaves in r0. */
-static u32 copy_entry_fields(Rec_copy_entry_fields_dst *dst, LinkState *src) {
+/* Copies a 16-bit field from src+0xA to dst+2 and a 32-bit field from src+0x1C to dst+4, then writes
+ * the record tag to dst+8. */
+static void copy_entry_fields(Rec_copy_entry_fields_dst *dst, LinkState *src) {
     dst->unk_02 = src->Unk_0a;
     dst->unk_04 = src->Unk_1c;
     dst->unk_08 = LINK_STATE_RECORD_TAG;
-    return LINK_STATE_RECORD_TAG;
 }
 
-/* sub_803E1D0(r5 = dst, r7 = src) -> r0 = record tag, with flags set from r0 */
 Next sub_803E1D0(void) {
-    R0 = copy_entry_fields(G(Rec_copy_entry_fields_dst, R5), G(LinkState, R7));
-    SET_FLAGS_NZ(R0);
+    copy_entry_fields(G(Rec_copy_entry_fields_dst, R5), G(LinkState, R7));
     RETURN_TO_CALLER();
 }
 
@@ -20016,8 +19736,7 @@ Next sub_803E234(void) {
 }
 
 /* ── sub_803E260 ── */
-/* sub_803E260: returns 0 to its caller. The original pushes LR and pops it
- * back into PC, so the only effect is r0 = 0, with N and Z set from that value. */
+/* sub_803E260: returns 0 to its caller. */
 static u32 return_zero(void) {
     return 0;
 }
@@ -20025,7 +19744,6 @@ static u32 return_zero(void) {
 /* sub_803E260(lr) -> r0 = 0, flags nz from r0 */
 Next sub_803E260(void) {
     R0 = return_zero();
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -20363,11 +20081,10 @@ enum {
 typedef struct {
     u32 status;              /* LINK_CHECK_* */
     u32 r1, r2, r3;          /* leftover values the original returns */
-    u32 flagLhs, flagRhs;    /* operands of the compare that leaves C and V */
 } LinkCheckResult;
 
 static LinkCheckResult link_check_result(u32 status, u32 r1, u32 r2, u32 r3, u32 flagLhs, u32 flagRhs) {
-    LinkCheckResult result = { status, r1, r2, r3, flagLhs, flagRhs };
+    LinkCheckResult result = { status, r1, r2, r3};
     return result;
 }
 
@@ -20476,8 +20193,6 @@ Next sub_803E428(void) {
     R0 = result.status;
     R1 = result.r1, R2 = result.r2, R3 = result.r3;
     R6 = entryR6;
-    SET_FLAGS_CMP(result.flagLhs, result.flagRhs);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -20547,10 +20262,8 @@ static u32 zero_result(void) {
     return 0;
 }
 
-/* sub_803E590() -> r0 = 0, flags set from r0 (MOV #0 gives Z set, N clear) */
 Next sub_803E590(void) {
     R0 = zero_result();
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -20572,12 +20285,10 @@ enum {
 
 typedef struct {
     u32 r0, r1, r2, r3;
-    u32 cmpA, cmpB;              /* operands that give the final C and V flags */
 } ReceiveResult;
 
-/* Receive one chunk of a transfer into the object's buffer and add it to the checksum.
- * Returns r0 = 0x20 if the finished transfer fails its checksum, else 0.
- * carry/overflow are the entry flags, which the "busy" exit leaves untouched. */
+/* Receive one chunk of a transfer into the object's buffer and add it to the checksum. Returns r0 =
+ * 0x20 if the finished transfer fails its checksum, else 0. */
 static ReceiveResult receive_transfer_chunk(u32 r1, u32 r2, u32 r3, u32 packet, u32 transfer,
                                             bool carry, bool overflow) {
     u32 state = A_eStruct200F360;
@@ -20593,14 +20304,6 @@ static ReceiveResult receive_transfer_chunk(u32 r1, u32 r2, u32 r3, u32 packet, 
     result.r3 = r3;
 
     if (LD8(state) != 0) {
-        /* pick a compare that reproduces the entry C and V flags */
-        if (overflow) {
-            result.cmpA = carry ? 0x80000000u : 0x7FFFFFFFu;
-            result.cmpB = carry ? 1u : 0xFFFFFFFFu;
-        } else {
-            result.cmpA = 0;
-            result.cmpB = carry ? 0u : 1u;
-        }
         return result;
     }
 
@@ -20609,8 +20312,6 @@ static ReceiveResult receive_transfer_chunk(u32 r1, u32 r2, u32 r3, u32 packet, 
         /* wait for the start marker, then reset the checksum and write offset */
         result.r2 = LD16(source);
         if (result.r2 != PACKET_START_MARKER) {
-            result.cmpA = result.r2;
-            result.cmpB = PACKET_START_MARKER;
             return result;
         }
         *startedAddr = 1;
@@ -20638,8 +20339,6 @@ static ReceiveResult receive_transfer_chunk(u32 r1, u32 r2, u32 r3, u32 packet, 
     ST32(transfer + 0x28, offset);
     total = LD32(transfer + 0x20);
     if ((s32)offset < (s32)total) {
-        result.cmpA = offset;
-        result.cmpB = total;
         return result;
     }
 
@@ -20647,8 +20346,6 @@ static ReceiveResult receive_transfer_chunk(u32 r1, u32 r2, u32 r3, u32 packet, 
     expected = LD32(transfer + 0x40);
     actual = LD32(state + (A_dword_200F368 - 0x200F360));
     result.r1 = actual;
-    result.cmpA = expected;
-    result.cmpB = actual;
     ST8(transfer + 1, 8);
     ST16(transfer + 0xE, 4);
     if (expected != actual)
@@ -20663,8 +20360,6 @@ Next sub_803E598(void) {
     R0 = result.r0, R1 = result.r1;
     R2 = result.r2, R3 = result.r3;
     R4 = savedR4, R5 = savedR5, R7 = savedR7;
-    SET_FLAGS_CMP(result.cmpA, result.cmpB);
-    SET_FLAGS_NZ(result.r0);
     RETURN_TO_CALLER();
 }
 
@@ -20734,8 +20429,6 @@ typedef struct {
     u32 r1;            /* payload counter, or the running checksum once the transfer is complete */
     u32 value;         /* r2: received command, or the status */
     u32 r3;            /* source stride, or unchanged if the packet was ignored */
-    u32 cmpLeft;       /* operands of the compare that determines C and V */
-    u32 cmpRight;
 } ReceiveStepResult;
 
 /* Receive one packet of a link data transfer.
@@ -20757,8 +20450,6 @@ static ReceiveStepResult receive_transfer_packet(u32 packetArg, u32 transfer,
             result.r1 = entryR1;
             result.value = command;
             result.r3 = entryR3;
-            result.cmpLeft = command;
-            result.cmpRight = TRANSFER_START_COMMAND;
             return result;
         }
         byte_200F362 = 1;
@@ -20802,8 +20493,6 @@ static ReceiveStepResult receive_transfer_packet(u32 packetArg, u32 transfer,
     result.r1 = counterOrChecksum;
     result.value = status;
     result.r3 = PACKET_GROUP_SIZE;
-    result.cmpLeft = 0;                        /* leaves C and V clear */
-    result.cmpRight = 1;
     return result;
 }
 
@@ -20814,8 +20503,6 @@ Next sub_803E628(void) {
     R0 = result.status, R1 = result.r1;
     R2 = result.value, R3 = result.r3;
     R4 = savedR4, R5 = savedR5, R7 = savedR7;
-    SET_FLAGS_CMP(result.cmpLeft, result.cmpRight);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -20962,32 +20649,14 @@ static inline bool call_link_isSlotTimerEnabled_803E78C_sub_803E6F8(u32 slot) {
 #define oSlotWait_AllReady 0x08   /* u8: set once every slot has passed the check */
 #define oSlotWait_Timer 0x0C      /* u16: counts down after all slots are ready */
 
-typedef struct {
-    u32 values;           /* advanced past each slot that passed */
-    u32 remaining;        /* slots left to check */
-    u32 cmpLhs, cmpRhs;   /* a compare that yields the final C and V flags */
-} SlotWaitResult;
-
 /* Check the link slots (once, until they have all passed), then tick the delay timer.
  * A slot passes if its timer is disabled or its value is SLOT_WAIT_VALUE.
  * The three "left" out-parameters receive what the check loop leaves behind for the
  * caller; they are not touched if the slots had already passed. */
-static SlotWaitResult wait_for_link_slots(u32 values, Rec_wait_for_link_slots_state *state, u32 remaining,
+static void wait_for_link_slots(u32 values, Rec_wait_for_link_slots_state *state, u32 remaining,
                                           bool carry, bool overflow,
                                           u32 *leftEntryCount, u32 *leftValueAddr,
                                           u32 *leftTableSize) {
-    SlotWaitResult result;
-
-    /* If nothing below does a compare or subtract, C and V stay as on entry:
-     * pick operands whose compare gives exactly those two flags. */
-    if (overflow) {
-        result.cmpLhs = carry ? 0x80000000u : 0x7FFFFFFFu;
-        result.cmpRhs = carry ? 1u : 0xFFFFFFFFu;
-    } else {
-        result.cmpLhs = 0;
-        result.cmpRhs = carry ? 0u : 1u;
-    }
-
     if (state->unk_08 == 0) {
         u32 slot = 1;
         bool moreSlots;
@@ -21003,19 +20672,13 @@ static SlotWaitResult wait_for_link_slots(u32 values, Rec_wait_for_link_slots_st
                 u32 value = LD16(values);
                 if (value != SLOT_WAIT_VALUE) {
                     /* not ready yet: try again next time, without ticking the timer */
-                    result.values = values;
-                    result.remaining = remaining;
-                    result.cmpLhs = value;
-                    result.cmpRhs = SLOT_WAIT_VALUE;
-                    return result;
+                    return;
                 }
             }
 
             slot++;
             values += SLOT_VALUE_SIZE;
             moreSlots = (s32)remaining > 1;
-            result.cmpLhs = remaining;
-            result.cmpRhs = 1;
             remaining--;
         } while (moreSlots);
 
@@ -21025,25 +20688,13 @@ static SlotWaitResult wait_for_link_slots(u32 values, Rec_wait_for_link_slots_st
     u32 delay = state->unk_0C;
     if (delay != 0) {
         state->unk_0C = delay - 1;
-        result.cmpLhs = delay;
-        result.cmpRhs = 1;
     }
-
-    result.values = values;
-    result.remaining = remaining;
-    return result;
 }
 
-/* sub_803E6F8(r5 = slot values, r6 = wait state, r7 = slot count)
- *   -> r0 = 0, r1-r3 = loop leftovers, r5, r7, flags */
 Next sub_803E6F8(void) {
-    SlotWaitResult result = wait_for_link_slots(R5, G(Rec_wait_for_link_slots_state, R6), R7, CARRY_FLAG(), OVERFLOW_FLAG(),
+    wait_for_link_slots(R5, G(Rec_wait_for_link_slots_state, R6), R7, CARRY_FLAG(), OVERFLOW_FLAG(),
                                                 &R1, &R2, &R3);
     R0 = 0;
-    R5 = result.values;
-    R7 = result.remaining;
-    SET_FLAGS_CMP(result.cmpLhs, result.cmpRhs);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -21442,7 +21093,6 @@ u32 link_reset_state_and_init(Rec_init_link_state_link_initState_obj *linkState)
 /* link_resetStateAndInit_803E89C() -> r1, r6 = eLinkState, c, v */
 Next link_resetStateAndInit_803E89C(void) {
     R6 = A_eLinkState;
-    SET_FLAGS_ADD(A_eLinkState, 0);   /* C and V clear going into link_initState */
     R1 = link_reset_state_and_init(G(Rec_init_link_state_link_initState_obj, A_eLinkState));
     RETURN_TO_CALLER();
 }
@@ -21738,11 +21388,12 @@ static inline call_startScreen_runJumpTable_813DA94_result call_startScreen_runJ
     return (call_startScreen_runJumpTable_813DA94_result){ R0, R2, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r1; bool z, n; } call_test0x200bc50_0x5_813D60C_result;
-/* register form: generated wrapper: test0x200bc50_0x5_813D60C has no typed C interface yet */
+FlagByteRead read_eS200BC50_flag_byte(void);
+typedef struct { u32 value; bool z; } call_test0x200bc50_0x5_813D60C_result;
+/* generated wrapper: test0x200bc50_0x5_813D60C calls its typed function read_eS200BC50_flag_byte directly (C values, no guest registers) */
 static inline call_test0x200bc50_0x5_813D60C_result call_test0x200bc50_0x5_813D60C(void) {
-    GUEST_CALL(test0x200bc50_0x5_813D60C);
-    return (call_test0x200bc50_0x5_813D60C_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    FlagByteRead result = read_eS200BC50_flag_byte();
+    return (call_test0x200bc50_0x5_813D60C_result){ result.value, result.value == 0 };
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_rfu_REQ_stopMode_result;
@@ -21758,11 +21409,11 @@ static inline call_rfu_REQ_stopMode_result call_rfu_REQ_stopMode(u32 r6, u32 r7,
     return (call_rfu_REQ_stopMode_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { bool z, n; } call_notZero_eByte200AD04_result;
-/* register form: generated wrapper: notZero_eByte200AD04 has no typed C interface yet */
-static inline call_notZero_eByte200AD04_result call_notZero_eByte200AD04(void) {
-    GUEST_CALL(notZero_eByte200AD04);
-    return (call_notZero_eByte200AD04_result){ ZERO_FLAG(), NEGATIVE_FLAG() };
+u32 read_event_byte_200AD04(void);
+/* generated wrapper: notZero_eByte200AD04 calls its typed function read_event_byte_200AD04 directly (C values, no guest registers) */
+static inline bool call_notZero_eByte200AD04(void) {
+    u32 result = read_event_byte_200AD04();
+    return result == 0;
 }
 
 void clear_word_200AD04(void);
@@ -21777,11 +21428,10 @@ static inline void call_battle_resetStateForNewBattle_803F6B0(u32 battleType) {
     reset_state_for_new_battle(battleType);
 }
 
-typedef struct { u32 r1; } call_sub_803F50C_result;
-/* register form: generated wrapper: sub_803F50C has no typed C interface yet */
-static inline call_sub_803F50C_result call_sub_803F50C(void) {
-    GUEST_CALL(sub_803F50C);
-    return (call_sub_803F50C_result){ R1 };
+u32 store_second_halfword(u16 value);
+/* generated wrapper: sub_803F50C calls its typed function store_second_halfword directly (C values, no guest registers) */
+static inline void call_sub_803F50C(void) {
+    store_second_halfword(0x78);
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_getLinkStateCode_803F560_result;
@@ -21797,37 +21447,29 @@ static inline call_battle_getLinkStateCode_803F560_result call_battle_getLinkSta
     return (call_battle_getLinkStateCode_803F560_result){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r1; } call_setByte_200AD04_803F4EC_result;
-/* register form: generated wrapper: setByte_200AD04_803F4EC has no typed C interface yet */
-static inline call_setByte_200AD04_803F4EC_result call_setByte_200AD04_803F4EC(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(setByte_200AD04_803F4EC);
-    return (call_setByte_200AD04_803F4EC_result){ R1 };
+u32 store_byte_word_200AD04(u8 value);
+/* generated wrapper: setByte_200AD04_803F4EC calls its typed function store_byte_word_200AD04 directly (C values, no guest registers) */
+static inline void call_setByte_200AD04_803F4EC(u32 value) {
+    store_byte_word_200AD04((u8)value);
 }
 
-typedef struct { u32 r1, r3; bool z, n; } call_TestEventFlagFromImmediate_result_startScreen_AnimatePressStart_803E978;
-/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
-static inline call_TestEventFlagFromImmediate_result_startScreen_AnimatePressStart_803E978 call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(TestEventFlagFromImmediate);
-    return (call_TestEventFlagFromImmediate_result_startScreen_AnimatePressStart_803E978){ R1, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+EventFlagByte story_flag_test_from_immediate(u32 high, u32 low);
+/* generated wrapper: TestEventFlagFromImmediate calls its typed function story_flag_test_from_immediate directly (C values, no guest registers) */
+static inline bool call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(u32 high, u32 low) {
+    EventFlagByte result = story_flag_test_from_immediate(high, low);
+    return (result.value & result.mask) == 0;
 }
 
-/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
-static inline void call_SetEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetEventFlagFromImmediate);
+EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
+/* generated wrapper: SetEventFlagFromImmediate calls its typed function story_flag_set_from_immediate directly (C values, no guest registers) */
+static inline void call_SetEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(u32 high, u32 low) {
+    story_flag_set_from_immediate(high, low);
 }
 
-typedef struct { u32 r1, r3; } call_ClearEventFlagFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-    return (call_ClearEventFlagFromImmediate_result){ R1, R3 };
+EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
+/* generated wrapper: ClearEventFlagFromImmediate calls its typed function story_flag_clear_from_immediate directly (C values, no guest registers) */
+static inline void call_ClearEventFlagFromImmediate(u32 high, u32 low) {
+    story_flag_clear_from_immediate(high, low);
 }
 
 /* Offsets into eStartScreenAnimationControl200B1A0 */
@@ -21854,7 +21496,7 @@ static u32 animate_press_start(void) {
 
         call_rfu_REQ_stopMode_result stop =
             call_rfu_REQ_stopMode(jump.r6, jump.r7, r8, r9, r11, r12);
-        if (wireless.r0 == 1) {
+        if (wireless.value == 1) {
             ST8(control + START_ANIM_STOP_FLAG, 1);
             return 0;
         }
@@ -21865,7 +21507,7 @@ static u32 animate_press_start(void) {
     }
 
     /* first time through with nothing pending: reset the link battle state */
-    if (call_notZero_eByte200AD04().z && LD8(control + START_ANIM_LINK_INIT_DONE) == 0) {
+    if (call_notZero_eByte200AD04() && LD8(control + START_ANIM_LINK_INIT_DONE) == 0) {
         ST8(control + START_ANIM_LINK_INIT_DONE, 1);
         call_clear_e200AD04_startScreen_AnimatePressStart_803E978();
         call_battle_resetStateForNewBattle_803F6B0(0);
@@ -21887,7 +21529,7 @@ static u32 animate_press_start(void) {
     call_setByte_200AD04_803F4EC(link_ready);
 
     /* EVENT_1E3 set: set EVENT_7A and clear EVENT_7B */
-    if (link_ready && !call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(1, 0xE3).z) {
+    if (link_ready && !call_TestEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(1, 0xE3)) {
         call_SetEventFlagFromImmediate_startScreen_AnimatePressStart_803E978(0, 0x7A);
         call_ClearEventFlagFromImmediate(0, EVENT_FLAG_PRESS_START_BLINK);
     }
@@ -22005,17 +21647,15 @@ Next rfu_shouldRestartWirelessLink(void) {
 }
 
 /* ── eStruct200BC30_setByte01 ── */
-/* Store the low byte of value at byte offset 1 of eStruct200BC30.
- * Returns the struct's base address, which the original leaves in r1. */
+/* Store the low byte of value at byte offset 1 of eStruct200BC30. */
 u32 set_struct_byte_01(u8 value) {
     u32 base = A_eStruct200BC30;
     ST8(base + 1, value);
     return base;
 }
 
-/* eStruct200BC30_setByte01(r0 = value) -> r1 = &eStruct200BC30 */
 Next eStruct200BC30_setByte01(void) {
-    R1 = set_struct_byte_01((u8)R0);
+    set_struct_byte_01((u8)R0);
     RETURN_TO_CALLER();
 }
 
@@ -22174,10 +21814,8 @@ static inline void call_eStruct200BC30_setByte01(u32 value) {
     set_struct_byte_01((u8)value);
 }
 
-/* Clear the shared state block and the scratch buffers, then set
- * eStruct200 byte 01 to 1. Returns 1, the value of the last MOVS
- * (r0 = 1) on the path, which sets N and Z. The callees' register
- * and C/V results are left by their wrappers. */
+/* Clear the shared state block and the scratch buffers, then set eStruct200 byte 01 to 1. The callees'
+ * register and C/V results are left by their wrappers. */
 static u32 clear_state_and_set_byte01(void) {
     call_mem_fillZeroSharedStateBlock_8146CFC_sub_803EABC();
     call_battle_clearScratchBuffers_803EFCC_sub_803EABC();
@@ -22185,13 +21823,11 @@ static u32 clear_state_and_set_byte01(void) {
     return 1;
 }
 
-/* sub_803EABC(lr) -> returns to the caller's lr (the original's push {lr} / pop {pc}).
- * Outputs: nz set from the MOVS result, c/v and r0..r3 as left by the callees. */
+/* sub_803EABC(lr) -> returns to the caller's lr (the original's push {lr} / pop {pc}). */
 Next sub_803EABC(void) {
     u32 return_addr = LR;                       /* saved on entry, as push {lr} does */
     u32 nz_value = clear_state_and_set_byte01();
     LR = return_addr;                           /* restore the return address */
-    SET_FLAGS_NZ(nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -22216,12 +21852,8 @@ static inline u32 call_eStruct200BC30_setByte01_sub_803EAD0(u32 value) {
     return set_struct_byte_01((u8)value);
 }
 
-/* Clears the shared state block and the scratch buffers, then sets byte 01 of
- * eStruct200BC30 to 1. Returns the callee's r1, which is the value the flags
- * come from. The wrapper for eStruct200BC30_setByte01 does not expose the
- * flags, so the N/Z assignment below is unverified: it should be checked
- * against the disassembly of eStruct200BC30_setByte01's final flag-setting
- * instruction. */
+/* Clears the shared state block and the scratch buffers, then sets byte 01 of eStruct200BC30 to 1.
+ * Returns the callee's r1, which is the value the flags come from. */
 static u32 reset_battle_scratch_state(void) {
     call_mem_fillZeroSharedStateBlock_8146CFC_sub_803EAD0();
     call_battle_clearScratchBuffers_803EFCC_sub_803EAD0();
@@ -22232,7 +21864,6 @@ static u32 reset_battle_scratch_state(void) {
  * r0, r2, r3 and c/v are left as the last callee leaves them. */
 Next sub_803EAD0(void) {
     u32 r1_result = reset_battle_scratch_state();
-    SET_FLAGS_NZ(r1_result);
     RETURN_TO_CALLER();
 }
 
@@ -23037,14 +22668,8 @@ static u32 rfu_service_recv_queue(Rec_rfu_service_recv_queue_entry *entry) {
     return RFU_SERVICE_RESULT;
 }
 
-/* sub_803EC1C: r5 = entry -> r0 = 1
- * Both exits pass through the original's final `mov r0, r7` (r7 = 1), which is
- * equivalent to ADDS r0, r7, #0: N and Z come from the result 1, and C and V are
- * cleared, so the flags are set with SET_FLAGS_ADD(1, 0) rather than leaving the
- * callee's carry in place. */
 Next sub_803EC1C(void) {
     R0 = rfu_service_recv_queue(G(Rec_rfu_service_recv_queue_entry, R5));
-    SET_FLAGS_ADD(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -23204,7 +22829,6 @@ Next sub_803EC54(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -23589,7 +23213,6 @@ static inline Rec_eStruct200BC30 *call_eStruct200BC30_getRef(void) {
 
 typedef struct {
     u32 sequence;     /* r0: outgoing packet sequence number after the increment */
-    u32 sequenceRef;  /* r1: struct that holds the sequence counter */
     u32 r2;           /* last unpacked halfword, or what the header handlers left */
     u32 firstEnd;     /* r3: end of the data written to the first player's buffer */
     u32 r5;           /* caller's r5, unchanged */
@@ -23664,7 +23287,6 @@ static LinkSyncResult link_sync_inputs(u32 callerR5) {
     ST8(packet + 1, sequence);
 
     result.sequence = sequence;
-    result.sequenceRef = sequenceRef;
     result.r5 = callerR5;
     return result;
 }
@@ -23672,7 +23294,6 @@ static LinkSyncResult link_sync_inputs(u32 callerR5) {
 Next link_syncInputs(void) {
     LinkSyncResult result = link_sync_inputs(R5);
     R0 = result.sequence;
-    R1 = result.sequenceRef;
     R2 = result.r2;
     R3 = result.firstEnd;
     R5 = result.r5;  /* the header-handler wrappers load r5 with their argument */
@@ -23831,7 +23452,6 @@ static CounterScan find_counter_at_limit(void) {
 /* checkAnyCounterReached360() -> nz c v, r1 = last counter address, r2 = limit */
 Next checkAnyCounterReached360(void) {
     CounterScan scan = find_counter_at_limit();
-    R0 = scan.reached;
     R1 = scan.last_address;
     R2 = COUNTER_LIMIT;
     SET_FLAGS_ADD(scan.reached, 0); /* N/Z from the result, C and V clear */
@@ -24318,9 +23938,10 @@ static inline void call_queue_pushRingEntry(u32 first_block, u32 second_block) {
     push_ring_entry(first_block, second_block);
 }
 
-/* register form: generated wrapper: testAndClearWorkFlag has no typed C interface yet */
+void test_and_clear_work_flag(void);
+/* generated wrapper: testAndClearWorkFlag calls its typed function test_and_clear_work_flag directly (C values, no guest registers) */
 static inline void call_testAndClearWorkFlag_sub_803F26C(void) {
-    GUEST_CALL(testAndClearWorkFlag);
+    test_and_clear_work_flag();
 }
 
 #define RING_SLOTS      8
@@ -24387,7 +24008,7 @@ Next sub_803F26C(void) {
 
 /* ── testAndClearWorkFlag ── */
 /* Clears the work flag byte at 0x0200AC34 if it is set; leaves it alone otherwise. */
-static void test_and_clear_work_flag(void) {
+void test_and_clear_work_flag(void) {
     u8 *flag_addr = byte_200AC34;
     if (*flag_addr != 0)
         *flag_addr = 0;
@@ -24420,9 +24041,10 @@ static inline call_copyAdvanceAnimTileFrame_result call_copyAdvanceAnimTileFrame
     return (call_copyAdvanceAnimTileFrame_result){ R6, R7 };
 }
 
-/* register form: generated wrapper: testAndClearWorkFlag has no typed C interface yet */
+void test_and_clear_work_flag(void);
+/* generated wrapper: testAndClearWorkFlag calls its typed function test_and_clear_work_flag directly (C values, no guest registers) */
 static inline void call_testAndClearWorkFlag(void) {
-    GUEST_CALL(testAndClearWorkFlag);
+    test_and_clear_work_flag();
 }
 
 typedef struct { u32 r6, r7; } call_sub_803F26C_result;
@@ -25215,12 +24837,10 @@ static inline void call_sub_803DCE8_sub_803F6F4(u32 ptr, u32 layout_ix, u32 r2, 
     camera_init_sub_803DCE8(ptr, layout_ix, r2, r3);
 }
 
-/* register form: generated wrapper: sub_813DBC0 has no typed C interface yet */
-static inline void call_sub_813DBC0_sub_803F6F4(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sub_813DBC0);
+void init_record(u16 value8, u16 value6, u16 value4);
+/* generated wrapper: sub_813DBC0 calls its typed function init_record directly (C values, no guest registers) */
+static inline void call_sub_813DBC0_sub_803F6F4(u32 value8, u32 value6, u32 value4) {
+    init_record((u16)value8, (u16)value6, (u16)value4);
 }
 
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
@@ -26439,11 +26059,10 @@ static void call_screen_fade(u32 speed, u32 target) {
     GUEST_CALL(SetScreenFade);
 }
 
-/* Trigger the game-over sequence: show the chatbox, reset rendering, fade to black,
- * then mark the scene as game-over and start the countdown timer.
- * self_addr is the scene's guest address, passed on to the wrappers that take it.
- * Returns the countdown value. */
-static u32 game_over_setup(S200F348 *self, u32 self_addr, u32 chatbox_context) {
+/* Trigger the game-over sequence: show the chatbox, reset rendering, fade to black, then mark the
+ * scene as game-over and start the countdown timer. self_addr is the scene's guest address, passed on
+ * to the wrappers that take it. */
+static void game_over_setup(S200F348 *self, u32 self_addr, u32 chatbox_context) {
     call_show_chatbox(chatbox_context, self_addr);
     call_set_display_mode(GAME_OVER_PALETTE_SLOT);
     call_copy_tile_data();
@@ -26457,14 +26076,10 @@ static u32 game_over_setup(S200F348 *self, u32 self_addr, u32 chatbox_context) {
     self->Index_00 = GAME_OVER_SCENE_INDEX;
     /* Start the post-game-over countdown */
     self->DownCounter = GAME_OVER_COUNTDOWN_FRAMES;
-
-    return GAME_OVER_COUNTDOWN_FRAMES;
 }
 
-/* scene_gameOverSetup_803FB64(self: r5, context: r1) -> r0 = countdown frames */
 Next scene_gameOverSetup_803FB64(void) {
-    R0 = game_over_setup(G(S200F348, R5), R5, R1);
-    SET_FLAGS_NZ(R0);
+    game_over_setup(G(S200F348, R5), R5, R1);
     RETURN_TO_CALLER();
 }
 
@@ -26635,36 +26250,24 @@ Next req_runShutdownDecompJob(void) {
 }
 
 /* ── renderInfo_applyScrollDelta_803FC14 ── */
-typedef struct {
-    u32 r0, r1, r2, r3;
-    u32 cmp_a, cmp_b;
-} Sub803FC14Out;
 
-/* renderInfo_applyScrollDelta_803FC14: refresh the OAM attribute buffer for one frame.
- *
- * Decrements the toolkit's render-info vertical offset (at offset 0x10)
- * by 4 and stores it back, then writes that offset into the decomp
- * buffer at eDecompBuffer2013A00: first four halfwords, then loads
- * the next halfword, subtracts a per-cell delta from byte_803FC50,
- * and writes that into the next eight halfwords, repeating. Exits
- * when either the 0x140-byte buffer is full (bge) or 0x14 cells have
- * been processed (ble). The output register values and the operands
- * of the final comparison (for flag setup) are returned. */
-static Sub803FC14Out apply_vram_offset(Toolkit *toolkit_ptr, u32 r1_in) {
-    Sub803FC14Out out;
+/* renderInfo_applyScrollDelta_803FC14: refresh the OAM attribute buffer for one frame. Decrements the
+ * toolkit's render-info vertical offset (at offset 0x10) by 4 and stores it back, then writes that
+ * offset into the decomp buffer at eDecompBuffer2013A00: first four halfwords, then loads the next
+ * halfword, subtracts a per-cell delta from byte_803FC50, and writes that into the next eight
+ * halfwords, repeating. Exits when either the 0x140-byte buffer is full (bge) or 0x14 cells have been
+ * processed (ble). */
+static void apply_vram_offset(Toolkit *toolkit_ptr) {
     RenderInfo *render_info_ptr = toolkit_ptr->RenderInfoPtr;
     u32 decomp = A_eDecompBuffer2013A00;
     u32 end = 0x140;
     u32 offset = render_info_ptr->BGScrollXOffset - 4;
-    u32 r1_val = r1_in;
     u32 inner = 4;
     u32 pos = 0;
     u32 cell = 0;
 
     /* Save the new vertical offset back into the toolkit. */
     render_info_ptr->BGScrollXOffset = offset;
-    out.r2 = 0x140;
-    out.r3 = decomp;
 
     for (;;) {
         /* Inner loop: store `offset` into `inner` consecutive halfwords,
@@ -26674,11 +26277,7 @@ static Sub803FC14Out apply_vram_offset(Toolkit *toolkit_ptr, u32 r1_in) {
             pos += 2;
             if (pos >= end) {
                 /* Buffer full: exit via bge on `cmp pos, 0x140`. */
-                out.r0 = offset;
-                out.r1 = r1_val;
-                out.cmp_a = pos;
-                out.cmp_b = end;
-                return out;
+                return;
             }
             inner--;
         } while (inner != 0);
@@ -26687,28 +26286,18 @@ static Sub803FC14Out apply_vram_offset(Toolkit *toolkit_ptr, u32 r1_in) {
          * from byte_803FC50, then prepare to write it into the next 8
          * cells. The ble on `cmp cell+1, 0x14` decides whether to loop. */
         offset = LD16(decomp + pos) - (u32)byte_803FC50[cell];
-        r1_val = byte_803FC50[cell];
         inner = 8;
         cell++;
-        out.r0 = offset;
-        out.r1 = r1_val;
-        out.cmp_a = cell;
-        out.cmp_b = 0x14;
         if ((s32)cell > 0x14) {
             /* 0x14 cells processed: exit via ble failure. */
-            return out;
+            return;
         }
     }
 }
 
 Next renderInfo_applyScrollDelta_803FC14(void) {
-    Sub803FC14Out out = apply_vram_offset(G(Toolkit, R10), R1);
+    apply_vram_offset(G(Toolkit, R10));
 
-    R0 = out.r0;
-    R1 = out.r1;
-    R2 = out.r2;
-    R3 = out.r3;
-    SET_FLAGS_CMP(out.cmp_a, out.cmp_b);
     RETURN_TO_CALLER();
 }
 

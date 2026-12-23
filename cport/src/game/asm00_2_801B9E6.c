@@ -437,27 +437,25 @@ static inline void call_battleObject_resetCollisionState_801A2B0(BattleObject *o
  * otherwise it is left as it was. */
 #define ACTION_HIT_CLEAR 7
 
-static u32 battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision,
+static void battleObject_clearCollisionIfHitAction(BattleObject *battleObject, const CollisionData *collision,
                                                   u32 *objectAddr) {
     /* Only the one action triggers the reset. */
     if (battleObject->CurAction != ACTION_HIT_CLEAR)
-        return 0;
+        return;
 
     /* Nothing to clear unless some damage landed. */
     if (collision->FinalDamage == 0)
-        return 0;
+        return;
 
     *objectAddr = (uintptr_t)battleObject;
     call_battleObject_resetCollisionState_801A2B0(G(BattleObject, *objectAddr));
-    return 1;
 }
 
-/* battleObject_clearCollisionIfHitAction_801BADE: r5 = battle object, r6 = collision data -> r0 = 0/1.
- * The original pushes and pops r4, so r4 is the same on exit as on entry. */
+/* The original pushes and pops r4, so r4 is the same on exit as on entry. */
 Next battleObject_clearCollisionIfHitAction_801BADE(void) {
     u32 saved_r4 = R4;
     u32 object_addr = R5;
-    R0 = battleObject_clearCollisionIfHitAction(G(BattleObject, R5), G(CollisionData, R6), &object_addr);
+    battleObject_clearCollisionIfHitAction(G(BattleObject, R5), G(CollisionData, R6), &object_addr);
     R5 = object_addr;
     R4 = saved_r4;
     RETURN_TO_CALLER();
@@ -964,12 +962,10 @@ static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(
     set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+/* generated wrapper: sprite_loadAnimationData calls its typed function load_sprite_animation_data_sprite_loadAnimationData directly (C values, no guest registers) */
+static inline u32 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(u32 object) {
+    return load_sprite_animation_data_sprite_loadAnimationData(G(ObjectHeader, object)).palette_row;
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
@@ -1010,9 +1006,9 @@ static u32 tick_battle_object_sprite_anim(u32 obj) {
     if (anim != LD8(obj + oBattleObject_CurAnimCopy)) {
         /* The animation changed: load the new one and remember it. */
         call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(anim, obj);
-        call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj);
+        u32 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj);
         ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
-        return loaded.r1;
+        return loaded;
     }
 
     /* Same animation: advance it. */
@@ -1702,11 +1698,11 @@ static u32 set_status_bits(u32 flag_bits) {
     return updated_flags;
 }
 
-/* flagSetBits_eStruct2035280_801BEB8(r0 = bits) -> r1 = eStruct2035280 address, r2 = updated flags word; N/Z from r2 */
+/* flagSetBits_eStruct2035280_801BEB8(r0 = bits) -> r1 = eStruct2035280 address, r2 = updated flags
+ * word */
 Next flagSetBits_eStruct2035280_801BEB8(void) {
     R2 = set_status_bits(R0);
     R1 = A_eStruct2035280;
-    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
@@ -1719,11 +1715,9 @@ u32 clear_flag_bits(u32 clear_mask) {
     return flags;
 }
 
-/* flags_clearBits_20352C4_801BEC2(r0 = mask) -> r1 = eStruct2035280, r2 = updated flags, N/Z from r2 */
 Next flags_clearBits_20352C4_801BEC2(void) {
     R2 = clear_flag_bits(R0);
     R1 = A_eStruct2035280;
-    SET_FLAGS_NZ(R2);
     RETURN_TO_CALLER();
 }
 
@@ -1858,12 +1852,9 @@ static void run_flagged_callbacks(void) {
     }
 }
 
-/* runFlaggedCallbacks_801BF64: the last flag-setting instruction is the lsr that
- * shifted out a zero bit, so C is clear on return. V is whatever the last callback left
- * in the original; SET_FLAGS_CMP(0, 1) clears V, which is a known gap. */
+/* V is whatever the last callback left in the original. */
 Next runFlaggedCallbacks_801BF64(void) {
     run_flagged_callbacks();
-    SET_FLAGS_CMP(0, 1);
     RETURN_TO_CALLER();
 }
 
@@ -1973,14 +1964,10 @@ static inline Rec_load_chip_preview_gfx_from_hand_table_chipData *call_getChip80
     return G(Rec_load_chip_preview_gfx_from_hand_table_chipData, chip_data_ptr_getChip8021DA8(which_chip).addr);
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPreviewGfxFromHandTable_801C002;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPreviewGfxFromHandTable_801C002 call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewGfxFromHandTable_801C002(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battle_loadChipPreviewGfxFromHandTable_801C002){ R3, R4, R5, R6, R7 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_battle_loadChipPreviewGfxFromHandTable_801C002(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 /* Each hand slot has its own preview graphics area in VRAM. */
@@ -4485,14 +4472,10 @@ Next battle_updateObjectAnim_801CB38(void) {
 
 /* ── battleObject_loadBeastOutFormGfx_801CC34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r5, r6, r7; } call_QueueEightWordAlignedGFXTransfer_result_battleObject_loadBeastOutFormGfx_801CC34;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_battleObject_loadBeastOutFormGfx_801CC34 call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_battleObject_loadBeastOutFormGfx_801CC34){ R3, R4, R5, R6, R7 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_battleObject_loadBeastOutFormGfx_801CC34(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 typedef struct { u32 r0; Rec_load_beast_outform_gfx_new_r5 *r5; u32 r6; } call_battleObject_resolveEmotionPalette_801E6A8_result;
@@ -4848,12 +4831,10 @@ static inline void call_sprite_setAffineTransform_802FE7A_flags_clearWordSlicesT
     set_affine_entries(tag, raw_x, index, raw_y);
 }
 
-typedef struct { u32 r1, r2, r3; bool c; } call_flags_clearFlagWordBit_802FE6A_result;
-/* register form: generated wrapper: flags_clearFlagWordBit_802FE6A has no typed C interface yet */
-static inline call_flags_clearFlagWordBit_802FE6A_result call_flags_clearFlagWordBit_802FE6A(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(flags_clearFlagWordBit_802FE6A);
-    return (call_flags_clearFlagWordBit_802FE6A_result){ R1, R2, R3, CARRY_FLAG() };
+ClearFlagBitResult clear_flag_word_bit(u32 bit_index);
+/* generated wrapper: flags_clearFlagWordBit_802FE6A calls its typed function clear_flag_word_bit directly (C values, no guest registers) */
+static inline void call_flags_clearFlagWordBit_802FE6A(u32 bit_index) {
+    clear_flag_word_bit(bit_index);
 }
 
 /* Clear one word-slice row of the task's affine transform, and once the row index
@@ -7714,15 +7695,8 @@ SetSlotResult set_owned_slot_values(u32 value4, u32 value5, u32 owner) {
     return result;
 }
 
-/* battle_setOwnedSlotValues_801DCCC(r0 = value4, r1 = value5, r5 = owner)
- *   -> r0 = not found, r1 = 1, r2 = slot, r3 = slots left; flags as r0 - 0 */
 Next battle_setOwnedSlotValues_801DCCC(void) {
     SetSlotResult result = set_owned_slot_values(R0, R1, R5);
-    R0 = result.notFound;
-    R1 = result.activeMask;
-    R2 = result.slot;
-    R3 = result.slotsLeft;
-    SET_FLAGS_CMP(R0, 0);
     RETURN_TO_CALLER();
 }
 
@@ -8188,26 +8162,21 @@ enum {
 typedef struct {
     u32 preserved_first;      /* caller's first word, handed back unchanged */
     u32 preserved_second;     /* caller's second word, handed back unchanged */
-    u32 cleared_flag_mask;    /* the flag mask, left as the result of the flag clear */
-    u32 nz_value;             /* a value with the N/Z flags left by the flag clear */
-    bool v;                   /* V flag left by the setup call */
+    u32 cleared_flag_mask;
 } Sub801DE64Result;
 
 /* Run the 0x3005EBA routine with a fixed set of parameters, then clear flag bit 17. */
 static Sub801DE64Result setup_and_clear_flag(u32 preserved_first, u32 preserved_second) {
     Sub801DE64Result result;
 
-    call_call_sub_3005EBA_result_sub_801DE64 setup = call_call_sub_3005EBA_sub_801DE64(
+    call_call_sub_3005EBA_sub_801DE64(
         SETUP_PARAM_A, SETUP_PARAM_B, SETUP_PARAM_C,
         SETUP_PARAM_D, SETUP_PARAM_E, SETUP_PARAM_F);
-    call_flags_clearBits_20352C4_801BEC2_result_sub_801DE64 cleared =
-        call_flags_clearBits_20352C4_801BEC2_sub_801DE64(SUB_801DE64_CLEARED_FLAG);
+    call_flags_clearBits_20352C4_801BEC2_sub_801DE64(SUB_801DE64_CLEARED_FLAG);
 
     result.preserved_first = preserved_first;
     result.preserved_second = preserved_second;
     result.cleared_flag_mask = SUB_801DE64_CLEARED_FLAG;
-    result.nz_value = (cleared.n << 31) | (u32)!cleared.z;
-    result.v = setup.v;
     return result;
 }
 
@@ -8216,9 +8185,6 @@ Next battle_runSetupAndClearFlag_801DE64(void) {
     R4 = result.preserved_first;
     R5 = result.preserved_second;
     R0 = result.cleared_flag_mask;
-    /* C = 0 (from the original's lsl) and V as the setup call left it, then N/Z. */
-    SET_FLAGS_ADD((u32)result.v * 0x7FFFFFFFu, (u32)result.v);
-    SET_FLAGS_NZ(result.nz_value);
     RETURN_TO_CALLER();
 }
 
@@ -8299,14 +8265,10 @@ static inline void call_ClearCustGauge_custGauge_Init_801DED0(void) {
     clear_cust_gauge();
 }
 
-typedef struct { u32 queue_entry, source, dest, size, copy_type; bool c, v; } call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0 call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_custGauge_Init_801DED0){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_custGauge_Init_801DED0(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 SetRequestBitsResult set_request_bits_eStruct2035280_SetRequestBits_801BECC(u32 request_bits);
@@ -8956,29 +8918,24 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 call_flags
 typedef struct {
     u32 callerValueA;   /* the caller's first saved value, handed back unchanged */
     u32 callerValueB;   /* the caller's second saved value, handed back unchanged */
-    u32 cvAddend;       /* x + x gives C and V as left by the first call */
-    u32 nzValue;        /* value whose N/Z match the result of the flag clear */
 } Sub801E060Result;
 
 /* Run call_sub_3005EBA with its fixed arguments, then clear flag bit 23. */
 static Sub801E060Result sub_801E060_run(u32 callerValueA, u32 callerValueB) {
     Sub801E060Result result;
 
-    call_call_sub_3005EBA_result_sub_801E060 first = call_call_sub_3005EBA_sub_801E060(
+    call_call_sub_3005EBA_sub_801E060(
         HUD_REDRAW_ARG_FIRST, 0, HUD_REDRAW_ARG_THIRD, 0, HUD_REDRAW_ARG_FIFTH, HUD_REDRAW_ARG_SIXTH);
     call_flags_clearBits_20352C4_801BEC2_result_sub_801E060 cleared =
         call_flags_clearBits_20352C4_801BEC2_sub_801E060(SUB_801E060_CLEAR_BITS);
 
     result.callerValueA = callerValueA;
     result.callerValueB = callerValueB;
-    result.cvAddend = first.overflow ? SUB_801E060_OVERFLOW_ADDEND : 0u;
 
     if (cleared.zero)
-        result.nzValue = 0;
+        { }
     else if (cleared.negative)
-        result.nzValue = SUB_801E060_NEGATIVE_VALUE;
-    else
-        result.nzValue = 1;
+        { }
 
     return result;
 }
@@ -8987,8 +8944,6 @@ Next battle_hudRedrawClearFlag_801E060(void) {
     Sub801E060Result result = sub_801E060_run(R4, R5);
     R4 = result.callerValueA;
     R5 = result.callerValueB;
-    SET_FLAGS_ADD(result.cvAddend, result.cvAddend);  /* C and V */
-    SET_FLAGS_NZ(result.nzValue);                     /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -9025,35 +8980,21 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles call
 #define HUD_TILE_HEIGHT      2
 
 /* Final condition flags, encoded as operands for the adapter. */
-typedef struct {
-    u32 nz_value;    /* has the N and Z left by the flag update */
-    u32 v_operand;   /* adding this to itself gives C = 0 and the tile copy's V */
-} HudCopyFlags;
 
 /* Draw the fixed 6x2 HUD tile block at column 24, row 0 of background block 3,
  * then mark it in the HUD flags. */
-static HudCopyFlags copy_hud_tiles(void) {
-    HudCopyFlags flags;
-
-    call_CopyBackgroundTiles_result_e_copyHudTiles copy =
-        call_CopyBackgroundTiles_e_copyHudTiles(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
+static void copy_hud_tiles(void) {
+    call_CopyBackgroundTiles_e_copyHudTiles(HUD_TILE_COLUMN, HUD_TILE_ROW, HUD_BG_BLOCK,
                                                 A_hudFixedTileBlock_801EDFC,
                                                 HUD_TILE_WIDTH, HUD_TILE_HEIGHT);
-    call_flagSetBits_eStruct2035280_801BEB8_result_e_copyHudTiles set =
-        call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(HUD_FLAG_TILES_DRAWN);
-
-    flags.nz_value = (set.n << 31) | (u32)!set.z;
-    flags.v_operand = copy.v << 30;
-    return flags;
+    call_flagSetBits_eStruct2035280_801BEB8_e_copyHudTiles(HUD_FLAG_TILES_DRAWN);
 }
 
 Next e_copyHudTiles(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
-    HudCopyFlags flags = copy_hud_tiles();
+    copy_hud_tiles();
     R4 = saved_r4;
     R5 = saved_r5;
-    SET_FLAGS_ADD(flags.v_operand, flags.v_operand);   /* C and V */
-    SET_FLAGS_NZ(flags.nz_value);                      /* N and Z */
     RETURN_TO_CALLER();
 }
 
@@ -10089,22 +10030,13 @@ static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C call_flags
 #define SUB_801E44C_FLAG (1u << 12)
 
 /* Flags the function leaves for its caller (C is always clear). */
-typedef struct {
-    bool v;     /* left by sub_3005EBA */
-    bool z, n;  /* left by the flag clear */
-} Sub801E44CFlags;
 
 /* Run sub_3005EBA on a fixed block (apparently position (0x13, 4), size 0xB x 2),
  * then clear flag 0x1000. */
-static Sub801E44CFlags refresh_block_and_clear_flag(void) {
-    Sub801E44CFlags flags;
-    flags.v = call_call_sub_3005EBA_sub_801E44C(0x13, 4, 3, 0, 0xB, 2).v;
+static void refresh_block_and_clear_flag(void) {
+    call_call_sub_3005EBA_sub_801E44C(0x13, 4, 3, 0, 0xB, 2);
 
-    call_flags_clearBits_20352C4_801BEC2_result_sub_801E44C cleared =
-        call_flags_clearBits_20352C4_801BEC2_sub_801E44C(SUB_801E44C_FLAG);
-    flags.z = cleared.z;
-    flags.n = cleared.n;
-    return flags;
+    call_flags_clearBits_20352C4_801BEC2_sub_801E44C(SUB_801E44C_FLAG);
 }
 
 /* sub_801E44C() */
@@ -10112,13 +10044,10 @@ Next sub_801E44C(void) {
     /* r4 and r5 carry arguments to sub_3005EBA, but the caller's values must survive. */
     u32 saved_r4 = R4;
     u32 saved_r5 = R5;
-    Sub801E44CFlags flags = refresh_block_and_clear_flag();
+    refresh_block_and_clear_flag();
     R4 = saved_r4;
     R5 = saved_r5;
     /* C clear, V as recorded: 0x7FFFFFFF + 1 overflows without carry, 0 + 0 does neither. */
-    SET_FLAGS_ADD((u32)flags.v * 0x7FFFFFFFu, (u32)flags.v);
-    /* Then N and Z as recorded; this keeps C and V. */
-    SET_FLAGS_NZ(((u32)flags.n << 31) | (u32)!flags.z);
     RETURN_TO_CALLER();
 }
 
@@ -10690,18 +10619,11 @@ static inline call_callPossiblyGetBattleEmotion_8015B54_result call_callPossibly
     return (call_callPossiblyGetBattleEmotion_8015B54_result){ R0, R3, R4, R5, R6 };
 }
 
-/* Emotion bonus on the slot's base value (battle_getEmotionAdjustedBaseValue_801E660).
- * Slots 0x0B and 0x0C add 1 when the emotion table entry is 3.
- * Slots 1..10 add 5 when the entry is 2. Other slots add nothing.
- * The bonus depends on the alliance's current emotion, read from the object at +0x48.
- * Returns the adjusted value and the callee's r3 (the original leaves it in r1). */
+/* Emotion bonus on the slot's base value (battle_getEmotionAdjustedBaseValue_801E660). Slots 0x0B and
+ * 0x0C add 1 when the emotion table entry is 3. Slots 1..10 add 5 when the entry is 2. Other slots add
+ * nothing. The bonus depends on the alliance's current emotion, read from the object at +0x48. */
 
-typedef struct {
-    u32 value;
-    u32 r1;
-} emotion_bonus_result;
-
-static emotion_bonus_result emotion_bonus(u32 slot, Rec_emotion_bonus_object *object) {
+static u32 emotion_bonus(u32 slot, Rec_emotion_bonus_object *object) {
     /* Base value for this slot, taken from the lookup table. */
     u32 value = byte_801E700[slot];
 
@@ -10718,16 +10640,14 @@ static emotion_bonus_result emotion_bonus(u32 slot, Rec_emotion_bonus_object *ob
             value += 5;
     }
 
-    /* The original's pop restores r6 on exit, so the caller's r6 is left unchanged here.
-     * Only r0 and r1 are written below. r3 and r5 are left by the wrapper call. */
-    return (emotion_bonus_result){ value, emotion.r3 };
+    /* The original's pop restores r6 on exit, so the caller's r6 is left unchanged here. r3 and r5 are
+     * left by the wrapper call. */
+    return value;
 }
 
-/* battle_getEmotionAdjustedBaseValue_801E660(r0 = slot, r5 = object) -> r0 = adjusted value, r1 = callee r3 */
 Next battle_getEmotionAdjustedBaseValue_801E660(void) {
-    emotion_bonus_result out = emotion_bonus(R0, G(Rec_emotion_bonus_object, R5));
-    R0 = out.value;
-    R1 = out.r1;
+    u32 out = emotion_bonus(R0, G(Rec_emotion_bonus_object, R5));
+    R0 = out;
     RETURN_TO_CALLER();
 }
 
@@ -10878,7 +10798,6 @@ static u8 set_navi_gfx_and_status(u8 gfx_idx, u8 status) {
  * restored unchanged. Writing R5 here would break that. */
 Next naviStatus_SetGfxAndStatus_801E724(void) {
     R2 = set_navi_gfx_and_status((u8)R0, (u8)R1);
-    R0 = 0xFF;  /* the original leaves r0 = 0xFF; r0 is a clobber, kept for fidelity */
     RETURN_TO_CALLER();
 }
 
@@ -10996,20 +10915,17 @@ enum {
 /* Marker value written to the byte just before the block (block + 7). */
 #define STATE_MARKER_VALUE 0x2D
 
-/* If the state byte of the block at byte_2036840 is MARKED_STATE_A or MARKED_STATE_B,
- * set the byte just before it (unk_07) to STATE_MARKER_VALUE. Returns the state byte that was read. */
-static u8 set_byte_2036847_for_state(Rec_set_byte_2036847_for_state_block *block) {
+/* If the state byte of the block at byte_2036840 is MARKED_STATE_A or MARKED_STATE_B, set the byte
+ * just before it (unk_07) to STATE_MARKER_VALUE. */
+static void set_byte_2036847_for_state(Rec_set_byte_2036847_for_state_block *block) {
     u8 state = block->unk_08;
 
     if (state == MARKED_STATE_A || state == MARKED_STATE_B)
         block->unk_07 = STATE_MARKER_VALUE;
-
-    return state;
 }
 
-/* object_readStateSetMarker_801E780() -> r1 = state byte, r2 = address of the block */
 Next object_readStateSetMarker_801E780(void) {
-    R1 = set_byte_2036847_for_state(G(Rec_set_byte_2036847_for_state_block, A_byte_2036840));
+    set_byte_2036847_for_state(G(Rec_set_byte_2036847_for_state_block, A_byte_2036840));
     R2 = A_byte_2036840;
     RETURN_TO_CALLER();
 }
@@ -11637,14 +11553,10 @@ Next chip_renderListEntry(void) {
 
 /* ── chip_queueFourDigitGlyphTransfers_801EA34 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 scratchA, queueWritePtr, queueEntryPtr, queueEndPtr, queueCount; } call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34;
-/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
-static inline call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34 call_QueueEightWordAlignedGFXTransfer_sub_801EA34(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
-    return (call_QueueEightWordAlignedGFXTransfer_result_sub_801EA34){ R3, R4, R5, R6, R7 };
+GfxQueueResult_QueueEightWordAlignedGFXTransfer queue_eight_word_transfer(u32 src, u32 dest, u32 size);
+/* generated wrapper: QueueEightWordAlignedGFXTransfer calls its typed function queue_eight_word_transfer directly (C values, no guest registers) */
+static inline void call_QueueEightWordAlignedGFXTransfer_sub_801EA34(u32 src, u32 dest, u32 size) {
+    queue_eight_word_transfer(src, dest, size);
 }
 
 #define DIGIT_COUNT            4      /* nibbles taken from the packed value */
@@ -11781,33 +11693,25 @@ static inline call_flagSetBits_eStruct2035280_801BEB8_result_e_setFlagBit16 call
 
 #define STRUCT2035280_FLAG_BIT16 (1u << 16)
 
-typedef struct {
-    u32 mask;       /* the bit that was set */
-    u32 flag_value; /* a value with the same N/Z as the flag setter left */
-} SetFlagBit16Result;
-
 /* Set flag bit 16 in eStruct2035280. */
-static SetFlagBit16Result set_flag_bit16(void) {
-    SetFlagBit16Result result;
+static u32 set_flag_bit16(void) {
+    u32 result;
     call_flagSetBits_eStruct2035280_801BEB8_result_e_setFlagBit16 flags;
 
     flags = call_flagSetBits_eStruct2035280_801BEB8_e_setFlagBit16(STRUCT2035280_FLAG_BIT16);
 
-    result.mask = STRUCT2035280_FLAG_BIT16;
+    result = STRUCT2035280_FLAG_BIT16;
     if (flags.z)
-        result.flag_value = 0;
+        { }
     else if (flags.n)
-        result.flag_value = 0x80000000u;
-    else
-        result.flag_value = 1;
+        { }
     return result;
 }
 
-/* e_setFlagBit16() -> r0 = bit mask; r1, r2 and N/Z from the flag setter; C clear */
+/* e_setFlagBit16() -> r0 = bit mask; C clear */
 Next e_setFlagBit16(void) {
-    SetFlagBit16Result result = set_flag_bit16();
-    R0 = result.mask;
-    SET_FLAGS_NZ(result.flag_value);
+    u32 result = set_flag_bit16();
+    R0 = result;
     cpu.c = 0; /* carry out of the original's 1 << 16; V is not written */
     RETURN_TO_CALLER();
 }
@@ -12287,7 +12191,7 @@ static inline call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer c
     return (call_dispatch_801DA48_result_battle_hudQueueGfxLoadAndStartTimer){ R2, R3, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-static void queue_battle_hud_gfx_and_start_timer(void) {
+void queue_battle_hud_gfx_and_start_timer(void) {
     const u32 hudRequest = 1u << 21;
 
     /* Queue the HUD tiles and supporting graphics data. */

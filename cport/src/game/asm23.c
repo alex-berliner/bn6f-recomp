@@ -115,7 +115,6 @@ static u32 setup_pet_effect_menu(u32 r1_in) {
 
 Next sub_8089160(void) {
     R0 = setup_pet_effect_menu(R1);
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -287,10 +286,8 @@ static u32 target_player_and_play_pet_effect(void) {
     return 0;
 }
 
-/* sub_8089234(void) -> r0 = 0, flags NZ from r0 */
 Next sub_8089234(void) {
     R0 = target_player_and_play_pet_effect();
-    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -3108,11 +3105,11 @@ Next ow_allocateThreeMapObjects_8089CF8(void) {
 /* ── ow_freeMapObjectTrio ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 leftover_first, leftover_second, leftover_third; } call_FreeOverworldMapObject_result;
-/* register form: generated wrapper: FreeOverworldMapObject has no typed C interface yet */
+UnscalableResult free_overworld_map_object_FreeOverworldMapObject(u32 object);
+/* generated wrapper: FreeOverworldMapObject calls its typed function free_overworld_map_object_FreeOverworldMapObject directly (C values, no guest registers) */
 static inline call_FreeOverworldMapObject_result call_FreeOverworldMapObject(OverworldMapObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(FreeOverworldMapObject);
-    return (call_FreeOverworldMapObject_result){ R1, R2, R3 };
+    UnscalableResult result = free_overworld_map_object_FreeOverworldMapObject((u32)(uintptr_t)r5);
+    return (call_FreeOverworldMapObject_result){ result.mask_or_addr, result.pass_or_after, result.offset_or_mask };
 }
 
 enum { MAP_OBJECT_TRIO_SLOTS = 3 };

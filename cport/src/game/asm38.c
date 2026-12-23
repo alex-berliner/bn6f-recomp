@@ -1450,6 +1450,15 @@ Next _sprite_loadAnimationData(void) {
 
 AnimLoadResult load_animation_frame(ObjectSprite *sprite);
 
+/* The C and V the update leaves: x such that x + x produces them. C is the last bit shifted out of the palette byte, V the
+ * signed overflow of the addition that gave the record's address. */
+static u32 sprite_update_carry_overflow(u32 record, u32 table) {
+    u32 record_offset = record - table;
+    u32 overflow = (~(record_offset ^ table) & (table ^ record)) >> 31;
+    u32 carry = (LD8(record + 4) >> 3) & 1;
+    return carry << 31 | (carry ^ overflow) << 30;
+}
+
 /* Tick the sprite's animation, stepping frames as they run out, then pick up the
  * palette row of the frame now showing. Returns the output registers: r0 = frame table
  * offset, r1 = palette row, r2 = frame record, r3 = last sub-frame record or reload
@@ -1508,42 +1517,19 @@ SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     u32 palette_row = LD8(record + 4) >> 4;
     sprite->PaletteRowIndex = palette_row;
 
-    SpriteUpdateResult result = { table_offset, palette_row, record, r3 };
-    return result;
-}
-
-typedef struct {
-    SpriteUpdateResult regs;
-    bool carry;
-    bool overflow;
-} SpriteUpdateWithFlags;
-
-/* Run the animation update and also work out the C and V flags it leaves. */
-static SpriteUpdateWithFlags update_sprite_with_flags(u32 address, u32 r3) {
-    ObjectSprite *sprite = G(ObjectSprite, address);
-    SpriteUpdateWithFlags result;
-    result.regs = update_sprite_animation(sprite, r3);
-
-    /* V: signed overflow of (table address + record offset), which gave the record. */
-    u32 record = result.regs.r2;
-    u32 table = sprite->AnimationResourcePtr + result.regs.r0;
-    u32 record_offset = record - table;
-    result.overflow = (~(record_offset ^ table) & (table ^ record)) >> 31;
-
-    /* C: last bit shifted out of the palette byte. */
-    result.carry = (LD8(record + 4) >> 3) & 1;
+    SpriteUpdateResult result = { table_offset, palette_row, record, r3, sprite_update_carry_overflow(record, table) };
     return result;
 }
 
 /* _sprite_update(r5 = sprite) -> r0, r1, r2, r3, flags */
 Next _sprite_update(void) {
-    SpriteUpdateWithFlags r = update_sprite_with_flags(R5, R3);
-    R0 = r.regs.r0;
-    R1 = r.regs.r1;
-    R2 = r.regs.r2;
-    R3 = r.regs.r3;
-    SET_FLAGS_NZ(r.regs.r1);
-    cpu.c = r.carry, cpu.v = r.overflow;
+    SpriteUpdateResult regs = update_sprite_animation(G(ObjectSprite, R5), R3);
+    R0 = regs.r0;
+    R1 = regs.r1;
+    R2 = regs.r2;
+    R3 = regs.r3;
+    SET_FLAGS_ADD(regs.carry_overflow, regs.carry_overflow);  /* C and V */
+    SET_FLAGS_NZ(regs.r1);
     RETURN_TO_CALLER();
 }
 
@@ -2598,15 +2584,13 @@ static TileDescriptorSkip skip_tile_descriptor_by_type(Rec_skip_tile_descriptor_
     return result;
 }
 
-/* sprite_skipTileDescriptorByType_3006F5C(r0 = descriptor) -> r0, r1, r7;
- * flags from r0 = r0 + r1 (ADDS). */
+/* sprite_skipTileDescriptorByType_3006F5C(r0 = descriptor) -> r0, r1, r7. */
 Next sprite_skipTileDescriptorByType_3006F5C(void) {
     u32 descriptor = R0;
     TileDescriptorSkip skip = skip_tile_descriptor_by_type(G(Rec_skip_tile_descriptor_by_type_descriptor, descriptor));
     R0 = skip.next_address;
     R1 = skip.skip_size;
     R7 = skip.type_index;
-    SET_FLAGS_ADD(descriptor, skip.skip_size);
     RETURN_TO_CALLER();
 }
 
@@ -2617,11 +2601,9 @@ static u32 skip_three_descriptors(u32 value) {
     return value + 3;
 }
 
-/* sprite_skipTileDescriptor3_3006F70(r0 = value) -> r0, flags set by ADDS r0, #3 */
 Next sprite_skipTileDescriptor3_3006F70(void) {
     u32 before = R0;
     R0 = skip_three_descriptors(before);
-    SET_FLAGS_ADD(before, 3);
     RETURN_TO_CALLER();
 }
 
@@ -2892,30 +2874,22 @@ Next chatbox_drawCustomBoxTiles_30070B4(void) {
 
 /* ── battle_processCollisionHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r5, r6, r7; } call_sub_3007460_result;
-/* register form: generated wrapper: sub_3007460 has no typed C interface yet */
-static inline call_sub_3007460_result call_sub_3007460(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(sub_3007460);
-    return (call_sub_3007460_result){ R4, R5, R6, R7 };
+void convert_panel_on_collision(CollisionData *collision, CollisionData *object);
+/* generated wrapper: sub_3007460 calls its typed function convert_panel_on_collision directly (C values, no guest registers) */
+static inline void call_sub_3007460(u32 collision, u32 object) {
+    convert_panel_on_collision(G(CollisionData, collision), G(CollisionData, object));
 }
 
-/* register form: generated wrapper: getPrimaryElementWeaknessMultipler_3007432 has no typed C interface yet */
-static inline u32 call_getPrimaryElementWeaknessMultipler_3007432(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getPrimaryElementWeaknessMultipler_3007432);
-    return R0;
+u32 primary_element_weakness(u32 row_element, u32 column_element);
+/* generated wrapper: getPrimaryElementWeaknessMultipler_3007432 calls its typed function primary_element_weakness directly (C values, no guest registers) */
+static inline u32 call_getPrimaryElementWeaknessMultipler_3007432(u32 row_element, u32 column_element) {
+    return primary_element_weakness(row_element, column_element);
 }
 
-/* register form: generated wrapper: getSecondaryElementWeaknessMultipler_30074e2 has no typed C interface yet */
-static inline u32 call_getSecondaryElementWeaknessMultipler_30074e2(u32 r0, u32 r1, u32 r7) {
-    R0 = r0;
-    R1 = r1;
-    R7 = r7;
-    GUEST_CALL(getSecondaryElementWeaknessMultipler_30074e2);
-    return R0;
+u32 secondary_element_weakness_multiplier(u32 element, u32 mask, CollisionData *collision_data);
+/* generated wrapper: getSecondaryElementWeaknessMultipler_30074e2 calls its typed function secondary_element_weakness_multiplier directly (C values, no guest registers) */
+static inline u32 call_getSecondaryElementWeaknessMultipler_30074e2(u32 element, u32 mask, u32 collision_data) {
+    return secondary_element_weakness_multiplier(element, mask, G(CollisionData, collision_data));
 }
 
 typedef struct { u32 r0, r4, r5; } call_battleObject_endHitStateAndClearParent_result;
@@ -2927,13 +2901,10 @@ static inline call_battleObject_endHitStateAndClearParent_result call_battleObje
     return (call_battleObject_endHitStateAndClearParent_result){ R0, R4, R5 };
 }
 
-typedef struct { u32 r0, r4; } call_applyElecOnBubbleMultipler_30074a2_result;
-/* register form: generated wrapper: applyElecOnBubbleMultipler_30074a2 has no typed C interface yet */
-static inline call_applyElecOnBubbleMultipler_30074a2_result call_applyElecOnBubbleMultipler_30074a2(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(applyElecOnBubbleMultipler_30074a2);
-    return (call_applyElecOnBubbleMultipler_30074a2_result){ R0, R4 };
+u32 elecOnBubbleMultiplier(CollisionData *objData, CollisionData *attackData);
+/* generated wrapper: applyElecOnBubbleMultipler_30074a2 calls its typed function elecOnBubbleMultiplier directly (C values, no guest registers) */
+static inline u32 call_applyElecOnBubbleMultipler_30074a2(u32 objData, u32 attackData) {
+    return elecOnBubbleMultiplier(G(CollisionData, objData), G(CollisionData, attackData));
 }
 
 typedef struct { u32 r0; } call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit;
@@ -2945,11 +2916,11 @@ static inline call_applyHeatOnGrassDamage_300766c_result_battle_processCollision
     return (call_applyHeatOnGrassDamage_300766c_result_battle_processCollisionHit){ R0 };
 }
 
-/* Calls battle_isTimeStop through its code pointer. Returns true when the callee
- * leaves Z clear, i.e. time stop is active. */
-static bool time_stop_active(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_battle_isTimeStop + 1);
-    return !ZERO_FLAG();
+u32 battle_time_stop_flag(void);
+/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
+static inline bool call_time_stop_active(void) {
+    u32 result = battle_time_stop_flag();
+    return !(result == 0);
 }
 
 /* Records a hit that passed every filter. Always ends the hit.
@@ -2981,7 +2952,7 @@ static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
 
     /* During time stop, a hit is ignored unless the self object has 0x1000000
      * or the other object has 0x10000 in its type flags. */
-    if (time_stop_active() && !(self_flags1 & 0x1000000) &&
+    if (call_time_stop_active() && !(self_flags1 & 0x1000000) &&
         !(other->SelfCollisionTypeFlags & 0x10000))
         return self_type;
 
@@ -3093,7 +3064,7 @@ static u32 process_collision_hit(CollisionData *self, CollisionData *other) {
     self->DamageMultiplier = mult - 1;
 
     mult += call_battleObject_endHitStateAndClearParent((uintptr_t)self, (uintptr_t)other).r0;
-    mult += call_applyElecOnBubbleMultipler_30074a2((uintptr_t)self, (uintptr_t)other).r0;
+    mult += call_applyElecOnBubbleMultipler_30074a2((uintptr_t)self, (uintptr_t)other);
     self->ExclamationIndicator = mult - 1;
 
     /* Panel damage: self damage times the multiplier, indexed by element */
