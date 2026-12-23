@@ -59,6 +59,37 @@ Next sprite_loadAnimationData_spritePtrProvidedDirectly(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_update ── */
+/* register form: _sprite_update is reached through its code address (bx r4) and takes the sprite
+ * in r5. r0-r3 and the flags are left as it returns them; r4 and r5 are restored, as the
+ * original's pop does. */
+static void run_sprite_update(u32 sprite, u32 sprite_offset) {
+    u32 saved_r4 = R4;
+    u32 saved_r5 = R5;
+
+    R3 = sprite_offset;
+    R4 = A__sprite_update + 1;
+    R5 = sprite;
+    GUEST_CALL_ADDR(A__sprite_update + 1);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+}
+
+/* Advance the sprite attached to an object. The high nibble of the header's
+ * type/offset byte is the byte offset from the object to its sprite data. */
+static void update_object_sprite(u32 object) {
+    u32 sprite_offset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+
+    run_sprite_update(object + sprite_offset, sprite_offset);
+}
+
+/* sprite_update(r5 = object); r0-r3 and N/Z/C/V come from _sprite_update */
+Next sprite_update(void) {
+    update_object_sprite(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_chatbox_80026D6 ── */
 /* Forwards to _sprite_update, entered through its Thumb address (+1). The original pushes
  * and pops r4/lr around the call; that saving is not reproduced here. */
@@ -354,6 +385,62 @@ void init_placement_settings(void) {
 /* sprite_initPlacementSettings() */
 Next sprite_initPlacementSettings(void) {
     init_placement_settings();
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_loadPalette_8002818 ── */
+#define PALETTE_SIZE 0x20 /* 16 colours, 2 bytes each */
+
+/* register form: no generated wrapper covers palette_addOrSubtractColor, which
+ * takes its arguments in r0, r2, r6 and r7.  It tints `size` bytes of colours at
+ * `palette` by `color`; `operation` is 0 to add or 4 to subtract.  r1 holds the
+ * routine's own address, as in the original.  Returns r3 as the routine leaves it. */
+static u32 tint_palette(u32 color, u32 operation, u32 palette, u32 size) {
+    R0 = color;
+    R1 = A_palette_addOrSubtractColor + 1;
+    R2 = operation;
+    R3 = palette;
+    R6 = size;
+    R7 = palette;
+    GUEST_CALL(palette_addOrSubtractColor);
+    return R3;
+}
+
+/* Load a sprite's 16-colour palette into its slot of the sprite palette buffer,
+ * then apply the sprite's optional colour tint.  Returns the palette slot's
+ * address (or what the tint routine leaves in its place). */
+static u32 load_sprite_palette(u32 sprite) {
+    /* Use the override data if set, else locate it in the sprite sheet. */
+    u32 source = LD32(sprite + 0x34);
+    if (source == 0) {
+        u32 sheet = LD32(sprite + 0x1C);
+        source = LD32(sheet + 4) + 4 + LD32(sprite + 0x18);
+    }
+
+    /* Skip (byte 4 + byte 5) entries of 0x20 bytes to reach the palette. */
+    u32 skipCount = LD8(sprite + 4) + LD8(sprite + 5);
+    source += skipCount * 0x20;
+
+    /* The palette slot is the high nibble of byte 0x15. */
+    u32 slot = LD8(sprite + 0x15) >> 4;
+    u32 dest = A_byte_3001550 + slot * PALETTE_SIZE;
+
+    for (u32 offset = 0; offset < PALETTE_SIZE; offset += 4)
+        ST32(dest + offset, LD32(source + offset));
+
+    /* Tint halfword: bit 15 selects subtraction, bits 0-14 are an RGB15 colour. */
+    u32 tint = LD16(sprite + 6);
+    if (tint == 0)
+        return dest;
+
+    u32 color = tint & 0x7FFF;
+    u32 operation = (tint >> 15) * 4;
+    return tint_palette(color, operation, dest, PALETTE_SIZE);
+}
+
+/* sprite_loadPalette_8002818(r5 = sprite) -> r3 = palette slot */
+Next sprite_loadPalette_8002818(void) {
+    R3 = load_sprite_palette(R5);
     RETURN_TO_CALLER();
 }
 
@@ -1257,6 +1344,22 @@ Next sub_8002CF6(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_projectAndCullLongcall ── */
+/* Long call into sprite_projectAndCull, which is reached through its code address.
+ * r5 (the caller's object) is restored afterwards, as the original's push/pop does. */
+static void longcall_project_and_cull(u32 arg, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = arg;
+    R5 = object;
+    GUEST_CALL_ADDR(A_sprite_projectAndCull + 1);
+    R5 = object;
+}
+
+/* sprite_projectAndCullLongcall(r0 = argument passed through, r5 = object) */
+Next sprite_projectAndCullLongcall(void) {
+    longcall_project_and_cull(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_makeScalable ── */
 /* register form: calls loc_8002D22 outside this file, which has no typed C interface yet.
    The original push {r5,lr} must be replicated because loc_8002D22's pop {r5,lr}
@@ -1714,6 +1817,41 @@ Next checkSubEntryHiddenFlag_8002E04(void) {
     R1 = SUB_ENTRY_HIDDEN;
     R3 = R5 + result.entry_offset;
     SET_FLAGS_NZ(result.hidden);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_setPriority_8002E14 ── */
+/* What the original leaves in r1-r3 after setting a sprite's priority. */
+typedef struct {
+    u32 attributes;   /* r1: the new OAM attributes value */
+    u32 priorityMask; /* r2: the bits that hold the priority */
+    u32 sprite;       /* r3: address of the object's sprite data */
+} SpritePriorityResult;
+
+#define OAM_PRIORITY_MASK 0xC
+#define OAM_PRIORITY_SHIFT 2
+
+/* Set the OAM priority of the sprite belonging to an object.
+ * The high nibble of the header's type byte, times 0x10, is the offset from
+ * the object header to its sprite data. The priority is not range-checked. */
+static SpritePriorityResult set_sprite_priority(u32 priority, u32 object) {
+    SpritePriorityResult result;
+    u32 spriteOffset = LD8(object + oObjectHeader_TypeAndSpriteOffset) & 0xF0;
+
+    result.sprite = object + spriteOffset;
+    result.priorityMask = OAM_PRIORITY_MASK;
+    result.attributes = LD8(result.sprite + oObjectSprite_OamAttributes) & ~result.priorityMask;
+    result.attributes |= priority << OAM_PRIORITY_SHIFT;
+    ST8(result.sprite + oObjectSprite_OamAttributes, result.attributes);
+    return result;
+}
+
+/* sprite_setPriority_8002E14(r0 = priority, r5 = object) -> r1, r2, r3 */
+Next sprite_setPriority_8002E14(void) {
+    SpritePriorityResult result = set_sprite_priority(R0, R5);
+    R1 = result.attributes;
+    R2 = result.priorityMask;
+    R3 = result.sprite;
     RETURN_TO_CALLER();
 }
 

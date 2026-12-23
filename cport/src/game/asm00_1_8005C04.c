@@ -1432,92 +1432,82 @@ static inline call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade c
     return (call_screenFade_StopAndFreePalettes_8006330_result_SetScreenFade){ R5 };
 }
 
-/* SetScreenFade (bn6f 0x08006270) and its shared body at loc_8006276.
- *
- * eScreenFade holds two 0x20-byte fade records; slotOffset (0 or 0x20) picks one.
- * fadeIndex selects a 4-byte entry of the table at A_off_8006040. */
-
 typedef struct {
-    u32 r0, r1, r2; SubMenu *r5;
-    u32 flagLhs, flagRhs;   /* the flags left behind are those of CMP(flagLhs, flagRhs) */
+    u32 r0;
+    u32 r1;          /* the timer as stored (0xFF becomes 0x100) */
+    u32 r2;          /* address of the fade parameters, if a fade was started */
+    u32 r3;          /* offset of the fade slot */
+    u32 r5;
+    u32 cmpLhs;      /* operands giving the flags the original leaves behind */
+    u32 cmpRhs;
 } ScreenFadeResult;
 
-static ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
-                                        SubMenu *callerR5, u32 slotOffset) {
-    ScreenFadeResult out;
-    out.r5 = callerR5;          /* pop {r5,pc} restores r5 on every path */
+/* Start screen fade `fadeIndex` in the fade slot at `slotOffset` within eScreenFade.
+ * Fade index 0xFF means "no fade" and changes nothing. A timer of 0xFF is stored as 0x100.
+ * `callerR2` is only replaced when a fade is started; `callerR5` is handed back unchanged. */
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2,
+                                 u32 callerR5, u32 slotOffset) {
+    ScreenFadeResult result = {
+        fadeIndex, timer, callerR2, slotOffset, callerR5, fadeIndex, 0xFF
+    };
 
-    if (fadeIndex == 0xFF) {    /* 0xFF: no fade requested, change nothing */
-        out.r0 = fadeIndex;
-        out.r1 = timer;
-        out.r2 = callerR2;
-        out.flagLhs = 0xFF;     /* flags of cmp r0, #0xFF */
-        out.flagRhs = 0xFF;
-        return out;
-    }
+    if (fadeIndex == 0xFF)
+        return result;
 
-    ScreenFade *fadeRecord = G(ScreenFade, A_eScreenFade + slotOffset);
-    u32 params = A_off_8006040 + (fadeIndex << 2);
+    u32 fade = A_eScreenFade + slotOffset;
 
+    /* release whatever the previous fade in this slot was using */
     call_screenFade_StopAndFreePalettes_8006330_SetScreenFade(slotOffset);
 
-    ST8((uintptr_t)fadeRecord + 1, fadeIndex);
-    ST32((uintptr_t)fadeRecord + 0x10, LD32(params + oFadeParams_Ptr_00));
-    ST32((uintptr_t)fadeRecord + 0x14, LD32(params + oFadeParams_Ptr_04));
-    ST16((uintptr_t)fadeRecord + 0x18, LD8(params + oFadeParams_Unk_0c));
-    ST16((uintptr_t)fadeRecord + 0x1C, LD8(params + oFadeParams_Unk_0d));
-    ST16((uintptr_t)fadeRecord + 0x08, LD8(params + oFadeParams_Unk_0e));
-    ST16((uintptr_t)fadeRecord + 0x0A, LD8(params + oFadeParams_Unk_0f) << 4);
-    ST8(fadeRecord + 0, 1);
-    fadeRecord->ActiveFlag = 1;
-    ST8((uintptr_t)fadeRecord + 2, 0);
+    ST8(fade + 1, fadeIndex);
 
-    /* A timer of 0xFF is bumped to 0x100 so it never reads as the 0xFF sentinel. */
-    u32 storedTimer = timer;
+    u32 params = A_off_8006040 + (fadeIndex << 2);
+    ST32(fade + 0x10, LD32(params + oFadeParams_Ptr_00));
+    ST32(fade + 0x14, LD32(params + oFadeParams_Ptr_04));
+    ST16(fade + 0x18, LD8(params + oFadeParams_Unk_0c));
+    ST16(fade + 0x1C, LD8(params + oFadeParams_Unk_0d));
+    ST16(fade + 8, LD8(params + oFadeParams_Unk_0e));
+    ST16(fade + 0xA, LD8(params + oFadeParams_Unk_0f) << 4);
+
+    ST8(fade, 1);
+    ST8(fade + oScreenFade_ActiveFlag, 1);
+    ST8(fade + 2, 0);
+
+    result.cmpLhs = timer;
     if (timer == 0xFF) {
-        storedTimer = 0x100;
-        /* ADDS 0xFF, 1 sets N=0 Z=0 C=0 V=0; CMP(0, 0xFFFFFF00) sets the same flags. */
-        out.flagLhs = 0;
-        out.flagRhs = 0xFFFFFF00;
-    } else {
-        out.flagLhs = timer;    /* flags of cmp r1, #0xFF */
-        out.flagRhs = 0xFF;
+        timer += 1;
+        /* 0xFF - (-1) sets the same flags as the original's 0xFF + 1 */
+        result.cmpRhs = 0xFFFFFFFF;
     }
-    ST16((uintptr_t)fadeRecord + 4, storedTimer);
+    ST16(fade + 4, timer);
 
-    out.r0 = 0;
-    out.r1 = storedTimer;
-    out.r2 = params;
-    return out;
+    result.r0 = 0;
+    result.r1 = timer;
+    result.r2 = params;
+    return result;
 }
 
-/* SetScreenFade: the head sets the first fade slot (r3 = 0).
- * LR is not written: on the early return it is untouched, and after the bl
- * it is left as the callee left it, which is what the original does. */
+/* SetScreenFade(r0 = fade index, r1 = timer): first fade slot */
 Next SetScreenFade(void) {
-    SubMenu *callerR5 = G(SubMenu, R5);
-    R3 = 0;                 /* register form: the head's mov r3,#0; r3 stays as set on the early return */
-    R5 = A_eScreenFade;     /* register form: the original sets r5 = eScreenFade + slot before its bl */
-    ScreenFadeResult res = set_screen_fade(R0, R1, R2, callerR5, 0);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R5 = (u32)(uintptr_t)res.r5;
-    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
+    ScreenFadeResult r = set_screen_fade(R0, R1, R2, R5, 0);
+    R0 = r.r0;
+    R1 = r.r1;
+    R2 = r.r2;
+    R3 = r.r3;
+    R5 = r.r5;
+    SET_FLAGS_CMP(r.cmpLhs, r.cmpRhs);
     RETURN_TO_CALLER();
 }
 
-/* loc_8006274: entry into the shared body with the second fade slot (r3 = 0x20). */
+/* loc_8006274(r0 = fade index, r1 = timer): second fade slot */
 Next loc_8006274(void) {
-    u32 callerR5 = R5;
-    R3 = 0x20;              /* register form: the entry's mov r3,#0x20; r3 stays as set on the early return */
-    R5 = A_eScreenFade + 0x20;  /* register form: the original sets r5 = eScreenFade + slot before its bl */
-    ScreenFadeResult res = set_screen_fade(R0, R1, R2, G(SubMenu, callerR5), 0x20);
-    R0 = res.r0;
-    R1 = res.r1;
-    R2 = res.r2;
-    R5 = (u32)(uintptr_t)res.r5;
-    SET_FLAGS_CMP(res.flagLhs, res.flagRhs);
+    ScreenFadeResult r = set_screen_fade(R0, R1, R2, R5, 0x20);
+    R0 = r.r0;
+    R1 = r.r1;
+    R2 = r.r2;
+    R3 = r.r3;
+    R5 = r.r5;
+    SET_FLAGS_CMP(r.cmpLhs, r.cmpRhs);
     RETURN_TO_CALLER();
 }
 
@@ -3923,37 +3913,43 @@ Next anticheat_modCardsUnset_800701c(void) {
 }
 
 /* ── anticheat_modCardsInit_8007036 ── */
-/* anticheat_modCardsInit_8007036:
- * Builds the 256-byte table at byte_2000670 used by the card-modification
- * anticheat check. For every index (filled top-down from 0xFF to 0) a random
- * byte is rolled until it differs from 0x8D; the visible table stores
- * byte ^ 0x8D while the hidden shadow buffer (r10 ->
- * oToolkit_Unk2005038_Ptr) stores the bitwise complement, letting the game
- * cross-check the two copies later. */
-Next anticheat_modCardsInit_8007036(void) {
-    u8 *shadowTable = G(u8, LD32(R10 + oToolkit_Unk2005038_Ptr));
-    u32 modCardsTable = A_byte_2000670;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+RngStep advance_rng_GetRNG(void);
+/* generated wrapper: GetRNG calls its typed function advance_rng_GetRNG directly (C values, no guest registers) */
+static inline u32 call_GetRNG_anticheat_modCardsInit_8007036(void) {
+    return advance_rng_GetRNG().result;
+}
 
-    /* Caller registers that the RNG helper is free to clobber (r0-r3);
-     * r4-r7 are kept in locals so the loop survives the call. */
-    u32 saveR1 = R1, saveR2 = R2, saveR3 = R3;
-    u32 saveR4 = R4, saveR5 = R5, saveR6 = R6, saveR7 = R7;
+#define MOD_CARDS_TABLE_SIZE 0x100
+#define MOD_CARDS_FORBIDDEN_BYTE 0x8D
 
-    s32 i;
-    for (i = 0xFF; i >= 0; i--) {
+/* Fill the mod card anticheat table with random nonzero bytes, from the last
+ * entry down to the first, and keep a bitwise-complemented shadow copy so the
+ * two can be cross-checked later. */
+static void init_mod_cards_anticheat(void) {
+    u32 shadow_table = LD32(A_eToolkit + oToolkit_Unk2005038_Ptr);
+
+    for (s32 i = MOD_CARDS_TABLE_SIZE - 1; i >= 0; i--) {
         u8 entry;
+
+        /* Reroll the one random byte that would make the entry zero. */
         do {
-            R7 = (u32)i;            /* the helper observes the current index */
-            GUEST_CALL(GetRNG);
-            entry = (u8)(R0 ^ 0x8D);
-        } while (entry == 0);       /* reroll 0x8D: entry must be nonzero */
+            entry = (u8)(call_GetRNG_anticheat_modCardsInit_8007036() ^ MOD_CARDS_FORBIDDEN_BYTE);
+        } while (entry == 0);
 
-        ST8(modCardsTable + (u32)i, entry);
-        ST8((u32)(uintptr_t)shadowTable + (u32)i, (u8)~entry);
+        ST8(A_byte_2000670 + i, entry);
+        ST8(shadow_table + i, (u8)~entry);
     }
+}
 
-    R1 = saveR1; R2 = saveR2; R3 = saveR3;
-    R4 = saveR4; R5 = saveR5; R6 = saveR6; R7 = saveR7;
+/* anticheat_modCardsInit_8007036() */
+Next anticheat_modCardsInit_8007036(void) {
+    /* the original preserves r1-r3 across its GetRNG calls */
+    u32 r1 = R1, r2 = R2, r3 = R3;
+    init_mod_cards_anticheat();
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
     RETURN_TO_CALLER();
 }
 

@@ -1036,6 +1036,45 @@ Next enemy_getArmPosition_800F26C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── unpackVerActorTyAndAIIdx_800F29C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool v; } call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C;
+/* register form: generated wrapper: GetVerActorTyAndAIIdx_80182B4 has no typed C interface yet */
+static inline call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C call_GetVerActorTyAndAIIdx_80182B4_unpackVerActorTyAndAIIdx_800F29C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4);
+    return (call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C){ R0, OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 actor_type;
+    u32 ai_index;
+    u32 version;
+    bool overflow;   /* V flag as left by the record lookup */
+} VerActorTyAndAIIdx;
+
+/* Look up an enemy's {version, actor type, AI index} record and unpack its three bytes. */
+static VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index) {
+    call_GetVerActorTyAndAIIdx_80182B4_result_unpackVerActorTyAndAIIdx_800F29C record = call_GetVerActorTyAndAIIdx_80182B4_unpackVerActorTyAndAIIdx_800F29C(enemy_index);
+
+    VerActorTyAndAIIdx info;
+    info.version = LD8(record.r0);
+    info.ai_index = LD8(record.r0 + 2);
+    info.actor_type = LD8(record.r0 + 1);
+    info.overflow = record.v;
+    return info;
+}
+
+/* unpackVerActorTyAndAIIdx_800F29C(r0 = enemy index) -> r0 = actor type, r1 = AI index, r2 = version, v */
+Next unpackVerActorTyAndAIIdx_800F29C(void) {
+    VerActorTyAndAIIdx info = unpack_ver_actor_type_and_ai_index(R0);
+    R0 = info.actor_type;
+    R1 = info.ai_index;
+    R2 = info.version;
+    cpu.v = info.overflow;
+    RETURN_TO_CALLER();
+}
+
 /* ── battleObject_runEmptyNameHook_800F2AA ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void nullsub_3_body(void);
@@ -9215,6 +9254,47 @@ Next battle_DispatchEnemyAiRoutine_8010DDA(void) {
     u32 caller_lr = LR;
     R0 = dispatch_enemy_ai(R0);
     LR = caller_lr;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_dispatchSpawnHelperByKind_8010DF6 ── */
+/* register form: The indirect helper receives both table offsets and the
+ * flags from the kind shift. The shift changes carry but preserves overflow. */
+static void call_spawn_helper(u32 address, u32 groupOffset, u32 kind,
+                              u32 spawnArg, u32 owner) {
+    R0 = groupOffset;
+    R1 = kind << 2;
+    R2 = spawnArg;
+    R3 = address;
+    R5 = owner;
+
+    /* Reproduce the shift carry while retaining the incoming overflow. */
+    if (OVERFLOW_FLAG()) {
+        if (kind & 0x40000000u)
+            SET_FLAGS_CMP(0x80000000u, 1u);
+        else
+            SET_FLAGS_CMP(0x7FFFFFFFu, 0xFFFFFFFFu);
+    } else {
+        SET_FLAGS_CMP((kind >> 30) & 1u, 1u);
+    }
+    SET_FLAGS_NZ(R1);
+    GUEST_CALL_ADDR(address);
+}
+
+/* Select the spawn helper for this battle object group and kind. */
+static void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, u32 owner) {
+    u32 groupOffset = group << 2;
+    u32 helpers = LD32(A_off_8010E0C + groupOffset);
+    u32 address = LD32(helpers + (kind << 2));
+
+    call_spawn_helper(address, groupOffset, kind, spawnArg, owner);
+}
+
+Next battle_dispatchSpawnHelperByKind_8010DF6(void) {
+    /* every handler of the table puts r4-r7 back, as its callers rely on */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    dispatch_spawn_helper(R0, R1, R2, R5);
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -19509,6 +19589,97 @@ u32 compute_beast_damage_cap(BattleObject *battle_object) {
 
 Next computeBeastDamageCap_801265A(void) {
     R0 = compute_beast_damage_cap(G(BattleObject, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── somethingWriteChipParams_80126E4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; } call_getChip8021DA8_result;
+/* register form: generated wrapper: getChip8021DA8 has no typed C interface yet */
+static inline call_getChip8021DA8_result call_getChip8021DA8_somethingWriteChipParams_80126E4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getChip8021DA8);
+    return (call_getChip8021DA8_result){ R0 };
+}
+
+typedef struct { u32 r0, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4;
+/* register form: generated wrapper: battle_chipEffectDispatcher_80109A4 has no typed C interface yet */
+static inline call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4 call_battle_chipEffectDispatcher_80109A4_somethingWriteChipParams_80126E4(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(battle_chipEffectDispatcher_80109A4);
+    return (call_battle_chipEffectDispatcher_80109A4_result_somethingWriteChipParams_80126E4){ R0, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2; bool z, n, c, v; } call_incrementRecordCounterByte_8021D14_result;
+/* register form: generated wrapper: incrementRecordCounterByte_8021D14 has no typed C interface yet */
+static inline call_incrementRecordCounterByte_8021D14_result call_incrementRecordCounterByte_8021D14(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(incrementRecordCounterByte_8021D14);
+    return (call_incrementRecordCounterByte_8021D14_result){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct {
+    u32 chipByteB;     /* chip data byte 0x0B: the function's return value */
+    u32 initFlagKey;   /* chip data byte 0x06: left in r2 when no record is counted */
+    u32 damageBase;    /* the two addends of the damage word, which decide C and V */
+    u32 damageBonus;
+} ChipParamsResult;
+
+/* Load the attack variables for the chip about to be used by `object`.
+ * If `countUse` is set, the use is also added to the side's record counter. */
+static ChipParamsResult write_chip_params(u32 chipId, u32 object, u32 attackVars, bool countUse) {
+    ChipParamsResult result;
+
+    ST16(attackVars + oAIAttackVars_ChipID, chipId);
+    u32 chip = call_getChip8021DA8_somethingWriteChipParams_80126E4(chipId).r0;
+    ST32(attackVars + oAIAttackVars_AttackBoost2, LD32(chip + 0x10));
+
+    /* damage word: chip byte 0x0A in the upper half, plus the chip effect's value */
+    result.damageBonus = call_battle_chipEffectDispatcher_80109A4_somethingWriteChipParams_80126E4(
+        LD16(attackVars + oAIAttackVars_ChipID),
+        LD8(object + oBattleObject_Alliance)).r0;
+    result.damageBase = LD8(chip + 0xA) << 16;
+    ST32(attackVars + oAIAttackVars_Damage, result.damageBase + result.damageBonus);
+
+    ST8(attackVars + oAIAttackVars_ChipUseDelay, LD8(chip + 0x14));
+    ST16(attackVars + oAIAttackVars_AttackBoost, 0);
+    ST8(attackVars + oAIAttackVars_AiDifficultyTier, LD8(chip + 0xC));
+
+    u32 flags = LD8(chip + 4);
+    result.initFlagKey = LD8(chip + 6);
+    ST8(attackVars + oAIAttackVars_InitFlag, flags | LD8(A_byte_80129E4 + result.initFlagKey));
+    ST8(attackVars + oAIAttackVars_ChargeReadyFlag, 0);
+
+    if (countUse) {
+        /* the callee leaves its own r1, r2 and flags for our caller */
+        call_incrementRecordCounterByte_8021D14(
+            LD8(object + oBattleObject_Alliance),
+            LD16(attackVars + oAIAttackVars_ChipID));
+    }
+
+    result.chipByteB = LD8(chip + 0xB);
+    return result;
+}
+
+/* somethingWriteChipParams_80126E4(r0 = chip id, r5 = object, r7 = attack vars) -> r0
+ * Counts the chip use. */
+Next somethingWriteChipParams_80126E4(void) {
+    u32 saved_r6 = R6;   /* the original pushes and pops r6 */
+    R0 = write_chip_params(R0, R5, R7, true).chipByteB;
+    R6 = saved_r6;
+    RETURN_TO_CALLER();
+}
+
+/* loc_80126EA: same, without counting the chip use. */
+Next loc_80126EA(void) {
+    u32 saved_r6 = R6;
+    ChipParamsResult result = write_chip_params(R0, R5, R7, false);
+    R0 = result.chipByteB, R1 = 0, R2 = result.initFlagKey;
+    R6 = saved_r6;
+    SET_FLAGS_ADD(result.damageBase, result.damageBonus);  /* C and V from the damage add */
+    SET_FLAGS_NZ(0);                                       /* N and Z from testing countUse == 0 */
     RETURN_TO_CALLER();
 }
 

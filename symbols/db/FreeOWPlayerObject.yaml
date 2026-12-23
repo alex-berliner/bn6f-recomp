@@ -18,7 +18,7 @@ evidence:
   detail: Written by hyper/glm-5.3-flash through the convert workflow (2 attempt(s), run convert-20261009-003921);
     reviewed by Claude before the commit.
   refs:
-  - cport/src/game/asm03_0_802F2C8.c
+  - cport/src/game/asm00_1.c
   reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c FreeOWPlayerObject
 - method: difftest
   date: '2026-10-09'
@@ -59,7 +59,10 @@ changes:
   what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
-readable_c: cport/src/game/asm03_0_802F2C8.c
+- date: '2026-12-23'
+  what: moved from cport/src/game/asm03_0_802F2C8.c to cport/src/game/asm00_1.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  tool: tools/layout.py
+readable_c: cport/src/game/asm00_1.c
 coverage:
 - battle
 - battles1

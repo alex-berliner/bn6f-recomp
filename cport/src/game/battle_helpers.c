@@ -10,7 +10,7 @@
  */
 #include "game.h"
 #include "runtime.h"
-
+/* ── battle_isTimeStop ── */
 /* battle_isTimeStop (0x0800A098):
  * Reports whether a time-stop effect is currently freezing the battle
  * clock. Reads the battle flags and keeps only the time-stop bit:
@@ -31,6 +31,7 @@ Next battle_isTimeStop(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── GetBattleMode ── */
 /* GetBattleMode(r10 = toolkit):
  * returns the battle mode recorded in the toolkit's battle state settings. */
 u32 get_battle_mode_from_settings(u32 settings);
@@ -43,52 +44,7 @@ Next GetBattleMode(void) {
     RETURN_TO_CALLER();
 }
 
-/* GetBattleNaviStatsByte_AllianceFromBattleObject(r5 = *BattleObject, r1 = statOffset):
- * read a single stat byte from the NaviStats block belonging to the object's
- * side (alliance selects the player's or the enemy's stats). */
-Next GetBattleNaviStatsByte_AllianceFromBattleObject(void) {
-    u32 statOffset = R1;
-
-    /* the object's alliance picks which NaviStats block to use */
-    R0 = LD8(R5 + oBattleObject_Alliance);
-    GUEST_CALL(GetBattleNaviStatsAddr);   /* -> *NaviStats */
-
-    R0 = LD8(R0 + statOffset);            /* NaviStats[statOffset] */
-    RETURN_TO_CALLER();
-}
-
-/* unpackVerActorTyAndAIIdx_800F29C(r0 = enemy index): fetch the enemy's version/actor-type/AI-index
- * record and unpack it: r0 = actor type, r1 = AI index, r2 = version. */
-Next unpackVerActorTyAndAIIdx_800F29C(void) {
-    GUEST_CALL(GetVerActorTyAndAIIdx_80182B4); // r0 -> struct { u8 version; u8 actor_type; u8 ai_index; }
-    Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0 *info = G(Rec_GetVerActorTyAndAIIdx_80182B4_result_battle_callActorActionHandler_801102A_r0, R0);
-    u32 version    = LD8((u32)(uintptr_t)info);
-    u32 actor_type = LD8((u32)(uintptr_t)info + 1);
-    u32 ai_index   = LD8((u32)(uintptr_t)info + 2);
-    R0 = actor_type;
-    R1 = ai_index;
-    R2 = version;
-    RETURN_TO_CALLER();
-}
-
-/* battle_panelGridFinalizeOrPickDimension_800C488: r1 = 0x1E0 (480) when GetBattleMode() reports mode 1, 0x258
- * (600) otherwise. Its callers (object.s) store r1 as a halfword at offset
- * 0x0E of the structure in r7, several next to 0x708 (1800) at 0x12, so
- * these are likely frame counts. r0, r2 and r3 keep their incoming values. */
-Next battle_panelGridFinalizeOrPickDimension_800C488(void) {
-    /* r0/r2/r3 are preserved across this call, as the original's push/pop does */
-    u32 savedR0 = R0, savedR2 = R2, savedR3 = R3;
-
-    GUEST_CALL(GetBattleMode);
-
-    R1 = (R0 == 1) ? 0x1E0 : 0x258;
-
-    R0 = savedR0;
-    R2 = savedR2;
-    R3 = savedR3;
-    RETURN_TO_CALLER();
-}
-
+/* ── object_isValidPanel ── */
 /* object_isValidPanel(r0 = panel column, r1 = panel row):
  * check whether 1-based panel coordinates lie inside the 6x3 battle
  * grid (columns 1-6, rows 1-3). Returns r0 = 1 when valid, 0 otherwise.
@@ -117,6 +73,7 @@ Next object_isValidPanel(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getFlags ── */
 /* ── drafted by Hyper GLM-5.3 Flash (farm batch 3) ── */
 
 /* battle_getFlags: read the battle's current flag word.
@@ -127,20 +84,5 @@ u32 battle_get_flags(void) {
 
 Next battle_getFlags(void) {
     R0 = battle_get_flags();
-    RETURN_TO_CALLER();
-}
-
-/* getLocOfActiveChips_8027E1C(r0 = chip slot index):
- * Returns the address of one entry in the active-chip list (12 bytes per slot).
- *   r0 = &activeChips[slot], r1 = activeChips (base pointer).
- * Flags c/v reflect the final address addition (ADDS). */
-Next getLocOfActiveChips_8027E1C(void) {
-    u32 entry = R0 * 0xC;          /* each active-chip entry is 12 bytes */
-    u32 base  = A_activeChipEntries;
-
-    R1 = base;
-    R0 = base + entry;
-    SET_FLAGS_ADD(entry, base);
-
     RETURN_TO_CALLER();
 }

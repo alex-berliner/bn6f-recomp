@@ -1071,6 +1071,77 @@ Next submenu_getScrollStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_renderSelectedWindow ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+Rec_unk_2037780 *submenu_state_address(void);
+/* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getStatePtr_submenu_renderSelectedWindow(void) {
+    return (u32)(uintptr_t)submenu_state_address();
+}
+
+typedef struct { u32 r4, r5, r8, r9, r10, r11, r12; } call_renderTextWindowToBg_result;
+/* register form: generated wrapper: renderTextWindowToBg has no typed C interface yet */
+static inline call_renderTextWindowToBg_result call_renderTextWindowToBg(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(renderTextWindowToBg);
+    return (call_renderTextWindowToBg_result){ R4, R5, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_battleSetSelectedWindow_result_submenu_renderSelectedWindow;
+/* register form: generated wrapper: battleSetSelectedWindow has no typed C interface yet */
+static inline call_battleSetSelectedWindow_result_submenu_renderSelectedWindow call_battleSetSelectedWindow_submenu_renderSelectedWindow(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(battleSetSelectedWindow);
+    return (call_battleSetSelectedWindow_result_submenu_renderSelectedWindow){ R0, R4, R5 };
+}
+
+typedef struct { u32 r0, r4, r5; } call_t3_renderTextByWindowId_result_submenu_renderSelectedWindow;
+/* register form: generated wrapper: t3_renderTextByWindowId has no typed C interface yet */
+static inline call_t3_renderTextByWindowId_result_submenu_renderSelectedWindow call_t3_renderTextByWindowId_submenu_renderSelectedWindow(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(t3_renderTextByWindowId);
+    return (call_t3_renderTextByWindowId_result_submenu_renderSelectedWindow){ R0, R4, R5 };
+}
+
+typedef struct { u32 r2, r3; } call_copy_drawEntry8x2_result;
+/* register form: generated wrapper: copy_drawEntry8x2 has no typed C interface yet */
+static inline call_copy_drawEntry8x2_result call_copy_drawEntry8x2(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(copy_drawEntry8x2);
+    return (call_copy_drawEntry8x2_result){ R2, R3 };
+}
+
+/* Look up the selected window's table entry from the cursor state, draw it, and
+ * store the text-window result in the caller's block at +0x30. */
+static void render_selected_window(u32 result_block) {
+    u32 state = call_submenu_getStatePtr_submenu_renderSelectedWindow();
+
+    /* Table index: (state[0x20] + state[0x24]) * 4 into the 4-byte-stride table. */
+    u32 table_index = (LD16(state + 0x20) + LD16(state + 0x24)) << 2;
+    u32 window_entry = LD16(A_word_2023FA0 + table_index);
+
+    /* Draw the window (its id is the entry shifted down from the 0x90 base). */
+    u32 window_id = (window_entry - 0x90) >> 2;
+    call_renderTextWindowToBg(window_id);
+
+    /* Select the window in slot 9 and render its text. */
+    u32 selected = call_battleSetSelectedWindow_submenu_renderSelectedWindow(window_entry, 9, 0).r0;
+    u32 text_result = call_t3_renderTextByWindowId_submenu_renderSelectedWindow(selected, 0).r0;
+    ST16(result_block + 0x30, text_result);
+
+    call_copy_drawEntry8x2(result_block);
+}
+
+/* submenu_renderSelectedWindow: 0812EF20-0812EF60 THUMB, bn6f asm35.s:697
+ * inputs: r5 (result block), outputs: none computed (callee-left registers stand). */
+Next submenu_renderSelectedWindow(void) {
+    render_selected_window(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── renderTextWindowToBg ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;

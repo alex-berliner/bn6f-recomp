@@ -1996,6 +1996,33 @@ Next panelObject_update_800C380(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_panelGridFinalizeOrPickDimension_800C488 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 get_battle_mode(void);
+/* generated wrapper: GetBattleMode calls its typed function get_battle_mode directly (C values, no guest registers) */
+static inline u32 call_GetBattleMode(void) {
+    return get_battle_mode();
+}
+
+/* The value depends on the battle mode: 0x1E0 (480) in mode 1, otherwise 0x258 (600).
+ * Callers store it as a halfword in their battle structure; it is likely a frame count. */
+static u32 pick_battle_mode_duration(void) {
+    if (call_GetBattleMode() == 1)
+        return 0x1E0;
+    return 0x258;
+}
+
+/* battle_panelGridFinalizeOrPickDimension_800C488() -> r1; r0, r2 and r3 are preserved */
+Next battle_panelGridFinalizeOrPickDimension_800C488(void) {
+    /* the call overwrites r0 (and may use r2/r3), but callers expect them unchanged */
+    u32 savedR0 = R0, savedR2 = R2, savedR3 = R3;
+    R1 = pick_battle_mode_duration();
+    R0 = savedR0;
+    R2 = savedR2;
+    R3 = savedR3;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_buildPlayerPanelGrid_800C4BC ── */
 u32 table12_record_address(u32 index);
 /* generated wrapper: getTable12Record_800D730_800C6D6 calls its typed function table12_record_address directly (C values, no guest registers) */
@@ -8682,47 +8709,101 @@ Next battle_findPlayerByAlliance_800EB6C(void) {
 }
 
 /* ── object_spawnHiteffect ── */
-/* object_spawnHiteffect(r5 = battle object that just took a hit):
- * When a collision lands on this object, react by playing the hit sound
- * and spawning the hit-spark effect over the object. Does nothing while
- * the battle is paused, or when the collision flags don't carry the
- * "spawn hit effect" bit. r5 (and r6/r7/r10) are left untouched. */
-Next object_spawnHiteffect(void) {
-    u32 savedR4 = R4;
-
-    /* don't spawn anything while the battle is paused */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isPaused_result;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+static inline call_battle_isPaused_result call_battle_isPaused_object_spawnHiteffect(void) {
     GUEST_CALL(battle_isPaused);
-    if (R0 != 0)
-        RETURN_TO_CALLER();
+    return (call_battle_isPaused_result){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
 
-    /* check the collision flags for the "show hit effect" bit */
-    R0 = LD32(LD32(R5 + oBattleObject_CollisionDataPtr) + oCollisionData_FlagsFromCollision);
-    R1 = 0x20000;
-    u32 hitFlag = R0 & R1;
-    SET_FLAGS_NZ(hitFlag);
-    if (hitFlag == 0)
-        RETURN_TO_CALLER();
-
-    /* SFX: object took a hit */
-    R0 = 0x6E;
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_object_spawnHiteffect;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_object_spawnHiteffect call_PlaySoundEffect_object_spawnHiteffect(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
     GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_object_spawnHiteffect){ R4, R5, R6, R7, R10 };
+}
 
-    /* spawn the hit-spark effect at the object's position (three
-     * fixed-point words at +0x34). Lift the last coordinate by 16.0 so
-     * the spark appears above the object, then let the helper jitter
-     * two of the coordinates by up to 15 units. */
-    Rec_object_spawnHiteffect_pos *pos = G(Rec_object_spawnHiteffect_pos, R5 + 0x34);
-    R1 = LD32((u32)(uintptr_t)pos);
-    R2 = LD32((u32)(uintptr_t)pos + 4);
-    R3 = LD32((u32)(uintptr_t)pos + 8) + 0x100000; /* 0x100000 = 16.0 fixed point */
-    R0 = 15;
+typedef struct { u32 r1, r2, r3, r6, r7; } call_AddRandomVarianceToTwoCoords_result;
+/* register form: generated wrapper: AddRandomVarianceToTwoCoords has no typed C interface yet */
+static inline call_AddRandomVarianceToTwoCoords_result call_AddRandomVarianceToTwoCoords(u32 r0, u32 r1, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R3 = r3;
     GUEST_CALL(AddRandomVarianceToTwoCoords);
+    return (call_AddRandomVarianceToTwoCoords_result){ R1, R2, R3, R6, R7 };
+}
 
-    /* request effect type 8 (hit spark) */
-    R4 = 8;
+typedef struct { u32 r0, r1, r2, r3, r5, r7; bool z, n, c, v; } call_object_spawnRelatedChildEffect_80E08C4_result;
+/* register form: generated wrapper: object_spawnRelatedChildEffect_80E08C4 has no typed C interface yet */
+static inline call_object_spawnRelatedChildEffect_80E08C4_result call_object_spawnRelatedChildEffect_80E08C4(u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(object_spawnRelatedChildEffect_80E08C4);
+    return (call_object_spawnRelatedChildEffect_80E08C4_result){ R0, R1, R2, R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    R4 = savedR4;
+enum {
+    SOUND_OBJECT_HIT = 0x6E,
+    HIT_EFFECT_TYPE = 8,
+    HIT_EFFECT_JITTER = 15
+};
+
+#define COLLISION_FLAG_SPAWN_HIT_EFFECT 0x20000u
+#define OBJECT_POSITION_OFFSET 0x34          /* x, y, z as 16.16 fixed point */
+#define HIT_EFFECT_Z_LIFT (0x10u << 16)      /* 16.0 */
+
+typedef struct {
+    u32 r0;
+    u32 r1;
+    bool carry;
+    bool overflow;
+} HitEffectResult;
+
+/* When a collision lands on this battle object, play the hit sound and spawn a
+ * hit spark over it. Does nothing while the battle is paused, or if the
+ * collision flags don't ask for a hit effect. */
+static HitEffectResult spawn_hit_effect(u32 object, u32 soundArg, bool carry, bool overflow) {
+    call_battle_isPaused_result paused = call_battle_isPaused_object_spawnHiteffect();
+    if (!paused.z)
+        return (HitEffectResult){ paused.r0, paused.r1, carry, overflow };
+
+    u32 collisionData = LD32(object + oBattleObject_CollisionDataPtr);
+    u32 collisionFlags = LD32(collisionData + oCollisionData_FlagsFromCollision);
+    if ((collisionFlags & COLLISION_FLAG_SPAWN_HIT_EFFECT) == 0)
+        return (HitEffectResult){ collisionFlags, COLLISION_FLAG_SPAWN_HIT_EFFECT, carry, overflow };
+
+    call_PlaySoundEffect_object_spawnHiteffect(SOUND_OBJECT_HIT, soundArg);
+
+    /* Lift the spark above the object, then jitter its coordinates. */
+    u32 position = object + OBJECT_POSITION_OFFSET;
+    u32 x = LD32(position);
+    u32 y = LD32(position + 4);
+    u32 z = LD32(position + 8) + HIT_EFFECT_Z_LIFT;
+    call_AddRandomVarianceToTwoCoords_result jittered =
+        call_AddRandomVarianceToTwoCoords(HIT_EFFECT_JITTER, x, z);
+
+    /* the jitter leaves y as it was */
+    call_object_spawnRelatedChildEffect_80E08C4_result effect =
+        call_object_spawnRelatedChildEffect_80E08C4(
+            jittered.r1, y, jittered.r3, HIT_EFFECT_TYPE, object);
+
+    return (HitEffectResult){ effect.r0, effect.r1, effect.c, effect.v };
+}
+
+/* object_spawnHiteffect(r2 = passed to the sound call, r5 = battle object) */
+Next object_spawnHiteffect(void) {
+    u32 savedR4 = R4, savedR6 = R6;   /* the callees overwrite these */
+    HitEffectResult result = spawn_hit_effect(R5, R2, CARRY_FLAG(), OVERFLOW_FLAG());
+    R0 = result.r0;
+    R1 = result.r1;
+    R4 = savedR4, R6 = savedR6;
+    cpu.c = result.carry; cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 

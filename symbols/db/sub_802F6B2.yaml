@@ -60,7 +60,7 @@ evidence:
     calls out through generated wrappers. This function is internal: the static typed function `start_screen_menu_title_wait`,
     which the subsystem calls directly; no register adapter (the lifted original stays as L_ code for the difftest).'
   refs:
-  - cport/src/game/start_screen.c
+  - cport/src/game/asm03_0_802F2C8.c
   reproduce: 'git worktree add build/archive-2026-12 archive-2026-12 2>/dev/null; python3 build/archive-2026-12/tools/sig/subsys_prompt.py asm03_0/start_802F544 --file start_screen.c --skip dead_802FA44
     --entries startscreen_render_802F544 sub_802FDB0 copyObjAttributesToIWRAM_802FE0C > build/repro/prompt.txt
 
@@ -115,7 +115,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
-readable_c: cport/src/game/start_screen.c
+- date: '2026-12-23'
+  what: moved from cport/src/game/start_screen.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  tool: tools/layout.py
+readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
 - battles1

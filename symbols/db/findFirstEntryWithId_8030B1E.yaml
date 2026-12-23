@@ -21,11 +21,11 @@ evidence:
     on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
     by Claude (offset enums, LDS16 for ldrsh).
   refs:
-  - cport/src/game/ow_objects.c
+  - cport/src/game/asm03_0_802F2C8.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 findFirstEntryWithId_8030B1E
 
     ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps findFirstEntryWithId_8030B1E   # accepted
-    versions: tools/convert/accepted/'
+    versions: its accepted folder (tag archive-2026-12)'
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: readable vs lifted on random inputs.'
@@ -87,7 +87,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 40249438
   tool: tools/symdoc.py
-readable_c: cport/src/game/ow_objects.c
+- date: '2026-12-23'
+  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  tool: tools/layout.py
+readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
 - battles1

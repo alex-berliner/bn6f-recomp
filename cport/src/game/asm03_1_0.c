@@ -342,7 +342,7 @@ static void run_internet_handler(u32 slot, S2011E30 *self) {
 /* Advance the PET menu scene by one tick. The handler callees leave their
  * results in the guest registers; the adapter restores the caller's
  * saved values afterwards. */
-static void dispatch_pet_menu_scene(void) {
+void dispatch_pet_menu_scene(void) {
     if (pet_menu_data_flag_set(1))
         return;
 
@@ -1443,7 +1443,7 @@ Next internet_drawHpDigits_8033E0C(void) {
 
 /* ── RenderMapName_8033EE8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 flag_byte, flag_mask; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8;
+typedef struct { u32 r1, r3; bool z, n, c, v; } call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8;
 /* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
 static inline call_TestEventFlagFromImmediate_result_RenderMapName_8033EE8 call_TestEventFlagFromImmediate_RenderMapName_8033EE8(u32 r0, u32 r1) {
     R0 = r0;
@@ -1464,7 +1464,7 @@ static inline u32 call_getCurrentMapBgm_811F290(void) {
     return R0;
 }
 
-typedef struct { u32 text_rows, out_a, out_b, out_c, out_d, out_e, out_f, out_g, out_h, out_i; } call_renderTextGfx_8045F8C_result;
+typedef struct { u32 r0, r3, r5, r6, r7, r8, r9, r10, r11, r12; } call_renderTextGfx_8045F8C_result;
 /* register form: generated wrapper: renderTextGfx_8045F8C has no typed C interface yet */
 static inline call_renderTextGfx_8045F8C_result call_renderTextGfx_8045F8C(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
@@ -1487,7 +1487,7 @@ static inline void call_CopyByEightWords(u32 r0, u32 r1, u32 r2) {
     GUEST_CALL(CopyByEightWords);
 }
 
-typedef struct { u32 first_out, second_out, third_out, fourth_out; bool z, n, c, v; } call_CopyBackgroundTiles_result;
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_CopyBackgroundTiles_result;
 /* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
 static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
     R0 = r0;
@@ -1500,74 +1500,44 @@ static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u
     return (call_CopyBackgroundTiles_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Map-name banner: draw the current map's name into the text layer unless
- * a cutscene script is running. */
-
 enum {
-    MAP_NAME_FLAG_BYTE = 0x17,          /* event flag id, first byte */
-    MAP_NAME_FLAG_MASK = 0x31,          /* event flag id, second byte */
-    MAP_NAME_TILE_VRAM = 0x600D000,     /* where the name glyph tiles go */
-    MAP_NAME_TEXT_TILES = 0xB,          /* glyph tile count for the name */
-    MAP_NAME_PALETTE_BYTES = 0x20,      /* one 16-colour palette */
-    BG_TILE_ROWS = 0x1E,                /* rows in the text layer */
-    MAP_NAME_BORDER_COLUMN = 0x12,
-    MAP_NAME_BORDER_WIDTH = 0xC,
-    MAP_NAME_BORDER_HEIGHT = 2
+    MAP_NAME_TILE_VRAM = 0x600D000,  /* VRAM destination of the rendered name */
+    MAP_NAME_PALETTE_SIZE = 0x20,    /* one 16-colour palette, in bytes */
+    SCREEN_WIDTH_TILES = 30,
+    MAP_NAME_ROW = 18,
+    MAP_NAME_COLUMNS = 12,
+    MAP_NAME_ROWS = 2
 };
 
-/* Draws the map name and its tile border.
- * Returns the first output of the border copy, which the original leaves behind. */
-static u32 draw_map_name(void) {
-    u32 bgm = call_getCurrentMapBgm_811F290();
-    /* renderTextGfx returns the number of text rows it used */
-    u32 text_rows = call_renderTextGfx_8045F8C(A_TextScriptMapNames, bgm, A_unk_2027400,
-                                               MAP_NAME_TILE_VRAM, MAP_NAME_TEXT_TILES, 1,
-                                               A_dword_86B7AE0, 0).text_rows;
-    call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, MAP_NAME_PALETTE_BYTES);
-    /* Border tiles start below the rows of text, BG_TILE_ROWS rows high in total */
-    return call_CopyBackgroundTiles(BG_TILE_ROWS - text_rows, MAP_NAME_BORDER_COLUMN, 0,
-                                    A_byte_8033F50, MAP_NAME_BORDER_WIDTH,
-                                    MAP_NAME_BORDER_HEIGHT).first_out;
+/* Show the current map's name, right-aligned near the bottom of the screen. */
+static void render_map_name(void) {
+    /* EVENT_1731 (Z clear when set) shows the name even during a cutscene script */
+    if (call_TestEventFlagFromImmediate_RenderMapName_8033EE8(0x17, 0x31).z
+            && (s32)call_IsCutsceneScriptNonNull() > 1)
+        return;
+
+    /* the current map's BGM getter supplies the index into the map name scripts */
+    u32 name_index = call_getCurrentMapBgm_811F290();
+
+    /* render the name's glyphs; the result is how many tile columns it takes */
+    u32 name_width = call_renderTextGfx_8045F8C(A_TextScriptMapNames, name_index,
+                                                A_unk_2027400, MAP_NAME_TILE_VRAM,
+                                                0xB, 1, A_dword_86B7AE0, 0).r0;
+
+    call_CopyByEightWords(A_mapNamePalette, A_unk_3001B20, MAP_NAME_PALETTE_SIZE);
+
+    /* place the name's tilemap so that the text ends at the right screen edge */
+    call_CopyBackgroundTiles(SCREEN_WIDTH_TILES - name_width, MAP_NAME_ROW, 0,
+                             A_byte_8033F50, MAP_NAME_COLUMNS, MAP_NAME_ROWS);
 }
 
-/* Returns true when the name should be drawn: the map-name event flag is set,
- * or the cutscene script value is 1 or less. When the flag is clear, the
- * script value is stored in *script_position so the caller can compare it. */
-static bool should_draw_map_name(u32 *script_position) {
-    /* TestEventFlag: Z clear when the flag is set */
-    if (!call_TestEventFlagFromImmediate_RenderMapName_8033EE8(MAP_NAME_FLAG_BYTE, MAP_NAME_FLAG_MASK).z)
-        return true;
-    *script_position = call_IsCutsceneScriptNonNull();
-    /* Signed compare, as the original's bgt: skip drawing only when value > 1 */
-    return (s32)*script_position <= 1;
-}
-
-/* Runs the whole banner routine; returns the value the original leaves in
- * its first output: the script position on the early exit, else the border copy's output. */
-static u32 render_map_name(bool *drew) {
-    u32 script_position = 0;
-    u32 result;
-    *drew = should_draw_map_name(&script_position);
-    if (*drew)
-        result = draw_map_name();
-    else
-        result = script_position;
-    return result;
-}
-
-/* register form: the early-exit path ends on `cmp value, #1`, while the drawing
- * path ends with the flags left by CopyBackgroundTiles. The flags are set only
- * on the early-exit path, so the choice cannot be made without a branch here. */
 Next RenderMapName_8033EE8(void) {
-    /* The original pops r4-r7 on every path, so they must end as they started */
-    u32 saved_a = R4, saved_b = R5, saved_c = R6, saved_d = R7;
-    bool drew = false;
-    u32 result = render_map_name(&drew);
-    R0 = result;
-    if (!drew) {
-        SET_FLAGS_CMP(result, 1);
-    }
-    R4 = saved_a, R5 = saved_b, R6 = saved_c, R7 = saved_d;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    render_map_name();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -5062,6 +5032,64 @@ static void load_gfx_anims_for_object(Toolkit *object, u32 *comparedMapId) {
  * callees' results are left in registers by their wrappers */
 Next object_loadGfxAnimsIfEventFlagSet_8035640(void) {
     load_gfx_anims_for_object(G(Toolkit, R10), &R1);
+    RETURN_TO_CALLER();
+}
+
+/* ── applyLayerEffectToOWObject_8035694 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r8, r9, r10, r11, r12; } call_checkLayerPriority_80318b0_result;
+/* register form: generated wrapper: checkLayerPriority_80318b0 has no typed C interface yet */
+static inline call_checkLayerPriority_80318b0_result call_checkLayerPriority_80318b0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(checkLayerPriority_80318b0);
+    return (call_checkLayerPriority_80318b0_result){ R0, R8, R9, R10, R11, R12 };
+}
+
+/* Is the object inside this region's box? Bounds are inclusive and signed.
+ * A region whose X bounds are equal covers any X and Y, so only Z is tested. */
+static bool layer_region_contains(u32 object, u32 region) {
+    s32 xLower = (s32)LD32(region + oStruct8034460_XLowerBound);
+    s32 xUpper = (s32)LD32(region + oStruct8034460_XUpperBound);
+
+    if (xLower != xUpper) {
+        s32 x = (s32)LD32(object + oOWObjectCoords_XFull);
+        if (x < xLower || x > xUpper)
+            return false;
+
+        s32 y = (s32)LD32(object + oOWObjectCoords_YFull);
+        s32 yLower = (s32)LD32(region + oStruct8034460_YLowerBound);
+        s32 yUpper = (s32)LD32(region + oStruct8034460_YUpperBound);
+        if (y < yLower || y > yUpper)
+            return false;
+    }
+
+    s32 z = (s32)LD32(object + oOWObjectCoords_ZFull);
+    s32 zLower = (s32)LD32(region + oStruct8034460_ZLowerBound);
+    s32 zUpper = (s32)LD32(region + oStruct8034460_ZUpperBound);
+    return z >= zLower && z <= zUpper;
+}
+
+/* Find the layer effect for an overworld object: the first region of the current
+ * map that contains it supplies the value. If none does, fall back to the
+ * normal layer priority check. */
+static u32 apply_layer_effect_to_ow_object(u32 object) {
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 mapId = LD16(gameState + oGameState_MapId);
+
+    /* A negative map id terminates the region table. */
+    for (u32 region = A_Struct8034460;
+         (s32)LD32(region + oStruct8034460_MapId) >= 0;
+         region += oStruct8034460_Size) {
+        if (LD32(region + oStruct8034460_MapId) == mapId && layer_region_contains(object, region))
+            return LD32(region + oStruct8034460_Unk_0c);
+    }
+
+    return call_checkLayerPriority_80318b0(object).r0;
+}
+
+/* applyLayerEffectToOWObject_8035694(r0 = object coords) -> r0 */
+Next applyLayerEffectToOWObject_8035694(void) {
+    R0 = apply_layer_effect_to_ow_object(R0);
     RETURN_TO_CALLER();
 }
 

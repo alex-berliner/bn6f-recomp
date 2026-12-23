@@ -59,6 +59,721 @@ Next startScreen_init_802F530(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── startScreen_initGfx_802F574 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 apply_overlay_palette(u32 entry_index);
+/* generated wrapper: toolkit_applyOverlayPalette_80015FC calls its typed function apply_overlay_palette directly (C values, no guest registers) */
+static inline void call_toolkit_applyOverlayPalette_80015FC(u32 entry_index) {
+    apply_overlay_palette(entry_index);
+}
+
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+}
+
+void reset_frame_render_info(void);
+/* generated wrapper: renderInfo_8001788 calls its typed function reset_frame_render_info directly (C values, no guest registers) */
+static inline void call_renderInfo_8001788(void) {
+    reset_frame_render_info();
+}
+
+void clear_render_mosaic_size(Toolkit *toolkit);
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
+static inline void call_renderInfo_80017A0(void) {
+    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+}
+
+void init_start_screen_gfx_startScreen_initGfx_802FCC0(void);
+/* generated wrapper: startScreen_initGfx_802FCC0 calls its typed function init_start_screen_gfx_startScreen_initGfx_802FCC0 directly (C values, no guest registers) */
+static inline void call_startScreen_initGfx_802FCC0(void) {
+    init_start_screen_gfx_startScreen_initGfx_802FCC0();
+}
+
+typedef struct { u32 r0, r2, r5; } call_SetScreenFade_result;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result){ R0, R2, R5 };
+}
+
+u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+/* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
+static inline void call_musicGameState_8000784(u32 r0_in, u32 r2_in) {
+    music_game_state_tick(r0_in, r2_in, &eToolkit);
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnims_result;
+/* register form: generated wrapper: LoadGFXAnims has no typed C interface yet */
+static inline call_LoadGFXAnims_result call_LoadGFXAnims(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnims);
+    return (call_LoadGFXAnims_result){ R1, R2, R3, R4, R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r5, r7, r8, r9, r10, r11, r12; } call_save_validateInfoBlockFromSram_803FA42_result;
+/* register form: generated wrapper: save_validateInfoBlockFromSram_803FA42 has no typed C interface yet */
+static inline call_save_validateInfoBlockFromSram_803FA42_result call_save_validateInfoBlockFromSram_803FA42(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(save_validateInfoBlockFromSram_803FA42);
+    return (call_save_validateInfoBlockFromSram_803FA42_result){ R5, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_toolkit_initAndVerifyWorkArea_0803F838_result;
+/* register form: generated wrapper: toolkit_initAndVerifyWorkArea_0803F838 has no typed C interface yet */
+static inline call_toolkit_initAndVerifyWorkArea_0803F838_result call_toolkit_initAndVerifyWorkArea_0803F838(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(toolkit_initAndVerifyWorkArea_0803F838);
+    return (call_toolkit_initAndVerifyWorkArea_0803F838_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+TitleScreenIcons count_title_screen_icons(void);
+typedef struct { u32 count; u32 bitmask; } call_GetTitleScreenIconCount_result;
+/* generated wrapper: GetTitleScreenIconCount calls its typed function count_title_screen_icons directly (C values, no guest registers) */
+static inline call_GetTitleScreenIconCount_result call_GetTitleScreenIconCount(void) {
+    TitleScreenIcons result = count_title_screen_icons();
+    return (call_GetTitleScreenIconCount_result){ result.count, result.bitmask };
+}
+
+u32 start_screen_zero_value(void);
+/* generated wrapper: startScreen_TstZero calls its typed function start_screen_zero_value directly (C values, no guest registers) */
+static inline bool call_startScreen_TstZero(void) {
+    u32 result = start_screen_zero_value();
+    return result == 0;
+}
+
+static void init_start_screen_gfx(u32 screen) {
+    call_toolkit_applyOverlayPalette_80015FC(0xB);
+    call_SetRenderInfoLCDControl(0x1140);
+    call_renderInfo_8001788();
+    call_renderInfo_80017A0();
+    call_startScreen_initGfx_802FCC0();
+
+    call_SetScreenFade_result fade = call_SetScreenFade(0xC, 0xFF);
+    call_musicGameState_8000784(fade.r0, fade.r2);
+    call_LoadGFXAnims_result anims = call_LoadGFXAnims(A_pt_802F5F0);
+
+    /* Advance to the start menu with no saved game selected yet. */
+    ST8(screen + oStartScreen_JumpTableOff_00, 4);
+    ST8(screen + oStartScreen_SubState, 0);
+
+    call_save_validateInfoBlockFromSram_803FA42_result save =
+        call_save_validateInfoBlockFromSram_803FA42(
+            anims.r7, anims.r8, anims.r9, anims.r11, anims.r12);
+
+    if (call_toolkit_initAndVerifyWorkArea_0803F838(
+            save.r7, save.r8, save.r9, save.r11, save.r12).z) {
+        /* Enable Continue and load the saved achievement icons. */
+        ST8(screen + oStartScreen_SubState, 1);
+
+        call_GetTitleScreenIconCount_result icons = call_GetTitleScreenIconCount();
+        ST8(screen + oStartScreen_NumIcons, icons.count);
+        ST16(screen + oStartScreen_AchievmentFlags, icons.bitmask);
+    }
+
+    /* Default to Continue when available, otherwise New Game. */
+    u8 cursor = LD8(screen + oStartScreen_SubState) != 0;
+    u8 numChoices = 1 + cursor;
+    if (!call_startScreen_TstZero())
+        numChoices++;
+
+    ST8(screen + oStartScreen_CurrCursorPos, cursor);
+    ST8(screen + oStartScreen_NumChoices, numChoices);
+    ST8(screen + oStartScreen_SpriteIndex, 0);
+}
+
+Next startScreen_initGfx_802F574(void) {
+    init_start_screen_gfx(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startscreen_802F60C ── */
+static void call_start_screen_handler_startscreen_802F60C(u32 address, u32 offset, u32 self) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = address;
+    R1 = offset;
+    R5 = self;
+    GUEST_CALL_ADDR(address);
+}
+
+static void dispatch_start_screen(u32 self) {
+    /* The only valid entry triggers start screen rendering. */
+    u8 offset = LD8(self + oStartScreen_JumpTableOff_01);
+    u32 handler = LD32(A_off_802F620 + offset);
+    call_start_screen_handler_startscreen_802F60C(handler, offset, self);
+}
+
+Next startscreen_802F60C(void) {
+    dispatch_start_screen(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startscreen_render_trigger_802F624 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+}
+
+static void trigger_start_screen_render(u32 startScreen) {
+    call_SetRenderInfoLCDControl_startscreen_render_trigger_802F624(0x1741);
+
+    /* Switch to the start screen state handler and reset its substate. */
+    ST8(startScreen + oStartScreen_JumpTableOff_00, 8);
+    ST8(startScreen + oStartScreen_JumpTableOff_01, 0);
+}
+
+Next startscreen_render_trigger_802F624(void) {
+    trigger_start_screen_render(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_RunStateHandler_802F63C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: loadTitleBlob_802FB10 has no typed C interface yet */
+static inline void call_loadTitleBlob_802FB10(void) {
+    GUEST_CALL(loadTitleBlob_802FB10);
+}
+
+static void call_start_screen_handler(u32 handler, u32 stateOffset, u32 self) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = stateOffset;
+    R5 = self;
+    GUEST_CALL_ADDR(handler);
+}
+
+static void run_start_screen_state(u32 self) {
+    /* The current state is a byte offset into the handler table. */
+    u8 stateOffset = LD8(self + oStartScreen_JumpTableOff_01);
+    u32 handler = LD32(A_jt_802F654 + stateOffset);
+
+    call_start_screen_handler(handler, stateOffset, self);
+    call_loadTitleBlob_802FB10();
+}
+
+Next startScreen_RunStateHandler_802F63C(void) {
+    run_start_screen_state(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802F6A4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_sub_802F6A4(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
+}
+
+static void update_start_screen_fade(u32 startScreen) {
+    /* Select the next start screen handler when the fade check clears Z. */
+    if (!call_IsScreenFadeActive_sub_802F6A4())
+        ST8(startScreen + oStartScreen_JumpTableOff_01, 8);
+}
+
+Next sub_802F6A4(void) {
+    update_start_screen_fade(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802F6B2 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_SetScreenFade_result_sub_802F6B2;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_802F6B2 call_SetScreenFade_sub_802F6B2(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_802F6B2){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 dispatch_cue(u32 cueIndex, u32 r1Arg, u32 r10Value);
+/* generated wrapper: sound_dispatchCueHandler_800068A calls its typed function dispatch_cue directly (C values, no guest registers) */
+static inline void call_sound_dispatchCueHandler_800068A(u32 cueIndex, u32 r1Arg) {
+    dispatch_cue(cueIndex, r1Arg, A_eToolkit);
+}
+
+u32 read_title_animation_state(void);
+/* generated wrapper: startScreen_IsTitleAnimationFinished_803E928 calls its typed function read_title_animation_state directly (C values, no guest registers) */
+static inline bool call_startScreen_IsTitleAnimationFinished_803E928(void) {
+    u32 result = read_title_animation_state();
+    return (u32)result == (u32)2;
+}
+
+u32 update_start_screen_state(u32 start_screen);
+/* generated wrapper: sub_802FD54 calls its typed function update_start_screen_state directly (C values, no guest registers) */
+static inline void call_sub_802FD54(u32 start_screen) {
+    update_start_screen_state(start_screen);
+}
+
+typedef struct { u32 r8, r9, r10, r11, r12; } call_menu_onStartPressBeginTransition_802F7E8_result;
+/* register form: generated wrapper: menu_onStartPressBeginTransition_802F7E8 has no typed C interface yet */
+static inline call_menu_onStartPressBeginTransition_802F7E8_result call_menu_onStartPressBeginTransition_802F7E8(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(menu_onStartPressBeginTransition_802F7E8);
+    return (call_menu_onStartPressBeginTransition_802F7E8_result){ R8, R9, R10, R11, R12 };
+}
+
+void run_periodic_script_list(void);
+/* generated wrapper: sub_802F88E calls its typed function run_periodic_script_list directly (C values, no guest registers) */
+static inline void call_sub_802F88E(void) {
+    run_periodic_script_list();
+}
+
+static void update_start_screen_countdown(u32 transitionArg, u32 screen) {
+    u16 timer = LD16(screen + 4);
+
+    /* Advance to the fade state when the countdown expires. */
+    if (timer == 0) {
+        ST8(screen + oStartScreen_JumpTableOff_01, 0x10);
+        call_SetScreenFade_sub_802F6B2(0xC, 0x10);
+        return;
+    }
+
+    --timer;
+    ST16(screen + 4, timer);
+
+    /* Play the sound cue with 300 frames remaining. */
+    if (timer == 0x12C) {
+        call_sound_dispatchCueHandler_800068A(0x1F, 0x10);
+        return;
+    }
+
+    /* Wait for the title animation before handling Start. */
+    if (timer >= 0xA0A)
+        return;
+    if (!call_startScreen_IsTitleAnimationFinished_803E928())
+        return;
+
+    call_sub_802FD54(screen);
+    call_menu_onStartPressBeginTransition_802F7E8(transitionArg, screen);
+    call_sub_802F88E();
+}
+
+Next sub_802F6B2(void) {
+    update_start_screen_countdown(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_UpdateAndRenderFrame_802F704 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r10; } call_sub_802F81C_result;
+/* register form: generated wrapper: sub_802F81C has no typed C interface yet */
+static inline call_sub_802F81C_result call_sub_802F81C(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(sub_802F81C);
+    return (call_sub_802F81C_result){ R5, R10 };
+}
+
+u32 update_start_screen_frame(u32 screen);
+/* generated wrapper: startScreen_updateFrame_802F8D8 calls its typed function update_start_screen_frame directly (C values, no guest registers) */
+static inline void call_startScreen_updateFrame_802F8D8(u32 screen) {
+    update_start_screen_frame(screen);
+}
+
+static void update_and_render_start_screen(u32 frameArg, u32 self) {
+    self = call_sub_802F81C(frameArg, self).r5;
+    call_startScreen_updateFrame_802F8D8(self);
+}
+
+Next startScreen_UpdateAndRenderFrame_802F704(void) {
+    update_and_render_start_screen(R2, R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_update_802F710 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710;
+/* register form: generated wrapper: startScreen_updateFrame_802F8D8 has no typed C interface yet */
+static inline call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710 call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(startScreen_updateFrame_802F8D8);
+    return (call_startScreen_updateFrame_802F8D8_result_startScreen_update_802F710){ R5 };
+}
+
+typedef struct { u32 r0, r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result;
+/* register form: generated wrapper: IsScreenFadeActive has no typed C interface yet */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive(void) {
+    GUEST_CALL(IsScreenFadeActive);
+    return (call_IsScreenFadeActive_result){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: zeroFill_e20094C0 has no typed C interface yet */
+static inline void call_zeroFill_e20094C0(void) {
+    GUEST_CALL(zeroFill_e20094C0);
+}
+
+/* register form: generated wrapper: palette_clearEPalette20097a0_80023A8 has no typed C interface yet */
+static inline void call_palette_clearEPalette20097a0_80023A8(void) {
+    GUEST_CALL(palette_clearEPalette20097a0_80023A8);
+}
+
+typedef struct { u32 r2, r3, r4, r5; } call_link_resetHardwareAndClearLinkBuffers_81440D8_result;
+/* register form: generated wrapper: link_resetHardwareAndClearLinkBuffers_81440D8 has no typed C interface yet */
+static inline call_link_resetHardwareAndClearLinkBuffers_81440D8_result call_link_resetHardwareAndClearLinkBuffers_81440D8(void) {
+    GUEST_CALL(link_resetHardwareAndClearLinkBuffers_81440D8);
+    return (call_link_resetHardwareAndClearLinkBuffers_81440D8_result){ R2, R3, R4, R5 };
+}
+
+typedef struct { u32 r2, r4, r7; } call_zeroFill_813D960_result;
+/* register form: generated wrapper: zeroFill_813D960 has no typed C interface yet */
+static inline call_zeroFill_813D960_result call_zeroFill_813D960(void) {
+    GUEST_CALL(zeroFill_813D960);
+    return (call_zeroFill_813D960_result){ R2, R4, R7 };
+}
+
+typedef struct { u32 r2; } call_clear_e200AD04_result;
+/* register form: generated wrapper: clear_e200AD04 has no typed C interface yet */
+static inline call_clear_e200AD04_result call_clear_e200AD04(void) {
+    GUEST_CALL(clear_e200AD04);
+    return (call_clear_e200AD04_result){ R2 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_battle_resetStateForNewBattle_803F6B0_result;
+/* register form: generated wrapper: battle_resetStateForNewBattle_803F6B0 has no typed C interface yet */
+static inline call_battle_resetStateForNewBattle_803F6B0_result call_battle_resetStateForNewBattle_803F6B0(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_resetStateForNewBattle_803F6B0);
+    return (call_battle_resetStateForNewBattle_803F6B0_result){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r4; bool z, n, c, v; } call_init_eStartScreenAnimationControl200B1A0_1_result;
+/* register form: generated wrapper: init_eStartScreenAnimationControl200B1A0_1 has no typed C interface yet */
+static inline call_init_eStartScreenAnimationControl200B1A0_1_result call_init_eStartScreenAnimationControl200B1A0_1(void) {
+    GUEST_CALL(init_eStartScreenAnimationControl200B1A0_1);
+    return (call_init_eStartScreenAnimationControl200B1A0_1_result){ R2, R4, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: No generated wrapper for call_803D1AC. */
+static void reset_start_screen_data(void) {
+    GUEST_CALL(call_803D1AC);
+}
+
+/* register form: No generated wrapper for loc_803F512. */
+static void finish_battle_reset(void) {
+    GUEST_CALL(loc_803F512);
+}
+
+static void update_start_screen(u32 screen) {
+    if (LD16(screen + 4) != 0)
+        screen = call_startScreen_updateFrame_802F8D8_startScreen_update_802F710(screen).r5;
+
+    if (call_IsScreenFadeActive().z)
+        return;
+
+    if (LD16(screen + 4) != 0) {
+        /* Select the load-game state and clear its substate. */
+        ST16(screen + oStartScreen_JumpTableOff_00, 0x0C);
+        return;
+    }
+
+    /* Reset game state and initialize the start screen animation. */
+    call_zeroFill_e20094C0();
+    call_palette_clearEPalette20097a0_80023A8();
+    reset_start_screen_data();
+    call_link_resetHardwareAndClearLinkBuffers_81440D8();
+    call_zeroFill_813D960();
+    call_clear_e200AD04();
+    call_battle_resetStateForNewBattle_803F6B0(0);
+    finish_battle_reset();
+    call_init_eStartScreenAnimationControl200B1A0_1();
+}
+
+Next startScreen_update_802F710(void) {
+    update_start_screen(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802F81C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 screen_fade_active_flag(void);
+typedef struct { u32 result; bool z; } call_IsScreenFadeActive_result_sub_802F81C;
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline call_IsScreenFadeActive_result_sub_802F81C call_IsScreenFadeActive_sub_802F81C(void) {
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result_sub_802F81C){ result, (u32)result == (u32)1 };
+}
+
+u32 music_game_state_tick(u32 r0_in, u32 r2_in, Toolkit *toolkit);
+/* generated wrapper: musicGameState_8000784 calls its typed function music_game_state_tick directly (C values, no guest registers) */
+static inline void call_musicGameState_8000784_sub_802F81C(u32 r0_in, u32 r2_in) {
+    music_game_state_tick(r0_in, r2_in, &eToolkit);
+}
+
+SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
+/* generated wrapper: PlaySoundEffect calls its typed function play_sound_effect directly (C values, no guest registers) */
+static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
+    play_sound_effect(sound_id, sound_param);
+}
+
+typedef struct { u32 r5; } call_SetScreenFade_result_sub_802F81C;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_sub_802F81C call_SetScreenFade_sub_802F81C(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_sub_802F81C){ R5 };
+}
+
+/* Confirm the selection with A or Start, or move the cursor with Up/Down. */
+static void handle_menu_selection(u32 menu, u32 soundArg) {
+    u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+
+    if (LD16(joypad + oJoypad_Pressed) & 0x09) {
+        call_IsScreenFadeActive_result_sub_802F81C fade = call_IsScreenFadeActive_sub_802F81C();
+        if (fade.z)
+            return;
+
+        call_musicGameState_8000784_sub_802F81C(fade.result, soundArg);
+        call_PlaySoundEffect(0x9D, soundArg);
+        ST8(menu + 1, 0x10);
+        call_SetScreenFade_sub_802F81C(0x0C, 0x10);
+        return;
+    }
+
+    u32 previous, selection;
+    if (LD16(joypad + 4) & 0x40) {
+        /* Wrap upward from the first entry to the last. */
+        previous = LD8(menu + 8);
+        selection = previous ? previous - 1 : LD8(menu + 9) - 1u;
+    } else if (LD16(joypad + 4) & 0x80) {
+        /* Wrap downward from the last entry to the first. */
+        previous = LD8(menu + 8);
+        u32 count = LD8(menu + 9);
+        selection = previous + 1;
+        if (selection >= count)
+            selection = 0;
+        soundArg = count;
+    } else {
+        return;
+    }
+
+    ST8(menu + 8, selection);
+    if (selection != previous)
+        call_PlaySoundEffect(SOUND_UNK_66, soundArg);
+}
+
+Next sub_802F81C(void) {
+    handle_menu_selection(R5, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802F88E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_scriptListRun_8001158_result_sub_802F88E;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_sub_802F88E call_scriptListRun_8001158_sub_802F88E(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_sub_802F88E){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the script list on frames 0 through 32 of each 64-frame cycle. */
+void run_periodic_script_list(void) {
+    u32 frame_ptr = LD32(A_eToolkit + oToolkit_CurFramePtr);
+    u16 frame = LD16(frame_ptr);
+
+    if ((frame & 0x3F) <= 0x20)
+        call_scriptListRun_8001158_sub_802F88E(A_byte_802F8AC);
+}
+
+Next sub_802F88E(void) {
+    run_periodic_script_list();
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_updateFrame_802F8D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result call_sprite_queueOamEntryThunk_802FE28(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result){ R4, R5, R6, R7 };
+}
+
+void submit_oam_set(u32 set_index);
+/* generated wrapper: sprite_submitOamSet_802F994 calls its typed function submit_oam_set directly (C values, no guest registers) */
+static inline void call_sprite_submitOamSet_802F994(u32 set_index) {
+    submit_oam_set(set_index);
+}
+
+u32 read_event_byte_200AD04(void);
+/* generated wrapper: notZero_eByte200AD04 calls its typed function read_event_byte_200AD04 directly (C values, no guest registers) */
+static inline bool call_notZero_eByte200AD04(void) {
+    u32 result = read_event_byte_200AD04();
+    return result == 0;
+}
+
+u32 start_screen_zero_value(void);
+/* generated wrapper: startScreen_TstZero calls its typed function start_screen_zero_value directly (C values, no guest registers) */
+static inline void call_startScreen_TstZero_startScreen_updateFrame_802F8D8(void) {
+    start_screen_zero_value();
+}
+
+void play_oam_sequence(u32 sequence);
+/* generated wrapper: playOamSeq_802F9EC calls its typed function play_oam_sequence directly (C values, no guest registers) */
+static inline void call_playOamSeq_802F9EC(u32 sequence) {
+    play_oam_sequence(sequence);
+}
+
+typedef struct { u32 r5; } call_startScreen_runTriggerHandler_802FC9C_result;
+/* register form: generated wrapper: startScreen_runTriggerHandler_802FC9C has no typed C interface yet */
+static inline call_startScreen_runTriggerHandler_802FC9C_result call_startScreen_runTriggerHandler_802FC9C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(startScreen_runTriggerHandler_802FC9C);
+    return (call_startScreen_runTriggerHandler_802FC9C_result){ R5 };
+}
+
+void play_flagged_start_screen_sfx(u32 startScreen);
+/* generated wrapper: startScreen_playFlaggedSfx_802FC70 calls its typed function play_flagged_start_screen_sfx directly (C values, no guest registers) */
+static inline void call_startScreen_playFlaggedSfx_802FC70(u32 startScreen) {
+    play_flagged_start_screen_sfx(startScreen);
+}
+
+void start_screen_play_sound_if_flag_set(u32 self);
+/* generated wrapper: startScreen_playSoundIfFlagSet_802FB64 calls its typed function start_screen_play_sound_if_flag_set directly (C values, no guest registers) */
+static inline void call_startScreen_playSoundIfFlagSet_802FB64(u32 self) {
+    start_screen_play_sound_if_flag_set(self);
+}
+
+void update_start_screen_fade_out(u32 startScreen);
+/* generated wrapper: startScreen_fadeOutUpdateIfFlag40_802FB90 calls its typed function update_start_screen_fade_out directly (C values, no guest registers) */
+static inline void call_startScreen_fadeOutUpdateIfFlag40_802FB90(u32 startScreen) {
+    update_start_screen_fade_out(startScreen);
+}
+
+void dispatch_start_screen_script(u32 startScreen);
+/* generated wrapper: startScreen_dispatchIfFlag20_802FBB4 calls its typed function dispatch_start_screen_script directly (C values, no guest registers) */
+static inline void call_startScreen_dispatchIfFlag20_802FBB4(u32 startScreen) {
+    dispatch_start_screen_script(startScreen);
+}
+
+void play_start_screen_sound_if_flag_set(u32 startScreen);
+/* generated wrapper: startScreen_playSoundIfFlagSet_802FBD8 calls its typed function play_start_screen_sound_if_flag_set directly (C values, no guest registers) */
+static inline void call_startScreen_playSoundIfFlagSet_802FBD8(u32 startScreen) {
+    play_start_screen_sound_if_flag_set(startScreen);
+}
+
+void start_screen_print_text_if_flag3(u32 startScreen);
+/* generated wrapper: startScreen_printTextIfFlag3_802FBFC calls its typed function start_screen_print_text_if_flag3 directly (C values, no guest registers) */
+static inline void call_startScreen_printTextIfFlag3_802FBFC(u32 startScreen) {
+    start_screen_print_text_if_flag3(startScreen);
+}
+
+void run_start_screen_status_script(u32 startScreen);
+/* generated wrapper: startScreen_onStatusBit2_802FC28 calls its typed function run_start_screen_status_script directly (C values, no guest registers) */
+static inline void call_startScreen_onStatusBit2_802FC28(u32 startScreen) {
+    run_start_screen_status_script(startScreen);
+}
+
+void start_screen_play_sfx_if_flag_set(u32 self);
+/* generated wrapper: startScreen_playSfxIfFlagSet_802FC4C calls its typed function start_screen_play_sfx_if_flag_set directly (C values, no guest registers) */
+static inline void call_startScreen_playSfxIfFlagSet_802FC4C(u32 self) {
+    start_screen_play_sfx_if_flag_set(self);
+}
+
+u32 update_start_screen_frame(u32 screen) {
+    /* Advance the sprite animation and the 64-frame timer. */
+    u32 frame = LD8(screen + 6) + 1;
+    if (frame >= 18)
+        frame = 0;
+    ST8(screen + 6, frame);
+
+    u32 timer = LD8(screen + 7) + 1;
+    if (timer >= 64)
+        timer = 0;
+    ST8(screen + 7, timer);
+
+    /* Queue the animated sprite and submit the current OAM set. */
+    u16 attr2 = LD16(A_byte_802F970 + 2 * LD8(screen + 6));
+    u32 attr01 = LD32(A_byte_802F960 + 4 * LD8(screen + 8));
+    call_sprite_queueOamEntryThunk_802FE28(attr01, attr2, 0, 0);
+    call_sprite_submitOamSet_802F994(LD8(screen + 8));
+
+    if (LD8(screen + 2) != 0)
+        call_playOamSeq_802F9EC(LD8(screen + 8));
+
+    if (call_notZero_eByte200AD04())
+        call_startScreen_TstZero_startScreen_updateFrame_802F8D8();
+
+    /* Process start screen triggers and flagged effects in order. */
+    call_startScreen_runTriggerHandler_802FC9C(screen);
+    call_startScreen_playFlaggedSfx_802FC70(screen);
+    call_startScreen_playSoundIfFlagSet_802FB64(screen);
+    call_startScreen_fadeOutUpdateIfFlag40_802FB90(screen);
+    call_startScreen_dispatchIfFlag20_802FBB4(screen);
+    call_startScreen_playSoundIfFlagSet_802FBD8(screen);
+    call_startScreen_printTextIfFlag3_802FBFC(screen);
+    call_startScreen_onStatusBit2_802FC28(screen);
+    call_startScreen_playSfxIfFlagSet_802FC4C(screen);
+
+    return screen;
+}
+
+Next startScreen_updateFrame_802F8D8(void) {
+    R5 = update_start_screen_frame(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── sprite_submitOamSet_802F994 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_scriptListRun_8001158_result_sprite_submitOamSet_802F994;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_sprite_submitOamSet_802F994 call_scriptListRun_8001158_sprite_submitOamSet_802F994(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_sprite_submitOamSet_802F994){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Submit the sprite OAM list selected by the set index. */
+void submit_oam_set(u32 set_index) {
+    u32 oam_list = LD32(A_off_802F9A8 + set_index * 4u);
+    call_scriptListRun_8001158_sprite_submitOamSet_802F994(oam_list);
+}
+
+Next sprite_submitOamSet_802F994(void) {
+    submit_oam_set(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── playOamSeq_802F9EC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3; bool c, v; } call_scriptListRun_8001158_result_playOamSeq_802F9EC;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_playOamSeq_802F9EC call_scriptListRun_8001158_playOamSeq_802F9EC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_playOamSeq_802F9EC){ R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the OAM script list for the selected sequence. */
+void play_oam_sequence(u32 sequence) {
+    u32 scriptList = LD32(A_off_802FA00 + sequence * 4);
+    call_scriptListRun_8001158_playOamSeq_802F9EC(scriptList);
+}
+
+Next playOamSeq_802F9EC(void) {
+    play_oam_sequence(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── dead_802FA44 ── */
 /*
  * dead_802FA44: Picks one of several data blocks by the index in r0 and runs it through the script list runner.
@@ -138,6 +853,311 @@ static void dead_802FA44_typed(u32 a0, u32 a5) {
 Next dead_802FA44(void) {
     dead_802FA44_typed(R0, R5);
     return DONE;
+}
+
+/* ── loadTitleBlob_802FB10 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_scriptListRun_8001158_result;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result call_scriptListRun_8001158(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the title screen's resource loading script. */
+static void load_title_blob(void) {
+    call_scriptListRun_8001158(A_byte_802FB20);
+}
+
+Next loadTitleBlob_802FB10(void) {
+    load_title_blob();
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_playSoundIfFlagSet_802FB64 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_playSoundIfFlagSet_802FB64;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_playSoundIfFlagSet_802FB64 call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_playSoundIfFlagSet_802FB64){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen sound script when its flag is set. */
+void start_screen_play_sound_if_flag_set(u32 self) {
+    u16 flags = LD16(self + 0xA);
+    if (flags & 0x80)
+        call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FB64(A_byte_802FB7C);
+}
+
+Next startScreen_playSoundIfFlagSet_802FB64(void) {
+    start_screen_play_sound_if_flag_set(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_fadeOutUpdateIfFlag40_802FB90 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_fadeOutUpdateIfFlag40_802FB90;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_fadeOutUpdateIfFlag40_802FB90 call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_fadeOutUpdateIfFlag40_802FB90){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen fade-out script when flag 0x40 is set. */
+void update_start_screen_fade_out(u32 startScreen) {
+    u16 flags = LD16(startScreen + 0xA);
+    if (flags & 0x40)
+        call_scriptListRun_8001158_startScreen_fadeOutUpdateIfFlag40_802FB90(A_byte_802FBA8);
+}
+
+Next startScreen_fadeOutUpdateIfFlag40_802FB90(void) {
+    update_start_screen_fade_out(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_dispatchIfFlag20_802FBB4 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_dispatchIfFlag20_802FBB4;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_dispatchIfFlag20_802FBB4 call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_dispatchIfFlag20_802FBB4){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen script list when flag 0x20 is set. */
+void dispatch_start_screen_script(u32 startScreen) {
+    u16 flags = LD16(startScreen + 0xA);
+    if (flags & 0x20)
+        call_scriptListRun_8001158_startScreen_dispatchIfFlag20_802FBB4(A_byte_802FBCC);
+}
+
+Next startScreen_dispatchIfFlag20_802FBB4(void) {
+    dispatch_start_screen_script(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_playSoundIfFlagSet_802FBD8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_playSoundIfFlagSet_802FBD8;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_playSoundIfFlagSet_802FBD8 call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_playSoundIfFlagSet_802FBD8){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen sound script when the sound flag is set. */
+void play_start_screen_sound_if_flag_set(u32 startScreen) {
+    u16 flags = LD16(startScreen + 0xA);
+
+    if (flags & 0x10)
+        call_scriptListRun_8001158_startScreen_playSoundIfFlagSet_802FBD8(A_byte_802FBF0);
+}
+
+Next startScreen_playSoundIfFlagSet_802FBD8(void) {
+    play_start_screen_sound_if_flag_set(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_printTextIfFlag3_802FBFC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_printTextIfFlag3_802FBFC;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_printTextIfFlag3_802FBFC call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_printTextIfFlag3_802FBFC){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen text scripts when flag 3 is set. */
+void start_screen_print_text_if_flag3(u32 startScreen) {
+    u16 flags = LD16(startScreen + 0xA);
+    if (flags & (1u << 3))
+        call_scriptListRun_8001158_startScreen_printTextIfFlag3_802FBFC(A_byte_802FC14);
+}
+
+Next startScreen_printTextIfFlag3_802FBFC(void) {
+    start_screen_print_text_if_flag3(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_onStatusBit2_802FC28 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_onStatusBit2_802FC28;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_onStatusBit2_802FC28 call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_onStatusBit2_802FC28){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen script list when status bit 2 is set. */
+void run_start_screen_status_script(u32 startScreen) {
+    if (LD16(startScreen + 0xA) & 0x04)
+        call_scriptListRun_8001158_startScreen_onStatusBit2_802FC28(A_byte_802FC40);
+}
+
+Next startScreen_onStatusBit2_802FC28(void) {
+    run_start_screen_status_script(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_playSfxIfFlagSet_802FC4C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_scriptListRun_8001158_result_startScreen_playSfxIfFlagSet_802FC4C;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_playSfxIfFlagSet_802FC4C call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_playSfxIfFlagSet_802FC4C){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen sound script when the SFX flag is set. */
+void start_screen_play_sfx_if_flag_set(u32 self) {
+    u16 flags = LD16(self + 0xA);
+    if (flags & 0x02)
+        call_scriptListRun_8001158_startScreen_playSfxIfFlagSet_802FC4C(A_byte_802FC64);
+}
+
+Next startScreen_playSfxIfFlagSet_802FC4C(void) {
+    start_screen_play_sfx_if_flag_set(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_playFlaggedSfx_802FC70 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool c, v; } call_scriptListRun_8001158_result_startScreen_playFlaggedSfx_802FC70;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_playFlaggedSfx_802FC70 call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_playFlaggedSfx_802FC70){ R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the start screen sound script when its playback flag is set. */
+void play_flagged_start_screen_sfx(u32 startScreen) {
+    if (LD16(startScreen + 0xA) & 0x100)
+        call_scriptListRun_8001158_startScreen_playFlaggedSfx_802FC70(A_byte_802FC88);
+}
+
+Next startScreen_playFlaggedSfx_802FC70(void) {
+    play_flagged_start_screen_sfx(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_runTriggerHandler_802FC9C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r3, r5; bool v; } call_scriptListRun_8001158_result_startScreen_runTriggerHandler_802FC9C;
+/* register form: generated wrapper: scriptListRun_8001158 has no typed C interface yet */
+static inline call_scriptListRun_8001158_result_startScreen_runTriggerHandler_802FC9C call_scriptListRun_8001158_startScreen_runTriggerHandler_802FC9C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(scriptListRun_8001158);
+    return (call_scriptListRun_8001158_result_startScreen_runTriggerHandler_802FC9C){ R2, R3, R5, OVERFLOW_FLAG() };
+}
+
+/* Run the start screen's trigger script when its trigger flag is set. */
+static void run_start_screen_trigger(u32 startScreen) {
+    if (LD16(startScreen + 0xA) & 0x200)
+        call_scriptListRun_8001158_startScreen_runTriggerHandler_802FC9C(A_byte_802FCB4);
+}
+
+Next startScreen_runTriggerHandler_802FC9C(void) {
+    run_start_screen_trigger(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── startScreen_initGfx_802FCC0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM(void) {
+    zero_fill_vram_zeroFillVRAM();
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_decompAndCopyData_result;
+/* register form: generated wrapper: decompAndCopyData has no typed C interface yet */
+static inline call_decompAndCopyData_result call_decompAndCopyData(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(decompAndCopyData);
+    return (call_decompAndCopyData_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0(void) {
+    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+}
+
+/* Clear VRAM, load the start screen graphics and palettes, then reset the graphics buffer. */
+void init_start_screen_gfx_startScreen_initGfx_802FCC0(void) {
+    call_zeroFillVRAM();
+    call_decompAndCopyData(A_initRefs_802FCD8);
+    call_ZeroFillGFX30025c0();
+}
+
+Next startScreen_initGfx_802FCC0(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    init_start_screen_gfx_startScreen_initGfx_802FCC0();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── copyBGTiles_802FD3C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2, r4, r6, r7; } call_CopyBackgroundTiles_result;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result call_CopyBackgroundTiles(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result){ R2, R4, R6, R7 };
+}
+
+/* Copy the 32x20 start screen tilemap to the top-left of background block 1. */
+static void copy_start_screen_bg_tiles(void) {
+    call_CopyBackgroundTiles(0, 0, 1, A_startScreenBgTileMap_87F8EB0, 32, 20);
+}
+
+Next copyBGTiles_802FD3C(void) {
+    u32 saved_r5 = R5;
+    copy_start_screen_bg_tiles();
+    R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802FD54 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 start_screen_zero_value(void);
+/* generated wrapper: startScreen_TstZero calls its typed function start_screen_zero_value directly (C values, no guest registers) */
+static inline bool call_startScreen_TstZero_sub_802FD54(void) {
+    u32 result = start_screen_zero_value();
+    return result == 0;
+}
+
+u32 update_start_screen_state(u32 start_screen) {
+    if (!call_startScreen_TstZero_sub_802FD54()) {
+        u8 next_state = LD8(start_screen + 2) ? 3 : 2;
+        ST8(start_screen + 9, next_state);
+    }
+
+    return start_screen;
+}
+
+Next sub_802FD54(void) {
+    R5 = update_start_screen_state(R5);
+    RETURN_TO_CALLER();
 }
 
 /* ── sprite_queueOamEntryThunk_802FE28 ── */
@@ -267,30 +1287,40 @@ Next battle_allocateActorIndex_802FE48(void) {
 }
 
 /* ── flags_clearFlagWordBit_802FE6A ── */
-/* flags_clearFlagWordBit_802FE6A(r0 = bit index): clear one bit of the 32-bit flag word at
- * dword_2009A2C.  Bits are numbered from the top, so index 0 corresponds to
- * 0x80000000 and index 31 to 0x00000001; an index of 32 or more leaves the
- * word untouched (the mask shifts out completely).
- * Leaves r1 = updated flag word, r2 = mask of the cleared bit,
- * r3 = &dword_2009A2C, NZ from the updated word, and C as left by the
- * register-controlled LSR (C = 1 only for a shift count of exactly 32). */
+typedef struct {
+    u32 flags;  /* flag word after the clear */
+    u32 mask;   /* bit that was cleared (0 if the index is out of range) */
+    bool carry; /* last bit shifted out while building the mask */
+} ClearFlagBitResult;
+
+/* Clear one bit of the 32-bit flag word at dword_2009A2C.
+ * Bits are numbered from the top: index 0 is 0x80000000, index 31 is 1.
+ * Only the low byte of the index counts; 32 or more leaves the word as it was. */
+static ClearFlagBitResult clear_flag_word_bit(u32 bit_index) {
+    ClearFlagBitResult result;
+    u32 shift = bit_index & 0xFF;
+
+    result.mask = 0;
+    if (shift < 32)
+        result.mask = 0x80000000u >> shift;
+
+    /* only a shift of exactly 32 moves the set top bit into carry */
+    result.carry = (shift == 32);
+
+    result.flags = LD32(A_dword_2009A2C) & ~result.mask;
+    ST32(A_dword_2009A2C, result.flags);
+    return result;
+}
+
+/* flags_clearFlagWordBit_802FE6A(r0 = bit index) -> r1 = flag word, r2 = mask,
+ * r3 = address of the flag word, NZ from the flag word, C from the mask shift */
 Next flags_clearFlagWordBit_802FE6A(void) {
-    u32 shift = R0 & 0xFF;
-    u32 mask = (shift < 32) ? (0x80000000u >> shift) : 0;
-
+    ClearFlagBitResult r = clear_flag_word_bit(R0);
+    R1 = r.flags;
+    R2 = r.mask;
     R3 = A_dword_2009A2C;
-    R1 = LD32(R3) & ~mask;
-    R2 = mask;
-    ST32(R3, R1);
-
-    /* C comes from the `lsr r2, r0` barrel shift: for a count of exactly 32
-     * the shifted-out bit 31 of 0x80000000 is set, otherwise C = 0 (a count
-     * of 0 leaves C alone, but bit 31 of 0x80000000 shifted by 0 is the
-     * `lsl r2, r2, #0x18` carry, also 0). V stays as the caller had it. */
-    cpu.c = (shift == 32);   /* register form: C without touching V; no flag macro sets only C */
-
-    /* NZ come from the `bic` that produced the stored word */
-    SET_FLAGS_NZ(R1);
+    SET_FLAGS_NZ(r.flags);
+    cpu.c = r.carry;
     RETURN_TO_CALLER();
 }
 
@@ -318,7 +1348,6 @@ static u32 scaled_sample(u32 table, u32 offset, u32 scale, bool negate) {
         sample = -sample;
     return sample * scale;
 }
-
 
 AffineSetup set_affine_entries(u32 tag, u32 raw_x, u32 index, u32 raw_y) {
     u32 scale_x = raw_x >> 2;
@@ -1901,6 +2930,95 @@ Next bg_decompressAndQueueTiles(void) {
     return DONE;
 }
 
+/* ── getMapCellTileIds_80305E4 ── */
+/* Map size in cells, at the start of the map tiles state. */
+#define MAP_CELLS_WIDE 0
+#define MAP_CELLS_HIGH 1
+
+/* Offsets of the two tile layers' entries in the tilemap header. Each entry
+ * holds the layer's position relative to the header. */
+#define TILEMAP_FIRST_LAYER  4
+#define TILEMAP_SECOND_LAYER 8
+
+typedef struct {
+    u32 first;      /* first layer's tile id */
+    u32 second;     /* second layer's tile id */
+    u32 tilemap;    /* tilemap the ids were read from */
+    u32 row_offset; /* byte offset of the cell's row within a layer */
+    u32 row_bytes;  /* size of one row of a layer */
+} CellTileIds;
+
+/* Read one tile id from a tilemap layer (rows of u16 ids). */
+static u32 layer_tile_id(u32 tilemap, u32 layer, u32 x, u32 row_offset) {
+    u32 ids = tilemap + LD32(tilemap + layer);
+    return LD16(ids + x * 2 + row_offset);
+}
+
+/* The tile ids of both layers at map cell (x, y).
+ * A position off the map reads cell (0, 0) instead. */
+static CellTileIds map_cell_tile_ids_at(u32 map_state, s32 x, s32 y) {
+    CellTileIds cell;
+
+    if (x < 0 || x >= (s32)LD8(map_state + MAP_CELLS_WIDE)
+            || y < 0 || y >= (s32)LD8(map_state + MAP_CELLS_HIGH)) {
+        x = 0;
+        y = 0;
+    }
+
+    cell.tilemap = LD32(map_state + oMapTilesState200be70_UnkCallback0C);
+    cell.row_bytes = LD8(map_state + MAP_CELLS_WIDE) * 2;
+    cell.row_offset = (u32)y * cell.row_bytes;
+
+    cell.second = layer_tile_id(cell.tilemap, TILEMAP_SECOND_LAYER, x, cell.row_offset);
+    cell.first = layer_tile_id(cell.tilemap, TILEMAP_FIRST_LAYER, x, cell.row_offset);
+    return cell;
+}
+
+/* getMapCellTileIds_80305E4(r0 = map x, r1 = map y, r5 = map tiles state)
+ * -> r0 = first layer's tile id (also left in r2), r1 = second layer's tile id.
+ * r3, r4, r6 and r7 are left as the original's two-layer loop leaves them. */
+Next getMapCellTileIds_80305E4(void) {
+    CellTileIds cell = map_cell_tile_ids_at(R5, (s32)R0, (s32)R1);
+    R0 = R2 = cell.first, R1 = cell.second;
+    R3 = cell.tilemap, R6 = cell.row_offset, R7 = cell.row_bytes;
+    R4 = 0;                /* the layer loop's counter, run down */
+    SET_FLAGS_CMP(0, 0);   /* its last compare */
+    RETURN_TO_CALLER();
+}
+
+/* ── setBGTileIdsBlocks1And2_8030628 ── */
+/* Size of one BG tile id block: 32 rows of 32 u16 entries. */
+enum { BG_TILE_ID_BLOCK_SIZE = 0x800 };
+
+typedef struct {
+    u32 endBlock;  /* block index after the last one written (always 3) */
+    u32 rowOffset; /* byte offset of the written row within a block */
+} SetBGTileIdsResult;
+
+/* Write the tile id at (col, row) of BG tile id blocks 1 and 2:
+ * tileId1 goes to block 1 and tileId2 to block 2. */
+static SetBGTileIdsResult set_bg_tile_ids_blocks_1_and_2(u32 tileId1, u32 tileId2, u32 col, u32 row) {
+    u32 rowOffset = row << 6; /* 32 u16 entries per row */
+    u32 block;
+
+    for (block = 1; block <= 2; block++) {
+        u32 blocks = LD32(A_eToolkit + oToolkit_iBGTileIdBlocks_Ptr);
+        u32 column = blocks + block * BG_TILE_ID_BLOCK_SIZE + (col << 1);
+
+        ST16(column + rowOffset, block == 1 ? tileId1 : tileId2);
+    }
+
+    return (SetBGTileIdsResult){ block, rowOffset };
+}
+
+/* setBGTileIdsBlocks1And2_8030628(r0 = tileId1, r1 = tileId2, r3 = col, r4 = row) -> r2, r6 */
+Next setBGTileIdsBlocks1And2_8030628(void) {
+    SetBGTileIdsResult r = set_bg_tile_ids_blocks_1_and_2(R0, R1, R3, R4);
+    R2 = r.endBlock;
+    R6 = r.rowOffset;
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8030646 ── */
 /*
  * sub_8030646: Routine entry at the start of a routine; no meaning recorded yet.
@@ -2070,6 +3188,125 @@ void redraw_tilemap_at_camera_preserving(void) {
 /* ow_redrawTilemapAtCamera(r10 = toolkit pointer) */
 Next ow_redrawTilemapAtCamera(void) {
     redraw_tilemap_at_camera_preserving();
+    RETURN_TO_CALLER();
+}
+
+/* ── redrawBGTileIdsWindowCellByCell_8030808 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2; } call_getMapCellTileIds_80305E4_result;
+/* register form: generated wrapper: getMapCellTileIds_80305E4 has no typed C interface yet */
+static inline call_getMapCellTileIds_80305E4_result call_getMapCellTileIds_80305E4(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(getMapCellTileIds_80305E4);
+    return (call_getMapCellTileIds_80305E4_result){ R0, R2 };
+}
+
+enum {
+    WINDOW_TILES = 32,       /* the BG window is 32x32 cells */
+    WINDOW_HALF_X = 15,      /* cells from the camera cell to the window's left edge */
+    WINDOW_HALF_Y = 10       /* cells from the camera cell to the window's top edge */
+};
+
+/* Hand one looked-up cell to the window's cell-drawing callback.
+ * r0/r2 = tile ids, r3/r4 = position in the 32x32 BG map; r8/r9 carry the
+ * unwrapped camera-relative cell, which is also left behind on return. */
+static void draw_window_cell(u32 tile_ids0, u32 tile_ids1, u32 bg_x, u32 bg_y,
+                             u32 cell_x, u32 cell_y, u32 callback) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = tile_ids0;
+    R2 = tile_ids1;
+    R3 = bg_x;
+    R4 = bg_y;
+    R6 = callback;
+    R8 = cell_x;
+    R9 = cell_y;
+    GUEST_CALL_ADDR(callback);
+}
+
+/* Redraw every cell of the BG window around the camera.
+ * Returns the camera's cell x, where each row starts. */
+static u32 redraw_window_cells(u32 map_state) {
+    u32 camera = LD32(A_eToolkit + oToolkit_CameraPtr);
+    /* camera position in pixels is signed: the division by 8 keeps the sign */
+    u32 camera_cell_x = (u32)((s32)LDS16(camera + 4) >> 3);
+    u32 camera_cell_y = (u32)((s32)LDS16(camera + 6) >> 3);
+
+    ST16(map_state + 4, camera_cell_x);
+    ST16(map_state + 6, camera_cell_y);
+
+    for (u32 row = 0; row < WINDOW_TILES; row++) {
+        u32 cell_y = camera_cell_y + row;
+
+        for (u32 column = 0; column < WINDOW_TILES; column++) {
+            u32 cell_x = camera_cell_x + column;
+            /* bytes 0 and 1 of the map state are the map's width and height in cells */
+            u32 map_x = cell_x - WINDOW_HALF_X + (LD8(map_state) >> 1);
+            u32 map_y = cell_y - WINDOW_HALF_Y + (LD8(map_state + 1) >> 1);
+            call_getMapCellTileIds_80305E4_result tiles =
+                call_getMapCellTileIds_80305E4(map_x, map_y, map_state);
+
+            draw_window_cell(tiles.r0, tiles.r2,
+                             cell_x & (WINDOW_TILES - 1), cell_y & (WINDOW_TILES - 1),
+                             cell_x, cell_y,
+                             LD32(map_state + 0x18));
+        }
+    }
+    return camera_cell_x;
+}
+
+/* redrawBGTileIdsWindowCellByCell_8030808(r5 = map tiles state) */
+Next redrawBGTileIdsWindowCellByCell_8030808(void) {
+    R3 = redraw_window_cells(R5);
+    R1 = WINDOW_TILES;
+    SET_FLAGS_CMP(WINDOW_TILES, WINDOW_TILES);
+    RETURN_TO_CALLER();
+}
+
+/* ── redrawBGTileMapWholeWindow_803086C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_copyTilemapLayerRowsToWindow_8030892_result;
+/* register form: generated wrapper: copyTilemapLayerRowsToWindow_8030892 has no typed C interface yet */
+static inline call_copyTilemapLayerRowsToWindow_8030892_result call_copyTilemapLayerRowsToWindow_8030892(u32 r0, u32 r1, u32 r2, u32 r3, u32 r8, u32 r9) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R8 = r8;
+    R9 = r9;
+    GUEST_CALL(copyTilemapLayerRowsToWindow_8030892);
+    return (call_copyTilemapLayerRowsToWindow_8030892_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Layout of the map tiles state (eMapTilesState200be70), as used here */
+#define MAP_TILES_WIDTH   0x0  /* u8 */
+#define MAP_TILES_HEIGHT  0x1  /* u8 */
+#define MAP_TILES_HEADER  0xC  /* pointer to the map's tilemap header */
+
+/* Tilemap header: each layer's tilemap is stored as an offset from the header */
+#define TILEMAP_HEADER_LAYER1 0x4
+#define TILEMAP_HEADER_LAYER2 0x8
+
+/* Redraw the whole visible window of both map layers, starting at the window origin.
+ * The row copier takes the origin in r8/r9, which are left holding it on return.
+ * r0-r3 and the flags are left as the second layer's copy leaves them. */
+static void redraw_whole_window(u32 window_x, u32 window_y, u32 map_state) {
+    u32 header = LD32(map_state + MAP_TILES_HEADER);
+
+    call_copyTilemapLayerRowsToWindow_8030892(
+        header + LD32(header + TILEMAP_HEADER_LAYER1), 1,
+        LD8(map_state + MAP_TILES_WIDTH), LD8(map_state + MAP_TILES_HEIGHT),
+        window_x, window_y);
+
+    call_copyTilemapLayerRowsToWindow_8030892(
+        header + LD32(header + TILEMAP_HEADER_LAYER2), 2,
+        LD8(map_state + MAP_TILES_WIDTH), LD8(map_state + MAP_TILES_HEIGHT),
+        window_x, window_y);
+}
+
+/* redrawBGTileMapWholeWindow_803086C(r0 = window x, r1 = window y, r5 = map tiles state) */
+Next redrawBGTileMapWholeWindow_803086C(void) {
+    redraw_whole_window(R0, R1, R5);
     RETURN_TO_CALLER();
 }
 
@@ -2450,6 +3687,64 @@ void coordEvent_initTableHeader(u32 *dataPtr) {
 /* coordEvent_initTableHeader_8030B0C: r0 = pointer to table data; no outputs. */
 Next coordEvent_initTableHeader_8030B0C(void) {
     coordEvent_initTableHeader(G(u32, R0));
+    RETURN_TO_CALLER();
+}
+
+/* ── findFirstEntryWithId_8030B1E ── */
+typedef struct {
+    u32 first;       /* address of the first entry with the id, or 0 if absent */
+    u32 upper_bound; /* where the binary search's upper bound ended up */
+} EntrySearch;
+
+/* Find the first entry with the given halfword id in a sorted table of 4-byte entries.
+ * `list` holds the table's base address and its entry count.
+ * `upper_bound` is returned unchanged when the table is empty. */
+static EntrySearch find_first_entry_with_id(u32 id, u32 list, u32 upper_bound) {
+    EntrySearch result = { 0, upper_bound };
+
+    u32 count = LD16(list + oUnk_Ex2011a20_Unk_04);
+    if (count == 0)
+        return result;
+
+    u32 table = LD32(list + oUnk_Ex2011a20_UnkPtr_00);
+    u32 low = 0;
+    u32 high = count;
+    u32 entry;
+    u32 entry_id;
+
+    /* binary search over [low, high) */
+    do {
+        u32 mid = (low + high) >> 1;
+        entry = table + mid * 4;
+        entry_id = LD16(entry);
+        if (id == entry_id)
+            break;
+        if ((s32)id > (s32)entry_id)
+            low = mid + 1;
+        else
+            high = mid;
+    } while ((s32)low < (s32)high);
+
+    result.upper_bound = high;
+    if (id != entry_id)
+        return result;
+
+    /* step back over duplicates to the first one */
+    u32 table_start = LD32(list + oUnk_Ex2011a20_UnkPtr_00);
+    do {
+        entry -= 4;
+    } while ((s32)entry >= (s32)table_start && id == LD16(entry));
+
+    result.first = entry + 4;
+    return result;
+}
+
+/* findFirstEntryWithId_8030B1E(r1 = id, r5 = list header) -> r2 = first entry or NULL,
+ * r3 = final search upper bound */
+Next findFirstEntryWithId_8030B1E(void) {
+    EntrySearch result = find_first_entry_with_id(R1, R5, R3);
+    R2 = result.first;
+    R3 = result.upper_bound;
     RETURN_TO_CALLER();
 }
 
@@ -4197,54 +5492,74 @@ Next sub_8031330(void) {
 }
 
 /* ── camera_recenterAndSetCtrlBits_803135E ── */
-/* camera_recenterAndSetCtrlBits_803135E: recenter camera and set bits 0-1 of the r12 control word.
- *
- * Pushes r0..r2, r5 and lr; calls scroll_updateObjectDelta_80311B6 to seed a view; calls
- * battle_scrollHitTestLineVsWedge_8030F7C to compute a delta against a 64x32 box anchored at (0x20, 0x20)
- * with layer 1; halves the delta and feeds it to camera_moveByDelta_80310B0;
- * then ORs 3 into the r12 control word and tail-returns through the saved
- * lr so the caller sees the original r0/r1/r2/r5 intact. */
-Next camera_recenterAndSetCtrlBits_803135E(void) {
-    /* Reserve the same 20 bytes the original's push {r0-r2,r5,lr} uses,
-     * so any callee that peeks at the frame sees the same layout. */
-    Rec_camera_recenterAndSetCtrlBits_803135E_sp *sp = G(Rec_camera_recenterAndSetCtrlBits_803135E_sp, SP -= 20);
-    ST32((u32)(uintptr_t)sp,      R0);
-    ST32((u32)(uintptr_t)sp + 4,  R1);
-    ST32((u32)(uintptr_t)sp + 8,  R2);
-    ST32((u32)(uintptr_t)sp + 12, R5);
-    ST32((u32)(uintptr_t)sp + 16, LR);
-
-    /* Seed the base view via scroll_updateObjectDelta_80311B6 (return values ignored). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: scroll_updateObjectDelta_80311B6 has no typed C interface yet */
+static inline u32 call_scroll_updateObjectDelta_80311B6(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
     GUEST_CALL(scroll_updateObjectDelta_80311B6);
+    return R0;
+}
 
-    /* Ask battle_scrollHitTestLineVsWedge_8030F7C for a delta against a 64x32 box at (0x20, 0x20),
-     * layer 1. The function returns the dx/dy in r0/r1. */
-    R2 = 0;
-    R4 = 0x40;   /* 0x20 + 0x20 */
-    R3 = 0x20;
-    R5 = 0x20;   /* 0 + 0x20 */
-    R6 = 1;
+typedef struct { u32 r0, r1, r4, r6, r7, r8, r9; } call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E;
+/* register form: generated wrapper: battle_scrollHitTestLineVsWedge_8030F7C has no typed C interface yet */
+static inline call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E call_battle_scrollHitTestLineVsWedge_8030F7C_camera_recenterAndSetCtrlBits_803135E(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+    R0 = r0;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battle_scrollHitTestLineVsWedge_8030F7C);
+    return (call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E){ R0, R1, R4, R6, R7, R8, R9 };
+}
 
-    /* Halve the delta (logical >>1) and apply it to the camera. */
-    R0 = R0 >> 1;
-    R1 = R1 >> 1;
+typedef struct { u32 r3, r4, r6; bool c, v; } call_camera_moveByDelta_80310B0_result_camera_recenterAndSetCtrlBits_803135E;
+/* register form: generated wrapper: camera_moveByDelta_80310B0 has no typed C interface yet */
+static inline call_camera_moveByDelta_80310B0_result_camera_recenterAndSetCtrlBits_803135E call_camera_moveByDelta_80310B0_camera_recenterAndSetCtrlBits_803135E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(camera_moveByDelta_80310B0);
+    return (call_camera_moveByDelta_80310B0_result_camera_recenterAndSetCtrlBits_803135E){ R3, R4, R6, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    /* Merge bits 0 and 1 into the r12 control word; flags come from
-     * the ORR result so callers can branch on nz if they care. */
-    R0 = R12 | 3;
-    SET_FLAGS_NZ(R0);
-    R12 = R0;
+/* Box handed to the scroll wedge hit test, and the bits set in the control word afterwards. */
+enum {
+    RECENTER_BOX_X      = 0,
+    RECENTER_BOX_WIDTH  = 0x40,
+    RECENTER_BOX_Y      = 0x20,
+    RECENTER_BOX_HEIGHT = 0x20,
+    RECENTER_LAYER      = 1,
+    RECENTER_CTRL_BITS  = 3
+};
 
-    /* pop {r0-r2,r5,pc} -- restore the snapshot and return to caller. */
-    R0  = LD32((u32)(uintptr_t)sp);
-    R1  = LD32((u32)(uintptr_t)sp + 4);
-    R2  = LD32((u32)(uintptr_t)sp + 8);
-    R5  = LD32((u32)(uintptr_t)sp + 12);
-    LR  = LD32((u32)(uintptr_t)sp + 16);
-    SP = (u32)(uintptr_t)sp + 20;
+/* Recenter the camera: update the object's scroll delta, run it through the wedge
+ * hit test, move the camera by half of the result, and return the control word
+ * with its two low bits set. */
+static u32 recenter_camera_and_set_ctrl_bits(u32 delta_arg, u32 object, u32 ctrl) {
+    u32 delta = call_scroll_updateObjectDelta_80311B6(delta_arg, object);
 
+    call_battle_scrollHitTestLineVsWedge_8030F7C_result_camera_recenterAndSetCtrlBits_803135E hit =
+        call_battle_scrollHitTestLineVsWedge_8030F7C_camera_recenterAndSetCtrlBits_803135E(delta,
+                                                     RECENTER_BOX_X,
+                                                     RECENTER_BOX_Y,
+                                                     RECENTER_BOX_WIDTH,
+                                                     RECENTER_BOX_HEIGHT,
+                                                     RECENTER_LAYER);
+
+    call_camera_moveByDelta_80310B0_camera_recenterAndSetCtrlBits_803135E(hit.r0 >> 1, hit.r1 >> 1);
+
+    return ctrl | RECENTER_CTRL_BITS;
+}
+
+/* camera_recenterAndSetCtrlBits_803135E(r0, r5, r12) -> r12; r0, r1, r2, r5 are kept */
+Next camera_recenterAndSetCtrlBits_803135E(void) {
+    u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r5 = R5;
+    R12 = recenter_camera_and_set_ctrl_bits(saved_r0, saved_r5, R12);
+    R0 = saved_r0;
+    R1 = saved_r1;
+    R2 = saved_r2;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -5399,6 +6714,51 @@ Next checkZCoordModifiers_8031612(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getOWObjectGridCellIndex_80316F8 ── */
+#define GRID_TILE_SHIFT 3
+#define GRID_TILE_MASK 7
+
+typedef struct {
+    u32 cellIndex;
+    u32 tileMask; /* the original leaves the tile mask in r3 */
+} GridCellResult;
+
+/* Find the grid cell under an overworld object. The grid is centred on the
+ * origin, so half its width/height is added to the object's tile position.
+ * Stores the cell index and the object's tile-aligned position in `grid`. */
+static GridCellResult update_ow_object_grid_cell(u32 object, u32 grid) {
+    s32 tileX = LDS16(object + oOWObjectCoords_X) >> GRID_TILE_SHIFT;
+    s32 tileY = LDS16(object + oOWObjectCoords_Y) >> GRID_TILE_SHIFT;
+
+    u32 halfHeight = LD8(grid + oUnk_Ex2011a20_Unk_07) >> 1;
+    u32 halfWidth = LD8(grid + oUnk_Ex2011a20_Unk_06) >> 1;
+
+    u32 row = (u32)tileY + halfHeight;
+    u32 column = (u32)tileX + halfWidth;
+    u32 rowStride = halfWidth << 1; /* width with its low bit cleared */
+    ST16(grid + oUnk_Ex2011a20_Unk_08, row * rowStride + column);
+
+    /* remember the top-left corner of the object's current tile */
+    s32 x = LDS16(object + oOWObjectCoords_X);
+    s32 y = LDS16(object + oOWObjectCoords_Y);
+    ST32(grid + oUnk_Ex2011a20_Unk_0c, (u32)x & ~(u32)GRID_TILE_MASK);
+    ST32(grid + oUnk_Ex2011a20_Unk_10, (u32)y & ~(u32)GRID_TILE_MASK);
+
+    GridCellResult result;
+    result.cellIndex = LD16(grid + oUnk_Ex2011a20_Unk_08);
+    result.tileMask = GRID_TILE_MASK;
+    return result;
+}
+
+/* getOWObjectGridCellIndex_80316F8(r0 = overworld object coords, r5 = Ex2011a20 struct)
+ *   -> r1 = grid cell index, r3 = tile mask */
+Next getOWObjectGridCellIndex_80316F8(void) {
+    GridCellResult result = update_ow_object_grid_cell(R0, R5);
+    R1 = result.cellIndex;
+    R3 = result.tileMask;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_calcRelPosToTarget_803172E ── */
 /* battle_calcRelPosToTarget_803172E: 0803172E-08031760 THUMB, bn6f asm03_0.s:25764
  * Writes the source object's position relative to the target, doubled, into the
@@ -6264,6 +7624,89 @@ void chatbox_loadScriptWordAndResetScroll(const u32 *scriptWord, u32 scriptPtr,
 /* chatbox_loadScriptWordAndResetScroll_803189C(r0 = script pointer) */
 Next chatbox_loadScriptWordAndResetScroll_803189C(void) {
     chatbox_loadScriptWordAndResetScroll(G(u32, R0), R0, G(u8, A_byte_2013947));
+    RETURN_TO_CALLER();
+}
+
+/* ── checkLayerPriority_80318b0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r3; } call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0;
+/* register form: generated wrapper: getOWObjectGridCellIndex_80316F8 has no typed C interface yet */
+static inline call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0 call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(getOWObjectGridCellIndex_80316F8);
+    return (call_getOWObjectGridCellIndex_80316F8_result_checkLayerPriority_80318b0){ R1, R3 };
+}
+
+typedef struct { u32 r2; } call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0;
+/* register form: generated wrapper: findFirstEntryWithId_8030B1E has no typed C interface yet */
+static inline call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0 call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(findFirstEntryWithId_8030B1E);
+    return (call_findFirstEntryWithId_8030B1E_result_checkLayerPriority_80318b0){ R2 };
+}
+
+/* Call a zone record's handler through its code address. Handlers take the object,
+ * cell id, list entry and height in r0-r3, their own address in r4, and the data
+ * table, kind * 4 and record in r5-r7. */
+static u32 run_zone_handler(u32 obj, u32 id, u32 entry, u32 height,
+                            u32 handler, u32 table, u32 kind_offset, u32 record) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = obj;
+    R1 = id;
+    R2 = entry;
+    R3 = height;
+    R4 = handler;
+    R5 = table;
+    R6 = kind_offset;
+    R7 = record;
+    GUEST_CALL_ADDR(handler);
+    return R0;
+}
+
+/* Find the zone under the object and run the handler for that zone's kind.
+ * Zone list entries are { u16 cell id; u16 record offset }. A record is
+ * { s8 bottom Y; u8 ?; u8 height; u8 kind }.
+ * Returns the handler's result, or 2 if no zone covers the object. */
+static u32 check_layer_priority(u32 obj) {
+    u32 table = A_dword_2013940;
+
+    ST32(A_dword_200F3D0, obj);    /* remember the object being tested */
+
+    u32 id = call_getOWObjectGridCellIndex_80316F8_checkLayerPriority_80318b0(obj, table).r1;
+    u32 entry = call_findFirstEntryWithId_8030B1E_checkLayerPriority_80318b0(id, table).r2;
+    if (entry == 0)
+        return 2;
+
+    /* Entries with the same cell id are contiguous. */
+    for (; LD16(entry) == id; entry += 4) {
+        u32 record = LD16(entry + 2) + LD32(table);
+        s32 bottom = LDS8(record);
+        s32 y = LDS16(obj + 0xA);
+
+        if (y < bottom)
+            continue;
+
+        u32 height = LD8(record + 2);
+        if (y > bottom + (s32)height)
+            continue;
+
+        ST32(table + (A_dword_2013954 - A_dword_2013940), record);
+
+        u32 kind_offset = (u32)LD8(record + 3) * 4;
+        u32 handler = LD32(A_dword_8031918 + kind_offset);
+        return run_zone_handler(obj, id, entry, height, handler, table, kind_offset, record);
+    }
+    return 2;
+}
+
+/* checkLayerPriority_80318b0(r0 = object) -> r0 */
+Next checkLayerPriority_80318b0(void) {
+    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;    /* the calls below change these; */
+    u32 r8 = R8, r9 = R9, r12 = R12;           /* the original saves and restores them */
+    R0 = check_layer_priority(R0);
+    R4 = r4, R5 = r5, R6 = r6, R7 = r7;
+    R8 = r8, R9 = r9, R12 = r12;
     RETURN_TO_CALLER();
 }
 
@@ -7346,67 +8789,43 @@ Next battle_calcRelPosAndAdvanceTextboxBlink_8031C2A(void) {
 }
 
 /* ── battle_aiPointLeftOfLineSideTest_8031C42 ── */
-/* battle_aiPointLeftOfLineSideTest_8031C42(r0, r5): thin wrapper that chains three battle-helper calls.
- *
- * The caller's r0/r5 are passed straight through to battle_calcRelPosToTarget_803172E; afterwards
- * a fixed parameter block (r2 = 0, r3 = 14, r4 = 14, r5 = 0) is set up for
- * math_pointLeftOfLineTest_80315DC, and whatever it leaves in r0/r2/r3/r4/r5 is handed on to
- * chatbox_getCursorBlinkState_8031B7C, whose results (registers and flags) become this function's
- * results. */
-Next battle_aiPointLeftOfLineSideTest_8031C42(void) {
-    GUEST_CALL(battle_calcRelPosToTarget_803172E);
-
-    R2 = 0;
-    R3 = 0xE;
-    R4 = 0xE;
-    R5 = 0;
-
-    GUEST_CALL(math_pointLeftOfLineTest_80315DC);
-    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
-
-    RETURN_TO_CALLER();
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
+/* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
+static inline u32 call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(u32 source, u32 target) {
+    return (u32)(uintptr_t)calc_rel_pos_to_target(source, G(Rec_calc_rel_pos_to_target_target, target)).r0;
 }
 
+PointLineTest math_point_left_of_line(const u32 *point, u32 y2, u32 y1, u32 x1, u32 x2);
+/* generated wrapper: math_pointLeftOfLineTest_80315DC calls its typed function math_point_left_of_line directly (C values, no guest registers) */
+static inline u32 call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(u32 point, u32 y2, u32 y1, u32 x1, u32 x2) {
+    return math_point_left_of_line(G(u32, point), y2, y1, x1, x2).leftOfLine;
+}
 
-/* FreeOWPlayerObject(r5 = player object header):
- * Releases the overworld player object. Clears its slot bit
- * (0x80000000 >> listIndex) in the active-overworld-player bitmask,
- * clears the object's flags byte, and makes its sprite unscalable.
- * Leaves r0..r3 and the flags as sprite_makeUnscalable leaves them. */
-Next FreeOWPlayerObject(void) {
-    OWPlayerObject *obj = G(OWPlayerObject, R5);
+typedef struct { u32 r0, r5; } call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42;
+/* register form: generated wrapper: chatbox_getCursorBlinkState_8031B7C has no typed C interface yet */
+static inline call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42 call_chatbox_getCursorBlinkState_8031B7C_battle_aiPointLeftOfLineSideTest_8031C42(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_getCursorBlinkState_8031B7C);
+    return (call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42){ R0, R5 };
+}
 
-    /* push {lr}: the callee runs with SP four bytes below entry SP,
-     * and the saved value becomes the final LR (pop {pc}). */
-    u32 returnAddr = LR;
-    SP -= 4;
-    ST32(SP, returnAddr);
+/* AI side-of-line check: take the position relative to the target, test which side of a
+ * fixed line it falls on, and turn that test result into the final r0/r5 pair. */
+static call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42 ai_point_left_of_line_side_test(u32 arg, u32 context) {
+    u32 relative_pos = call_battle_calcRelPosToTarget_803172E_battle_aiPointLeftOfLineSideTest_8031C42(arg, context);
 
-    /* Each active player object owns one bit of the shared bitmask,
-     * selected by its position in the object list. A register LSR with
-     * a count of 32 or more produces 0 on ARM, i.e. no bit is cleared. */
-    u32 listIndex = LD8((u32)(uintptr_t)obj + oObjectHeader_ListIndex);
-    u32 bit = (listIndex < 32) ? (0x80000000u >> listIndex) : 0;
+    /* Fixed line parameters for the test (passed in r2, r3, r4, r5). */
+    u32 side = call_math_pointLeftOfLineTest_80315DC_battle_aiPointLeftOfLineSideTest_8031C42(relative_pos, 0, 0xE, 0xE, 0);
 
-    u32 *bitfieldAddr = &eActiveOWPlayerObjectBitfield;
-    u32 cleared = LD32((u32)(uintptr_t)bitfieldAddr) & ~bit;
-    ST32((u32)(uintptr_t)bitfieldAddr, cleared);
+    return call_chatbox_getCursorBlinkState_8031B7C_battle_aiPointLeftOfLineSideTest_8031C42(side);
+}
 
-    ST8((u32)(uintptr_t)obj + oObjectHeader_Flags, 0);
-
-    /* Match the register state the original has at the call site
-     * (r0 = the shifted bit, r1 = 0 from the flags store,
-     *  r2 = the new bitmask value). */
-    R0 = bit;
-    R1 = 0;
-    R2 = cleared;
-    GUEST_CALL(sprite_makeUnscalable);
-
-    /* pop {pc} */
-    returnAddr = LD32(SP);
-    SP += 4;
-    LR = returnAddr;
-
+/* battle_aiPointLeftOfLineSideTest_8031C42(r0, r5) -> r0, r5 */
+Next battle_aiPointLeftOfLineSideTest_8031C42(void) {
+    call_chatbox_getCursorBlinkState_8031B7C_result_battle_aiPointLeftOfLineSideTest_8031C42 result = ai_point_left_of_line_side_test(R0, R5);
+    R0 = result.r0;
+    R5 = result.r5;
     RETURN_TO_CALLER();
 }
 

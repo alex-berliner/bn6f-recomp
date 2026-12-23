@@ -402,6 +402,56 @@ Next loc_803FE14(void) {
     RETURN_POP_FRAME(1u << 4 | 1u << 5);
 }
 
+/* ── chatbox_runScriptAndSetWhiteDot803FE74 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void chatbox_runScript_impl(Toolkit *toolkit, u16 *archive, u32 script_idx);
+/* generated wrapper: chatbox_runScript calls its typed function chatbox_runScript_impl directly (C values, no guest registers) */
+static inline void call_chatbox_runScript_chatbox_runScriptAndSetWhiteDot803FE74(u32 archive, u32 script_idx) {
+    chatbox_runScript_impl(&eToolkit, G(u16, archive), script_idx);
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool v; } call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScriptAndSetWhiteDot803FE74;
+/* register form: generated wrapper: QueueEightWordAlignedGFXTransfer has no typed C interface yet */
+static inline call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScriptAndSetWhiteDot803FE74 call_QueueEightWordAlignedGFXTransfer_chatbox_runScriptAndSetWhiteDot803FE74(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(QueueEightWordAlignedGFXTransfer);
+    return (call_QueueEightWordAlignedGFXTransfer_result_chatbox_runScriptAndSetWhiteDot803FE74){ R3, R4, R5, R6, R7, OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c; } call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74;
+/* register form: generated wrapper: CopyByEightWords has no typed C interface yet */
+static inline call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74 call_CopyByEightWords_chatbox_runScriptAndSetWhiteDot803FE74(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyByEightWords);
+    return (call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
+}
+
+#define WHITE_DOT_TILES_VRAM 0x600DC80
+#define WHITE_DOT_TILES_SIZE 0x6F8
+#define WHITE_DOT_COPY_SIZE  0x20
+
+/* Start a chatbox script and load the white dot's tiles: queued for video memory, and copied to IWRAM. */
+static call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74 run_script_and_load_white_dot(u32 archive, u32 script_index, u32 *queue_r3) {
+    call_chatbox_runScript_chatbox_runScriptAndSetWhiteDot803FE74(archive, script_index);
+    *queue_r3 = call_QueueEightWordAlignedGFXTransfer_chatbox_runScriptAndSetWhiteDot803FE74(A_spriteWhiteDot, WHITE_DOT_TILES_VRAM, WHITE_DOT_TILES_SIZE).r3;
+    return call_CopyByEightWords_chatbox_runScriptAndSetWhiteDot803FE74(A_spriteWhiteDot, A_unk_3001B40, WHITE_DOT_COPY_SIZE);
+}
+
+/* chatbox_runScriptAndSetWhiteDot803FE74(r0 = script archive, r1 = script index); r0-r2 and the flags are the copy's, r3 the queue's */
+Next chatbox_runScriptAndSetWhiteDot803FE74(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    call_CopyByEightWords_result_chatbox_runScriptAndSetWhiteDot803FE74 copied;
+    u32 queue_r3;
+    copied = run_script_and_load_white_dot(R0, R1, &queue_r3);
+    R0 = copied.r0, R1 = copied.r1, R2 = copied.r2, R3 = queue_r3;
+    R4 = saved_r4, R5 = saved_r5;
+    RETURN_TO_CALLER();
+}
+
 /* ── chatbox_onUpdate ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_chatbox_clear_eFlags2009F38_result_chatbox_onUpdate;
@@ -1885,6 +1935,19 @@ Next chatbox_config_80408D0(void) {
      * C/V are unchanged by ORR; the original carries whatever state they had before.
      * Match the original by performing the same ORR: NZ reflect the result. */
     SET_FLAGS_NZ(FLAGS_3E_UNK_0400 | FLAGS_3E_UNK_0800);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_maskFlags_3e ── */
+/* Return those of the given bits that are set in the chatbox's flags at 0x3E. */
+static u32 mask_chatbox_flags_3e(u32 bits, u32 chatbox) {
+    return bits & LD16(chatbox + oChatbox_flags_3E);
+}
+
+/* chatbox_maskFlags_3e(r0 = bits, r5 = chatbox) -> r0 = set bits, nz from it */
+Next chatbox_maskFlags_3e(void) {
+    R0 = mask_chatbox_flags_3e(R0, R5);
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -4404,41 +4467,64 @@ Next chatbox_80416C4(void) {
 }
 
 /* ── chatbox_80416F0 ── */
-/* chatbox_80416F0(r4 = chatbox script entry, r10 = toolkit):
- * Executes one 6-byte chatbox script entry. Bytes 2/3 of the entry bound the
- * map group; byte 4 holds the script ID to use when the current map group is
- * inside that range, byte 5 the one for when it is not. A script ID of 0xFF
- * means "no script here" — skip to the next entry instead. Always returns 1
- * in r0; r4 is left pointing past the entry on the skip path. */
-Next chatbox_80416F0(void) {
-    u32 entry = R4;
-    u32 mapLow = LD8(entry + 2);
-    u32 mapHigh = LD8(entry + 3);
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_80416F0;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_80416F0 call_chatbox_config_80408D0_chatbox_80416F0(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_80416F0){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
-    GameState *gameState = G(GameState, LD32(R10 + oToolkit_GameStatePtr));
-    u32 mapGroup = LD8((u32)(uintptr_t)gameState + oGameState_MapGroup);
+#define CHATBOX_ENTRY_SIZE_chatbox_80416F0 6
+#define CHATBOX_NO_SCRIPT_chatbox_80416F0 0xFF
 
-    /* Pick which of the entry's two script IDs applies here. */
-    u32 slot = 5;
-    if ((s32)mapGroup >= (s32)mapLow && (s32)mapGroup <= (s32)mapHigh)
-        slot = 4;
+/* Byte offsets within a chatbox script entry. */
+enum {
+    ENTRY_MAP_GROUP_FIRST = 2,
+    ENTRY_MAP_GROUP_LAST = 3,
+    ENTRY_SCRIPT_IN_RANGE = 4,
+    ENTRY_SCRIPT_OUT_OF_RANGE = 5
+};
 
-    u32 scriptID = LD8(entry + slot);
+typedef struct {
+    u32 lastGroup;
+    u32 mapGroup;
+    u32 next;
+} ChatboxMapScriptResult;
 
-    /* These stay live across the callee, matching the original's registers. */
-    R2 = mapHigh;
-    R3 = mapGroup;
+/* Run the chatbox script entry that depends on the current map group: one script ID
+ * applies inside the entry's map group range, another outside it. If the chosen ID
+ * is 0xFF there is no script, so just step to the next entry. */
+static ChatboxMapScriptResult run_map_group_script(u32 entry, u32 r5) {
+    u32 firstGroup = LD8(entry + ENTRY_MAP_GROUP_FIRST);
+    u32 lastGroup = LD8(entry + ENTRY_MAP_GROUP_LAST);
+    u32 gameState = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 mapGroup = LD8(gameState + oGameState_MapGroup);
 
-    if (scriptID != 0xFF) {
-        R0 = 0;                 /* unused argument */
-        R1 = scriptID;
-        GUEST_CALL(chatbox_config_80408D0);
+    bool inRange = mapGroup >= firstGroup && mapGroup <= lastGroup;
+    u32 scriptId = LD8(entry + (inRange ? ENTRY_SCRIPT_IN_RANGE : ENTRY_SCRIPT_OUT_OF_RANGE));
+
+    ChatboxMapScriptResult result;
+    result.lastGroup = lastGroup;
+    result.mapGroup = mapGroup;
+    if (scriptId != CHATBOX_NO_SCRIPT_chatbox_80416F0) {
+        /* The script command decides where the script pointer goes next. */
+        result.next = call_chatbox_config_80408D0_chatbox_80416F0(scriptId, r5).r4;
     } else {
-        entry += 6;             /* no script: advance to the next entry */
-        R4 = entry;
+        result.next = entry + CHATBOX_ENTRY_SIZE_chatbox_80416F0;
     }
+    return result;
+}
 
+/* chatbox_80416F0(r4 = chatbox script entry, r5) -> r0 = 1, r2, r3, r4 */
+Next chatbox_80416F0(void) {
+    ChatboxMapScriptResult result = run_map_group_script(R4, R5);
     R0 = 1;
+    R2 = result.lastGroup;
+    R3 = result.mapGroup;
+    R4 = result.next;
     RETURN_TO_CALLER();
 }
 
@@ -5286,6 +5372,60 @@ Next chatbox_8041944(void) {
     R0 = 1;
     SET_FLAGS_ADD(step.flags.a, step.flags.b);
     SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_8041964 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3, r4, r5, r6, r7; bool z, n; } call_TestEventFlagRange_result_chatbox_8041964;
+/* register form: generated wrapper: TestEventFlagRange has no typed C interface yet */
+static inline call_TestEventFlagRange_result_chatbox_8041964 call_TestEventFlagRange_chatbox_8041964(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(TestEventFlagRange);
+    return (call_TestEventFlagRange_result_chatbox_8041964){ R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_8041964;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_8041964 call_chatbox_config_80408D0_chatbox_8041964(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_8041964){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+#define FLAG_RANGE_SIZE     6
+#define COMMAND_SCRIPT_CLEAR 3   /* script id when none of the flags is set */
+#define COMMAND_SCRIPT_SET   2   /* script id when one is */
+#define COMMAND_SIZE        4
+#define NO_JUMP             0xFF /* go on with the next command */
+
+typedef struct {
+    u32 r1, r2, r3;       /* what the last call or compare leaves */
+    u32 script;           /* where the script goes on */
+} FlagJump;
+
+/* Script command: test 6 event flags from `flag` on, and jump to one of the command's two scripts by the outcome.
+ * A script id of 0xFF goes on behind the command. */
+static FlagJump jump_by_event_flags(u32 flag, u32 script, u32 chatbox) {
+    call_TestEventFlagRange_result_chatbox_8041964 flags = call_TestEventFlagRange_chatbox_8041964(flag, FLAG_RANGE_SIZE);
+    u32 field = flags.z ? COMMAND_SCRIPT_CLEAR : COMMAND_SCRIPT_SET;
+    u32 script_id = LD8(script + field);
+
+    if (script_id == NO_JUMP)
+        return (FlagJump){ script_id, field, flags.r3, script + COMMAND_SIZE };
+
+    call_chatbox_config_80408D0_result_chatbox_8041964 jump = call_chatbox_config_80408D0_chatbox_8041964(script_id, chatbox);
+    return (FlagJump){ jump.r1, field, flags.r3, jump.r4 };
+}
+
+/* chatbox_8041964(r0 = first event flag, r4 = script position, r5 = chatbox) -> r0 = 1, r4 = new script position */
+Next chatbox_8041964(void) {
+    FlagJump next = jump_by_event_flags(R0, R4, R5);
+    R1 = next.r1, R2 = next.r2, R3 = next.r3, R4 = next.script;
+    R0 = 1;
+    SET_FLAGS_ADD(0, 1);
     RETURN_TO_CALLER();
 }
 
@@ -7438,6 +7578,67 @@ Next chatbox_8042184(void) {
     R2 = 4;
     R4 = result.textSlot;
     SET_FLAGS_ADD(0, 1); /* N, Z, C and V all clear */
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_80421D8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_CopyBytes_result_chatbox_80421D8;
+/* register form: generated wrapper: CopyBytes has no typed C interface yet */
+static inline call_CopyBytes_result_chatbox_80421D8 call_CopyBytes_chatbox_80421D8(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(CopyBytes);
+    return (call_CopyBytes_result_chatbox_80421D8){ R3 };
+}
+
+#define CHATBOX_TEXT_SLOT_INDEX   0x64   /* u16: next free text slot */
+#define CHATBOX_RETURN_CURSORS_chatbox_80421D8    0x140  /* u32 per script depth: where to resume */
+#define CHATBOX_STRING_POINTERS   0x4C
+#define TEXT_SLOT_SHIFT           6      /* 64 bytes per slot */
+#define TEXT_SLOT_END_MARKER      0xE5
+
+typedef struct {
+    u32 slot;           /* text slot the script now runs from */
+    u32 return_offset;  /* chatbox offset where the resume cursor was saved */
+} ChatboxSubScript;
+
+/* Script command: run a 3-byte string as a nested text script.
+ * Byte 2 of the command selects a string pointer held by the chatbox. The string is
+ * copied into a fresh text slot and terminated, and the position after the command
+ * is saved for the return. */
+static ChatboxSubScript chatbox_call_buffered_string(u32 cursor, u32 chatbox) {
+    ST8(chatbox + oChatbox_TextScriptDepth, LD8(chatbox + oChatbox_TextScriptDepth) + 1);
+
+    u32 source = LD32(chatbox + LD8(cursor + 2) + CHATBOX_STRING_POINTERS);
+    u32 slot = A_chatboxTextSlots
+             + ((u32)LD16(chatbox + CHATBOX_TEXT_SLOT_INDEX) << TEXT_SLOT_SHIFT);
+    call_CopyBytes_chatbox_80421D8(source, slot, 3);
+    ST8(slot + 3, TEXT_SLOT_END_MARKER);
+
+    ST16(chatbox + CHATBOX_TEXT_SLOT_INDEX, LD16(chatbox + CHATBOX_TEXT_SLOT_INDEX) + 1);
+
+    u32 next_cursor = cursor + 3;
+    ST32(chatbox + oChatbox_TextScriptCursorPtr, slot);
+    ST32(chatbox + oChatbox_NextScriptCursorPtr, next_cursor);
+
+    u32 level = (u32)LD8(chatbox + oChatbox_TextScriptDepth) - 1;
+    u32 return_offset = CHATBOX_RETURN_CURSORS_chatbox_80421D8 + level * 4;
+    ST32(chatbox + return_offset, next_cursor);
+
+    return (ChatboxSubScript){ slot, return_offset };
+}
+
+/* chatbox_80421D8(r4 = script cursor, r5 = chatbox) -> r0 = 1, r4 = new cursor */
+Next chatbox_80421D8(void) {
+    ChatboxSubScript r = chatbox_call_buffered_string(R4, R5);
+    R0 = 1;
+    R1 = r.return_offset;
+    R2 = 4;
+    R4 = r.slot;
+    SET_FLAGS_ADD(r.slot, 0);   /* mov r4, r0: clears C and V */
+    SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
@@ -11363,6 +11564,315 @@ Next chatbox_80432C8(void) {
     R4 += 3;
     R0 = 1;
     SET_FLAGS_NZ(R0);       /* the final MOV r0, #1 sets N and Z */
+    RETURN_TO_CALLER();
+}
+
+/* ── chatbox_804330C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1; } call_chatbox_setflags_3e_result;
+/* register form: generated wrapper: chatbox_setflags_3e has no typed C interface yet */
+static inline call_chatbox_setflags_3e_result call_chatbox_setflags_3e_chatbox_804330C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_setflags_3e);
+    return (call_chatbox_setflags_3e_result){ R1 };
+}
+
+typedef struct { u32 r4, r5; } call_chatbox_8040DBC_result_chatbox_804330C;
+/* register form: generated wrapper: chatbox_8040DBC has no typed C interface yet */
+static inline call_chatbox_8040DBC_result_chatbox_804330C call_chatbox_8040DBC_chatbox_804330C(void) {
+    GUEST_CALL(chatbox_8040DBC);
+    return (call_chatbox_8040DBC_result_chatbox_804330C){ R4, R5 };
+}
+
+typedef struct { u32 r4, r5, r7; } call_chatbox_80409E0_result_chatbox_804330C;
+/* register form: generated wrapper: chatbox_80409E0 has no typed C interface yet */
+static inline call_chatbox_80409E0_result_chatbox_804330C call_chatbox_80409E0_chatbox_804330C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_80409E0);
+    return (call_chatbox_80409E0_result_chatbox_804330C){ R4, R5, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool c, v; } call_PlaySoundEffect_result_chatbox_804330C;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_chatbox_804330C call_PlaySoundEffect_chatbox_804330C(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_chatbox_804330C){ R1, R2, R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1; } call_chatbox_clearFlags_3e_result;
+/* register form: generated wrapper: chatbox_clearFlags_3e has no typed C interface yet */
+static inline call_chatbox_clearFlags_3e_result call_chatbox_clearFlags_3e_chatbox_804330C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(chatbox_clearFlags_3e);
+    return (call_chatbox_clearFlags_3e_result){ R1 };
+}
+
+/* register form: generated wrapper: chatbox_set_eFlags2009F38 has no typed C interface yet */
+static inline void call_chatbox_set_eFlags2009F38_chatbox_804330C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(chatbox_set_eFlags2009F38);
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; } call_chatbox_8042EC8_result;
+/* register form: generated wrapper: chatbox_8042EC8 has no typed C interface yet */
+static inline call_chatbox_8042EC8_result call_chatbox_8042EC8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_8042EC8);
+    return (call_chatbox_8042EC8_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; } call_chatbox_8042F10_result;
+/* register form: generated wrapper: chatbox_8042F10 has no typed C interface yet */
+static inline call_chatbox_8042F10_result call_chatbox_8042F10(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(chatbox_8042F10);
+    return (call_chatbox_8042F10_result){ R0, R1, R2, R3 };
+}
+
+typedef struct { u32 r1, r2, r3, r4; bool c, v; } call_chatbox_config_80408D0_result_chatbox_804330C;
+/* register form: generated wrapper: chatbox_config_80408D0 has no typed C interface yet */
+static inline call_chatbox_config_80408D0_result_chatbox_804330C call_chatbox_config_80408D0_chatbox_804330C(u32 r1, u32 r5) {
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(chatbox_config_80408D0);
+    return (call_chatbox_config_80408D0_result_chatbox_804330C){ R1, R2, R3, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox fields without a disassembly name: the number-dial ("enter a code") choice box. */
+#define CHATBOX_DIGITS         0x4C   /* u8 per dial position: the digit 0-9 shown there */
+#define CHATBOX_MOVE_SOUND     0x6C
+#define CHATBOX_CANCEL_SOUND   0x6A
+#define CHATBOX_REJECT_SOUND   0x6E
+#define CHATBOX_DIAL_COUNT     0x80   /* number of cursor positions (the last one confirms) */
+#define CHATBOX_DIAL_TABLE     0xA0   /* per cursor position: D-pad targets and tile offset */
+#define CHATBOX_DIGIT_SPRITES  0x154  /* 12 bytes each: +0 dial position, +4 tile index */
+
+/* The exit values of the registers the callers read, plus the C and V flags. */
+typedef struct {
+    u32 r0, r1, r2, r3;
+    u32 script;            /* r4 */
+    u32 chatbox;           /* r5 */
+    u32 r6, r7;
+    bool carry, overflow;
+} DialInputResult;
+
+/* register form: calls the IWRAM subtitle renderer through its code address */
+static void render_dial_digit(u32 mode, u32 glyph, u32 index, u32 script, u32 chatbox,
+                              u32 tiles, u32 tableOffset) {
+    R0 = mode;
+    R1 = glyph;
+    R2 = index;
+    R3 = A_chatbox_renderLineSubtitleGfx_03007038 + 1;
+    R4 = script;
+    R5 = chatbox;
+    R6 = tiles;
+    R7 = tableOffset;
+    GUEST_CALL_ADDR(A_chatbox_renderLineSubtitleGfx_03007038 + 1);
+}
+
+/* One frame of the number-dial choice box: move the cursor, change the selected digit,
+ * redraw the digits, then handle B (cancel), START (jump to the end) and A (confirm).
+ * r0 is 1 when a follow-up script was started, else 0. */
+static DialInputResult update_number_dial(u32 script, u32 chatbox) {
+    DialInputResult out;
+
+    out.chatbox = chatbox;
+    call_chatbox_setflags_3e_chatbox_804330C(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+    call_chatbox_8040DBC_chatbox_804330C();
+
+    /* Look up the current cursor position and draw it. */
+    u32 tableOffset = CHATBOX_DIAL_TABLE + 0x10 * LD8(chatbox + oChatbox_ChoiceCursorPos) + 4;
+    u32 neighbors = LD16(chatbox + tableOffset);   /* 4 bits of target position per direction */
+    tableOffset += 4;
+    ST32(chatbox + oChatbox_TileBufferOffset, LD32(chatbox + tableOffset));
+    ST8(chatbox + oChatbox_BoxGfxLoadState_0F, LD8(chatbox + oChatbox_BoxGfxLoadState_0F) - 2);
+    call_chatbox_80409E0_chatbox_804330C(chatbox);
+    ST8(chatbox + oChatbox_BoxGfxLoadState_0F, LD8(chatbox + oChatbox_BoxGfxLoadState_0F) + 2);
+
+    /* D-pad: move the cursor. */
+    u32 joyDown = LD16(chatbox + oChatbox_JoypadDown);
+    u32 keyEntry = A_byte_80434D8;
+    s32 shift;
+    u32 key = 0;
+    for (shift = 12; shift >= 0; shift -= 4) {
+        key = LD16(keyEntry);
+        if (key & joyDown)
+            break;
+        keyEntry += 2;
+    }
+    u32 r2 = keyEntry;
+    u32 r3 = (u32)shift;
+    u32 r6 = key;
+    if (shift >= 0) {
+        r6 = 0xF0;
+        ST16(chatbox + oChatbox_JoypadDown, joyDown & ~r6);
+        u32 target = (neighbors >> shift) & 0xF;
+        u32 previous = LD8(chatbox + oChatbox_ChoiceCursorPos);
+        ST8(chatbox + oChatbox_ChoiceCursorPos, target);
+        if (target != previous) {
+            r2 = CHATBOX_MOVE_SOUND;
+            call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_MOVE_SOUND), r2);
+        }
+    }
+
+    /* Up/down: change the digit under the cursor (not on the confirm position). */
+    u32 lastPos = LD8(chatbox + CHATBOX_DIAL_COUNT) - 1;
+    if (lastPos != LD8(chatbox + oChatbox_ChoiceCursorPos)) {
+        r2 = LD8(chatbox + oChatbox_ChoiceCursorPos);
+        if (r2 != LD32(chatbox + CHATBOX_DIAL_COUNT)) {
+            r2 += CHATBOX_DIGITS;
+            r3 = LD8(chatbox + r2);
+            u32 held = LD16(LD32(A_eToolkit + oToolkit_JoypadPtr) + oJoypad_LowSensitivityHeld);
+            if (held & 0xC0) {
+                if (held & 0x80)
+                    r3 = (s32)r3 >= 1 ? r3 - 1 : 9;
+                else
+                    r3 = (s32)(r3 + 1) <= 9 ? r3 + 1 : 0;
+                call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_MOVE_SOUND), r2);
+                ST8(chatbox + r2, r3);
+            }
+        }
+    }
+
+    /* Redraw every digit. */
+    u32 sprite = chatbox + CHATBOX_DIGIT_SPRITES;
+    s32 remaining = (s32)LD8(chatbox + CHATBOX_DIAL_COUNT) - 2;
+    u32 glyph;
+    bool more;
+    do {
+        glyph = LD8(chatbox + LD8(sprite) + CHATBOX_DIGITS) + 1;
+        u32 tiles = (LD32(sprite + 4) << 2) + LD32(A_byte_803FCE4 + 8);
+        render_dial_digit(1, glyph, (u32)remaining, script, chatbox, tiles, tableOffset);
+        sprite += 0xC;
+        more = remaining >= 1;
+        remaining--;
+    } while (more);
+
+    out.r0 = 0;
+    out.r1 = glyph;
+    out.r2 = (u32)remaining;
+    out.r3 = r3;
+    out.script = script;
+    out.r6 = r6;
+    out.r7 = tableOffset;
+    out.overflow = false;
+
+    /* Wait for the box to finish scrolling, then one more frame before reading buttons. */
+    u32 boxYX = LD16(chatbox + oChatbox_BoxYX);
+    if (boxYX > 0) {
+        ST16(chatbox + oChatbox_BoxYX, boxYX - 1);
+        out.carry = true;
+        return out;
+    }
+    u32 state = LD8(chatbox + oChatbox_TextScriptState_04);
+    if (state != 1) {
+        ST8(chatbox + oChatbox_TextScriptState_04, 1);
+        out.carry = state >= 1;
+        return out;
+    }
+    if (LD8(chatbox + oChatbox_JumpTableOffset_11) != 0) {
+        ST8(chatbox + oChatbox_CurrLine, 0);
+        ST8(chatbox + 0x3D, 0);
+    }
+
+    u32 scriptKind = LD8(script + 1);
+    u32 nextIdOffset;   /* which follow-up script id in the command to run */
+    if (scriptKind != 5 && (LD16(chatbox + oChatbox_JoypadUp) & 2)) {
+        /* B: cancel */
+        call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_CANCEL_SOUND), out.r2);
+        out.r1 = CHATBOX_CANCEL_SOUND;
+        out.r2 = 4;
+        nextIdOffset = 4;
+    } else {
+        u32 joyUp = LD16(chatbox + oChatbox_JoypadUp);
+        out.carry = scriptKind >= 5;
+        if (!(joyUp & 1)) {
+            out.r1 = 8;
+            if (joyUp & 8) {
+                /* START: jump to the confirm position */
+                u32 cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
+                u32 last = LD32(chatbox + CHATBOX_DIAL_COUNT) - 1;
+                out.r1 = last;
+                out.carry = cursor >= last;
+                out.overflow = (((cursor ^ last) & (cursor ^ (cursor - last))) >> 31) != 0;
+                if (cursor != last) {
+                    call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_MOVE_SOUND), out.r2);
+                    out.r1 = CHATBOX_MOVE_SOUND;
+                    u32 count = LD32(chatbox + CHATBOX_DIAL_COUNT);
+                    ST8(chatbox + oChatbox_ChoiceCursorPos, count - 1);
+                    out.carry = count >= 1;
+                    out.overflow = count == 0x80000000u;
+                }
+            }
+            return out;
+        }
+
+        /* A: only does something on the confirm position */
+        u32 cursor = LD8(chatbox + oChatbox_ChoiceCursorPos);
+        u32 last = LD32(chatbox + CHATBOX_DIAL_COUNT) - 1;
+        if (cursor != last) {
+            out.r1 = last;
+            out.carry = cursor >= last;
+            out.overflow = (((cursor ^ last) & (cursor ^ (cursor - last))) >> 31) != 0;
+            return out;
+        }
+        call_chatbox_clearFlags_3e_chatbox_804330C(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+        ST8(chatbox + oChatbox_TextScriptState_04, 0);
+        ST16(chatbox + oChatbox_BoxYX, 0);
+        ST32(chatbox + oChatbox_PrintDelay, 4);
+        call_chatbox_set_eFlags2009F38_chatbox_804330C(0x20);
+
+        /* Check the entered code. */
+        u32 correct;
+        if (LD8(script + 1) == 3) {
+            correct = call_chatbox_8042EC8(chatbox).r0;
+        } else {
+            call_chatbox_8042F10_result check = call_chatbox_8042F10(chatbox);
+            correct = check.r0;
+            out.r3 = check.r3;
+        }
+        if (correct != 0) {
+            call_PlaySoundEffect_chatbox_804330C(LD16(chatbox + CHATBOX_REJECT_SOUND), 1);
+            out.r2 = 2;
+        } else {
+            out.r2 = 3;
+        }
+        nextIdOffset = out.r2;
+    }
+
+    call_chatbox_clearFlags_3e_chatbox_804330C(FLAGS_3E_UNK_0010 | FLAGS_3E_UNK_0001, chatbox);
+    ST32(chatbox + oChatbox_PrintDelay, 4);
+    u32 scriptId = LD8(script + nextIdOffset);
+    if (scriptId != 0xFF) {
+        call_chatbox_config_80408D0_result_chatbox_804330C config = call_chatbox_config_80408D0_chatbox_804330C(scriptId, chatbox);
+        out.r0 = 1;
+        out.r1 = config.r1;
+        out.script = config.r4;
+        out.carry = config.c;
+        out.overflow = config.v;
+    } else {
+        /* No follow-up script: skip past this command. */
+        u32 next = script + 5;
+        out.r1 = scriptId;
+        out.script = next;
+        out.carry = next < script;
+        out.overflow = ((~(script ^ 5u) & (script ^ next)) >> 31) != 0;
+    }
+    return out;
+}
+
+/* chatbox_804330C(r4 = script, r5 = chatbox) -> r0 */
+Next chatbox_804330C(void) {
+    DialInputResult r = update_number_dial(R4, R5);
+    R0 = r.r0, R1 = r.r1, R2 = r.r2, R3 = r.r3;
+    R4 = r.script, R5 = r.chatbox, R6 = r.r6, R7 = r.r7;
+    SET_FLAGS_NZ(r.r0);
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 

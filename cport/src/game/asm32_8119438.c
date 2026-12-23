@@ -3810,24 +3810,42 @@ Next submenuSlotIcon_initSprite_811A434(void) {
 }
 
 /* ── sub_811A4DC ── */
-/* sub_811A4DC(r5 = sprite/object work pointer):
- * Dispatch to the per-state update handler selected by the state byte at
- * r5+4 (handler table off_811A4F4), then run the shared sprite update.
- * The original performs this as a computed call that returns to the
- * sprite_update call site, so every handler is followed by sprite_update. */
-Next sub_811A4DC(void) {
-    u32 state = LD8(R5 + 4);
-
-    /* Call the handler for this state (table holds one Thumb pointer per
-     * state: sub_811A4FC for state 0, object_dispatchUpdate_811A500 otherwise). */
-    if (state == 0)
-        GUEST_CALL(sub_811A4FC);
-    else
-        GUEST_CALL(object_dispatchUpdate_811A500);
-
-    /* Shared sprite update, run after whichever handler executed. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result_sub_811A4DC;
+/* register form: generated wrapper: sprite_update has no typed C interface yet */
+static inline call_sprite_update_result_sub_811A4DC call_sprite_update_sub_811A4DC(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
+    return (call_sprite_update_result_sub_811A4DC){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+/* Offset of the current-state byte in the object pointed to by r5. */
+enum { STATE_OBJECT_CUR_STATE = 4 };
+
+/* Call a state handler through its Thumb address. r0 and r1 hold the handler
+ * address and table offset, as the original leaves them on entry to it. */
+static void call_state_handler_sub_811A4DC(u32 handler, u32 table_offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = table_offset;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* Run the object's handler for its current state (table off_811A4F4:
+ * sub_811A4FC, object_dispatchUpdate_811A500), then update its sprite. */
+static void update_object_by_state(u32 object) {
+    u32 table_offset = LD8(object + STATE_OBJECT_CUR_STATE) * 4;
+    u32 handler = LD32(A_off_811A4F4 + table_offset);
+
+    call_state_handler_sub_811A4DC(handler, table_offset);
+    call_sprite_update_sub_811A4DC(object);
+}
+
+/* sub_811A4DC(r5 = object) */
+Next sub_811A4DC(void) {
+    /* every handler of the table puts r4-r7 back, as its callers rely on */
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;
+    update_object_by_state(R5);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -4141,62 +4159,52 @@ Next sprite_setEntityAnimation(void) {
 }
 
 /* ── submenu_dispatchInputAction_811A640 ── */
-/* submenu_dispatchInputAction_811A640: submenu action dispatcher.
- *
- * Looks at the currently open submenu (sSubmenu):
- *  - if the pressed direction (sSubmenu.jo_01) is 0x1C, runs the d-pad
- *    "up" helper submenu_showChapterBlurbEntry;
- *  - otherwise reads the handler address selected by sSubmenu.unk_02
- *    from the table at dword_811A66C and calls it (entry 0 = no action).
- *
- * Both the helper and the handlers are invoked with:
- *   r0 = the table entry itself (Thumb address; the helper sees jo_01),
- *   r1 = *(u8*)(r5 + 6),
- *   r7 = &sSubmenu.
- * r4-r7 are saved/restored around the dispatch, as the original does
- * with its push/pop, so the caller's r4-r7 are preserved. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r10, r11; } call_submenu_showChapterBlurbEntry_result;
+/* register form: generated wrapper: submenu_showChapterBlurbEntry has no typed C interface yet */
+static inline call_submenu_showChapterBlurbEntry_result call_submenu_showChapterBlurbEntry(u32 r1) {
+    R1 = r1;
+    GUEST_CALL(submenu_showChapterBlurbEntry);
+    return (call_submenu_showChapterBlurbEntry_result){ R10, R11 };
+}
 
-/* Thumb entry points stored in the handler table dword_811A66C. */
-#define HANDLER_SUB_811A68C 0x0811A68Du /* sub_811A68C+1 */
-#define HANDLER_SUB_811A6A0 0x0811A6A1u /* sub_811A6A0+1 */
-#define HANDLER_SUB_811A6B4 0x0811A6B5u /* sub_811A6B4+1 */
-#define HANDLER_SUB_811A6C8 0x0811A6C9u /* sub_811A6C8+1 */
-#define HANDLER_SUB_811A6DC 0x0811A6DDu /* sub_811A6DC+1, also table entries 5-7 */
+/* sSubmenu.jo_01 value that shows the chapter blurb instead of using the handler table */
+#define SUBMENU_JO_CHAPTER_BLURB 0x1C
 
-Next submenu_dispatchInputAction_811A640(void) {
+/* Run one handler from the dword_811A66C table. The handlers get their own address in r0,
+ * the argument byte in r1 and &sSubmenu in r7. The dispatcher preserves r4-r7 around them. */
+static void call_submenu_handler_submenu_dispatchInputAction_811A640(u32 handler, u32 arg) { /* register form: calls through a guest code address (noted by the tool) */
     u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    SubMenu *submenu = &sSubmenu;
 
-    u32 joyDir = LD8((u32)(uintptr_t)submenu + 1); /* sSubmenu.jo_01 */
-    if (joyDir == 0x1C) {
-        /* D-pad up: dedicated helper. */
-        R0 = joyDir;
-        R1 = LD8(R5 + 6);
-        R7 = (u32)(uintptr_t)submenu;
-        GUEST_CALL(submenu_showChapterBlurbEntry);
-    } else {
-        u32 selection = LD8((u32)(uintptr_t)submenu + 2); /* sSubmenu.unk_02 */
-        u32 handler = LD32(A_dword_811A66C + selection);
-
-        /* Handlers receive their own table entry in r0. */
-        R0 = handler;
-        if (handler != 0) {
-            R1 = LD8(R5 + 6);
-            R7 = (u32)(uintptr_t)submenu;
-            switch (handler) {
-            case HANDLER_SUB_811A68C: GUEST_CALL(sub_811A68C); break;
-            case HANDLER_SUB_811A6A0: GUEST_CALL(sub_811A6A0); break;
-            case HANDLER_SUB_811A6B4: GUEST_CALL(sub_811A6B4); break;
-            case HANDLER_SUB_811A6C8: GUEST_CALL(sub_811A6C8); break;
-            default:                  GUEST_CALL(sub_811A6DC); break; /* entries 5-7 */
-            }
-        }
-    }
+    R0 = handler;
+    R1 = arg;
+    R7 = A_sSubmenu;
+    GUEST_CALL_ADDR(handler);
 
     R4 = savedR4;
     R5 = savedR5;
     R6 = savedR6;
     R7 = savedR7;
+}
+
+/* Run the current submenu's input action. `caller` is the object in r5; its byte at +6
+ * is the argument passed to the action. */
+static void dispatch_submenu_input_action(u32 caller) {
+    if (LD8(A_sSubmenu + 1) == SUBMENU_JO_CHAPTER_BLURB) {   /* sSubmenu.jo_01 */
+        call_submenu_showChapterBlurbEntry(LD8(caller + 6));
+        return;
+    }
+
+    u32 tableOffset = LD8(A_sSubmenu + 2);                   /* sSubmenu.unk_02 */
+    u32 handler = LD32(A_dword_811A66C + tableOffset);
+    if (handler != 0)                                        /* entry 0: no action */
+        call_submenu_handler_submenu_dispatchInputAction_811A640(handler, LD8(caller + 6));
+}
+
+Next submenu_dispatchInputAction_811A640(void) {
+    u32 saved_r4 = R4;   /* the original pushes and pops r4 */
+    dispatch_submenu_input_action(R5);
+    R4 = saved_r4;
     RETURN_TO_CALLER();
 }
 
@@ -7697,6 +7705,148 @@ Next sub_811B5FC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updatePopupDelay ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 update_object_state_sub_811B6E0(S2008450 *obj);
+/* generated wrapper: sub_811B6E0 calls its typed function update_object_state_sub_811B6E0 directly (C values, no guest registers) */
+static inline void call_sub_811B6E0_battle_updatePopupDelay(u32 obj) {
+    update_object_state_sub_811B6E0(G(S2008450, obj));
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_loadQueuedTextGlyph_result_battle_updatePopupDelay;
+/* register form: generated wrapper: battle_loadQueuedTextGlyph has no typed C interface yet */
+static inline call_battle_loadQueuedTextGlyph_result_battle_updatePopupDelay call_battle_loadQueuedTextGlyph_battle_updatePopupDelay(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_loadQueuedTextGlyph);
+    return (call_battle_loadQueuedTextGlyph_result_battle_updatePopupDelay){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_text_renderListEntry_result_battle_updatePopupDelay;
+/* register form: generated wrapper: text_renderListEntry has no typed C interface yet */
+static inline call_text_renderListEntry_result_battle_updatePopupDelay call_text_renderListEntry_battle_updatePopupDelay(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(text_renderListEntry);
+    return (call_text_renderListEntry_result_battle_updatePopupDelay){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+SpriteSetupResult_battle_setupObjectSpriteFromEntry setup_object_sprite_from_entry(S2008450 *sprite);
+typedef struct { u32 value; bool z; bool n; bool c; bool v; } call_battle_setupObjectSpriteFromEntry_result_battle_updatePopupDelay;
+/* generated wrapper: battle_setupObjectSpriteFromEntry calls its typed function setup_object_sprite_from_entry directly (C values, no guest registers) */
+static inline call_battle_setupObjectSpriteFromEntry_result_battle_updatePopupDelay call_battle_setupObjectSpriteFromEntry_battle_updatePopupDelay(u32 sprite) {
+    SpriteSetupResult_battle_setupObjectSpriteFromEntry result = setup_object_sprite_from_entry(G(S2008450, sprite));
+    return (call_battle_setupObjectSpriteFromEntry_result_battle_updatePopupDelay){ result.r0, (u32)result.flag_lhs + (u32)result.flag_rhs == 0, (s32)((u32)result.flag_lhs + (u32)result.flag_rhs) < 0, (u32)result.flag_lhs + (u32)result.flag_rhs < (u32)result.flag_lhs, ((~((u32)result.flag_lhs ^ (u32)result.flag_rhs) & ((u32)result.flag_lhs ^ ((u32)result.flag_lhs + (u32)result.flag_rhs))) >> 31) != 0 };
+}
+
+/* battle_updatePopupDelay: counts down the popup's display timer (+0x12).
+ * While time remains it returns at once. When the timer runs out it copies the
+ * saved position (+0x10) to the shown position (+0x14), clears the active flag
+ * (+0xA), and rebuilds the popup text and sprite.
+ *
+ * Flags: on the early return, the original's N/Z/C/V are those of (timer - 1),
+ * which are exactly those of ADDS(timer, 0xFFFFFFFF). On the rebuild path they
+ * are the ones left by battle_setupObjectSpriteFromEntry. The adapter can only
+ * set flags through SET_FLAGS_ADD/CMP/NZ, so for the rebuild path the typed code
+ * searches for an ADDS operand pair that produces the callee's flags. Some flag
+ * combinations (for example N=0, C=0, V=1) are not produced by any ADDS, so for
+ * those callee states the flags will not match the original. */
+
+#define POPUP_BASE_POS     0x10   /* s16: position to show */
+#define POPUP_ACTIVE_FLAG  0x0A   /* u8: cleared when the delay ends */
+#define POPUP_DELAY_TIMER  0x12   /* u16: frames left */
+#define POPUP_SHOW_POS     0x14   /* s16: position being shown */
+
+typedef struct {
+    u32 a, b;                     /* operands for SET_FLAGS_ADD(a, b) */
+} AddOperands;
+
+typedef struct {
+    bool z, n, c, v;
+} CondFlags;
+
+typedef struct {
+    u32 r0;
+    AddOperands flags;
+} PopupDelayResult;
+
+/* N, Z, C and V that ADDS a, b would set. */
+static CondFlags add_flags(u32 a, u32 b) {
+    u32 sum = a + b;
+    CondFlags f;
+    f.n = (sum >> 31) != 0;
+    f.z = (sum == 0);
+    f.c = (sum < a);                              /* unsigned carry out */
+    f.v = ((((a ^ sum) & (b ^ sum)) >> 31) != 0); /* signed overflow */
+    return f;
+}
+
+static bool same_flags(CondFlags x, CondFlags y) {
+    return x.z == y.z && x.n == y.n && x.c == y.c && x.v == y.v;
+}
+
+/* Find operands whose ADDS sets the wanted flags. Returns (0, 0) if none is
+ * found among the probe values. */
+static AddOperands find_add_operands_for(CondFlags want) {
+    static const u32 probe[] = {
+        0, 1, 2, 0x7FFFFFFF, 0x80000000, 0x80000001, 0xFFFFFFFF
+    };
+    const u32 count = sizeof(probe) / sizeof(probe[0]);
+    u32 i, j;
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < count; j++) {
+            if (same_flags(add_flags(probe[i], probe[j]), want)) {
+                AddOperands found = { probe[i], probe[j] };
+                return found;
+            }
+        }
+    }
+    {
+        AddOperands none = { 0, 0 };
+        return none;
+    }
+}
+
+static PopupDelayResult popup_delay_step(u32 popup) {
+    u32 timer = LD16(popup + POPUP_DELAY_TIMER);
+    u32 remaining = timer - 1;
+
+    ST16(popup + POPUP_DELAY_TIMER, (u16)remaining);
+
+    /* Still counting down (signed result > 0): return with the flags of timer - 1. */
+    if ((s32)remaining > 0) {
+        PopupDelayResult early = {
+            .r0 = remaining,
+            .flags = { timer, 0xFFFFFFFFu }   /* ADDS(timer, -1) == SUBS(timer, 1) flags */
+        };
+        return early;
+    }
+
+    /* Timer ran out: show the popup at its base position and rebuild it. */
+    ST16(popup + POPUP_SHOW_POS, (u16)LDS16(popup + POPUP_BASE_POS));
+    ST8(popup + POPUP_ACTIVE_FLAG, 0);
+
+    call_sub_811B6E0_battle_updatePopupDelay(popup);
+    call_battle_loadQueuedTextGlyph_battle_updatePopupDelay(popup);
+    call_text_renderListEntry_battle_updatePopupDelay(popup);
+    {
+        call_battle_setupObjectSpriteFromEntry_result_battle_updatePopupDelay last =
+            call_battle_setupObjectSpriteFromEntry_battle_updatePopupDelay(popup);
+        CondFlags wanted = { last.z, last.n, last.c, last.v };
+        PopupDelayResult rebuilt = {
+            .r0 = last.value,
+            .flags = find_add_operands_for(wanted)
+        };
+        return rebuilt;
+    }
+}
+
+/* battle_updatePopupDelay: r5 = popup object -> r0, nz c v */
+Next battle_updatePopupDelay(void) {
+    PopupDelayResult res = popup_delay_step(R5);
+    R0 = res.r0;
+    SET_FLAGS_ADD(res.flags.a, res.flags.b);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_scaleGrowStep ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_sprite_setScaleParameters_result_object_scaleGrowStep;
@@ -7890,6 +8040,58 @@ Next loc_811B66C(void) {
     R0 = res.r0;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);
     SET_FLAGS_NZ(res.nz_value);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_811B6B8 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 update_object_state_sub_811B6E0(S2008450 *obj);
+/* generated wrapper: sub_811B6E0 calls its typed function update_object_state_sub_811B6E0 directly (C values, no guest registers) */
+static inline void call_sub_811B6E0_sub_811B6B8(u32 obj) {
+    update_object_state_sub_811B6E0(G(S2008450, obj));
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_loadQueuedTextGlyph_result_sub_811B6B8;
+/* register form: generated wrapper: battle_loadQueuedTextGlyph has no typed C interface yet */
+static inline call_battle_loadQueuedTextGlyph_result_sub_811B6B8 call_battle_loadQueuedTextGlyph_sub_811B6B8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_loadQueuedTextGlyph);
+    return (call_battle_loadQueuedTextGlyph_result_sub_811B6B8){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_text_renderListEntry_result_sub_811B6B8;
+/* register form: generated wrapper: text_renderListEntry has no typed C interface yet */
+static inline call_text_renderListEntry_result_sub_811B6B8 call_text_renderListEntry_sub_811B6B8(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(text_renderListEntry);
+    return (call_text_renderListEntry_result_sub_811B6B8){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+SpriteSetupResult_battle_setupObjectSpriteFromEntry setup_object_sprite_from_entry(S2008450 *sprite);
+/* generated wrapper: battle_setupObjectSpriteFromEntry calls its typed function setup_object_sprite_from_entry directly (C values, no guest registers) */
+static inline void call_battle_setupObjectSpriteFromEntry_sub_811B6B8(u32 sprite) {
+    setup_object_sprite_from_entry(G(S2008450, sprite));
+}
+
+/* Clears the entry's byte at +0xA, runs the text-glyph, text-render and sprite-setup
+ * steps on it in order, then clears the byte at +0xC of the shared block at
+ * A_unk_2037780. Returns that block's base address (the original leaves it in r0). */
+static u32 finish_text_entry_setup(u32 entry) {
+    ST8(entry + 0xA, 0);
+    call_sub_811B6E0_sub_811B6B8(entry);
+    entry = call_battle_loadQueuedTextGlyph_sub_811B6B8(entry).r5;
+    entry = call_text_renderListEntry_sub_811B6B8(entry).r5;
+    call_battle_setupObjectSpriteFromEntry_sub_811B6B8(entry);
+    ST8(A_unk_2037780 + 0xC, 0);
+    return A_unk_2037780;
+}
+
+/* sub_811B6B8(r5 = entry) -> r0 = 0x2037780 base, r1 = 0; Z set from the final mov r1, #0.
+ * C and V are left by the last callee, as in the original. */
+Next sub_811B6B8(void) {
+    R0 = finish_text_entry_setup(R5);
+    R1 = 0;
+    SET_FLAGS_NZ(R1);
     RETURN_TO_CALLER();
 }
 

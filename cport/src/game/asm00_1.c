@@ -1732,6 +1732,59 @@ Next checkOWObjectInteractions_80037f4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── checkOWObjectInteractionAreasOverlap_8003894 ── */
+typedef struct {
+    u32 overlap;  /* 1 if the two interaction areas touch, else 0 */
+    u32 scratch;  /* what the original leaves in r2; differs per exit path */
+} AreaOverlap;
+
+/* Test whether two overworld objects' interaction areas overlap.
+ * In the X/Y plane this is a circle-circle test. On the Z axis, the lower
+ * object reaches upward by its Z reach amount toward the higher one. */
+static AreaOverlap check_interaction_areas_overlap(u32 areaA, u32 areaB) {
+    AreaOverlap result;
+
+    /* u32 so that the squares wrap like the original MUL/ADD */
+    u32 dx = (u32)(LDS16(areaA + oOWObjectInteractionArea_X)
+                   - LDS16(areaB + oOWObjectInteractionArea_X));
+    u32 dy = (u32)(LDS16(areaA + oOWObjectInteractionArea_Y)
+                   - LDS16(areaB + oOWObjectInteractionArea_Y));
+    u32 distanceSquared = dx * dx + dy * dy;
+
+    u32 radiusSum = LD8(areaA + oOWObjectInteractionArea_Radius)
+                    + LD8(areaB + oOWObjectInteractionArea_Radius);
+
+    if ((s32)distanceSquared >= (s32)(radiusSum * radiusSum)) {
+        result.overlap = 0;
+        result.scratch = distanceSquared;
+        return result;
+    }
+
+    s32 zA = LDS16(areaA + oOWObjectInteractionArea_Z);
+    s32 zB = LDS16(areaB + oOWObjectInteractionArea_Z);
+
+    if (zA < zB) {
+        /* A is lower, so A reaches toward B */
+        s32 reachA = zA + (s32)LD8(areaA + oOWObjectInteractionArea_ZReachAmount);
+        result.overlap = zB <= reachA;
+        result.scratch = (u32)reachA;
+    } else {
+        /* B is lower or level, so B reaches toward A */
+        s32 reachB = zB + (s32)LD8(areaB + oOWObjectInteractionArea_ZReachAmount);
+        result.overlap = zA <= reachB;
+        result.scratch = (u32)zA;
+    }
+    return result;
+}
+
+/* checkOWObjectInteractionAreasOverlap_8003894(r0 = area A, r1 = area B) -> r0, r2 */
+Next checkOWObjectInteractionAreasOverlap_8003894(void) {
+    AreaOverlap result = check_interaction_areas_overlap(R0, R1);
+    R0 = result.overlap;
+    R2 = result.scratch;
+    RETURN_TO_CALLER();
+}
+
 /* ── Clear_eStruct2000780 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; } call_ZeroFillByWord_result;
@@ -2559,6 +2612,40 @@ Next SpawnOWPlayerObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── FreeOWPlayerObject ── */
+/* register form: the generated wrapper of sprite_makeUnscalable sets only r5, but
+ * the new bitmask must be in r2 at the call, because the callee can leave it there
+ * as this function's r2 result. r0 and r1 also hold the original's values. */
+static void make_sprite_unscalable_with_regs(u32 object, u32 slot_bit, u32 active_objects) {
+    R0 = slot_bit;
+    R1 = 0;
+    R2 = active_objects;
+    R5 = object;
+    GUEST_CALL(sprite_makeUnscalable);
+}
+
+/* Release an overworld player object: free its slot in the active-object
+ * bitmask, clear its header flags and make its sprite unscalable.
+ * `object` is the address of the object's header. */
+static void free_ow_player_object(u32 object) {
+    /* Slot N owns bit (31 - N). The original's register shift yields 0 for
+     * counts of 32 or more, so no slot bit is cleared then. */
+    u8 list_index = LD8(object + oObjectHeader_ListIndex);
+    u32 slot_bit = list_index < 32 ? 0x80000000u >> list_index : 0;
+    u32 active_objects = LD32(A_eActiveOWPlayerObjectBitfield) & ~slot_bit;
+
+    ST32(A_eActiveOWPlayerObjectBitfield, active_objects);
+    ST8(object + oObjectHeader_Flags, 0);
+
+    make_sprite_unscalable_with_regs(object, slot_bit, active_objects);
+}
+
+/* FreeOWPlayerObject(r5 = player object header) */
+Next FreeOWPlayerObject(void) {
+    free_ow_player_object(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── TryUpdateEachOWPlayerObject_8003BA2 ── */
 /* Iterate over every OW player object slot (eOWPlayerObject array).
  * Active slots run their update routine through the off_8003B48 jump table, selected
@@ -2674,7 +2761,7 @@ static inline void call_commit_sprite_queue(u32 arg, u32 list_end) {
  * hidden object forgets its queued pieces and is only re-projected while it is still
  * active (flag bit 0), so its screen position stays fresh. The pieces queued this
  * frame are committed at the end. */
-static void update_overworld_player_sprites(void) {
+void update_overworld_player_sprites(void) {
     u32 object = A_eOWPlayerObject;
 
     for (u32 i = 0; i < 1; i++, object += OWOBJ_STRIDE) {  /* count hard-coded to 1 */
@@ -3323,6 +3410,143 @@ Next FreeOverworldNPCObject(void) {
     u32 return_address = LR;
     free_overworld_npc_object(G(OverworldNPCObject, R5));
     LR = return_address;
+    RETURN_TO_CALLER();
+}
+
+/* ── TryUpdateEachOverworldNPCObject_800461E ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; bool z, n, v; } call_TestEventFlagFromImmediate_result_TryUpdateEachOverworldNPCObject_800461E;
+/* register form: generated wrapper: TestEventFlagFromImmediate has no typed C interface yet */
+static inline call_TestEventFlagFromImmediate_result_TryUpdateEachOverworldNPCObject_800461E call_TestEventFlagFromImmediate_TryUpdateEachOverworldNPCObject_800461E(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(TestEventFlagFromImmediate);
+    return (call_TestEventFlagFromImmediate_result_TryUpdateEachOverworldNPCObject_800461E){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: the NPC update handler is reached through a jump table and takes
+ * the object in r5 (and the game state in r7). A handler may overwrite the
+ * registers this function has to preserve, so they are saved around the call. */
+static void run_npc_handler(u32 handler, u32 table_offset, u32 npc, u32 game_state) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    u32 saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+
+    R0 = handler;
+    R1 = table_offset;
+    R5 = npc;
+    R7 = game_state;
+    GUEST_CALL_ADDR(handler);
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    R8 = saved_r8;
+    R9 = saved_r9;
+    R12 = saved_r12;
+}
+
+/* Run the update handler of every active overworld NPC. Nothing is updated while
+ * NPC objects are disabled by their event flag. While battle-paused, only NPCs
+ * marked to update during a pause are run. */
+static void update_overworld_npcs(void) {
+    if (!call_TestEventFlagFromImmediate_TryUpdateEachOverworldNPCObject_800461E(EVENT_NPC_OBJECTS_DISABLED >> 8,
+                                         EVENT_NPC_OBJECTS_DISABLED & 0xFF).z)
+        return;
+
+    for (u32 npc = A_eOverworldNPCObjects; (s32)npc < (s32)A_byte_2006530;
+         npc += oOverworldNPCObject_Size) {
+        u32 flags = LD8(npc + oObjectHeader_Flags);
+        if (!(flags & OBJECT_FLAG_ACTIVE))
+            continue;
+
+        u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+        if (LD8(game_state + oGameState_BattlePaused) && !(flags & OBJECT_FLAG_PAUSE_UPDATE))
+            continue;
+
+        /* the byte after the flags is the object's index into the handler table */
+        u32 table_offset = (u32)LD8(npc + 1) << 2;
+        u32 handler = LD32(A_off_80045BC + table_offset);
+        run_npc_handler(handler, table_offset, npc, game_state);
+    }
+}
+
+Next TryUpdateEachOverworldNPCObject_800461E(void) {
+    update_overworld_npcs();
+    RETURN_TO_CALLER();
+}
+
+/* ── npc_drawSprites_800467C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: sprite_recordPaletteCountToGroupSlot_80028C0 has no typed C interface yet */
+static inline void call_sprite_recordPaletteCountToGroupSlot_80028C0_npc_drawSprites_800467C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sprite_recordPaletteCountToGroupSlot_80028C0);
+}
+
+enum {
+    NPC_DRAW_SLOTS       = 0x10,  /* overworld NPC objects in the pool */
+    NPC_DRAW_ACTIVE      = 0x01,  /* object flag: slot is in use */
+    NPC_DRAW_VISIBLE     = 0x02,  /* object flag: sprite is shown */
+    NPC_DRAW_POSITION    = 0x24,  /* object offset of the position to project */
+    NPC_DRAW_PIECE_MASK  = 0x24,  /* sprite offset of the on-screen piece mask */
+    NPC_DRAW_GFX_GROUP   = 2,     /* NPC graphics / palette group */
+    NPC_DRAW_LAYER       = 2,     /* sprite layer the NPCs are queued on */
+    NPC_DRAW_LIST_BIAS   = 0x60
+};
+
+/* Call a sprite routine through its code address, with the object or sprite in r5.
+ * The caller's saved registers are kept across the call. */
+static void call_npc_sprite_routine(u32 address, u32 r0, u32 r1, u32 object) { /* register form: calls through a guest code address (noted by the tool) */
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    u32 saved8 = R8, saved9 = R9, saved12 = R12;
+    R0 = r0;
+    R1 = r1;
+    R5 = object;
+    GUEST_CALL_ADDR(address);
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    R8 = saved8;
+    R9 = saved9;
+    R12 = saved12;
+}
+
+/* Cull the NPC against the camera and work out where it lands on screen. */
+static void project_npc(u32 npc) {
+    call_npc_sprite_routine(A_sprite_projectAndCull + 1, npc + NPC_DRAW_POSITION,
+                            A_sprite_projectAndCull + 1, npc);
+}
+
+/* Draw the overworld NPCs. A visible NPC is projected, has its graphics made
+ * resident and has its frame's pieces queued. An invisible one has its piece
+ * mask cleared, but is still projected if its slot is active. */
+static void draw_npc_sprites(void) {
+    u32 npc = A_eOverworldNPCObjects;
+
+    for (s32 slot = 0; slot < NPC_DRAW_SLOTS; slot++, npc += oOverworldNPCObject_Size) {
+        u32 flags = LD8(npc);
+        u32 sprite = npc + oOverworldNPCObject_SizeBeforeObjectSprite;
+
+        if (flags & NPC_DRAW_VISIBLE) {
+            project_npc(npc);
+            call_npc_sprite_routine(A_sprite_ensureGfxResident + 1, NPC_DRAW_GFX_GROUP,
+                                    A_sprite_ensureGfxResident + 1, npc);
+            call_npc_sprite_routine(A_sprite_queueFramePieces + 1, NPC_DRAW_LAYER,
+                                    NPC_DRAW_LIST_BIAS, sprite);
+        } else {
+            ST32(sprite + NPC_DRAW_PIECE_MASK, 0);
+            if (flags & NPC_DRAW_ACTIVE)
+                project_npc(npc);
+        }
+    }
+
+    call_sprite_recordPaletteCountToGroupSlot_80028C0_npc_drawSprites_800467C(NPC_DRAW_GFX_GROUP);
+}
+
+Next npc_drawSprites_800467C(void) {
+    draw_npc_sprites();
     RETURN_TO_CALLER();
 }
 
@@ -8306,6 +8530,265 @@ Next start_reloadDuringFadeTick(void) {
     R5 = result.r5;
     R7 = result.r7;
     SET_FLAGS_NZ(result.nzResult);
+    RETURN_TO_CALLER();
+}
+
+/* ── pet_tickSceneAndReloadOnFade ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_dispatch_80339CC_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: dispatch_80339CC has no typed C interface yet */
+static inline call_dispatch_80339CC_result_pet_tickSceneAndReloadOnFade call_dispatch_80339CC_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(dispatch_80339CC);
+    return (call_dispatch_80339CC_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_scenario_runEffectStateJumptable_80039AA_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: scenario_runEffectStateJumptable_80039AA has no typed C interface yet */
+static inline call_scenario_runEffectStateJumptable_80039AA_result_pet_tickSceneAndReloadOnFade call_scenario_runEffectStateJumptable_80039AA_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(scenario_runEffectStateJumptable_80039AA);
+    return (call_scenario_runEffectStateJumptable_80039AA_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_object_dispatchByType_8003AFA_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: object_dispatchByType_8003AFA has no typed C interface yet */
+static inline call_object_dispatchByType_8003AFA_result_pet_tickSceneAndReloadOnFade call_object_dispatchByType_8003AFA_pet_tickSceneAndReloadOnFade(u32 r4, u32 r6) {
+    R4 = r4;
+    R6 = r6;
+    GUEST_CALL(object_dispatchByType_8003AFA);
+    return (call_object_dispatchByType_8003AFA_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void sprite_set_render_flush_state(void);
+/* generated wrapper: sprite_setRenderFlushState_80027B4 calls its typed function sprite_set_render_flush_state directly (C values, no guest registers) */
+static inline void call_sprite_setRenderFlushState_80027B4_pet_tickSceneAndReloadOnFade(void) {
+    sprite_set_render_flush_state();
+}
+
+void sprite_resetPaletteCount(void);
+/* generated wrapper: sprite_resetPaletteCount_800286C calls its typed function sprite_resetPaletteCount directly (C values, no guest registers) */
+static inline void call_sprite_resetPaletteCount_800286C_pet_tickSceneAndReloadOnFade(void) {
+    sprite_resetPaletteCount();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_renderAll_8003BF4_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: owMapObject_renderAll_8003BF4 has no typed C interface yet */
+static inline call_owMapObject_renderAll_8003BF4_result_pet_tickSceneAndReloadOnFade call_owMapObject_renderAll_8003BF4_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(owMapObject_renderAll_8003BF4);
+    return (call_owMapObject_renderAll_8003BF4_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void init_frame_palette_group_record(void);
+/* generated wrapper: scene_perFrame_paletteGroupRecordInit_8003E98 calls its typed function init_frame_palette_group_record directly (C values, no guest registers) */
+static inline void call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_tickSceneAndReloadOnFade(void) {
+    init_frame_palette_group_record();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_npc_drawSprites_800467C_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: npc_drawSprites_800467C has no typed C interface yet */
+static inline call_npc_drawSprites_800467C_result_pet_tickSceneAndReloadOnFade call_npc_drawSprites_800467C_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(npc_drawSprites_800467C);
+    return (call_npc_drawSprites_800467C_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+void finalize_battle_sprite_group_queue(void);
+/* generated wrapper: sprite_finalizeBattleSpriteGroupQueue_8004298 calls its typed function finalize_battle_sprite_group_queue directly (C values, no guest registers) */
+static inline void call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_tickSceneAndReloadOnFade(void) {
+    finalize_battle_sprite_group_queue();
+}
+
+void finish_sprite_group(void);
+/* generated wrapper: sprite_finishGroup_8004590 calls its typed function finish_sprite_group directly (C values, no guest registers) */
+static inline void call_sprite_finishGroup_8004590_pet_tickSceneAndReloadOnFade(void) {
+    finish_sprite_group();
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_owMapObject_queueSprites_8004934_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: owMapObject_queueSprites_8004934 has no typed C interface yet */
+static inline call_owMapObject_queueSprites_8004934_result_pet_tickSceneAndReloadOnFade call_owMapObject_queueSprites_8004934_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(owMapObject_queueSprites_8004934);
+    return (call_owMapObject_queueSprites_8004934_result_pet_tickSceneAndReloadOnFade){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: event_runArmedCallback_80024AE has no typed C interface yet */
+static inline call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade call_event_runArmedCallback_80024AE_pet_tickSceneAndReloadOnFade(u32 r4, u32 r6, u32 r7) {
+    R4 = r4;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(event_runArmedCallback_80024AE);
+    return (call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+u32 screen_fade_active_flag(void);
+typedef struct { u32 result; u32 value; bool z; } call_IsScreenFadeActive_result;
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline call_IsScreenFadeActive_result call_IsScreenFadeActive_pet_tickSceneAndReloadOnFade(void) {
+    u32 result = screen_fade_active_flag();
+    return (call_IsScreenFadeActive_result){ result, 1, (u32)result == (u32)1 };
+}
+
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_pet_tickSceneAndReloadOnFade(void) {
+    hide_chatbox_visible(&eToolkit);
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_FreeAllObjectsOfSpecifiedTypes_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: FreeAllObjectsOfSpecifiedTypes has no typed C interface yet */
+static inline call_FreeAllObjectsOfSpecifiedTypes_result_pet_tickSceneAndReloadOnFade call_FreeAllObjectsOfSpecifiedTypes_pet_tickSceneAndReloadOnFade(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(FreeAllObjectsOfSpecifiedTypes);
+    return (call_FreeAllObjectsOfSpecifiedTypes_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+NpcResetResult clear_overworld_npc_active_words(void);
+/* generated wrapper: npc_clearOverworldNpcStateWord_8004702 calls its typed function clear_overworld_npc_active_words directly (C values, no guest registers) */
+static inline void call_npc_clearOverworldNpcStateWord_8004702_pet_tickSceneAndReloadOnFade(void) {
+    clear_overworld_npc_active_words();
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result_pet_tickSceneAndReloadOnFade call_resetAllGraphicsState_8005F40_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result_pet_tickSceneAndReloadOnFade){ R4, R5, R6, R7 };
+}
+
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C_pet_tickSceneAndReloadOnFade(void) {
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
+}
+
+void init_battle_fade_gfx_state(void);
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
+static inline void call_sprite_initBattleFadeGfxState_80027C4_pet_tickSceneAndReloadOnFade(void) {
+    init_battle_fade_gfx_state();
+}
+
+void zero_fill_struct200a6a0(void);
+/* generated wrapper: zeroFill_80024A2 calls its typed function zero_fill_struct200a6a0 directly (C values, no guest registers) */
+static inline void call_zeroFill_80024A2_pet_tickSceneAndReloadOnFade(void) {
+    zero_fill_struct200a6a0();
+}
+
+void init_effect_state(void);
+/* generated wrapper: scenario_initEffectState_8003962 calls its typed function init_effect_state directly (C values, no guest registers) */
+static inline void call_scenario_initEffectState_8003962_pet_tickSceneAndReloadOnFade(void) {
+    init_effect_state();
+}
+
+void init_struct_2001010(void);
+/* generated wrapper: zeroFill_8003AB2 calls its typed function init_struct_2001010 directly (C values, no guest registers) */
+static inline void call_zeroFill_8003AB2_pet_tickSceneAndReloadOnFade(void) {
+    init_struct_2001010();
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7; bool c, v; } call_RandomizeExtraToolkitPointers_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: RandomizeExtraToolkitPointers has no typed C interface yet */
+static inline call_RandomizeExtraToolkitPointers_result_pet_tickSceneAndReloadOnFade call_RandomizeExtraToolkitPointers_pet_tickSceneAndReloadOnFade(void) {
+    GUEST_CALL(RandomizeExtraToolkitPointers);
+    return (call_RandomizeExtraToolkitPointers_result_pet_tickSceneAndReloadOnFade){ R1, R2, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r3, r4, r6, r8, r9, r10, r11, r12; bool c, v; } call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReloadOnFade;
+/* register form: generated wrapper: reloadCurNaviStatBoosts_813c3ac has no typed C interface yet */
+static inline call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReloadOnFade call_reloadCurNaviStatBoosts_813c3ac_pet_tickSceneAndReloadOnFade(u32 r4, u32 r5, u32 r6, u32 r7, u32 r9, u32 r11, u32 r12) {
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(reloadCurNaviStatBoosts_813c3ac);
+    return (call_reloadCurNaviStatBoosts_813c3ac_result_pet_tickSceneAndReloadOnFade){ R2, R3, R4, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Registers and flags the scene tick leaves for the adapter to write back.
+ * r0/r1/r5/r7 differ by path: the skip path keeps the values the last callees left,
+ * and the reload path sets them explicitly. nz_result_pet_tickSceneAndReloadOnFade is the value whose N/Z flags
+ * the original's last flag-setting instruction left. */
+typedef struct {
+    u32 r0_result;
+    u32 r1_result;
+    u32 r5_result;
+    u32 r7_result;
+    u32 nz_result_pet_tickSceneAndReloadOnFade;
+} PetTickResult_pet_tickSceneAndReloadOnFade;
+
+/* Runs one frame of the pet scene. Once the screen fade is in progress,
+ * resets the scene state and reloads it through the main jumptable. */
+static PetTickResult_pet_tickSceneAndReloadOnFade tick_scene_and_reload_on_fade(void) {
+    PetTickResult_pet_tickSceneAndReloadOnFade result;
+    call_scenario_runEffectStateJumptable_80039AA_result_pet_tickSceneAndReloadOnFade scenario;
+    call_owMapObject_queueSprites_8004934_result_pet_tickSceneAndReloadOnFade queue;
+    call_event_runArmedCallback_80024AE_result_pet_tickSceneAndReloadOnFade armed;
+    call_IsScreenFadeActive_result fade;
+    call_FreeAllObjectsOfSpecifiedTypes_result_pet_tickSceneAndReloadOnFade freed;
+    call_RandomizeExtraToolkitPointers_result_pet_tickSceneAndReloadOnFade toolkit_extra;
+    u32 jumptable_index_ptr;
+
+    /* Update and draw the frame. */
+    call_dispatch_80339CC_pet_tickSceneAndReloadOnFade();
+    scenario = call_scenario_runEffectStateJumptable_80039AA_pet_tickSceneAndReloadOnFade();
+    call_object_dispatchByType_8003AFA_pet_tickSceneAndReloadOnFade(scenario.r4, scenario.r6);
+    call_sprite_setRenderFlushState_80027B4_pet_tickSceneAndReloadOnFade();
+    call_sprite_resetPaletteCount_800286C_pet_tickSceneAndReloadOnFade();
+    call_owMapObject_renderAll_8003BF4_pet_tickSceneAndReloadOnFade();
+    call_scene_perFrame_paletteGroupRecordInit_8003E98_pet_tickSceneAndReloadOnFade();
+    call_npc_drawSprites_800467C_pet_tickSceneAndReloadOnFade();
+    call_sprite_finalizeBattleSpriteGroupQueue_8004298_pet_tickSceneAndReloadOnFade();
+    call_sprite_finishGroup_8004590_pet_tickSceneAndReloadOnFade();
+    queue = call_owMapObject_queueSprites_8004934_pet_tickSceneAndReloadOnFade();
+    armed = call_event_runArmedCallback_80024AE_pet_tickSceneAndReloadOnFade(queue.r4, queue.r6, queue.r7);
+
+    /* Z set: no fade in progress, so nothing to reload this frame.
+     * N/Z are passed as value 0 (Z set, N clear); C/V stay from the fade check. */
+    fade = call_IsScreenFadeActive_pet_tickSceneAndReloadOnFade();
+    if (fade.z) {
+        result.r0_result = fade.result;
+        result.r1_result = fade.value;
+        result.r5_result = armed.r5;
+        result.r7_result = armed.r7;
+        result.nz_result_pet_tickSceneAndReloadOnFade = 0;
+        return result;
+    }
+
+    /* Fade in progress: tear down and rebuild the scene state. */
+    call_chatbox_8040818_pet_tickSceneAndReloadOnFade();
+    freed = call_FreeAllObjectsOfSpecifiedTypes_pet_tickSceneAndReloadOnFade(0x21);
+    call_npc_clearOverworldNpcStateWord_8004702_pet_tickSceneAndReloadOnFade();
+    call_resetAllGraphicsState_8005F40_pet_tickSceneAndReloadOnFade();
+    call_runSetupStepAndClearWorkArea_8005F6C_pet_tickSceneAndReloadOnFade();
+    call_sprite_initBattleFadeGfxState_80027C4_pet_tickSceneAndReloadOnFade();
+    call_zeroFill_80024A2_pet_tickSceneAndReloadOnFade();
+    call_scenario_initEffectState_8003962_pet_tickSceneAndReloadOnFade();
+    call_zeroFill_8003AB2_pet_tickSceneAndReloadOnFade();
+    toolkit_extra = call_RandomizeExtraToolkitPointers_pet_tickSceneAndReloadOnFade();
+    call_reloadCurNaviStatBoosts_813c3ac_pet_tickSceneAndReloadOnFade(toolkit_extra.r4, toolkit_extra.r5,
+                                         toolkit_extra.r6, toolkit_extra.r7,
+                                         freed.r9, freed.r11, freed.r12);
+
+    /* Set the main jumptable index to 0x40 and leave the toolkit pointers in r5/r7. */
+    result.r5_result = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    result.r7_result = A_eToolkit;
+    jumptable_index_ptr = LD32(A_eToolkit + oToolkit_MainJumptableIndexPtr);
+    ST8(jumptable_index_ptr, 0x40);
+    result.r0_result = jumptable_index_ptr;
+    result.r1_result = 0x40;
+    result.nz_result_pet_tickSceneAndReloadOnFade = 0x40;
+    return result;
+}
+
+/* pet_tickSceneAndReloadOnFade: r10 = toolkit, no other inputs read. */
+Next pet_tickSceneAndReloadOnFade(void) {
+    PetTickResult_pet_tickSceneAndReloadOnFade result = tick_scene_and_reload_on_fade();
+    R0 = result.r0_result;
+    R1 = result.r1_result;
+    R5 = result.r5_result;
+    R7 = result.r7_result;
+    SET_FLAGS_NZ(result.nz_result_pet_tickSceneAndReloadOnFade);
     RETURN_TO_CALLER();
 }
 

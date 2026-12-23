@@ -509,6 +509,156 @@ Next cb_8038AD0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_initReturnSceneGfx ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void zero_fill_vram_zeroFillVRAM(void);
+/* generated wrapper: zeroFillVRAM calls its typed function zero_fill_vram_zeroFillVRAM directly (C values, no guest registers) */
+static inline void call_zeroFillVRAM_battle_initReturnSceneGfx(void) {
+    zero_fill_vram_zeroFillVRAM();
+}
+
+void zero_fill_palette_3001960(void);
+/* generated wrapper: ZeroFill_byte_3001960 calls its typed function zero_fill_palette_3001960 directly (C values, no guest registers) */
+static inline void call_ZeroFill_byte_3001960(void) {
+    zero_fill_palette_3001960();
+}
+
+void zero_fill_bg_tile_id_blocks(Toolkit *toolkit);
+/* generated wrapper: ZeroFillGFX30025c0 calls its typed function zero_fill_bg_tile_id_blocks directly (C values, no guest registers) */
+static inline void call_ZeroFillGFX30025c0_battle_initReturnSceneGfx(void) {
+    zero_fill_bg_tile_id_blocks(G(Toolkit, A_eToolkit));
+}
+
+typedef struct { u32 r3; bool c, v; } call_toolkit_applyOverlayPalette_80015FC_result;
+/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
+static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC_battle_initReturnSceneGfx(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
+    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+/* generated wrapper: SetRenderInfoLCDControl calls its typed function set_render_info_lcd_control_SetRenderInfoLCDControl directly (C values, no guest registers) */
+static inline void call_SetRenderInfoLCDControl_battle_initReturnSceneGfx(u32 lcd_control) {
+    set_render_info_lcd_control_SetRenderInfoLCDControl((u16)lcd_control);
+}
+
+void reset_frame_render_info(void);
+/* generated wrapper: renderInfo_8001788 calls its typed function reset_frame_render_info directly (C values, no guest registers) */
+static inline void call_renderInfo_8001788_battle_initReturnSceneGfx(void) {
+    reset_frame_render_info();
+}
+
+void clear_render_mosaic_size(Toolkit *toolkit);
+/* generated wrapper: renderInfo_80017A0 calls its typed function clear_render_mosaic_size directly (C values, no guest registers) */
+static inline void call_renderInfo_80017A0_battle_initReturnSceneGfx(void) {
+    clear_render_mosaic_size(G(Toolkit, A_eToolkit));
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
+/* register form: generated wrapper: resetAllGraphicsState_8005F40 has no typed C interface yet */
+static inline call_resetAllGraphicsState_8005F40_result call_resetAllGraphicsState_8005F40_battle_initReturnSceneGfx(void) {
+    GUEST_CALL(resetAllGraphicsState_8005F40);
+    return (call_resetAllGraphicsState_8005F40_result){ R4, R5, R6, R7 };
+}
+
+void run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C(void);
+/* generated wrapper: runSetupStepAndClearWorkArea_8005F6C calls its typed function run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C directly (C values, no guest registers) */
+static inline void call_runSetupStepAndClearWorkArea_8005F6C_battle_initReturnSceneGfx(void) {
+    run_setup_step_and_clear_work_area_runSetupStepAndClearWorkArea_8005F6C();
+}
+
+void init_battle_fade_gfx_state(void);
+/* generated wrapper: sprite_initBattleFadeGfxState_80027C4 calls its typed function init_battle_fade_gfx_state directly (C values, no guest registers) */
+static inline void call_sprite_initBattleFadeGfxState_80027C4(void) {
+    init_battle_fade_gfx_state();
+}
+
+void load_init_graphics_decomp_initGfx_8038F30(void);
+/* generated wrapper: decomp_initGfx_8038F30 calls its typed function load_init_graphics_decomp_initGfx_8038F30 directly (C values, no guest registers) */
+static inline void call_decomp_initGfx_8038F30(void) {
+    load_init_graphics_decomp_initGfx_8038F30();
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderCommErrorTextGfx_result_battle_initReturnSceneGfx;
+/* register form: generated wrapper: battle_renderCommErrorTextGfx has no typed C interface yet */
+static inline call_battle_renderCommErrorTextGfx_result_battle_initReturnSceneGfx call_battle_renderCommErrorTextGfx_battle_initReturnSceneGfx(void) {
+    GUEST_CALL(battle_renderCommErrorTextGfx);
+    return (call_battle_renderCommErrorTextGfx_result_battle_initReturnSceneGfx){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_initWorkArea5_80468BA_result;
+/* register form: generated wrapper: initWorkArea5_80468BA has no typed C interface yet */
+static inline call_initWorkArea5_80468BA_result call_initWorkArea5_80468BA(void) {
+    GUEST_CALL(initWorkArea5_80468BA);
+    return (call_initWorkArea5_80468BA_result){ R2, R3, R4, R5, R6, R7 };
+}
+
+void reset_entity_records(void);
+/* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
+static inline void call_battle_resetEStructRecords_8046664_battle_initReturnSceneGfx(void) {
+    reset_entity_records();
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7; } call_battle_initAIChipQueueList_result;
+/* register form: generated wrapper: battle_initAIChipQueueList has no typed C interface yet */
+static inline call_battle_initAIChipQueueList_result call_battle_initAIChipQueueList(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_initAIChipQueueList);
+    return (call_battle_initAIChipQueueList_result){ R2, R4, R5, R6, R7 };
+}
+
+u32 hide_chatbox_visible(Toolkit *toolkit);
+/* generated wrapper: chatbox_8040818 calls its typed function hide_chatbox_visible directly (C values, no guest registers) */
+static inline void call_chatbox_8040818_battle_initReturnSceneGfx(void) {
+    hide_chatbox_visible(&eToolkit);
+}
+
+typedef struct { u32 r1, r2, r3, r5; bool c, v; } call_SetScreenFade_result_battle_initReturnSceneGfx;
+/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
+static inline call_SetScreenFade_result_battle_initReturnSceneGfx call_SetScreenFade_battle_initReturnSceneGfx(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetScreenFade);
+    return (call_SetScreenFade_result_battle_initReturnSceneGfx){ R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Rebuild the graphics state when returning to the battle scene: clear VRAM and
+ * work areas, set up the renderer and fades, reset the chip and chat state, then
+ * mark the return scene as ready (value 4) at the scene-state byte. The store goes
+ * through r5 as the last callee left it (SetScreenFade returns r5), as in the original. */
+static void init_return_scene_graphics(void) {
+    call_zeroFillVRAM_battle_initReturnSceneGfx();
+    call_ZeroFill_byte_3001960();
+    call_ZeroFillGFX30025c0_battle_initReturnSceneGfx();
+
+    call_toolkit_applyOverlayPalette_80015FC_battle_initReturnSceneGfx(0x14);
+    call_SetRenderInfoLCDControl_battle_initReturnSceneGfx(0x1F40);   /* literal-pool word at 0x08038B5C */
+    call_renderInfo_8001788_battle_initReturnSceneGfx();
+    call_renderInfo_80017A0_battle_initReturnSceneGfx();
+
+    call_resetAllGraphicsState_8005F40_battle_initReturnSceneGfx();
+    call_runSetupStepAndClearWorkArea_8005F6C_battle_initReturnSceneGfx();
+    call_sprite_initBattleFadeGfxState_80027C4();
+    call_decomp_initGfx_8038F30();
+    call_battle_renderCommErrorTextGfx_battle_initReturnSceneGfx();
+    call_initWorkArea5_80468BA();
+    call_battle_resetEStructRecords_8046664_battle_initReturnSceneGfx();
+
+    call_battle_initAIChipQueueList(A_byte_80386E8);   /* literal-pool word at 0x08038B60 */
+    call_chatbox_8040818_battle_initReturnSceneGfx();
+
+    /* Fade in at level 8; r5 after this call is the scene-state address. */
+    u32 scene_state_addr = call_SetScreenFade_battle_initReturnSceneGfx(8, 8).r5;
+    ST8(scene_state_addr, 4);
+}
+
+/* battle_initReturnSceneGfx: no arguments read; results are left by the callees. */
+Next battle_initReturnSceneGfx(void) {
+    init_return_scene_graphics();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8038B64 ── */
 /* Handler table: the state byte at [r5+1] is used directly as a byte offset,
  * so only entries 0 and 4 (the two Thumb code pointers) are valid. */
@@ -1221,6 +1371,121 @@ static void emotion_window_tick(Rec_emotion_window_tick_window *window) {
 
 Next battle_emotionWindowSetupOnTimer_8038E5C(void) {
     emotion_window_tick(G(Rec_emotion_window_tick_window, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_8038E78 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sub_8039180_result;
+/* register form: generated wrapper: sub_8039180 has no typed C interface yet */
+static inline call_sub_8039180_result call_sub_8039180(void) {
+    GUEST_CALL(sub_8039180);
+    return (call_sub_8039180_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result_sub_8038E78;
+/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
+static inline call_LoadGFXAnim_result_sub_8038E78 call_LoadGFXAnim_sub_8038E78(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnim);
+    return (call_LoadGFXAnim_result_sub_8038E78){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r10; bool z, n, c, v; } call_PlaySoundEffect_result_sub_8038E78;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_sub_8038E78 call_PlaySoundEffect_sub_8038E78(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_sub_8038E78){ R1, R2, R3, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Timed GFX animation step: counts the 16-bit timer at +4 down by one.
+ * While it is still running, nothing else happens. When it reaches zero,
+ * reset the animation, load its two GFX scripts, set the state byte at +2
+ * to 0x34, restart the timer at 6, and play sound effect 0xD7. */
+#define ANIM_STATE_OFFSET 2
+#define ANIM_TIMER_OFFSET 4
+#define ANIM_STATE_DONE  0x34
+#define ANIM_TIMER_RESET 6
+#define SFX_ANIM_DONE    0xD7
+
+static void tick_gfx_anim_timer(u32 anim_obj) {
+    u16 timer = (u16)(LD16(anim_obj + ANIM_TIMER_OFFSET) - 1);
+    ST16(anim_obj + ANIM_TIMER_OFFSET, timer);
+    if (timer != 0)
+        return;
+
+    call_sub_8039180();
+    call_LoadGFXAnim_sub_8038E78(A_byte_80389AC);
+    call_LoadGFXAnim_result_sub_8038E78 second = call_LoadGFXAnim_sub_8038E78(A_byte_8038A3C);
+
+    ST8(anim_obj + ANIM_STATE_OFFSET, ANIM_STATE_DONE);
+    ST16(anim_obj + ANIM_TIMER_OFFSET, ANIM_TIMER_RESET);
+    /* PlaySoundEffect takes r2 as well, which is whatever the second
+     * LoadGFXAnim left in it. */
+    call_PlaySoundEffect_sub_8038E78(SFX_ANIM_DONE, second.r2);
+}
+
+/* sub_8038E78(r5 = animation object) */
+Next sub_8038E78(void) {
+    tick_gfx_anim_timer(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_commErrorGfxReloadTick ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_renderCommErrorTextGfx_result;
+/* register form: generated wrapper: battle_renderCommErrorTextGfx has no typed C interface yet */
+static inline call_battle_renderCommErrorTextGfx_result call_battle_renderCommErrorTextGfx(void) {
+    GUEST_CALL(battle_renderCommErrorTextGfx);
+    return (call_battle_renderCommErrorTextGfx_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r1, r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_LoadGFXAnim_result;
+/* register form: generated wrapper: LoadGFXAnim has no typed C interface yet */
+static inline call_LoadGFXAnim_result call_LoadGFXAnim(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(LoadGFXAnim);
+    return (call_LoadGFXAnim_result){ R1, R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r3; bool z, n, c, v; } call_t3_decrementRenderInfo14_result_battle_commErrorGfxReloadTick;
+/* register form: generated wrapper: t3_decrementRenderInfo14 has no typed C interface yet */
+static inline call_t3_decrementRenderInfo14_result_battle_commErrorGfxReloadTick call_t3_decrementRenderInfo14_battle_commErrorGfxReloadTick(void) {
+    GUEST_CALL(t3_decrementRenderInfo14);
+    return (call_t3_decrementRenderInfo14_result_battle_commErrorGfxReloadTick){ R0, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offsets into the comm-error render info block addressed by r5. */
+#define COMM_ERROR_STATE_OFFSET   2     /* u8: state byte, set to ACTIVE when the countdown fires */
+#define COMM_ERROR_TIMER_OFFSET   4     /* u16: frame countdown */
+#define COMM_ERROR_STATE_ACTIVE   0x38
+#define COMM_ERROR_TIMER_RESET    6     /* frames before the next reload */
+
+/* Count down the comm-error timer. When it reaches zero, reload the error
+ * text and animation graphics and restart the countdown. Either way, run the
+ * render-info decrement, whose flags are what the caller sees. */
+static void comm_error_gfx_reload_tick(u32 render_info) {
+    /* A u16 wrap of 0 - 1 gives 0xFFFF, which is nonzero, so the test matches the original. */
+    u16 timer = (u16)(LD16(render_info + COMM_ERROR_TIMER_OFFSET) - 1);
+    ST16(render_info + COMM_ERROR_TIMER_OFFSET, timer);
+
+    if (timer == 0) {
+        call_battle_renderCommErrorTextGfx();
+        call_LoadGFXAnim(A_byte_8038A6C);
+        call_LoadGFXAnim(A_byte_8038A84);
+        ST8(render_info + COMM_ERROR_STATE_OFFSET, COMM_ERROR_STATE_ACTIVE);
+        ST16(render_info + COMM_ERROR_TIMER_OFFSET, COMM_ERROR_TIMER_RESET);
+    }
+
+    /* Last call in both paths: its flags (nz, c, v) are the function's flags. */
+    call_t3_decrementRenderInfo14_battle_commErrorGfxReloadTick();
+}
+
+/* battle_commErrorGfxReloadTick(r5 = render info) */
+Next battle_commErrorGfxReloadTick(void) {
+    comm_error_gfx_reload_tick(R5);
     RETURN_TO_CALLER();
 }
 
@@ -6790,6 +7055,117 @@ Next chatbox_waitStepUpdateEntities(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_stepFrame ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r5, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_dispatchTransitionPhase_803A2A4_result;
+/* register form: generated wrapper: battle_dispatchTransitionPhase_803A2A4 has no typed C interface yet */
+static inline call_battle_dispatchTransitionPhase_803A2A4_result call_battle_dispatchTransitionPhase_803A2A4(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(battle_dispatchTransitionPhase_803A2A4);
+    return (call_battle_dispatchTransitionPhase_803A2A4_result){ R0, R1, R2, R3, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r5; } call_rfu_drawJoinCodeHeader_result;
+/* register form: generated wrapper: rfu_drawJoinCodeHeader has no typed C interface yet */
+static inline call_rfu_drawJoinCodeHeader_result call_rfu_drawJoinCodeHeader(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(rfu_drawJoinCodeHeader);
+    return (call_rfu_drawJoinCodeHeader_result){ R5 };
+}
+
+typedef struct { u32 r2, r3, r5, r6; } call_rfu_drawConnectedPlayerRow_803A1D8_result;
+/* register form: generated wrapper: rfu_drawConnectedPlayerRow_803A1D8 has no typed C interface yet */
+static inline call_rfu_drawConnectedPlayerRow_803A1D8_result call_rfu_drawConnectedPlayerRow_803A1D8(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
+    GUEST_CALL(rfu_drawConnectedPlayerRow_803A1D8);
+    return (call_rfu_drawConnectedPlayerRow_803A1D8_result){ R2, R3, R5, R6 };
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_entity_runAllUpdateHandlers_80465BC_result_battle_stepFrame;
+/* register form: generated wrapper: entity_runAllUpdateHandlers_80465BC has no typed C interface yet */
+static inline call_entity_runAllUpdateHandlers_80465BC_result_battle_stepFrame call_entity_runAllUpdateHandlers_80465BC_battle_stepFrame(void) {
+    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
+    return (call_entity_runAllUpdateHandlers_80465BC_result_battle_stepFrame){ R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r8, r9, r10, r11, r12; bool z, n, c, v; } call_battle_updateEStructSprites_80465F8_result_battle_stepFrame;
+/* register form: generated wrapper: battle_updateEStructSprites_80465F8 has no typed C interface yet */
+static inline call_battle_updateEStructSprites_80465F8_result_battle_stepFrame call_battle_updateEStructSprites_80465F8_battle_stepFrame(void) {
+    GUEST_CALL(battle_updateEStructSprites_80465F8);
+    return (call_battle_updateEStructSprites_80465F8_result_battle_stepFrame){ R0, R1, R2, R3, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_stepFrame: 0803A1B0-0803A1D8 THUMB, bn6f asm03_1_1.s:3130
+ * Per frame: if the object's phase byte (+0x18) is set, run the transition phase.
+ * If that reports done (Z set), stop there. Otherwise draw the join-code header,
+ * draw the four connected-player rows, then run the entity and sprite updates.
+ * The toolkit (r10) is not passed; it is pinned to A_eToolkit.
+ *
+ * Flags: the adapter does not write N/Z/C/V. The last callee (battle_updateEStructSprites,
+ * or battle_dispatchTransitionPhase on the early exit) leaves its flags in place, as the
+ * original's final pop does. No SET_FLAGS_* form can encode arbitrary N/Z/C/V.
+ * r6 is saved on entry and restored on the single return path, as the original does.
+ */
+
+typedef struct {
+    u32 r0, r1, r2, r3, r8, r9, r11, r12;
+} StepFrameRegs;
+
+static StepFrameRegs battle_stepFrame_body(u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7,
+                                           u32 r8, u32 r9, u32 r11, u32 r12)
+{
+    u32 obj = r5;
+
+    /* Phase byte at +0x18: when set, run the transition phase first. */
+    if (LD8(obj + 0x18) != 0) {
+        call_battle_dispatchTransitionPhase_803A2A4_result phase =
+            call_battle_dispatchTransitionPhase_803A2A4(r2, r3, r4, obj, r6, r7, r8, r9, r11, r12);
+        if (phase.z) {
+            /* Transition still running: this frame ends with the phase's results. */
+            return (StepFrameRegs){ phase.r0, phase.r1, phase.r2, phase.r3,
+                                    phase.r8, phase.r9, phase.r11, phase.r12 };
+        }
+        obj = phase.r5;
+    }
+
+    /* Draw the join-code header, then the four connected-player rows. */
+    obj = call_rfu_drawJoinCodeHeader(obj).r5;
+
+    u32 row = 0;
+    do {
+        call_rfu_drawConnectedPlayerRow_803A1D8_result row_result =
+            call_rfu_drawConnectedPlayerRow_803A1D8(obj, row);
+        obj = row_result.r5;
+        row = row_result.r6 + 1;
+    } while ((s32)row < 4);
+
+    /* Entity updates, then sprite updates; the sprite call's results are the ones left. */
+    call_entity_runAllUpdateHandlers_80465BC_battle_stepFrame();
+    call_battle_updateEStructSprites_80465F8_result_battle_stepFrame sprites =
+        call_battle_updateEStructSprites_80465F8_battle_stepFrame();
+    return (StepFrameRegs){ sprites.r0, sprites.r1, sprites.r2, sprites.r3,
+                            sprites.r8, sprites.r9, sprites.r11, sprites.r12 };
+}
+
+Next battle_stepFrame(void) {
+    u32 entry_r6 = R6;
+    StepFrameRegs res = battle_stepFrame_body(R2, R3, R4, R5, R6, R7, R8, R9, R11, R12);
+    (R0 = res.r0, R1 = res.r1, R2 = res.r2, R3 = res.r3);
+    (R8 = res.r8, R9 = res.r9, R11 = res.r11, R12 = res.r12);
+    R6 = entry_r6;
+    RETURN_TO_CALLER();
+}
+
 /* ── rfu_drawConnectedPlayerRow_803A1D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 TablePair get_table_addresses(void);
@@ -6900,6 +7276,52 @@ Next rfu_drawJoinCodeHeader(void) {
     u32 saved_r4 = R4;
     R5 = (u32)(uintptr_t)draw_join_code_header(G(Rec_draw_join_code_header_base, R5));
     R4 = saved_r4;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_setRowStyleFlag ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; } call_e_clearStatusFlags_result;
+/* register form: generated wrapper: e_clearStatusFlags has no typed C interface yet */
+static inline call_e_clearStatusFlags_result call_e_clearStatusFlags(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(e_clearStatusFlags);
+    return (call_e_clearStatusFlags_result){ R2 };
+}
+
+typedef struct { u32 r2; } call_sub_803C302_result;
+/* register form: generated wrapper: sub_803C302 has no typed C interface yet */
+static inline call_sub_803C302_result call_sub_803C302(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(sub_803C302);
+    return (call_sub_803C302_result){ R2 };
+}
+
+/* Left shift by a register amount, as ARM LSL-by-register does: only the low
+ * byte of the amount is used, and shifts of 32 or more give 0. */
+static u32 lsl_by_register(u32 value, u32 amount) {
+    amount &= 0xFF;
+    if (amount >= 32)
+        return 0;
+    return value << amount;
+}
+
+/* Set or clear one row-style bit. Bit number 'row_bit' selects the bit.
+ * If 'clear_mode' is zero, call the clear routine; otherwise call the set routine.
+ * The results are left in r2 by the callee wrappers, so this returns nothing. */
+static void set_row_style_flag(u32 row_bit, u32 clear_mode) {
+    u32 flag_mask = lsl_by_register(1, row_bit);
+
+    if (clear_mode == 0)
+        call_e_clearStatusFlags(flag_mask);
+    else
+        call_sub_803C302(flag_mask);
+}
+
+/* submenu_setRowStyleFlag: 0803A238-0803A252 THUMB, bn6f asm03_1_1.s:3210
+ * r0 = row bit number, r1 = clear-mode selector. Outputs r2 (set by the callee). */
+Next submenu_setRowStyleFlag(void) {
+    set_row_style_flag(R0, R1);
     RETURN_TO_CALLER();
 }
 
@@ -8289,6 +8711,30 @@ Next battle_loadBackgroundTileBlockRange_803A776(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── submenu_loadBackgroundTileBlocks_803A788 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5; } call_battle_loadBackgroundTileBlockByIndex_803B674_result_submenu_loadBackgroundTileBlocks_803A788;
+/* register form: generated wrapper: battle_loadBackgroundTileBlockByIndex_803B674 has no typed C interface yet */
+static inline call_battle_loadBackgroundTileBlockByIndex_803B674_result_submenu_loadBackgroundTileBlocks_803A788 call_battle_loadBackgroundTileBlockByIndex_803B674_submenu_loadBackgroundTileBlocks_803A788(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(battle_loadBackgroundTileBlockByIndex_803B674);
+    return (call_battle_loadBackgroundTileBlockByIndex_803B674_result_submenu_loadBackgroundTileBlocks_803A788){ R0, R1, R2, R3, R4, R5 };
+}
+
+/* Load background tile blocks 0x21 through 0x25 (inclusive) for the submenu.
+ * Each block is loaded by index, in ascending order. */
+static void load_submenu_background_tile_blocks(void) {
+    for (u32 block_index = 0x21; block_index <= 0x25; block_index++)
+        call_battle_loadBackgroundTileBlockByIndex_803B674_submenu_loadBackgroundTileBlocks_803A788(block_index);
+}
+
+/* submenu_loadBackgroundTileBlocks_803A788(void): no arguments, no results.
+ * The last callee's return address is left in lr, as the original does. */
+Next submenu_loadBackgroundTileBlocks_803A788(void) {
+    load_submenu_background_tile_blocks();
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803A79A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 screen_fade_active_flag(void);
@@ -9164,6 +9610,71 @@ Next submenu_showNetworkResultText(void) {
     R5 = saved_r5;
     R6 = saved_r6;
     R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_toggleMode ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_submenu_toggleMode;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_submenu_toggleMode call_PlaySoundEffect_submenu_toggleMode(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_submenu_toggleMode){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r5; } call_sub_803A752_result_submenu_toggleMode;
+/* register form: generated wrapper: sub_803A752 has no typed C interface yet */
+static inline call_sub_803A752_result_submenu_toggleMode call_sub_803A752_submenu_toggleMode(void) {
+    GUEST_CALL(sub_803A752);
+    return (call_sub_803A752_result_submenu_toggleMode){ R5 };
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_battle_loadBackgroundTileRange_803A764_result_submenu_toggleMode;
+/* register form: generated wrapper: battle_loadBackgroundTileRange_803A764 has no typed C interface yet */
+static inline call_battle_loadBackgroundTileRange_803A764_result_submenu_toggleMode call_battle_loadBackgroundTileRange_803A764_submenu_toggleMode(void) {
+    GUEST_CALL(battle_loadBackgroundTileRange_803A764);
+    return (call_battle_loadBackgroundTileRange_803A764_result_submenu_toggleMode){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: battle_loadBackgroundTileBlockRange_803A776 has no typed C interface yet */
+static inline void call_battle_loadBackgroundTileBlockRange_803A776_submenu_toggleMode(void) {
+    GUEST_CALL(battle_loadBackgroundTileBlockRange_803A776);
+}
+
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_submenu_loadBackgroundTileBlocks_803A788_result_submenu_toggleMode;
+/* register form: generated wrapper: submenu_loadBackgroundTileBlocks_803A788 has no typed C interface yet */
+static inline call_submenu_loadBackgroundTileBlocks_803A788_result_submenu_toggleMode call_submenu_loadBackgroundTileBlocks_803A788_submenu_toggleMode(void) {
+    GUEST_CALL(submenu_loadBackgroundTileBlocks_803A788);
+    return (call_submenu_loadBackgroundTileBlocks_803A788_result_submenu_toggleMode){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Offset of the toggle byte inside the submenu battle object (byte at +0x12). */
+#define SUBMENU_MODE_FLAG_OFFSET 0x12
+
+/* Flip the submenu's mode flag and reload the background tiles for the new mode:
+ * flag 0 loads the tile range, flag 1 loads the tile block range. */
+static void toggle_submenu_mode(u32 soundArg, u32 submenuObj) {
+    call_PlaySoundEffect_result_submenu_toggleMode sound = call_PlaySoundEffect_submenu_toggleMode(SOUND_CUR_MOVE_80, soundArg);
+    u32 obj = sound.r5;
+
+    u8 mode = LD8(obj + SUBMENU_MODE_FLAG_OFFSET) ^ 1;
+    ST8(obj + SUBMENU_MODE_FLAG_OFFSET, mode);
+
+    if (mode == 0) {
+        call_sub_803A752_submenu_toggleMode();
+        call_battle_loadBackgroundTileRange_803A764_submenu_toggleMode();
+    } else {
+        call_battle_loadBackgroundTileBlockRange_803A776_submenu_toggleMode();
+        call_submenu_loadBackgroundTileBlocks_803A788_submenu_toggleMode();
+    }
+}
+
+/* submenu_toggleMode: 0803AAF6-0803AB20 THUMB
+ * inputs: r2 r5 r10 lr; r4-r7 and r10 are restored on return. Flags are clobbered. */
+Next submenu_toggleMode(void) {
+    toggle_submenu_mode(R2, R5);
     RETURN_TO_CALLER();
 }
 
@@ -11570,51 +12081,72 @@ Next sub_803B522(void) {
 }
 
 /* ── battle_loadBackgroundTileBlockByIndex_803B674 ── */
-/* battle_loadBackgroundTileBlockByIndex_803B674(r0 = background descriptor index):
- * Sets up one of the game's scrollable backgrounds.  Each 8-byte entry of the
- * ROM table byte_803B6AC describes one background:
- *
- *   +0  u16  first parameter for fillOamTileStripes_8001930 (tile-id base/size)
- *   +2  u8   second parameter for fillOamTileStripes_8001930
- *   +3  u8   j extent (doubled when passed to CopyBackgroundTiles)
- *   +4  u8   i extent (doubled when passed to CopyBackgroundTiles)
- *   +5  u8   j position of the blit inside the 32x32 tile block
- *   +6  u8   i position of the blit inside the 32x32 tile block
- *   +7  u8   which 32x32 tile block to blit into
- *
- * fillOamTileStripes_8001930 fills the EWRAM buffer unk_2030A00 with the tile-id list for
- * this background; CopyBackgroundTiles then writes it into the tile block.
- * r10 also reaches fillOamTileStripes_8001930 and is passed through untouched. */
-Next battle_loadBackgroundTileBlockByIndex_803B674(void) {
-    u32 savedR4 = R4, savedR5 = R5; /* restored before returning (original push/pop) */
-
-    Rec_byte_803B6AC *entry = &byte_803B6AC[R0];
-    u16 *tileIds = G(u16, A_unk_2030A00);
-
-    u32 param0 = LD16((u32)(uintptr_t)entry + 0);
-    u32 param1 = LD8((u32)(uintptr_t)entry + 2);
-    u32 jSize = LD8((u32)(uintptr_t)entry + 3);
-    u32 iSize = LD8((u32)(uintptr_t)entry + 4);
-
-    /* Build the tile-id list for this background in unk_2030A00. */
-    R0 = param0;
-    R1 = param1;
-    R2 = jSize;
-    R3 = iSize;
-    R4 = (u32)(uintptr_t)tileIds;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r7; } call_fillOamTileStripes_8001930_result;
+/* register form: generated wrapper: fillOamTileStripes_8001930 has no typed C interface yet */
+static inline call_fillOamTileStripes_8001930_result call_fillOamTileStripes_8001930(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
     GUEST_CALL(fillOamTileStripes_8001930);
+    return (call_fillOamTileStripes_8001930_result){ R4, R7 };
+}
 
-    /* Blit the generated tiles into the requested 32x32 tile block. */
-    R0 = LD8((u32)(uintptr_t)entry + 5); /* j */
-    R1 = LD8((u32)(uintptr_t)entry + 6); /* i */
-    R2 = LD8((u32)(uintptr_t)entry + 7); /* which_tile_block_32x32 */
-    R3 = (u32)(uintptr_t)tileIds;
-    R4 = jSize * 2;
-    R5 = iSize * 2;
+typedef struct { u32 r0, r1, r2, r3; } call_CopyBackgroundTiles_result_battle_loadBackgroundTileBlockByIndex_803B674;
+/* register form: generated wrapper: CopyBackgroundTiles has no typed C interface yet */
+static inline call_CopyBackgroundTiles_result_battle_loadBackgroundTileBlockByIndex_803B674 call_CopyBackgroundTiles_battle_loadBackgroundTileBlockByIndex_803B674(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
     GUEST_CALL(CopyBackgroundTiles);
+    return (call_CopyBackgroundTiles_result_battle_loadBackgroundTileBlockByIndex_803B674){ R0, R1, R2, R3 };
+}
 
-    R4 = savedR4;
-    R5 = savedR5;
+/* Size of one entry of the background descriptor table byte_803B6AC:
+ *   +0 u16  first argument of fillOamTileStripes_8001930
+ *   +2 u8   second argument of fillOamTileStripes_8001930
+ *   +3 u8   width of the block (doubled for CopyBackgroundTiles)
+ *   +4 u8   height of the block (doubled for CopyBackgroundTiles)
+ *   +5 u8   j position inside the 32x32 tile block
+ *   +6 u8   i position inside the 32x32 tile block
+ *   +7 u8   which 32x32 tile block to draw into */
+#define BACKGROUND_DESC_SIZE 8
+
+/* Build the tile-id list of one background in unk_2030A00, then copy it into
+ * the background's 32x32 tile block. */
+void load_background_tile_block(u32 index) {
+    u32 desc = A_byte_803B6AC + index * BACKGROUND_DESC_SIZE;
+    u32 first_param = LD16(desc);
+    u32 second_param = LD8(desc + 2);
+    u32 width = LD8(desc + 3);
+    u32 height = LD8(desc + 4);
+
+    u32 tile_ids = call_fillOamTileStripes_8001930(first_param, second_param, width, height,
+                                                   A_unk_2030A00).r4;
+
+    u32 j = LD8(desc + 5);
+    u32 i = LD8(desc + 6);
+    u32 tile_block = LD8(desc + 7);
+
+    /* the size is read from the table again, after the tile ids were built */
+    u32 j_size = LD8(desc + 3) * 2;
+    u32 i_size = LD8(desc + 4) * 2;
+
+    call_CopyBackgroundTiles_battle_loadBackgroundTileBlockByIndex_803B674(j, i, tile_block, tile_ids, j_size, i_size);
+}
+
+/* battle_loadBackgroundTileBlockByIndex_803B674(r0 = background descriptor index)
+ * r1-r3 and lr are left as the calls leave them; r4 and r5 keep the caller's values. */
+Next battle_loadBackgroundTileBlockByIndex_803B674(void) {
+    u32 saved_r4 = R4, saved_r5 = R5;
+    load_background_tile_block(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
     RETURN_TO_CALLER();
 }
 
@@ -12003,18 +12535,10 @@ static inline call_chatbox_copyScriptExpandEndMarkers_result call_chatbox_copySc
     return (call_chatbox_copyScriptExpandEndMarkers_result){ R1, R2, R3 };
 }
 
-/* Result registers of sub_803BA64: r1..r3 from the callee, r5 as it was on entry. */
-typedef struct {
-    u32 r1;
-    u32 r2;
-    u32 r3;
-    u32 r5;
-} sub_803BA64_result;
-
 /* Calls chatbox_copyScriptExpandEndMarkers with the fixed frame arguments
  * (0x30, 0x50, 0x20, 0x10). r5 is passed through untouched, since the
  * original restores it on return. */
-static sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in) {
+sub_803BA64_result copy_chatbox_script_standard_frame(u8 *r5_in) {
     call_chatbox_copyScriptExpandEndMarkers_result res =
         call_chatbox_copyScriptExpandEndMarkers(0x30, 0x50, 0x20, 0x10, (u32)(uintptr_t)r5_in);
     sub_803BA64_result out = { res.r1, res.r2, res.r3, (u32)(uintptr_t)r5_in };
@@ -13395,6 +13919,34 @@ Next sub_803C2A0(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ow_saveJackInState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u8 copy_bytes_backward(const u8 *src, u8 *dst, u32 count);
+/* generated wrapper: CopyBytes calls its typed function copy_bytes_backward directly (C values, no guest registers) */
+static inline void call_CopyBytes_ow_saveJackInState(u32 src, u32 dst, u32 count) {
+    copy_bytes_backward(G(u8, src), G(u8, dst), count);
+}
+
+enum {
+    SAVED_JACK_IN_LARGE_SIZE = 0x20, /* bytes in each of the first two blocks */
+    SAVED_JACK_IN_SMALL_SIZE = 0x10  /* bytes in each of the last two blocks */
+};
+
+/* Back up the overworld state at jack-in: copy the four source blocks
+ * into their fixed save buffers. */
+static void save_jack_in_state(u32 src_a, u32 src_b, u32 src_c, u32 src_d) {
+    call_CopyBytes_ow_saveJackInState(src_a, A_unk_200A400, SAVED_JACK_IN_LARGE_SIZE);
+    call_CopyBytes_ow_saveJackInState(src_b, A_unk_200A420, SAVED_JACK_IN_LARGE_SIZE);
+    call_CopyBytes_ow_saveJackInState(src_c, A_eOverworldSavedJackInBufferC, SAVED_JACK_IN_SMALL_SIZE);
+    call_CopyBytes_ow_saveJackInState(src_d, A_unk_200A3B0, SAVED_JACK_IN_SMALL_SIZE);
+}
+
+/* ow_saveJackInState(r0..r3 = source blocks); r4 and r5 are left as on entry */
+Next ow_saveJackInState(void) {
+    save_jack_in_state(R0, R1, R2, R3);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_803C2EC ── */
 /* sub_803C2EC: a stub that only saves and restores r4-r7 and lr, then returns.
  * Since the saved registers are restored unchanged, nothing needs to be done
@@ -14246,56 +14798,52 @@ static inline call_QueueEightWordAlignedGFXTransfer_result call_QueueEightWordAl
     return (call_QueueEightWordAlignedGFXTransfer_result){ R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-#define CURSOR_OAM_FLAGS    0x40000000u  /* OAM attribute bits OR'd into the packed position word */
-#define CURSOR_OAM_TILE     0xE3F4u      /* tile/attribute word passed to the sprite queue */
-#define CURSOR_GFX_DEST     0x6017E80u   /* VRAM destination for the cursor tiles */
-#define CURSOR_GFX_SIZE     0x80u        /* bytes transferred per frame (eight words) */
+#define CUSTOM_CURSOR_OAM_ATTR01     0x40000000u  /* OAM size bits OR'd onto the cursor position */
+#define CUSTOM_CURSOR_OAM_ATTR2      0xE3F4u      /* tile, priority and palette of the cursor */
+#define CUSTOM_CURSOR_VRAM_DEST      0x6017E80u   /* object VRAM slot for the cursor tiles */
+#define CUSTOM_CURSOR_FRAME_SIZE     0x80u        /* bytes of tile graphics per animation frame */
 
-/* Refresh the custom chip cursor for one frame.
- * Returns false if the comms check says to skip (the original returns early, with
- * r0/r1 as they came in), true if the cursor was queued. */
-static bool refresh_custom_chip_cursor(u32 x, u32 y) {
-    /* Z set means skip. */
+/* The values the routine leaves in r0 and r1. */
+typedef struct {
+    u32 r0, r1;
+} CustomCursorRegs;
+
+/* Draw and animate the custom screen's chip cursor at (x, y) for one frame.
+ * Does nothing if the comms check returns Z set. */
+static CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y) {
+    /* Skipped: r0 and r1 keep their entry values. */
     if (call_library_isCommsBusy_8146BF4().z)
-        return false;
+        return (CustomCursorRegs){ x, y };
 
-    /* Store the frame limit (current value minus one) in the byte after the frame counter. */
-    u32 frame_limit = call_sub_8146BB8() - 1;
-    byte_200BC61 = frame_limit;
+    /* Index of the last animation frame to use. */
+    ST8(A_byte_200BC61, call_sub_8146BB8() - 1);
 
-    /* Queue the cursor sprite: x in the high half, y in the low half, plus the OAM flags. */
-    u32 position_word = CURSOR_OAM_FLAGS | (x << 16) | y;
-    call_sprite_queueOamEntryThunk_802FE28(position_word, CURSOR_OAM_TILE, 0, 0);
+    u32 attr01 = CUSTOM_CURSOR_OAM_ATTR01 | (x << 16) | y;
+    call_sprite_queueOamEntryThunk_802FE28(attr01, CUSTOM_CURSOR_OAM_ATTR2, 0, 0);
 
-    /* Advance the frame counter; the animation index is bits 4-5 of it. */
-    u32 frame_counter = byte_200BC60 + 1;
-    byte_200BC60 = frame_counter;
-    u32 frame_index = (frame_counter >> 4) & 3;
+    /* The animation advances one frame every 16 ticks, wrapping past the last frame. */
+    u32 timer = LD8(A_byte_200BC60) + 1;
+    ST8(A_byte_200BC60, timer);
 
-    /* Wrap back to the first frame when the index passes the stored limit. */
-    if (frame_index > (u32)byte_200BC61) {
-        frame_index = 0;
-        byte_200BC60 = 0;
+    u32 frame = (timer >> 4) & 3;
+    if (frame > LD8(A_byte_200BC61)) {
+        frame = 0;
+        ST8(A_byte_200BC60, 0);
     }
 
-    /* Upload this frame's cursor tiles. */
-    u32 tile_src = A_CustomChipCursorTileGraphicsTable + (frame_index << 7);
-    call_QueueEightWordAlignedGFXTransfer(tile_src, CURSOR_GFX_DEST, CURSOR_GFX_SIZE);
-    return true;
+    u32 frame_tiles = A_CustomChipCursorTileGraphicsTable + frame * CUSTOM_CURSOR_FRAME_SIZE;
+    call_QueueEightWordAlignedGFXTransfer(frame_tiles, CUSTOM_CURSOR_VRAM_DEST, CUSTOM_CURSOR_FRAME_SIZE);
+
+    /* The transfer's source and destination arguments remain in r0 and r1. */
+    return (CustomCursorRegs){ frame_tiles, CUSTOM_CURSOR_VRAM_DEST };
 }
 
-/* battleObject_setupCustomChipCursorState_803C59C: r0 = x (high half), r1 = y -> r0 r1 (early path only), flags as left by the last callee.
- * register form: on the early path the original restores r0/r1 to their entry values, but on the
- * normal path they keep whatever the GFX callee left in them. A typed return cannot express
- * "keep the callee's value", so the entry values are written back only when the refresh was skipped.
- * Flags are not set here: the last flag-setting instruction is in the callee, as in the original. */
+/* battleObject_setupCustomChipCursorState_803C59C(r0 = x, r1 = y) -> r0, r1
+ * r2, r3 and the flags are left as the last callee set them. */
 Next battleObject_setupCustomChipCursorState_803C59C(void) {
-    u32 entry_r0 = R0;
-    u32 entry_r1 = R1;
-    if (!refresh_custom_chip_cursor(entry_r0, entry_r1)) {
-        R0 = entry_r0;
-        R1 = entry_r1;
-    }
+    CustomCursorRegs regs = update_custom_chip_cursor(R0, R1);
+    R0 = regs.r0;
+    R1 = regs.r1;
     RETURN_TO_CALLER();
 }
 
@@ -16292,6 +16840,33 @@ Next copyData_803CC60(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── RunTextScriptCommError_803CCB0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_803FD9C_result_RunTextScriptCommError_803CCB0;
+/* register form: generated wrapper: chatbox_runScript_803FD9C has no typed C interface yet */
+static inline call_chatbox_runScript_803FD9C_result_RunTextScriptCommError_803CCB0 call_chatbox_runScript_803FD9C_RunTextScriptCommError_803CCB0(u32 r0, u32 r1, u32 r4, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R4 = r4;
+    R5 = r5;
+    GUEST_CALL(chatbox_runScript_803FD9C);
+    return (call_chatbox_runScript_803FD9C_result_RunTextScriptCommError_803CCB0){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Open the chatbox on one of the communication error messages.
+ * r4 and r5 are context the script runner takes from our caller. The runner may
+ * change r5, so the caller's value is returned for it to be put back. */
+static u32 run_comm_error_script_RunTextScriptCommError_803CCB0(u32 scriptIdx, u32 r4, u32 r5) {
+    call_chatbox_runScript_803FD9C_RunTextScriptCommError_803CCB0(A_TextScriptCommError873B9E0, scriptIdx, r4, r5);
+    return r5;
+}
+
+/* RunTextScriptCommError_803CCB0(r0 = script index, r4, r5) -> r5 (unchanged) */
+Next RunTextScriptCommError_803CCB0(void) {
+    R5 = run_comm_error_script_RunTextScriptCommError_803CCB0(R0, R4, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_resetStateAndSetMainJump_803CCC0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3; bool c, v; } call_ZeroFillByWord_result_battle_resetStateAndSetMainJump_803CCC0;
@@ -16520,6 +17095,27 @@ void clear_vram_and_tilemap(void) {
 
 Next clearVramAndTilemap(void) {
     clear_vram_and_tilemap();
+    RETURN_TO_CALLER();
+}
+
+/* ── RunTextScriptCommError_803CD64 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3; bool c, v; } call_chatbox_runScript_result;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result call_chatbox_runScript(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Run the selected communication error message in the chatbox. */
+static void run_comm_error_script(u32 script_index) {
+    call_chatbox_runScript(A_TextScriptCommError873B9E0, script_index);
+}
+
+Next RunTextScriptCommError_803CD64(void) {
+    run_comm_error_script(R0);
     RETURN_TO_CALLER();
 }
 
@@ -17275,51 +17871,77 @@ Next pet_updateNaviStatByte9FromKeyItems(void) {
 }
 
 /* ── GiveZenny ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 check_zenny_encryption(void);
+/* generated wrapper: encryption_zenny_8006f78 calls its typed function check_zenny_encryption directly (C values, no guest registers) */
+static inline bool call_encryption_zenny_8006f78_GiveZenny(void) {
+    u32 result = check_zenny_encryption();
+    return result == 0;
+}
+
+void update_zenny_checksum_encryption_zenny_8006f54(void);
+/* generated wrapper: encryption_zenny_8006f54 calls its typed function update_zenny_checksum_encryption_zenny_8006f54 directly (C values, no guest registers) */
+static inline void call_encryption_zenny_8006f54(void) {
+    update_zenny_checksum_encryption_zenny_8006f54();
+}
+
 #define MAX_ZENNY 999999
 
-/* GiveZenny(r0 = amount): add zenny to the (encrypted) player's wallet.
- * Returns 0 in r0 on success, 1 if the wallet failed its integrity check,
- * or the post-encryption status: 1 = already had the maximum, 2 = capped
- * at the maximum. */
-Next GiveZenny(void) {
-    u32 savedR4 = R4; /* r4-r7 are preserved for the caller */
-    u32 amount = R0;
+/* Result of a deposit. */
+enum {
+    ZENNY_ADDED = 0,
+    ZENNY_ALREADY_MAX = 1,
+    ZENNY_CAPPED = 2,
+    ZENNY_CHECK_FAILED = 1,
+};
 
-    /* Verify the wallet's checksum; a mismatch means it was tampered with. */
-    GUEST_CALL(encryption_zenny_8006f78);
-    if (!ZERO_FLAG()) {
-        R0 = 1;
-        RETURN_TO_CALLER();
-    }
+/* What GiveZenny leaves in r0-r3. */
+typedef struct {
+    u32 status;     /* r0 */
+    u32 r1;         /* new balance after a deposit */
+    u32 r2;         /* game state address after a deposit */
+    u32 r3;         /* copy of the status after a deposit */
+} GiveZennyResult;
 
-    GameState *gameState = G(GameState, LD32(R10 + oToolkit_GameStatePtr));
-    u32 zenny = LD32((u32)(uintptr_t)gameState + oGameState_ProtectedZenny);
+/* Add `amount` zenny to the player's wallet, capped at MAX_ZENNY.
+ * Nothing is changed if the wallet fails its integrity check: the caller gets
+ * its other three values back. */
+static GiveZennyResult give_zenny(u32 amount, u32 kept1, u32 kept2, u32 kept3) {
+    /* Z is clear if the protected zenny value does not check out. */
+    if (!call_encryption_zenny_8006f78_GiveZenny())
+        return (GiveZennyResult){ ZENNY_CHECK_FAILED, kept1, kept2, kept3 };
+
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 zenny = LD32(game_state + oGameState_ProtectedZenny);
     u32 status;
 
     if (zenny == MAX_ZENNY) {
-        /* Wallet is already full; the amount is refused. */
-        status = 1;
+        status = ZENNY_ALREADY_MAX;
     } else {
+        status = ZENNY_ADDED;
         zenny += amount;
-        if ((s32)zenny > (s32)MAX_ZENNY) {
-            /* Amount would overflow the wallet; cap it. */
-            status = 2;
+        if ((s32)zenny > MAX_ZENNY) {
+            status = ZENNY_CAPPED;
             zenny = MAX_ZENNY;
-        } else {
-            status = 0;
         }
     }
-    ST32((u32)(uintptr_t)gameState + oGameState_ProtectedZenny, zenny);
+    ST32(game_state + oGameState_ProtectedZenny, zenny);
 
-    /* Re-encrypt the wallet with the new value. */
-    R0 = status;
-    R1 = zenny;
-    R2 = (u32)(uintptr_t)gameState;
-    R3 = status;
-    R4 = MAX_ZENNY;
-    GUEST_CALL(encryption_zenny_8006f54);
-    R4 = savedR4;
+    /* Re-encrypt the new balance; this call keeps r0-r3 intact. */
+    call_encryption_zenny_8006f54();
 
+    return (GiveZennyResult){ status, zenny, game_state, status };
+}
+
+/* GiveZenny(r0 = amount) -> r0 = status, r1-r3; r5-r7 are preserved for the caller. */
+Next GiveZenny(void) {
+    u32 saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    GiveZennyResult result = give_zenny(R0, R1, R2, R3);
+    R0 = result.status;
+    R1 = result.r1;
+    R2 = result.r2;
+    R3 = result.r3;
+    R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -17460,69 +18082,66 @@ Next protectedZennyOrZero_803D06C(void) {
 }
 
 /* ── GiveBugfrags ── */
-/* GiveBugfrags(r0 = amount):
- * Credit BugFrags to the tamper-protected counter in the game state.
- * The counter saturates at 9999 and is re-encrypted after the update.
- * Returns a status code (also passed to the re-encryption helper):
- *   0 = added normally, 1 = counter already at the cap,
- *   2 = amount clamped at the cap.
- * If the counter's integrity check fails, returns 1 without touching it.
- *
- * Like the original (push/pop {r4-r7}), r4-r7 must come out unchanged,
- * even though r4 is temporarily loaded with the cap for the helper call. */
-#define BUGFRAGS_COUNTER_MAX 0x270Fu /* dword_803D0B0: cap of 9999 frags */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+BugfragCheck verify_protected_bugfrags(void);
+/* generated wrapper: encryption_bugfrags_8006fd0 calls its typed function verify_protected_bugfrags directly (C values, no guest registers) */
+static inline bool call_encryption_bugfrags_8006fd0_GiveBugfrags(void) {
+    BugfragCheck result = verify_protected_bugfrags();
+    return result.mismatch == 0;
+}
 
-Next GiveBugfrags(void) {
-    u32 amount = R0;
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
+#define BUGFRAGS_MAX 9999 /* 0x270F, the most BugFrags the player can hold */
 
-    /* Verify the protected counter's checksum before modifying it;
-     * a nonzero result means the counter was tampered with. */
-    GUEST_CALL(encryption_bugfrags_8006fd0);
-    if (!ZERO_FLAG()) {
-        R0 = 1;
-        R4 = savedR4;
-        R5 = savedR5;
-        R6 = savedR6;
-        R7 = savedR7;
-        RETURN_TO_CALLER();
-    }
+enum {
+    BUGFRAGS_ADDED = 0,        /* the whole amount was added */
+    BUGFRAGS_ALREADY_FULL = 1, /* the counter was already at the cap */
+    BUGFRAGS_CAPPED = 2        /* the new total was clamped to the cap */
+};
 
-    GameState *gameState = G(GameState, LD32(R10 + oToolkit_GameStatePtr));
-    u32 count = LD32((u32)(uintptr_t)gameState + oGameState_ProtectedBugfrags);
-    u32 status;
+/* register form: encryption_bugfrags_8006fac is entered with the status, count and
+ * game state in r0-r3, and what it leaves there is GiveBugfrags' own r0-r3 result;
+ * call_encryption_bugfrags_8006fac() takes no parameters to set them. */
+static u32 reencrypt_bugfrags(u32 status, u32 count, u32 game_state) {
+    R0 = status;
+    R1 = count;
+    R2 = game_state;
+    R3 = status;
+    GUEST_CALL(encryption_bugfrags_8006fac);
+    return R0;
+}
 
-    if (count == BUGFRAGS_COUNTER_MAX) {
-        /* Already full: keep the counter as-is. */
-        status = 1;
-    } else {
+/* Add BugFrags to the protected counter, capping it at 9999, then re-encrypt it.
+ * Returns 1 without touching the counter if its integrity check fails.
+ * Otherwise returns the r0 left by the re-encryption (entered with the status). */
+static u32 give_bugfrags(u32 amount) {
+    if (!call_encryption_bugfrags_8006fd0_GiveBugfrags())
+        return 1;
+
+    u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+    u32 count = LD32(game_state + oGameState_ProtectedBugfrags);
+    u32 status = BUGFRAGS_ALREADY_FULL;
+
+    if (count != BUGFRAGS_MAX) {
+        status = BUGFRAGS_ADDED;
         count += amount;
-        if ((s32)count > (s32)BUGFRAGS_COUNTER_MAX) {
-            /* Overflow: clamp the counter at the cap. */
-            status = 2;
-            count = BUGFRAGS_COUNTER_MAX;
-        } else {
-            status = 0;
+        if ((s32)count > BUGFRAGS_MAX) {
+            status = BUGFRAGS_CAPPED;
+            count = BUGFRAGS_MAX;
         }
     }
+    ST32(game_state + oGameState_ProtectedBugfrags, count);
 
-    ST32((u32)(uintptr_t)gameState + oGameState_ProtectedBugfrags, count);
+    return reencrypt_bugfrags(status, count, game_state);
+}
 
-    /* Re-encrypt the counter; the status code is encrypted alongside it,
-     * so pass it in r0. r1-r3 carry the updated counter/state/status,
-     * and r4 holds the cap the helper compares against. */
-    R1 = count;
-    R2 = (u32)(uintptr_t)gameState;
-    R3 = status;
-    R4 = BUGFRAGS_COUNTER_MAX;
-    R0 = status;
-    GUEST_CALL(encryption_bugfrags_8006fac);
-
-    /* Restore the saved registers, as the original's pop {r4-r7,pc} does. */
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+/* GiveBugfrags(r0 = amount) -> r0; r4-r7 come out unchanged */
+Next GiveBugfrags(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    R0 = give_bugfrags(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -20984,7 +21603,7 @@ enum {
 };
 
 /* Title animation state byte, read from the start screen control block. */
-static u32 read_title_animation_state(void) {
+u32 read_title_animation_state(void) {
     /* Start screen animation control state byte */
     return eStartScreenAnimationControl200B1A0;
 }
@@ -24457,15 +25076,10 @@ enum {
 /* Per-status player counts for rfu_countPlayersByStatus.
  * count_status1: slots whose battle_getTimerEnableFlag returned PLAYER_STATUS_COUNTED_AS_FIRST.
  * count_status2: slots whose battle_getTimerEnableFlag returned PLAYER_STATUS_COUNTED_AS_SECOND. */
-typedef struct {
-    u32 count_status1;
-    u32 count_status2;
-} PlayerStatusCounts;
-
 /* Bits 2..4 of eLinkState.Unk_48 hold the number of player slots. */
 #define LINK_PLAYER_COUNT_MASK 0x1C
 
-static PlayerStatusCounts count_players_by_status(void) {
+PlayerStatusCounts count_players_by_status(void) {
     PlayerStatusCounts counts = {0, 0};
     u32 link_flags = eLinkState.Unk_48;
     u32 player_count = (link_flags & LINK_PLAYER_COUNT_MASK) >> 2;
@@ -25549,57 +26163,78 @@ Next save_validateInfoBlockFromSram_803FA42(void) {
 }
 
 /* ── save_BackupToGamePakWithRetry_803FAB4 ── */
-/* save_BackupToGamePakWithRetry_803FAB4: back up the current save block to the game pak, retrying up
- * to three times.  Each attempt refills the RNG seed buffer, copies the
- * 0x80-byte block at eSaveWorkBuffer to the game pak (0xE007F80) and verifies
- * the copy.  Returns r0 = 1 if at least one attempt verified OK, r0 = 0 if
- * all three failed. */
-Next save_BackupToGamePakWithRetry_803FAB4(void) {
-    const u32 entryR4 = R4;
-    const u32 entryR6 = R6;
-    const u32 entryR7 = R7;
-    u32 failures = 0;
-    u32 lastR3 = 0;
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r7; } call_rng_FillSeedBuffer_803FAEE_result;
+/* register form: generated wrapper: rng_FillSeedBuffer_803FAEE has no typed C interface yet */
+static inline call_rng_FillSeedBuffer_803FAEE_result call_rng_FillSeedBuffer_803FAEE(void) {
+    GUEST_CALL(rng_FillSeedBuffer_803FAEE);
+    return (call_rng_FillSeedBuffer_803FAEE_result){ R7 };
+}
 
-    for (u32 attempt = 0; attempt < 3; attempt++) {
-        /* Refresh the entropy pool the save seed is drawn from. */
-        R4 = entryR4;
-        R6 = failures;
-        R7 = attempt;
-        GUEST_CALL(rng_FillSeedBuffer_803FAEE);
+u32 copy_to_gamepak(u8 *src, u8 *dst, u32 count);
+/* generated wrapper: libSave_CopyToGamePak calls its typed function copy_to_gamepak directly (C values, no guest registers) */
+static inline void call_libSave_CopyToGamePak_save_BackupToGamePakWithRetry_803FAB4(u32 src, u32 dst, u32 count) {
+    copy_to_gamepak((u8 *)(uintptr_t)src, (u8 *)(uintptr_t)dst, count);
+}
 
-        /* Copy the 0x80-byte save block into the game pak backup area. */
-        R0 = A_eSaveWorkBuffer;
-        R1 = 0xE007F80;
-        R2 = 0x80;
-        GUEST_CALL(libSave_CopyToGamePak);
-        lastR3 = R3;
+typedef struct { u32 r0, r5, r8, r9, r10, r11, r12; } call_save_runCompareRoutineFromStack_814D9C4_result_save_BackupToGamePakWithRetry_803FAB4;
+/* register form: generated wrapper: save_runCompareRoutineFromStack_814D9C4 has no typed C interface yet */
+static inline call_save_runCompareRoutineFromStack_814D9C4_result_save_BackupToGamePakWithRetry_803FAB4 call_save_runCompareRoutineFromStack_814D9C4_save_BackupToGamePakWithRetry_803FAB4(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R7 = r7;
+    R8 = r8;
+    R9 = r9;
+    R11 = r11;
+    R12 = r12;
+    GUEST_CALL(save_runCompareRoutineFromStack_814D9C4);
+    return (call_save_runCompareRoutineFromStack_814D9C4_result_save_BackupToGamePakWithRetry_803FAB4){ R0, R5, R8, R9, R10, R11, R12 };
+}
 
-        /* Verify the copy; a zero result marks the attempt as failed. */
-        R0 = A_eSaveWorkBuffer;
-        R1 = 0xE007F80;
-        R2 = 0x80;
-        R7 = attempt;
-        GUEST_CALL(save_runCompareRoutineFromStack_814D9C4);
-        R7 = attempt; /* save_runCompareRoutineFromStack_814D9C4 may clobber r7 */
-        if (R0 == 0)
+#define SAVE_BACKUP_GAMEPAK_ADDR 0xE007F80
+#define SAVE_BACKUP_SIZE         0x80
+#define SAVE_BACKUP_ATTEMPTS     3
+
+/* Back up the save work buffer to the game pak and verify it, three times over.
+ * Every attempt runs, even after an earlier one has verified.
+ * Returns 1 if at least one attempt verified, 0 if all of them failed.
+ * r8, r9, r11 and r12 are passed through the verify routine from one attempt to the next. */
+static u32 backup_save_to_gamepak(u32 r8, u32 r9, u32 r11, u32 r12) {
+    s32 failures = 0;
+
+    for (s32 attempt = 0; attempt < SAVE_BACKUP_ATTEMPTS; attempt++) {
+        /* Refill the RNG seed buffer before each attempt. */
+        call_rng_FillSeedBuffer_803FAEE();
+
+        call_libSave_CopyToGamePak_save_BackupToGamePakWithRetry_803FAB4(A_eSaveWorkBuffer, SAVE_BACKUP_GAMEPAK_ADDR, SAVE_BACKUP_SIZE);
+
+        call_save_runCompareRoutineFromStack_814D9C4_result_save_BackupToGamePakWithRetry_803FAB4 verify =
+            call_save_runCompareRoutineFromStack_814D9C4_save_BackupToGamePakWithRetry_803FAB4(
+                A_eSaveWorkBuffer, SAVE_BACKUP_GAMEPAK_ADDR, SAVE_BACKUP_SIZE,
+                (u32)attempt, r8, r9, r11, r12);
+
+        if (verify.r0 == 0)
             failures++;
+
+        r8 = verify.r8;
+        r9 = verify.r9;
+        r11 = verify.r11;
+        r12 = verify.r12;
     }
 
-    /* Restore the caller's registers and leave the loop's last state in
-     * r2/r3, as the original's pops do. */
-    R6 = entryR6;
-    R7 = entryR7;
-    R2 = 0x80;
-    R3 = lastR3;
+    return failures < SAVE_BACKUP_ATTEMPTS ? 1 : 0;
+}
 
-    if (failures < 3) {
-        R0 = 1;
-        SET_FLAGS_NZ(R0);
-    } else {
-        R0 = 0;
-        SET_FLAGS_NZ(R0);
-    }
+/* save_BackupToGamePakWithRetry_803FAB4() -> r0 = success, nz set from it.
+ * r4, r5 and r7 are written by the callees, so they are restored for the caller. */
+Next save_BackupToGamePakWithRetry_803FAB4(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;
+    R0 = backup_save_to_gamepak(R8, R9, R11, R12);
+    SET_FLAGS_NZ(R0);
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

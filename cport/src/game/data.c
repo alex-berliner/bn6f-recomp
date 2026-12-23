@@ -127,6 +127,36 @@ Next sub_8061422(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8061B6C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8061B6C;
+/* register form: generated wrapper: sub_809F904 has no typed C interface yet */
+static inline call_sub_809F904_result_sub_8061B6C call_sub_809F904_sub_8061B6C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sub_809F904);
+    return (call_sub_809F904_result_sub_8061B6C){ R0, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+/* Set the two cutscene-state parameters at +0x74 and +0x78 (0x50000 and 0x8000),
+ * then run sub_809F904 on the current object. */
+static void set_cutscene_params_and_update(u32 r5) {
+    u32 cutsceneState = LD32(A_eToolkit + oToolkit_CutsceneStatePtr);
+
+    ST32(cutsceneState + 0x74, 5 << 16);
+    ST32(cutsceneState + 0x78, 1 << 15);
+
+    /* r0 and N/Z are returned to our caller exactly as this call leaves them */
+    call_sub_809F904_sub_8061B6C(r5);
+}
+
+/* sub_8061B6C(r5) -> r0, nz, c (all as left by sub_809F904) */
+Next sub_8061B6C(void) {
+    /* the original's shift that builds 0x8000 clears C before the call */
+    cpu.c = 0;
+    set_cutscene_params_and_update(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8061B84 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 clear_npc_byte_19(OverworldNPCObject *npc);

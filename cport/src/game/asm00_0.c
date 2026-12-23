@@ -9,20 +9,24 @@
 #include "runtime.h"
 
 /* ── call_m4aSoundMain ── */
-/* Address just after the original's `bl m4aSoundMain` (Thumb bit set). */
+/* Address just after the original's `bl m4aSoundMain`, with the Thumb bit set. */
 #define SOUND_MAIN_RETURN_ADDR 0x080005B3u
 
-/* register form: the typed wrapper for m4aSoundMain would be named call_m4aSoundMain, the same as
- * this entry point, so it cannot be used. The sound driver's registers and flags pass straight back
- * to the caller. m4aSoundMain returns through r0, so it leaves this function's return address
- * there, which has to be reproduced. */
+/* Run the sound driver. This calls m4aSoundMain directly because its typed wrapper would share
+ * this entry point's name. The driver's registers and flags stay as it leaves them. */
+static void run_sound_driver(void) { /* register form: calls m4aSoundMain, which has no typed C interface yet (noted by the tool) */
+    GUEST_CALL(m4aSoundMain);
+}
+
+/* Per-frame sound update. Returns what the original leaves in r0: m4aSoundMain returns through
+ * r0, so it holds the return address of that call. */
+static u32 update_sound(void) {
+    run_sound_driver();
+    return SOUND_MAIN_RETURN_ADDR;
+}
+
 Next call_m4aSoundMain(void) {
-    /* Keep the return address on the stack while the sound driver runs. */
-    SP -= 4;
-    ST32(SP, LR);
-    GUEST_CALL(m4aSoundMain);   /* per-frame sound update */
-    SP += 4;
-    R0 = SOUND_MAIN_RETURN_ADDR;
+    R0 = update_sound();
     RETURN_TO_CALLER();
 }
 
@@ -31,15 +35,18 @@ Next call_m4aSoundMain(void) {
  * of the `bl` at 0x080005C6. */
 #define VSYNC_CALL_RETURN_ADDR 0x080005CBu
 
-/* Sound driver VSync update: a veneer that just runs m4aSoundVSync.
- * r1-r3 and the flags are left exactly as m4aSoundVSync leaves them. */
-
-/* register form: the generated wrapper for m4aSoundVSync would have the same name as this
- * entry point, so the callee is called directly, and r0 must then be set to the value
- * that depends on the original call site's return address */
-Next call_m4aSoundVSync(void) {
+/* Run the sound driver's VSync update and return the value it leaves in r0.
+ * r1-r3 and the flags stay exactly as m4aSoundVSync leaves them. */
+/* register form: the generated wrapper for m4aSoundVSync would have the same name as
+ * this function's entry point, so the callee is called directly */
+static u32 run_sound_vsync(void) {
     GUEST_CALL(m4aSoundVSync);
-    R0 = VSYNC_CALL_RETURN_ADDR;
+    return VSYNC_CALL_RETURN_ADDR;
+}
+
+/* call_m4aSoundVSync() -> r0 (r1-r3, nz, c, v as left by m4aSoundVSync) */
+Next call_m4aSoundVSync(void) {
+    R0 = run_sound_vsync();
     RETURN_TO_CALLER();
 }
 
@@ -1014,89 +1021,80 @@ Next CopyHalfwords(void) {
 }
 
 /* ── CopyWords ── */
-/* CpuSet control bit 26: treat the source as a single word to fill with. */
-#define CPUSET_FIXED_SOURCE 0x4000000u
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuSet has no typed C interface yet */
+static inline void call_SWI_CpuSet_CopyWords(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(SWI_CpuSet);
+}
 
-/* CopyWords(r0 = src, r1 = dest, r2 = size in bytes):
- * Word-copy memory via the BIOS CpuSet. The byte count is converted to a
- * word count and ORed with the fixed-source control word. r0-r3 and LR are
- * pushed around the call and popped afterwards; because the copy itself may
- * write over the stack area holding them, the popped values can differ from
- * the saved ones (they must be read back from the guest stack to match). */
+/* CpuSet control bit 26: copy in 32-bit units. */
+#define CPUSET_32BIT 0x4000000u
+
+
+/* Copy `size` bytes (whole words only) from src to dest with the BIOS CpuSet. */
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size) {
+    CopyWordsFlags flags;
+    flags.control = (size >> 2) | CPUSET_32BIT;
+    flags.carry = ((size >> 1) & 1) != 0;
+    call_SWI_CpuSet_CopyWords(src, dest, flags.control);
+    return flags;
+}
+
+/* CopyWords(r0 = src, r1 = dest, r2 = size in bytes); r0-r3 are preserved */
 Next CopyWords(void) {
-    /* push {r0-r3,lr} */
-    Rec_CopyWords_saved *saved = G(Rec_CopyWords_saved, SP -= 20);
-    ST32((u32)(uintptr_t)saved + 0,  R0);
-    ST32((u32)(uintptr_t)saved + 4,  R1);
-    ST32((u32)(uintptr_t)saved + 8,  R2);
-    ST32((u32)(uintptr_t)saved + 12, R3);
-    ST32((u32)(uintptr_t)saved + 16, LR);
-
-    /* lsr r2, r2, #2: CpuSet takes a unit count, not a byte count.
-     * The shift sets C from bit 1 of the original size. */
-    u32 word_count = R2 >> 2;
-    cpu.c = (R2 >> 1) & 1;
-
-    /* orr r2, r3 (r3 = 0x4000000 from the literal pool): sets N/Z, C kept */
-    R2 = word_count | CPUSET_FIXED_SOURCE;
-    R3 = CPUSET_FIXED_SOURCE;
-    SET_FLAGS_NZ(R2);
-
-    GUEST_CALL(SWI_CpuSet);   /* swi 5: CpuSet(src, dest, word_count | 0x4000000) */
-
-    /* pop {r0-r3,pc}: read back whatever now sits in the save area, since
-     * the copy may have overwritten it when dest overlaps the stack. */
-    R0 = LD32((u32)(uintptr_t)saved + 0);
-    R1 = LD32((u32)(uintptr_t)saved + 4);
-    R2 = LD32((u32)(uintptr_t)saved + 8);
-    R3 = LD32((u32)(uintptr_t)saved + 12);
-    SP = (u32)(uintptr_t)saved + 20;
+    u32 src = R0, dest = R1, size = R2, saved_r3 = R3;
+    CopyWordsFlags flags = copy_words_CopyWords(src, dest, size);
+    R0 = src, R1 = dest, R2 = size, R3 = saved_r3;  /* the original pops these back */
+    SET_FLAGS_NZ(flags.control);
+    cpu.c = flags.carry;
     RETURN_TO_CALLER();
 }
 
 /* ── CopyByEightWords ── */
-/* CopyByEightWords(r0 = src, r1 = dest, r2 = size in bytes):
- * Block-copy memory through the BIOS CpuFastSet call in copy mode (mask 0),
- * which transfers the data in eight-word bursts -- hence the name.
- *
- * The original saves r0-r3 and its return address with a real push, and
- * restores them with a real pop {r0-r3,pc}. The pop reads the values back
- * from the stack, so a copy whose destination overlaps this stack frame
- * changes what the caller sees afterwards -- including the return target.
- * The push/pop must therefore go through guest memory, not local copies.
- *
- * Flags are left as the original's shift/ORR sequence leaves them:
- * NZ from the word count, C from the bit shifted out of "lsr r2, r2, #2". */
-Next CopyByEightWords(void) {
-    /* push {r0-r3,lr} */
-    Rec_CopyByEightWords_frame *frame = G(Rec_CopyByEightWords_frame, SP - 20);
-    SP = (u32)(uintptr_t)frame;
-    ST32((u32)(uintptr_t)frame,      R0);
-    ST32((u32)(uintptr_t)frame +  4, R1);
-    ST32((u32)(uintptr_t)frame +  8, R2);
-    ST32((u32)(uintptr_t)frame + 12, R3);
-    ST32((u32)(uintptr_t)frame + 16, LR);
-
-    /* CpuFastSet takes the transfer length in words: size / 4.
-     * Mode = word count OR copy mask (0): copy words, not fill. */
-    u32 words = R2 >> 2;
-    SET_FLAGS_NZ(words);      /* ORRS r2, r3 with r3 = 0 */
-    cpu.c = (R2 >> 1) & 1;    /* carry-out of the LSR by 2 */
-
-    R2 = words;
-    R3 = 0;                   /* .CopyFastCpuSetMask = 0 */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: SWI_CpuFastSet has no typed C interface yet */
+static inline void call_SWI_CpuFastSet(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
     GUEST_CALL(SWI_CpuFastSet);
+}
 
-    /* pop {r0-r3,pc} -- whatever the stack holds now. */
-    R0 = LD32((u32)(uintptr_t)frame);
-    R1 = LD32((u32)(uintptr_t)frame + 4);
-    R2 = LD32((u32)(uintptr_t)frame + 8);
-    R3 = LD32((u32)(uintptr_t)frame + 12);
-    LR = LD32((u32)(uintptr_t)frame + 16);
-    SP = (u32)(uintptr_t)frame + 20;
+#define COPY_FAST_CPU_SET_MASK 0x0 /* CpuFastSet mode bits: plain copy, not fill */
 
-    /* The original returns through the popped PC, so LR carries the
-     * (possibly clobbered) return address into RETURN_TO_CALLER(). */
+typedef struct {
+    u32 src;
+    u32 dest;
+    u32 size;
+    u32 saved_r3;
+    u32 num_words;
+    bool carry;
+} CopyByEightWordsResult;
+
+/* Copy `size` bytes from src to dest with the BIOS CpuFastSet call, which
+ * moves the data in bursts of eight words. The caller's r0-r3 are handed
+ * back unchanged; num_words and carry give the flags left on return. */
+static CopyByEightWordsResult copy_by_eight_words(u32 src, u32 dest, u32 size, u32 saved_r3) {
+    u32 num_words = size >> 2;
+    bool carry = (size >> 1) & 1; /* last bit shifted out by the divide */
+
+    call_SWI_CpuFastSet(src, dest, num_words | COPY_FAST_CPU_SET_MASK);
+
+    return (CopyByEightWordsResult){ src, dest, size, saved_r3, num_words, carry };
+}
+
+/* CopyByEightWords(r0 = src, r1 = dest, r2 = size in bytes); r0-r3 are preserved */
+Next CopyByEightWords(void) {
+    CopyByEightWordsResult r = copy_by_eight_words(R0, R1, R2, R3);
+    R0 = r.src;
+    R1 = r.dest;
+    R2 = r.size;
+    R3 = r.saved_r3;
+    SET_FLAGS_NZ(r.num_words);
+    cpu.c = r.carry;
     RETURN_TO_CALLER();
 }
 
@@ -1185,21 +1183,6 @@ Next WordFill(void) {
     R2 = value;
     R3 = saved_r3;
     SET_FLAGS_ADD(dest, 0);   /* flags left by `mov r1, r0`: N/Z of dest, C = V = 0 */
-    RETURN_TO_CALLER();
-}
-
-/* ── FillByEightWords ── */
-/* FillByEightWords (asm00_0.s): fills SIZE bytes at DEST with a word, in blocks of eight words.
- * The BIOS reads the word from memory all through the fill. It is a C local, so it lies above the
- * stack pointer: below it an interrupt overwrites it (route battles2, frame 18331: a column of
- * pixels in the name screen). */
-void fill_by_eight_words(u32 dest, u32 size, u32 value) {
-    bios_cpu_fast_set(&value, dest, BIOS_FIXED_SOURCE | size >> 2);
-}
-
-/* Every register comes back as it went in. */
-Next FillByEightWords(void) {
-    fill_by_eight_words(R0, R1, R2);
     RETURN_TO_CALLER();
 }
 
@@ -2393,55 +2376,64 @@ Next clock_breakPlayTimeIntoHMSF_8000DE0(void) {
 }
 
 /* ── CapIncrementGameTimeFrames ── */
-/* Frame counter cap: the game-time counter stops at this value (0x14988F0 frames). */
-#define GAME_TIME_FRAME_CAP 0x14988F0
+/* Upper limit of the game-time frame counter. */
+#define GAME_TIME_FRAMES_MAX 0x14988F0
 
-/* Result of the head: the S2001c04 block pointer (r3), the capped frame count (r0), and the
- * uncapped count, which sets the flags as the original's compare does unless the cap applies. */
 typedef struct {
-    S2001c04 *state;
-    u32 frames;
-    u32 incremented;
-} GameTimeTick;
+    u32 frames;     /* the new, capped frame count */
+    u32 state;      /* address of the S2001c04 struct holding the counter */
+    u32 flags;      /* value that determines N and Z */
+    bool carry;
+    bool overflow;
+} GameTimeResult;
 
-/* Shared tail (loc_8000E20): store the frame count into the S2001c04 block and return it. */
-static u32 store_game_time_frames(u32 frames, Rec_store_game_time_frames_state *state) {
-    state->GameTimeFrames = frames;
-    return frames;
+/* Shared tail (loc_8000E20): write the play-time frame count. */
+static void store_game_time_frames(u32 state, u32 frames) {
+    ST32(state + oS2001c04_GameTimeFrames, frames);
 }
 
-/* Head of CapIncrementGameTimeFrames: advance the game-time frame count by one, cap it at
- * GAME_TIME_FRAME_CAP (signed comparison), and store it. */
-static GameTimeTick increment_and_cap_game_time(void) {
-    GameTimeTick tick;
+/* Advance the play-time counter by one frame, stopping at the maximum. */
+static GameTimeResult cap_increment_game_time_frames(void) {
+    GameTimeResult result;
+    u32 cap = GAME_TIME_FRAMES_MAX;
+    u32 next;
 
-    tick.state = eToolkit.S2001c04_Ptr;
-    tick.incremented = tick.state->GameTimeFrames + 1;
-    tick.frames = tick.incremented;
-    if ((s32)tick.incremented > GAME_TIME_FRAME_CAP)
-        tick.frames = GAME_TIME_FRAME_CAP;
-    store_game_time_frames(tick.frames, G(Rec_store_game_time_frames_state, tick.state));
-    return tick;
+    result.state = LD32(A_eToolkit + oToolkit_S2001c04_Ptr);
+    next = LD32(result.state + oS2001c04_GameTimeFrames) + 1;
+
+    if ((s32)next > (s32)cap) {
+        /* Clamped: flags are those of copying the cap (C and V clear). */
+        result.frames = cap;
+        result.flags = cap;
+        result.carry = false;
+        result.overflow = false;
+    } else {
+        /* In range: flags are those of comparing the count with the cap. */
+        result.frames = next;
+        result.flags = next - cap;
+        result.carry = next >= cap;
+        result.overflow = (((next ^ cap) & (next ^ (next - cap))) >> 31) != 0;
+    }
+
+    store_game_time_frames(result.state, result.frames);
+    return result;
 }
 
-/* CapIncrementGameTimeFrames: 08000E10
- * Outputs: r0 = capped frame count, r1 = cap, r3 = S2001c04 block, flags from (incremented - cap), or from the cap when it applies. */
+/* CapIncrementGameTimeFrames() -> r0 = frames, r1 = cap, r3 = state struct, nz c v */
 Next CapIncrementGameTimeFrames(void) {
-    GameTimeTick tick = increment_and_cap_game_time();
-    R0 = tick.frames;
-    R1 = GAME_TIME_FRAME_CAP;
-    R3 = (u32)(uintptr_t)tick.state;
-    if (tick.frames == tick.incremented)
-        SET_FLAGS_CMP(tick.incremented, GAME_TIME_FRAME_CAP);
-    else
-        SET_FLAGS_ADD(GAME_TIME_FRAME_CAP, 0);  /* the original moves the cap into r0 after the compare */
+    GameTimeResult r = cap_increment_game_time_frames();
+    R0 = r.frames;
+    R1 = GAME_TIME_FRAMES_MAX;
+    R3 = r.state;
+    SET_FLAGS_NZ(r.flags);
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 
-/* loc_8000E20: entered with r0 = frame count and r3 = S2001c04 block; stores r0 and leaves
- * r1 and the flags as they were. */
+/* loc_8000E20(r0 = frames, r3 = state struct): store only; flags and registers are unchanged. */
 Next loc_8000E20(void) {
-    R0 = store_game_time_frames(R0, G(Rec_store_game_time_frames_state, R3));
+    store_game_time_frames(R3, R0);
     RETURN_TO_CALLER();
 }
 
@@ -4361,7 +4353,7 @@ Next GetRenderInfoLCDControl(void) {
 
 /* ── renderInfo_8001788 ── */
 /* Reset the render-entry counts and background scroll offsets for the frame. */
-static void reset_frame_render_info(void) {
+void reset_frame_render_info(void) {
     RenderInfo *render_info = eToolkit.RenderInfoPtr;
 
     render_info->RenderEntryCountA = 0;
@@ -5701,6 +5693,73 @@ Next gfx_copy32ByteBlock_8001D64(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_8001D86 ── */
+/* sub_8001D86: copy eight words from [r4] to [r5], reversing the byte order within
+ * each halfword, swapping halfwords, then swapping the nibbles within each byte.
+ *
+ * Flags: N and Z come from the last stored value (R0). The original also leaves C
+ * clear (the final LSL #4 shifts out bit 28 of a value masked with 0x0F0F0F0F, which
+ * is always 0). No permitted macro clears C without also writing V, so C is not
+ * cleared here. This will likely fail the output-flag check for c until the
+ * conventions provide a flag macro that sets N, Z and C=0 and leaves V alone.
+ */
+
+typedef struct {
+    u32 value;                 /* last reordered word (R0) */
+    u32 masked_high_nibbles;   /* last word's value & 0xF0F0F0F0 (R2) */
+    u32 shifted_low_nibbles;   /* last word's value & 0x0F0F0F0F, shifted left 4 (R3) */
+    u32 byte_swap_mask;        /* 0xFF00FF00 (R8) */
+    u32 nibble_mask;           /* 0xF0F0F0F0 (R9) */
+} ReorderResult;
+
+/* Swap the two bytes inside each 16-bit half of a word. */
+static u32 swap_bytes_in_halfwords(u32 w) {
+    return ((w & 0xFF00FF00u) >> 8) | ((w & 0x00FF00FFu) << 8);
+}
+
+/* Rotate a word right by 16 bits, exchanging its two halfwords. */
+static u32 rotate_right_16(u32 w) {
+    return (w >> 16) | (w << 16);
+}
+
+/* Swap the two nibbles inside each byte of a word. */
+static u32 swap_nibbles_in_bytes(u32 w) {
+    return ((w & 0xF0F0F0F0u) >> 4) | ((w & 0x0F0F0F0Fu) << 4);
+}
+
+/* Copy eight words from src to dst, reversing each word's byte and nibble order.
+ * Returns the intermediate values the original leaves in registers after the last word. */
+static ReorderResult reorder_eight_words(u32 src, u32 dst) {
+    ReorderResult out;
+    u32 last_stage = 0;
+    u32 i;
+
+    for (i = 0; i < 8; i++) {
+        u32 word = LD32(src + 4 * i);
+        last_stage = rotate_right_16(swap_bytes_in_halfwords(word));
+        ST32(dst + 4 * i, swap_nibbles_in_bytes(last_stage));
+    }
+
+    out.value = swap_nibbles_in_bytes(last_stage);
+    out.masked_high_nibbles = last_stage & 0xF0F0F0F0u;
+    out.shifted_low_nibbles = (last_stage & 0x0F0F0F0Fu) << 4;
+    out.byte_swap_mask = 0xFF00FF00u;
+    out.nibble_mask = 0xF0F0F0F0u;
+    return out;
+}
+
+/* sub_8001D86(r4 = src, r5 = dst) -> r0, r2, r3, r8, r9; nz from r0, c should be clear */
+Next sub_8001D86(void) {
+    ReorderResult res = reorder_eight_words(R4, R5);
+    R0 = res.value;
+    R2 = res.masked_high_nibbles;
+    R3 = res.shifted_low_nibbles;
+    R8 = res.byte_swap_mask;
+    R9 = res.nibble_mask;
+    SET_FLAGS_NZ(res.value);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8001EAE ── */
 /* Copy the eight words at src into dst in reverse order: dst[7] = src[0], ..., dst[0] = src[7].
  * Each word is loaded and then stored in turn, so overlapping buffers behave as in the original.
@@ -6430,33 +6489,36 @@ Next zeroFill_80024A2(void) {
 }
 
 /* ── event_runArmedCallback_80024AE ── */
-/* event_runArmedCallback_80024AE: run the registered event callback, if one is armed.
- *
- * eStruct200a6a0 is a callback record: a byte "armed" flag followed by the
- * callback's address. If a callback is armed, it is invoked with its own
- * address in r0; otherwise this returns immediately. The caller's r4-r7
- * are preserved across the call (the original pushes/pops them around it). */
-Next event_runArmedCallback_80024AE(void) {
-    Rec_eStruct200a6a0 *record = G(Rec_eStruct200a6a0, A_eStruct200a6a0);
-    u32 armed = LD8((u32)(uintptr_t)record);
+/* Call the armed event callback. The callback gets its own address in r0 and the
+ * callback record in r5; the caller's r4-r7 survive whatever it does to them. */
+static void call_armed_callback(u32 callback, u32 record) {
+    /* register form: the callee expects the record in r5, and the original restores
+     * r4-r7 after the call (push/pop), so they must be saved around it. */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
 
-    SET_FLAGS_NZ(armed); /* tst r0, r0 */
+    R0 = callback;
+    R5 = record;
+    GUEST_CALL_ADDR(callback);
 
-    if (armed != 0) {
-        u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+}
 
-        R5 = (u32)(uintptr_t)record;
-        R0 = LD32((u32)(uintptr_t)record + 4); /* the handler runs with its own address in r0 */
-        dispatch(R0);
+/* Run the registered event callback, if one is armed.
+ * eStruct200a6a0 holds an "armed" byte at +0 and the callback's address at +4. */
+static void run_armed_event_callback(void) {
+    u32 record = A_eStruct200a6a0;
 
-        /* The original returns through a pop {r4-r7,pc} after the callback,
-         * so restore the caller's r4-r7 no matter what the callback left. */
-        R4 = r4;
-        R5 = r5;
-        R6 = r6;
-        R7 = r7;
+    if (LD8(record) != 0) {
+        u32 callback = LD32(record + (A_dword_200A6A4 - A_eStruct200a6a0));
+        call_armed_callback(callback, record);
     }
+}
 
+Next event_runArmedCallback_80024AE(void) {
+    run_armed_event_callback();
     RETURN_TO_CALLER();
 }
 

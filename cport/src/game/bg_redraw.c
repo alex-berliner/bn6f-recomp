@@ -25,7 +25,7 @@
  */
 #include "game.h"
 #include "runtime.h"
-
+/* ── copyTilemapLayerRowsToWindow_8030892 ── */
 enum {  /* bn6f include/structs/MapTilesState200be70.inc, not in the shared header */
     TILES_MAP_WIDTH = 0x00, TILES_MAP_HEIGHT = 0x01,
     TILES_WINDOW_X = 0x04, TILES_WINDOW_Y = 0x06,  /* Unk_04/06: the camera tile the window was drawn for */
@@ -44,19 +44,19 @@ enum {  /* the decompressed tilemap's layer table (as in bg_scroll.c) */
 /* What the cell-by-cell redraw carries across its calls: the map's tile
  * state in r5 and the window cell being drawn in r8/r9. The callees are
  * made to leave them alone; the loop reads them back to be exact. */
-typedef struct { MapTilesState200be70 *tiles; u32 cell_x, cell_y; } WindowCell;
+typedef struct { u32 tiles, cell_x, cell_y; } WindowCell;
 
 /* Ask getMapCellTileIds_80305E4 for the tile ids of map cell (map_x, map_y);
  * they come back in r0/r1, ready for put_tile_ids. */
-static WindowCell get_map_cell_tile_ids(MapTilesState200be70 *tiles, u32 cell_x, u32 cell_y,
+static WindowCell get_map_cell_tile_ids(u32 tiles, u32 cell_x, u32 cell_y,
                                         u32 map_x, u32 map_y) {
     R0 = map_x;
     R1 = map_y;
-    R5 = (u32)(uintptr_t)tiles;
+    R5 = tiles;
     R8 = cell_x;
     R9 = cell_y;
     GUEST_CALL(getMapCellTileIds_80305E4);
-    return (WindowCell){ .tiles = G(MapTilesState200be70, R5), .cell_x = R8, .cell_y = R9 };
+    return (WindowCell){ .tiles = R5, .cell_x = R8, .cell_y = R9 };
 }
 
 /* Hand the tile ids waiting in r0/r1 to the map's put-tile-ids callback,
@@ -68,29 +68,29 @@ static WindowCell put_tile_ids(u32 callback, u32 tiles, u32 cell_x, u32 cell_y) 
     R5 = tiles;
     R6 = callback;
     GUEST_CALL_ADDR(callback);
-    return (WindowCell){ .tiles = G(MapTilesState200be70, R5), .cell_x = R8, .cell_y = R9 };
+    return (WindowCell){ .tiles = R5, .cell_x = R8, .cell_y = R9 };
 }
 
 /* Redraw the whole window through the map's put-tile-ids callback, moving
  * the window origin to the camera's tile. Returns the carried state as the
  * loops run out: cell_x is the row-start x popped one last time, cell_y is
  * 32 rows past the origin. */
-static WindowCell redraw_window(Rec_redraw_window_camera *camera, MapTilesState200be70 *tiles) {
-    u32 window_x = (u32)((s32)LDS16((u32)(uintptr_t)camera + CAMERA_X) >> 3);
-    u32 window_y = (u32)((s32)LDS16((u32)(uintptr_t)camera + CAMERA_Y) >> 3);
-    ST16((u32)(uintptr_t)tiles + TILES_WINDOW_X, window_x);
-    ST16((u32)(uintptr_t)tiles + TILES_WINDOW_Y, window_y);
+static WindowCell redraw_window(u32 camera, u32 tiles) {
+    u32 window_x = (u32)((s32)LDS16(camera + CAMERA_X) >> 3);
+    u32 window_y = (u32)((s32)LDS16(camera + CAMERA_Y) >> 3);
+    ST16(tiles + TILES_WINDOW_X, window_x);
+    ST16(tiles + TILES_WINDOW_Y, window_y);
 
     u32 cell_x = window_x, cell_y = window_y;  /* r3/r4 as the loop carries them */
     for (u32 row = 0; row < WINDOW_TILES; row++) {
         u32 row_start_x = cell_x;  /* pushed at row start, popped at row end */
         for (u32 col = 0; col < WINDOW_TILES; col++) {
             /* the map cell drawn at window cell (cell_x, cell_y) */
-            u32 map_x = cell_x - 15 + (LD8((u32)(uintptr_t)tiles + TILES_MAP_WIDTH) >> 1);
-            u32 map_y = cell_y - 10 + (LD8((u32)(uintptr_t)tiles + TILES_MAP_HEIGHT) >> 1);
+            u32 map_x = cell_x - 15 + (LD8(tiles + TILES_MAP_WIDTH) >> 1);
+            u32 map_y = cell_y - 10 + (LD8(tiles + TILES_MAP_HEIGHT) >> 1);
             WindowCell cell = get_map_cell_tile_ids(tiles, cell_x, cell_y, map_x, map_y);
-            cell = put_tile_ids(LD32((u32)(uintptr_t)cell.tiles + oMapTilesState200be70_UnkCallback_18),
-                                (u32)(uintptr_t)cell.tiles, cell.cell_x, cell.cell_y);
+            cell = put_tile_ids(LD32(cell.tiles + oMapTilesState200be70_UnkCallback_18),
+                                cell.tiles, cell.cell_x, cell.cell_y);
             tiles = cell.tiles;
             cell_x = cell.cell_x;
             cell_y = cell.cell_y;
@@ -100,21 +100,6 @@ static WindowCell redraw_window(Rec_redraw_window_camera *camera, MapTilesState2
         cell_y++;
     }
     return (WindowCell){ .tiles = tiles, .cell_x = cell_x, .cell_y = cell_y };
-}
-
-/* redrawBGTileIdsWindowCellByCell_8030808(r5 = eMapTilesState200be70, r10 = toolkit): full window redraw,
- * cell by cell. r10-r12 are never touched. */
-Next redrawBGTileIdsWindowCellByCell_8030808(void) {
-    WindowCell end = redraw_window(G(Rec_redraw_window_camera, LD32(R10 + oToolkit_CameraPtr)), G(MapTilesState200be70, R5));
-    /* registers as the original's loops run out: both counters reach 32,
-     * r3 is the row-start value popped one last time, r4 has counted 32
-     * rows; r2/r5/r6/r7 and lr stay the last callback's leftovers */
-    R0 = WINDOW_TILES;
-    R1 = WINDOW_TILES;
-    R3 = end.cell_x;
-    R4 = end.cell_y;
-    SET_FLAGS_CMP(WINDOW_TILES, WINDOW_TILES);
-    RETURN_TO_CALLER();
 }
 
 /* ── rows straight from the tilemap ──────────────────────────────────── */
@@ -190,25 +175,12 @@ Next copyTilemapLayerRowsToWindow_8030892(void) {
 
 /* Redraw both tilemap layers into the window whose origin is camera tile
  * (window_x, window_y). */
-static void redraw_from_tilemap(MapTilesState200be70 *tiles, u32 window_x, u32 window_y) {
-    Rec_redraw_from_tilemap_tilemap *tilemap = G(Rec_redraw_from_tilemap_tilemap, LD32((u32)(uintptr_t)tiles + oMapTilesState200be70_UnkCallback0C));
-    u32 map_width = LD8((u32)(uintptr_t)tiles + TILES_MAP_WIDTH);
-    u32 map_height = LD8((u32)(uintptr_t)tiles + TILES_MAP_HEIGHT);
-    copy_layer_rows((u32)(uintptr_t)tilemap + LD32((u32)(uintptr_t)tilemap + TILEMAP_LAYER_1), 1, map_width, map_height,
+static void redraw_from_tilemap(u32 tiles, u32 window_x, u32 window_y) {
+    u32 tilemap = LD32(tiles + oMapTilesState200be70_UnkCallback0C);
+    u32 map_width = LD8(tiles + TILES_MAP_WIDTH);
+    u32 map_height = LD8(tiles + TILES_MAP_HEIGHT);
+    copy_layer_rows(tilemap + LD32(tilemap + TILEMAP_LAYER_1), 1, map_width, map_height,
                     window_x, window_y);
-    copy_layer_rows((u32)(uintptr_t)tilemap + LD32((u32)(uintptr_t)tilemap + TILEMAP_LAYER_2), 2, map_width, map_height,
+    copy_layer_rows(tilemap + LD32(tilemap + TILEMAP_LAYER_2), 2, map_width, map_height,
                     window_x, window_y);
-}
-
-/* redrawBGTileMapWholeWindow_803086C(r0 = window x, r1 = window y, r5 = eMapTilesState200be70): the
- * maps' redraw callback (+0x20). r4-r7 are restored, r8/r9 keep the window
- * origin, r0-r3 and lr are the last row call's leftovers. */
-Next redrawBGTileMapWholeWindow_803086C(void) {
-    const u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R8 = R0;  /* the original moves the window origin into r8/r9, where the row helpers keep it */
-    R9 = R1;
-    redraw_from_tilemap(G(MapTilesState200be70, R5), R0, R1);
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
-    SET_FLAGS_CMP(WINDOW_TILES, WINDOW_TILES);  /* the second copy's last `cmp r5, #0x20` */
-    RETURN_TO_CALLER();
 }

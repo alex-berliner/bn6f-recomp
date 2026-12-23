@@ -19,7 +19,7 @@ evidence:
   detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
     calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
-  - cport/src/game/sprite_api.c
+  - cport/src/game/sprite.c
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on random inputs.
@@ -84,7 +84,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d722c690
   tool: tools/symdoc.py
-readable_c: cport/src/game/sprite_api.c
+- date: '2026-12-23'
+  what: moved from cport/src/game/sprite_api.c to cport/src/game/sprite.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  tool: tools/layout.py
+readable_c: cport/src/game/sprite.c
 coverage:
 - battle
 - battles1

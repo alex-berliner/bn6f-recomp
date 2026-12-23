@@ -3160,27 +3160,32 @@ Next battle_tickSoulWeaponCursorSlots_8142BB6(void) {
 }
 
 /* ── sub_8142BF4 ── */
-/* UNVERIFIED: the body of this function, loc_8142BFE, was not supplied, so it could not be
- * converted to typed C or checked. Please send its assembly, along with the definitions of
- * GUEST_CALL and RETURN_TO_CALLER.
- *
- * sub_8142BF4 is an alternate entry into loc_8142BFE with r7 = 0x14.
- *
- * register form: the entry pushes r4-r7 and lr, and the shared code it branches to pops that
- * frame, so the guest stack has to be built here. A typed function cannot express this.
- *
- * Risk: the original branches (no link) and the shared code returns straight to our caller.
- * GUEST_CALL followed by RETURN_TO_CALLER assumes that this return comes back here and leaves
- * LR usable. If the test fails on control flow, lr or SP, check this first. */
-Next sub_8142BF4(void) {
+/* The value this entry point hands to the shared routine in r7. */
+#define SUB_8142BF4_R7 0x14
+
+/* register form: loc_8142BFE is entered by a branch and pops the {r4-r7, lr} frame of its entry
+ * point, so that frame has to be on the guest stack, and it takes its value in r7. */
+static void run_loc_8142BFE(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7,
+                            u32 saved_lr, u32 value) {
     SP -= 20;
-    ST32(SP, R4);
-    ST32(SP + 4, R5);
-    ST32(SP + 8, R6);
-    ST32(SP + 12, R7);
-    ST32(SP + 16, LR);
-    R7 = 0x14;
+    ST32(SP, saved_r4);
+    ST32(SP + 4, saved_r5);
+    ST32(SP + 8, saved_r6);
+    ST32(SP + 12, saved_r7);
+    ST32(SP + 16, saved_lr);
+    R7 = value;
     GUEST_CALL(loc_8142BFE);
+}
+
+/* Entry into the shared routine at loc_8142BFE with its r7 value set to 0x14.
+ * The shared routine leaves the output registers and flags for the caller. */
+static void enter_loc_8142BFE_with_20(u32 saved_r4, u32 saved_r5, u32 saved_r6, u32 saved_r7,
+                                      u32 saved_lr) {
+    run_loc_8142BFE(saved_r4, saved_r5, saved_r6, saved_r7, saved_lr, SUB_8142BF4_R7);
+}
+
+Next sub_8142BF4(void) {
+    enter_loc_8142BFE_with_20(R4, R5, R6, R7, LR);
     RETURN_TO_CALLER();
 }
 

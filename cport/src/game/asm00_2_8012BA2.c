@@ -2539,6 +2539,32 @@ Next SetBattleNaviStatsHword_AllianceFromBattleObject(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── GetBattleNaviStatsByte_AllianceFromBattleObject ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1; bool c, v; } call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte_AllianceFromBattleObject;
+/* register form: generated wrapper: GetBattleNaviStatsAddr has no typed C interface yet */
+static inline call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte_AllianceFromBattleObject call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte_AllianceFromBattleObject(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetBattleNaviStatsAddr);
+    return (call_GetBattleNaviStatsAddr_result_GetBattleNaviStatsByte_AllianceFromBattleObject){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Read one stat byte from the NaviStats block of the side the battle object
+ * belongs to (its alliance selects whose stats are used). */
+static u8 get_alliance_navi_stats_byte(u32 battleObject, u32 statOffset) {
+    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
+    u32 naviStats = call_GetBattleNaviStatsAddr_GetBattleNaviStatsByte_AllianceFromBattleObject(alliance).r0;
+
+    return LD8(naviStats + statOffset);
+}
+
+/* GetBattleNaviStatsByte_AllianceFromBattleObject(r5 = *BattleObject, r1 = statOffset) -> r0
+ * r1, c and v are left as GetBattleNaviStatsAddr leaves them. */
+Next GetBattleNaviStatsByte_AllianceFromBattleObject(void) {
+    R0 = get_alliance_navi_stats_byte(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── GetBattleNaviStatsByte_AllianceFromBattleObject_8013782 ── */
 /*
  * GetBattleNaviStatsByte_AllianceFromBattleObject_8013782

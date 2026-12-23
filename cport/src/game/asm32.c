@@ -4011,6 +4011,62 @@ Next sub_810EAA2(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_initAttackSweep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r2; bool z, n, c, v; } call_object_setAttack0_result_ai_initAttackSweep;
+/* register form: generated wrapper: object_setAttack0 has no typed C interface yet */
+static inline call_object_setAttack0_result_ai_initAttackSweep call_object_setAttack0_ai_initAttackSweep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_setAttack0);
+    return (call_object_setAttack0_result_ai_initAttackSweep){ R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r1, r2, r3, r6, r8, r9, r10, r11, r12; bool c, v; } call_genericAI_movementRelated_8109952_result_ai_initAttackSweep;
+/* register form: generated wrapper: genericAI_movementRelated_8109952 has no typed C interface yet */
+static inline call_genericAI_movementRelated_8109952_result_ai_initAttackSweep call_genericAI_movementRelated_8109952_ai_initAttackSweep(u32 r5, u32 r6, u32 r7) {
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(genericAI_movementRelated_8109952);
+    return (call_genericAI_movementRelated_8109952_result_ai_initAttackSweep){ R1, R2, R3, R6, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle object counter that is bumped each time this attack is set up. */
+#define OBJECT_ATTACK_COUNTER 0x74
+
+/* Set up the AI's sweep attack: fill in the attack variables, switch the
+ * object to attack 0xB and restart the AI script from the beginning. */
+static void init_attack_sweep(u32 ai_data, u32 object, u32 ai_state, u32 attack_vars) {
+    ST8(object + OBJECT_ATTACK_COUNTER, LD8(object + OBJECT_ATTACK_COUNTER) + 1);
+
+    ST32(attack_vars + oAIAttackVars_PanelChooseCallback, A_battle_getObjPanelXy + 1);
+    /* attack duration depends on the enemy's version */
+    u32 version = LD8(ai_data + oAIData_Version_16);
+    ST16(attack_vars + oAIAttackVars_AttackDuration, LD8(A_byte_810E804 + version));
+    ST8(attack_vars + oAIAttackVars_AiDifficultyTier, 2);
+    ST8(attack_vars + oAIAttackVars_AttackBoost2, 0x14);
+    ST8(attack_vars + oAIAttackVars_TimerOrCycles, 0x15);
+    ST32(attack_vars + oAIAttackVars_ScratchVar, 3);
+    ST32(attack_vars + oAIAttackVars_AiAttackParam, 3);
+
+    call_object_setAttack0_ai_initAttackSweep(0xB, object);
+
+    /* the movement setup hands back the AI state pointer in r6 */
+    u32 new_ai_state = call_genericAI_movementRelated_8109952_ai_initAttackSweep(object, ai_state, attack_vars).r6;
+    ST8(new_ai_state + oAIState_ScriptId, 0);
+}
+
+/* ai_initAttackSweep(r4 = AI data, r5 = battle object, r6 = AI state, r7 = attack vars) */
+Next ai_initAttackSweep(void) {
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r7 = R7;   /* the original pushes and pops r4, r5, r7 */
+    u32 saved_r6 = R6;
+    init_attack_sweep(R4, R5, R6, R7);
+    R6 = saved_r6; /* preserved for the caller */
+    R4 = saved_r4, R5 = saved_r5, R7 = saved_r7;
+    RETURN_TO_CALLER();
+}
+
 /* ── ai_tryStartPanelReserveAttack ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_ai_pickRandomPanelNearEnemyPanelThunk_result;
@@ -12288,6 +12344,101 @@ static void setup_attack_target_and_dispatch(u32 targetX, u32 targetY, AIData *a
  *             r6 = dispatch param, r7 = attack vars) */
 Next aiAttack_aimAtTargetPanel_8111030(void) {
     setup_attack_target_and_dispatch(R0, R1, G(AIData, R4), G(BattleObject, R5), R6, G(AIAttackVars, R7));
+    RETURN_TO_CALLER();
+}
+
+/* ── ai_spawnPanelEffect ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_ai_spawnPanelEffect;
+/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
+static inline call_object_getCoordinatesForPanels_result_ai_spawnPanelEffect call_object_getCoordinatesForPanels_ai_spawnPanelEffect(u32 column, u32 row) {
+    PanelPos_object_getCoordinatesForPanels result = panel_to_screen_coords(column, row);
+    return (call_object_getCoordinatesForPanels_result_ai_spawnPanelEffect){ result.x, result.y };
+}
+
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline void call_spawn_t1_0x0_EffectObject_ai_spawnPanelEffect(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+}
+
+/* Low byte of the effect parameter: which t1 effect to spawn. */
+#define PANEL_EFFECT_ID 0x15
+
+/* Spawn effect 0x15 at the centre of panel (panelX, panelY), mirrored to match
+ * the facing of the AI's battle object. */
+static void spawn_panel_effect(u32 panelX, u32 panelY, u32 object) {
+    /* The effect is flipped when exactly one of alliance / direction flip is set.
+     * This goes in the second byte of the effect parameter. */
+    u32 flip = (u32)(LD8(object + oBattleObject_Alliance) ^
+                     LD8(object + oBattleObject_DirectionFlip)) << 8;
+
+    call_object_getCoordinatesForPanels_result_ai_spawnPanelEffect pos =
+        call_object_getCoordinatesForPanels_ai_spawnPanelEffect(panelX, panelY);
+
+    /* x, y from the panel, z = 0 */
+    call_spawn_t1_0x0_EffectObject_ai_spawnPanelEffect(pos.x, pos.y, 0, PANEL_EFFECT_ID | flip);
+}
+
+/* ai_spawnPanelEffect(r0 = panel x, r1 = panel y, r5 = battle object) */
+Next ai_spawnPanelEffect(void) {
+    /* The spawn call takes its parameter in r4, which the caller expects back. */
+    u32 savedR4 = R4;
+    spawn_panel_effect(R0, R1, R5);
+    R4 = savedR4;
+    RETURN_TO_CALLER();
+}
+
+/* ── spawn_effectAtPanel ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_spawn_effectAtPanel;
+/* generated wrapper: object_getCoordinatesForPanels calls its typed function panel_to_screen_coords directly (C values, no guest registers) */
+static inline call_object_getCoordinatesForPanels_result_spawn_effectAtPanel call_object_getCoordinatesForPanels_spawn_effectAtPanel(u32 column, u32 row) {
+    PanelPos_object_getCoordinatesForPanels result = panel_to_screen_coords(column, row);
+    return (call_object_getCoordinatesForPanels_result_spawn_effectAtPanel){ result.x, result.y };
+}
+
+typedef struct { u32 r3; } call_spawn_t1_0x0_EffectObject_result_spawn_effectAtPanel;
+/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
+static inline call_spawn_t1_0x0_EffectObject_result_spawn_effectAtPanel call_spawn_t1_0x0_EffectObject_spawn_effectAtPanel(u32 r1, u32 r2, u32 r3, u32 r4) {
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    GUEST_CALL(spawn_t1_0x0_EffectObject);
+    return (call_spawn_t1_0x0_EffectObject_result_spawn_effectAtPanel){ R3 };
+}
+
+/* Spawn type-1 effect 0x14 at the panel coordinates derived from (panelA, panelB).
+ * Bits 8+ of the spawn flags carry alliance XOR direction-flip. */
+#define EFFECT_SPAWN_BASE_FLAGS_spawn_effectAtPanel 0x14
+
+static void spawn_effect_at_panel(u32 panelA, u32 panelB, u32 battleObject) {
+    /* Read the flip bits before the coordinate call, as the original does. */
+    u32 alliance = LD8(battleObject + oBattleObject_Alliance);
+    u32 directionFlip = LD8(battleObject + oBattleObject_DirectionFlip);
+    u32 flipBits = (alliance ^ directionFlip) << 8;
+
+    call_object_getCoordinatesForPanels_result_spawn_effectAtPanel coords =
+        call_object_getCoordinatesForPanels_spawn_effectAtPanel(panelA, panelB);
+
+    call_spawn_t1_0x0_EffectObject_spawn_effectAtPanel(coords.x, coords.y, 0,
+                                   EFFECT_SPAWN_BASE_FLAGS_spawn_effectAtPanel | flipBits);
+}
+
+/* spawn_effectAtPanel: r0 = panel arg A, r1 = panel arg B, r5 = battle object.
+ * Preserves r4-r7; the spawn result (r3) is not used by callers.
+ * The spawn wrapper loads r4 with the effect flags, so r4 is saved on entry
+ * and restored on the way out, as the original's push/pop does. */
+Next spawn_effectAtPanel(void) {
+    u32 savedR4 = R4;
+    spawn_effect_at_panel(R0, R1, R5);
+    R4 = savedR4;
     RETURN_TO_CALLER();
 }
 

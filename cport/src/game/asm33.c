@@ -975,38 +975,79 @@ Next battle_updateFrame_8123558(void) {
 }
 
 /* ── sub_8123574 ── */
-/* sub_8123574: Initialize/advance some battle object state.
- *
- * Sets the object's mode field to 2, runs a chain of setup helpers, kicks off
- * a fade/sound effect via sprite_startAnimNoShadow_811B314(1, 3), and then if the screen is not
- * currently fading transitions the object's sub-state to 0xC / 0.
- *
- * Inputs:  r5 = object pointer, r6, r10, lr
- * Outputs: r5 preserved (caller-visible scratch).
- * Clobbers: r0-r3, lr, nz/c/v.
- */
-Next sub_8123574(void) {
-    /* Mode = 2. */
-    ST16(R5 + 0x20, 2);
-
-    /* Chain of setup routines (they read r5 implicitly via R5). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5; } call_battleObject_applyAIDataToAttackTable_8123BC0_result_sub_8123574;
+/* register form: generated wrapper: battleObject_applyAIDataToAttackTable_8123BC0 has no typed C interface yet */
+static inline call_battleObject_applyAIDataToAttackTable_8123BC0_result_sub_8123574 call_battleObject_applyAIDataToAttackTable_8123BC0_sub_8123574(u32 r5, u32 r6) {
+    R5 = r5;
+    R6 = r6;
     GUEST_CALL(battleObject_applyAIDataToAttackTable_8123BC0);
+    return (call_battleObject_applyAIDataToAttackTable_8123BC0_result_sub_8123574){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_runAttackTableApply_8123BE0_result_sub_8123574;
+/* register form: generated wrapper: battleObject_runAttackTableApply_8123BE0 has no typed C interface yet */
+static inline call_battleObject_runAttackTableApply_8123BE0_result_sub_8123574 call_battleObject_runAttackTableApply_8123BE0_sub_8123574(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_runAttackTableApply_8123BE0);
+    return (call_battleObject_runAttackTableApply_8123BE0_result_sub_8123574){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_runAITurnPhase_8123C00_result_sub_8123574;
+/* register form: generated wrapper: battleObject_runAITurnPhase_8123C00 has no typed C interface yet */
+static inline call_battleObject_runAITurnPhase_8123C00_result_sub_8123574 call_battleObject_runAITurnPhase_8123C00_sub_8123574(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_runAITurnPhase_8123C00);
+    return (call_battleObject_runAITurnPhase_8123C00_result_sub_8123574){ R5 };
+}
+
+typedef struct { u32 r5; } call_battleObject_refreshSlotForStatusIndex_8123D70_result;
+/* register form: generated wrapper: battleObject_refreshSlotForStatusIndex_8123D70 has no typed C interface yet */
+static inline call_battleObject_refreshSlotForStatusIndex_8123D70_result call_battleObject_refreshSlotForStatusIndex_8123D70(u32 r5) {
+    R5 = r5;
     GUEST_CALL(battleObject_refreshSlotForStatusIndex_8123D70);
+    return (call_battleObject_refreshSlotForStatusIndex_8123D70_result){ R5 };
+}
 
-    /* sprite_startAnimNoShadow_811B314(1, 3). */
-    R0 = 1;
-    R1 = 3;
+typedef struct { u32 r2, r5; } call_sprite_startAnimNoShadow_811B314_result;
+/* register form: generated wrapper: sprite_startAnimNoShadow_811B314 has no typed C interface yet */
+static inline call_sprite_startAnimNoShadow_811B314_result call_sprite_startAnimNoShadow_811B314(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(sprite_startAnimNoShadow_811B314);
+    return (call_sprite_startAnimNoShadow_811B314_result){ R2, R5 };
+}
 
-    /* If a screen fade is already active, leave the sub-state alone. */
-    GUEST_CALL(IsScreenFadeActive);
-    if (!ZERO_FLAG()) {
-        ST8(R5 + 2, 0xC);
-        ST8(R5 + 3, 0);
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_sub_8123574(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
+}
+
+/* Set up the battle object's AI and attack data, start its animation, and
+ * advance it to state 0xC depending on the screen fade check.
+ * Returns r5 (the object) as the last callee leaves it. */
+static u32 setup_ai_attack_state(u32 object, u32 aiData) {
+    ST16(object + 0x20, 2);
+
+    object = call_battleObject_applyAIDataToAttackTable_8123BC0_sub_8123574(object, aiData).r5;
+    object = call_battleObject_runAttackTableApply_8123BE0_sub_8123574(object).r5;
+    object = call_battleObject_runAITurnPhase_8123C00_sub_8123574(object).r5;
+    object = call_battleObject_refreshSlotForStatusIndex_8123D70(object).r5;
+    object = call_sprite_startAnimNoShadow_811B314(1, 3).r5;
+
+    /* Change state only if IsScreenFadeActive returns with Z clear. */
+    if (!call_IsScreenFadeActive_sub_8123574()) {
+        ST8(object + 2, 0xC); /* next state */
+        ST8(object + 3, 0);   /* restart its sub-state */
     }
+    return object;
+}
 
+/* sub_8123574(r5 = battle object, r6 = AI data) -> r5 */
+Next sub_8123574(void) {
+    R5 = setup_ai_attack_state(R5, R6);
     RETURN_TO_CALLER();
 }
 
@@ -1582,39 +1623,68 @@ Next chatbox_hideWhenEventFlag8Set_812377C(void) {
 }
 
 /* ── chatbox_restore_8123790 ── */
-/* chatbox_restore_8123790: chatbox state-restore triggered while a screen fade is active.
- * inputs:  r5, r10, lr
- * outputs: r5
- * clobbers: nz, c, v, r0, r1, r2, r3, lr
- * preserved: r4, r5, r6, r7
- *
- * When a fade is in progress, advance the chatbox step, then copy the
- * chatbox object at r5 into unk_2037780 (0x80 bytes), notify the
- * subsystem using the slot byte at +0xC from r5, and zero the snapshot
- * buffer (0x80 bytes). */
-Next chatbox_restore_8123790(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    if (ZERO_FLAG()) {
-        RETURN_TO_CALLER();
-    }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 screen_fade_active_flag(void);
+/* generated wrapper: IsScreenFadeActive calls its typed function screen_fade_active_flag directly (C values, no guest registers) */
+static inline bool call_IsScreenFadeActive_chatbox_restore_8123790(void) {
+    u32 result = screen_fade_active_flag();
+    return (u32)result == (u32)1;
+}
 
+typedef struct { u32 r5; } call_chatbox_8040818_result;
+/* register form: generated wrapper: chatbox_8040818 has no typed C interface yet */
+static inline call_chatbox_8040818_result call_chatbox_8040818(void) {
     GUEST_CALL(chatbox_8040818);
+    return (call_chatbox_8040818_result){ R5 };
+}
 
-    /* CopyWords(src=r5, dst=unk_2037780, size=0x80). */
-    R0 = R5;
-    R1 = A_unk_2037780;
-    R2 = 0x80;
-    GUEST_CALL(CopyWords);
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
+static inline void call_CopyWords_chatbox_restore_8123790(u32 src, u32 dest, u32 size) {
+    copy_words_CopyWords(src, dest, size);
+}
 
-    /* Notify the subsystem using the chatbox slot index byte at r5+0xC. */
-    R0 = LD8(R5 + 0xC);
+typedef struct { u32 r5; } call_sub_8049DDC_result;
+/* register form: generated wrapper: sub_8049DDC has no typed C interface yet */
+static inline call_sub_8049DDC_result call_sub_8049DDC(u32 r0) {
+    R0 = r0;
     GUEST_CALL(sub_8049DDC);
+    return (call_sub_8049DDC_result){ R5 };
+}
 
-    /* ZeroFillByWord(r5, 0x80) — clear the chatbox object itself. */
-    R0 = R5;
-    R1 = 0x80;
+typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_ZeroFillByWord_result;
+/* register form: generated wrapper: ZeroFillByWord has no typed C interface yet */
+static inline call_ZeroFillByWord_result call_ZeroFillByWord(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
     GUEST_CALL(ZeroFillByWord);
+    return (call_ZeroFillByWord_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
 
+enum {
+    CHATBOX_STATE_SIZE = 0x80,
+    CHATBOX_STATE_SLOT = 0xC, /* byte passed to sub_8049DDC */
+};
+
+/* Unless IsScreenFadeActive reports Z, copy the chatbox state to unk_2037780,
+ * run sub_8049DDC with its slot byte, then clear the block r5 points to.
+ * Returns r5 as the callees leave it, or unchanged on the early exit. */
+static u32 restore_chatbox(u32 r5) {
+    if (call_IsScreenFadeActive_chatbox_restore_8123790())
+        return r5;
+
+    u32 chatbox = call_chatbox_8040818().r5;
+    call_CopyWords_chatbox_restore_8123790(chatbox, A_unk_2037780, CHATBOX_STATE_SIZE);
+
+    /* sub_8049DDC also sets r5, and that is the block cleared afterwards */
+    u32 block = call_sub_8049DDC(LD8(chatbox + CHATBOX_STATE_SLOT)).r5;
+    call_ZeroFillByWord(block, CHATBOX_STATE_SIZE);
+    return block;
+}
+
+/* chatbox_restore_8123790(r5) -> r5 */
+Next chatbox_restore_8123790(void) {
+    R5 = restore_chatbox(R5);
     RETURN_TO_CALLER();
 }
 
@@ -2068,76 +2138,93 @@ Next drawBattleBackground_8123AB8(void) {
 }
 
 /* ── battleObject_applyAIDataToAttackTable_8123BC0 ── */
-/* battleObject_applyAIDataToAttackTable_8123BC0:
- * Passes a fixed argument set to battleObject_applyAIDataToAttackTable_8123C20 and returns its result untouched.
- * Arguments are all constants: the word table at dword_8123BDC, the byte
- * table at byte_81233D8, 1 in r1, 4 in r3 and a length of 0x1C in r4.
- * Like the original, this wrapper preserves r4-r7 across the call (it only
- * sets r4 as an argument, then restores the caller's value afterwards). */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void apply_ai_attack_entry(u32 obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
+/* generated wrapper: battleObject_applyAIDataToAttackTable_8123C20 calls its typed function apply_ai_attack_entry directly (C values, no guest registers) */
+static inline void call_battleObject_applyAIDataToAttackTable_8123C20(u32 statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 obj, u32 rangeParam) {
+    apply_ai_attack_entry(obj, (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
+}
+
+/* Run the shared "apply AI data to attack table" routine with this variant's
+ * fixed tables. The battle object in r5 is handed back unchanged. */
+u32 apply_ai_data_to_attack_table(u32 battle_object, u32 r6_value) {
+    call_battleObject_applyAIDataToAttackTable_8123C20(
+        A_dword_8123BDC,  /* word table: bytes 0x2E, 0x2F, 0x30 */
+        1,
+        A_byte_81233D8,   /* byte data table */
+        4,
+        0x1C,
+        battle_object,
+        r6_value);
+    return battle_object;
+}
+
+/* battleObject_applyAIDataToAttackTable_8123BC0(r5 = battle object, r6) -> r5 */
 Next battleObject_applyAIDataToAttackTable_8123BC0(void) {
-    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-
-    R0 = A_dword_8123BDC; /* pointer to the word table (0x302F2E) */
-    R1 = 1;
-    R2 = A_byte_81233D8;  /* pointer to the byte table */
-    R3 = 4;
-    R4 = 0x1C;            /* entry count */
-    GUEST_CALL(battleObject_applyAIDataToAttackTable_8123C20);
-
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops r4, r6, r7 */
+    R5 = apply_ai_data_to_attack_table(R5, R6);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runAttackTableApply_8123BE0 ── */
-/* battleObject_runAttackTableApply_8123BE0: thin wrapper around battleObject_applyAIDataToAttackTable_8123C20 with a fixed argument set.
- * r0 points at the 3-byte constant in the literal pool (dword_8123BFC =
- * 0x5A5856), r2 at the byte_81233E0 work area; the remaining arguments
- * (0x20, 5, 0x5C, 0) select its mode/geometry. The callee's r4/r6
- * arguments are set locally — the caller's r4-r7 are saved around the
- * call and restored on return. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void apply_ai_attack_entry(u32 obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
+/* generated wrapper: battleObject_applyAIDataToAttackTable_8123C20 calls its typed function apply_ai_attack_entry directly (C values, no guest registers) */
+static inline void call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAttackTableApply_8123BE0(u32 statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 obj, u32 rangeParam) {
+    apply_ai_attack_entry(obj, (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
+}
+
+/* Run the attack-table apply routine for one object (r5) with this entry point's
+ * fixed tables and settings. The object pointer comes back unchanged. */
+u32 run_attack_table_apply(u32 object) {
+    call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAttackTableApply_8123BE0(
+        A_dword_8123BFC,  /* constant bytes 0x56, 0x58, 0x5A */
+        0x20,
+        A_byte_81233E0,
+        5,
+        0x5C,
+        object,
+        0);
+    return object;
+}
+
+/* battleObject_runAttackTableApply_8123BE0(r5 = object) -> r5 */
 Next battleObject_runAttackTableApply_8123BE0(void) {
-    u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
-
-    R0 = A_dword_8123BFC; /* source data: the three bytes 0x5A, 0x58, 0x56 */
-    R1 = 0x20;
-    R2 = A_byte_81233E0;
-    R3 = 5;
-    R4 = 0x5C;
-    R6 = 0;
-    GUEST_CALL(battleObject_applyAIDataToAttackTable_8123C20);
-
-    R4 = r4;
-    R5 = r5;
-    R6 = r6;
-    R7 = r7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops r4, r6, r7 */
+    R5 = run_attack_table_apply(R5);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
 /* ── battleObject_runAITurnPhase_8123C00 ── */
-/* battleObject_runAITurnPhase_8123C00: prepare a fixed set of arguments and forward them to battleObject_applyAIDataToAttackTable_8123C20.
- * The color/palette table at dword_8123C1C (0x5B5957 = three BGR555 entries) and
- * the work buffer byte_81233E8 are passed by address; the remaining arguments
- * (0x40, 6, 0x60, -, 1) are constants. r4-r7 are restored to their entry values
- * on return, matching the original's push/pop around the call. */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void apply_ai_attack_entry(u32 obj, u8 *statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 rangeParam);
+/* generated wrapper: battleObject_applyAIDataToAttackTable_8123C20 calls its typed function apply_ai_attack_entry directly (C values, no guest registers) */
+static inline void call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAITurnPhase_8123C00(u32 statIdTable, u32 flagMask, u32 spawnTable, u32 attackParam, u32 statFieldOffset, u32 obj, u32 rangeParam) {
+    apply_ai_attack_entry(obj, (u8 *)(uintptr_t)statIdTable, flagMask, spawnTable, attackParam, statFieldOffset, rangeParam);
+}
+
+/* Run one AI turn phase: apply this phase's fixed AI data to the attack table of
+ * the battle object. Returns the object pointer unchanged (the original keeps r5
+ * across the call). */
+u32 run_ai_turn_phase_8123C00(u32 battleObject) {
+    call_battleObject_applyAIDataToAttackTable_8123C20_battleObject_runAITurnPhase_8123C00(
+        A_dword_8123C1C,   /* three data bytes: 0x57, 0x59, 0x5B */
+        0x40,
+        A_byte_81233E8,    /* AI data table */
+        6,
+        0x60,
+        battleObject,
+        1);
+    return battleObject;
+}
+
+/* battleObject_runAITurnPhase_8123C00(r5 = battle object) -> r5 */
 Next battleObject_runAITurnPhase_8123C00(void) {
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    R0 = A_dword_8123C1C;   /* color data */
-    R1 = 0x40;
-    R2 = A_byte_81233E8;    /* destination buffer */
-    R3 = 6;
-    R4 = 0x60;
-    R6 = 1;
-
-    GUEST_CALL(battleObject_applyAIDataToAttackTable_8123C20);
-
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
+    u32 saved_r4 = R4, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops r4, r6, r7 */
+    R5 = run_ai_turn_phase_8123C00(R5);
+    R4 = saved_r4, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 
@@ -2191,7 +2278,7 @@ static inline call_battle_alignRowCheck_81348DC_result call_battle_alignRowCheck
 /* Apply one AI attack entry to the object. The navi stat picked by the object's slot says whether
  * the attack is available: if so, store the stat, spawn the entry's records the first time, and run
  * its range check; if not, but it was set up before, call setFlags6Bit for it. */
-static void apply_ai_attack_entry(u32 obj, u8 *statIdTable, u32 flagMask, u32 spawnTable,
+void apply_ai_attack_entry(u32 obj, u8 *statIdTable, u32 flagMask, u32 spawnTable,
                                   u32 attackParam, u32 statFieldOffset, u32 rangeParam) {
     u32 slot = LD8(obj + OBJ_SLOT_INDEX);
     u32 statId = statIdTable[slot];
@@ -5982,6 +6069,227 @@ Next sprite_stage2InitBattleState_8124E7C(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_updateSceneFrame ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_updateSceneFrame;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_updateSceneFrame call_battleObject_initChipSpriteSlotBuffer_8126818_battle_updateSceneFrame(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_updateSceneFrame){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_updateSceneFrame;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_battle_updateSceneFrame call_battle_runTransition_8125444_battle_updateSceneFrame(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_battle_updateSceneFrame){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result_battle_updateSceneFrame;
+/* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
+static inline call_bg_drawArenaTiles_8125E78_result_battle_updateSceneFrame call_bg_drawArenaTiles_8125E78_battle_updateSceneFrame(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_drawArenaTiles_8125E78);
+    return (call_bg_drawArenaTiles_8125E78_result_battle_updateSceneFrame){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_battle_redrawChipSelectScrollColumn_result_battle_updateSceneFrame;
+/* register form: generated wrapper: battle_redrawChipSelectScrollColumn has no typed C interface yet */
+static inline call_battle_redrawChipSelectScrollColumn_result_battle_updateSceneFrame call_battle_redrawChipSelectScrollColumn_battle_updateSceneFrame(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_redrawChipSelectScrollColumn);
+    return (call_battle_redrawChipSelectScrollColumn_result_battle_updateSceneFrame){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateSceneFrame;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateSceneFrame call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateSceneFrame(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateSceneFrame){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* battle_updateSceneFrame: 08124ED4-08124F30 THUMB.
+ * Per-frame update of the battle scene: count the scene timer down, redraw the
+ * transition, arena and chip-select scroll, and refresh the two scroll sprites.
+ * The battle object is passed and returned in r5. The condition flags and the
+ * other result registers are left by the last callee, so the adapter does not
+ * set them. */
+static u32 battle_updateSceneFrameCore(u32 battleObj) {
+    u32 obj = battleObj;
+    s32 timer;
+    u32 spriteR0;
+    u32 spriteR1;
+
+    /* Re-initialise the chip sprite slot buffer (argument r0 = 0). */
+    obj = call_battleObject_initChipSpriteSlotBuffer_8126818_battle_updateSceneFrame(0, obj).r5;
+
+    /* Count the scene timer (+0x74) down by 2. At or below 0x6A, clamp it and
+     * set the scene state byte (+2) to 0x24. */
+    timer = (s32)LD32(obj + 0x74) - 2;
+    ST32(obj + 0x74, (u32)timer);
+    if (timer <= 0x6A) {
+        ST32(obj + 0x74, 0x6A);
+        ST8(obj + 2, 0x24);
+    }
+
+    ST32(obj + 0x70, 0xFF);
+
+    /* Redraw the transition, the arena tiles and the chip-select scroll column. */
+    obj = call_battle_runTransition_8125444_battle_updateSceneFrame(obj).r5;
+    obj = call_bg_drawArenaTiles_8125E78_battle_updateSceneFrame(obj).r5;
+    obj = call_battle_redrawChipSelectScrollColumn_battle_updateSceneFrame(obj).r5;
+
+    /* First scroll sprite. Its r0 is the word at +0x5C; its r1 is the halfword
+     * at +0x1C when +0x5C == 0x27. While the timer is still above 0x72 that is
+     * all, otherwise r1 is 0 unless the word at +0x64 == 0xF, which selects the
+     * halfword at +0x30 instead. */
+    spriteR1 = 0;
+    spriteR0 = LD32(obj + 0x5C);
+    if (spriteR0 == 0x27)
+        spriteR1 = LD16(obj + 0x1C);
+    if ((s32)LD32(obj + 0x74) <= 0x72) {
+        spriteR1 = 0;
+        spriteR0 = LD32(obj + 0x64);
+        if (spriteR0 == 0xF)
+            spriteR1 = LD16(obj + 0x30);
+    }
+    obj = call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateSceneFrame(spriteR0, spriteR1, 7).r5;
+
+    /* Second scroll sprite: r0 is the word at +0x60; r1 is the halfword at +0x26
+     * when that word == 5. */
+    spriteR1 = 0;
+    spriteR0 = LD32(obj + 0x60);
+    if (spriteR0 == 5)
+        spriteR1 = LD16(obj + 0x26);
+    obj = call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateSceneFrame(spriteR0, spriteR1, 4).r5;
+
+    return obj;
+}
+
+/* Thin adapter: r5 = battle object in, updated battle object out. */
+Next battle_updateSceneFrame(void) {
+    R5 = battle_updateSceneFrameCore(R5);
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_updateIntroState ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_updateIntroState;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_updateIntroState call_battleObject_initChipSpriteSlotBuffer_8126818_battle_updateIntroState(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_updateIntroState){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_updateIntroState;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_battle_updateIntroState call_battle_runTransition_8125444_battle_updateIntroState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_battle_updateIntroState){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_bg_drawArenaTiles_8125E78_result_battle_updateIntroState;
+/* register form: generated wrapper: bg_drawArenaTiles_8125E78 has no typed C interface yet */
+static inline call_bg_drawArenaTiles_8125E78_result_battle_updateIntroState call_bg_drawArenaTiles_8125E78_battle_updateIntroState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(bg_drawArenaTiles_8125E78);
+    return (call_bg_drawArenaTiles_8125E78_result_battle_updateIntroState){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_battle_redrawChipSelectScrollColumn_result_battle_updateIntroState;
+/* register form: generated wrapper: battle_redrawChipSelectScrollColumn has no typed C interface yet */
+static inline call_battle_redrawChipSelectScrollColumn_result_battle_updateIntroState call_battle_redrawChipSelectScrollColumn_battle_updateIntroState(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_redrawChipSelectScrollColumn);
+    return (call_battle_redrawChipSelectScrollColumn_result_battle_updateIntroState){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateIntroState;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateIntroState call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateIntroState(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_updateIntroState){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Battle object fields used by the intro. The names are descriptive guesses from how the code uses them.
+ * Replace them with the game.h names if those exist. */
+#define OBJ_STATE_BYTE       0x02   /* state byte, set to 0x18 when the intro timer ends */
+#define OBJ_MODE             0x64   /* compared with 0xF */
+#define OBJ_SUBMODE          0x5C   /* compared with 0x27 in the late intro */
+#define OBJ_LINK             0x60   /* compared with 5 */
+#define OBJ_SPRITE_SLOT      0x70   /* set to 0xFF every intro frame */
+#define OBJ_INTRO_TIMER      0x74   /* intro frame counter, advances by 2 */
+#define OBJ_HALF_30          0x30   /* halfword used as sprite argument */
+#define OBJ_HALF_1C          0x1C   /* halfword used as sprite argument */
+#define OBJ_HALF_26          0x26   /* halfword used as sprite argument */
+
+#define INTRO_TIMER_END_battle_updateIntroState      0x7C   /* timer stops here and the state byte advances */
+#define INTRO_LATE_STAGE     0x72   /* timer threshold for the late-intro sprite */
+
+/* Advance the intro frame counter. When it reaches the end value, clamp it and
+ * move the object to its next state. */
+static void intro_advance_timer(u32 obj) {
+    u32 timer = LD32(obj + OBJ_INTRO_TIMER) + 2;
+    ST32(obj + OBJ_INTRO_TIMER, timer);
+    if ((s32)timer >= INTRO_TIMER_END_battle_updateIntroState) {
+        ST32(obj + OBJ_INTRO_TIMER, INTRO_TIMER_END_battle_updateIntroState);
+        ST8(obj + OBJ_STATE_BYTE, 0x18);
+    }
+}
+
+/* Per-frame intro update: init the sprite buffer, advance the timer, draw the
+ * transition and arena and scroll column, then refresh the two intro sprites. */
+static void update_intro_state(u32 obj) {
+    obj = call_battleObject_initChipSpriteSlotBuffer_8126818_battle_updateIntroState(0, obj).r5;
+    intro_advance_timer(obj);
+    ST32(obj + OBJ_SPRITE_SLOT, 0xFF);
+
+    /* Each callee returns r5 as it left it, so keep the value it returns. */
+    obj = call_battle_runTransition_8125444_battle_updateIntroState(obj).r5;
+    obj = call_bg_drawArenaTiles_8125E78_battle_updateIntroState(obj).r5;
+    obj = call_battle_redrawChipSelectScrollColumn_battle_updateIntroState(obj).r5;
+
+    /* First sprite: the halfword comes from +0x30 in mode 0xF. Once the timer
+     * passes the late-stage threshold, the argument switches to the submode
+     * check and the +0x1C halfword when the submode is 0x27. */
+    u32 mode = LD32(obj + OBJ_MODE);
+    u32 halfword = 0;
+    if (mode == 0xF)
+        halfword = LD16(obj + OBJ_HALF_30);
+    if ((s32)LD32(obj + OBJ_INTRO_TIMER) >= INTRO_LATE_STAGE) {
+        halfword = 0;
+        mode = LD32(obj + OBJ_SUBMODE);
+        if (mode == 0x27)
+            halfword = LD16(obj + OBJ_HALF_1C);
+    }
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateIntroState(mode, halfword, 7);
+
+    /* Second sprite: the halfword comes from +0x26 when the link value is 5. */
+    u32 link = LD32(obj + OBJ_LINK);
+    u32 linkHalf = 0;
+    if (link == 5)
+        linkHalf = LD16(obj + OBJ_HALF_26);
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_updateIntroState(link, linkHalf, 4);
+}
+
+/* battle_updateIntroState: 08124F30-08124F8C THUMB */
+Next battle_updateIntroState(void) {
+    update_intro_state(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_8124F8C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C;
@@ -6098,6 +6406,111 @@ static void queue_chip_select_sprites(SubMenu *obj) {
 /* sub_8124F8C: queue the chip-select sprites for the battle object in r5. */
 Next sub_8124F8C(void) {
     queue_chip_select_sprites(G(SubMenu, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_chipSelectScrollOutTick_8124FE0 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_chipSelectScrollOutTick_8124FE0;
+/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
+static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_chipSelectScrollOutTick_8124FE0 call_battleObject_initChipSpriteSlotBuffer_8126818_battle_chipSelectScrollOutTick_8124FE0(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
+    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_battle_chipSelectScrollOutTick_8124FE0){ R5, R6 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_battle_runTransition_8125444_result_battle_chipSelectScrollOutTick_8124FE0;
+/* register form: generated wrapper: battle_runTransition_8125444 has no typed C interface yet */
+static inline call_battle_runTransition_8125444_result_battle_chipSelectScrollOutTick_8124FE0 call_battle_runTransition_8125444_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_runTransition_8125444);
+    return (call_battle_runTransition_8125444_result_battle_chipSelectScrollOutTick_8124FE0){ R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_battle_redrawChipSelectScrollColumn_result;
+/* register form: generated wrapper: battle_redrawChipSelectScrollColumn has no typed C interface yet */
+static inline call_battle_redrawChipSelectScrollColumn_result call_battle_redrawChipSelectScrollColumn_battle_chipSelectScrollOutTick_8124FE0(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_redrawChipSelectScrollColumn);
+    return (call_battle_redrawChipSelectScrollColumn_result){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7, r8, r9; } call_battle_drawChipSlotStripsTick_8126114_result;
+/* register form: generated wrapper: battle_drawChipSlotStripsTick_8126114 has no typed C interface yet */
+static inline call_battle_drawChipSlotStripsTick_8126114_result call_battle_drawChipSlotStripsTick_8126114(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_drawChipSlotStripsTick_8126114);
+    return (call_battle_drawChipSlotStripsTick_8126114_result){ R3, R4, R5, R6, R7, R8, R9 };
+}
+
+typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_chipSelectScrollOutTick_8124FE0;
+/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
+static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_chipSelectScrollOutTick_8124FE0 call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(u32 r0, u32 r1, u32 r2) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
+    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_battle_chipSelectScrollOutTick_8124FE0){ R0, R1, R2, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Field offsets used by the chip-select scroll-out tick (battle object struct). */
+#define oChipScroll_Pos        0x74  /* scroll position, counts down by 2 per tick */
+#define oChipScroll_Latch70    0x70  /* set to 0xFF every tick */
+#define oChipScroll_Byte2      0x02  /* byte set to 0x30 when the scroll finishes */
+#define oChipScroll_State      0x60  /* state/mode, 5 selects the value at 0x26 */
+#define oChipScroll_Value26    0x26  /* halfword used when state == 5 */
+#define oChipScroll_Cursor68   0x68  /* cursor id, 0x1D selects the halfword at 0x3A */
+#define oChipScroll_Value3A    0x3A  /* halfword used when cursor == 0x1D */
+#define oChipScroll_Slot64     0x64  /* slot id, 0xF selects the halfword at 0x30 */
+#define oChipScroll_Value30    0x30  /* halfword used when slot == 0xF */
+
+#define CHIP_SCROLL_OUT_END_POS   0x58  /* scroll position where the slide-out stops */
+#define CHIP_SCROLL_OUT_HOLD_BYTE 0x30
+#define CHIP_SCROLL_OUT_LIMIT     0x60  /* scroll position at which the sprites switch */
+
+/* One frame of the chip-select scroll-out animation for battle object `obj`. */
+static void chip_select_scroll_out_tick(u32 obj) {
+    /* Reset the chip slot sprite buffer for this frame. */
+    call_battleObject_initChipSpriteSlotBuffer_8126818_battle_chipSelectScrollOutTick_8124FE0(0, obj);
+
+    /* Slide the scroll position toward its end; stop and mark the object at the end. */
+    s32 scrollPos = (s32)LD32(obj + oChipScroll_Pos) - 2;
+    ST32(obj + oChipScroll_Pos, (u32)scrollPos);
+    if (scrollPos <= CHIP_SCROLL_OUT_END_POS) {
+        ST32(obj + oChipScroll_Pos, CHIP_SCROLL_OUT_END_POS);
+        ST8(obj + oChipScroll_Byte2, CHIP_SCROLL_OUT_HOLD_BYTE);
+    }
+
+    ST32(obj + oChipScroll_Latch70, 0xFF);
+
+    /* Advance the transition and redraw the chip select visuals. */
+    call_battle_runTransition_8125444_battle_chipSelectScrollOutTick_8124FE0(obj);
+    call_battle_redrawChipSelectScrollColumn_battle_chipSelectScrollOutTick_8124FE0(obj);
+    call_battle_drawChipSlotStripsTick_8126114(obj);
+
+    /* First sprite update: its arguments depend on the state and scroll position
+     * read after the calls above. */
+    u32 state = LD32(obj + oChipScroll_State);
+    scrollPos = (s32)LD32(obj + oChipScroll_Pos);
+    u32 spriteArg0 = state;
+    u32 spriteValue = (state == 5) ? LD16(obj + oChipScroll_Value26) : 0;
+    if (scrollPos <= CHIP_SCROLL_OUT_LIMIT) {
+        u32 cursor = LD32(obj + oChipScroll_Cursor68);
+        spriteArg0 = cursor;
+        spriteValue = (cursor == 0x1D) ? LD16(obj + oChipScroll_Value3A) : 0;
+    }
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(spriteArg0, spriteValue, 4);
+
+    /* Second sprite update, keyed by the slot id. */
+    u32 slot = LD32(obj + oChipScroll_Slot64);
+    u32 slotValue = (slot == 0xF) ? LD16(obj + oChipScroll_Value30) : 0;
+    call_sprite_setStructHalfwordPairOnThree_8117084_battle_chipSelectScrollOutTick_8124FE0(slot, slotValue, 7);
+}
+
+/* battle_chipSelectScrollOutTick_8124FE0(r5 = battle object) */
+Next battle_chipSelectScrollOutTick_8124FE0(void) {
+    chip_select_scroll_out_tick(R5);
     RETURN_TO_CALLER();
 }
 

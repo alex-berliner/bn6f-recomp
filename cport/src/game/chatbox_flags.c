@@ -36,10 +36,3 @@ Next chatbox_clearFlags_3e(void) {
     RETURN_TO_CALLER();
 }
 
-/* chatbox_maskFlags_3e(r0 = bits, r5 = chatbox) -> r0 = those of the bits that are set;
- * nz from it, so callers can branch on "any set". */
-Next chatbox_maskFlags_3e(void) {
-    R0 &= LD16(R5 + oChatbox_flags_3E);
-    SET_FLAGS_NZ(R0);
-    RETURN_TO_CALLER();
-}

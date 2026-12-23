@@ -1777,6 +1777,107 @@ Next sub_808997E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_808999C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { bool z, n, c, v; } call_battle_tickChipLockout_8089CB4_result_sub_808999C;
+/* register form: generated wrapper: battle_tickChipLockout_8089CB4 has no typed C interface yet */
+static inline call_battle_tickChipLockout_8089CB4_result_sub_808999C call_battle_tickChipLockout_8089CB4_sub_808999C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battle_tickChipLockout_8089CB4);
+    return (call_battle_tickChipLockout_8089CB4_result_sub_808999C){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r0, r5; bool c, v; } call_e_popScenarioEffectEntry_result;
+/* register form: generated wrapper: e_popScenarioEffectEntry has no typed C interface yet */
+static inline call_e_popScenarioEffectEntry_result call_e_popScenarioEffectEntry(void) {
+    GUEST_CALL(e_popScenarioEffectEntry);
+    return (call_e_popScenarioEffectEntry_result){ R0, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+typedef struct { u32 r2, r5, r10; } call_ow_dealDamageToCurrentNavi_result;
+/* register form: generated wrapper: ow_dealDamageToCurrentNavi has no typed C interface yet */
+static inline call_ow_dealDamageToCurrentNavi_result call_ow_dealDamageToCurrentNavi(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(ow_dealDamageToCurrentNavi);
+    return (call_ow_dealDamageToCurrentNavi_result){ R2, R5, R10 };
+}
+
+typedef struct { u32 r5; } call_e_clearScenarioEffectStateFlag_result;
+/* register form: generated wrapper: e_clearScenarioEffectStateFlag has no typed C interface yet */
+static inline call_e_clearScenarioEffectStateFlag_result call_e_clearScenarioEffectStateFlag(void) {
+    GUEST_CALL(e_clearScenarioEffectStateFlag);
+    return (call_e_clearScenarioEffectStateFlag_result){ R5 };
+}
+
+void set_ai_data_unk18(CutsceneState *aiData, u16 value);
+/* generated wrapper: ai_setAIDataUnk18_8089CB0 calls its typed function set_ai_data_unk18 directly (C values, no guest registers) */
+static inline void call_ai_setAIDataUnk18_8089CB0_sub_808999C(u32 value, u32 aiData) {
+    set_ai_data_unk18(G(CutsceneState, aiData), (u16)value);
+}
+
+typedef struct { u32 r0, r3; } call_GetCurPETNavi_result;
+/* register form: generated wrapper: GetCurPETNavi has no typed C interface yet */
+static inline call_GetCurPETNavi_result call_GetCurPETNavi(void) {
+    GUEST_CALL(GetCurPETNavi);
+    return (call_GetCurPETNavi_result){ R0, R3 };
+}
+
+typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; bool c, v; } call_GetMaxAndCurHPForCurPETNavi_80010D4_result_sub_808999C;
+/* register form: generated wrapper: GetMaxAndCurHPForCurPETNavi_80010D4 has no typed C interface yet */
+static inline call_GetMaxAndCurHPForCurPETNavi_80010D4_result_sub_808999C call_GetMaxAndCurHPForCurPETNavi_80010D4_sub_808999C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(GetMaxAndCurHPForCurPETNavi_80010D4);
+    return (call_GetMaxAndCurHPForCurPETNavi_80010D4_result_sub_808999C){ R0, R1, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Status byte value written once the scenario effect has been finished. */
+#define SCENARIO_STATUS_DONE 0x54
+/* AI data timer value armed after the scenario effect is handled. */
+#define SCENARIO_AI_TIMER 0x1E
+
+/* Ends the scenario effect: clears its state flag, arms the AI timer and
+ * marks the status byte done. The status pointer comes back from the
+ * clear call, as in the original. */
+static void end_scenario_effect(void) {
+    u32 status_ptr = call_e_clearScenarioEffectStateFlag().r5;
+    call_ai_setAIDataUnk18_8089CB0_sub_808999C(SCENARIO_AI_TIMER, status_ptr);
+    ST8(status_ptr, SCENARIO_STATUS_DONE);
+}
+
+/* Runs one step of the scenario effect for the status byte at status_ptr.
+ * Always returns 1 (the original sets r0 = 1 on every path). */
+static u32 run_scenario_effect(u32 status_ptr) {
+    /* Nothing to do while the chip lockout check reports Z. */
+    if (call_battle_tickChipLockout_8089CB4_sub_808999C(status_ptr).z)
+        return 1;
+
+    call_e_popScenarioEffectEntry_result popped = call_e_popScenarioEffectEntry();
+    if (popped.r0 == 0) {
+        end_scenario_effect();
+        return 1;
+    }
+
+    call_ow_dealDamageToCurrentNavi(popped.r0);
+
+    u32 pet = call_GetCurPETNavi().r0;
+    call_GetMaxAndCurHPForCurPETNavi_80010D4_result_sub_808999C hp =
+        call_GetMaxAndCurHPForCurPETNavi_80010D4_sub_808999C(pet);
+    if (hp.r0 == 0) {
+        end_scenario_effect();
+        return 1;
+    }
+
+    call_ai_setAIDataUnk18_8089CB0_sub_808999C(SCENARIO_AI_TIMER, hp.r5);
+    return 1;
+}
+
+/* sub_808999C(r5 = status pointer) -> r0 = 1 */
+Next sub_808999C(void) {
+    R0 = run_scenario_effect(R5);
+    SET_FLAGS_NZ(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80899D8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3; bool z, n, c, v; } call_IsScreenFadeActive_result_sub_80899D8;

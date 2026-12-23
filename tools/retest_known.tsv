@@ -3,3 +3,4 @@
 ai_chargeTargetPanelAttack	filled	4	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
 battleObject_projectAndQueueSprites_8003E18	filled	1	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
 battle_killObjectWithDependents	filled	3	known since the repairs of 2026-12-22 (r3 on a filled-in branch)
+scrollBGTileMapToCamera_8030580	filled	1	its C is right: the comparison calls the installed drawBGTileMapTopRows_8030722, which promises only r5 and r10 (difftest.cfg), not the carry flag

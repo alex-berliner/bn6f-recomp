@@ -316,15 +316,3 @@ Next sub_8047790(void) {
     RETURN_TO_CALLER();
 }
 
-/* dimUnownedChipStrip_8047CFA(r0 = row, r1 = chip, r2 = code, r4 = palette, r6 = count
- * the secret collection): dim an unowned chip's strip; r3 rides along. */
-Next dimUnownedChipStrip_8047CFA(void) {
-    /* the original pushes r0-r7 at entry and pops them at exit: every one
-     * of them leaves as it came, however the dimming went */
-    const u32 saved_r0 = R0, saved_r1 = R1, saved_r2 = R2, saved_r3 = R3,
-              saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    dim_unowned_chip_strip(R0, R7, R1, R2, R4, R3, R6 != 0);
-    R0 = saved_r0; R1 = saved_r1; R2 = saved_r2; R3 = saved_r3;
-    R4 = saved_r4; R5 = saved_r5; R6 = saved_r6; R7 = saved_r7;
-    RETURN_TO_CALLER();
-}

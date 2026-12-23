@@ -2395,6 +2395,72 @@ Next sub_811D1DC(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_811D20C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_sub_811D20C(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
+}
+
+typedef struct { u32 r2, r4, r5; } call_sprite_loadAnimationData_result_sub_811D20C;
+/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
+static inline call_sprite_loadAnimationData_result_sub_811D20C call_sprite_loadAnimationData_sub_811D20C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_loadAnimationData);
+    return (call_sprite_loadAnimationData_result_sub_811D20C){ R2, R4, R5 };
+}
+
+typedef struct { u32 r3; bool c, v; } call_sprite_noShadow_result_sub_811D20C;
+/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
+static inline call_sprite_noShadow_result_sub_811D20C call_sprite_noShadow_sub_811D20C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(sprite_noShadow);
+    return (call_sprite_noShadow_result_sub_811D20C){ R3, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Fields of the object in r5 */
+#define OBJ_FLAGS        0x00
+#define OBJ_VARIANT_sub_811D20C      0x05
+#define OBJ_STATE_sub_811D20C        0x09
+#define OBJ_TIMER        0x0C
+
+#define TIMER_RELOAD_sub_811D20C     10
+#define NO_ANIMATION     0xFF
+#define FLAGS_WITH_SPRITE 0x23
+#define NEXT_STATE       8
+
+/* Count down the object's timer. When it expires, reload it, start the animation
+ * chosen by the object's variant (if it has one) and move to state 8.
+ * Returns the value left in r1: unchanged while the timer is still running. */
+static u32 tick_then_start_variant_animation(u32 object, u32 r1) {
+    u16 timer = (u16)(LD16(object + OBJ_TIMER) - 1);
+    ST16(object + OBJ_TIMER, timer);
+    if (timer != 0)
+        return r1;
+
+    ST16(object + OBJ_TIMER, TIMER_RELOAD_sub_811D20C);
+
+    u32 result = A_byte_811D240;
+    u8 animation = LD8(A_byte_811D240 + LD8(object + OBJ_VARIANT_sub_811D20C));
+    if (animation != NO_ANIMATION) {
+        call_sprite_setAnimation_sub_811D20C(animation, object);
+        call_sprite_loadAnimationData_sub_811D20C(object);
+        call_sprite_noShadow_sub_811D20C(object);
+        ST8(object + OBJ_FLAGS, FLAGS_WITH_SPRITE);
+        result = FLAGS_WITH_SPRITE;
+    }
+
+    ST8(object + OBJ_STATE_sub_811D20C, NEXT_STATE);
+    return result;
+}
+
+/* sub_811D20C(r5 = object) -> r1; r2-r4 are whatever the sprite routines leave */
+Next sub_811D20C(void) {
+    R1 = tick_then_start_variant_animation(R5, R1);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_countdownFinishVariantAnim ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
@@ -10333,32 +10399,45 @@ Next naviSelect_queueFixedOamEntries_811F214(void) {
 }
 
 /* ── replaySpriteFrames_811F24C ── */
-/* replaySpriteFrames_811F24C: tick a counter at r5+0xC (clamped to max 3) and replay the first
- * (count+1) sprite/animation pairs into sprite_queueOamEntryThunk_802FE28. Each pair is two u32 entries
- * from the table at dword_811F278 (8 bytes per entry). */
-Next replaySpriteFrames_811F24C(void) {
-    /* Bump the local tick counter, clamped so it never exceeds 3 (i.e. count 0..3). */
-    u32 count = LD8(R5 + 0xC);
-    count = count + 1;
-    if ((s32)count <= (s32)3) {
-        ST8(R5 + 0xC, count);
-    }
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_sprite_queueOamEntryThunk_802FE28_result_replaySpriteFrames_811F24C;
+/* register form: generated wrapper: sprite_queueOamEntryThunk_802FE28 has no typed C interface yet */
+static inline call_sprite_queueOamEntryThunk_802FE28_result_replaySpriteFrames_811F24C call_sprite_queueOamEntryThunk_802FE28_replaySpriteFrames_811F24C(u32 r0, u32 r1, u32 r2, u32 r3) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+    return (call_sprite_queueOamEntryThunk_802FE28_result_replaySpriteFrames_811F24C){ R4, R5, R6, R7 };
+}
 
-    /* Walk the table, replaying each entry via sprite_queueOamEntryThunk_802FE28(lo, hi, 0, 1); the first
-     * entry always (the original tests the count only after a call). */
-    u32 tbl = A_dword_811F278;
-    u32 idx = 0;
+enum {
+    REPLAY_FRAME_COUNT_OFFSET = 0xC, /* u8: number of sprite frames to draw */
+    REPLAY_MAX_FRAMES = 3,
+    REPLAY_FRAME_ENTRY_SIZE = 8      /* two u32 words of OAM data per frame */
+};
+
+/* Reveal one more sprite frame (up to 3), then queue an OAM entry for each revealed frame. */
+static void replay_sprite_frames(u32 state) {
+    u32 count = LD8(state + REPLAY_FRAME_COUNT_OFFSET) + 1;
+    if (count <= REPLAY_MAX_FRAMES)
+        ST8(state + REPLAY_FRAME_COUNT_OFFSET, count);
+
+    u32 entry = A_dword_811F278;
+    s32 index = 0;
+    /* The first frame is always queued; the count is only tested after a call. */
     do {
-        R0 = LD32(tbl);
-        R1 = LD32(tbl + 4);
-        R2 = 0;
-        R3 = 1;
-        GUEST_CALL(sprite_queueOamEntryThunk_802FE28);
+        u32 attr01 = LD32(entry);
+        u32 attr2 = LD32(entry + 4);
+        call_sprite_queueOamEntryThunk_802FE28_replaySpriteFrames_811F24C(attr01, attr2, 0, 1);
+        entry += REPLAY_FRAME_ENTRY_SIZE;
+        index++;
+    } while (index < (s32)LD8(state + REPLAY_FRAME_COUNT_OFFSET));
+}
 
-        tbl += 8;
-        idx += 1;
-    } while ((s32)idx < (s32)LD8(R5 + 0xC));
-
+/* replaySpriteFrames_811F24C(r5 = state block) */
+Next replaySpriteFrames_811F24C(void) {
+    replay_sprite_frames(R5);
     RETURN_TO_CALLER();
 }
 
@@ -11226,79 +11305,112 @@ Next menu_moveCursorLeftRight_811FA0C(void) {
 }
 
 /* ── menu_moveCursorUpDown_811FA22 ── */
-/* Menu cursor: move one entry back or forward with the d-pad. Two entries
- * build the same frame and share the body at menu_moveCursor_811FA36: menu_moveCursorUpDown_811FA22
- * (up/down, below) and menu_moveCursorLeftRight_811FA0C (lifted; right/left, keys 0x20/0x10).
- *   push {r4-r7,lr}; sub sp, #0x10; frame = {back key, forward key, start, mode}
- * r0 = pressed keys, r1 = number of entries, r2 = mode (bit 0: wrap around
- * at the ends, bit 1: no sound), r3 = current index. Returns r0 = the new
- * index; SOUND_MENU_CUR_MOVE plays when it changes (unless silent). */
-enum { CURSOR_BACK_KEY = 0x0, CURSOR_FWD_KEY = 0x4, CURSOR_START = 0x8, CURSOR_MODE = 0xC, CURSOR_FRAME = 0x10 };
-enum { MODE_WRAP = 1, MODE_SILENT = 2 };
-
-Next menu_moveCursorUpDown_811FA22(void) {
-    Rec_menu_moveCursorUpDown_811FA22_sp *sp = G(Rec_menu_moveCursorUpDown_811FA22_sp, SP - 20);                           /* push {r4-r7,lr} */
-    ST32((u32)(uintptr_t)sp, R4); ST32((u32)(uintptr_t)sp + 4, R5); ST32((u32)(uintptr_t)sp + 8, R6); ST32((u32)(uintptr_t)sp + 12, R7); ST32((u32)(uintptr_t)sp + 16, LR);
-    SP = (u32)(uintptr_t)sp - CURSOR_FRAME;
-    ST32(SP + CURSOR_START, R3);
-    ST32(SP + CURSOR_BACK_KEY, 0x40);           /* KEY_UP */
-    ST32(SP + CURSOR_FWD_KEY, 0x80);            /* KEY_DOWN */
-    ST32(SP + CURSOR_MODE, R2);
-    R2 &= ~MODE_SILENT;                         /* the body tests r2 for the wrap bit */
-    return menu_moveCursor_811FA36();
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r10; } call_PlaySoundEffect_result_menu_moveCursorUpDown_811FA22;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_menu_moveCursorUpDown_811FA22 call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_menu_moveCursorUpDown_811FA22){ R1, R2, R3, R4, R10 };
 }
 
-Next menu_moveCursor_811FA36(void) {
-    u32 keys = R0, count = R1, wrap = R2, start = R3;
-    s32 index = (s32)start;
-    int moved = 0, wrapped_to_top = 0;
-    if (keys & LD32(SP + CURSOR_BACK_KEY)) {
-        R3 = LD32(SP + CURSOR_BACK_KEY);
-        moved = 1;
-        if (--index < 0) {                      /* past the first entry */
-            moved = 0;
-            if (!wrap) {
-                wrapped_to_top = 1;             /* stay on entry 0 */
-            } else {                            /* wrap to the last entry */
-                index = (s32)count - 1;
-                R3 = start;
-                moved = (u32)index != start;
-            }
+#define CURSOR_NO_SOUND 2 /* option bit: move silently (not part of the wrap setting) */
+
+typedef struct {
+    u32 index; /* new cursor position */
+    u32 r1;    /* leftovers the original returns in r1-r3 */
+    u32 r2;
+    u32 r3;
+} CursorMove;
+
+/* Step a menu cursor back or forward according to the keys, wrapping around the
+ * ends if `wrap` is non-zero (else stopping there). Plays the cursor sound when
+ * the cursor moved, unless the options ask for silence. */
+static CursorMove move_cursor(u32 keys, u32 count, u32 wrap, u32 index,
+                              u32 prevKeys, u32 nextKeys, u32 startIndex, u32 options) {
+    CursorMove result;
+    u32 cursor = index;
+    u32 lastLoaded = prevKeys; /* the value left in r3 */
+    bool moved = false;
+
+    if (keys & prevKeys) {
+        cursor--;
+        if ((s32)cursor >= 0) {
+            moved = true;
+        } else {
+            /* past the first entry: go to the last one, or to the first if not wrapping */
+            cursor = (wrap != 0) ? count - 1 : 0;
+            lastLoaded = startIndex;
+            moved = cursor != startIndex;
         }
     } else {
-        R3 = LD32(SP + CURSOR_FWD_KEY);
-        if (keys & R3) {
-            moved = 1;
-            if (++index >= (s32)count) {        /* past the last entry */
-                if (wrap) {
-                    wrapped_to_top = 1;         /* wrap to entry 0 */
-                } else {
-                    index--;
-                    moved = 0;
-                }
+        lastLoaded = nextKeys;
+        if (keys & nextKeys) {
+            cursor++;
+            if ((s32)cursor < (s32)count) {
+                moved = true;
+            } else if (wrap != 0) {
+                cursor = 0;
+                lastLoaded = startIndex;
+                moved = cursor != startIndex;
+            } else {
+                cursor--; /* stay on the last entry */
             }
         }
     }
-    if (wrapped_to_top) {                       /* loc_811FA74 */
-        index = 0;
-        R3 = start;
-        moved = start != 0;
-    }
+
+    result.index = cursor;
+    result.r1 = count;
+    result.r2 = wrap;
+    result.r3 = lastLoaded;
+
     if (moved) {
-        R1 = 2;                                 /* as the original (mov r1, #2) */
-        if (!(LD32(SP + CURSOR_MODE) & MODE_SILENT)) {
-            R0 = SOUND_MENU_CUR_MOVE;
-            GUEST_CALL(PlaySoundEffect);
+        result.r1 = CURSOR_NO_SOUND;
+        if (!(options & CURSOR_NO_SOUND)) {
+            /* the sound call keeps r1 and r3, but changes r2 */
+            result.r2 = call_PlaySoundEffect_menu_moveCursorUpDown_811FA22(SOUND_MENU_CUR_MOVE, wrap).r2;
         }
     }
-    R0 = (u32)index;
-    SET_FLAGS_ADD(R0, 0);                       /* mov r0, r4 (adds #0): C = V = 0 */
+    return result;
+}
 
-    Rec_menu_moveCursor_811FA36_sp *sp = G(Rec_menu_moveCursor_811FA36_sp, SP + CURSOR_FRAME);                 /* add sp, #0x10; pop {r4-r7,pc} */
-    R4 = LD32((u32)(uintptr_t)sp); R5 = LD32((u32)(uintptr_t)sp + 4); R6 = LD32((u32)(uintptr_t)sp + 8); R7 = LD32((u32)(uintptr_t)sp + 12);
-    u32 ret = LD32((u32)(uintptr_t)sp + 16);
-    SP = (u32)(uintptr_t)sp + 20;
-    RETURN_TO(ret);
+/* Up/Down cursor mover: Up steps back, Down steps forward. */
+static CursorMove move_cursor_up_down(u32 keys, u32 count, u32 options, u32 index) {
+    return move_cursor(keys, count, options & ~(u32)CURSOR_NO_SOUND, index,
+                       0x40 /* Up */, 0x80 /* Down */, index, options);
+}
+
+/* Shared body entered by the other cursor movers, with their key masks,
+ * starting index and options already stored in their stack frame. */
+static CursorMove move_cursor_with_frame(u32 keys, u32 count, u32 wrap, u32 index, u32 frame) {
+    u32 prevKeys = LD32(frame);
+    u32 nextKeys = LD32(frame + 4);
+    u32 startIndex = LD32(frame + 8);
+    u32 options = LD32(frame + 0xC);
+
+    return move_cursor(keys, count, wrap, index, prevKeys, nextKeys, startIndex, options);
+}
+
+/* menu_moveCursorUpDown_811FA22(r0 = keys, r1 = count, r2 = options, r3 = index) -> r0 = new index */
+Next menu_moveCursorUpDown_811FA22(void) {
+    CursorMove r = move_cursor_up_down(R0, R1, R2, R3);
+    R0 = r.index;
+    R1 = r.r1;
+    R2 = r.r2;
+    R3 = r.r3;
+    RETURN_TO_CALLER();
+}
+
+/* menu_moveCursor_811FA36(r0 = keys, r1 = count, r2 = wrap, r3 = index; frame at sp) -> r0 = new index */
+Next menu_moveCursor_811FA36(void) {
+    CursorMove r = move_cursor_with_frame(R0, R1, R2, R3, SP);
+    R0 = r.index;
+    R1 = r.r1;
+    R2 = r.r2;
+    R3 = r.r3;
+    SP += 0x10;
+    RETURN_POP_FRAME(0xF0);
 }
 
 /* ── object_computeAndQueueOamEntry_811FA98 ── */

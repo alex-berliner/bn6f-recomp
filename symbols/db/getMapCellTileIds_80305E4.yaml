@@ -26,7 +26,7 @@ evidence:
   detail: Written by Claude through the convert workflow (run convert-20261008-180009; the first verify failed to
     build on the lifter's false entries of getMapCellTileIds_80305E4, fixed in tools/lifter/not_entries.txt).
   refs:
-  - cport/src/game/bg_scroll.c
+  - cport/src/game/asm03_0_802F2C8.c
   reproduce: './wf convert --subsystem ''BG tile-map scrolling'' scrollBGTileMapToCamera_8030580 getMapCellTileIds_80305E4
     drawBGTileMapLeftColumns_803066E drawBGTileMapRightColumns_80306C8 drawBGTileMapTopRows_8030722 drawBGTileMapBottomRows_803077C
 
@@ -74,7 +74,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 20383c6b
   tool: tools/symdoc.py
-readable_c: cport/src/game/bg_scroll.c
+- date: '2026-12-23'
+  what: moved from cport/src/game/bg_scroll.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  tool: tools/layout.py
+readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
 - battles1

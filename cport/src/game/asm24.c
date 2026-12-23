@@ -712,21 +712,21 @@ static inline call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounter
     return (call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){ R0, R1, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r2, r5, r9, r12; } call_sub_808D11C_result;
+typedef struct { u32 r2, r5, r8, r9, r12; } call_ow_clearFlaggedMapTiles_808D11C_result;
 /* register form: generated wrapper: ow_clearFlaggedMapTiles_808D11C has no typed C interface yet */
-static inline call_sub_808D11C_result call_sub_808D11C(void) {
+static inline call_ow_clearFlaggedMapTiles_808D11C_result call_ow_clearFlaggedMapTiles_808D11C(void) {
     GUEST_CALL(ow_clearFlaggedMapTiles_808D11C);
-    return (call_sub_808D11C_result){ R2, R5, R9, R12 };
+    return (call_ow_clearFlaggedMapTiles_808D11C_result){ R2, R5, R8, R9, R12 };
 }
 
-typedef struct { u32 r3, r4, r5, r6, r7; Toolkit *r10; bool c, v; } call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C;
+typedef struct { u32 r3, r4, r5, r6, r7, r10; bool c, v; } call_sound_dispatchSmashHandler_8000672_result;
 /* register form: generated wrapper: sound_dispatchSmashHandler_8000672 has no typed C interface yet */
-static inline call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C call_sound_8000672_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1, u32 r2) {
+static inline call_sound_dispatchSmashHandler_8000672_result call_sound_dispatchSmashHandler_8000672(u32 r0, u32 r1, u32 r2) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     GUEST_CALL(sound_dispatchSmashHandler_8000672);
-    return (call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C){ R3, R4, R5, R6, R7, G(Toolkit, R10), CARRY_FLAG(), OVERFLOW_FLAG() };
+    return (call_sound_dispatchSmashHandler_8000672_result){ R3, R4, R5, R6, R7, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 typedef struct { u32 r1, r2; bool z, n; } call_TestPETMenuDataFlag_result;
@@ -746,24 +746,24 @@ static inline call_ReadOWPlayerObjectCoords_result call_ReadOWPlayerObjectCoords
 
 void set_facing_adjusted_coords(Rec_set_facing_adjusted_coords_obj *obj);
 /* generated wrapper: field_calcFacingTargetTile_808CCAC calls its typed function set_facing_adjusted_coords directly (C values, no guest registers) */
-static inline Rec_set_facing_adjusted_coords_obj *call_sub_808CCAC(Rec_set_facing_adjusted_coords_obj *obj) {
-    set_facing_adjusted_coords(obj);
+static inline u32 call_field_calcFacingTargetTile_808CCAC(u32 obj) {
+    set_facing_adjusted_coords(G(Rec_set_facing_adjusted_coords_obj, obj));
     return obj;
 }
 
-typedef struct { u32 r2, r5, r9; Toolkit *r10; u32 r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
+typedef struct { u32 r2, r5, r8, r9, r10, r11, r12; bool z, n; } call_reqBBS_pollTouchTrigger_808CD04_result;
 /* register form: generated wrapper: reqBBS_pollTouchTrigger_808CD04 has no typed C interface yet */
 static inline call_reqBBS_pollTouchTrigger_808CD04_result call_reqBBS_pollTouchTrigger_808CD04(void) {
     GUEST_CALL(reqBBS_pollTouchTrigger_808CD04);
-    return (call_reqBBS_pollTouchTrigger_808CD04_result){ R2, R5, R9, G(Toolkit, R10), R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_reqBBS_pollTouchTrigger_808CD04_result){ R2, R5, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-typedef struct { u32 r2, r5; Toolkit *r10; } call_pet_randomEncounterRewardStep_808CD24_result;
+typedef struct { u32 r2, r5, r10; } call_pet_randomEncounterRewardStep_808CD24_result;
 /* register form: generated wrapper: pet_randomEncounterRewardStep_808CD24 has no typed C interface yet */
 static inline call_pet_randomEncounterRewardStep_808CD24_result call_pet_randomEncounterRewardStep_808CD24(u32 r2) {
     R2 = r2;
     GUEST_CALL(pet_randomEncounterRewardStep_808CD24);
-    return (call_pet_randomEncounterRewardStep_808CD24_result){ R2, R5, G(Toolkit, R10) };
+    return (call_pet_randomEncounterRewardStep_808CD24_result){ R2, R5, R10 };
 }
 
 typedef struct { bool c, v; } call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C;
@@ -775,209 +775,104 @@ static inline call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounte
     return (call_ClearEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C){ CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 r0, r2, r5; Toolkit *r10; } call_jackIn_attemptJackInCheck_808CFB8_result;
+typedef struct { u32 r0, r2, r5, r10; } call_jackIn_attemptJackInCheck_808CFB8_result;
 /* register form: generated wrapper: jackIn_attemptJackInCheck_808CFB8 has no typed C interface yet */
 static inline call_jackIn_attemptJackInCheck_808CFB8_result call_jackIn_attemptJackInCheck_808CFB8(void) {
     GUEST_CALL(jackIn_attemptJackInCheck_808CFB8);
-    return (call_jackIn_attemptJackInCheck_808CFB8_result){ R0, R2, R5, G(Toolkit, R10) };
+    return (call_jackIn_attemptJackInCheck_808CFB8_result){ R0, R2, R5, R10 };
 }
 
-typedef struct { u32 r2, r5, r9, r12; } call_sub_808D108_result;
+typedef struct { u32 r2, r5, r8, r9, r12; } call_ow_setupMapTiles_808D108_result;
 /* register form: generated wrapper: ow_setupMapTiles_808D108 has no typed C interface yet */
-static inline call_sub_808D108_result call_sub_808D108(void) {
+static inline call_ow_setupMapTiles_808D108_result call_ow_setupMapTiles_808D108(void) {
     GUEST_CALL(ow_setupMapTiles_808D108);
-    return (call_sub_808D108_result){ R2, R5, R9, R12 };
+    return (call_ow_setupMapTiles_808D108_result){ R2, R5, R8, R9, R12 };
 }
 
-typedef struct { u32 r0, r1, r2, r3; Toolkit *r10; } call_battle_pickBattleStateInitPtr_808CC34_result;
+typedef struct { u32 r0, r1, r2, r3, r8, r10; } call_battle_pickBattleStateInitPtr_808CC34_result;
 /* register form: generated wrapper: battle_pickBattleStateInitPtr_808CC34 has no typed C interface yet */
 static inline call_battle_pickBattleStateInitPtr_808CC34_result call_battle_pickBattleStateInitPtr_808CC34(u32 r5) {
     R5 = r5;
     GUEST_CALL(battle_pickBattleStateInitPtr_808CC34);
-    return (call_battle_pickBattleStateInitPtr_808CC34_result){ R0, R1, R2, R3, G(Toolkit, R10) };
+    return (call_battle_pickBattleStateInitPtr_808CC34_result){ R0, R1, R2, R3, R8, R10 };
 }
 
-typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C;
+typedef struct { u32 r1, r2, r3; bool z, n; } call_StartCutscene_result;
 /* register form: generated wrapper: StartCutscene has no typed C interface yet */
-static inline call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C call_StartCutscene_pet_tryStartRandomEncounterStep_808CB0C(u32 r0, u32 r1) {
+static inline call_StartCutscene_result call_StartCutscene(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
     GUEST_CALL(StartCutscene);
-    return (call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
+    return (call_StartCutscene_result){ R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* pet_tryStartRandomEncounterStep_808CB0C: 0808CB0C-0808CBA0 THUMB */
+/* Overworld step data block (its address is read from dword_808CA44) */
+#define STEP_FACING_TIMER   0x03 /* u8: frames until the faced tile is recalculated */
+#define STEP_STARTED        0x0C /* u8: zero until the first-step setup is no longer needed */
+#define STEP_LAST_X         0x1A /* u16: player X, integer part */
+#define STEP_LAST_Y         0x1C /* u16: player Y, integer part */
 
-/* Offsets into the encounter-step data block (base loaded from 0x808CA44) */
-#define ENC_ACTIVE_OFFSET  0xC  /* u8: non-zero while an encounter is in progress */
-#define ENC_STEPS_OFFSET   0x3  /* u8: countdown before re-rolling the encounter */
-#define ENC_SAVED_X        0x1A /* u16: player X snapshotted at first activation */
-#define ENC_SAVED_Y        0x1C /* u16: player Y snapshotted at first activation */
-#define ENC_STEP_RESET     0x20 /* step-counter value written on (re-)activation */
+#define FACING_TIMER_RESET  0x20
+#define SILENT_MAP_GROUP    0x85 /* map group that skips the sound request */
 
-/* Map group where random encounters are suppressed */
+/* One overworld step: handle the event-flag gate, refresh the faced tile,
+ * poll touch triggers or a jack-in, then start a cutscene if one is picked.
+ * The data pointer stays in r5 across the callees in the original. */
+static void try_start_random_encounter_step(void) {
+    u32 data = LD32(A_dword_808CA44);
 
-/* Sound IDs played when an encounter attempt fires */
-#define SOUND_ENCOUNTER_ATTEMPT     0x1F
-#define SOUND_ENCOUNTER_ATTEMPT_SUB 0x13B
+    if (!call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD6).z) {          /* EVENT_9D6 set */
+        call_ow_clearFlaggedMapTiles_808D11C_result cleared = call_ow_clearFlaggedMapTiles_808D11C();
 
-/* PET-menu data flag index that blocks encounters */
-#define PET_MENU_FLAG_INDEX 1
+        if (call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD8).z)         /* EVENT_9D8 clear */
+            return;
 
-/* Battle-init sentinel meaning "no battle to start" */
-#define BATTLE_INIT_NONE 0
-
-/* jackIn check success code */
-#define JACKIN_SUCCESS 1
-
-typedef struct { u32 r2, r3, r10, r11; } EncounterStepResult;
-
-/* Drives the overworld random-encounter step machine for the PET area.
- * Returns the registers (r2, r3, r10, r11) that the original leaves for callers.
- * r5/r9/r12 are preserved by the original's push/pop, so they are not returned. */
-static EncounterStepResult pet_tryStartRandomEncounterStep(Toolkit *r10, u32 r11) {
-    /* Local data-pointer slot (caller's r5 is restored by pop; this is the working copy) */
-    u32 dataPtr = dword_808CA44;
-    /* The original does `ldr r5, [dword_808CA44]` and keeps it in r5 for the whole routine;
-     * callees that take r5 implicitly (jackIn_attemptJackInCheck, battle_pickBattleStateInitPtr,
-     * which tests [r5+4] == 2) must see it, not the caller's r5. */
-    R5 = dataPtr;
-
-    u32 r2 = 0, r3 = 0;
-
-    /* ---- Event gate: both EVENT_9D6 and EVENT_9D8 must be set ---- */
-    {
-        call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C f1 =
-            call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD6);
-        r3 = f1.r3;
-
-        if (!f1.z) {
-            /* EVENT_9D6 set: initialise sub-state */
-            call_sub_808D11C_result init = call_sub_808D11C();
-            r2 = init.r2;
-            dataPtr = init.r5;
-
-            call_TestEventFlagFromImmediate_result_pet_tryStartRandomEncounterStep_808CB0C f2 =
-                call_TestEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(9, 0xD8);
-            r3 = f2.r3;
-            if (f2.z) {
-                /* EVENT_9D8 not set — abort */
-                return (EncounterStepResult){r2, r3, (u32)(uintptr_t)r10, r11};
-            }
-
-            /* Skip encounter on the dedicated no-encounter map */
-            GameState *gameStatePtr = G(Toolkit, r10)->GameStatePtr;
-            u8 mapGroup = gameStatePtr->MapGroup;
-            if (mapGroup != MAP_GROUP_OVERWORLD) {
-                call_sound_8000672_result_pet_tryStartRandomEncounterStep_808CB0C snd =
-                    call_sound_8000672_pet_tryStartRandomEncounterStep_808CB0C(SOUND_ENCOUNTER_ATTEMPT,
-                                       SOUND_ENCOUNTER_ATTEMPT_SUB, r2);
-                r3 = snd.r3;
-                dataPtr = snd.r5;
-                r10 = snd.r10;
-            }
-        }
+        u32 game_state = LD32(A_eToolkit + oToolkit_GameStatePtr);
+        if (LD8(game_state + oGameState_MapGroup) != SILENT_MAP_GROUP)
+            call_sound_dispatchSmashHandler_8000672(0x1F, 0x13B, cleared.r2);
     }
 
-    /* ---- PET-menu guard: if the menu flag is set, no encounter ---- */
-    {
-        call_TestPETMenuDataFlag_result pet = call_TestPETMenuDataFlag(PET_MENU_FLAG_INDEX);
-        r2 = pet.r2;
-        if (!pet.z) {
-            return (EncounterStepResult){r2, r3, (u32)(uintptr_t)r10, r11};
-        }
-    }
+    if (!call_TestPETMenuDataFlag(1).z)
+        return;
 
-    /* ---- First activation: snapshot player position ---- */
-    if (LD8(dataPtr + ENC_ACTIVE_OFFSET) == 0) {
+    if (LD8(data + STEP_STARTED) == 0) {
+        /* remember where the player is and start the facing timer */
         call_ReadOWPlayerObjectCoords_result coords = call_ReadOWPlayerObjectCoords();
-        u32 playerX = coords.r0 >> 16;
-        u32 playerY = coords.r1 >> 16;
-        ST16(dataPtr + ENC_SAVED_X, playerX);
-        ST16(dataPtr + ENC_SAVED_Y, playerY);
-        ST8(dataPtr + ENC_STEPS_OFFSET, ENC_STEP_RESET);
-        r2 = coords.r2;
-        r3 = coords.r3;
+        ST16(data + STEP_LAST_X, coords.r0 >> 16);
+        ST16(data + STEP_LAST_Y, coords.r1 >> 16);
+        ST8(data + STEP_FACING_TIMER, FACING_TIMER_RESET);
     }
 
-    /* ---- Step-counter tick: when it reaches zero, re-roll the encounter ---- */
-    {
-        u8 steps = LD8(dataPtr + ENC_STEPS_OFFSET);
-        steps--;
-        ST8(dataPtr + ENC_STEPS_OFFSET, steps);
-
-        if (steps == 0) {
-            Rec_set_facing_adjusted_coords_obj *reset = call_sub_808CCAC(G(Rec_set_facing_adjusted_coords_obj, dataPtr));
-            dataPtr = (u32)(uintptr_t)reset;
-            ST8(dataPtr + ENC_STEPS_OFFSET, ENC_STEP_RESET);
-        }
+    u8 timer = (u8)(LD8(data + STEP_FACING_TIMER) - 1);
+    ST8(data + STEP_FACING_TIMER, timer);
+    if (timer == 0) {
+        data = call_field_calcFacingTargetTile_808CCAC(data);
+        ST8(data + STEP_FACING_TIMER, FACING_TIMER_RESET);
     }
 
-    /* ---- Touch trigger / jack-in branch ---- */
-    {
-        call_reqBBS_pollTouchTrigger_808CD04_result touch =
-            call_reqBBS_pollTouchTrigger_808CD04();
-        r2 = touch.r2;
-        dataPtr = touch.r5;
-        r10 = touch.r10;
-        r11 = touch.r11;
-
-        if (!touch.z) {
-            /* Touch confirmed → reward / encounter step */
-            call_pet_randomEncounterRewardStep_808CD24_result reward =
-                call_pet_randomEncounterRewardStep_808CD24(r2);
-            r2 = reward.r2;
-            dataPtr = reward.r5;
-            r10 = reward.r10;
-        } else {
-            /* No touch → try the jack-in shortcut */
-            call_ClearEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(0xB, 0xF1);
-
-            call_jackIn_attemptJackInCheck_808CFB8_result jack =
-                call_jackIn_attemptJackInCheck_808CFB8();
-            r2 = jack.r2;
-            dataPtr = jack.r5;
-            r10 = jack.r10;
-
-            if (jack.r0 == JACKIN_SUCCESS) {
-                call_sub_808D108_result d108 = call_sub_808D108();
-                r2 = d108.r2;
-                dataPtr = d108.r5;
-            }
-        }
+    call_reqBBS_pollTouchTrigger_808CD04_result touch = call_reqBBS_pollTouchTrigger_808CD04();
+    if (!touch.z) {
+        call_pet_randomEncounterRewardStep_808CD24(touch.r2);
+    } else {
+        call_ClearEventFlagFromImmediate_pet_tryStartRandomEncounterStep_808CB0C(0xB, 0xF1);            /* EVENT_BF1 */
+        if (call_jackIn_attemptJackInCheck_808CFB8().r0 == 1)
+            call_ow_setupMapTiles_808D108();
     }
 
-    /* ---- Battle initialization ---- */
-    {
-        call_battle_pickBattleStateInitPtr_808CC34_result battle =
-            call_battle_pickBattleStateInitPtr_808CC34(dataPtr);
-        r2 = battle.r2;
-        r3 = battle.r3;
-        r10 = battle.r10;
-
-        if (battle.r0 != BATTLE_INIT_NONE) {
-            call_StartCutscene_result_pet_tryStartRandomEncounterStep_808CB0C cut =
-                call_StartCutscene_pet_tryStartRandomEncounterStep_808CB0C(battle.r0, battle.r1);
-            r2 = cut.r2;
-            r3 = cut.r3;
-        }
-    }
-
-    return (EncounterStepResult){r2, r3, (u32)(uintptr_t)r10, r11};
+    call_battle_pickBattleStateInitPtr_808CC34_result script =
+        call_battle_pickBattleStateInitPtr_808CC34(data);
+    if (script.r0 != 0)
+        call_StartCutscene(script.r0, script.r1);
 }
 
 Next pet_tryStartRandomEncounterStep_808CB0C(void) {
-    /* push {r4-r7,lr} ... pop {r4-r7,pc}: r4-r7 reach the caller as they arrived */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-    EncounterStepResult out = pet_tryStartRandomEncounterStep(G(Toolkit, R10), R11);
-    R4 = savedR4;
-    R5 = savedR5;
-    R6 = savedR6;
-    R7 = savedR7;
-    R2 = out.r2;
-    R3 = out.r3;
-    R10 = out.r10;
-    R11 = out.r11;
+    /* r4-r7 go back to the caller as they arrived (the original pushes and pops them) */
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    try_start_random_encounter_step();
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

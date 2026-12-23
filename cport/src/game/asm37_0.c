@@ -4005,74 +4005,111 @@ Next navicust_NCP_HPPlus500(void) {
 }
 
 /* ── pet_processPETNaviStatSlots_813CBCC ── */
-/* pet_processPETNaviStatSlots_813CBCC: Process PETNavi stat slots 1..0xF by dispatching each slot's
- * registered handler from a computed function-pointer table.
- *
- * First clears the "processed" event flag (page 0x17, bit 0x20 = EVENT_1720).
- * If stat 0x1F == 1 (a special flag), delegates entirely to pet_zeroStatSlotBuffer and returns.
- * Otherwise, walks slots 1 through 0xF:
- *   1. Looks up a capped stat-type byte (0..3) via getUnk...813BF0C.
- *   2. Computes table index = statType*4 + slot*16.
- *   3. Loads the handler address from the table at A_byte_813CC18 + index.
- *   4. If non-null, calls it via indirect branch (bx), then re-sets the event flag.
- *   5. Increments the loop counter (which the handler may have modified).
- *
- * The push/pop of {r4-r7,lr} ensures the caller's r4-r7 are preserved despite
- * handlers freely clobbering registers via the indirect call.
- */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_ClearEventFlagFromImmediate_result;
+/* register form: generated wrapper: ClearEventFlagFromImmediate has no typed C interface yet */
+static inline call_ClearEventFlagFromImmediate_result call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(ClearEventFlagFromImmediate);
+    return (call_ClearEventFlagFromImmediate_result){ R3 };
+}
 
-/* EVENT_1720: page 0x17, bit 0x20 */
-#define EVENT_1720_PAGE  0x17u
-#define EVENT_1720_BIT   0x20u
+/* register form: generated wrapper: checkCurPETNaviStats1FIsOne_813C490 has no typed C interface yet */
+static inline u32 call_checkCurPETNaviStats1FIsOne_813C490(void) {
+    GUEST_CALL(checkCurPETNaviStats1FIsOne_813C490);
+    return R0;
+}
+
+typedef struct { u32 r2; } call_pet_zeroStatSlotBuffer_result;
+/* register form: generated wrapper: pet_zeroStatSlotBuffer has no typed C interface yet */
+static inline call_pet_zeroStatSlotBuffer_result call_pet_zeroStatSlotBuffer(void) {
+    GUEST_CALL(pet_zeroStatSlotBuffer);
+    return (call_pet_zeroStatSlotBuffer_result){ R2 };
+}
+
+/* register form: generated wrapper: getUnk200431cTableByteCapped3_813BF0C has no typed C interface yet */
+static inline u32 call_getUnk200431cTableByteCapped3_813BF0C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(getUnk200431cTableByteCapped3_813BF0C);
+    return R0;
+}
+
+typedef struct { u32 r1, r3; } call_SetEventFlagFromImmediate_result;
+/* register form: generated wrapper: SetEventFlagFromImmediate has no typed C interface yet */
+static inline call_SetEventFlagFromImmediate_result call_SetEventFlagFromImmediate(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(SetEventFlagFromImmediate);
+    return (call_SetEventFlagFromImmediate_result){ R1, R3 };
+}
+
+/* EVENT_1720, split into the two arguments of the event flag functions */
+#define EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC 0x17
+#define EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC 0x20
+
+#define NAVI_BUG_CATEGORY_END 0x10
+
+typedef struct {
+    u32 r2;    /* r2 as the handler left it */
+    s32 slot;  /* loop counter (r6) as the handler left it */
+} NaviBugHandlerResult;
+
+/* register form: calls a bug handler through its code address. The handler sees the
+ * original's registers (r0 = table offset, r1 = handler, r2 = 0, r6 = category), and
+ * r4-r7 are restored afterwards, as the original's final pop does. */
+static NaviBugHandlerResult call_navi_bug_handler(u32 handler, u32 offset, s32 slot) {
+    NaviBugHandlerResult result;
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+
+    R0 = offset;
+    R1 = handler;
+    R2 = 0;
+    R6 = (u32)slot;
+    GUEST_CALL_ADDR(handler);
+    result.r2 = R2;
+    result.slot = (s32)R6;
+
+    R4 = saved_r4;
+    R5 = saved_r5;
+    R6 = saved_r6;
+    R7 = saved_r7;
+    return result;
+}
+
+/* Apply the NaviCust bug effects to the current navi: for each bug category with a
+ * non-zero level (1-3), run that category and level's handler. EVENT_1720 is cleared
+ * first and set again after any handler runs. Returns the value left in r2. */
+static u32 process_navi_bug_slots(u32 r2) {
+    call_ClearEventFlagFromImmediate_pet_processPETNaviStatSlots_813CBCC(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
+
+    if (call_checkCurPETNaviStats1FIsOne_813C490() == 1) {
+        call_pet_zeroStatSlotBuffer(); /* keeps r2 as it was */
+        return r2;
+    }
+
+    for (s32 slot = 1; slot < NAVI_BUG_CATEGORY_END; slot++) {
+        u32 level = call_getUnk200431cTableByteCapped3_813BF0C((u32)slot);
+        if (level == 0)
+            continue;
+
+        /* the table holds 4 handler pointers (levels 0-3) per category */
+        u32 offset = (level << 2) + ((u32)slot << 4);
+        u32 handler = LD32(A_byte_813CC18 + offset);
+        r2 = 0;
+        if (handler == 0)
+            continue;
+
+        NaviBugHandlerResult result = call_navi_bug_handler(handler, offset, slot);
+        r2 = result.r2;
+        slot = result.slot;
+        call_SetEventFlagFromImmediate(EVENT_1720_HI_pet_processPETNaviStatSlots_813CBCC, EVENT_1720_LO_pet_processPETNaviStatSlots_813CBCC);
+    }
+    return r2;
+}
 
 Next pet_processPETNaviStatSlots_813CBCC(void) {
-    /* Save r4-r7 and lr (original: push {r4-r7,lr} / pop {r4-r7,pc}). */
-    u32 savedR4 = R4, savedR5 = R5, savedR6 = R6, savedR7 = R7;
-
-    /* Clear the "already processed this round" event flag. */
-    R0 = EVENT_1720_PAGE;
-    R1 = EVENT_1720_BIT;
-    GUEST_CALL(ClearEventFlagFromImmediate);
-
-    /* Special path: if PETNavi stat 0x1F == 1, delegate and skip all slots. */
-    GUEST_CALL(checkCurPETNaviStats1FIsOne_813C490);
-    if ((s32)R0 == 1) {
-        GUEST_CALL(pet_zeroStatSlotBuffer);
-        R4 = savedR4; R5 = savedR5; R6 = savedR6; R7 = savedR7;
-        RETURN_TO_CALLER();
-    }
-
-    /* Walk stat slots 1 through 0xF. */
-    R6 = 1;
-    while ((s32)R6 < 0x10) {
-        /* Get the capped stat-type (0..3) for this slot. */
-        R0 = R6;
-        GUEST_CALL(getUnk200431cTableByteCapped3_813BF0C);
-
-        if (R0 != 0) {
-            /* Table offset: statType * 4 + slot * 16 (entries are 32-bit pointers). */
-            R0 = (R0 << 2) + (R6 << 4);
-            R2 = 0;
-            R1 = LD32(A_byte_813CC18 + R0);
-
-            if (R1 != 0) {
-                /* Indirect call to the slot handler (original: mov lr, pc; bx r1).
-                 * Handler may clobber any register including R6. */
-                GUEST_CALL_ADDR(R1);
-
-                /* Mark this slot as processed by re-setting the event flag. */
-                R0 = EVENT_1720_PAGE;
-                R1 = EVENT_1720_BIT;
-                GUEST_CALL(SetEventFlagFromImmediate);
-            }
-        }
-
-        /* Advance loop counter; handler may have altered R6. */
-        R6 = R6 + 1;
-    }
-
-    /* Restore caller's r4-r7 (original: pop {r4-r7,pc}). */
-    R4 = savedR4; R5 = savedR5; R6 = savedR6; R7 = savedR7;
+    R2 = process_navi_bug_slots(R2);
     RETURN_TO_CALLER();
 }
 

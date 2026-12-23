@@ -16,11 +16,11 @@ evidence:
   detail: Readable version drafted by GLM-5.3 with tools/convert/farm.py and accepted only after matching the lifted
     function on the original's own captured calls (40) and random inputs; chosen and reviewed by Claude.
   refs:
-  - cport/src/game/battle_helpers.c
+  - cport/src/game/asm00_2_8012BA2.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/battle.trace 16100 20000 40 GetBattleNaviStatsByte_AllianceFromBattleObject
 
     ./wf farm --model zai/glm-5.3 --snapshots build/repro/snaps GetBattleNaviStatsByte_AllianceFromBattleObject   #
-    writes tools/convert/accepted/'
+    writes its accepted folder (tag archive-2026-12)'
   result: 'captured calls: ok; random: ok (re-checked with the current difftest, which checks the return target)'
 - method: difftest
   date: '2026-10-08'
@@ -67,7 +67,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 13c00f01
   tool: tools/symdoc.py
-readable_c: cport/src/game/battle_helpers.c
+- date: '2026-12-23'
+  what: moved from cport/src/game/battle_helpers.c to cport/src/game/asm00_2_8012BA2.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  tool: tools/layout.py
+readable_c: cport/src/game/asm00_2_8012BA2.c
 coverage:
 - battle
 - battles1

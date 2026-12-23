@@ -8,6 +8,121 @@
 #include "game.h"
 #include "runtime.h"
 
+/* ── sub_3005B00 ── */
+#define IRQ_IE_IF_ADDRESS      0x04000200  /* IE in the low half, IF in the high half */
+#define IRQ_IF_ADDRESS         0x04000202
+#define IRQ_IME_ADDRESS        0x04000208
+#define IRQ_SOUNDCNT_X_ADDRESS 0x04000084
+
+#define IRQ_VCOUNT  0x0004
+#define IRQ_GAMEPAK 0x2000
+
+/* interrupts left enabled while a handler runs, so they can nest */
+#define NESTABLE_IRQS 0x20C8
+
+#define PSR_N              0x80000000u
+#define PSR_Z              0x40000000u
+#define PSR_C              0x20000000u
+#define PSR_MODE_IRQ_MASKS 0xDF  /* mode bits and IRQ/FIQ disables */
+#define PSR_SYSTEM_MODE    0x1F  /* system mode, interrupts enabled */
+#define PSR_IRQ_MODE       0x92  /* IRQ mode, IRQs disabled */
+
+typedef struct {
+    u32 spsr;
+    u32 ime;
+    u32 ie_if;
+} InterruptedState;
+
+/* register form: calls the handler through its code address, keeping the
+ * interrupted code's system-mode LR on the system stack around the call. */
+static void call_interrupt_handler(u32 handler, u32 table_entry, u32 ie_if_left,
+                                   u32 cpsr, u32 table_offset) {
+    R0 = handler;
+    R1 = table_entry;
+    R2 = ie_if_left;
+    R3 = cpsr;
+    R12 = table_offset;
+    SP -= 4;
+    ST32(SP, LR);
+    GUEST_CALL_ADDR(handler);
+    LR = LD32(SP);
+    SP += 4;
+}
+
+/* Main interrupt handler: pick the highest-priority pending interrupt,
+ * acknowledge it and run its callback in system mode. */
+static InterruptedState handle_interrupt(void) {
+    /* bit numbers in priority order; the second list is used while the flag
+     * at dword_3001D60 is set, which lowers the priority of V-count */
+    static const u8 normal_order[14]  = { 2, 7, 6, 0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 13 };
+    static const u8 flagged_order[14] = { 7, 6, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13 };
+
+    InterruptedState saved;
+    saved.ie_if = LD32(IRQ_IE_IF_ADDRESS);
+    saved.ime = LD16(IRQ_IME_ADDRESS);
+    saved.spsr = cpu_get_spsr();
+
+    ST16(IRQ_IME_ADDRESS, 0);
+    u32 pending = saved.ie_if & (saved.ie_if >> 16);
+    const u8 *order = LD32(A_dword_3001D60) != 0 ? flagged_order : normal_order;
+
+    u32 irq = 0;
+    u32 table_offset = 13 * 4; /* also used if nothing is pending */
+    for (s32 i = 0; i < 14; i++) {
+        u32 bit = 1u << order[i];
+        if (pending & bit) {
+            irq = bit;
+            table_offset = order[i] * 4;
+            break;
+        }
+    }
+
+    /* every handler except V-count (in the normal order) may be interrupted */
+    if (!(order == normal_order && irq == IRQ_VCOUNT))
+        ST16(IRQ_IME_ADDRESS, 1);
+
+    /* cartridge removed: turn the sound off and hang */
+    if (irq == IRQ_GAMEPAK) {
+        ST8(IRQ_SOUNDCNT_X_ADDRESS, 0);
+        for (;;) {
+        }
+    }
+
+    ST16(IRQ_IF_ADDRESS, irq);
+    u32 ie_if_left = saved.ie_if & ~irq;
+    ST16(IRQ_IE_IF_ADDRESS, NESTABLE_IRQS & ie_if_left);
+
+    /* switch to system mode, with the flags left by the last priority test */
+    u32 cpsr = cpu_get_cpsr();
+    cpsr = (cpsr & ~(PSR_MODE_IRQ_MASKS | PSR_N | PSR_Z)) | PSR_SYSTEM_MODE;
+    if (irq == 0)
+        cpsr |= PSR_Z;
+    if (irq == 0 || irq >= 0x100)
+        cpsr &= ~PSR_C;
+    cpu_set_cpsr(cpsr, 9);
+
+    u32 table_entry = A_iInterruptCallbackTable + table_offset;
+    call_interrupt_handler(LD32(table_entry), table_entry, ie_if_left, cpsr, table_offset);
+
+    /* back to IRQ mode and restore the interrupted state */
+    cpu_set_cpsr((cpu_get_cpsr() & ~PSR_MODE_IRQ_MASKS) | PSR_IRQ_MODE, 9);
+    ST16(IRQ_IE_IF_ADDRESS, saved.ie_if);
+    ST16(IRQ_IME_ADDRESS, saved.ime);
+    cpu_set_spsr(saved.spsr, 9);
+    return saved;
+}
+
+/* sub_3005B00() -> r0 = SPSR, r1 = IME, r2 = IE/IF, r3 = 0x4000200;
+ * r12 and the flags are as the interrupt callback leaves them */
+Next sub_3005B00(void) {
+    InterruptedState saved = handle_interrupt();
+    R0 = saved.spsr;
+    R1 = saved.ime;
+    R2 = saved.ie_if;
+    R3 = IRQ_IE_IF_ADDRESS;
+    RETURN_TO_CALLER();
+}
+
 /* ── nullsub_38 ── */
 /* nullsub_38 (0x03005CD8): empty stub. The original is just `bx lr`, so it does nothing and returns. */
 static void nullsub_38_body(void) {
@@ -16,6 +131,46 @@ static void nullsub_38_body(void) {
 /* nullsub_38 (0x03005CD8): no inputs, no outputs. */
 Next nullsub_38(void) {
     nullsub_38_body();
+    RETURN_TO_CALLER();
+}
+
+/* ── t1_dispatchJumpTable ── */
+/* Returns the jump-table byte offset for the current state of eStruct200BC30. */
+static u32 get_jump_offset(void) { /* register form: calls eStruct200BC30_getJumpOffset00_pushpop, which has no typed C interface yet (noted by the tool) */
+    GUEST_CALL(eStruct200BC30_getJumpOffset00_pushpop);
+    return R0;
+}
+
+/* Runs one jump-table handler. It is entered with its own address in r0 and
+ * its table offset in r1, as in the original. */
+static void run_handler(u32 handler, u32 offset) { /* register form: calls through a guest code address (noted by the tool) */
+    R0 = handler;
+    R1 = offset;
+    GUEST_CALL_ADDR(handler);
+}
+
+/* The code that directly follows the dispatcher, which it falls through into.
+ * r0 still holds the popped return address at that point. */
+static void run_following_routine(u32 return_address) { /* register form: calls sub_3005CF0, which has no typed C interface yet (noted by the tool) */
+    R0 = return_address;
+    GUEST_CALL(sub_3005CF0);
+}
+
+/* Pick the handler for the current eStruct200BC30 state from iJumpTable3005D10,
+ * run it, then continue into sub_3005CF0.
+ * Returns the caller's return address, which the calls above would otherwise overwrite. */
+static u32 dispatch_jump_table(u32 return_address) {
+    u32 offset = get_jump_offset();
+    u32 handler = LD32(IWRAM_ROM(A_iJumpTable3005D10) + offset);
+
+    run_handler(handler, offset);
+    run_following_routine(return_address);
+    return return_address;
+}
+
+/* t1_dispatchJumpTable(lr) -> flags and r4-r12 as left by the called routines */
+Next t1_dispatchJumpTable(void) {
+    LR = dispatch_jump_table(LR);
     RETURN_TO_CALLER();
 }
 
@@ -1286,104 +1441,109 @@ Next _sprite_loadAnimationData(void) {
 }
 
 /* ── _sprite_update ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+#define SPRITE_FLAG2_SUB_FRAME 0x80  /* SpriteFlags2 bit 7: play the sub-frame list */
+#define FRAME_FLAG_END         0x80  /* frame flag bit 7: end marker, do not advance */
+#define FRAME_FLAG_RELOAD      0x40  /* frame flag bit 6: reload the animation data */
+
+#define FRAME_SIZE             3     /* AnimFrameDataPtr entry: index, duration, flags */
+#define SUB_FRAME_SIZE         0x14  /* AnimationSubFramePtr record */
+
 AnimLoadResult load_animation_frame(ObjectSprite *sprite);
-/* generated wrapper: _sprite_loadAnimationData calls its typed function load_animation_frame directly (C values, no guest registers) */
-static inline u32 call__sprite_loadAnimationData(ObjectSprite *sprite) {
-    return load_animation_frame(sprite).subframe;
-}
 
-/* Sprite animation update. sprite = r5 (the sprite object); r3 is passed through unless a
- * sub-frame step or animation reload changes it. Returns the output registers. */
-#define SPRITE_FLAG2_SUB_FRAME   0x80  /* SpriteFlags2 bit 7: play the sub-frame list */
-#define FRAME_FLAG_END           0x80  /* frame flag bit 7: end marker, do not advance */
-#define FRAME_FLAG_RELOAD        0x40  /* frame flag bit 6: reload the animation data */
-
+/* Tick the sprite's animation, stepping frames as they run out, then pick up the
+ * palette row of the frame now showing. Returns the output registers: r0 = frame table
+ * offset, r1 = palette row, r2 = frame record, r3 = last sub-frame record or reload
+ * result, else r3_in. */
 SpriteUpdateResult update_sprite_animation(ObjectSprite *sprite, u32 r3_in) {
     u32 r3 = r3_in;
 
-    /* Count the current frame down; advance the animation whenever it runs out. */
+    /* Count the current frame down; keep advancing while it has run out. */
     for (;;) {
-        s32 remaining = sprite->AnimFrameDuration - 1;
-        sprite->AnimFrameDuration = remaining;
-        if (remaining >= 0)
-            break;                      /* frame still showing: go draw it */
+        s32 time_left = sprite->AnimFrameDuration - 1;
+        sprite->AnimFrameDuration = time_left;
+        if (time_left >= 0)
+            break;
 
-        u32 flags;
+        u32 frame_flags;
         if ((sprite->SpriteFlags2 & SPRITE_FLAG2_SUB_FRAME) == 0) {
-            /* Plain frame table: 3 bytes per frame (duration, attribute flags, end flags). */
+            /* Plain frame list: step to the next 3-byte entry. */
             u32 frame = sprite->AnimFrameDataPtr;
-            flags = LD8(frame + 2);
-            if ((flags & FRAME_FLAG_END) == 0) {
-                frame += 3;
+            frame_flags = LD8(frame + 2);
+            if ((frame_flags & FRAME_FLAG_END) == 0) {
+                frame += FRAME_SIZE;
                 sprite->AnimFrameDataPtr = frame;
                 sprite->AnimFrameDuration = LD8(frame + 1);
                 sprite->AttributeFlags = LD8(frame + 2);
                 continue;
             }
         } else {
-            /* Sub-frame list: 0x14-byte records pointing at frame data. */
-            u32 sub = sprite->AnimationSubFramePtr;
-            r3 = sub;
-            flags = LD8(sub + 0x12);
-            if ((flags & FRAME_FLAG_END) == 0) {
-                sub += 0x14;
-                r3 = sub;
-                sprite->AnimationSubFramePtr = sub;
-                u32 resource = sprite->AnimationResourcePtr;
-                u32 *entry = G(u32, resource + LD32(sub + 8));
-                sprite->AnimFrameDataPtr = (u32)(uintptr_t)entry + *entry;
-                sprite->AnimFrameDuration = LD8(sub + 0x10);
-                sprite->AttributeFlags = LD8(sub + 0x12);
+            /* Sub-frame list: step to the next record and point at its frame data. */
+            u32 sub_frame = sprite->AnimationSubFramePtr;
+            r3 = sub_frame;
+            frame_flags = LD8(sub_frame + 0x12);
+            if ((frame_flags & FRAME_FLAG_END) == 0) {
+                sub_frame += SUB_FRAME_SIZE;
+                r3 = sub_frame;
+                sprite->AnimationSubFramePtr = sub_frame;
+                u32 table = sprite->AnimationResourcePtr + LD32(sub_frame + 8);
+                sprite->AnimFrameDataPtr = table + LD32(table);
+                sprite->AnimFrameDuration = LD8(sub_frame + 0x10);
+                sprite->AttributeFlags = LD8(sub_frame + 0x12);
                 continue;
             }
         }
 
-        /* End marker: reload the animation data if asked, else hold one tick. */
-        if (flags & FRAME_FLAG_RELOAD)
-            r3 = call__sprite_loadAnimationData(sprite);
+        /* End marker: reload the animation if asked, else hold for one more tick. */
+        if (frame_flags & FRAME_FLAG_RELOAD)
+            r3 = load_animation_frame(sprite).subframe;
         else
             sprite->AnimFrameDuration = 1;
     }
 
-    /* Draw: look up the palette row of the current frame. */
-    u8 *frame = G(u8, sprite->AnimFrameDataPtr);
-    u32 index = LD8((u32)(uintptr_t)frame) << 2;
-    Rec_update_sprite_animation_sub *sub = G(Rec_update_sprite_animation_sub, sprite->AnimationSubFramePtr);
-    u32 offset = LD32((u32)(uintptr_t)sub + 0xC);
-    u32 base = sprite->AnimationResourcePtr + offset;
-    u32 record = base + LD32(base + index);
-    u32 palette = LD8(record + 4) >> 4;
-    sprite->PaletteRowIndex = palette;
+    /* Look up the current frame's record and take its palette row (high nibble). */
+    u32 index = LD8(sprite->AnimFrameDataPtr);
+    u32 table_offset = LD32(sprite->AnimationSubFramePtr + 0xC);
+    u32 table = sprite->AnimationResourcePtr + table_offset;
+    u32 record = table + LD32(table + index * 4);
+    u32 palette_row = LD8(record + 4) >> 4;
+    sprite->PaletteRowIndex = palette_row;
 
-    SpriteUpdateResult result = { offset, palette, record, r3 };
+    SpriteUpdateResult result = { table_offset, palette_row, record, r3 };
     return result;
 }
 
-/* The C and V the update leaves: x such that x + x produces them. REGS: what the update returned.
- * V: signed overflow of (record offset + resource base), which gave the record address.
- * C: the last bit shifted out of the palette byte (bit 3). */
-u32 sprite_update_carry_overflow(const ObjectSprite *sprite, SpriteUpdateResult regs) {
-    u32 record = regs.r2;
-    u32 base = sprite->AnimationResourcePtr + regs.r0;
-    u32 record_offset = record - base;
-    u32 overflow = (~(record_offset ^ base) & (base ^ record)) >> 31;
-    u32 carry = (LD8(record + 4) >> 3) & 1;
+typedef struct {
+    SpriteUpdateResult regs;
+    bool carry;
+    bool overflow;
+} SpriteUpdateWithFlags;
 
-    return (carry << 31) | ((carry ^ overflow) << 30);
+/* Run the animation update and also work out the C and V flags it leaves. */
+static SpriteUpdateWithFlags update_sprite_with_flags(u32 address, u32 r3) {
+    ObjectSprite *sprite = G(ObjectSprite, address);
+    SpriteUpdateWithFlags result;
+    result.regs = update_sprite_animation(sprite, r3);
+
+    /* V: signed overflow of (table address + record offset), which gave the record. */
+    u32 record = result.regs.r2;
+    u32 table = sprite->AnimationResourcePtr + result.regs.r0;
+    u32 record_offset = record - table;
+    result.overflow = (~(record_offset ^ table) & (table ^ record)) >> 31;
+
+    /* C: last bit shifted out of the palette byte. */
+    result.carry = (LD8(record + 4) >> 3) & 1;
+    return result;
 }
 
-/* _sprite_update: r5 = sprite -> r0..r3, flags */
+/* _sprite_update(r5 = sprite) -> r0, r1, r2, r3, flags */
 Next _sprite_update(void) {
-    ObjectSprite *sprite = G(ObjectSprite, R5);
-    SpriteUpdateResult regs = update_sprite_animation(sprite, R3);
-    u32 carry_overflow = sprite_update_carry_overflow(sprite, regs);
-    R0 = regs.r0;
-    R1 = regs.r1;
-    R2 = regs.r2;
-    R3 = regs.r3;
-    SET_FLAGS_ADD(carry_overflow, carry_overflow);  /* C and V */
-    SET_FLAGS_NZ(regs.r1);                          /* N and Z */
+    SpriteUpdateWithFlags r = update_sprite_with_flags(R5, R3);
+    R0 = r.regs.r0;
+    R1 = r.regs.r1;
+    R2 = r.regs.r2;
+    R3 = r.regs.r3;
+    SET_FLAGS_NZ(r.regs.r1);
+    cpu.c = r.carry, cpu.v = r.overflow;
     RETURN_TO_CALLER();
 }
 

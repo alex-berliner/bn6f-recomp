@@ -4670,13 +4670,12 @@ Next getBattleArmPositionMaybe_8018810(void) {
 
 /* ── getIndexedSignedBytePair_8018842 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r0, r3; } call_getAnmSeqRowIndexTableEntry_8018886_result;
-/* register form: generated wrapper: getAnmSeqRowIndexTableEntry_8018886 has no typed C interface yet */
-static inline call_getAnmSeqRowIndexTableEntry_8018886_result call_getAnmSeqRowIndexTableEntry_8018886(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(getAnmSeqRowIndexTableEntry_8018886);
-    return (call_getAnmSeqRowIndexTableEntry_8018886_result){ R0, R3 };
+u32 get_anm_seq_row(u32 tableOffset, u32 rowIndex);
+typedef struct { u32 result; u32 value; } call_getAnmSeqRowIndexTableEntry_8018886_result;
+/* generated wrapper: getAnmSeqRowIndexTableEntry_8018886 calls its typed function get_anm_seq_row directly (C values, no guest registers) */
+static inline call_getAnmSeqRowIndexTableEntry_8018886_result call_getAnmSeqRowIndexTableEntry_8018886(u32 tableOffset, u32 rowIndex) {
+    u32 result = get_anm_seq_row(tableOffset, rowIndex);
+    return (call_getAnmSeqRowIndexTableEntry_8018886_result){ result, 0x44 };
 }
 
 /* getIndexedSignedBytePair_8018842(r0, r1, r2 = index, r4 preserved) -> r0, r1, r3, r4
@@ -4693,12 +4692,12 @@ static IndexedBytePair get_indexed_signed_byte_pair(u32 r0, u32 r1, u32 index, u
     call_getAnmSeqRowIndexTableEntry_8018886_result lookup =
         call_getAnmSeqRowIndexTableEntry_8018886(r0, r1);
 
-    Rec_get_indexed_signed_byte_pair_addr *addr = G(Rec_get_indexed_signed_byte_pair_addr, index + index + lookup.r0);
+    Rec_get_indexed_signed_byte_pair_addr *addr = G(Rec_get_indexed_signed_byte_pair_addr, index + index + lookup.result);
 
     IndexedBytePair out;
     out.r0 = addr->unk_00;
     out.r1 = addr->unk_01;
-    out.r3 = lookup.r3;
+    out.r3 = lookup.value;
     out.r4 = saved_r4;
     return out;
 }
@@ -6606,24 +6605,18 @@ Next battle_startPlayerContact(void) {
 }
 
 /* ── battleObject_tickCounterTimer_801A420 ── */
-/* Count the object's counter-hit window down by one frame, stopping at 0.
- * Returns the timer value from before the tick. */
-static u32 tick_counter_timer(BattleObject *battle_object) {
-    CollisionData *collision = battle_object->CollisionDataPtr;
-    u32 timer = collision->CounterTimer;
+/* Count the object's counter-hit window down by one frame, stopping at 0. */
+static void tick_counter_timer(u32 battle_object) {
+    u32 collision = LD32(battle_object + oBattleObject_CollisionDataPtr);
+    u8 timer = LD8(collision + oCollisionData_CounterTimer);
 
     if (timer != 0)
-        collision->CounterTimer = timer - 1;
-    return timer;
+        ST8(collision + oCollisionData_CounterTimer, timer - 1);
 }
 
-/* battleObject_tickCounterTimer_801A420(r5 = battle object) -> c, v */
-/* register form: C and V are outputs that keep the caller's values when the timer
- * is already 0, so the flags may only be written on the path that ticks it. */
+/* battleObject_tickCounterTimer_801A420(r5 = battle object) */
 Next battleObject_tickCounterTimer_801A420(void) {
-    u32 timer = tick_counter_timer(G(BattleObject, R5));
-    if (timer != 0)
-        SET_FLAGS_CMP(timer, 1);    /* flags of the original's `sub r0, #1` */
+    tick_counter_timer(R5);
     RETURN_TO_CALLER();
 }
 

@@ -685,6 +685,45 @@ Next battleObject_queueOamFrameAndAdvanceAnim(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_812D668 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+Rec_unk_2037780 *submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_sub_812D668(void) {
+    return (u32)(uintptr_t)submenu_work_address();
+}
+
+/* register form: generated wrapper: battleObject_queueOamFrameAndAdvanceAnim has no typed C interface yet */
+static inline void call_battleObject_queueOamFrameAndAdvanceAnim_sub_812D668(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(battleObject_queueOamFrameAndAdvanceAnim);
+}
+
+/* Queue the submenu sprite at (164, 32) and advance its animation. */
+static void draw_submenu_sprite(void) {
+    u32 work = call_submenu_getWork_sub_812D668();
+
+    call_battleObject_queueOamFrameAndAdvanceAnim_sub_812D668(
+        0xA4, 0x20, 0x34, 0x15, A_byte_8129178, work, 0x40000000, 2);
+}
+
+Next sub_812D668(void) {
+    u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
+    draw_submenu_sprite();
+    R4 = saved4;
+    R5 = saved5;
+    R6 = saved6;
+    R7 = saved7;
+    RETURN_TO_CALLER();
+}
+
 /* ── submenu_processConfirmCancelInput ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_work_address(void);
@@ -883,6 +922,132 @@ u32 submenu_toggle_nz(u32 aux, SubMenu *menu) {
 Next submenu_toggle(void) {
     u32 nz_src = submenu_toggle_nz(R2, G(SubMenu, R5));
     SET_FLAGS_NZ(nz_src);
+    RETURN_TO_CALLER();
+}
+
+/* ── submenu_updateCursorAndTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+Rec_unk_2037780 *submenu_work_address(void);
+/* generated wrapper: submenu_getWork calls its typed function submenu_work_address directly (C values, no guest registers) */
+static inline u32 call_submenu_getWork_submenu_updateCursorAndTiles(void) {
+    return (u32)(uintptr_t)submenu_work_address();
+}
+
+typedef struct { u32 r2, r4, r5, r6, r7, r10; bool z, n; } call_submenu_toggle_result;
+/* register form: generated wrapper: submenu_toggle has no typed C interface yet */
+static inline call_submenu_toggle_result call_submenu_toggle_submenu_updateCursorAndTiles(u32 r2, u32 r5) {
+    R2 = r2;
+    R5 = r5;
+    GUEST_CALL(submenu_toggle);
+    return (call_submenu_toggle_result){ R2, R4, R5, R6, R7, R10, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n; } call_battle_confirmSelectionEntry_result;
+/* register form: generated wrapper: battle_confirmSelectionEntry has no typed C interface yet */
+static inline call_battle_confirmSelectionEntry_result call_battle_confirmSelectionEntry(u32 r2, u32 r5, u32 r8) {
+    R2 = r2;
+    R5 = r5;
+    R8 = r8;
+    GUEST_CALL(battle_confirmSelectionEntry);
+    return (call_battle_confirmSelectionEntry_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+typedef struct { u32 r0, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
+/* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
+static inline call_menu_moveCursorUpDown_811FA22_result call_menu_moveCursorUpDown_811FA22(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
+    R0 = r0;
+    R1 = r1;
+    R2 = r2;
+    R3 = r3;
+    R4 = r4;
+    R5 = r5;
+    R6 = r6;
+    R7 = r7;
+    GUEST_CALL(menu_moveCursorUpDown_811FA22);
+    return (call_menu_moveCursorUpDown_811FA22_result){ R0, R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_copyBgTilesToBlock0_result_submenu_updateCursorAndTiles;
+/* register form: generated wrapper: copyBgTilesToBlock0 has no typed C interface yet */
+static inline call_copyBgTilesToBlock0_result_submenu_updateCursorAndTiles call_copyBgTilesToBlock0_submenu_updateCursorAndTiles(void) {
+    GUEST_CALL(copyBgTilesToBlock0);
+    return (call_copyBgTilesToBlock0_result_submenu_updateCursorAndTiles){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5; } call_sub_812D668_result_submenu_updateCursorAndTiles;
+/* register form: generated wrapper: sub_812D668 has no typed C interface yet */
+static inline call_sub_812D668_result_submenu_updateCursorAndTiles call_sub_812D668_submenu_updateCursorAndTiles(void) {
+    GUEST_CALL(sub_812D668);
+    return (call_sub_812D668_result_submenu_updateCursorAndTiles){ R4, R5 };
+}
+
+/* submenu_updateCursorAndTiles: 0812D748-0812D778 THUMB, bn6f asm34.s:585
+ * Per-frame update of the submenu. If submenu_toggle reports Z clear, nothing
+ * else happens. Otherwise, when no selection was confirmed, the held D-pad moves
+ * the cursor stored at work+0x34. The background tiles are refreshed unless the
+ * toggle returned early. */
+static void update_submenu_cursor_and_tiles(u32 toggleArg2, u32 toggleArg5, u32 confirmArg8) {
+    u32 work = call_submenu_getWork_submenu_updateCursorAndTiles();
+
+    call_submenu_toggle_result toggle = call_submenu_toggle_submenu_updateCursorAndTiles(toggleArg2, toggleArg5);
+    if (!toggle.z)
+        return;
+
+    call_battle_confirmSelectionEntry_result confirm =
+        call_battle_confirmSelectionEntry(toggle.r2, toggle.r5, confirmArg8);
+
+    if (confirm.z) {
+        /* No selection confirmed: move the cursor up or down from the held D-pad. */
+        u32 joypad = LD32(A_eToolkit + oToolkit_JoypadPtr);
+        u32 heldDpad = LD16(joypad + oJoypad_LowSensitivityHeld);
+        u32 cursorPos = LD16(work + 0x34);
+
+        call_menu_moveCursorUpDown_811FA22_result moved =
+            call_menu_moveCursorUpDown_811FA22(heldDpad, 7, 1, cursorPos,
+                                               confirm.r4, confirm.r5, confirm.r6, work);
+        ST16(work + 0x34, moved.r0);
+    }
+
+    call_copyBgTilesToBlock0_submenu_updateCursorAndTiles();
+    call_sub_812D668_submenu_updateCursorAndTiles();
+}
+
+/* submenu_updateCursorAndTiles(r2, r5, r8) -> no results (r8..r12 are left by the callees).
+ * The original pushes and pops r7, so the adapter restores it after the typed call. */
+Next submenu_updateCursorAndTiles(void) {
+    u32 savedR7 = R7;
+    update_submenu_cursor_and_tiles(R2, R5, R8);
+    R7 = savedR7;
+    RETURN_TO_CALLER();
+}
+
+/* ── battle_renderChipPackScreenTiles ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r4, r5, r6, r7; } call_copyBgTilesToBlock0_result;
+/* register form: generated wrapper: copyBgTilesToBlock0 has no typed C interface yet */
+static inline call_copyBgTilesToBlock0_result call_copyBgTilesToBlock0(void) {
+    GUEST_CALL(copyBgTilesToBlock0);
+    return (call_copyBgTilesToBlock0_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r4, r5; } call_sub_812D668_result;
+/* register form: generated wrapper: sub_812D668 has no typed C interface yet */
+static inline call_sub_812D668_result call_sub_812D668(void) {
+    GUEST_CALL(sub_812D668);
+    return (call_sub_812D668_result){ R4, R5 };
+}
+
+static void render_chip_pack_screen_tiles(u32 screen) {
+    /* Refresh the chip pack tiles only in screen state 0x20. */
+    if (LD8(screen + 2) != 0x20)
+        return;
+
+    call_copyBgTilesToBlock0();
+    call_sub_812D668();
+}
+
+Next battle_renderChipPackScreenTiles(void) {
+    render_chip_pack_screen_tiles(R5);
     RETURN_TO_CALLER();
 }
 

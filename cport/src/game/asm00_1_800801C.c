@@ -12654,20 +12654,36 @@ Next sub_800A80C(void) {
 }
 
 /* ── battle_getStateByteNibbles_800A832 ── */
-/* battle_getStateByteNibbles_800A832: read the battle state's Unk_1f byte and split it into nibbles.
- * Outputs: r0 = low nibble, r1 = high nibble, r2 = 0xF;
- * nz from the low nibble, c from bit 3 of the original byte (the LSR carry-out). */
+#define NIBBLE_MASK 0xF
+
+typedef struct {
+    u32 low;    /* low nibble of the battle result byte */
+    u32 high;   /* high nibble of the battle result byte */
+    u32 mask;   /* nibble mask, which callers also receive */
+    bool carry; /* bit 3 of the byte: the last bit shifted out to get the high nibble */
+} BattleResultNibbles;
+
+/* Split the current battle's result byte into its two nibbles. */
+static BattleResultNibbles get_battle_result_nibbles(void) {
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    u32 battle_result = LD8(battle_state + oBattleState_BattleResult);
+    BattleResultNibbles nibbles;
+
+    nibbles.low = battle_result & NIBBLE_MASK;
+    nibbles.high = battle_result >> 4;
+    nibbles.mask = NIBBLE_MASK;
+    nibbles.carry = (battle_result >> 3) & 1;
+    return nibbles;
+}
+
+/* battle_getStateByteNibbles_800A832() -> r0 = low nibble, r1 = high nibble, r2 = 0xF, nz, c */
 Next battle_getStateByteNibbles_800A832(void) {
-    BattleState *battleState = G(BattleState, LD32(R10 + oToolkit_BattleStatePtr));
-    u32 stateByte = LD8((u32)(uintptr_t)battleState + oBattleState_BattleResult);
-
-    R1 = stateByte >> 4;
-    R0 = stateByte & 0xF;
-    R2 = 0xF;
-
-    SET_FLAGS_NZ(R0);
-    cpu.c = (stateByte >> 3) & 1;
-
+    BattleResultNibbles r = get_battle_result_nibbles();
+    R0 = r.low;
+    R1 = r.high;
+    R2 = r.mask;
+    SET_FLAGS_NZ(r.low);
+    cpu.c = r.carry;
     RETURN_TO_CALLER();
 }
 

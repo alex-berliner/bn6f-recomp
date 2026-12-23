@@ -77,6 +77,56 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sprite_setFlip ── */
+/* Bits 4-5 of SpriteFlags3 and CurFrame hold the sprite's flip state. */
+#define SPRITE_FLIP_BITS 0x30
+
+typedef struct {
+    u32 frame;       /* new CurFrame value */
+    u32 flip;        /* flip bits now set on the sprite */
+    u32 sprite;      /* address of the object's sprite data */
+    bool carry;      /* last bit shifted out when placing the flip mode */
+    bool overflow;   /* signed overflow from locating the sprite data */
+} SpriteFlipResult;
+
+/* Set the flip state of an object's sprite.
+ * flipMode is shifted into bits 4-5: bit 0 and bit 1 select the two flips. */
+static SpriteFlipResult set_sprite_flip(u32 flipMode, u32 object) {
+    SpriteFlipResult result;
+
+    /* The high nibble of SpriteOffset gives where the sprite data sits within the object. */
+    u32 offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
+    u32 sprite = offset + object;
+
+    u32 flags = LD8(sprite + oObjectSprite_SpriteFlags3);
+    flags = (flags & ~SPRITE_FLIP_BITS) | (flipMode << 4);
+    ST8(sprite + oObjectSprite_SpriteFlags3, flags);
+
+    /* Mirror the new flip bits into the current frame byte. */
+    u32 flip = flags & SPRITE_FLIP_BITS;
+    u32 frame = (LD8(sprite + oObjectSprite_CurFrame) & ~SPRITE_FLIP_BITS) | flip;
+    ST8(sprite + oObjectSprite_CurFrame, frame);
+
+    result.frame = frame;
+    result.flip = flip;
+    result.sprite = sprite;
+    result.carry = ((flipMode >> 28) & 1) != 0;
+    result.overflow = ((~(offset ^ object) & (offset ^ sprite)) >> 31) != 0;
+    return result;
+}
+
+/* sprite_setFlip(r0 = flip mode, r5 = object) -> r0, r1, r2, r3, nz, c, v */
+Next sprite_setFlip(void) {
+    SpriteFlipResult r = set_sprite_flip(R0, R5);
+    R0 = SPRITE_FLIP_BITS;
+    R2 = r.flip;
+    R3 = r.sprite;
+    SET_FLAGS_NZ(R1 = r.frame);
+    cpu.c = r.carry;
+    cpu.v = r.overflow;
+    RETURN_TO_CALLER();
+}
+
 /* ── sprite_getFlip ── */
 enum {
     SPRITE_FRAME_FLIP_MASK = 0x30,

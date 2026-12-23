@@ -942,28 +942,29 @@ Next object_updateSpriteTimestop(void) {
 
 /* ── battleObject_tickSpriteAnim_801BC24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 pausedFlag, flagsPtr; bool z, n; } call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24;
-/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
+BattlePauseQuery query_battle_paused(void);
+typedef struct { u32 value; bool z; } call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24;
+/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
 static inline call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24 call_battle_isPaused_battleObject_tickSpriteAnim_801BC24(void) {
-    GUEST_CALL(battle_isPaused);
-    return (call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    BattlePauseQuery result = query_battle_paused();
+    return (call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24){ (u32)(uintptr_t)result.game_state, result.paused == 0 };
 }
 
-typedef struct { u32 battleFlags, timeStopMask; bool z, n; } call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24;
-/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
+u32 battle_time_stop_flag(void);
+typedef struct { u32 value; bool z; } call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24;
+/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
 static inline call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24 call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24(void) {
-    GUEST_CALL(battle_isTimeStop);
-    return (call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
+    u32 result = battle_time_stop_flag();
+    return (call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24){ 4, result == 0 };
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
+static inline void call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(u32 animationIndex, u32 object) {
+    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
 }
 
-typedef struct { u32 animDataPtr, dataOffset, animSlot, scratch, objAddr; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24;
+typedef struct { u32 r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24;
 /* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
 static inline call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24 call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(u32 r5) {
     R5 = r5;
@@ -971,104 +972,56 @@ static inline call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_8
     return (call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24){ R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-typedef struct { u32 status, spriteSlot, frameIndex, frameTimer, spriteOffset, objAddr; bool z, n, c, v; } call_sprite_update_result;
+typedef struct { u32 r0, r1, r2, r3, r4, r5; bool z, n, c, v; } call_sprite_update_result;
 /* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result call_sprite_update(BattleObject *r5) {
-    R5 = (u32)(uintptr_t)r5;
+static inline call_sprite_update_result call_sprite_update(u32 r5) {
+    R5 = r5;
     GUEST_CALL(sprite_update);
     return (call_sprite_update_result){ R0, R1, R2, R3, R4, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
 #define OBJ_FLAG_ACTIVE            0x01  /* object animates only when this bit is set */
-#define OBJ_FLAG_HIDDEN            0x08  /* hidden objects are not animated */
-#define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* skips the time-stop check */
+#define OBJ_FLAG_HIDDEN            0x08  /* this bit set: the object is not animated */
+#define OBJ_FLAG_IGNORES_TIME_STOP 0x10  /* object keeps animating during time stop */
 
-/* How one tick ended. The two flag exits leave the flag test behind in the
- * registers; the callee exits and the advance path leave what the last callee
- * left; the changed path also leaves the current animation number in r0. */
-typedef enum {
-    ANIM_SKIP_NOT_ACTIVE,  /* object's active bit is clear */
-    ANIM_SKIP_HIDDEN,      /* object's hidden bit is set */
-    ANIM_SKIP_CALLEE,      /* paused or time-stopped: nothing else was done */
-    ANIM_CHANGED,          /* new animation loaded */
-    ANIM_ADVANCED          /* same animation: advanced one step */
-} AnimTickOutcome;
+/* Advance a battle object's sprite animation for this frame, unless the battle
+ * is paused, the object is inactive or hidden, or time is stopped for an object
+ * that does not ignore it.
+ * Returns the value left in r1: the flag bit that rejected the object, or
+ * whatever the last game function called left there. */
+static u32 tick_battle_object_sprite_anim(u32 obj) {
+    call_battle_isPaused_result_battleObject_tickSpriteAnim_801BC24 paused = call_battle_isPaused_battleObject_tickSpriteAnim_801BC24();
+    if (!paused.z)
+        return paused.value;
 
-typedef struct {
-    AnimTickOutcome outcome;
-    u8 flags;              /* the object's flags byte, read before the tests */
-    u8 loadedAnim;         /* animation number recorded on the changed path */
-} AnimTickResult;
+    u8 flags = LD8(obj + oObjectHeader_Flags);
+    if (!(flags & OBJ_FLAG_ACTIVE))
+        return OBJ_FLAG_ACTIVE;
+    if (flags & OBJ_FLAG_HIDDEN)
+        return OBJ_FLAG_HIDDEN;
 
-/* Advance a battle object's sprite animation unless the battle is paused,
- * the object is inactive or hidden, or time is stopped for an object that
- * does not ignore it. */
-static AnimTickResult tick_object_sprite_anim(BattleObject *obj, BattleObject *objAddr) {
-    AnimTickResult result;
-    u8 flags;
-    u8 curAnim;
-    u8 lastAnim;
-
-    result.outcome = ANIM_SKIP_CALLEE;
-    result.flags = 0;
-    result.loadedAnim = 0;
-
-    /* Nothing animates while the battle is paused. */
-    if (!call_battle_isPaused_battleObject_tickSpriteAnim_801BC24().z)
-        return result;
-
-    flags = obj->Flags;
-    result.flags = flags;
-    if (!(flags & OBJ_FLAG_ACTIVE)) {
-        result.outcome = ANIM_SKIP_NOT_ACTIVE;
-        return result;
-    }
-    if (flags & OBJ_FLAG_HIDDEN) {
-        result.outcome = ANIM_SKIP_HIDDEN;
-        return result;
-    }
-
-    /* Ordinary objects freeze during time stop. */
     if (!(flags & OBJ_FLAG_IGNORES_TIME_STOP)) {
-        if (!call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24().z)
-            return result;
+        call_battle_isTimeStop_result_battleObject_tickSpriteAnim_801BC24 timeStop = call_battle_isTimeStop_battleObject_tickSpriteAnim_801BC24();
+        if (!timeStop.z)
+            return timeStop.value;
     }
 
-    curAnim = obj->CurAnim;
-    lastAnim = obj->CurAnimCopy;
-    if (curAnim != lastAnim) {
-        /* Animation changed: load the new one and remember it as current. */
-        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(curAnim, (u32)(uintptr_t)objAddr);
-        call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24((u32)(uintptr_t)objAddr);
-        result.loadedAnim = obj->CurAnim;
-        obj->CurAnimCopy = result.loadedAnim;
-        result.outcome = ANIM_CHANGED;
-    } else {
-        /* Same animation: just advance it. */
-        call_sprite_update(objAddr);
-        result.outcome = ANIM_ADVANCED;
+    u8 anim = LD8(obj + oBattleObject_CurAnim);
+    if (anim != LD8(obj + oBattleObject_CurAnimCopy)) {
+        /* The animation changed: load the new one and remember it. */
+        call_sprite_setAnimation_battleObject_tickSpriteAnim_801BC24(anim, obj);
+        call_sprite_loadAnimationData_result_battleObject_tickSpriteAnim_801BC24 loaded = call_sprite_loadAnimationData_battleObject_tickSpriteAnim_801BC24(obj);
+        ST8(obj + oBattleObject_CurAnimCopy, LD8(obj + oBattleObject_CurAnim));
+        return loaded.r1;
     }
-    return result;
+
+    /* Same animation: advance it. */
+    return call_sprite_update(obj).r1;
 }
 
-/* register form: the two flag exits must leave the flags byte in R0, the
- * tested bit in R1 and the NZ flags of the test, which no single C value gives
- * for every exit. The changed path leaves the animation number in R0. The
- * other exits keep what the callees left in the registers. */
+/* battleObject_tickSpriteAnim_801BC24(r5 = battle object) -> r1 */
 Next battleObject_tickSpriteAnim_801BC24(void) {
-    AnimTickResult tick = tick_object_sprite_anim(G(BattleObject, R5), G(BattleObject, R5));
-
-    if (tick.outcome == ANIM_SKIP_NOT_ACTIVE) {
-        R0 = tick.flags;
-        R1 = OBJ_FLAG_ACTIVE;
-        SET_FLAGS_NZ(tick.flags & OBJ_FLAG_ACTIVE);
-    } else if (tick.outcome == ANIM_SKIP_HIDDEN) {
-        R0 = tick.flags;
-        R1 = OBJ_FLAG_HIDDEN;
-        SET_FLAGS_NZ(tick.flags & OBJ_FLAG_HIDDEN);
-    } else if (tick.outcome == ANIM_CHANGED) {
-        R0 = tick.loadedAnim;
-    }
+    R1 = tick_battle_object_sprite_anim(R5);
     RETURN_TO_CALLER();
 }
 
@@ -5966,68 +5919,74 @@ Next sprite_queueZeroedGfxBlocks(void) {
 
 /* ── battle_advanceAnimCounters ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-BattlePauseQuery query_battle_paused(void);
-typedef struct { u32 paused; u32 value; } call_battle_isPaused_result_battle_advanceAnimCounters;
-/* generated wrapper: battle_isPaused calls its typed function query_battle_paused directly (C values, no guest registers) */
+typedef struct { u32 r0, r1; } call_battle_isPaused_result_battle_advanceAnimCounters;
+/* register form: generated wrapper: battle_isPaused has no typed C interface yet */
 static inline call_battle_isPaused_result_battle_advanceAnimCounters call_battle_isPaused_battle_advanceAnimCounters(void) {
-    BattlePauseQuery result = query_battle_paused();
-    return (call_battle_isPaused_result_battle_advanceAnimCounters){ result.paused, (u32)(uintptr_t)result.game_state };
+    GUEST_CALL(battle_isPaused);
+    return (call_battle_isPaused_result_battle_advanceAnimCounters){ R0, R1 };
 }
 
-u32 battle_time_stop_flag(void);
-typedef struct { u32 result; u32 value; bool z; bool n; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
-/* generated wrapper: battle_isTimeStop calls its typed function battle_time_stop_flag directly (C values, no guest registers) */
+typedef struct { u32 r0, r1; bool z, n; } call_battle_isTimeStop_result_battle_advanceAnimCounters;
+/* register form: generated wrapper: battle_isTimeStop has no typed C interface yet */
 static inline call_battle_isTimeStop_result_battle_advanceAnimCounters call_battle_isTimeStop_battle_advanceAnimCounters(void) {
-    u32 result = battle_time_stop_flag();
-    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ result, 4, result == 0, (s32)result < 0 };
+    GUEST_CALL(battle_isTimeStop);
+    return (call_battle_isTimeStop_result_battle_advanceAnimCounters){ R0, R1, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 
-/* r0/r1 as the original leaves them, plus what its flags come from. */
+/* Offsets in the r5 battle struct, and the length of both cycles. */
+#define ANIM_TICK_COUNTER_OFFSET 0x34
+#define ANIM_FRAME_COUNTER_OFFSET 0x36
+#define ANIM_CYCLE_LENGTH 6
+
+/* r0/r1 and the flags as the original leaves them. */
 typedef struct {
     u32 r0;
     u32 r1;
-    u32 nz_value;      /* value that N and Z reflect */
-    bool compared;     /* true if a counter was compared with 6 (which sets C and V) */
-    u32 compared_value;
+    u32 nz_value; /* value that N and Z reflect */
+    bool carry;
+    bool overflow;
 } AnimCounterResult;
 
-/* Advance the six-frame animation cycle every six active battle ticks. */
-static AnimCounterResult advance_anim_counters(Rec_advance_anim_counters_battle *battle) {
+/* Count one battle tick: the frame counter advances every six ticks and wraps
+ * after six frames. Nothing moves while the battle is paused or time is stopped.
+ * carry/overflow are kept as passed in unless a counter is compared. */
+static AnimCounterResult advance_anim_counters(u32 battle, bool carry, bool overflow) {
     call_battle_isPaused_result_battle_advanceAnimCounters paused = call_battle_isPaused_battle_advanceAnimCounters();
-    if (paused.paused != 0)
-        return (AnimCounterResult){ paused.paused, paused.value, paused.paused, false, 0 };
+    if (paused.r0 != 0)
+        return (AnimCounterResult){ paused.r0, paused.r1, paused.r0, carry, overflow };
 
-    call_battle_isTimeStop_result_battle_advanceAnimCounters timeStop = call_battle_isTimeStop_battle_advanceAnimCounters();
-    if (!timeStop.z) {
-        u32 nz_value = timeStop.n ? 0x80000000u : 1u;
-        return (AnimCounterResult){ timeStop.result, timeStop.value, nz_value, false, 0 };
+    call_battle_isTimeStop_result_battle_advanceAnimCounters time_stop = call_battle_isTimeStop_battle_advanceAnimCounters();
+    if (!time_stop.z) {
+        u32 nz_value = time_stop.n ? 0x80000000u : 1u;
+        return (AnimCounterResult){ time_stop.r0, time_stop.r1, nz_value, carry, overflow };
     }
 
-    u32 ticks = (u32)battle->unk_34 + 1;
-    if (ticks < 6) {
-        battle->unk_34 = ticks;
-        return (AnimCounterResult){ ticks, timeStop.value, ticks - 6, true, ticks };
+    /* The counters are halfwords, so comparing them with 6 never overflows. */
+    u32 ticks = LD16(battle + ANIM_TICK_COUNTER_OFFSET) + 1;
+    if (ticks < ANIM_CYCLE_LENGTH) {
+        ST16(battle + ANIM_TICK_COUNTER_OFFSET, ticks);
+        return (AnimCounterResult){ ticks, time_stop.r1, ticks - ANIM_CYCLE_LENGTH,
+                                    ticks >= ANIM_CYCLE_LENGTH, false };
     }
 
-    u32 next_frame = (u32)battle->unk_36 + 1;
+    u32 next_frame = LD16(battle + ANIM_FRAME_COUNTER_OFFSET) + 1;
     u32 frame = next_frame;
-    if (frame >= 6)
+    if (frame >= ANIM_CYCLE_LENGTH)
         frame = 0;
 
-    battle->unk_36 = frame;
-    battle->unk_34 = 0;
-    return (AnimCounterResult){ 0, frame, 0, true, next_frame };
+    ST16(battle + ANIM_FRAME_COUNTER_OFFSET, frame);
+    ST16(battle + ANIM_TICK_COUNTER_OFFSET, 0);
+    return (AnimCounterResult){ 0, frame, 0, next_frame >= ANIM_CYCLE_LENGTH, false };
 }
 
-/* register form: C and V must stay untouched on the paused and time-stop paths
- * and come from the last counter comparison otherwise, which needs a branch. */
+/* battle_advanceAnimCounters(r5 = battle struct) -> r0, r1, nz, c, v */
 Next battle_advanceAnimCounters(void) {
-    AnimCounterResult result = advance_anim_counters(G(Rec_advance_anim_counters_battle, R5));
+    AnimCounterResult result = advance_anim_counters(R5, CARRY_FLAG(), OVERFLOW_FLAG());
     R0 = result.r0;
     R1 = result.r1;
-    if (result.compared)
-        SET_FLAGS_CMP(result.compared_value, 6);
     SET_FLAGS_NZ(result.nz_value);
+    cpu.c = result.carry;
+    cpu.v = result.overflow;
     RETURN_TO_CALLER();
 }
 
@@ -10782,24 +10741,29 @@ static inline call_battle_getPlayerEmotionPriorityThunk_8015B5C_result call_batt
     return (call_battle_getPlayerEmotionPriorityThunk_8015B5C_result){ R0, R1, R3, R5 };
 }
 
-/* register form: The shared palette resolver pops this entry's saved
- * registers and return address from the guest stack. */
-static void prepare_emotion_palette_alt(u32 object, u32 savedR4,
-                                        u32 savedR6, u32 returnAddress) {
-    SP -= 12;
-    ST32(SP, savedR4);
-    ST32(SP + 4, savedR6);
-    ST32(SP + 8, returnAddress);
+/* Look up the emotion priority for the player behind this battle object.
+ * The results stay in r0/r1/r3/r5, where the shared palette resolver reads them. */
+static void request_player_emotion_priority(u32 battleObject) {
+    u32 objectData = LD32(battleObject + 0x48);
+    u8 playerIndex = LD8(objectData + 0x16);
 
-    Rec_prepare_emotion_palette_alt_playerData *playerData = G(Rec_prepare_emotion_palette_alt_playerData, LD32(object + 0x48));
-    u8 playerIndex = LD8((u32)(uintptr_t)playerData + 0x16);
     call_battle_getPlayerEmotionPriorityThunk_8015B5C(playerIndex);
 }
 
-/* register form: Continue in the shared palette resolver, which owns
- * the epilogue and consumes the emotion priority results directly. */
+/* register form: loc_801E6B2 pops this entry's saved r4, r6 and return address
+ * from the guest stack, so the frame must really exist in guest memory. */
+static void push_palette_resolver_frame(void) {
+    SP -= 12;
+    ST32(SP, R4);
+    ST32(SP + 4, R6);
+    ST32(SP + 8, LR);
+}
+
+/* register form: alternate entry that falls into the shared palette resolver
+ * loc_801E6B2, which owns the epilogue and returns to this function's caller. */
 Next battleObject_resolveEmotionPaletteAltEntry(void) {
-    prepare_emotion_palette_alt(R5, R4, R6, LR);
+    push_palette_resolver_frame();
+    request_player_emotion_priority(R5);
     return loc_801E6B2();
 }
 
@@ -12250,6 +12214,29 @@ static void queue_sprite_graphics(void) {
 
 Next sub_801EBDE(void) {
     queue_sprite_graphics();
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_801EC2C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2; bool z, n; } call_flags_clearBits_20352C4_801BEC2_result_sub_801EC2C;
+/* register form: generated wrapper: flags_clearBits_20352C4_801BEC2 has no typed C interface yet */
+static inline call_flags_clearBits_20352C4_801BEC2_result_sub_801EC2C call_flags_clearBits_20352C4_801BEC2_sub_801EC2C(u32 r0) {
+    R0 = r0;
+    GUEST_CALL(flags_clearBits_20352C4_801BEC2);
+    return (call_flags_clearBits_20352C4_801BEC2_result_sub_801EC2C){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG() };
+}
+
+#define FLAG_BIT_21 (1u << 21)
+
+/* Clear flag bit 21 in the flag word handled by flags_clearBits_20352C4_801BEC2. */
+static void clear_flag_bit_21(void) {
+    call_flags_clearBits_20352C4_801BEC2_sub_801EC2C(FLAG_BIT_21);
+}
+
+/* sub_801EC2C() -> r0, r1, r2 as left by the flag-clearing call */
+Next sub_801EC2C(void) {
+    clear_flag_bit_21();
     RETURN_TO_CALLER();
 }
 

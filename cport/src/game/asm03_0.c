@@ -6787,6 +6787,31 @@ Next battle_customGauge_EndTurn_8027D78(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── getLocOfActiveChips_8027E1C ── */
+enum { ACTIVE_CHIP_ENTRY_SIZE = 0xC };
+
+typedef struct {
+    u32 entry;   /* address of the requested slot's entry */
+    u32 entries; /* base address of the active-chip list */
+} ActiveChipLoc;
+
+/* Locate one slot's entry in the active-chip list. */
+static ActiveChipLoc locate_active_chip(u32 slot) {
+    ActiveChipLoc loc;
+
+    loc.entries = A_activeChipEntries;
+    loc.entry = loc.entries + slot * ACTIVE_CHIP_ENTRY_SIZE;
+    return loc;
+}
+
+/* getLocOfActiveChips_8027E1C(r0 = slot) -> r0 = entry address, r1 = list base */
+Next getLocOfActiveChips_8027E1C(void) {
+    ActiveChipLoc loc = locate_active_chip(R0);
+    R0 = loc.entry;
+    R1 = loc.entries;
+    RETURN_TO_CALLER();
+}
+
 /* ── battle_initChipSelectTurn_8027E2C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { Rec_reset_battle_record_slot_array_ptr *r0; } call_getLocOfActiveChips_8027E1C_result_battle_initChipSelectTurn_8027E2C;
@@ -10355,6 +10380,51 @@ static u32 confirm_chip_select(u32 r2_in, Rec_confirm_chip_select_r4 *r4, S20364
 /* customScreen_confirmChipSelect(r2, r4, r5, r10) -> r0, r5, r6, r10 */
 Next customScreen_confirmChipSelect(void) {
     R0 = confirm_chip_select(R2, G(Rec_confirm_chip_select_r4, R4), G(S20364C0, R5));
+    RETURN_TO_CALLER();
+}
+
+/* ── custMenuConfirmMarkedEntry ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 battle_player_side(Toolkit *toolkit);
+/* generated wrapper: battle_getStateByte0d_800A7E2 calls its typed function battle_player_side directly (C values, no guest registers) */
+static inline u32 call_battle_getStateByte0d_800A7E2(void) {
+    return battle_player_side(G(Toolkit, A_eToolkit));
+}
+
+Table32Entry table32_entry_address(u32 index);
+/* generated wrapper: getTableEntryPtr32_802D064 calls its typed function table32_entry_address directly (C values, no guest registers) */
+static inline u32 call_getTableEntryPtr32_802D064(u32 index) {
+    return table32_entry_address(index).entry;
+}
+
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_custMenuPressOK_8028D3A_result;
+/* register form: generated wrapper: custMenuPressOK_8028D3A has no typed C interface yet */
+static inline call_custMenuPressOK_8028D3A_result call_custMenuPressOK_8028D3A(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(custMenuPressOK_8028D3A);
+    return (call_custMenuPressOK_8028D3A_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Mark the Custom Menu entry for the current battle state as confirmed, raise the
+ * confirm flag, then run the normal "OK" press. Always returns 0. */
+static u32 confirm_marked_entry(u32 r5) {
+    u32 state = call_battle_getStateByte0d_800A7E2();
+    u32 entry = call_getTableEntryPtr32_802D064(state);
+
+    ST8(entry + 8, 1);
+    ST8(A_byte_20349A4, 1);
+
+    call_custMenuPressOK_8028D3A(r5);
+    return 0;
+}
+
+/* custMenuConfirmMarkedEntry(r5) -> r0 */
+/* register form: a handler reached through custMenuPressOK is passed a stack address in r7,
+ * so the original's 4-byte frame (push {lr}) must be kept for it to see the same value */
+Next custMenuConfirmMarkedEntry(void) {
+    SP -= 4;
+    R0 = confirm_marked_entry(R5);
+    SP += 4;
     RETURN_TO_CALLER();
 }
 

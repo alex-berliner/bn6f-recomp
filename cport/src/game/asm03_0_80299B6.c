@@ -3854,6 +3854,62 @@ Next ow_chatboxWaitStep(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_chatboxWaitDrawListMarkers_802AE5C ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 chatbox_mask_eFlags(u32 flag_mask);
+/* generated wrapper: chatbox_mask_eFlags2009F38 calls its typed function chatbox_mask_eFlags directly (C values, no guest registers) */
+static inline bool call_chatbox_mask_eFlags2009F38_battle_chatboxWaitDrawListMarkers_802AE5C(u32 flag_mask) {
+    u32 result = chatbox_mask_eFlags(flag_mask);
+    return result == 0;
+}
+
+typedef struct { u32 r4, r5, r6, r7, r10; } call_PlaySoundEffect_result_battle_chatboxWaitDrawListMarkers_802AE5C;
+/* register form: generated wrapper: PlaySoundEffect has no typed C interface yet */
+static inline call_PlaySoundEffect_result_battle_chatboxWaitDrawListMarkers_802AE5C call_PlaySoundEffect_battle_chatboxWaitDrawListMarkers_802AE5C(u32 r0, u32 r2) {
+    R0 = r0;
+    R2 = r2;
+    GUEST_CALL(PlaySoundEffect);
+    return (call_PlaySoundEffect_result_battle_chatboxWaitDrawListMarkers_802AE5C){ R4, R5, R6, R7, R10 };
+}
+
+typedef struct { u32 r4, r5, r6, r7; } call_battle_drawListRowMarker_802B15C_result;
+/* register form: generated wrapper: battle_drawListRowMarker_802B15C has no typed C interface yet */
+static inline call_battle_drawListRowMarker_802B15C_result call_battle_drawListRowMarker_802B15C(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(battle_drawListRowMarker_802B15C);
+    return (call_battle_drawListRowMarker_802B15C_result){ R4, R5, R6, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_object_queueOamEntryFromBase_result_battle_chatboxWaitDrawListMarkers_802AE5C;
+/* register form: generated wrapper: object_queueOamEntryFromBase has no typed C interface yet */
+static inline call_object_queueOamEntryFromBase_result_battle_chatboxWaitDrawListMarkers_802AE5C call_object_queueOamEntryFromBase_battle_chatboxWaitDrawListMarkers_802AE5C(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_queueOamEntryFromBase);
+    return (call_object_queueOamEntryFromBase_result_battle_chatboxWaitDrawListMarkers_802AE5C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Chatbox wait tick: while chatbox flag 0x80 is set, play sound 0x9E and mark the
+ * object's byte at offset 1 with 4. Then draw both list row markers and queue the
+ * object's OAM entry. */
+static void chatbox_waitDrawListMarkers(u32 r2, u32 object) {
+    /* bne skips the sound when the flag test's Z is clear, so act only when Z is set */
+    if (call_chatbox_mask_eFlags2009F38_battle_chatboxWaitDrawListMarkers_802AE5C(0x80)) {
+        /* PlaySoundEffect returns r5, which may change, so use the returned object */
+        object = call_PlaySoundEffect_battle_chatboxWaitDrawListMarkers_802AE5C(0x9E, r2).r5;
+        ST8(object + 1, 4);
+    }
+    object = call_battle_drawListRowMarker_802B15C(0x10, object).r5;
+    object = call_battle_drawListRowMarker_802B15C(0x11, object).r5;
+    call_object_queueOamEntryFromBase_battle_chatboxWaitDrawListMarkers_802AE5C(object);
+}
+
+/* battle_chatboxWaitDrawListMarkers_802AE5C: 0802AE5C-0802AE84 THUMB */
+Next battle_chatboxWaitDrawListMarkers_802AE5C(void) {
+    chatbox_waitDrawListMarkers(R2, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_drawNextArrowOam ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 chatbox_mask_eFlags(u32 flag_mask);
@@ -5173,6 +5229,29 @@ static void play_sound_effect_66(u32 r2) {
 /* sound_playSfx66(r2 = argument) -> r3..r7, r10 as left by PlaySoundEffect */
 Next sound_playSfx66(void) {
     play_sound_effect_66(R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802B5DC ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_sub_802B5DC;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_sub_802B5DC call_chatbox_runScript_sub_802B5DC(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_sub_802B5DC){ R1, R2, R3, R4, R5, R6, R7 };
+}
+
+/* Run text script `script_idx` from the eTextScript2030860 archive in the chatbox. */
+static void show_chatbox_script(u32 script_idx) {
+    call_chatbox_runScript_sub_802B5DC(A_eTextScript2030860, script_idx);
+}
+
+/* sub_802B5DC(r0 = script index): tail of the chatbox script launcher.
+ * Results in r2/r5 come from chatbox_runScript and are left as the callee sets them. */
+Next sub_802B5DC(void) {
+    show_chatbox_script(R0);
     RETURN_TO_CALLER();
 }
 
@@ -9405,6 +9484,107 @@ Next sub_802CC10(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── sub_802CC1A ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r2, r3, r7; } call_GetPositiveSignedRNG_result;
+/* register form: generated wrapper: GetPositiveSignedRNG has no typed C interface yet */
+static inline call_GetPositiveSignedRNG_result call_GetPositiveSignedRNG_sub_802CC1A(void) {
+    GUEST_CALL(GetPositiveSignedRNG);
+    return (call_GetPositiveSignedRNG_result){ R0, R2, R3, R7 };
+}
+
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool z, n, c, v; } call_sub_801E914_result;
+/* register form: generated wrapper: sub_801E914 has no typed C interface yet */
+static inline call_sub_801E914_result call_sub_801E914(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_801E914);
+    return (call_sub_801E914_result){ R0, R1, R2, R3, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* sub_802CC1A: count down the timer at +5. On expiry, reset the field at +2 to 8.
+ * Otherwise, pick two random offsets modulo 9998 for +0xC and +0xE, and keep the
+ * raw RNG value in r4. Either way, pass the two stored offsets to sub_801E914.
+ * r4 is returned unchanged on the expiry path. */
+#define RNG_MODULUS 0x270E
+
+static u32 update_random_offsets(u32 obj, u32 r4) {
+    u8 remaining = (u8)(LD8(obj + 5) - 1);
+    ST8(obj + 5, remaining);
+
+    if (remaining == 0) {
+        ST16(obj + 2, 8);
+    } else {
+        u32 rng = call_GetPositiveSignedRNG_sub_802CC1A().r0;
+        r4 = rng;
+        ST16(obj + 0xC, (rng & 0xFFFF) % RNG_MODULUS);
+        ST16(obj + 0xE, (rng >> 16) % RNG_MODULUS);
+    }
+
+    call_sub_801E914(LD16(obj + 0xC), LD16(obj + 0xE));
+    return r4;
+}
+
+/* sub_802CC1A(r5 = object pointer, r4 = entry value) -> r4 */
+Next sub_802CC1A(void) {
+    R4 = update_random_offsets(R5, R4);
+    RETURN_TO_CALLER();
+}
+
+/* ── sub_802CC50 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r0, r1, r2, r3, r4, r5, r7; bool z, n, c, v; } call_sub_801E914_result_sub_802CC50;
+/* register form: generated wrapper: sub_801E914 has no typed C interface yet */
+static inline call_sub_801E914_result_sub_802CC50 call_sub_801E914_sub_802CC50(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(sub_801E914);
+    return (call_sub_801E914_result_sub_802CC50){ R0, R1, R2, R3, R4, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* Per-object countdown. Called once per frame on the object in r5.
+ * When the timer runs out, the object switches to state 8 and its
+ * position fields are cleared. Otherwise it re-runs the effect at the
+ * object's position, with the coordinates swapped for the player's side. */
+static void update_timed_effect(u32 obj) {
+    /* A zero phase counter restarts the 0x78-frame timer in 4-phase mode. */
+    if (LD8(obj + 3) == 0) {
+        ST8(obj + 5, 0x78);
+        ST8(obj + 3, 4);
+    }
+
+    /* Count the timer down. It reaches zero when the old value was 1. */
+    u8 timer = (u8)(LD8(obj + 5) - 1);
+    ST8(obj + 5, timer);
+
+    if (timer == 0) {
+        /* Timer expired: switch the object to state 8 and clear its position. */
+        ST8(obj + 1, 8);
+        ST16(obj + 2, 0);
+        return;
+    }
+
+    /* Timer still running: run the effect at the object's position. */
+    u32 x = LD16(obj + 8);
+    u32 y = LD16(obj + 0xA);
+
+    /* The player's side (battle state) decides whether the axes are swapped. */
+    u32 battle_state = LD32(A_eToolkit + oToolkit_BattleStatePtr);
+    if (LD8(battle_state + oBattleState_PlayerSide) != 0) {
+        u32 swap = x;
+        x = y;
+        y = swap;
+    }
+
+    call_sub_801E914_sub_802CC50(x, y);
+}
+
+/* sub_802CC50 (r5 = object, r10 = toolkit) */
+Next sub_802CC50(void) {
+    update_timed_effect(R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── object_stateDelayTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; } call_object_readStateSetMarker_801E780_result;
@@ -12153,6 +12333,18 @@ Next battleObject_incrementCollisionRegion_802D644(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── battle_getSpawnSlotByte ── */
+/* Byte `slot` of the spawn slot table in EWRAM. */
+static u32 spawn_slot_byte(u32 slot) {
+    return LD8(A_byte_2000070 + slot);
+}
+
+/* battle_getSpawnSlotByte(r0 = slot) -> r0 = its byte */
+Next battle_getSpawnSlotByte(void) {
+    R0 = spawn_slot_byte(R0);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_802D658 ── */
 /*
  * sub_802D658: Routine entry at the start of a routine; no meaning recorded yet.
@@ -12338,6 +12530,121 @@ Next battle_tickTwoSlotStateMachine_802D6C4(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── ai_attackLandDelayedHitStep ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_object_removePanelReserve_result_ai_attackLandDelayedHitStep;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_ai_attackLandDelayedHitStep call_object_removePanelReserve_ai_attackLandDelayedHitStep(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_ai_attackLandDelayedHitStep){ R3 };
+}
+
+void set_coordinates_from_panels(BattleObject *battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_ai_attackLandDelayedHitStep(u32 battleObject) {
+    set_coordinates_from_panels(G(BattleObject, battleObject));
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result_ai_attackLandDelayedHitStep;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result_ai_attackLandDelayedHitStep call_object_updateCollisionPanels_ai_attackLandDelayedHitStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result_ai_attackLandDelayedHitStep){ R1, R2, R3, R4, R6 };
+}
+
+u32 check_emerge_direction_flip(BattleObject *battleObject);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip_ai_attackLandDelayedHitStep(u32 battleObject) {
+    return check_emerge_direction_flip(G(BattleObject, battleObject));
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackLandDelayedHitStep;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackLandDelayedHitStep call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackLandDelayedHitStep(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result_ai_attackLandDelayedHitStep){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_ai_attackLandDelayedHitStep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+}
+
+typedef struct { u32 r2; } call_object_clearFlag2_result_ai_attackLandDelayedHitStep;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result_ai_attackLandDelayedHitStep call_object_clearFlag2_ai_attackLandDelayedHitStep(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result_ai_attackLandDelayedHitStep){ R2 };
+}
+
+SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
+/* generated wrapper: object_setAnimation calls its typed function set_object_animation_object_setAnimation directly (C values, no guest registers) */
+static inline void call_object_setAnimation_ai_attackLandDelayedHitStep(u32 animation, u32 object) {
+    set_object_animation_object_setAnimation(G(BattleObject, object), animation);
+}
+
+u32 set_collision_region_object_setCollisionRegion(BattleObject *object, u8 region);
+/* generated wrapper: object_setCollisionRegion calls its typed function set_collision_region_object_setCollisionRegion directly (C values, no guest registers) */
+static inline void call_object_setCollisionRegion(u32 region, u32 object) {
+    set_collision_region_object_setCollisionRegion(G(BattleObject, object), (u8)region);
+}
+
+/* Delayed-hit landing step of the attack AI. On the first call the attacker snaps
+ * onto its future panel, refreshes its sprite and clears its related pointers.
+ * Every call then counts down the step timer, and once it runs out the hit element
+ * is set. Returns the timer value before the decrement; the adapter's compare with 1
+ * reproduces the flags of the original SUBS. */
+static u32 ai_attackLandDelayedHitStep_body(u32 obj, u32 vars) {
+    if (LD8(vars + oAIAttackVars_AttackElement) == 0) {
+        /* First call: land on the future panel. */
+        u32 panelX = LD8(obj + oBattleObject_FuturePanelX);
+        ST8(obj + oBattleObject_PanelX, panelX);
+        u32 panelY = LD8(obj + oBattleObject_FuturePanelY);
+        ST8(obj + oBattleObject_PanelY, panelY);
+        call_object_removePanelReserve_ai_attackLandDelayedHitStep(panelX, panelY, obj);
+        call_object_setCoordinatesFromPanels_ai_attackLandDelayedHitStep(obj);
+        ST32(obj + oBattleObject_Z, 0);
+        call_object_updateCollisionPanels_ai_attackLandDelayedHitStep(obj);
+        u32 directionFlip = call_battle_checkEmergeDirectionFlip_ai_attackLandDelayedHitStep(obj);
+        ST8(obj + oBattleObject_DirectionFlip, directionFlip);
+        call_battleObject_refreshSpriteAndArm_800F2C6_ai_attackLandDelayedHitStep(obj);
+        call_object_clearFlag_ai_attackLandDelayedHitStep(0x1C41, obj);
+        call_object_clearFlag2_ai_attackLandDelayedHitStep(0x10, obj);
+        call_object_setAnimation_ai_attackLandDelayedHitStep(4, obj);
+        ST32(obj + oBattleObject_RelatedObject1Ptr, 0);
+        u32 aiData = LD32(obj + oBattleObject_AIDataPtr);
+        ST32(aiData + oAIData_TempAttackObjectPtr, 0);
+        call_object_setCollisionRegion(1, obj);
+        ST16(vars + oAIAttackVars_StepTimer, 4);
+        ST8(vars + oAIAttackVars_AttackElement, 4);
+    }
+
+    /* Count the step timer down. Once it is no longer positive, mark the hit element. */
+    u32 timer = LD16(vars + oAIAttackVars_StepTimer);
+    s32 remaining = (s32)timer - 1;
+    ST16(vars + oAIAttackVars_StepTimer, (u16)remaining);
+    if (remaining <= 0)
+        ST16(vars + oAIAttackVars_HitElement, 4);
+    return timer;
+}
+
+/* ai_attackLandDelayedHitStep: r5 = battle object, r7 = AI attack vars.
+ * Flags come from the countdown: the timer value compared with 1 (CMP semantics). */
+Next ai_attackLandDelayedHitStep(void) {
+    R0 = ai_attackLandDelayedHitStep_body(R5, R7);
+    SET_FLAGS_CMP(R0, 1);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_802D8F0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_struct2035280_byte_1c(u8 value);
@@ -12424,6 +12731,115 @@ static FlagOperands step_attack_timer(u32 r5, u32 r6, AIAttackVars *attack_vars)
 Next sub_802D8F0(void) {
     FlagOperands ops = step_attack_timer(R5, R6, G(AIAttackVars, R7));
     SET_FLAGS_CMP(ops.lhs, ops.rhs);
+    RETURN_TO_CALLER();
+}
+
+/* ── aiAttack_returnToFuturePanelTick_802D950 ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+typedef struct { u32 r3; } call_object_removePanelReserve_result_aiAttack_returnToFuturePanelTick_802D950;
+/* register form: generated wrapper: object_removePanelReserve has no typed C interface yet */
+static inline call_object_removePanelReserve_result_aiAttack_returnToFuturePanelTick_802D950 call_object_removePanelReserve_aiAttack_returnToFuturePanelTick_802D950(u32 r0, u32 r1, u32 r5) {
+    R0 = r0;
+    R1 = r1;
+    R5 = r5;
+    GUEST_CALL(object_removePanelReserve);
+    return (call_object_removePanelReserve_result_aiAttack_returnToFuturePanelTick_802D950){ R3 };
+}
+
+void set_coordinates_from_panels(BattleObject *battleObject);
+/* generated wrapper: object_setCoordinatesFromPanels calls its typed function set_coordinates_from_panels directly (C values, no guest registers) */
+static inline void call_object_setCoordinatesFromPanels_aiAttack_returnToFuturePanelTick_802D950(u32 battleObject) {
+    set_coordinates_from_panels(G(BattleObject, battleObject));
+}
+
+typedef struct { u32 r1, r2, r3, r4, r6; } call_object_updateCollisionPanels_result;
+/* register form: generated wrapper: object_updateCollisionPanels has no typed C interface yet */
+static inline call_object_updateCollisionPanels_result call_object_updateCollisionPanels(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(object_updateCollisionPanels);
+    return (call_object_updateCollisionPanels_result){ R1, R2, R3, R4, R6 };
+}
+
+u32 check_emerge_direction_flip(BattleObject *battleObject);
+/* generated wrapper: battle_checkEmergeDirectionFlip calls its typed function check_emerge_direction_flip directly (C values, no guest registers) */
+static inline u32 call_battle_checkEmergeDirectionFlip(u32 battleObject) {
+    return check_emerge_direction_flip(G(BattleObject, battleObject));
+}
+
+typedef struct { u32 r3, r4, r5, r6, r7; bool c, v; } call_battleObject_refreshSpriteAndArm_800F2C6_result;
+/* register form: generated wrapper: battleObject_refreshSpriteAndArm_800F2C6 has no typed C interface yet */
+static inline call_battleObject_refreshSpriteAndArm_800F2C6_result call_battleObject_refreshSpriteAndArm_800F2C6(u32 r5) {
+    R5 = r5;
+    GUEST_CALL(battleObject_refreshSpriteAndArm_800F2C6);
+    return (call_battleObject_refreshSpriteAndArm_800F2C6_result){ R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+}
+
+/* register form: generated wrapper: object_clearFlag has no typed C interface yet */
+static inline void call_object_clearFlag_aiAttack_returnToFuturePanelTick_802D950(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag);
+}
+
+typedef struct { u32 r2; } call_object_clearFlag2_result;
+/* register form: generated wrapper: object_clearFlag2 has no typed C interface yet */
+static inline call_object_clearFlag2_result call_object_clearFlag2(u32 r0, u32 r5) {
+    R0 = r0;
+    R5 = r5;
+    GUEST_CALL(object_clearFlag2);
+    return (call_object_clearFlag2_result){ R2 };
+}
+
+SetAnimationResult set_object_animation_object_setAnimation(BattleObject *object, u32 animation);
+/* generated wrapper: object_setAnimation calls its typed function set_object_animation_object_setAnimation directly (C values, no guest registers) */
+static inline void call_object_setAnimation(u32 animation, u32 object) {
+    set_object_animation_object_setAnimation(G(BattleObject, object), animation);
+}
+
+/* One tick of the return-to-future-panel attack. On the first tick the object is
+ * snapped to its future panel, its panel reservation and collision are refreshed,
+ * and its animation and AI links are reset. Every tick then counts the step timer
+ * down, and when it runs out the hit element is set to 4.
+ * Returns r1 as the original leaves it: the AI data pointer after the first tick,
+ * otherwise the r1 that was passed in. */
+static u32 returnToFuturePanelTick(u32 object, u32 attackVars, u32 r1) {
+    if (LD8(attackVars + oAIAttackVars_AttackElement) == 0) {
+        u8 futurePanelX = LD8(object + oBattleObject_FuturePanelX);
+        u8 futurePanelY = LD8(object + oBattleObject_FuturePanelY);
+        ST8(object + oBattleObject_PanelX, futurePanelX);
+        ST8(object + oBattleObject_PanelY, futurePanelY);
+
+        call_object_removePanelReserve_aiAttack_returnToFuturePanelTick_802D950(futurePanelX, futurePanelY, object);
+        call_object_setCoordinatesFromPanels_aiAttack_returnToFuturePanelTick_802D950(object);
+        ST32(object + oBattleObject_Z, 0);
+        call_object_updateCollisionPanels(object);
+        ST8(object + oBattleObject_DirectionFlip,
+            (u8)call_battle_checkEmergeDirectionFlip(object));
+        call_battleObject_refreshSpriteAndArm_800F2C6(object);
+        call_object_clearFlag_aiAttack_returnToFuturePanelTick_802D950(0x1C41, object);
+        call_object_clearFlag2(0x10, object);
+        call_object_setAnimation(4, object);
+
+        ST32(object + oBattleObject_RelatedObject1Ptr, 0);
+        r1 = LD32(object + oBattleObject_AIDataPtr);
+        ST32(r1 + oAIData_TempAttackObjectPtr, 0);
+        ST32(r1 + oAIData_AIScriptOffset, 0);
+
+        ST16(attackVars + oAIAttackVars_StepTimer, 4);
+        ST8(attackVars + oAIAttackVars_AttackElement, 4);
+    }
+
+    /* Count the step timer down; when it runs out, switch the hit element to 4. */
+    s32 stepTimer = (s32)LD16(attackVars + oAIAttackVars_StepTimer) - 1;
+    ST16(attackVars + oAIAttackVars_StepTimer, (u16)stepTimer);
+    if (stepTimer <= 0)
+        ST16(attackVars + oAIAttackVars_HitElement, 4);
+
+    return r1;
+}
+
+Next aiAttack_returnToFuturePanelTick_802D950(void) {
+    R1 = returnToFuturePanelTick(R5, R7, R1);
     RETURN_TO_CALLER();
 }
 
@@ -19612,6 +20028,206 @@ void clear_event_flag_range_eventFlags_ClearRangeAt2C8_802F0F4(Toolkit *toolkit)
 /* eventFlags_ClearRangeAt2C8_802F0F4 (r10 = toolkit); no outputs */
 Next eventFlags_ClearRangeAt2C8_802F0F4(void) {
     clear_event_flag_range_eventFlags_ClearRangeAt2C8_802F0F4(G(Toolkit, R10));
+    RETURN_TO_CALLER();
+}
+
+/* ── SetEventFlagRangeFromImmediate ── */
+/* register form: SetEventFlagRangeFromImmediate falls through into SetEventFlagRange and has no
+ * generated wrapper for it. This helper makes that one call, and the callee's r1-r5 are left
+ * as it returns them. */
+static void set_event_flag_range_call(u32 first_flag, u32 flag_index, u32 count) {
+    R0 = first_flag;
+    R1 = flag_index;
+    R2 = count;
+    GUEST_CALL(SetEventFlagRange);
+}
+
+/* Set a run of event flags, with the first flag's number given as two immediates:
+ * the high part (flag_group) and the low byte (flag_index). */
+static void set_event_flag_range_from_immediate(u32 flag_group, u32 flag_index, u32 count) {
+    u32 first_flag = (flag_group << 8) | flag_index;
+
+    set_event_flag_range_call(first_flag, flag_index, count);
+}
+
+/* SetEventFlagRangeFromImmediate(r0 = flag group, r1 = flag index, r2 = count) */
+Next SetEventFlagRangeFromImmediate(void) {
+    set_event_flag_range_from_immediate(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── SetEventFlagRange ── */
+/* Register values the original leaves behind after setting a run of flags. */
+typedef struct {
+    u32 last_mask;  /* bit mask of the last flag set */
+    u32 remaining;  /* loop counter after the final decrement */
+    u32 last_byte;  /* address of the byte holding the last flag */
+} SetFlagRangeResult;
+
+/* Set `count` consecutive event flags starting at `first_flag`.
+ * Flags are stored most significant bit first. At least one flag is always set,
+ * even if count is zero or negative. */
+static SetFlagRangeResult set_event_flag_range(u32 first_flag, u32 count) {
+    u32 event_flags = LD32(A_eToolkit + oToolkit_EventFlagsPtr);
+    u32 flag = first_flag;
+    SetFlagRangeResult result;
+    bool more;
+
+    result.remaining = count;
+    do {
+        result.last_byte = event_flags + (flag >> 3);
+        result.last_mask = 0x80u >> (flag & 7);
+        ST8(result.last_byte, LD8(result.last_byte) | result.last_mask);
+
+        flag++;
+        more = (s32)result.remaining > 1;
+        result.remaining--;
+    } while (more);
+
+    return result;
+}
+
+/* SetEventFlagRange(r0 = first flag, r2 = count) -> r1, r2, r3 */
+Next SetEventFlagRange(void) {
+    SetFlagRangeResult r = set_event_flag_range(R0, R2);
+    R1 = r.last_mask;
+    R2 = r.remaining;
+    R3 = r.last_byte;
+    RETURN_TO_CALLER();
+}
+
+/* ── ClearEventFlagRangeFromImmediate ── */
+/* register form: no generated wrapper covers the fall-through into ClearEventFlagRange.
+ * r0-r3 are left exactly as ClearEventFlagRange leaves them. */
+static void clear_flag_range(u32 flag, u32 r1, u32 r2) {
+    R0 = flag;
+    R1 = r1;
+    R2 = r2;
+    GUEST_CALL(ClearEventFlagRange);
+}
+
+/* Clear a range of event flags whose first flag ID is given as two immediate parts:
+ * the high byte and the low byte. r1 and r2 are passed on unchanged. */
+static void clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, u32 range_arg) {
+    u32 first_flag = (flag_high << 8) | flag_low;
+
+    clear_flag_range(first_flag, flag_low, range_arg);
+}
+
+/* ClearEventFlagRangeFromImmediate(r0 = flag high byte, r1 = flag low byte, r2 = range argument) */
+Next ClearEventFlagRangeFromImmediate(void) {
+    clear_event_flag_range_from_immediate(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── ClearEventFlagRange ── */
+typedef struct {
+    u32 byte;       /* last flag byte written */
+    u32 mask;       /* bit mask of the last flag cleared */
+    u32 remaining;  /* loop counter after the final decrement */
+    u32 address;    /* address of the last flag byte */
+} ClearedFlags;
+
+/* Clear `count` consecutive event flags starting at `flag`.
+ * At least one flag is always cleared, even if count <= 0. */
+static ClearedFlags clear_event_flag_range(u32 flag, u32 count) {
+    u32 event_flags = LD32(A_eToolkit + oToolkit_EventFlagsPtr);
+    ClearedFlags last;
+    bool more;
+
+    do {
+        /* flags are packed eight per byte, highest bit first */
+        last.address = event_flags + (flag >> 3);
+        last.mask = 0x80 >> (flag & 7);
+        last.byte = LD8(last.address) & ~last.mask;
+        ST8(last.address, last.byte);
+
+        flag++;
+        more = (s32)count > 1;
+        count--;
+    } while (more);
+
+    last.remaining = count;
+    return last;
+}
+
+/* ClearEventFlagRange(r0 = first flag, r2 = number of flags) -> r0-r3 */
+Next ClearEventFlagRange(void) {
+    ClearedFlags last = clear_event_flag_range(R0, R2);
+    R0 = last.byte;
+    R1 = last.mask;
+    R2 = last.remaining;
+    R3 = last.address;
+    RETURN_TO_CALLER();
+}
+
+/* ── TestEventFlagRangeFromImmediate ── */
+/* register form: falls through into TestEventFlagRange, which has no typed wrapper and
+ * leaves its results in r1-r5, r7 and the N/Z flags for our caller. */
+static void tail_test_event_flag_range(u32 firstFlag, u32 flagLow, u32 count) {
+    R0 = firstFlag;
+    R1 = flagLow;
+    R2 = count;
+    SET_FLAGS_NZ(firstFlag); /* flags as the ORR leaves them on entry */
+    GUEST_CALL(TestEventFlagRange);
+}
+
+/* Test a run of event flags whose first flag ID is given as two immediate bytes
+ * (high byte, low byte). */
+static void test_event_flag_range_from_immediate(u32 flagHigh, u32 flagLow, u32 count) {
+    u32 firstFlag = (flagHigh << 8) | flagLow;
+
+    tail_test_event_flag_range(firstFlag, flagLow, count);
+}
+
+/* TestEventFlagRangeFromImmediate(r0 = flag high byte, r1 = flag low byte, r2 = count)
+ * -> N/Z and registers as TestEventFlagRange leaves them */
+Next TestEventFlagRangeFromImmediate(void) {
+    test_event_flag_range_from_immediate(R0, R1, R2);
+    RETURN_TO_CALLER();
+}
+
+/* ── TestEventFlagRange ── */
+typedef struct {
+    u32 allSet;    /* 1 if the number of set flags equals the requested count */
+    u32 lastMask;  /* bit mask of the last flag tested */
+    u32 remaining; /* loop counter after the last test (0 or below) */
+    u32 lastByte;  /* address of the byte holding the last flag tested */
+} EventFlagRange;
+
+/* Test `count` consecutive event flags starting at `flag`.
+ * At least one flag is always tested, even if count is zero or negative.
+ * Flags are stored MSB-first within each byte of eEventFlags. */
+static EventFlagRange test_event_flag_range(u32 flag, u32 count) {
+    u32 eventFlags = LD32(A_eToolkit + oToolkit_EventFlagsPtr);
+    u32 numSet = 0;
+    u32 remaining = count;
+    bool more;
+    EventFlagRange result;
+
+    do {
+        result.lastByte = eventFlags + (flag >> 3);
+        result.lastMask = 0x80 >> (flag & 7);
+        if (LD8(result.lastByte) & result.lastMask)
+            numSet++;
+        flag++;
+        more = (s32)remaining > 1;
+        remaining--;
+    } while (more);
+
+    result.remaining = remaining;
+    result.allSet = numSet == count;
+    return result;
+}
+
+/* TestEventFlagRange(r0 = first flag, r2 = count) -> Z clear if all are set; r1, r2, r3 */
+Next TestEventFlagRange(void) {
+    EventFlagRange r = test_event_flag_range(R0, R2);
+    R0 = r.allSet;
+    R1 = r.lastMask;
+    R2 = r.remaining;
+    R3 = r.lastByte;
+    SET_FLAGS_NZ(r.allSet);
     RETURN_TO_CALLER();
 }
 

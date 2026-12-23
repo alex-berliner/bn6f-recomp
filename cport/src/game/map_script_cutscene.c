@@ -2400,34 +2400,56 @@ Next MapScriptCmd_start_cutscene(void) {
 }
 
 /* ── MapScriptCutsceneCmd_write_byte ── */
-/* MapScriptCutsceneCmd_write_byte(r7 = script cursor, lr = return address):
- *   Read a 16-bit word from the script into r4 (the destination address),
- *   read a single byte from the script into r4, store the byte at that
- *   address, advance the cursor past both reads, and return 1 in r0.
- *   inputs:  r7 lr
- *   outputs: nz r4 r7
- *   clobbers: c v r0 r6 lr
- *   preserved: - */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+MapScriptWord map_script_word_at(u32 offset, u32 script);
+typedef struct { u32 word; u32 script; } call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_byte;
+/* generated wrapper: ReadMapScriptWord calls its typed function map_script_word_at directly (C values, no guest registers) */
+static inline call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_byte call_ReadMapScriptWord_MapScriptCutsceneCmd_write_byte(u32 offset, u32 script) {
+    MapScriptWord result = map_script_word_at(offset, script);
+    return (call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_byte){ result.word, script };
+}
+
+u8 read_map_script_byte(u8 *base, u32 offset);
+typedef struct { u32 result; u32 base; } call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_byte;
+/* generated wrapper: ReadMapScriptByte calls its typed function read_map_script_byte directly (C values, no guest registers) */
+static inline call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_byte call_ReadMapScriptByte_MapScriptCutsceneCmd_write_byte(u32 offset, u32 base) {
+    u32 result = read_map_script_byte((u8 *)(uintptr_t)base, offset);
+    return (call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_byte){ result, base };
+}
+
+/* Cutscene script command layout: [0] opcode, [1..4] destination address, [5] byte value. */
+enum {
+    WRITE_BYTE_DEST_OFFSET = 1,
+    WRITE_BYTE_VALUE_OFFSET = 5,
+    WRITE_BYTE_CMD_SIZE = 6
+};
+
+typedef struct {
+    u32 status; /* 1, the command handler's return value */
+    u32 value;  /* the byte that was written */
+    u32 cursor; /* script position after this command */
+} WriteByteResult;
+
+/* Cutscene command: write an immediate byte from the script to an address given in the script. */
+static WriteByteResult map_script_write_byte(u32 cursor) {
+    call_ReadMapScriptWord_result_MapScriptCutsceneCmd_write_byte dest = call_ReadMapScriptWord_MapScriptCutsceneCmd_write_byte(WRITE_BYTE_DEST_OFFSET, cursor);
+    call_ReadMapScriptByte_result_MapScriptCutsceneCmd_write_byte byte = call_ReadMapScriptByte_MapScriptCutsceneCmd_write_byte(WRITE_BYTE_VALUE_OFFSET, dest.script);
+    WriteByteResult result;
+
+    ST8(dest.word, byte.result);
+
+    result.status = 1;
+    result.value = byte.result;
+    result.cursor = byte.base + WRITE_BYTE_CMD_SIZE;
+    return result;
+}
+
+/* MapScriptCutsceneCmd_write_byte(r7 = script cursor) -> r4, r7, nz */
 Next MapScriptCutsceneCmd_write_byte(void) {
-    /* bl ReadMapScriptWord -- r6 = 1 selects a 16-bit word read, result in r4 */
-    R6 = 1;
-    GUEST_CALL(ReadMapScriptWord);
-
-    /* mov r0, r4 -- destination address for the byte store */
-    R0 = R4;
-
-    /* bl ReadMapScriptByte -- r6 = 5 selects a single byte read, result in r4 */
-    R6 = 5;
-    GUEST_CALL(ReadMapScriptByte);
-
-    /* strb r4, [r0] -- write the byte at the destination address */
-    ST8(R0, R4);
-
-    /* add r7, #6 -- advance the cursor past the word + byte + 3-byte header */
-    R7 += 6;
-
-    /* mov r0, #1 ; pop {pc} */
-    R0 = 1;
+    WriteByteResult r = map_script_write_byte(R7);
+    R4 = r.value;
+    R7 = r.cursor;
+    R0 = r.status;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
@@ -4622,6 +4644,55 @@ static void smooth_auto_scroll_cmd(void) {
 
 Next CutsceneCameraCmd_smooth_auto_scroll_cmd_80372ec(void) {
     smooth_auto_scroll_cmd();
+    RETURN_TO_CALLER();
+}
+
+/* ── CutsceneCameraCmd_run_text_script ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+u32 read_cutscene_camera_script_byte(u8 *script_base, u32 offset);
+typedef struct { u32 result; u32 script_base; } call_ReadCutsceneCameraScriptByte_result;
+/* generated wrapper: ReadCutsceneCameraScriptByte calls its typed function read_cutscene_camera_script_byte directly (C values, no guest registers) */
+static inline call_ReadCutsceneCameraScriptByte_result call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(u32 offset, u32 script_base) {
+    u32 result = read_cutscene_camera_script_byte((u8 *)(uintptr_t)script_base, offset);
+    return (call_ReadCutsceneCameraScriptByte_result){ result, script_base };
+}
+
+u32 read_script_word_ReadCutsceneCameraScriptWord(u32 offset, u32 base);
+/* generated wrapper: ReadCutsceneCameraScriptWord calls its typed function read_script_word_ReadCutsceneCameraScriptWord directly (C values, no guest registers) */
+static inline u32 call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(u32 offset, u32 base) {
+    return read_script_word_ReadCutsceneCameraScriptWord(offset, base);
+}
+
+typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_chatbox_runScript_result_CutsceneCameraCmd_run_text_script;
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline call_chatbox_runScript_result_CutsceneCameraCmd_run_text_script call_chatbox_runScript_CutsceneCameraCmd_run_text_script(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+    return (call_chatbox_runScript_result_CutsceneCameraCmd_run_text_script){ R2, R3, R4, R5, R6, R7 };
+}
+
+/* Camera-script command: run a text script in the chatbox.
+ * Reads a script index byte and an archive pointer word from the camera script,
+ * runs that script, and returns the script position past this 6-byte command. */
+static u32 cutscene_run_text_script_CutsceneCameraCmd_run_text_script(u32 script_pos) {
+    call_ReadCutsceneCameraScriptByte_result script_idx_read =
+        call_ReadCutsceneCameraScriptByte_CutsceneCameraCmd_run_text_script(1, script_pos);
+    u32 script_idx = script_idx_read.result;
+    u32 archive = call_ReadCutsceneCameraScriptWord_CutsceneCameraCmd_run_text_script(2, script_idx_read.script_base);
+
+    call_chatbox_runScript_CutsceneCameraCmd_run_text_script(archive, script_idx);
+    return script_pos + 6;
+}
+
+/* CutsceneCameraCmd_run_text_script: r1 = script position in, r1 = position past the command out,
+ * r0 = 1. The return address is saved on entry and restored before returning. */
+Next CutsceneCameraCmd_run_text_script(void) {
+    u32 return_addr = LR;
+
+    R1 = cutscene_run_text_script_CutsceneCameraCmd_run_text_script(R1);
+    R0 = 1;
+    LR = return_addr;
     RETURN_TO_CALLER();
 }
 
@@ -11451,57 +11522,36 @@ Next SetCutsceneFlag(void) {
 }
 
 /* ── ClearCutsceneFlag ── */
-/* ClearCutsceneFlag(r0 = flag bit index, r5 = cutscene state object):
- * clear bit (r0 & 0xFF) of the cutscene flags word. r1, r5 and the carry
- * flag are preserved for the caller; r0 and the nz flags are scratch.
- * The carry the caller sees comes from the flag-setting shift that builds
- * the bit mask: carry = last bit shifted out of (1 << n). */
+/* Clear one flag bit in the cutscene state's flags word.
+ * Only the low byte of the bit index counts; indices of 32 or more clear nothing. */
+static void clear_cutscene_flag(u32 cutsceneState, u32 flagIndex) {
+    u32 bit = flagIndex & 0xFF;
+    u32 mask = bit < 32 ? 1u << bit : 0;
+    u32 flags = LD32(cutsceneState + oCutsceneState_CutsceneFlags);
+
+    ST32(cutsceneState + oCutsceneState_CutsceneFlags, flags & ~mask);
+}
+
+/* ClearCutsceneFlag(r0 = flag bit index, r5 = cutscene state); r1 is preserved */
 Next ClearCutsceneFlag(void) {
-    u32 bitIndex = R0 & 0xFF;
-    u32 mask;
-
-    /* lsls r1, r0: mask = 1 << bitIndex (0 for shift counts >= 32) */
-    if (bitIndex < 32)
-        mask = 1u << bitIndex;
-    else
-        mask = 0;
-
-    ST32(R5 + oCutsceneState_CutsceneFlags,
-         LD32(R5 + oCutsceneState_CutsceneFlags) & ~mask);
-
-    /* Carry out of the shift: bit 32-n of the value 1.
-     * A shift count of 0 leaves the carry flag untouched; V is never touched
-     * (the original's lsl and bic leave it alone). */
-    if (bitIndex != 0)
-        cpu.c = (bitIndex == 32);   /* register form: C without touching V; no flag macro sets only C */
-
+    clear_cutscene_flag(R5, R0);
     RETURN_TO_CALLER();
 }
 
 /* ── TestCutsceneFlag ── */
-/* TestCutsceneFlag(r0 = cutscene flag number, r5 = cutscene state pointer):
- * tests whether the flag numbered r0 is set in the state's cutscene flag
- * word. Leaves r0 = the whole flag word; the Z flag is clear iff the flag
- * is set, so callers branch EQ/NE on the result. r1 is preserved. */
+/* Test one flag in the cutscene's flag word.
+ * Returns the flag's bit if it is set, else 0. Only the low byte of the flag
+ * number counts, and numbers from 32 up match no bit. */
+static u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state) {
+    u32 shift = flag_number & 0xFF;
+    u32 flag_bit = shift < 32 ? (u32)1 << shift : 0;
+
+    return LD32(cutscene_state + oCutsceneState_CutsceneFlags) & flag_bit;
+}
+
+/* TestCutsceneFlag(r0 = flag number, r5 = cutscene state) -> Z clear if the flag is set */
 Next TestCutsceneFlag(void) {
-    /* Build the flag's bit mask: r1 = 1 << flagNumber, reproducing the
-     * barrel shifter's carry output (TST afterwards only touches N/Z). */
-    u32 flagNumber = R0 & 0xFF;
-    u32 flagBit = 1;
-
-    if (flagNumber != 0) {
-        if (flagNumber < 32) {
-            flagBit <<= flagNumber;
-            cpu.c = 0;                  /* shifting the value 1 left only pushes out zero bits */
-        } else {
-            flagBit = 0;
-            cpu.c = (flagNumber == 32); /* a 32-bit shift pushes out the value's bit 0 */
-        }
-    }
-    /* flagNumber == 0: the mask stays 1 and the carry flag is untouched. */
-
-    u32 flagWord = LD32(R5 + oCutsceneState_CutsceneFlags);
-    SET_FLAGS_NZ(flagWord & flagBit);
-    R0 = flagWord;
+    u32 masked = test_cutscene_flag(R0, R5);
+    SET_FLAGS_NZ(masked);
     RETURN_TO_CALLER();
 }

@@ -2331,4 +2331,59 @@ typedef struct {
     u32 r4, r5, r6, r7;
 } SummonRegs;
 
+/* CopyWords */
+typedef struct {
+    u32 control;  /* CpuSet control word, which sets N and Z */
+    bool carry;   /* last bit shifted out of the byte count */
+} CopyWordsFlags;
+
+/* owMapObject_checkPlayerFacingFreeze_809DF36 */
+typedef struct {
+    u32 r0;
+    u8 *r7;
+} FacingFreezeResult;
+
+/* sub_803BA64 */
+typedef struct {
+    u32 r1;
+    u32 r2;
+    u32 r3;
+    u32 r5;
+} sub_803BA64_result;
+
+/* battle_spawnType86WithAlliance */
+typedef struct {
+    ObjectHeader *object; /* spawned object, 0 if no slot was free */
+    u32 r1;     /* alliance/flip halfword if spawned, else panelX */
+} SpawnType86Result;
+
+/* rfu_countPlayersByStatus */
+typedef struct {
+    u32 count_status1;
+    u32 count_status2;
+} PlayerStatusCounts;
+
+/* rfu_forceDisconnect */
+typedef struct {
+    u32 r3;
+    u32 r6;
+    u32 r7;
+    u32 r8;
+    u32 r9;
+    u32 r11;
+    u32 r12;
+} ForceDisconnectResult;
+
+/* createOWObjectInteractionArea_80037ac */
+typedef struct {
+    u32 zRadiusReach; /* rounded z in the low half, radius/reach bytes in the high half */
+    u32 radiusReach;  /* radius/reach bytes moved to the high half */
+} InteractionAreaPacked;
+
+/* rfu_getConnectParentStatus */
+typedef struct {
+    u32 status;      /* 0 if the parent link state is valid, 0x10 otherwise */
+    u32 state_ptr;   /* pointer to the link-state record */
+} ConnectParentResult;
+
 #endif

@@ -180,10 +180,6 @@ static Next change_range(u32 flag, enum FlagOp op) {
     RETURN_TO_CALLER();
 }
 
-Next SetEventFlagRange(void)                 { return change_range(R0, SET); }
-Next SetEventFlagRangeFromImmediate(void)    { return change_range(range_from_immediate(), SET); }
-Next ClearEventFlagRange(void)               { return change_range(R0, CLEAR); }
-Next ClearEventFlagRangeFromImmediate(void)  { return change_range(range_from_immediate(), CLEAR); }
 Next ToggleEventFlagRange(void)              { return change_range(R0, TOGGLE); }
 Next ToggleEventFlagRangeFromImmediate(void) { return change_range(range_from_immediate(), TOGGLE); }
 
@@ -206,5 +202,3 @@ static Next test_range(u32 flag) {
     RETURN_TO_CALLER();
 }
 
-Next TestEventFlagRange(void)              { return test_range(R0); }
-Next TestEventFlagRangeFromImmediate(void) { return test_range(range_from_immediate()); }

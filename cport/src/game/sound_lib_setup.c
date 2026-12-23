@@ -149,23 +149,6 @@ static void division_flags(const Division *division) {
         SET_FLAGS_CMP(division->r12, 0);  /* cmp r4, #0 */
 }
 
-Next divsi3_814DA9C(void) {
-    s32 numerator = (s32)R0, denominator = (s32)R1;
-    Division division = divide_signed(numerator, denominator);
-
-    R0 = (u32)division.quotient;
-    R1 = division.r1;
-    R2 = division.r2;
-    R3 = division.r3;
-    R12 = division.r12;
-
-    if (denominator == 0)
-        SET_FLAGS_CMP(0, 0);              /* the opening cmp r1, #0 */
-    else
-        division_flags(&division);
-    RETURN_TO_CALLER();
-}
-
 /* ── taking the PCM DMA off ──────────────────────────────────────────── */
 
 /* What m4aSoundVSyncOff leaves in r2/r3: the SoundInfo pointer and the tag
@@ -277,22 +260,6 @@ static void vsync_on_flags(const VsyncOnRegisters *on) {
     }
 }
 
-Next m4aSoundVSyncOn_814EF94(void) {
-    u32 return_address = LR;      /* the original returns through this popped word */
-    u32 saved_r4 = R4;
-
-    VsyncOnRegisters on = sound_vsync_on(R1, R12);
-
-    R0 = return_address;
-    R1 = on.r1;
-    R2 = on.r2;
-    R3 = on.r3;
-    R4 = saved_r4;
-    R12 = on.r12;
-    vsync_on_flags(&on);
-    RETURN_TO_CALLER();
-}
-
 /* ── a sound id's rate group and the constants derived from it ────────── */
 
 static VsyncOnRegisters sample_freq_set(u32 sound_id) {
@@ -325,19 +292,3 @@ static VsyncOnRegisters sample_freq_set(u32 sound_id) {
     return sound_vsync_on(clock.r1, clock.r12);
 }
 
-Next SampleFreqSet_814EDC0(void) {
-    u32 return_address = LR;      /* the original returns through this popped word */
-    u32 saved_r4 = R4, saved_r5 = R5;
-
-    VsyncOnRegisters on = sample_freq_set(R0);
-
-    R0 = return_address;
-    R1 = on.r1;
-    R2 = on.r2;
-    R3 = on.r3;
-    R4 = saved_r4;
-    R5 = saved_r5;
-    R12 = on.r12;
-    vsync_on_flags(&on);
-    RETURN_TO_CALLER();
-}

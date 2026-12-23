@@ -1319,6 +1319,29 @@ Next sub_80931CA(void) {
     RETURN_TO_CALLER();
 }
 
+/* ── chatbox_runScriptByGlobalIndex ── */
+/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
+/* register form: generated wrapper: chatbox_runScript has no typed C interface yet */
+static inline void call_chatbox_runScript_chatbox_runScriptByGlobalIndex(u32 r0, u32 r1) {
+    R0 = r0;
+    R1 = r1;
+    GUEST_CALL(chatbox_runScript);
+}
+
+/* Run a text script from the archive stored in the chatbox control block.
+ * script_idx is the global script index; ctrl points at the chatbox state,
+ * whose archive pointer lives at offset 0x30. */
+static void chatbox_run_script_by_global_index(u32 script_idx, u32 ctrl) {
+    u32 archive = LD32(ctrl + 0x30);
+    call_chatbox_runScript_chatbox_runScriptByGlobalIndex(archive, script_idx);
+}
+
+/* chatbox_runScriptByGlobalIndex(r0 = script_idx, r5 = chatbox control block) */
+Next chatbox_runScriptByGlobalIndex(void) {
+    chatbox_run_script_by_global_index(R0, R5);
+    RETURN_TO_CALLER();
+}
+
 /* ── sub_80931FA ── */
 /* sub_80931FA: 080931FA-08093202 THUMB, bn6f dat26.s:1496
  * Head (sub_80931FA): store r0 as a halfword into the minigame state at +0x18 and return r0 unchanged.
@@ -1554,7 +1577,7 @@ static inline call_PlaySoundEffect_result_sub_809332C call_PlaySoundEffect_sub_8
     return (call_PlaySoundEffect_result_sub_809332C){ R1, R2, R3, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Overworld object spawn parameters, in 16.16 fixed point. */
+/* Parameters of the spawned overworld object; positions are 16.16 fixed point. */
 #define OW_SPAWN_OBJECT_KIND    2u
 #define OW_SPAWN_OFFSET_X       (8u << 16)
 #define OW_SPAWN_OFFSET_Y       (8u << 16)
@@ -1562,21 +1585,13 @@ static inline call_PlaySoundEffect_result_sub_809332C call_PlaySoundEffect_sub_8
 #define OW_SPAWN_PACKED_PARAM   0x7C1C0000u
 #define SFX_OW_OBJECT_SPAWN     0xA5u
 
-/* The caller's registers that the original saves with push {r4-r7,lr}. */
 typedef struct {
-    u32 r4, r5, r6, r7, lr;
-} saved_regs;
+    u32 status;          /* always 0 */
+    u32 r4, r5, r6;      /* caller's values: the spawn call overwrites these registers */
+} SpawnAtPlayerResult;
 
-/* Saves the caller's registers in the frame at SP, spawns an object offset from the
- * player's position, then plays its sound. Returns the saved values for restoring. */
-static saved_regs spawn_object_at_player_and_play_sfx(Rec_spawn_object_at_player_and_play_sfx_frame *frame, u32 saved_r4, u32 saved_r5,
-                                                      u32 saved_r6, u32 saved_r7, u32 caller_lr) {
-    frame->unk_00 = saved_r4;
-    frame->unk_04 = saved_r5;
-    frame->unk_08 = saved_r6;
-    frame->unk_0C = saved_r7;
-    frame->unk_10 = caller_lr;
-
+/* Spawn an overworld object just off the player's position and play its sound. */
+static SpawnAtPlayerResult spawn_object_at_player(u32 caller_r4, u32 caller_r5, u32 caller_r6) {
     call_ow_getPlayerPosition_result player = call_ow_getPlayerPosition();
 
     call_SpawnOverworldMapObject_result spawned = call_SpawnOverworldMapObject(
@@ -1586,26 +1601,19 @@ static saved_regs spawn_object_at_player_and_play_sfx(Rec_spawn_object_at_player
         player.r3 + OW_SPAWN_OFFSET_Z,
         OW_SPAWN_PACKED_PARAM);
 
-    /* The sound effect takes the r2 that SpawnOverworldMapObject returned. */
+    /* PlaySoundEffect also takes r2, still holding what the spawn left there. */
     call_PlaySoundEffect_sub_809332C(SFX_OW_OBJECT_SPAWN, spawned.r2);
 
-    saved_regs saved = { saved_r4, saved_r5, saved_r6, saved_r7, caller_lr };
-    return saved;
+    return (SpawnAtPlayerResult){ 0, caller_r4, caller_r5, caller_r6 };
 }
 
-/* sub_809332C(void) -> r0 = 0, flags N/Z from that result. C and V come from PlaySoundEffect. */
+/* sub_809332C() -> r0 = 0, N/Z from it; C and V are left as PlaySoundEffect set them */
 Next sub_809332C(void) {
-    /* register form: push {r4-r7,lr} lowers SP by 20; the callees build their frames below it */
-    SP -= 20;
-    saved_regs saved = spawn_object_at_player_and_play_sfx(G(Rec_spawn_object_at_player_and_play_sfx_frame, SP), R4, R5, R6, R7, LR);
-    /* register form: pop {r4-r7,pc} raises SP back and restores the caller's registers */
-    SP += 20;
-    R4 = saved.r4;
-    R5 = saved.r5;
-    R6 = saved.r6;
-    R7 = saved.r7;
-    LR = saved.lr;
-    R0 = 0;
+    SpawnAtPlayerResult result = spawn_object_at_player(R4, R5, R6);
+    R0 = result.status;
+    R4 = result.r4;
+    R5 = result.r5;
+    R6 = result.r6;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
