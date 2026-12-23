@@ -1130,9 +1130,9 @@ def apply_renames() -> None:
     """Between batches, with the tree clean: apply up to RENAME_CHUNK queued renames (NAMES_DIR/queue.tsv,
     "OLD<TAB>NEW", written by tools/name_data.py with an entry symbols/db/OLD.yaml each) through the record
     workflow, move a renamed function's results to its new name, and re-record the lifter's golden manifest and
-    symbols/imported_symbols.tsv, which pin bn6f's build."""
+    symbols/imported_symbols.tsv, which pin bn6f's build. NO_RENAMES=1 skips it once (a restarted batch)."""
     queue = NAMES_DIR / "queue.tsv"
-    if not queue.exists():
+    if not queue.exists() or os.environ.get("NO_RENAMES"):
         return
     seen = {l.split("\t")[0] for f in ("applied.tsv", "failed.tsv") if (NAMES_DIR / f).exists()
             for l in (NAMES_DIR / f).read_text().splitlines() if l}
