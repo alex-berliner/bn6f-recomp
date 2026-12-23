@@ -331,5 +331,13 @@ report is `2026-12-07-second-opinion.md`.
    docs/reviews.
 10. **Freeze the checks:** no new route or scenario tooling unless a conversion batch needs coverage it
     lacks.
+11. **Run the unrun code in the real game** (added 2026-12-23, approved by the user; starts after 2026-12-29).
+    2,292 of 12,440 live functions (no dead code, no wireless) are entered by no route or session
+    (`tools/scheduler.py executed()` against `north_star.dead_code()` and `out_of_scope()`). Generated calls test
+    2,257 of them alone, but only a running game shows timing, interrupt and wrong-memory bugs. Pilot on 50
+    functions that are reached only through a table (2,022 of the 2,292): scenarios that set the chip, enemy, command
+    number or story flag, each with its reason. Measure how many are entered and the time per function, then scale
+    or stop. Link cable code (about 335 by name) comes last. This lifts step 10 for this work only, and goes before
+    the final cleanup (adapters, folders, explicit state) and the speed work, which touch almost every function.
 
-Last updated: 2026-12-07 04:23 EST
+Last updated: 2026-12-23 09:56 EST
