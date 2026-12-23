@@ -1182,6 +1182,43 @@ def install_idiomatic(names: list[str]) -> list[str]:
     return replace_parts(names, typed_file_parts(), "idiomatic")
 
 
+def place_parts(names: list[str], home: dict[str, str], code: dict[str, str], files: dict[str, str]
+                ) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """FILES with the part of each of NAMES (in the file home[n]) replaced by code[n]; also the old text of each
+    placed part and why each other one is refused. A layout plan reads the whole tree (about 7 s), so the names are
+    planned together, and a group with a problem is halved until the names that cause it stand alone. The halves go
+    in order, each on the tree the earlier ones left, as one plan per name did (batch 420: 210 names, 25 minutes)."""
+    trial, olds, refused = dict(files), {}, {}
+    for name in names:
+        file = home[name]
+        head, parts = layout.parts_of(file, trial[file])
+        old = next(p for p in parts if p.owner == name)
+        others = set().union(*(defined_names(p.text) for p in parts if p.owner != name))
+        _, body = kept_apart([(name, code[name])], others)[0]
+        new_text = f"/* ── {name} ── */\n{body}"
+        if re.sub(r"\s+", " ", new_text).strip() == re.sub(r"\s+", " ", old.text).strip():
+            # the passing attempt is the part as it stands (a model that kept the register form, or a result
+            # installed before): installing changes nothing, and the batches 174 and 175 committed only their log
+            # rows while reconcile marked these not installed again after every batch
+            refused[name] = "the passing attempt is the part as it is in the tree (no change)"
+            continue
+        olds[name] = old.text
+        trial[file] = head + "\n\n".join(new_text if p.owner == name else p.text for p in parts) + "\n"
+    if not olds:
+        return files, {}, refused
+    plan = layout.plan(trial, base=files)
+    if not plan.problems and not plan.files:
+        return trial, olds, refused
+    if len(olds) == 1:
+        return files, {}, refused | {next(iter(olds)): "; ".join(plan.problems)[:300] or "the layout would move parts"}
+    todo, placed = list(olds), {}
+    for half in (todo[:len(todo) // 2], todo[len(todo) // 2:]):
+        files, more, no = place_parts(half, home, code, files)
+        placed |= more
+        refused |= no
+    return files, placed, refused
+
+
 def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], mark: str) -> list[str]:
     todo = []
     for n in names:   # every name left out says why (a silent skip once kept 49 results in the stock for 13 batches)
@@ -1195,40 +1232,25 @@ def replace_parts(names: list[str], where: dict[str, tuple[str, layout.Part]], m
             print(f"not installed {n}: {why}")
         else:
             todo.append(n)
-    files = layout.read_game(game_dir=str(GAME))
-    for name in sorted(todo):
-        code = passed_code(name)
-        if code is None:
-            print(f"not installed {name}: no passing attempt code")
-            continue
-        file = where[name][0]
-        if file in BLOCKED_FILES:
-            print(f"not installed {name}: {file} is blocked")
-            continue
-        head, parts = layout.parts_of(file, files[file])
-        old = next(p for p in parts if p.owner == name)
-        others = set().union(*(defined_names(p.text) for p in parts if p.owner != name))
-        _, body = kept_apart([(name, code)], others)[0]
-        new_text = f"/* ── {name} ── */\n{body}"
-        if re.sub(r"\s+", " ", new_text).strip() == re.sub(r"\s+", " ", old.text).strip():
-            # the passing attempt is the part as it stands (a model that kept the register form, or a result
-            # installed before): installing changes nothing, and the batches 174 and 175 committed only their log
-            # rows while reconcile marked these not installed again after every batch
-            print(f"not installed {name}: the passing attempt is the part as it is in the tree (no change)")
-            continue
-        trial = dict(files)
-        trial[file] = head + "\n\n".join(new_text if p.owner == name else p.text for p in parts) + "\n"
-        plan = layout.plan(trial, base=files)
-        if plan.problems or plan.files:
-            print(f"not installed {name}: {'; '.join(plan.problems)[:300] or 'the layout would move parts'}")
-            continue
-        files = trial
-        (rdir(name) / "old_part.c").write_text(old.text + "\n")
+    names = []
+    for n in sorted(todo):
+        file = where[n][0]
+        if passed_code(n) is None or file in BLOCKED_FILES:
+            print(f"not installed {n}: {'no passing attempt code' if file not in BLOCKED_FILES else file + ' is blocked'}")
+        else:
+            names.append(n)
+    files, placed, refused = place_parts(names, {n: where[n][0] for n in names}, {n: passed_code(n) or "" for n in names},
+                                         layout.read_game(game_dir=str(GAME)))
+    for name, why in refused.items():
+        print(f"not installed {name}: {why}")
+    for name, old_text in placed.items():
+        (rdir(name) / "old_part.c").write_text(old_text + "\n")
         result = load_result(name)
         assert result is not None
         result["installed"] = True
         (rdir(name) / "result.json").write_text(json.dumps(result, indent=1) + "\n")
-        (GAME / file).write_text(trial[file])
+    for file in {where[n][0] for n in placed}:
+        (GAME / file).write_text(files[file])
     done = [n for n in todo if (r := load_result(n)) and r["installed"]]
     unwrap_installed(done)
     reexport_idiomatic()
