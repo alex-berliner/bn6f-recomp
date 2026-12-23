@@ -168,8 +168,8 @@ class Candidate:
 
 @functools.cache
 def register_parts() -> dict[str, tuple[str, layout.Part]]:
-    """Function -> (laid-out file, part) for every register-form body (lint kind "next", not static) that sits
-    alone in a part of a laid-out file; the files of whole subsystems (no part lines) are left out."""
+    """Function -> (laid-out file, part) for every register-form body (lint kind "next", not static) that has
+    a part to itself of a laid-out file; the files of whole subsystems (no part lines) are left out."""
     import subprocess as sp
     out = sp.run([sys.executable, str(ROOT / "tools" / "abi" / "lint.py"), "--quiet"], capture_output=True, text=True,
                  timeout=900).stdout
@@ -180,7 +180,9 @@ def register_parts() -> dict[str, tuple[str, layout.Part]]:
         if not layout.PART.search(text):
             continue
         for part in layout.parts_of(file, text)[1]:
-            if part.owner in next_kind and part.functions == (part.owner,):
+            # alone, or with the other entry points of its own unit (SetScreenFade and loc_8006274)
+            if part.owner in next_kind and (part.functions == (part.owner,) or part.owner in part.functions
+                                            and set(part.functions) - {part.owner} <= set(extra_entries(part.owner))):
                 found[part.owner] = (file, part)
     return found
 
