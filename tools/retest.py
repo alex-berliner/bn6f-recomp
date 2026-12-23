@@ -129,7 +129,7 @@ def build(jobs: int = 14) -> None:
 def run(cmd: list[str]) -> None:
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
     if r.returncode:
-        lines = [l for l in (r.stdout + r.stderr).splitlines() if re.search(r"error|undefined|multiple def", l)]
+        lines = [l for l in (r.stdout + r.stderr).splitlines() if re.search(r"error:|undefined reference|multiple def", l)]
         raise BuildError(f"{' '.join(cmd[:3])} ...: " + "\n".join(lines[:12] or r.stderr.splitlines()[-8:]))
 
 
