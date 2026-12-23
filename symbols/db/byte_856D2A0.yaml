@@ -1,20 +1,20 @@
 name: byte_856D2A0
 address: '0x0856D2A0'
 kind: data
-status: probable
-summary: 'Proposed name: mapTilemap_05_02_856D2A0. Background tilemap of map 0x05:0x02, from the map''s background
-  descriptor.'
+status: confirmed
+summary: 'Proposed name: mapTilemap_05_02_856D2A0. Background tilemap of map 0x05:0x02, from the map''s
+  background descriptor.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_856D2A0 sits at 0x0856D2A0 in bn6f/data/dat38_59.s, 4568 bytes up to unk_856E478; 143 x .word. Neighbours:
-    byte_856D0FC before, unk_856E478 after.'
+  detail: 'byte_856D2A0 sits at 0x0856D2A0 in bn6f/data/dat38_59.s, 4568 bytes up to unk_856E478; 143
+    x .word. Neighbours: byte_856D0FC before, unk_856E478 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_856D2A0::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_856D2A0:: / .word 0x00014060, 0x0000000C, 0x0000300C, 0x00600010, 0xF000
-    / .word 0x01F001F0, 0x01F001F0, 0x01F001F0, 0x01F001F0, 0xF001 / .word 0x01F0F801, 0x01F001F0, 0x013001F0, 0x0F020001,
-    0x0400 / .word 0xF001F001, 0xF001F001, 0x05BB2001, 0xF00140FF, 0xF001'
+  result: 'definition and first lines: byte_856D2A0:: / .word 0x00014060, 0x0000000C, 0x0000300C, 0x00600010,
+    0xF000 / .word 0x01F001F0, 0x01F001F0, 0x01F001F0, 0x01F001F0, 0xF001 / .word 0x01F0F801, 0x01F001F0,
+    0x013001F0, 0x0F020001, 0x0400 / .word 0xF001F001, 0xF001F001, 0x05BB2001, 0xF00140FF, 0xF001'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from skyTownMapBgDescriptors.
@@ -22,25 +22,38 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: skyTownMapBgDescriptors uses this label as tilemap_ptr in the map_bg_descriptor_struct entries for the
-    Sky Town maps.
+  detail: skyTownMapBgDescriptors uses this label as tilemap_ptr in the map_bg_descriptor_struct entries
+    for the Sky Town maps.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The data is about 4.5 KB of 32-bit words made of repeated 16-bit screen entries (such as 0x01F0 and 0xF001),
-    which fits a background tilemap.
+  detail: The data is about 4.5 KB of 32-bit words made of repeated 16-bit screen entries (such as 0x01F0
+    and 0xF001), which fits a background tilemap.
   refs:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'initMapTilesState_803037c reads it. Role: map tilemap. The walk of the map_backgrounds format gets here
-    from the pointer at 0x08032B90 in skyTownMapBgDescriptors. It is the only pointer to it in the ROM.'
+  detail: 'initMapTilesState_803037c reads it. Role: map tilemap. The walk of the map_backgrounds format
+    gets here from the pointer at 0x08032B90 in skyTownMapBgDescriptors. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_856D2A0
   result: explained by the map_backgrounds walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: loaded on map 05:02 through the descriptor word at 0x08032B90; 652 bytes reach a BG
+    screen block.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_856D2A0
+  result: 'confirmed by the rule for: map tilemap'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -54,6 +67,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

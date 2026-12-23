@@ -1,44 +1,55 @@
 name: dword_872E594
 address: '0x0872E594'
 kind: data
-status: probable
-summary: 'Proposed name: gfxData_872E594. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ VRAM 0x06017680,
-  picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
-details: 'Earlier reading by a model, not checked: One 56-byte pixel block from a short run of small icon graphics
-  that battle_ai_tickPwrAtkPresses_801CC94 reads through a pointer list while a Navi bonus is active. Its 0x11111111
-  rows look like a border.'
+status: confirmed
+summary: 'Proposed name: gfxData_872E594. 0x100 bytes that battle_updateObjectAnim_801CB38 copies to OBJ
+  VRAM 0x06017680, picked from the table off_801CD08 by index with QueueEightWordAlignedGFXTransfer.'
+details: 'Earlier reading by a model, not checked: One 56-byte pixel block from a short run of small icon
+  graphics that battle_ai_tickPwrAtkPresses_801CC94 reads through a pointer list while a Navi bonus is
+  active. Its 0x11111111 rows look like a border.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: battle_ai_tickPwrAtkPresses_801CC94 loads this label from a run of five consecutive pointers, and the
-    same function refreshes a 0x20-byte blank GFX region, so the blocks are likely graphics that feed the on-screen
-    indicator.
+  detail: battle_ai_tickPwrAtkPresses_801CC94 loads this label from a run of five consecutive pointers,
+    and the same function refreshes a 0x20-byte blank GFX region, so the blocks are likely graphics that
+    feed the on-screen indicator.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E594|battlePwrAtkIconFrameTiles_872E594' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_872E594|battlePwrAtkIconFrameTiles_872E594'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/data/dat38_86.s; referenced from battle_ai_tickPwrAtkPresses_801CC94;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 14 words, with 0x11111111 rows at positions 5 and 13 and varied nibble rows between them.
-    This fits small 4bpp pixel art with an outline, though the exact tile size is not confirmed.
+  detail: The block is 14 words, with 0x11111111 rows at positions 5 and 13 and varied nibble rows between
+    them. This fits small 4bpp pixel art with an outline, though the exact tile size is not confirmed.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(dword_872E594|battlePwrAtkIconFrameTiles_872E594)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: dword_872E594:: / .word 0x11111100, 0xAAAA5100, 0xBAA55100, 0x76555100, 0x3B16
-    / .word 0x33115100, 0x3B1B5100, 0x31BB6100, 0x11111111, 0x4444 / .word 0x44433BBB, 0x4433BB77, 0x333BB77B, 0xBBBB77B3,
-    0xEEE7 / .word 0xE9EFFB33, 0x11111111, 0x8F4448F4, 0xF4444F44, 0xFFFF'
+  result: 'definition and first lines: dword_872E594:: / .word 0x11111100, 0xAAAA5100, 0xBAA55100, 0x76555100,
+    0x3B16 / .word 0x33115100, 0x3B1B5100, 0x31BB6100, 0x11111111, 0x4444 / .word 0x44433BBB, 0x4433BB77,
+    0x333BB77B, 0xBBBB77B3, 0xEEE7 / .word 0xE9EFFB33, 0x11111111, 0x8F4448F4, 0xF4444F44, 0xFFFF'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source. The
-    walk of the code_loads format gets here from the pointer at 0x0801CD34 in off_801CD08. It is the only pointer
-    to it in the ROM.'
+  detail: 'QueueEightWordAlignedGFXTransfer, battle_updateObjectAnim_801CB38 read it. Role: graphics source.
+    The walk of the code_loads format gets here from the pointer at 0x0801CD34 in off_801CD08. It is the
+    only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why dword_872E594
   result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r3 replayed with every value traced back to the ROM byte it
+    came from: all 0x100 bytes copied to OBJ VRAM 0x06017680.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r3 && python3 tools/confirm_data.py check --route
+    beastsp_r3 dword_872E594
+  result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -52,8 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether the 56-byte blocks are animation frames or separate icons, and the exact tile dimensions, are not established
-  by the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

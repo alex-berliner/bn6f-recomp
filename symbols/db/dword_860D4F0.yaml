@@ -1,19 +1,20 @@
 name: dword_860D4F0
 address: '0x0860D4F0'
 kind: data
-status: probable
+status: confirmed
 summary: 'Proposed name: palAnimFrameUndernet_860D4F0. Palette animation frame 4 of 8 of the script byte_807CC5C
   in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A60 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860D4F0 sits at 0x0860D4F0 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D510; 2 x .word. Neighbours:
-    dword_860D4D0 before, dword_860D510 after.'
+  detail: 'dword_860D4F0 sits at 0x0860D4F0 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D510; 2 x
+    .word. Neighbours: dword_860D4D0 before, dword_860D510 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860D4F0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860D4F0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7D5F3D4A, 0x7E1F
-    / .word 0x7E9F, 0x0, 0x0 / dword_860D510:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7E3F3D4A, 0x7E7F'
+  result: 'definition and first lines: dword_860D4F0:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7D5F3D4A,
+    0x7E1F / .word 0x7E9F, 0x0, 0x0 / dword_860D510:: / .word 0x7FFA0080, 0x676D77B5, 0x55EB5ACA, 0x7E3F3D4A,
+    0x7E7F'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -22,25 +23,38 @@ evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: Used at top level in bn6f/maps/Undernet/warps_gfx_anims.s around lines 162 and 164, inside gfx_anim_data_ptr
-    lists with delay 0x10. It appears several times in each list, which suggests it is a hold or midpoint frame.
+    lists with delay 0x10. It appears several times in each list, which suggests it is a hold or midpoint
+    frame.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Holds 32 bytes: five packed words of 15-bit color values, then 0x7E9F, then two zero words, the same
-    layout as the neighbouring palette frames.'
+  detail: 'Holds 32 bytes: five packed words of 15-bit color values, then 0x7E9F, then two zero words,
+    the same layout as the neighbouring palette frames.'
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x0807CC80 in byte_807CC5C. 2 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CC80 in byte_807CC5C. 2 pointers lead
+    to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why dword_860D4F0
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x03001A60 and on to palette RAM; dword_860D510 follows 16 frames
+    later (beastsp_r8, frame 40959).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 dword_860D4F0
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -54,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

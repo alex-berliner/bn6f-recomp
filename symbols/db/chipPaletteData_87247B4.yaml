@@ -1,8 +1,11 @@
 name: chipPaletteData_87247B4
 address: '0x087247B4'
 kind: data
-status: probable
-summary: 'Proposed name: chipPaletteData_87247B4. Palette of 11 BGR555 colors used for one chip''s graphics,
+previous_names:
+- byte_87247B4
+status: confirmed
+summary: 'Battle chip 0x094: picture palette, ChipData field at +0x28.'
+details: 'Earlier reading, before the runs: Palette of 11 BGR555 colors used for one chip''s graphics,
   referenced by the chip_palette_ptr field of the chip data table.'
 evidence:
 - method: caller-analysis
@@ -25,10 +28,17 @@ evidence:
   result: 'definition and first lines: byte_87247B4:: / .byte 0x0, 0x0, 0x82, 0x62, 0xDE, 0x5A, 0x3E,
     0x62, 0x3C, 0x / .byte 0x96, 0x28, 0xB4, 0x28, 0xE2, 0x7F, 0x1D, 0xD, 0x15, 0 / .byte 0x30, 0x56,
     0x4B, 0x31, 0xA1, 0x2D, 0x4, 0x3A, 0x88, 0 / .byte 0x8E, 0x5B'
-open_questions:
-- Which chip this palette belongs to is not visible from this context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_c11_5 replayed with every value traced back to the ROM byte it
+    came from: loaded through the chip record''s field at 0x08023740; all 32 bytes reach palette RAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_c11_5 && python3 tools/confirm_data.py check --route scn_c11_5
+    chipPaletteData_87247B4
+  result: 'confirmed by the rule for: chip palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename byte_87247B4 -> chipPaletteData_87247B4
   where: bn6f a1d7124e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_87247B4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

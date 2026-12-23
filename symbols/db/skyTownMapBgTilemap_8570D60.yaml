@@ -1,10 +1,13 @@
 name: skyTownMapBgTilemap_8570D60
 address: '0x08570D60'
 kind: data
-status: probable
-summary: 'Proposed name: skyTownMapBgTilemap_8570D60. Background tilemap of Sky Town, a long table of
-  16-bit screen map entries (tile index plus flip and palette bits) used as the tilemap for one of the
-  Sky Town map backgrounds.'
+previous_names:
+- byte_8570D60
+status: confirmed
+summary: Background tilemap of map 0x05:0x03, from the map's background descriptor.
+details: 'Earlier reading, before the runs: Background tilemap of Sky Town, a long table of 16-bit screen
+  map entries (tile index plus flip and palette bits) used as the tilemap for one of the Sky Town map
+  backgrounds.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,10 +29,18 @@ evidence:
   result: 'definition and first lines: byte_8570D60:: / .word 0x00016090, 0x0000000C, 0x00006C0C, 0x00D80010,
     0xF000 / .word 0x00010170, 0x40030002, 0x003F0401, 0xF020F005, 0xF001 / .word 0x01F001F0, 0x01F001F0,
     0xF1C001F0, 0x061B411B, 0x0800 / .word 0xF001F001, 0x01F0FF01, 0x01F001F0, 0x01F001F0, 0x01F0'
-open_questions:
-- Which specific Sky Town map uses this tilemap, and how many descriptor entries point to it.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
+    it came from: loaded on map 05:03 through the descriptor word at 0x08032B9C; 460 bytes reach a BG
+    screen block.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
+    beastsp_r11 skyTownMapBgTilemap_8570D60
+  result: 'confirmed by the rule for: map tilemap'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -39,5 +50,10 @@ changes:
   what: rename byte_8570D60 -> skyTownMapBgTilemap_8570D60
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8570D60
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

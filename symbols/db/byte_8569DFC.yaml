@@ -1,41 +1,54 @@
 name: byte_8569DFC
 address: '0x08569DFC'
 kind: data
-status: probable
-summary: 'Proposed name: mapTileset_05_02_8569DFC. Background tileset of map 0x05:0x02, from the map''s background
-  descriptor.'
-details: 'Earlier reading by a model, not checked: Tile graphics data for the Sky Town map backgrounds, referenced
-  as the tileset pointer in each map background descriptor.'
+status: confirmed
+summary: 'Proposed name: mapTileset_05_02_8569DFC. Background tileset of map 0x05:0x02, from the map''s
+  background descriptor.'
+details: 'Earlier reading by a model, not checked: Tile graphics data for the Sky Town map backgrounds,
+  referenced as the tileset pointer in each map background descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: skyTownMapBgDescriptors uses this label as tileset_ptr in the map_bg_descriptor_struct entries for the
-    Sky Town maps.
+  detail: skyTownMapBgDescriptors uses this label as tileset_ptr in the map_bg_descriptor_struct entries
+    for the Sky Town maps.
   refs:
   - bn6f/data/dat38_59.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8569DFC|skyTownMapBgTilesetData_8569DFC' bn6f |
-    grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8569DFC|skyTownMapBgTilesetData_8569DFC'
+    bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from skyTownMapBgDescriptors;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The blob is about 13 KB of 16-bit word values with repeated patterns, consistent with tile data, but the
-    exact tile format is not confirmed from the context.
+  detail: The blob is about 13 KB of 16-bit word values with repeated patterns, consistent with tile data,
+    but the exact tile format is not confirmed from the context.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^(byte_8569DFC|skyTownMapBgTilesetData_8569DFC)::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_8569DFC:: / .byte 0x50, 0x24, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0 / .byte 0x7, 0x0, 0x0, 0x30, 0x29, 0x0, 0x0, 0x40, 0x91, 0x0,  / .byte 0x91, 0x0, 0x3F, 0x0, 0x0, 0xF0, 0x1,
-    0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0x7, 0x7, 0x30, 0x5, 0x4, '
+  result: 'definition and first lines: byte_8569DFC:: / .byte 0x50, 0x24, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0 / .byte 0x7, 0x0, 0x0, 0x30, 0x29, 0x0, 0x0, 0x40, 0x91, 0x0,  / .byte 0x91, 0x0, 0x3F,
+    0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0x7, 0x7, 0x30, 0x5, 0x4, '
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format gets here
-    from the pointer at 0x08032B88 in skyTownMapBgDescriptors. It is the only pointer to it in the ROM.'
+  detail: 'initMapTilesState_803037c reads it. Role: map tileset. The walk of the map_backgrounds format
+    gets here from the pointer at 0x08032B88 in skyTownMapBgDescriptors. It is the only pointer to it
+    in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8569DFC
   result: explained by the map_backgrounds walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: loaded on map 05:02 through the descriptor word at 0x08032B88; 1155 bytes reach tile
+    VRAM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_8569DFC
+  result: 'confirmed by the rule for: map tileset'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -49,7 +62,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- Whether this is 4bpp or 8bpp tile graphics, and how many tiles it holds, is not shown in the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

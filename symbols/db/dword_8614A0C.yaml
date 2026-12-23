@@ -1,63 +1,75 @@
 name: dword_8614A0C
 address: '0x08614A0C'
 kind: data
-status: probable
-summary: 'Proposed name: bg_tilemapLz_8614A0C. Background tilemap listed in both the battle and Pavilion background
+status: confirmed
+summary: 'Proposed name: bgTilemap_8614A0C. Background tilemap (a 12-byte header, then LZ77 data) of the
+  load record off_80811CC, used by battle_initBGScrollAndAnimForPuzzleField_8080DA0.'
+details: 'Earlier reading by a model, judged not quite right: Background screen tilemap of 0x800 bytes
+  uploaded to VRAM for the battle background set, also used by the Pavilion map loader.
+
+  Earlier reading, before the runs: Background tilemap listed in both the battle and Pavilion background
   load records: a 32x32 size header, then an LZ77 stream that unpacks to 0x800 bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_setupBackgroundAssets passes it with a 0x800 size right after the tile graphics pointer at VRAM
-    0x6000020, the layout of a tilemap upload. PavilionComp_LoadBGAnim uses it the same way with size 0x1800.
+  detail: battle_setupBackgroundAssets passes it with a 0x800 size right after the tile graphics pointer
+    at VRAM 0x6000020, the layout of a tilemap upload. PavilionComp_LoadBGAnim uses it the same way with
+    size 0x1800.
   refs:
   - bn6f/data/dat38_60.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8614A0C|bgTilemapOne_8614A0C' bn6f | grep -v '//
-    symdb:'
-  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/loader.s; referenced
-    from PavilionComp_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8614A0C|bgTilemapOne_8614A0C' bn6f |
+    grep -v '// symdb:'
+  result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/loader.s;
+    referenced from PavilionComp_LoadBGAnim, battle_setupBackgroundAssets; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The data is packed 16-bit words with tile indices and flip-style high bits, which fits a tilemap of screen
-    entries.
+  detail: The data is packed 16-bit words with tile indices and flip-style high bits, which fits a tilemap
+    of screen entries.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^(dword_8614A0C|bgTilemapOne_8614A0C)::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_8614A0C:: / .word 0x2020, 0xC, 0x0 / .word 0x80010, 0x2000100, 0x4000300,
-    0x50000, 0x70006, 0x901 / .word 0xB000A00, 0x7600C00, 0xB01FF0C0, 0xE000D1F, 0xF00, 0x / .word 0x130012, 0x15001400,
-    0x17001600, 0x60187000, 0xB01FF0'
+  result: 'definition and first lines: dword_8614A0C:: / .word 0x2020, 0xC, 0x0 / .word 0x80010, 0x2000100,
+    0x4000300, 0x50000, 0x70006, 0x901 / .word 0xB000A00, 0x7600C00, 0xB01FF0C0, 0xE000D1F, 0xF00, 0x
+    / .word 0x130012, 0x15001400, 0x17001600, 0x60187000, 0xB01FF0'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The first words 0x2020, 0xC, 0x0 read as bytes 32 and 32, then an offset of 12 to the data, then zero.
-    The word at +0xC is 0x80010, an LZ77 header (type 0x10) with unpacked size 0x800, which equals 32 x 32 two-byte
-    entries. battle_setupBackgroundAssets and PavilionComp_LoadBGAnim both list it between a VRAM address and a
-    size-like word (0x800 or 0x1800), after battleBackgroundAnimData_8614444.
+  detail: The first words 0x2020, 0xC, 0x0 read as bytes 32 and 32, then an offset of 12 to the data,
+    then zero. The word at +0xC is 0x80010, an LZ77 header (type 0x10) with unpacked size 0x800, which
+    equals 32 x 32 two-byte entries. battle_setupBackgroundAssets and PavilionComp_LoadBGAnim both list
+    it between a VRAM address and a size-like word (0x800 or 0x1800), after battleBackgroundAnimData_8614444.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: battle_setupBackgroundAssets lists it in a load record after battleBackgroundAnimData_8614444 and VRAM
-    address 0x6000020, followed by 0x800 and byte_8614BB8.
+  detail: battle_setupBackgroundAssets lists it in a load record after battleBackgroundAnimData_8614444
+    and VRAM address 0x6000020, followed by 0x800 and byte_8614BB8.
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8614A0C' bn6f | grep -v '// symdb:'
   result: '3 lines in 3 files: bn6f/asm/asm21.s, bn6f/data/dat38_60.s, bn6f/maps/PavilionComp/loader.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: PavilionComp_LoadBGAnim lists it in the same position, after VRAM address 0x6008020 and followed by 0x1800
-    and byte_8614BB8. Its known meaning says it loads tiles, tilemap and palette.
+  detail: PavilionComp_LoadBGAnim lists it in the same position, after VRAM address 0x6008020 and followed
+    by 0x1800 and byte_8614BB8. Its known meaning says it loads tiles, tilemap and palette.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The data starts with 0x2020, 0xC, 0. At offset 0xC is an LZ77 header (type 0x10, length 0x800), which
-    matches a 32x32 map of 2-byte entries.
+  detail: The data starts with 0x2020, 0xC, 0. At offset 0xC is an LZ77 header (type 0x10, length 0x800),
+    which matches a 32x32 map of 2-byte entries.
   refs:
   - bn6f/data/dat38_60.s
-open_questions:
-- The loader code that unpacks it is not shown, so the tilemap reading comes from the data layout. The meaning of
-  the following 0x800 or 0x1800 word is not shown.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_bx_dust replayed with every value traced back to the ROM byte
+    it came from: loaded through the record word at 0x080811D4; 112 bytes reach a BG screen block.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_bx_dust && python3 tools/confirm_data.py check --route
+    scn_bx_dust dword_8614A0C
+  result: 'confirmed by the rule for: background tilemap'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -68,13 +80,18 @@ changes:
   where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
   tool: tools/name_data.py rewrite
 - date: '2026-12-22'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
-    with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
+    label agree with the meaning'
   where: recomp (the commit of tools/name_data.py promote-data 20261222-025422)
   tool: tools/name_data.py promote-data
 - date: '2026-12-22'
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Background screen tilemap of 0x800 bytes uploaded
-  to VRAM for the battle background set, also used by the Pavilion map loader.'
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,12 @@
 name: compMapBgPaletteHomepages_85D2D3C
 address: '0x085D2D3C'
 kind: data
-status: probable
-summary: 'Proposed name: compMapBgPaletteHomepages_85D2D3C. Palette data for the homepage map backgrounds:
-  a size word followed by BGR555 colour words.'
+previous_names:
+- off_85D2D3C
+status: confirmed
+summary: Background palette of map 0x88:0x06, from the map's background descriptor.
+details: 'Earlier reading, before the runs: Palette data for the homepage map backgrounds: a size word
+  followed by BGR555 colour words.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +28,18 @@ evidence:
   result: 'definition and first lines: off_85D2D3C:: / .word 0xA0 / .word 0x7C1F7EC0, 0x7C1F7C1F, 0x7FD87C1F,
     0x7FAF7FB2, 0x7AE9 / .word 0x7F277C1F, 0x7FB47F6E, 0x7EC07FDA, 0x30A563F9, 0x7294 / .word 0x50C740A6,
     0x794C68E9, 0x7F5C7E96, 0x65054CC5, 0x7B25'
-open_questions:
-- The exact palette count and how many palettes are packed into the block are not confirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: loaded on map 88:06 through the descriptor word at 0x08032CF4; 320 bytes reach palette
+    RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 compMapBgPaletteHomepages_85D2D3C
+  result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +49,10 @@ changes:
   what: rename off_85D2D3C -> compMapBgPaletteHomepages_85D2D3C
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- off_85D2D3C
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

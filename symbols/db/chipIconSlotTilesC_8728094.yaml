@@ -1,9 +1,12 @@
 name: chipIconSlotTilesC_8728094
 address: '0x08728094'
 kind: data
-status: probable
-summary: 'Proposed name: chipIconSlotTilesC_8728094. Small 4bpp icon tile graphic for one chip, used as
-  its chip icon image; a third variant in the same icon set as the neighbouring chip icons.'
+previous_names:
+- byte_8728094
+status: confirmed
+summary: 'Battle chip 0x050: icon (16x16, 4 bits per pixel), ChipData field at +0x20.'
+details: 'Earlier reading, before the runs: Small 4bpp icon tile graphic for one chip, used as its chip
+  icon image; a third variant in the same icon set as the neighbouring chip icons.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,11 +28,17 @@ evidence:
   result: 'definition and first lines: byte_8728094:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
     0x55, 0x59 / .byte 0x88, 0x88, 0x88, 0x59, 0x33, 0x33, 0x43, 0x59, 0x33 / .byte 0x33, 0x14, 0x59,
     0x88, 0x48, 0x11, 0x59, 0x33, 0x24 / .byte 0x11, 0x59, 0x88, 0x14, 0x11, 0x99, 0x99, 0x99, 0x99'
-open_questions:
-- The meaning of the varying central rows and the exact tile dimensions are not established from this
-  context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r10 replayed with every value traced back to the ROM byte
+    it came from: loaded through the chip record''s field at 0x08022B88; all 128 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r10 && python3 tools/confirm_data.py check --route
+    beastsp_r10 chipIconSlotTilesC_8728094
+  result: 'confirmed by the rule for: chip icon'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -39,5 +48,10 @@ changes:
   what: rename byte_8728094 -> chipIconSlotTilesC_8728094
   where: bn6f 848b657f
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8728094
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

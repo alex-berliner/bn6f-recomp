@@ -1,39 +1,51 @@
 name: sprite_84EB328
 address: '0x084EB328'
 kind: data
-status: probable
-summary: 'Proposed name: mugshotSprite_1B_84EB328. Sprite 0x1B of category offset 0x20 in SpritePointersList (mugshotSpritePtrs):
-  frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: Mugshot portrait graphics: a short header followed by packed
-  pixel nibbles, so it is sprite graphics but specifically a mugshot image.'
+status: confirmed
+summary: 'Sprite 0x1B of category offset 0x20 in SpritePointersList (mugshotSpritePtrs): frames, tiles,
+  palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: Mugshot portrait graphics: a short header followed
+  by packed pixel nibbles, so it is sprite graphics but specifically a mugshot image.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a header (0x2F, 0x0, 0x1, 0x1, ...) and then rows of nibble-pair bytes such as 0xBB,
-    0xEE, 0x44. This looks like 4bpp palette-index pixel data, consistent with sprite graphics.
+  detail: The body starts with a header (0x2F, 0x0, 0x1, 0x1, ...) and then rows of nibble-pair bytes
+    such as 0xBB, 0xEE, 0x44. This looks like 4bpp palette-index pixel data, consistent with sprite graphics.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84EB328::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84EB328:: / .byte 0x2F, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
-    0x / .byte 0x0, 0x0, 0x20, 0x6, 0x0, 0x0, 0x64, 0x6, 0x0, 0x0, 0x / .byte 0xE0, 0x5, 0x0, 0x0, 0xB0, 0xBB, 0xBB,
-    0x4B, 0xBB, 0xB / .byte 0x4A, 0x44, 0xBB, 0xAB, 0x44, 0xDD, 0xBB, 0x4A, 0xED, '
+  result: 'definition and first lines: sprite_84EB328:: / .byte 0x2F, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0x20, 0x6, 0x0, 0x0, 0x64, 0x6, 0x0, 0x0, 0x / .byte 0xE0, 0x5, 0x0,
+    0x0, 0xB0, 0xBB, 0xBB, 0x4B, 0xBB, 0xB / .byte 0x4A, 0x44, 0xBB, 0xAB, 0x44, 0xDD, 0xBB, 0x4A, 0xED, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only reference is an entry in mugshotSpritePtrs at index 0x1b, a table of mugshot sprite pointers
-    indexed by mugshot number. The data is therefore a mugshot image.
+  detail: The only reference is an entry in mugshotSpritePtrs at index 0x1b, a table of mugshot sprite
+    pointers indexed by mugshot number. The data is therefore a mugshot image.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84EB328' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x08032604
-    in mugshotSpritePtrs. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x08032604 in mugshotSpritePtrs. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why sprite_84EB328
   result: explained by the sprites walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: loaded through the list word at 0x08032604; 1504 bytes reach OBJ VRAM, 32 palette RAM,
+    32 OAM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a sprite_84EB328
+  result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -47,8 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The header fields and whether the pixel data is compressed are not shown.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

@@ -1,9 +1,12 @@
 name: compMapBgPalettePavilion_85CD6B4
 address: '0x085CD6B4'
 kind: data
-status: probable
-summary: 'Proposed name: compMapBgPalettePavilion_85CD6B4. Palette data for the Pavilion comp map backgrounds,
-  a size word of 0x1A0 followed by 16-bit colour entries.'
+previous_names:
+- off_85CD6B4
+status: confirmed
+summary: Background palette of map 0x85:0x04, from the map's background descriptor.
+details: 'Earlier reading, before the runs: Palette data for the Pavilion comp map backgrounds, a size
+  word of 0x1A0 followed by 16-bit colour entries.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +28,18 @@ evidence:
   result: 'definition and first lines: off_85CD6B4:: / .word 0x1A0 / .word 0x684C684C, 0x5C32642E, 0x4C1B5436,
     0x541F401F, 0x7C1F / .word 0x7C1F7C1F, 0x7C1F7C1F, 0x7C1F7C1F, 0x2C02684C, 0x38CE / .word 0x4EFA45D6,
     0x73FE63BD, 0x253E253E, 0x52FF253E, 0x5664'
-open_questions:
-- Which individual comp maps use this palette, and whether the size word is a byte count.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_bx_dust replayed with every value traced back to the ROM byte
+    it came from: loaded on map 85:04 through the descriptor word at 0x08032CA0; 160 bytes reach palette
+    RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_bx_dust && python3 tools/confirm_data.py check --route
+    scn_bx_dust compMapBgPalettePavilion_85CD6B4
+  result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +49,10 @@ changes:
   what: rename off_85CD6B4 -> compMapBgPalettePavilion_85CD6B4
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- off_85CD6B4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

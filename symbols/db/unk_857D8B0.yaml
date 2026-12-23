@@ -1,20 +1,20 @@
 name: unk_857D8B0
 address: '0x0857D8B0'
 kind: data
-status: probable
+status: confirmed
 summary: 'Proposed name: palAnimFrameExpoSite_857D8B0. Palette animation frame 3 of 3 of the script byte_80628E0
   in ExpoSite''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A20 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_857D8B0 sits at 0x0857D8B0 in bn6f/data/dat38_60.s, 32 bytes up to byte_857D8D0; 1 x .word. Neighbours:
-    unk_857D890 before, byte_857D8D0 after.'
+  detail: 'unk_857D8B0 sits at 0x0857D8B0 in bn6f/data/dat38_60.s, 32 bytes up to byte_857D8D0; 1 x .word.
+    Neighbours: unk_857D890 before, byte_857D8D0 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_857D8B0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_857D8B0:: / .word 0x0C637C1F, 0x0FDF0C63, 0x0FDF0FDF, 0x41067C1F, 0x75EB
-    / byte_857D8D0:: / .byte 0x30, 0x1C, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x12, 0x0, 0x0, 0x30,
-    0x1C, 0x0, 0x0, 0xC0, 0x70, 0x0,'
+  result: 'definition and first lines: unk_857D8B0:: / .word 0x0C637C1F, 0x0FDF0C63, 0x0FDF0FDF, 0x41067C1F,
+    0x75EB / byte_857D8D0:: / .byte 0x30, 0x1C, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0, 0x0, 0x0, 0 / .byte 0x12,
+    0x0, 0x0, 0x30, 0x1C, 0x0, 0x0, 0xC0, 0x70, 0x0,'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -22,26 +22,39 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: In bn6f/maps/ExpoSite/warps_gfx_anims.s it is the last gfx_anim_data_ptr entry, with delay 0x10, copied
-    to unk_3001A20. It is followed by gfx_anim_loop, which suggests the animation cycles back to unk_857D870.
+  detail: In bn6f/maps/ExpoSite/warps_gfx_anims.s it is the last gfx_anim_data_ptr entry, with delay 0x10,
+    copied to unk_3001A20. It is followed by gfx_anim_loop, which suggests the animation cycles back to
+    unk_857D870.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block is 16 BGR555 colour words, including 0x0C637C1F and 0x75EB75EB, in the same palette format as
-    the other two frames.
+  detail: The block is 16 BGR555 colour words, including 0x0C637C1F and 0x75EB75EB, in the same palette
+    format as the other two frames.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x080628FC in byte_80628E0. It is the only pointer to it in the
-    ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x080628FC in byte_80628E0. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why unk_857D8B0
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001A20 and on to palette RAM; unk_857D870 follows 16 frames
+    later (beastsp_r11, frame 62190).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
+    beastsp_r11 unk_857D8B0
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -55,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

@@ -1,20 +1,20 @@
 name: byte_8729594
 address: '0x08729594'
 kind: data
-status: probable
-summary: 'Proposed name: chipIcon_07A_8729594. Battle chip 0x07A: icon (16x16, 4 bits per pixel), ChipData field
-  at +0x20.'
-details: 'Earlier reading by a model, not checked: Small icon pixel data for one chip entry in the chip data table,
-  drawn with its own palette.'
+status: confirmed
+summary: 'Proposed name: chipIcon_07A_8729594. Battle chip 0x07A: icon (16x16, 4 bits per pixel), ChipData
+  field at +0x20.'
+details: 'Earlier reading by a model, not checked: Small icon pixel data for one chip entry in the chip
+  data table, drawn with its own palette.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for another chip entry, with chip_palette_ptr pointing
-    at byte_8724474, which is the next palette block after the one used by byte_8729514.
+  detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr for another chip entry, with chip_palette_ptr
+    pointing at byte_8724474, which is the next palette block after the one used by byte_8729514.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729594|chipIconGfx_8729594' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8729594|chipIconGfx_8729594' bn6f | grep
+    -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
@@ -23,18 +23,29 @@ evidence:
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8729594|chipIconGfx_8729594)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8729594:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
-    / .byte 0x88, 0x66, 0x66, 0x59, 0x68, 0x34, 0x43, 0x59, 0x46 / .byte 0x33, 0x66, 0x59, 0x66, 0x64, 0x34, 0x59,
-    0x68, 0x46 / .byte 0x33, 0x59, 0x88, 0x36, 0x43, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_8729594:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x88, 0x66, 0x66, 0x59, 0x68, 0x34, 0x43, 0x59, 0x46 / .byte 0x33, 0x66, 0x59,
+    0x66, 0x64, 0x34, 0x59, 0x68, 0x46 / .byte 0x33, 0x59, 0x88, 0x36, 0x43, 0x99, 0x99, 0x99, 0x99'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer at
-    0x080232C0 in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
+    at 0x080232C0 in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8729594
   result: explained by the chips walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: loaded through the chip record''s field at 0x080232C0; all 128 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_8729594
+  result: 'confirmed by the rule for: chip icon'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -48,7 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- It is not clear whether the palette steps (0x20 apart) are used for different chip variants or different elements.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

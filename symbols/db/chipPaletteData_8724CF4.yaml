@@ -1,10 +1,12 @@
 name: chipPaletteData_8724CF4
 address: '0x08724CF4'
 kind: data
-status: probable
-summary: 'Proposed name: chipPaletteData_8724CF4. Palette colour data for one chip, referenced as the
-  chip_palette_ptr of its chip entry. Holds 16 little-endian 16-bit colours, starting with a black transparent
-  entry.'
+previous_names:
+- byte_8724CF4
+status: confirmed
+summary: 'Battle chip 0x0BF: picture palette, ChipData field at +0x28.'
+details: 'Earlier reading, before the runs: Palette colour data for one chip, referenced as the chip_palette_ptr
+  of its chip entry. Holds 16 little-endian 16-bit colours, starting with a black transparent entry.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +27,18 @@ evidence:
   result: 'definition and first lines: byte_8724CF4:: / .byte 0x0, 0x0, 0xE4, 0x7E, 0xF9, 0x9, 0xFD, 0x1E,
     0x11, 0x7 / .byte 0x36, 0x71, 0x17, 0x76, 0xDA, 0x72, 0xC8, 0x1C, 0x48,  / .byte 0xEC, 0x41, 0x8E,
     0x32, 0xEF, 0x5A, 0x74, 0x67, 0x98,  / .byte 0xDD, 0x7B'
-open_questions:
-- Which chip this palette belongs to, and whether it is shared with other chips.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r10 replayed with every value traced back to the ROM byte
+    it came from: loaded through the chip record''s field at 0x08023EA4; all 32 bytes reach palette RAM
+    unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r10 && python3 tools/confirm_data.py check --route
+    beastsp_r10 chipPaletteData_8724CF4
+  result: 'confirmed by the rule for: chip palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename byte_8724CF4 -> chipPaletteData_8724CF4
   where: bn6f a1d7124e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8724CF4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

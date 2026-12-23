@@ -1,9 +1,11 @@
 name: tileAnimFrame_807FB78
 address: '0x0807FB78'
 kind: data
-status: probable
-summary: 'Proposed name: tileAnimFrame_807FB78. Tile animation frame 5 of 5 of the script battleBgGfxAnimScript_807FAC0:
-  16 halfword tile numbers into dword_8616904, copied to unk_6000040 and shown for 8 frames.'
+previous_names:
+- byte_807FB78
+status: confirmed
+summary: 'Tile animation frame 5 of 5 of the script battleBgGfxAnimScript_807FAC0: 16 halfword tile numbers
+  into dword_8616904, copied to unk_6000040 and shown for 8 frames.'
 details: 'Earlier reading by a model, not checked: Frame tile map for the fifth frame of the battle background
   animation, listing 16-bit tile indices.'
 evidence:
@@ -35,6 +37,18 @@ evidence:
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_807FB78
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route battle replayed with every value traced back to the ROM byte it came
+    from: all 16 halfwords pick tiles of dword_8616904, which reach VRAM; battleBgAnimFrameMapA_807FAF8
+    follows 8 frames later (battle, frame 16263).'
+  refs:
+  - bn6f/data/dat20.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run battle && python3 tools/confirm_data.py check --route battle
+    tileAnimFrame_807FB78
+  result: 'confirmed by the rule for: tile number frame'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -52,9 +66,10 @@ changes:
   what: rename byte_807FB78 -> tileAnimFrame_807FB78
   where: bn6f 097c9dcb
   tool: tools/rename_symbol.py
-open_questions:
-- Exact frame meaning and which graphic tiles the indices select are not shown.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
-previous_names:
-- byte_807FB78

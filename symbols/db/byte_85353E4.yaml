@@ -1,20 +1,22 @@
 name: byte_85353E4
 address: '0x085353E4'
 kind: data
-status: probable
-summary: 'Proposed name: palAnimFrameSeasideTown_85353E4. Palette animation frame 4 of 6 of the script byte_80593F8
-  in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 24 frames.'
+status: confirmed
+summary: 'Proposed name: palAnimFrameSeasideTown_85353E4. Palette animation frame 4 of 6 of the script
+  byte_80593F8 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and
+  shown for 24 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85353E4 sits at 0x085353E4 in bn6f/data/dat38_59.s, 36 bytes up to byte_8535408; 4 x .byte. Neighbours:
-    byte_85353C4 (Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/SeasideT) before, byte_8535408 after.'
+  detail: 'byte_85353E4 sits at 0x085353E4 in bn6f/data/dat38_59.s, 36 bytes up to byte_8535408; 4 x .byte.
+    Neighbours: byte_85353C4 (Unidentified 32-byte data block (4 x .byte) read by bn6f/maps/SeasideT)
+    before, byte_8535408 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_85353E4::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_85353E4:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xE4, 0x71, 0xA4
-    / .byte 0x69, 0x64, 0x61, 0x24, 0x59, 0x1F, 0x7C, 0xD6, 0x56 / .byte 0xD6, 0x56, 0xD6, 0x56, 0x30, 0x7F, 0x6C,
-    0x31, 0x6C / .byte 0x31, 0x6C, 0x31, 0x30, 0x7F, 0x0, 0x1, 0x0, 0x0'
+  result: 'definition and first lines: byte_85353E4:: / .byte 0x30, 0x7F, 0x45, 0x7E, 0xA4, 0x69, 0xE4,
+    0x71, 0xA4 / .byte 0x69, 0x64, 0x61, 0x24, 0x59, 0x1F, 0x7C, 0xD6, 0x56 / .byte 0xD6, 0x56, 0xD6,
+    0x56, 0x30, 0x7F, 0x6C, 0x31, 0x6C / .byte 0x31, 0x6C, 0x31, 0x30, 0x7F, 0x0, 0x1, 0x0, 0x0'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,14 +24,26 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x0805941C in byte_80593F8. It is the only pointer to it in the
-    ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805941C in byte_80593F8. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_85353E4
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; byte_85353C4 follows 24 frames
+    later (beastsp_r2a, frame 58838).'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_85353E4
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -43,6 +57,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)

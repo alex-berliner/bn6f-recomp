@@ -1,9 +1,12 @@
 name: judgeTreeCompBgPalette_85A8B04
 address: '0x085A8B04'
 kind: data
-status: probable
-summary: 'Proposed name: judgeTreeCompBgPalette_85A8B04. BGR555 colour palette for the background of the
-  Judge Tree comp maps.'
+previous_names:
+- byte_85A8B04
+status: confirmed
+summary: Background palette of map 0x82:0x01, from the map's background descriptor.
+details: 'Earlier reading, before the runs: BGR555 colour palette for the background of the Judge Tree
+  comp maps.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -24,10 +27,18 @@ evidence:
   result: 'definition and first lines: byte_85A8B04:: / .byte 0xA0, 0x1, 0x0, 0x0, 0xBD, 0x37, 0x60, 0x38,
     0xC0, 0x4 / .byte 0xAB, 0x49, 0x10, 0x4A, 0x75, 0x46, 0x1F, 0x7C, 0x1F,  / .byte 0x1F, 0x7C, 0x60,
     0x38, 0xC0, 0x4C, 0x7, 0x3D, 0x6F, 0 / .byte 0x1F, 0x7C, 0xC0, 0x38, 0x0, 0x20, 0xBD, 0x37, 0x8, 0x'
-open_questions:
-- The exact map set is only known from the array name.
-sources:
-- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: loaded on map 82:01 through the descriptor word at 0x08032C34; 192 bytes reach palette
+    RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a judgeTreeCompBgPalette_85A8B04
+  result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -37,5 +48,10 @@ changes:
   what: rename byte_85A8B04 -> judgeTreeCompBgPalette_85A8B04
   where: bn6f 5cb0f21e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_85A8B04
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)

@@ -1,19 +1,20 @@
 name: dword_860D5F8
 address: '0x0860D5F8'
 kind: data
-status: probable
+status: confirmed
 summary: 'Proposed name: palAnimFrameUndernet_860D5F8. Palette animation frame 2 of 8 of the script byte_807CCFC
   in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AC0 and shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_860D5F8 sits at 0x0860D5F8 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D618; 2 x .word. Neighbours:
-    byte_860D5D8 before, dword_860D618 after.'
+  detail: 'dword_860D5F8 sits at 0x0860D5F8 in bn6f/data/dat38_60.s, 32 bytes up to dword_860D618; 2 x
+    .word. Neighbours: byte_860D5D8 before, dword_860D618 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^dword_860D5F8::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: dword_860D5F8:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x26E03D2B, 0x3250
-    / .word 0x327, 0x0, 0x0 / dword_860D618:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x32D3D2B, 0x33103'
+  result: 'definition and first lines: dword_860D5F8:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x26E03D2B,
+    0x3250 / .word 0x327, 0x0, 0x0 / dword_860D618:: / .word 0x7FBD0080, 0x76777F3A, 0x55AE6DF4, 0x32D3D2B,
+    0x33103'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
@@ -21,32 +22,44 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: At warps_gfx_anims.s line 184 it is used after gfx_anim_pal_copy to unk_3001AC0 with index 0x09, then
-    in a frame list with byte_860D5D8, dword_860D618 and dword_860D638.
+  detail: At warps_gfx_anims.s line 184 it is used after gfx_anim_pal_copy to unk_3001AC0 with index 0x09,
+    then in a frame list with byte_860D5D8, dword_860D618 and dword_860D638.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: At line 190 it is used in reverse frame order with dword_860D638 and dword_860D618, ending in gfx_anim_loop,
-    so it is a cycling frame set.
+  detail: At line 190 it is used in reverse frame order with dword_860D638 and dword_860D618, ending in
+    gfx_anim_loop, so it is a cycling frame set.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words hold 15-bit colors starting with 0x7FBD0080, like the other palette frames in this block, and
-    end with 0x327, 0x0, 0x0 padding.
+  detail: The words hold 15-bit colors starting with 0x7FBD0080, like the other palette frames in this
+    block, and end with 0x327, 0x0, 0x0 padding.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x0807CD10 in byte_807CCFC. 2 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CD10 in byte_807CCFC. 2 pointers lead
+    to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why dword_860D5F8
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x03001AC0 and on to palette RAM; dword_860D618 follows 16 frames
+    later (beastsp_r8, frame 40927).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 dword_860D5F8
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -60,6 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

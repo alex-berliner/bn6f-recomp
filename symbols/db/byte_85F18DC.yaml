@@ -1,20 +1,21 @@
 name: byte_85F18DC
 address: '0x085F18DC'
 kind: data
-status: probable
-summary: 'Proposed name: palAnimFrameUnderground_85F18DC. Palette animation frame 4 of 8 of the script byte_8079164
-  in Underground''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019A0 and shown for 18 frames.'
+status: confirmed
+summary: 'Proposed name: palAnimFrameUnderground_85F18DC. Palette animation frame 4 of 8 of the script
+  byte_8079164 in Underground''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019A0 and
+  shown for 18 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F18DC sits at 0x085F18DC in bn6f/data/dat38_60.s, 32 bytes up to byte_85F18FC; 4 x .byte. Neighbours:
-    byte_85F18BC before, byte_85F18FC after.'
+  detail: 'byte_85F18DC sits at 0x085F18DC in bn6f/data/dat38_60.s, 32 bytes up to byte_85F18FC; 4 x .byte.
+    Neighbours: byte_85F18BC before, byte_85F18FC after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F18DC::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F18DC:: / .byte 0x0, 0x0, 0x3F, 0x7E, 0xBC, 0x79, 0x98, 0x71, 0x96,
-    0x / .byte 0x55, 0x39, 0x91, 0x34, 0xF9, 0x73, 0x79, 0x6B, 0x35,  / .byte 0xB2, 0x52, 0xF3, 0x4D, 0x6D, 0x39,
-    0xFF, 0x2, 0x9E, 0 / .byte 0xDA, 0x66'
+  result: 'definition and first lines: byte_85F18DC:: / .byte 0x0, 0x0, 0x3F, 0x7E, 0xBC, 0x79, 0x98,
+    0x71, 0x96, 0x / .byte 0x55, 0x39, 0x91, 0x34, 0xF9, 0x73, 0x79, 0x6B, 0x35,  / .byte 0xB2, 0x52,
+    0xF3, 0x4D, 0x6D, 0x39, 0xFF, 0x2, 0x9E, 0 / .byte 0xDA, 0x66'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/Underground/warps_gfx_anims.s.
@@ -22,14 +23,26 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Underground/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x08079188 in byte_8079164. 4 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08079188 in byte_8079164. 4 pointers lead
+    to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_85F18DC
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r5 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x030019A0 and on to palette RAM; byte_85F18FC follows 18 frames later
+    (beastsp_r5, frame 31104).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r5 && python3 tools/confirm_data.py check --route
+    beastsp_r5 byte_85F18DC
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -43,6 +56,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

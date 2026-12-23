@@ -1,21 +1,21 @@
 name: byte_86A5D40
 address: '0x086A5D40'
 kind: data
-status: probable
-summary: 'Proposed name: gfxData_86A5D40. Graphics data: 0x20 bytes copied to BG palette 5 of the palette buffer,
-  by entry 13 of the transfer list byte_8127188 of initTitleScreens_81270D0.'
+status: confirmed
+summary: 'Proposed name: gfxData_86A5D40. Graphics data: 0x20 bytes copied to BG palette 5 of the palette
+  buffer, by entry 13 of the transfer list byte_8127188 of initTitleScreens_81270D0.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86A5D40 sits at 0x086A5D40 in bn6f/data/dat38_60.s, 32 bytes up to textFontGlyphTiles_86A5D60; 4
-    x .byte. Neighbours: byte_86A5D20 before, textFontGlyphTiles_86A5D60 (Proposed name: textFontGlyphTiles_86A5D60.
+  detail: 'byte_86A5D40 sits at 0x086A5D40 in bn6f/data/dat38_60.s, 32 bytes up to textFontGlyphTiles_86A5D60;
+    4 x .byte. Neighbours: byte_86A5D20 before, textFontGlyphTiles_86A5D60 (Proposed name: textFontGlyphTiles_86A5D60.
     Shared font glyph tile tabl) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86A5D40::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86A5D40:: / .byte 0xFE, 0x7B, 0xE8, 0x1C, 0x79, 0x73, 0x9B, 0x6F, 0x0
-    / .byte 0x0, 0xFE, 0x7B, 0x28, 0x29, 0xE8, 0x1C, 0x1F, 0x2E / .byte 0xE6, 0x28, 0xE0, 0x9, 0x84, 0x12, 0x26,
-    0x3, 0xE7 / .byte 0x3, 0xEE, 0x27, 0xFE, 0x7B'
+  result: 'definition and first lines: byte_86A5D40:: / .byte 0xFE, 0x7B, 0xE8, 0x1C, 0x79, 0x73, 0x9B,
+    0x6F, 0x0 / .byte 0x0, 0xFE, 0x7B, 0x28, 0x29, 0xE8, 0x1C, 0x1F, 0x2E / .byte 0xE6, 0x28, 0xE0, 0x9,
+    0x84, 0x12, 0x26, 0x3, 0xE7 / .byte 0x3, 0xEE, 0x27, 0xFE, 0x7B'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from initTitleScreens_81270D0.
@@ -23,25 +23,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm33.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: initTitleScreens_81270D0 passes this label with a size of 0x20 as a copy source into unk_3001A00, alongside
-    the text-script and decompression tables.
+  detail: initTitleScreens_81270D0 passes this label with a size of 0x20 as a copy source into unk_3001A00,
+    alongside the text-script and decompression tables.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are small fixed values. The neighbouring symbol note suggests a font glyph table, but that note
-    belongs to the next label, not this one.
+  detail: The bytes are small fixed values. The neighbouring symbol note suggests a font glyph table,
+    but that note belongs to the next label, not this one.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
-    pointer at 0x08127224 in byte_8127188. It is the only pointer to it in the ROM.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x08127224 in byte_8127188. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_86A5D40
   result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
+    from: all 0x20 bytes copied to BG palette 5 of the palette buffer.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
+    byte_86A5D40
+  result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -55,6 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

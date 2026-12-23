@@ -1,33 +1,52 @@
 name: sprite_835F424
 address: '0x0835F424'
 kind: data
-status: probable
-summary: Sprite data block with a header, a table of word offsets into the block, and packed 4-bit-looking graphics
-  bytes.
+status: confirmed
+summary: 'Sprite 0x16 of category offset 0x10 in SpritePointersList (off_8031FA4): frames, tiles, palettes
+  and object layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: Sprite data block with a header, a table of word offsets into
+  the block, and packed 4-bit-looking graphics bytes.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0x16 of the sprite pointer table off_8031FA4, so the label is referenced as a sprite pointer.
+  detail: It is entry 0x16 of the sprite pointer table off_8031FA4, so the label is referenced as a sprite
+    pointer.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_835F424' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_32.s; referenced from off_8031FA4'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The block starts with a header (0x0C, 0x00, 0x01, 0x04). Repeated word values such as 0x1B0, 0x13C and
-    0x1C8 look like offsets, and the later 0x44 and 0x40 byte runs look like packed pixel data.
+  detail: The block starts with a header (0x0C, 0x00, 0x01, 0x04). Repeated word values such as 0x1B0,
+    0x13C and 0x1C8 look like offsets, and the later 0x44 and 0x40 byte runs look like packed pixel data.
   refs:
   - bn6f/data/dat38_32.s
   reproduce: grep -n -A8 -E '^sprite_835F424::?' bn6f/data/dat38_32.s
-  result: 'definition and first lines: sprite_835F424:: / .byte 0xC, 0x0, 0x1, 0x4, 0x10, 0x0, 0x0, 0x0, 0xB0, 0x0,
-    0x / .byte 0x0, 0x0, 0xC8, 0x1, 0x0, 0x0, 0xF0, 0x1, 0x0, 0x0, 0x / .byte 0xE8, 0xF, 0x0, 0x0, 0x8, 0x11, 0x0,
-    0x0, 0x2, 0x0, 0x / .byte 0x0, 0x0, 0x84, 0xF, 0x0, 0x0, 0xF4, 0xF, 0x0, 0x0, 0x'
-open_questions:
-- The exact sprite it draws and the meaning of the offset groups are not shown.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: sprite_835F424:: / .byte 0xC, 0x0, 0x1, 0x4, 0x10, 0x0, 0x0, 0x0,
+    0xB0, 0x0, 0x / .byte 0x0, 0x0, 0xC8, 0x1, 0x0, 0x0, 0xF0, 0x1, 0x0, 0x0, 0x / .byte 0xE8, 0xF, 0x0,
+    0x0, 0x8, 0x11, 0x0, 0x0, 0x2, 0x0, 0x / .byte 0x0, 0x0, 0x84, 0xF, 0x0, 0x0, 0xF4, 0xF, 0x0, 0x0,
+    0x'
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route battles2 replayed with every value traced back to the ROM byte it
+    came from: loaded through the list word at 0x08031FFC; 1984 bytes reach OBJ VRAM, 32 palette RAM,
+    22 OAM.'
+  refs:
+  - bn6f/data/dat38_32.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run battles2 && python3 tools/confirm_data.py check --route battles2
+    sprite_835F424
+  result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

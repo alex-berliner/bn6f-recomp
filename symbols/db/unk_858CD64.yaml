@@ -1,19 +1,19 @@
 name: unk_858CD64
 address: '0x0858CD64'
 kind: data
-status: probable
+status: confirmed
 summary: 'Proposed name: palAnimFrameExpoSite_858CD64. Palette animation frame 3 of 6 of the script byte_8062A30
   in ExpoSite''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 20 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_858CD64 sits at 0x0858CD64 in bn6f/data/dat38_60.s, 32 bytes up to unk_858CD84; 1 x .word. Neighbours:
-    unk_858CD44 before, unk_858CD84 after.'
+  detail: 'unk_858CD64 sits at 0x0858CD64 in bn6f/data/dat38_60.s, 32 bytes up to unk_858CD84; 1 x .word.
+    Neighbours: unk_858CD44 before, unk_858CD84 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_858CD64::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_858CD64:: / .word 0x72D37AF5, 0x622E6A70, 0x77BD5DEB, 0x52B4675A, 0x41AB
-    /  / unk_858CD84:: / .word 0x6EB276D4, 0x5E0D664F, 0x7FFF59CA, 0x5AF66F9C, 0x45CC'
+  result: 'definition and first lines: unk_858CD64:: / .word 0x72D37AF5, 0x622E6A70, 0x77BD5DEB, 0x52B4675A,
+    0x41AB /  / unk_858CD84:: / .word 0x6EB276D4, 0x5E0D664F, 0x7FFF59CA, 0x5AF66F9C, 0x45CC'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,14 +21,26 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x08062A4C in byte_8062A30. 2 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08062A4C in byte_8062A30. 2 pointers lead
+    to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why unk_858CD64
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001A40 and on to palette RAM; unk_858CD84 follows 20 frames
+    later (beastsp_r11, frame 61365).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
+    beastsp_r11 unk_858CD64
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -42,6 +54,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; no name proposed)

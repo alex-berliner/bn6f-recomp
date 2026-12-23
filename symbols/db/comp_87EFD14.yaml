@@ -1,33 +1,50 @@
 name: comp_87EFD14
 address: '0x087EFD14'
 kind: data
-status: probable
-summary: A short compressed data block, about 100 bytes, that reqBBS_813FDA8 loads as a compressed pointer for the
-  BBS request board.
+status: confirmed
+summary: 'Graphics data: LZ77 data that unpacks to 0x20C bytes in unk_2018A00, by entry 2 of the transfer
+  list byte_813FDCC of reqBBS_813FDA8.'
+details: 'Earlier reading, before the runs: A short compressed data block, about 100 bytes, that reqBBS_813FDA8
+  loads as a compressed pointer for the BBS request board.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: reqBBS_813FDA8 uses comp_87EFD14 + COMPRESSED_PTR_FLAG in its load table, so the scene init decompresses
-    this block.
+  detail: reqBBS_813FDA8 uses comp_87EFD14 + COMPRESSED_PTR_FLAG in its load table, so the scene init
+    decompresses this block.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'comp_87EFD14' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/asm/reqBBS.s, bn6f/data/dat38_92.s; referenced from reqBBS_813FDA8'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The definition is a raw .word stream of packed values with no macros, which fits compressed data.
+  detail: The definition is a raw .word stream of packed values with no macros, which fits compressed
+    data.
   refs:
   - bn6f/data/dat38_92.s
   reproduce: grep -n -A8 -E '^comp_87EFD14::?' bn6f/data/dat38_92.s
-  result: 'definition and first lines: comp_87EFD14:: / .word 0x20c10, 0x20c0001, 0x34303300, 0x80a001f0, 0x11e03501
-    / .word 0x33f03a11, 0x33e033f0, 0x25303b1c, 0x1f001f0, 0x303c0 / .word 0xff67f001, 0x1f015f0, 0x1f067f0, 0x67f001f0,
-    0x1f001f / .word 0x300041'
-open_questions:
-- The decompressed target and the compression scheme are unknown from this context.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: comp_87EFD14:: / .word 0x20c10, 0x20c0001, 0x34303300, 0x80a001f0,
+    0x11e03501 / .word 0x33f03a11, 0x33e033f0, 0x25303b1c, 0x1f001f0, 0x303c0 / .word 0xff67f001, 0x1f015f0,
+    0x1f067f0, 0x67f001f0, 0x1f001f / .word 0x300041'
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r4 replayed with every value traced back to the ROM byte it
+    came from: the BIOS unpacks it to unk_2018A00.'
+  refs:
+  - bn6f/data/dat38_92.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r4 && python3 tools/confirm_data.py check --route
+    beastsp_r4 comp_87EFD14
+  result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

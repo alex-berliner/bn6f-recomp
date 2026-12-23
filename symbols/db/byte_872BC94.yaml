@@ -1,39 +1,51 @@
 name: byte_872BC94
 address: '0x0872BC94'
 kind: data
-status: probable
-summary: 'Proposed name: chipIcon_0C8_872BC94. Battle chip 0x0C8: icon (16x16, 4 bits per pixel), ChipData field
-  at +0x20.'
-details: 'Earlier reading by a model, not checked: Small 20-byte graphic block used as the icon image for one chip
-  entry in the chip data array.'
+status: confirmed
+summary: 'Proposed name: chipIcon_0C8_872BC94. Battle chip 0x0C8: icon (16x16, 4 bits per pixel), ChipData
+  field at +0x20.'
+details: 'Earlier reading by a model, not checked: Small 20-byte graphic block used as the icon image
+  for one chip entry in the chip data array.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
   detail: ChipDataArr_8021DA8 uses this label as chip_icon_ptr in one chip record, the icon for that chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BC94|chipIconSmallGfx_872BC94' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_872BC94|chipIconSmallGfx_872BC94' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The block has the same 20-byte structure with 0x95 separators as the other icon blocks in this file.
+  detail: The block has the same 20-byte structure with 0x95 separators as the other icon blocks in this
+    file.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_872BC94|chipIconSmallGfx_872BC94)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_872BC94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55, 0x55, 0x59
-    / .byte 0x38, 0x88, 0x88, 0x59, 0x83, 0x88, 0x44, 0x59, 0x88 / .byte 0x88, 0x44, 0x59, 0x88, 0x44, 0x44, 0x59,
-    0x88, 0x44 / .byte 0x88, 0x59, 0x88, 0x44, 0x88, 0x99, 0x99, 0x99, 0x99'
+  result: 'definition and first lines: byte_872BC94:: / .byte 0x99, 0x99, 0x99, 0x99, 0x59, 0x55, 0x55,
+    0x55, 0x59 / .byte 0x38, 0x88, 0x88, 0x59, 0x83, 0x88, 0x44, 0x59, 0x88 / .byte 0x88, 0x44, 0x59,
+    0x88, 0x44, 0x44, 0x59, 0x88, 0x44 / .byte 0x88, 0x59, 0x88, 0x44, 0x88, 0x99, 0x99, 0x99, 0x99'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer at
-    0x08024028 in ChipDataArr. It is the only pointer to it in the ROM.'
+  detail: 'getChip8021DA8 reads it. Role: chip icon. The walk of the chips format gets here from the pointer
+    at 0x08024028 in ChipDataArr. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_86.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_872BC94
   result: explained by the chips walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_c11_4 replayed with every value traced back to the ROM byte it
+    came from: loaded through the chip record''s field at 0x08024028; all 128 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_c11_4 && python3 tools/confirm_data.py check --route scn_c11_4
+    byte_872BC94
+  result: 'confirmed by the rule for: chip icon'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -47,7 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- The icon's visual content and exact format are not shown by the context.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

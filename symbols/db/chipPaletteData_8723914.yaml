@@ -1,8 +1,11 @@
 name: chipPaletteData_8723914
 address: '0x08723914'
 kind: data
-status: probable
-summary: 'Proposed name: chipPaletteData_8723914. Palette data for one chip, read through the chip_palette_ptr
+previous_names:
+- byte_8723914
+status: confirmed
+summary: 'Battle chip 0x01F: picture palette, ChipData field at +0x28.'
+details: 'Earlier reading, before the runs: Palette data for one chip, read through the chip_palette_ptr
   field of the chip data table. The bytes are 16-bit little-endian GBA colour words, and the blob ends
   with a 0x0000 entry.'
 evidence:
@@ -27,10 +30,18 @@ evidence:
   result: 'definition and first lines: byte_8723914:: / .byte 0xCB, 0x35, 0xFF, 0x7F, 0xFF, 0x5F, 0xDF,
     0x23, 0xDE / .byte 0x6, 0x5B, 0x6, 0xBA, 0x9, 0x15, 0xD, 0x5A, 0x5F / .byte 0x32, 0x3A, 0x4C, 0x1D,
     0x3F, 0x63, 0x5A, 0x52, 0xD8 / .byte 0x51, 0xF0, 0x3C, 0x67, 0x24'
-open_questions:
-- Exact palette length and slot usage are not shown. The meaning of the trailing 0x000E word is unknown.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_st_r11_ed replayed with every value traced back to the ROM byte
+    it came from: loaded through the chip record''s field at 0x08022324; all 32 bytes reach palette RAM
+    unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_st_r11_ed && python3 tools/confirm_data.py check --route
+    scn_st_r11_ed chipPaletteData_8723914
+  result: 'confirmed by the rule for: chip palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -40,5 +51,10 @@ changes:
   what: rename byte_8723914 -> chipPaletteData_8723914
   where: bn6f a1d7124e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8723914
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

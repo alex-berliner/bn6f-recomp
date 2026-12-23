@@ -1,13 +1,16 @@
 name: sprite_834C6F0
 address: '0x0834C6F0'
 kind: data
-status: probable
-summary: Battle sprite data block with a header and offset-style table, referenced from sprite pointer tables.
+status: confirmed
+summary: 'Sprite 0x63 of category offset 0x0C in SpritePointersList (off_8031E00): frames, tiles, palettes
+  and object layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: Battle sprite data block with a header and offset-style table,
+  referenced from sprite pointer tables.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0x63 in off_8031E00 and entry 0x52 in guiSpritePtrs. Both are sprite pointer tables indexed
-    by sprite id.
+  detail: It is entry 0x63 in off_8031E00 and entry 0x52 in guiSpritePtrs. Both are sprite pointer tables
+    indexed by sprite id.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_834C6F0' bn6f | grep -v '// symdb:'
@@ -15,20 +18,36 @@ evidence:
     off_8031E00'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is a sequence of 4-byte words with a short header, matching the structure of other sprite entries
-    in the same file.
+  detail: The body is a sequence of 4-byte words with a short header, matching the structure of other
+    sprite entries in the same file.
   refs:
   - bn6f/data/dat38_31.s
   reproduce: grep -n -A8 -E '^sprite_834C6F0::?' bn6f/data/dat38_31.s
-  result: 'definition and first lines: sprite_834C6F0:: / .byte 0x32, 0x0, 0x1, 0x17, 0x5C, 0x0, 0x0, 0x0, 0x70,
-    0x0,  / .byte 0x1, 0x0, 0x0, 0x24, 0x1, 0x0, 0x0, 0x74, 0x1, 0x0, 0x / .byte 0x0, 0x0, 0x14, 0x2, 0x0, 0x0,
-    0xA0, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x90, 0x3, 0x0, 0x0, 0xE0, 0x3, 0x0, 0x0, 0xF4, 0'
-open_questions:
-- The sprite's exact contents and whether it is compressed are not visible in this context.
-sources:
-- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: sprite_834C6F0:: / .byte 0x32, 0x0, 0x1, 0x17, 0x5C, 0x0, 0x0,
+    0x0, 0x70, 0x0,  / .byte 0x1, 0x0, 0x0, 0x24, 0x1, 0x0, 0x0, 0x74, 0x1, 0x0, 0x / .byte 0x0, 0x0,
+    0x14, 0x2, 0x0, 0x0, 0xA0, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0x90, 0x3, 0x0, 0x0, 0xE0, 0x3, 0x0, 0x0,
+    0xF4, 0'
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r5 replayed with every value traced back to the ROM byte it
+    came from: loaded through the list word at 0x08031F8C; 6048 bytes reach OBJ VRAM, 64 palette RAM,
+    95 OAM.'
+  refs:
+  - bn6f/data/dat38_31.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r5 && python3 tools/confirm_data.py check --route
+    beastsp_r5 sprite_834C6F0
+  result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-085607 (claude haiku; nothing run, so at most probable)

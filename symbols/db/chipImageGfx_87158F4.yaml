@@ -1,9 +1,12 @@
 name: chipImageGfx_87158F4
 address: '0x087158F4'
 kind: data
-status: probable
-summary: 'Proposed name: chipImageGfx_87158F4. Pixel graphics for one battle chip picture, referenced
-  by its chip_image_ptr slot in the chip data table.'
+previous_names:
+- byte_87158F4
+status: confirmed
+summary: 'Battle chip 0x0B8: picture tiles, ChipData field at +0x24.'
+details: 'Earlier reading, before the runs: Pixel graphics for one battle chip picture, referenced by
+  its chip_image_ptr slot in the chip data table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +28,17 @@ evidence:
   result: 'definition and first lines: byte_87158F4:: / .byte 0x99, 0x99, 0x99, 0xAA, 0x99, 0x89, 0x8A,
     0xA9, 0x99 / .byte 0x99, 0x98, 0x9A, 0x9A, 0x98, 0xA8, 0xA9, 0xA9, 0x89 / .byte 0x98, 0xA9, 0x99,
     0xAA, 0x89, 0xA9, 0x88, 0xA9, 0xAA / .byte 0xAA, 0x9A, 0xA8, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA'
-open_questions:
-- The listing shows only about 21 bytes, so the true size and the exact chip it belongs to are not confirmed.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: loaded through the chip record''s field at 0x08023D6C; all 1344 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    chipImageGfx_87158F4
+  result: 'confirmed by the rule for: chip picture'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename byte_87158F4 -> chipImageGfx_87158F4
   where: bn6f a1d7124e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_87158F4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

@@ -1,8 +1,11 @@
 name: chipImageTiles_87057B4
 address: '0x087057B4'
 kind: data
-status: probable
-summary: 'Proposed name: chipImageTiles_87057B4. Pixel graphics for one battle chip image, selected through
+previous_names:
+- byte_87057B4
+status: confirmed
+summary: 'Battle chip 0x060: picture tiles, ChipData field at +0x24.'
+details: 'Earlier reading, before the runs: Pixel graphics for one battle chip image, selected through
   the chip_image_ptr field of the chip data table.'
 evidence:
 - method: caller-analysis
@@ -24,10 +27,17 @@ evidence:
   result: 'definition and first lines: byte_87057B4:: / .byte 0xFF, 0xEE, 0xDE, 0xDD, 0xEE, 0xDD, 0xDD,
     0xDD, 0xDD / .byte 0xDD, 0xEE, 0xDE, 0xFE, 0xFF, 0xFF, 0xBE, 0xFF, 0xBF / .byte 0xEF, 0xBB, 0xFF,
     0xFF, 0xBD, 0xBB, 0xFF, 0xDB, 0xBB / .byte 0xBB, 0xBF, 0xBB, 0xBB, 0xBB, 0xBD, 0xBB, 0xBB, 0xBB'
-open_questions:
-- Which chip or chips use this image and where it is drawn. The dark_chip_id is 0xFF in both entries.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_c11_3 replayed with every value traced back to the ROM byte it
+    came from: loaded through the chip record''s field at 0x08022E4C; all 1344 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_c11_3 && python3 tools/confirm_data.py check --route scn_c11_3
+    chipImageTiles_87057B4
+  result: 'confirmed by the rule for: chip picture'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -37,5 +47,10 @@ changes:
   what: rename byte_87057B4 -> chipImageTiles_87057B4
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
-previous_names:
-- byte_87057B4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

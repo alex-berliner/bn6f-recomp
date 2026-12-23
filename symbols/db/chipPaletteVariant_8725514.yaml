@@ -1,34 +1,45 @@
 name: chipPaletteVariant_8725514
 address: '0x08725514'
 kind: data
-status: probable
-summary: 'Proposed name: chipPaletteVariant_8725514. Alternate colour palette for a battle chip, 11 little-endian
-  BGR555 colour words ending in white (0x7FFF). It shares its first two bytes with the neighbouring palette byte_87254F4.'
+previous_names:
+- byte_8725514
+status: confirmed
+summary: 'Battle chip 0x112: picture palette, ChipData field at +0x28.'
+details: 'Earlier reading, before the runs: Alternate colour palette for a battle chip, 11 little-endian
+  BGR555 colour words ending in white (0x7FFF). It shares its first two bytes with the neighbouring palette
+  byte_87254F4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: ChipDataArr_8021DA8 uses this label as chip_palette_ptr in a chip data struct that also points to chipIconTiles_872BE14
-    and chipImageTiles_87200F4, so it is a palette for a chip.
+  detail: ChipDataArr_8021DA8 uses this label as chip_palette_ptr in a chip data struct that also points
+    to chipIconTiles_872BE14 and chipImageTiles_87200F4, so it is a palette for a chip.
   refs:
   - bn6f/data/dat38_86.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725514|chipPaletteVariant_8725514' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8725514|chipPaletteVariant_8725514' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s; referenced from ChipDataArr_8021DA8;
     line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: It is 22 bytes, an 11-halfword BGR555 palette ending in 0x7FFF. Its first two bytes (0x29, 0x4E) match
-    byte_87254F4, so it is probably a recolour of the same chip art.
+  detail: It is 22 bytes, an 11-halfword BGR555 palette ending in 0x7FFF. Its first two bytes (0x29, 0x4E)
+    match byte_87254F4, so it is probably a recolour of the same chip art.
   refs:
   - bn6f/data/dat38_86.s
   reproduce: grep -n -A8 -E '^(byte_8725514|chipPaletteVariant_8725514)::' bn6f/data/dat38_86.s
-  result: 'definition and first lines: byte_8725514:: / .byte 0x0, 0x0, 0x42, 0xC, 0xA5, 0x18, 0x4A, 0x29, 0x85,
-    0x3 / .byte 0x29, 0x4E, 0xB3, 0x10, 0xBA, 0x4A, 0xF1, 0x39, 0xBB,  / .byte 0x38, 0x63, 0xB8, 0x5F, 0xF7, 0x0,
-    0x1B, 0x16, 0x5F, 0 / .byte 0xFF, 0x7F'
-open_questions:
-- Which chip or recolour slot this is, and how it differs from byte_87254F4, is not shown in this context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+  result: 'definition and first lines: byte_8725514:: / .byte 0x0, 0x0, 0x42, 0xC, 0xA5, 0x18, 0x4A, 0x29,
+    0x85, 0x3 / .byte 0x29, 0x4E, 0xB3, 0x10, 0xBA, 0x4A, 0xF1, 0x39, 0xBB,  / .byte 0x38, 0x63, 0xB8,
+    0x5F, 0xF7, 0x0, 0x1B, 0x16, 0x5F, 0 / .byte 0xFF, 0x7F'
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r5 replayed with every value traced back to the ROM byte it
+    came from: loaded through the chip record''s field at 0x08024CE8; all 32 bytes reach palette RAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r5 && python3 tools/confirm_data.py check --route
+    beastsp_r5 chipPaletteVariant_8725514
+  result: 'confirmed by the rule for: chip palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -42,5 +53,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf433f3
   tool: tools/symdoc.py
-previous_names:
-- byte_8725514
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

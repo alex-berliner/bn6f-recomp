@@ -1,20 +1,21 @@
 name: byte_853A4D8
 address: '0x0853A4D8'
 kind: data
-status: probable
-summary: 'Proposed name: palAnimFrameSeasideTown_853A4D8. Palette animation frame 4 of 6 of the script byte_8059468
-  in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A00 and shown for 10 frames.'
+status: confirmed
+summary: 'Proposed name: palAnimFrameSeasideTown_853A4D8. Palette animation frame 4 of 6 of the script
+  byte_8059468 in SeasideTown''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A00 and
+  shown for 10 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_853A4D8 sits at 0x0853A4D8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A4F8; 4 x .byte. Neighbours:
-    byte_853A4B8 before, byte_853A4F8 after.'
+  detail: 'byte_853A4D8 sits at 0x0853A4D8 in bn6f/data/dat38_59.s, 32 bytes up to byte_853A4F8; 4 x .byte.
+    Neighbours: byte_853A4B8 before, byte_853A4F8 after.'
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^byte_853A4D8::' bn6f/data/dat38_59.s
-  result: 'definition and first lines: byte_853A4D8:: / .byte 0x8B, 0x31, 0x8B, 0x31, 0xB4, 0x52, 0xB4, 0x52, 0xB4
-    / .byte 0x52, 0xB4, 0x52, 0x8B, 0x31, 0x8B, 0x31, 0x4A, 0x7E / .byte 0x4A, 0x7E, 0xB4, 0x52, 0xB4, 0x52, 0x4A,
-    0x7E, 0x4A / .byte 0x7E, 0x39, 0x67, 0x89, 0x7E'
+  result: 'definition and first lines: byte_853A4D8:: / .byte 0x8B, 0x31, 0x8B, 0x31, 0xB4, 0x52, 0xB4,
+    0x52, 0xB4 / .byte 0x52, 0xB4, 0x52, 0x8B, 0x31, 0x8B, 0x31, 0x4A, 0x7E / .byte 0x4A, 0x7E, 0xB4,
+    0x52, 0xB4, 0x52, 0x4A, 0x7E, 0x4A / .byte 0x7E, 0x39, 0x67, 0x89, 0x7E'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/SeasideTown/warps_gfx_anims.s.
@@ -22,8 +23,8 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_59.s, bn6f/maps/SeasideTown/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes decode as 16 little-endian 16-bit values in the GBA BGR555 range (for example 0x318B, 0x52B4,
-    0x7E4A, 0x7DC0), which is typical of palette colors.
+  detail: The 32 bytes decode as 16 little-endian 16-bit values in the GBA BGR555 range (for example 0x318B,
+    0x52B4, 0x7E4A, 0x7DC0), which is typical of palette colors.
   refs:
   - bn6f/data/dat38_59.s
 - method: caller-analysis
@@ -34,14 +35,26 @@ evidence:
   - bn6f/data/dat38_59.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x0805948C in byte_8059468. It is the only pointer to it in the
-    ROM.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0805948C in byte_8059468. It is the only pointer
+    to it in the ROM.'
   refs:
   - bn6f/data/dat38_59.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_853A4D8
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001A00 and on to palette RAM; byte_853A4F8 follows 10 frames
+    later (beastsp_r2a, frame 59662).'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_853A4D8
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -55,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

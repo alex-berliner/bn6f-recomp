@@ -1,19 +1,20 @@
 name: unk_8587850
 address: '0x08587850'
 kind: data
-status: probable
+status: confirmed
 summary: 'Proposed name: palAnimFrameExpoSite_8587850. Palette animation frame 7 of 11 of the script byte_8062958
   in ExpoSite''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'unk_8587850 sits at 0x08587850 in bn6f/data/dat38_60.s, 36 bytes up to unk_8587874; 2 x .word. Neighbours:
-    unk_8587830 (Unidentified data: Block of 16 BGR555 palette colours, one frame of a ) before, unk_8587874 after.'
+  detail: 'unk_8587850 sits at 0x08587850 in bn6f/data/dat38_60.s, 36 bytes up to unk_8587874; 2 x .word.
+    Neighbours: unk_8587830 (Unidentified data: Block of 16 BGR555 palette colours, one frame of a ) before,
+    unk_8587874 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^unk_8587850::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: unk_8587850:: / .word 0x6BF86BFB, 0x3F744BB6, 0x2B313352, 0x2E8D2ECF, 0x7FFF
-    / .word 0x00000100 /  / unk_8587874::'
+  result: 'definition and first lines: unk_8587850:: / .word 0x6BF86BFB, 0x3F744BB6, 0x2B313352, 0x2E8D2ECF,
+    0x7FFF / .word 0x00000100 /  / unk_8587874::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from bn6f/maps/ExpoSite/warps_gfx_anims.s.
@@ -21,26 +22,38 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/ExpoSite/warps_gfx_anims.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed as a gfx_anim_data_ptr entry with delay 0x08 in the top-level warp animation sequence in warps_gfx_anims.s,
-    alternating with unk_8587810 and unk_8587830.
+  detail: Listed as a gfx_anim_data_ptr entry with delay 0x08 in the top-level warp animation sequence
+    in warps_gfx_anims.s, alternating with unk_8587810 and unk_8587830.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The words are 16-bit colour values, and the trailing 0x00000100 looks like a frame or sequence marker
-    rather than colour data.
+  detail: The words are 16-bit colour values, and the trailing 0x00000100 looks like a frame or sequence
+    marker rather than colour data.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x08062994 in byte_8062958. It is the only pointer to it in the
-    ROM. The 4 bytes after it, up to the next symbol, are not covered.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08062994 in byte_8062958. It is the only pointer
+    to it in the ROM. The 4 bytes after it, up to the next symbol, are not covered.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why unk_8587850
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001AA0 and on to palette RAM; unk_8587830 follows 8 frames
+    later (beastsp_r2b, frame 47549).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b unk_8587850
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -54,6 +67,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

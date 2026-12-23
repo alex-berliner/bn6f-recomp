@@ -1,9 +1,12 @@
 name: expoSiteMapPalette_8580D64
 address: '0x08580D64'
 kind: data
-status: probable
-summary: 'Proposed name: expoSiteMapPalette_8580D64. Colour palette (BGR555 words) for one Expo Site map
-  background, referenced as the palette pointer of the map BG descriptor.'
+previous_names:
+- byte_8580D64
+status: confirmed
+summary: Background palette of map 0x06:0x02, from the map's background descriptor.
+details: 'Earlier reading, before the runs: Colour palette (BGR555 words) for one Expo Site map background,
+  referenced as the palette pointer of the map BG descriptor.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +28,18 @@ evidence:
   result: 'definition and first lines: byte_8580D64:: / .word 0x00000200, 0x7FFF7E71, 0x6318739C, 0x4A5256B5,
     0x2D6B / .word 0x14A52108, 0x2FF87A33, 0x16662392, 0x03FF1315, 0x1F2E / .word 0x16661ACA, 0x001315C5,
     0x009B0058, 0x7C1F00FF, 0x6E0D / .word 0x40CA5D8A, 0x7C1F7C1F, 0x4ED7577C, 0x3A114274, 0x256B'
-open_questions:
-- Number of palette banks and whether any colours are animated are not known.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: loaded on map 06:02 through the descriptor word at 0x08032BBC; 384 bytes reach palette
+    RAM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b expoSiteMapPalette_8580D64
+  result: 'confirmed by the rule for: map palette'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +49,10 @@ changes:
   what: rename byte_8580D64 -> expoSiteMapPalette_8580D64
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8580D64
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

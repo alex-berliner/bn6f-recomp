@@ -1,9 +1,12 @@
 name: centralTownMapTileset_8509354
 address: '0x08509354'
 kind: data
-status: probable
-summary: 'Proposed name: centralTownMapTileset_8509354. Tile graphics for one Central Town map, read through
-  its map background descriptor as the tileset pointer.'
+previous_names:
+- byte_8509354
+status: confirmed
+summary: Background tileset of map 0x01:0x01, from the map's background descriptor.
+details: 'Earlier reading, before the runs: Tile graphics for one Central Town map, read through its map
+  background descriptor as the tileset pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -25,10 +28,17 @@ evidence:
   result: 'definition and first lines: byte_8509354:: / .byte 0x70, 0x1E, 0x0, 0x0, 0x18, 0x0, 0x0, 0x0,
     0x0, 0x0, 0 / .byte 0x4, 0x0, 0x0, 0x18, 0x27, 0x0, 0x0, 0xC0, 0x79, 0x0,  / .byte 0x79, 0x0, 0x3F,
     0x0, 0x0, 0xF0, 0x1, 0xF0, 0x1, 0xF0, / .byte 0xF0, 0x1, 0x70, 0x1, 0x24, 0xA, 0xA, 0x30, 0x5, 0x8, '
-open_questions:
-- Whether this is one tileset or a sequence of tiles for several maps, and where the tile data ends.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: loaded on map 01:01 through the descriptor word at 0x08032A44; 1497 bytes reach tile VRAM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    centralTownMapTileset_8509354
+  result: 'confirmed by the rule for: map tileset'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename byte_8509354 -> centralTownMapTileset_8509354
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8509354
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

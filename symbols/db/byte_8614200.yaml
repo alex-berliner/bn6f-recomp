@@ -1,20 +1,21 @@
 name: byte_8614200
 address: '0x08614200'
 kind: data
-status: probable
-summary: 'Proposed name: palAnimFrameMrWeatherComp_8614200. Palette animation frame 19 of 48 of the script byte_8069AF0
-  in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960 and shown for 8 frames.'
+status: confirmed
+summary: 'Proposed name: palAnimFrameMrWeatherComp_8614200. Palette animation frame 19 of 48 of the script
+  byte_8069AF0 in MrWeatherComp''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960
+  and shown for 8 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_8614200 sits at 0x08614200 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614220; 4 x .byte. Neighbours:
-    byte_86141E0 before, byte_8614220 after.'
+  detail: 'byte_8614200 sits at 0x08614200 in bn6f/data/dat38_60.s, 32 bytes up to byte_8614220; 4 x .byte.
+    Neighbours: byte_86141E0 before, byte_8614220 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_8614200::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_8614200:: / .byte 0xBD, 0x37, 0xDC, 0x23, 0xD7, 0x3B, 0xCC, 0x6F, 0xFF
-    / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDC, 0x7F / .byte 0x9E, 0x4B, 0x3C, 0x7F, 0xF3, 0x7E, 0x57,
-    0x7F, 0xD / .byte 0x7E, 0x71, 0x7E, 0xBF, 0x17'
+  result: 'definition and first lines: byte_8614200:: / .byte 0xBD, 0x37, 0xDC, 0x23, 0xD7, 0x3B, 0xCC,
+    0x6F, 0xFF / .byte 0x2B, 0xFF, 0x47, 0xFF, 0x6B, 0x8C, 0x4B, 0xDC, 0x7F / .byte 0x9E, 0x4B, 0x3C,
+    0x7F, 0xF3, 0x7E, 0x57, 0x7F, 0xD / .byte 0x7E, 0x71, 0x7E, 0xBF, 0x17'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 4 reference lines name it, from bn6f/maps/MrWeatherComp/warps_gfx_anims.s.
@@ -22,25 +23,39 @@ evidence:
   result: '5 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/MrWeatherComp/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes decode as 16 colours that match the other blocks in this run but in a different order.
+  detail: The 32 bytes decode as 16 colours that match the other blocks in this run but in a different
+    order.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: It is passed as gfx_anim_data_ptr with delay 0x08 in warps_gfx_anims.s lines 96 and 98 and 100, in lists
-    that also use byte_86141C0, byte_86141E0 and byte_8614220. The reading routine is not named in the context.
+  detail: It is passed as gfx_anim_data_ptr with delay 0x08 in warps_gfx_anims.s lines 96 and 98 and 100,
+    in lists that also use byte_86141C0, byte_86141E0 and byte_8614220. The reading routine is not named
+    in the context.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x08069B8C in byte_8069AF0. 4 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x08069B8C in byte_8069AF0. 4 pointers lead
+    to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_8614200
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001960 and on to palette RAM; byte_8614220 follows 8 frames
+    later (beastsp_r2a, frame 39764).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_8614200
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -54,6 +69,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

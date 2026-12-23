@@ -1,11 +1,11 @@
 name: sprite_83ACF48
 address: '0x083ACF48'
 kind: data
-status: probable
-summary: 'Proposed name: spriteCat14_0B_83ACF48. Sprite 0x0B of category offset 0x14 in SpritePointersList (off_8032114):
-  frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: A sprite data block with a header of offsets and counts followed
-  by packed pixel-style bytes, listed as an entry in a sprite pointer table.'
+status: confirmed
+summary: 'Sprite 0x0B of category offset 0x14 in SpritePointersList (off_8032114): frames, tiles, palettes
+  and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: A sprite data block with a header of offsets and counts
+  followed by packed pixel-style bytes, listed as an entry in a sprite pointer table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -16,23 +16,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_33.s; referenced from off_8032114'
 - method: data-inspection
   date: '2026-12-11'
-  detail: The start has a repeating record pattern of small values and offsets near 0x7C0 and 0x8xx. Later bytes
-    include runs like 0x77 and 0x80 that look like graphics data. This fits sprite data in general.
+  detail: The start has a repeating record pattern of small values and offsets near 0x7C0 and 0x8xx. Later
+    bytes include runs like 0x77 and 0x80 that look like graphics data. This fits sprite data in general.
   refs:
   - bn6f/data/dat38_33.s
   reproduce: grep -n -A8 -E '^sprite_83ACF48::?' bn6f/data/dat38_33.s
-  result: 'definition and first lines: sprite_83ACF48:: / .byte 0x8, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0xA4, 0x0,
-    0x0 / .byte 0x0, 0x24, 0x8, 0x0, 0x0, 0x84, 0x8, 0x0, 0x0, 0x3, 0x / .byte 0x0, 0x0, 0xC0, 0x7, 0x0, 0x0, 0x30,
-    0x8, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xA8, 0x1, 0x0, 0x0, 0xC0, 0x7, 0x0, 0x'
+  result: 'definition and first lines: sprite_83ACF48:: / .byte 0x8, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0xA4, 0x0, 0x0 / .byte 0x0, 0x24, 0x8, 0x0, 0x0, 0x84, 0x8, 0x0, 0x0, 0x3, 0x / .byte 0x0, 0x0, 0xC0,
+    0x7, 0x0, 0x0, 0x30, 0x8, 0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0xA8, 0x1, 0x0, 0x0, 0xC0, 0x7, 0x0,
+    0x'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x08032140
-    in off_8032114. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x08032140 in off_8032114. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_33.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why sprite_83ACF48
   result: explained by the sprites walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r4 replayed with every value traced back to the ROM byte it
+    came from: loaded through the list word at 0x08032140; 1792 bytes reach OBJ VRAM, 32 palette RAM,
+    16 OAM.'
+  refs:
+  - bn6f/data/dat38_33.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r4 && python3 tools/confirm_data.py check --route
+    beastsp_r4 sprite_83ACF48
+  result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -46,8 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- The record structure and whether the block is a single sprite are not shown.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

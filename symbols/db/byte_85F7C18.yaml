@@ -1,20 +1,21 @@
 name: byte_85F7C18
 address: '0x085F7C18'
 kind: data
-status: probable
-summary: 'Proposed name: palAnimFrameSkyACDCArea_85F7C18. Palette animation frame 4 of 8 of the script byte_807A370
-  in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and shown for 16 frames.'
+status: confirmed
+summary: 'Proposed name: palAnimFrameSkyACDCArea_85F7C18. Palette animation frame 4 of 8 of the script
+  byte_807A370 in SkyACDCArea''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001AA0 and
+  shown for 16 frames.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_85F7C18 sits at 0x085F7C18 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F7C38; 4 x .byte. Neighbours:
-    byte_85F7BF8 before, byte_85F7C38 after.'
+  detail: 'byte_85F7C18 sits at 0x085F7C18 in bn6f/data/dat38_60.s, 32 bytes up to byte_85F7C38; 4 x .byte.
+    Neighbours: byte_85F7BF8 before, byte_85F7C38 after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_85F7C18::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_85F7C18:: / .byte 0x80, 0x0, 0xFF, 0x7F, 0xDC, 0x7F, 0x79, 0x77, 0x37
-    / .byte 0x73, 0xD3, 0x66, 0x50, 0x52, 0xB3, 0x7F, 0x64, 0x7F / .byte 0xFD, 0x65, 0xFE, 0x69, 0x1F, 0x72, 0x1F,
-    0x3F, 0xBF / .byte 0x4B, 0xFF, 0x6F, 0xE0, 0x3'
+  result: 'definition and first lines: byte_85F7C18:: / .byte 0x80, 0x0, 0xFF, 0x7F, 0xDC, 0x7F, 0x79,
+    0x77, 0x37 / .byte 0x73, 0xD3, 0x66, 0x50, 0x52, 0xB3, 0x7F, 0x64, 0x7F / .byte 0xFD, 0x65, 0xFE,
+    0x69, 0x1F, 0x72, 0x1F, 0x3F, 0xBF / .byte 0x4B, 0xFF, 0x6F, 0xE0, 0x3'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from bn6f/maps/SkyACDCArea/warps_gfx_anims.s.
@@ -22,27 +23,39 @@ evidence:
   result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/SkyACDCArea/warps_gfx_anims.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 32 bytes are 16 little-endian 16-bit values such as 0x7F80, 0x7FDC and 0x6FFF, which fit GBA BGR555
-    palette entries. The data is not graphics tile data.
+  detail: The 32 bytes are 16 little-endian 16-bit values such as 0x7F80, 0x7FDC and 0x6FFF, which fit
+    GBA BGR555 palette entries. The data is not graphics tile data.
   refs:
   - bn6f/data/dat38_60.s
 - method: caller-analysis
   date: '2026-12-10'
   detail: Two top-level lines in bn6f/maps/SkyACDCArea/warps_gfx_anims.s (114 and 116) list it as a gfx_anim_data_ptr
-    frame, alternating with the neighbouring frames, which suggests a cycling animation. The uses are not inside
-    a named function, so the game-level purpose is inferred only from the file name.
+    frame, alternating with the neighbouring frames, which suggests a cycling animation. The uses are
+    not inside a named function, so the game-level purpose is inferred only from the file name.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk of the
-    gfx_anims format gets here from the pointer at 0x0807A394 in byte_807A370. 2 pointers lead to it; every one
-    is followed and gives it this role.'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807A394 in byte_807A370. 2 pointers lead
+    to it; every one is followed and gives it this role.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_85F7C18
   result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x03001AA0 and on to palette RAM; byte_85F7C38 follows 16 frames later
+    (beastsp_r8, frame 30280).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_85F7C18
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -56,6 +69,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

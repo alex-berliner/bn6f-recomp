@@ -1,8 +1,11 @@
 name: chipImageGfx_8712EF4
 address: '0x08712EF4'
 kind: data
-status: probable
-summary: 'Proposed name: chipImageGfx_8712EF4. Pixel graphics for one chip image, used as the chip_image_ptr
+previous_names:
+- byte_8712EF4
+status: confirmed
+summary: 'Battle chip 0x0AE: picture tiles, ChipData field at +0x24.'
+details: 'Earlier reading, before the runs: Pixel graphics for one chip image, used as the chip_image_ptr
   entry of the chip data array.'
 evidence:
 - method: caller-analysis
@@ -25,10 +28,17 @@ evidence:
   result: 'definition and first lines: byte_8712EF4:: / .byte 0xBB, 0xBB, 0xBB, 0xBB, 0x77, 0xA7, 0x77,
     0x77, 0x77 / .byte 0xA7, 0x77, 0xCD, 0xBB, 0xBB, 0xDB, 0xCC, 0x7A, 0x77 / .byte 0xCA, 0xCC, 0x7A,
     0x77, 0xCD, 0xCC, 0xBB, 0xBB, 0xCC / .byte 0xCC, 0xA8, 0x88, 0xCC, 0xCC, 0xBB, 0xBB, 0xBB, 0xBB'
-open_questions:
-- The full size of this chip's graphics is unknown, since 21 bytes does not fill a whole tile block.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r10 replayed with every value traced back to the ROM byte
+    it came from: loaded through the chip record''s field at 0x08023BB4; all 1344 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r10 && python3 tools/confirm_data.py check --route
+    beastsp_r10 chipImageGfx_8712EF4
+  result: 'confirmed by the rule for: chip picture'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -38,5 +48,10 @@ changes:
   what: rename byte_8712EF4 -> chipImageGfx_8712EF4
   where: bn6f a1d7124e
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8712EF4
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

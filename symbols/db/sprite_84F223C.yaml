@@ -1,33 +1,52 @@
 name: sprite_84F223C
 address: '0x084F223C'
 kind: data
-status: probable
-summary: 'Mugshot sprite graphics: a small header followed by nibble-packed pixel data.'
+status: confirmed
+summary: 'Sprite 0x38 of category offset 0x20 in SpritePointersList (mugshotSpritePtrs): frames, tiles,
+  palettes and object layouts that sprite_load reads.'
+details: 'Earlier reading, before the runs: Mugshot sprite graphics: a small header followed by nibble-packed
+  pixel data.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body starts with a header of little-endian fields (0x2B, 0x1, 0x1, 0x4, then offsets and sizes), and
-    the rest is packed pixel bytes such as 0xCC, 0x88 and 0x55. This is image data, not code or text.
+  detail: The body starts with a header of little-endian fields (0x2B, 0x1, 0x1, 0x4, then offsets and
+    sizes), and the rest is packed pixel bytes such as 0xCC, 0x88 and 0x55. This is image data, not code
+    or text.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -n -A8 -E '^sprite_84F223C::?' bn6f/data/dat38_59.s
-  result: 'definition and first lines: sprite_84F223C:: / .byte 0x2B, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0, 0x18, 0x0,
-    0x / .byte 0x0, 0x0, 0xC0, 0x5, 0x0, 0x0, 0xC, 0x6, 0x0, 0x0, 0x1 / .byte 0x60, 0x5, 0x0, 0x0, 0xC0, 0xCC, 0xCC,
-    0xCC, 0xCC, 0xC / .byte 0xCC, 0x78, 0xCC, 0xCC, 0x8C, 0x57, 0xCC, 0xCC, 0x78, '
+  result: 'definition and first lines: sprite_84F223C:: / .byte 0x2B, 0x0, 0x1, 0x1, 0x4, 0x0, 0x0, 0x0,
+    0x18, 0x0, 0x / .byte 0x0, 0x0, 0xC0, 0x5, 0x0, 0x0, 0xC, 0x6, 0x0, 0x0, 0x1 / .byte 0x60, 0x5, 0x0,
+    0x0, 0xC0, 0xCC, 0xCC, 0xCC, 0xCC, 0xC / .byte 0xCC, 0x78, 0xCC, 0xCC, 0x8C, 0x57, 0xCC, 0xCC, 0x78, '
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only use is a word entry in the mugshotSpritePtrs table at 0x38, between mugshotMegaMan and sprite_84F2908,
-    so the data is selected by mugshot number like the other mugshot sprites.
+  detail: The only use is a word entry in the mugshotSpritePtrs table at 0x38, between mugshotMegaMan
+    and sprite_84F2908, so the data is selected by mugshot number like the other mugshot sprites.
   refs:
   - bn6f/data/dat38_59.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84F223C' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_59.s; referenced from mugshotSpritePtrs'
-open_questions:
-- The exact layout of the header fields and the palette format are not shown in the context.
-sources:
-- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2b replayed with every value traced back to the ROM byte
+    it came from: loaded through the list word at 0x08032678; 1376 bytes reach OBJ VRAM, 32 palette RAM,
+    18 OAM.'
+  refs:
+  - bn6f/data/dat38_59.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2b && python3 tools/confirm_data.py check --route
+    beastsp_r2b sprite_84F223C
+  result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)

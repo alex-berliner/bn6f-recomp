@@ -1,9 +1,13 @@
 name: gfxAnimTileFrames_8080268
 address: '0x08080268'
 kind: data
-status: probable
-summary: 'Proposed name: gfxAnimTileFrames_8080268. Frame tile map of tile indices, used as the third
-  frame (delay 0x04) of battleBgGfxAnimScriptThree_8080178.'
+previous_names:
+- byte_8080268
+status: confirmed
+summary: 'Tile animation frame 4 of 4 of the script battleBgGfxAnimScriptThree_8080178: 32 halfword tile
+  numbers into battleBgAnimTileGraphicsC_8613028, copied to unk_6000040 and shown for 4 frames.'
+details: 'Earlier reading, before the runs: Frame tile map of tile indices, used as the third frame (delay
+  0x04) of battleBgGfxAnimScriptThree_8080178.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
@@ -39,10 +43,18 @@ evidence:
     comes from the definition only.
   refs:
   - bn6f/data/dat20.s
-open_questions:
-- Which battle background uses this set and which tiles the frames map to.
-sources:
-- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: all 32 halfwords pick tiles of battleBgAnimTileGraphicsC_8613028, which reach VRAM;
+    battleBgAnimFrameMapA_80801A8 follows 4 frames later (beastsp_r2a, frame 52055).'
+  refs:
+  - bn6f/data/dat20.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a gfxAnimTileFrames_8080268
+  result: 'confirmed by the rule for: tile number frame'
 changes:
 - date: '2026-12-09'
   what: doc comment (symdb block) at the definition
@@ -61,5 +73,10 @@ changes:
   what: rename byte_8080268 -> gfxAnimTileFrames_8080268
   where: bn6f ee0d79fa
   tool: tools/rename_symbol.py
-previous_names:
-- byte_8080268
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)

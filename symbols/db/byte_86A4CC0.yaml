@@ -1,21 +1,23 @@
 name: byte_86A4CC0
 address: '0x086A4CC0'
 kind: data
-status: probable
-summary: 'Proposed name: gfxData_86A4CC0. Graphics data: 0x80 bytes copied to OBJ VRAM 0x060101C0, by entry 9 of
-  the transfer list off_8047494 of copyData_804747C.'
+status: confirmed
+summary: 'Proposed name: gfxData_86A4CC0. Graphics data: 0x80 bytes copied to OBJ VRAM 0x060101C0, by
+  entry 9 of the transfer list off_8047494 of copyData_804747C.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'byte_86A4CC0 sits at 0x086A4CC0 in bn6f/data/dat38_60.s, 128 bytes up to byte_86A4D40; 9 x .byte. Neighbours:
-    chatboxTileGraphics_86A4A40 (Proposed name: chatboxTileGraphics_86A4A40. 4bpp tile graphics for the) before,
-    byte_86A4D40 (Proposed name: sceneInitObjTileGraphics_86A4D40. Shared sprite tile gr) after.'
+  detail: 'byte_86A4CC0 sits at 0x086A4CC0 in bn6f/data/dat38_60.s, 128 bytes up to byte_86A4D40; 9 x
+    .byte. Neighbours: chatboxTileGraphics_86A4A40 (Proposed name: chatboxTileGraphics_86A4A40. 4bpp tile
+    graphics for the) before, byte_86A4D40 (Proposed name: sceneInitObjTileGraphics_86A4D40. Shared sprite
+    tile gr) after.'
   refs:
   - bn6f/data/dat38_60.s
   reproduce: grep -n -A8 -E '^byte_86A4CC0::' bn6f/data/dat38_60.s
-  result: 'definition and first lines: byte_86A4CC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xB0,
-    0x0 / .byte 0x0, 0xB0, 0xBB, 0xBB, 0x0, 0xBB, 0xBB, 0xBB, 0xB, 0xB / .byte 0x99, 0x99, 0x0, 0x0, 0x0, 0x0, 0x0,
-    0x0, 0x0, 0x0, 0x / .byte 0xEB, 0xB, 0x0, 0xB0, 0xDE, 0xBD, 0x0, 0xEB, 0xDD, 0xD'
+  result: 'definition and first lines: byte_86A4CC0:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0xB0, 0x0 / .byte 0x0, 0xB0, 0xBB, 0xBB, 0x0, 0xBB, 0xBB, 0xBB, 0xB, 0xB / .byte 0x99, 0x99,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x / .byte 0xEB, 0xB, 0x0, 0xB0, 0xDE, 0xBD, 0x0, 0xEB, 0xDD,
+    0xD'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 1 reference lines name it, from copyData_804747C.
@@ -23,24 +25,36 @@ evidence:
   result: '2 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/data/dat38_60.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: copyData_804747C passes this label with the VRAM destination 0x60101C0 and length 0x80 inside its ROM
-    table walk for stage/battle graphics, so the data is copied to object VRAM.
+  detail: copyData_804747C passes this label with the VRAM destination 0x60101C0 and length 0x80 inside
+    its ROM table walk for stage/battle graphics, so the data is copied to object VRAM.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-10'
-  detail: The bytes are sparse nibble values (0x0, 0xB, 0x9, 0xE, 0xD), which suggests 4bpp sprite tile pixels.
+  detail: The bytes are sparse nibble values (0x0, 0xB, 0x9, 0xE, 0xD), which suggests 4bpp sprite tile
+    pixels.
   refs:
   - bn6f/data/dat38_60.s
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here from the
-    pointer at 0x08047500 in off_8047494. It is the only pointer to it in the ROM.'
+  detail: 'decompAndCopyData reads it. Role: graphics source. The walk of the code_loads format gets here
+    from the pointer at 0x08047500 in off_8047494. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_60.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why byte_86A4CC0
   result: explained by the code_loads walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route battles1 replayed with every value traced back to the ROM byte it
+    came from: all 0x80 bytes copied to OBJ VRAM 0x060101C0.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run battles1 && python3 tools/confirm_data.py check --route battles1
+    byte_86A4CC0
+  result: 'confirmed by the rule for: graphics source'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -54,6 +68,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)

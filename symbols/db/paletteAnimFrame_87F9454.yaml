@@ -1,8 +1,12 @@
 name: paletteAnimFrame_87F9454
 address: '0x087F9454'
 kind: data
-status: probable
-summary: 'Proposed name: paletteAnimFrame_87F9454. One 32-byte palette frame for a palette animation sequence.
+previous_names:
+- byte_87F9454
+status: confirmed
+summary: 'Palette animation frame 1 of 8 of the script off_802F3A0: 0x20 bytes of 15-bit colours copied
+  to unk_3001A60 and shown for 36 frames.'
+details: 'Earlier reading, before the runs: One 32-byte palette frame for a palette animation sequence.
   It is the first frame of the sequence in off_802F3A0, held for 0x24 ticks before the next frame.'
 evidence:
 - method: caller-analysis
@@ -26,11 +30,18 @@ evidence:
   result: 'definition and first lines: byte_87F9454:: / .byte 0x73, 0x31, 0x92, 0x41, 0x31, 0x2D, 0x70,
     0x39, 0x2F / .byte 0x31, 0xD, 0x35, 0xED, 0x28, 0xCD, 0x24, 0xAC, 0x14 / .byte 0x28, 0x4, 0x8, 0x4,
     0x27, 0x10, 0x6, 0x4, 0x5 / .byte 0x4, 0x4, 0x0, 0x2, 0x0'
-open_questions:
-- The palette target and the animation's purpose are not shown; the neighbouring frame label has a separate
-  proposed name that is not confirmed by this context.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route title_mash_a replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001A60 and on to palette RAM; byte_87F9474 follows 36 frames
+    later (title_mash_a, frame 345).'
+  refs:
+  - bn6f/data/dat38_99.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run title_mash_a && python3 tools/confirm_data.py check --route
+    title_mash_a paletteAnimFrame_87F9454
+  result: 'confirmed by the rule for: palette frame'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -40,5 +51,10 @@ changes:
   what: rename byte_87F9454 -> paletteAnimFrame_87F9454
   where: bn6f 848b657f
   tool: tools/rename_symbol.py
-previous_names:
-- byte_87F9454
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

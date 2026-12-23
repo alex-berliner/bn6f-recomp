@@ -1,10 +1,13 @@
 name: aquariumCompMapTilemap_859B5CC
 address: '0x0859B5CC'
 kind: data
-status: probable
-summary: 'Proposed name: aquariumCompMapTilemap_859B5CC. Tilemap data for the Aquarium comp background,
-  as 16-bit screen entries (repeating tile words such as 0x01F0 and 0xF001). It is read through the tilemap
-  pointer of the map background descriptors.'
+previous_names:
+- byte_859B5CC
+status: confirmed
+summary: Background tilemap of map 0x81:0x00, from the map's background descriptor.
+details: 'Earlier reading, before the runs: Tilemap data for the Aquarium comp background, as 16-bit screen
+  entries (repeating tile words such as 0x01F0 and 0xF001). It is read through the tilemap pointer of
+  the map background descriptors.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -26,11 +29,18 @@ evidence:
   result: 'definition and first lines: byte_859B5CC:: / .word 0x000064AC, 0x0000000C, 0x0000866C, 0x010CC010,
     0xF000 / .word 0x01F001F0, 0x01F001F0, 0x01F001F0, 0x01F001F0, 0xF001 / .word 0x01F0FF01, 0x01F001F0,
     0x01F001F0, 0x01F001F0, 0xF0FF / .word 0xFF01F001, 0x01F001F0, 0x01F001F0, 0x01F001F0, 0x01F0'
-open_questions:
-- Which tileset and palette it pairs with for each map, and whether the 0x000064AC header words are a
-  size or offset header.
-sources:
-- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: loaded on map 81:00 through the descriptor word at 0x08032C08; 1448 bytes reach a BG screen
+    block.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 aquariumCompMapTilemap_859B5CC
+  result: 'confirmed by the rule for: map tilemap'
 changes:
 - date: '2026-12-10'
   what: doc comment (symdb block) at the definition
@@ -40,5 +50,10 @@ changes:
   what: rename byte_859B5CC -> aquariumCompMapTilemap_859B5CC
   where: bn6f b5d306b3
   tool: tools/rename_symbol.py
-previous_names:
-- byte_859B5CC
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)

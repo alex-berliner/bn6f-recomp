@@ -1,39 +1,52 @@
 name: sprite_84C0298
 address: '0x084C0298'
 kind: data
-status: probable
-summary: 'Proposed name: objSprite_4E_84C0298. Sprite 0x4E of category offset 0x1C in SpritePointersList (objSpritePtrs):
-  frames, tiles, palettes and object layouts that sprite_load reads.'
-details: 'Earlier reading by a model, not checked: Raw byte block of about 10908 bytes with a count byte and a regular
-  run of word-sized entries, used as one entry of the obj sprite pointer table.'
+status: confirmed
+summary: 'Sprite 0x4E of category offset 0x1C in SpritePointersList (objSpritePtrs): frames, tiles, palettes
+  and object layouts that sprite_load reads.'
+details: 'Earlier reading by a model, not checked: Raw byte block of about 10908 bytes with a count byte
+  and a regular run of word-sized entries, used as one entry of the obj sprite pointer table.'
 evidence:
 - method: data-inspection
   date: '2026-12-11'
-  detail: The body is plain .byte data with no macros. It opens with a count byte (0x26) and a long run of 4-byte
-    little-endian words, which fits a sprite table of offsets or sub-entries.
+  detail: The body is plain .byte data with no macros. It opens with a count byte (0x26) and a long run
+    of 4-byte little-endian words, which fits a sprite table of offsets or sub-entries.
   refs:
   - bn6f/data/dat38_53.s
   reproduce: grep -n -A8 -E '^sprite_84C0298::?' bn6f/data/dat38_53.s
-  result: 'definition and first lines: sprite_84C0298:: / .byte 0x26, 0x0, 0x1, 0x10, 0x40, 0x0, 0x0, 0x0, 0xB8,
-    0x0,  / .byte 0x1, 0x0, 0x0, 0xA8, 0x1, 0x0, 0x0, 0x20, 0x2, 0x0, 0x / .byte 0x0, 0x0, 0x70, 0x2, 0x0, 0x0,
-    0x98, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0xE8, 0x2, 0x0, 0x0, 0x10, 0x3, 0x0, 0x0, 0x38, 0'
+  result: 'definition and first lines: sprite_84C0298:: / .byte 0x26, 0x0, 0x1, 0x10, 0x40, 0x0, 0x0,
+    0x0, 0xB8, 0x0,  / .byte 0x1, 0x0, 0x0, 0xA8, 0x1, 0x0, 0x0, 0x20, 0x2, 0x0, 0x / .byte 0x0, 0x0,
+    0x70, 0x2, 0x0, 0x0, 0x98, 0x2, 0x0, 0x0, 0x / .byte 0x0, 0xE8, 0x2, 0x0, 0x0, 0x10, 0x3, 0x0, 0x0,
+    0x38, 0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: objSpritePtrs lists this label as entry 0x4E as a plain word pointer, next to other sprite data in the
-    obj sprite category.
+  detail: objSpritePtrs lists this label as entry 0x4E as a plain word pointer, next to other sprite data
+    in the obj sprite category.
   refs:
   - bn6f/data/dat38_53.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_84C0298' bn6f | grep -v '// symdb:'
   result: '2 lines in 2 files: bn6f/data/SpritePointersList.s, bn6f/data/dat38_53.s; referenced from objSpritePtrs'
 - method: data-inspection
   date: '2026-12-22'
-  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer at 0x0803244C
-    in objSpritePtrs. It is the only pointer to it in the ROM.'
+  detail: 'sprite_load reads it. Role: sprite. The walk of the sprites format gets here from the pointer
+    at 0x0803244C in objSpritePtrs. It is the only pointer to it in the ROM.'
   refs:
   - bn6f/data/dat38_53.s
   - tools/data_walk.py
   reproduce: python3 tools/data_walk.py why sprite_84C0298
   result: explained by the sprites walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: loaded through the list word at 0x0803244C; 4480 bytes reach OBJ VRAM, 64 palette RAM,
+    288 OAM.'
+  refs:
+  - bn6f/data/dat38_53.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 sprite_84C0298
+  result: 'confirmed by the rule for: sprite'
 changes:
 - date: '2026-12-11'
   what: doc comment (symdb block) at the definition
@@ -47,8 +60,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-open_questions:
-- 'Whether the name fits: the check said partly.'
-- Only the first lines of the data are visible, so the exact sprite format is not confirmed.
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+open_questions: []
 sources:
 - tools/name_data.py document-data 20261211-090854 (claude haiku; nothing run, so at most probable)
