@@ -76,3 +76,10 @@ def test_pick_skips_unusable_and_stops_at_the_end(tmp_path):
 
 def test_prepare_hash_matches_text():
     assert struct_pass.input_hash("a") == struct_pass.input_hash("a") != struct_pass.input_hash("b")
+
+
+def test_a_run_is_split_without_losing_a_function():
+    names = [f"f{i}" for i in range(40)]
+    parts = cb.split_run(names)
+    assert len(parts) == cb.RUN_PROCESSES and sorted(sum(parts, [])) == sorted(names)
+    assert cb.split_run(["one"]) == [["one"]]

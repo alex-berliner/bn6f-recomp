@@ -57,6 +57,7 @@ on the spare and on `kill -0` of a PID it was given.
 """
 from __future__ import annotations
 
+import concurrent.futures as cf
 import fcntl
 import datetime
 import dataclasses
@@ -375,8 +376,18 @@ def pick(args: list[str], blocked: str) -> list[tuple[str, int, str]]:
     return rows
 
 
+RUN_PROCESSES = 3
+
+
+def split_run(names: list[str], processes: int = RUN_PROCESSES) -> list[list[str]]:
+    """NAMES dealt over at most PROCESSES processes of `claude_convert.py run`. A run's jobs are threads of one Python
+    process, which its own work around the function tests held at one core: 27 minutes for 40 functions (batch 421).
+    Each function writes only its own folder, so processes do not meet."""
+    return [names[i::processes] for i in range(processes) if names[i::processes]]
+
+
 def convert(names: list[str], retype: bool, a: Any) -> None:
-    """Convert NAMES (not yet converted) in runs of at most 40 (one run's calls are one process). The meters are read
+    """Convert NAMES (not yet converted) in runs of at most 40 (split over RUN_PROCESSES processes). The meters are read
     again before each run: read once per batch, batch 420 (240 functions) took Codex from 41% to 100% of its 5-hour
     window. With the subscription rung gone, a function that moved here to be retried on it is left for later."""
     todo = [n for n in names if not rfile(n).exists()]
@@ -390,9 +401,12 @@ def convert(names: list[str], retype: bool, a: Any) -> None:
             continue
         idiom = bool(chunk) and chunk[0] in IDIOM
         extra = ["--idiomatic"] if idiom else ["--retype"] if retype else []
-        r = cc("run", *chunk, *extra, "-j", str(a.jobs), "--models", ladder,
-               timeout=4000, blocked=a.blocked)
-        say(f"run {len(chunk)} {'idiomatic' if idiom else 'retype' if retype else 'new'}:", r.stdout.strip().splitlines()[-1:] or r.stderr[-200:])
+        parts = split_run(chunk)
+        with cf.ThreadPoolExecutor(len(parts)) as pool:
+            runs = list(pool.map(lambda names: cc("run", *names, *extra, "-j", str(max(2, -(-a.jobs // len(parts)) + 1)),
+                                                  "--models", ladder, timeout=4000, blocked=a.blocked), parts))
+        say(f"run {len(chunk)} {'idiomatic' if idiom else 'retype' if retype else 'new'}:",
+            *[(r.stdout.strip().splitlines()[-1:] or [r.stderr[-200:]])[0] for r in runs])
     restore_unrun(todo)
 
 
